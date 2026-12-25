@@ -9,7 +9,6 @@ import com.openggf.level.scroll.ZoneScrollHandler;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -25,13 +24,18 @@ public final class S3kCompetitionScrollProvider implements ScrollHandlerProvider
     private final ZoneConstants zoneConstants;
     private final Supplier<S3kCompetitionScroll> scroll;
     private final Supplier<List<S3kCompetitionPlayer>> players;
-    private final Consumer<S3kCompetitionScroll.View> mirrorCamera;
+    @FunctionalInterface
+    interface CameraMirror {
+        void mirror(int slot,int x,int y);
+    }
+
+    private final CameraMirror mirrorCamera;
     private final Handler handler=new Handler();
 
-    public S3kCompetitionScrollProvider(ZoneConstants zoneConstants,
+    S3kCompetitionScrollProvider(ZoneConstants zoneConstants,
             Supplier<S3kCompetitionScroll> scroll,
             Supplier<List<S3kCompetitionPlayer>> players,
-            Consumer<S3kCompetitionScroll.View> mirrorCamera) {
+            CameraMirror mirrorCamera) {
         this.zoneConstants=Objects.requireNonNull(zoneConstants);
         this.scroll=Objects.requireNonNull(scroll);
         this.players=Objects.requireNonNull(players);
@@ -50,7 +54,8 @@ public final class S3kCompetitionScrollProvider implements ScrollHandlerProvider
         return Objects.requireNonNull(scroll.get(),"Native competition scroll owner is not installed");
     }
     private void mirror(S3kCompetitionScroll owner) {
-        mirrorCamera.accept(owner.view(0));mirrorCamera.accept(owner.view(1));
+        mirrorCamera.mirror(0,owner.cameraX(0),owner.cameraY(0));
+        mirrorCamera.mirror(1,owner.cameraX(1),owner.cameraY(1));
     }
 
     private final class Handler implements ZoneScrollHandler,CameraDrivenScrollHandler,
@@ -76,23 +81,14 @@ public final class S3kCompetitionScrollProvider implements ScrollHandlerProvider
 
         @Override public void update(int[] horizScrollBuf,int cameraX,int cameraY,int frameCounter,int actId) {
             if(horizScrollBuf.length<224) throw new IllegalArgumentException("Competition raster requires 224 lines");
-            int[] raster=current().horizontalScrollBuffer();
-            System.arraycopy(raster,0,horizScrollBuf,0,raster.length);
+            current().copyHorizontalScrollTo(horizScrollBuf);
         }
-        @Override public short getVscrollFactorBG() { return (short)current().view(0).backgroundVScroll(); }
-        @Override public short getVscrollFactorFG() { return (short)current().view(0).foregroundVScroll(); }
+        @Override public short getVscrollFactorBG() { return current().backgroundVScroll(0); }
+        @Override public short getVscrollFactorFG() { return current().foregroundVScroll(0); }
         @Override public boolean foregroundVerticalScrollExplicit() { return true; }
-        @Override public int getBgCameraX() { return current().view(0).backgroundX(); }
-        @Override public int getMinScrollOffset() { return offsetBound(true); }
-        @Override public int getMaxScrollOffset() { return offsetBound(false); }
-        private int offsetBound(boolean minimum) {
-            int result=minimum?Integer.MAX_VALUE:Integer.MIN_VALUE;
-            for(int packed:current().horizontalScrollBuffer()) {
-                int offset=(short)packed-(short)(packed>>>16);
-                result=minimum?Math.min(result,offset):Math.max(result,offset);
-            }
-            return result;
-        }
+        @Override public int getBgCameraX() { return current().backgroundX(0); }
+        @Override public int getMinScrollOffset() { return current().scrollOffsetBound(true); }
+        @Override public int getMaxScrollOffset() { return current().scrollOffsetBound(false); }
         @Override public Object captureRewindState() { return current().capture(); }
         @Override public void restoreRewindState(Object state) {
             if(state==null) return;

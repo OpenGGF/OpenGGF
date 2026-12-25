@@ -1,5 +1,9 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+
+import com.openggf.sprites.playable.PlayableArchetype;
+
 import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.DamageCause;
@@ -156,7 +160,7 @@ public final class SozHyudoroBodyObjectInstance extends AbstractObjectInstance
     private boolean attacking(AbstractPlayableSprite p){
         if(p.getInvincibleFrames()>0||p.isSuperSonic()||p.getAnimationId()==9||p.getAnimationId()==2)return true;
         if(p instanceof Knuckles)return p.getDoubleJumpFlag()==1||p.getDoubleJumpFlag()==3;
-        if(p instanceof Tails tails &&p.getDoubleJumpFlag()!=0&&!PlayerFluidContextAccess.movementUnderwater(tails)){
+        if(p instanceof AbstractPlayableSprite tails && PlayableArchetype.isTails(p) &&p.getDoubleJumpFlag()!=0&&!PlayerFluidContextAccess.movementUnderwater(tails)){
             int a=TrigLookupTable.calcAngle((short)(p.getCentreX()-getX()),(short)(p.getCentreY()-getY()));return ((a-0x20)&255)<0x40;
         }return false;
     }
@@ -167,6 +171,12 @@ public final class SozHyudoroBodyObjectInstance extends AbstractObjectInstance
         if (p instanceof AbstractPlayableSprite player && !pendingContacts.contains(player)) pendingContacts.add(player);
     }
     @Override public int getCollisionFlags(){return !fading&&routine==16?0xD7:0;}
+    @Override public boolean publishesTouchResponseListEntryThisFrame() {
+        // Hyudoro_body lists even the harmless bobbing forms. The first
+        // fade dispatch branches around Add_SpriteToCollisionResponseList,
+        // as does the offscreen deletion (sonic3k.asm:195604-195645).
+        return initialized && !fading && !deletePending;
+    }
     @Override public int getCollisionProperty(){return collisionProperty;}
     @Override public boolean usesS3kTouchSpecialPropertyResponse(){return true;}
     // Native Draw_And_Touch_Sprite polls the collision property on every overlap.

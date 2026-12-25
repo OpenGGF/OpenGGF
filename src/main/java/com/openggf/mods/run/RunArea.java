@@ -3,8 +3,8 @@ package com.openggf.mods.run;
 import com.openggf.game.ModApi;
 
 /**
- * A fenced part of a run's act: every load of the act (launch, retry and respawn after a death)
- * places the main character at the spawn, and the camera is held inside the bounds on every
+ * A positioned entry to a run's act: every load of the act (launch, retry and respawn after a death)
+ * places the main character at the spawn. With a camera fence, the camera is held inside the bounds on every
  * frame, so the character cannot leave (as a boss arena's camera lock holds it). The engine
  * re-applies the bounds after the act's own level events, which may rewrite them each frame.
  *
@@ -20,10 +20,32 @@ import com.openggf.game.ModApi;
  * @param maxX   rightmost camera X
  * @param minY   topmost camera Y
  * @param maxY   bottommost camera Y
+ * @param cameraFenced whether the run overrides the native camera bounds
+ * @param apparentAct act whose events are running after a mid-act map change, or -1 for the loaded act
  */
 @ModApi
-public record RunArea(int spawnX, int spawnY, int minX, int maxX, int minY, int maxY) {
+public record RunArea(int spawnX, int spawnY, int minX, int maxX, int minY, int maxY,
+                      boolean cameraFenced, int apparentAct) {
+    public RunArea(int spawnX, int spawnY, int minX, int maxX, int minY, int maxY, boolean cameraFenced) {
+        this(spawnX, spawnY, minX, maxX, minY, maxY, cameraFenced, -1);
+    }
+
+    public RunArea(int spawnX, int spawnY, int minX, int maxX, int minY, int maxY) {
+        this(spawnX, spawnY, minX, maxX, minY, maxY, true);
+    }
+
+    /** Uses the supplied spawn on every load and lets the level own its camera bounds. */
+    public static RunArea entryAt(int spawnX, int spawnY) {
+        return new RunArea(spawnX, spawnY, 0, 0, 0, 0, false);
+    }
+
+    /** Enters a later map while its preceding act is still in progress. */
+    public static RunArea entryAt(int spawnX, int spawnY, int apparentAct) {
+        return new RunArea(spawnX, spawnY, 0, 0, 0, 0, false, apparentAct);
+    }
+
     public RunArea {
+        if (apparentAct < -1) throw new IllegalArgumentException("invalid apparent act");
         if (spawnX < 0 || spawnY < 0 || spawnX > 0x7FFF || spawnY > 0x7FFF) {
             throw new IllegalArgumentException("spawn must be within 0..0x7FFF");
         }

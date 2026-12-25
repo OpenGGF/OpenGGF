@@ -9,6 +9,8 @@ import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.objects.S3kRawAnimation;
+import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -25,7 +27,7 @@ import java.util.List;
  * (sonic3k.asm:196338-196380, ROM {@code $8F7A4}), created at {@code (0,-8)} from the placement
  * object {@link FirewormBadnikInstance}.
  *
- * <p>The head is the only attackable part. Its init ({@code loc_8F7EA}, :196364) takes
+ * <p>The head is the only attackable part. Its init ({@code loc_8F7EA}, :196365-196367) takes
  * {@code ObjSlot_Fireworm} through {@code SetUp_ObjAttributesSlotted} -- {@code Map_Fireworm},
  * {@code make_art_tile(ArtTile_Fireworm,1,1)}, {@code priority $180}, a {@code $C x $C} box,
  * {@code mapping_frame} 0, {@code collision_flags $1A} -- and reserves two VRAM slots, because
@@ -49,7 +51,7 @@ public final class FirewormHeadInstance extends AbstractS3kBadnikInstance
         return facingLeft ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
     }
 
-    /** {@code ObjSlot_Fireworm}: {@code dc.b $C,$C,0,$1A} (sonic3k.asm:196546). */
+    /** {@code ObjSlot_Fireworm}: {@code dc.b $C,$C,0,$1A} (sonic3k.asm:196543-196549). */
     private static final int COLLISION_FLAGS = 0x1A;
     /** {@code dc.w $180} (:196545). */
     private static final int PRIORITY_BUCKET = 3;
@@ -74,9 +76,11 @@ public final class FirewormHeadInstance extends AbstractS3kBadnikInstance
     private final FirewormMotion swim = new FirewormMotion();
     @RewindTransient(reason = "child links restored from ObjectRefId sidecars in restoreRewindState")
     private final List<FirewormSegmentInstance> segments = new ArrayList<>();
+    private static final int RENDER_HALF_SIZE = 0x0C;
     @RewindTransient(reason = "read-only ROM script window, reloaded lazily from the ROM reader")
     private S3kRawAnimation scripts;
     private boolean velocityInitialised;
+    private boolean pendingOffscreenDelete;
 
     public FirewormHeadInstance(ObjectSpawn spawn) {
         super(spawn, "FirewormHead", Sonic3kObjectArtKeys.FIREWORM,
@@ -97,12 +101,27 @@ public final class FirewormHeadInstance extends AbstractS3kBadnikInstance
         if (isDestroyed()) {
             return;
         }
+        if (pendingOffscreenDelete) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
+        advanceHead(playerEntity);
+        // loc_8F7A4 (sonic3k.asm:196338-196355) tests the head's new position.
+        // Go_Delete_SpriteSlotted2 (sonic3k.asm:179153-179164) sets status bit 7
+        // for the later segments, leaving the head's slot occupied until next turn.
+        pendingOffscreenDelete = !isInRangeAt(currentX);
+    }
+
+    private void advanceHead(PlayableEntity playerEntity) {
         if (!velocityInitialised) {
             // Set_VelocityXTrackSonic (sonic3k.asm:179418-179430): Find_OtherObject against
             // PLAYER 1 only -- not the nearer of the two -- then x_vel = -d4 and render_flags
             // bit 0 set when Player 1 is to the right.
             trackPlayerOne(playerEntity);
             velocityInitialised = true;
+            // loc_8F7F4 returns through Set_VelocityXTrackSonic. The next
+            // dispatch reaches loc_8F812 (sonic3k.asm:196369-196379).
+            return;
         }
         if (phase == Phase.TRAVEL) {
             SubpixelMotion.moveSprite2(motion);
@@ -122,6 +141,33 @@ public final class FirewormHeadInstance extends AbstractS3kBadnikInstance
                 () -> facingLeft = !facingLeft);
         mappingFrame = swim.mappingFrame();
         publishPosition();
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return true;
+    }
+
+    @Override
+    public void onUnload() {
+        // Explicit removal bypasses the last head dispatch. Later pieces must still retire.
+        pendingOffscreenDelete = true;
+    }
+
+    boolean isRetiring() {
+        return pendingOffscreenDelete || isDestroyed();
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return !isRetiring();
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (!pendingOffscreenDelete) {
+            super.appendRenderCommands(commands);
+        }
     }
 
     private void publishPosition() {
@@ -243,6 +289,18 @@ public final class FirewormHeadInstance extends AbstractS3kBadnikInstance
 
     public List<FirewormSegmentInstance> segments() {
         return List.copyOf(segments);
+    }
+
+    /** ObjSlot_Fireworm {@code width_pixels} $C (sonic3k.asm:196543-196549). */
+    @Override
+    public int getOnScreenHalfWidth() {
+        return RENDER_HALF_SIZE;
+    }
+
+    /** ObjSlot_Fireworm {@code height_pixels} $C, read by Render_Sprites. */
+    @Override
+    public int getOnScreenHalfHeight() {
+        return RENDER_HALF_SIZE;
     }
 
     public int getCentreX() {

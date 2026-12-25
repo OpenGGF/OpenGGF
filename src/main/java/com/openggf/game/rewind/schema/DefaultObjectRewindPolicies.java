@@ -1,13 +1,24 @@
 package com.openggf.game.rewind.schema;
 
 import com.openggf.game.rewind.FieldKey;
+import com.openggf.game.rewind.RewindCapturedReference;
+import com.openggf.game.rewind.RewindDeferred;
+import com.openggf.game.rewind.RewindTransient;
 import com.openggf.level.objects.ObjectInstance;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
 final class DefaultObjectRewindPolicies {
+    private static final FieldKey CNZ_RING_PRIZE_COUNTER = new FieldKey(
+            "com.openggf.game.sonic2.objects.RingPrizeObjectInstance", "prizeCounter");
+    // The one-word array keeps its ordinary parent/caller alias. Native prizes
+    // can rebind the field by exact parent slot before their next update.
+    private static final Set<FieldKey> IN_PLACE_ARRAYS = Set.of(CNZ_RING_PRIZE_COUNTER);
+
     private static final FieldKey REXON_PARENT = new FieldKey(
             "com.openggf.game.sonic2.objects.badniks.RexonHeadObjectInstance", "parent");
     private static final FieldKey REXON_NEXT_HEAD = new FieldKey(
@@ -123,6 +134,7 @@ final class DefaultObjectRewindPolicies {
     );
 
     private static final Map<FieldKey, RewindFieldPolicy> EXACT_FIELD_POLICIES = Map.ofEntries(
+            Map.entry(CNZ_RING_PRIZE_COUNTER, RewindFieldPolicy.CAPTURED),
             // Original-slot fan platform retains its allocated fan by stable object identity.
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HCZCGZFanObjectInstance$FanPlatformChild", "fanChild"), RewindFieldPolicy.CAPTURED),
             // HCZ independently lived ship family: exact parent3/$44, including after boss removal.
@@ -173,6 +185,7 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.SszElevatorBarObjectInstance", "baseY"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.SszRetractingSpringObjectInstance", "x"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.SszRetractingSpringObjectInstance", "y"), RewindFieldPolicy.TRANSIENT),
+            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.SszRetractingSpringObjectInstance", "launches"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.SszRotatingPlatformCarrierObjectInstance", "x"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.SszRotatingPlatformCarrierObjectInstance", "y"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.SszRotatingPlatformCarrierObjectInstance", "widthPixels"), RewindFieldPolicy.TRANSIENT),
@@ -301,7 +314,8 @@ final class DefaultObjectRewindPolicies {
             // HPZ controller/master child links and Hyper stars use typed
             // ObjectRefId/PlayerRefId sidecars and are relinked through the
             // restore identity table.
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HPZMasterEmeraldGlowObjectInstance", "parentRef"), RewindFieldPolicy.CAPTURED),
+            // The glow sidecar owns its optional parent after native slot retirement.
+            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HPZMasterEmeraldGlowObjectInstance", "parentRef"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HPZMasterEmeraldObjectInstance", "parentRef"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HPZMasterEmeraldObjectInstance", "paletteScript"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HPZMasterEmeraldObjectInstance", "progression"), RewindFieldPolicy.DEFERRED),
@@ -390,14 +404,10 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic1.objects.Sonic1SpikedBallChainObjectInstance$ChainChild", "collisionType"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic1.objects.Sonic1SpikedBallChainObjectInstance$ChainChild", "originX"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic1.objects.Sonic1TeleporterObjectInstance", "controlledPlayer"), RewindFieldPolicy.CAPTURED),
-            // Caterkiller head/body linkage is structural, rebuilt on restore: each restored
-            // body re-registers with the nearest live head (adoptBodySegmentForRewind) and the
-            // parent chain + back-reference are rebuilt from restore order (relinkForRewind),
-            // mirroring the already-structural 'head' ref (STRUCTURAL_OBJECT_FIELD_NAMES).
-            // Capturing these identity references instead would fight the relink rebuild.
-            // Covered by TestS1BadnikChildGraphRewind.
+            // Each segment saves the segment it follows. Restore rebuilds the head's list
+            // and the reverse link from those identities (TestS1CaterkillerChainRewind).
             Map.entry(new FieldKey("com.openggf.game.sonic1.objects.badniks.Sonic1CaterkillerBadnikInstance", "bodySegments"), RewindFieldPolicy.TRANSIENT),
-            Map.entry(new FieldKey("com.openggf.game.sonic1.objects.badniks.Sonic1CaterkillerBodyInstance", "parentState"), RewindFieldPolicy.TRANSIENT),
+            Map.entry(new FieldKey("com.openggf.game.sonic1.objects.badniks.Sonic1CaterkillerBodyInstance", "trailingSegment"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic1.objects.badniks.Sonic1OrbinautBadnikInstance", "spikes"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.badniks.GrabberBadnikInstance", "grabbedPlayer"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.badniks.GrabberBadnikInstance", "pendingGrabPlayer"), RewindFieldPolicy.CAPTURED),
@@ -426,10 +436,7 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.OOZLauncherObjectInstance", "playerStates"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.SidewaysPformObjectInstance", "linkedPlatform"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.SlidingSpikeObjectInstance", "peer"), RewindFieldPolicy.CAPTURED),
-            // Speed launcher catapult: the launch (upward -0x400 pop) is applied on the destination frame to
-            // whichever players are in these sets. accelerationRiders is not rebuilt from live contact, and a
-            // restore landing on the launch frame with empty sets silently drops/mis-launches the rider.
-            Map.entry(new FieldKey("com.openggf.game.sonic2.objects.SpeedLauncherObjectInstance", "accelerationRiders"), RewindFieldPolicy.CAPTURED),
+            // The speed launcher consumes the standing mask from its last platform pass.
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.SpeedLauncherObjectInstance", "standingPlayers"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.SpiralObjectInstance", "cylinderAngles"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.SpiralObjectInstance", "ridingPlayers"), RewindFieldPolicy.CAPTURED),
@@ -453,6 +460,8 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.OOZSpringObjectInstance", "extensionHorizontalPushingThisFrame"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.OOZSpringObjectInstance", "mainHorizontalStateOwner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.OOZSpringObjectInstance", "sidekickHorizontalStateOwner"), RewindFieldPolicy.CAPTURED),
+            // recreateForRewind passes the spring wall's immutable program choice to its constructor.
+            Map.entry(new FieldKey("com.openggf.game.sonic2.objects.MTZSpringWallObjectInstance", "cancelsGlide"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.MTZSpinTubeObjectInstance", "mainStateOwner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.MTZSpinTubeObjectInstance", "sidekickStateOwner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.MTZSpinTubeObjectInstance", "extensionStates"), RewindFieldPolicy.CAPTURED),
@@ -487,8 +496,6 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.WFZPalSwitcherObjectInstance", "sidekickStateOwner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.BridgeObjectInstance", "extensionLogIndices"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.bosses.Sonic2DeathEggRobotInstance", "endingControlledPlayers"), RewindFieldPolicy.CAPTURED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.AbstractS3kFloatingEndEggCapsuleInstance", "explosionController"), RewindFieldPolicy.DEFERRED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.AbstractS3kUprightEggCapsuleInstance", "explosionController"), RewindFieldPolicy.DEFERRED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.LbzLoweringGrappleObjectInstance", "player1Owner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.LbzLoweringGrappleObjectInstance", "player2Owner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.LbzLoweringGrappleObjectInstance", "extensionStates"), RewindFieldPolicy.CAPTURED),
@@ -521,7 +528,6 @@ final class DefaultObjectRewindPolicies {
             // AIZ flipping bridge never terminates; each per-segment solid frame re-adds standing players via
             // onSolidContact, so an empty list self-heals next frame (mirrors SeesawObjectInstance standing refs).
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.AizFlippingBridgeObjectInstance", "standingPlayers"), RewindFieldPolicy.TRANSIENT),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.AizEndBossInstance", "defeatExplosionController"), RewindFieldPolicy.DEFERRED),
             // Hardware queue facades/handles are rebound from their captured ledger ordinals after restore.
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.AizEndBossInstance", "bossArtQueue"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.AizEndBossInstance", "bossArtHandle"), RewindFieldPolicy.TRANSIENT),
@@ -533,6 +539,8 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HCZWaterWallObjectInstance", "artQueue"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HCZWaterWallObjectInstance", "artHandle"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance", "queuedResultsArt"), RewindFieldPolicy.TRANSIENT),
+            // Results checkpoints share the immutable output in their typed subclass extra.
+            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance", "claimedResultsArt"), RewindFieldPolicy.DEFERRED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.HczEndBossGeyserCutscene", "artQueue"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.HczEndBossGeyserCutscene", "artHandle"), RewindFieldPolicy.TRANSIENT),
             // LBZ2 swing children can be captured before their owner. Bind native parent3
@@ -578,6 +586,7 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CutsceneKnuxCnz2WallInstance", "owner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CutsceneKnucklesMhz2Instance$Mhz2KnucklesLiftChild", "player"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CutsceneKnucklesMhz2Instance$Mhz2KnucklesRouteSwitchChild", "parent"), RewindFieldPolicy.CAPTURED),
+            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CutsceneKnucklesMhz2Instance$Mhz2KnucklesLeafParticle", "parent"), RewindFieldPolicy.CAPTURED),
             // Capture both sides of the live boss/proxy identity link.
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance", "hitProxy"), RewindFieldPolicy.CAPTURED),
             // loc_764C4 follows the exact native parent3; proximity is never reconstruction authority.
@@ -592,8 +601,6 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.MegaChopperBadnikInstance", "capturedPlayer"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.MegaChopperBadnikInstance", "pendingMainPlayer"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.MegaChopperBadnikInstance", "pendingSidekickPlayer"), RewindFieldPolicy.CAPTURED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.MantisBadnikInstance", "child"), RewindFieldPolicy.CAPTURED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.MantisBadnikInstance$MantisChild", "parent"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.MushmeanieBadnikInstance", "shellChild"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.MushmeanieBadnikInstance$ShellChild", "parent"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.DragonflyBadnikInstance$LinkedBodyChild", "parent"), RewindFieldPolicy.CAPTURED),
@@ -612,19 +619,15 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.TurboSpikerBadnikInstance$TurboSpikerShellChild", "trailEmitter"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.TurboSpikerBadnikInstance$TurboSpikerTrailEmitter", "shell"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.TurboSpikerBadnikInstance$TurboSpikerWaterfallOverlayChild", "parent"), RewindFieldPolicy.CAPTURED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.MgzEndBossKnuxEggCapsuleInstance", "owner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.CnzEndBossInstance", "endCannon"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.CnzEndBossInstance", "magnetChild"), RewindFieldPolicy.CAPTURED),
             // ChildObjDat_6EDE4 encodes the signed field offset in the captured spawn subtype;
             // CnzEndBossFieldChild.recreateForRewind() deterministically reconstructs it.
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.CnzEndBossFieldChild", "xOffset"), RewindFieldPolicy.TRANSIENT),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.HczEndBossInstance", "cameraGate"), RewindFieldPolicy.DEFERRED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance", "arenaCameraGate"), RewindFieldPolicy.DEFERRED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance", "effectChildren"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance", "extendedFrostCaptures"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance", "nativeP1FrostCaptureOwner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance", "nativeP2FrostCaptureOwner"), RewindFieldPolicy.CAPTURED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance", "robotnikExplosionController"), RewindFieldPolicy.DEFERRED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.IczEndBossInstance", "structuralChildren"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossWalkoffPrepChild", "parent"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.MhzEndBossRobotnikShipFlameInstance", "parent"), RewindFieldPolicy.CAPTURED),
@@ -650,7 +653,6 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.IczTeleporterInstance", "beam"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CnzMinibossCoilInstance", "boss"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CnzMinibossSparkInstance", "boss"), RewindFieldPolicy.CAPTURED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CnzMinibossInstance", "defeatExplosionController"), RewindFieldPolicy.DEFERRED),
             // Per-player lift countdown (subtype-scaled timer decremented each lift frame);
             // dropping it resets or aborts the tube lift on a mid-lift rewind restore.
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CnzVacuumTubeInstance", "activeLiftFrames"), RewindFieldPolicy.CAPTURED),
@@ -674,9 +676,6 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.GumballMachineObjectInstance", "dispenser"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.GumballMachineObjectInstance", "springOriginalPositions"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.GumballMachineObjectInstance", "springs"), RewindFieldPolicy.TRANSIENT),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HczMinibossInstance", "defeatExplosionController"), RewindFieldPolicy.DEFERRED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HczMinibossInstance", "rockets"), RewindFieldPolicy.CAPTURED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HczMinibossInstance", "rocketTouchChildren"), RewindFieldPolicy.DEFERRED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HczMinibossInstance", "vortexBubbles"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HczMinibossInstance$VortexBubbleChild", "owner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HczMinibossInstance", "vortexControlledPlayers"), RewindFieldPolicy.CAPTURED),
@@ -699,7 +698,7 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.HczEndBossWaterColumn", "player2Owner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.HczEndBossWaterColumn", "extensionGrabbed"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.HczEndBossBladeImpactExplosion", "boss"), RewindFieldPolicy.CAPTURED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.HczEndBossEggCapsuleButton", "parent"), RewindFieldPolicy.CAPTURED),
+            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.S3kUprightEggCapsuleButton", "parent"), RewindFieldPolicy.CAPTURED),
             // The preceding native CA turret graph restores the same exact SST
             // parent/sibling edges. Constructor-only links would orphan its shells.
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$BossChild", "boss"), RewindFieldPolicy.CAPTURED),
@@ -767,15 +766,12 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CnzSpiralTubeInstance", "p1Owner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CnzSpiralTubeInstance", "p2Owner"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.CnzSpiralTubeInstance", "extensionStates"), RewindFieldPolicy.CAPTURED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.bosses.LbzEndBossInstance", "deferredExplosionControllerChild"), RewindFieldPolicy.DEFERRED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.LbzMinibossInstance", "defeatExplosionController"), RewindFieldPolicy.DEFERRED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.LbzMinibossInstance", "knucklesFightParent"), RewindFieldPolicy.CAPTURED),
             // The MGZ zoom source is immutable ROM art loaded lazily for an instance-local
             // renderer. Pattern[] and renderer fields already use declared-type transient policy.
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.MgzDrillingRobotnikInstance", "airZoomCueSourceRaster"), RewindFieldPolicy.TRANSIENT),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.MgzDrillingRobotnikInstance", "endBossDefeatExplosionController"), RewindFieldPolicy.DEFERRED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.MgzMinibossInstance$DrillArmChild", "parent"), RewindFieldPolicy.CAPTURED),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.MgzMinibossInstance$KnucklesSpikePlatformChild", "parent"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.MGZTopLauncherObjectInstance", "child"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.MGZTopPlatformObjectInstance", "playerStates"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.MGZDashTriggerObjectInstance", "noSpindashIntentFrames"), RewindFieldPolicy.CAPTURED),
@@ -807,7 +803,6 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzDisappearingPlatformObjectInstance", "animation"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzDisappearingPlatformObjectInstance", "mask"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzDisappearingPlatformObjectInstance", "offset"), RewindFieldPolicy.TRANSIENT),
-            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzFloatingPlatformObjectInstance", "anchorX"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzFloatingPlatformObjectInstance", "movementMode"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzFloatingPlatformObjectInstance", "phase"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzMagneticPlatformObjectInstance", "maximumRise"), RewindFieldPolicy.TRANSIENT),
@@ -858,6 +853,8 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.Fbz2SubbossSolidSideChild", "corner"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzSpiderCraneCompanionObjectInstance", "owner"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.FbzSpiderCraneObjectInstance", "companion"), RewindFieldPolicy.TRANSIENT),
+            // The chain recovers its structural owner from the captured construction family.
+            Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.LrzSwingingSpikeBallObjectInstance$ChainDisplayGroup", "owner"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.badniks.BlasterProjectileObjectInstance", "owner"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.Mhz1CutsceneButtonInstance", "spawnedKnuckles"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.Mhz1CutsceneButtonInstance", "spawnedDoor"), RewindFieldPolicy.CAPTURED),
@@ -954,6 +951,10 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.level.objects.AbstractMonitorObjectInstance", "effectTarget"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.level.objects.AbstractObjectInstance", "dynamicSpawn"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.level.objects.AbstractObjectInstance", "spawn"), RewindFieldPolicy.TRANSIENT),
+            // Lifecycle metadata is represented by DynamicObjectEntry.constructionFamily,
+            // not captured a second time as a compact/raw Java reference.
+            Map.entry(new FieldKey("com.openggf.level.objects.AbstractObjectInstance", "rewindConstructionParent"), RewindFieldPolicy.TRANSIENT),
+            Map.entry(new FieldKey("com.openggf.level.objects.AbstractObjectInstance", "rewindConstructionFamily"), RewindFieldPolicy.TRANSIENT),
             Map.entry(new FieldKey("com.openggf.level.objects.boss.AbstractBossChild", "dynamicSpawn"), RewindFieldPolicy.DEFERRED),
             Map.entry(new FieldKey("com.openggf.level.objects.boss.AbstractBossInstance", "dynamicSpawn"), RewindFieldPolicy.DEFERRED),
             // Future child identity depends on all prior constructions, including
@@ -969,6 +970,19 @@ final class DefaultObjectRewindPolicies {
         return EXACT_FIELD_POLICIES;
     }
 
+    /** Central dispositions and codec exceptions must not duplicate a local declaration. */
+    static Set<FieldKey> centralFieldPolicyKeysForAudit() {
+        Set<FieldKey> keys = new HashSet<>(EXACT_FIELD_POLICIES.keySet());
+        keys.addAll(IN_PLACE_ARRAYS);
+        keys.addAll(CONTEXT_COMPATIBLE_COLLECTORS);
+        keys.addAll(OPTIONAL_OBJECT_REFERENCES);
+        return Set.copyOf(keys);
+    }
+
+    static boolean restoresArrayInPlace(Field field) {
+        return IN_PLACE_ARRAYS.contains(FieldKey.of(field));
+    }
+
     static boolean isOptionalObjectReference(Field field) {
         return OPTIONAL_OBJECT_REFERENCES.contains(FieldKey.of(field));
     }
@@ -978,6 +992,21 @@ final class DefaultObjectRewindPolicies {
     }
 
     static RewindFieldPolicy policyFor(Field field) {
+        if (field.isAnnotationPresent(RewindCapturedReference.class)) {
+            int mods = field.getModifiers();
+            if (Modifier.isStatic(mods) || Modifier.isTransient(mods) || field.isSynthetic()
+                    || field.isAnnotationPresent(RewindTransient.class)) {
+                return RewindFieldPolicy.TRANSIENT;
+            }
+            if (field.isAnnotationPresent(RewindDeferred.class)) {
+                return RewindFieldPolicy.DEFERRED;
+            }
+            if (Modifier.isFinal(mods) || !ObjectInstance.class.isAssignableFrom(field.getType())) {
+                throw new IllegalArgumentException("@RewindCapturedReference requires a mutable ObjectInstance field: "
+                        + FieldKey.of(field));
+            }
+            return RewindFieldPolicy.CAPTURED;
+        }
         RewindFieldPolicy exactPolicy = EXACT_FIELD_POLICIES.get(FieldKey.of(field));
         if (exactPolicy != null) {
             return exactPolicy;

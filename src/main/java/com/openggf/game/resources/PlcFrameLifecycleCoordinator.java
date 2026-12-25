@@ -76,7 +76,8 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
 
     private static DynamicArtDmaServiceModel resolveDynamicArtDmaService(
             GameModule module) {
-        GameRules rules = Objects.requireNonNull(module, "module").getRules();
+        var modulePolicies = Objects.requireNonNull(module, "module").getPolicies();
+        GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
         return rules != null
                 ? rules.dynamicArtDmaService()
                 : DynamicArtDmaServiceModel.EVERY_CLAIM;
@@ -181,8 +182,8 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
      * Runs one logical iteration while an outer live iteration is still on the
      * Java call stack. Live rewind is checked before the outer frame claims a
      * phase, so that unclaimed token is only a placeholder for the visual
-     * frame; replay must own the represented logical VBlank instead. A claimed
-     * frame is never replaceable and retains the normal lifecycle guard.
+     * frame; replay must own the represented logical VBlank instead. A frame
+     * with a phase owner or a dispatched VBlank cannot be replaced.
      *
      * <p>The method is also used by visual trace rewind, whose replay callback
      * has the same nesting shape. It is intentionally separate from
@@ -194,7 +195,7 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
         Objects.requireNonNull(fadeUpdate, "fadeUpdate");
         Objects.requireNonNull(iteration, "iteration");
         if (activeFrame != null && !activeFrame.finished) {
-            if (activeFrame.owner != null || activeFrame.gameVblankDispatched) {
+            if (!activeFrame.canReplaceWithReplay()) {
                 throw new IllegalStateException(
                         "a replayed PLC lifecycle frame cannot replace a consumed frame");
             }
@@ -468,6 +469,17 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
     }
 
     public final class PlcLifecycleFrame {
+        private boolean alternateNativeClockServiced;
+        /** An alternate native loop owns one clock tick, even when a fade callback changes mode. */
+        public void serviceAlternateNativeVBlankClock(Runnable service) {
+            requireOpen();
+            if (owner == null) throw new IllegalStateException("unowned native VBlank clock");
+            if (!alternateNativeClockServiced) {
+                alternateNativeClockServiced = true;
+                java.util.Objects.requireNonNull(service).run();
+            }
+        }
+
         private final PlcLifecycleService service;
         private PlcLifecyclePhase owner;
         private boolean prepared;
@@ -506,6 +518,9 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
                 return false;
             }
             owner = phase;
+            if (dynamicArtLifecycle != null) {
+                dynamicArtLifecycle.beginProductionIteration();
+            }
             // A production-owned title loop advances without the gameplay
             // counter. S3K Level/loc_62CC rearms VInt_A_C and reaches
             // Process_Nem_Queue_Init on each such iteration. The replay's
@@ -549,6 +564,9 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
             // at 543. This declaration is distinct from genuine VInt_0 lag,
             // whose handler never drains the queue.
             explicitDmaQueueService = representedIterationWithoutVblank || declaredDmaVblank;
+            if (dynamicArtLifecycle != null && (dynamicArtDmaService.services(phase) || explicitDmaQueueService)) {
+                dynamicArtLifecycle.serviceResidentPlayerArt();
+            }
             if (dynamicArtLifecycle != null
                     && dynamicArtLifecycle.isRunActive()) {
                 // A represented iteration whose V-blank had not yet bumped
@@ -618,8 +636,17 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
             return true;
         }
 
+        public boolean hasServicedHeldFadeVBlank() {
+            return heldFadeVblankServiced;
+        }
+
         /** Existing hardware-loop declarations, latched by claim, not reference state. */
         public boolean hasExplicitDmaQueueService() { return explicitDmaQueueService; }
+
+        /** Whether rewind can replace this iteration before it represents a VBlank. */
+        public boolean canReplaceWithReplay() {
+            return !finished && owner == null && !gameVblankDispatched;
+        }
 
         /** Runs game-owned VBlank work once, independently of PLC ownership. */
         public boolean dispatchGameVBlank(Runnable dispatch) {
@@ -647,10 +674,23 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
                 com.openggf.level.LevelManager manager,
                 com.openggf.level.resources.KosinskiModuleQueue journal) {
             return dispatchGameVBlank(() -> {
-                dispatch.run();
-                if (owner == PlcLifecyclePhase.ORDINARY_LEVEL
-                        && service instanceof com.openggf.game.internal.WorldPlcPatternPublication publication) {
-                    publication.publishOrdinaryPatterns(manager, journal);
+                // Queued animation/module DMA and ordinary PLC writes share one
+                // physical publication. Keep their CPU order, flush the atlas last.
+                if (service instanceof com.openggf.game.internal.WorldPlcPatternPublication publication) {
+                    var objects = manager != null ? manager.getObjectManager() : null;
+                    var services = objects != null ? objects.getObjectServices() : null;
+                    var graphics = services != null ? services.graphicsManager() : null;
+                    if (graphics != null) graphics.beginPatternAtlasBatch();
+                    try {
+                        dispatch.run();
+                        if (owner == PlcLifecyclePhase.ORDINARY_LEVEL) {
+                            publication.publishOrdinaryPatterns(manager, journal);
+                        }
+                    } finally {
+                        if (graphics != null) graphics.endPatternAtlasBatch();
+                    }
+                } else {
+                    dispatch.run();
                 }
                 if (heldPatternPreparation != null) {
                     service.prepareAfterLoop(heldPatternPreparation);

@@ -1,5 +1,9 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.sonic2.competition.view.Sonic2NativeDisplaySource;
+import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.*;
+
+
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.debug.DebugRenderContext;
@@ -10,6 +14,7 @@ import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -58,7 +63,7 @@ import java.util.logging.Logger;
  * </ul>
  */
 public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements Sonic2NativeDisplaySource, SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj81 rotates eight logs; hinge placement and angular direction are geometric, not facing.
 
     private static final Logger LOGGER = Logger.getLogger(MCZDrawbridgeObjectInstance.class.getName());
@@ -120,8 +125,9 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
     private final int[] logY = new int[NUM_LOG_SEGMENTS];
 
     // ROM Obj81_Init allocates a SECOND SST slot for its multi-sprite log child
-    // (see reserveMultiSpriteChildSlot). Tracked so it is allocated exactly once.
-    private boolean childSlotReserved;
+    // (see spawnLogChild); objoff_3C. Tracked so it is allocated exactly once.
+    private boolean logChildAllocated;
+    private MCZDrawbridgeLogChildInstance logChild;
 
     public MCZDrawbridgeObjectInstance(ObjectSpawn spawn, String name) {
         super(spawn, name);
@@ -188,13 +194,19 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getOutOfRangeReferenceX() {
+        // loc_2A1B4 (s2.asm:57176-57194) retires both slots against objoff_30.
+        return originalX;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (isDestroyed()) {
             return;
         }
 
-        reserveMultiSpriteChildSlot();
+        spawnLogChild();
 
         // Check ButtonVine trigger
         // ROM (line 56498-56501): lea (ButtonVine_Trigger).w,a2 / moveq #0,d0
@@ -248,48 +260,49 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
     }
 
     /**
-     * Reserves the second SST slot ROM {@code Obj81_Init} consumes for the
-     * drawbridge's multi-sprite log child.
+     * Allocates the multi-sprite log child ROM {@code Obj81_Init} creates.
      *
-     * <p>ROM (docs/s2disasm/s2.asm:56973-56998): on its first execution Obj81
-     * calls {@code AllocateObjectAfterCurrent} and, on success, writes its own
-     * id ($81) into that slot with {@code render_flags.multi_sprite} set and
-     * eight sub-sprites. That child is display-only — the Obj81 entry point
-     * branches straight to {@code DisplaySprite3} for it
-     * (docs/s2disasm/s2.asm:56929-56938) — and is released only by the parent's
-     * out-of-range tail, which deletes {@code objoff_3C} and then itself
-     * (docs/s2disasm/s2.asm:57019-57023).
-     *
-     * <p>This engine instance already draws all eight log segments itself, so
-     * only the slot needs modelling. Every on-screen drawbridge therefore holds
-     * two SST slots, not one. Without this, MCZ's whole dynamic-slot map ran one
-     * slot low per loaded drawbridge, which changes which slot every later
-     * {@code FindFreeObj} allocation lands in — including the monitor-contents
-     * icon, whose first-execution frame depends on whether its slot sorts above
-     * or below the monitor shell's in the ascending {@code ExecuteObjects} walk.
+     * <p>{@code Obj81_Init} (s2.asm:57063-57115) allocates the slot after the current
+     * one on its first execution and, on success, writes its own id ($81) into it
+     * with {@code render_flags.multi_sprite} set and eight sub-sprites, keeping the
+     * pointer in {@code objoff_3C}. The child is a real object: {@code RunObjects}
+     * dispatches it later in the same pass, where the {@code Obj81} entry
+     * (s2.asm:57044-57053) sends it straight to display. The parent's out-of-range
+     * tail {@code loc_2A1B4} (s2.asm:57176-57194) deletes it before deleting itself.
+     * This instance still draws all eight logs.
      *
      * <p>Allocation happens on the first {@code update()} because ROM runs
      * {@code Obj81_Init} inside {@code ExecuteObjects}, after {@code ObjPosLoad}
-     * has placed the parent. {@code allocateChildSlotsAfter} is the engine's
-     * {@code AllocateObjectAfterCurrent}: it scans forward from the parent slot
-     * and yields -1 when object RAM is full, matching the ROM's
-     * {@code bne.s Obj81_BridgeUp} allocation-failure branch (the child is then
-     * simply never created).
+     * has placed the parent. When object RAM is full the ROM takes
+     * {@code bne.s Obj81_BridgeUp} and the child is never created.
      */
-    private void reserveMultiSpriteChildSlot() {
-        if (childSlotReserved) {
-            return;
-        }
-        int parentSlot = getSlotIndex();
-        if (parentSlot < 0 || spawn == null) {
+    private void spawnLogChild() {
+        if (logChildAllocated) {
             return;
         }
         var svc = tryServices();
-        if (svc == null || svc.objectManager() == null) {
+        if (getSlotIndex() < 0 || spawn == null || svc == null || svc.objectManager() == null) {
             return;
         }
-        childSlotReserved = true;
-        svc.objectManager().allocateChildSlotsAfter(spawn, 1, parentSlot);
+        logChildAllocated = true;
+        // move.w sub6_x_pos(a1),x_pos(a1) / move.w sub6_y_pos(a1),y_pos(a1): the fifth log.
+        ObjectSpawn childSpawn = new ObjectSpawn(logX[4], logY[4],
+                spawn.objectId(), spawn.subtype(), spawn.renderFlags(), false, spawn.rawYWord());
+        logChild = spawnChild(() -> new MCZDrawbridgeLogChildInstance(childSpawn));
+    }
+
+    void attachLogChildForRewind(MCZDrawbridgeLogChildInstance child) {
+        logChildAllocated = true;
+        logChild = child;
+    }
+
+    @Override
+    public void onUnload() {
+        // loc_2A1B4 (s2.asm:57176-57194): DeleteObject2 on objoff_3C, then the parent.
+        if (logChild != null && !logChild.isDestroyed()) {
+            ObjectLifetimeOps.expireDynamic(logChild);
+        }
+        logChild = null;
     }
 
     /**
@@ -369,8 +382,16 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
+        // Obj81_Init (s2.asm:57063-57071) gives width_pixels $08.
+        // loc_2A154 (s2.asm:57141-57149) widens it on the pass that finishes lowering.
+        // SolidObject_Landed (s2.asm:35588-35598) reads that byte independently of d1.
+        return bridgeDown ? 0x40 : 0x08;
+    }
+
+    @Override
     public boolean isTopSolidOnly() {
-        // ROM Obj81 calls plain JmpTo22_SolidObject (docs/s2disasm/s2.asm:57000),
+        // ROM loc_2A1B4 calls plain JmpTo22_SolidObject (s2.asm:57176-57178),
         // i.e. a full LRB SolidObject. In its raised state it is a "long
         // invisible vertical barrier" (ObjPtr_MCZDrawbridge comment,
         // docs/s2disasm/s2.asm:30044) that stops the player horizontally via
@@ -381,12 +402,31 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean allowsObjectControlledSolidContacts() {
+        // loc_2A1B4 (s2.asm:57176-57178) calls the full-solid routine.
+        // SolidObject_ChkBounds (s2.asm:35375-35377) admits Obj7F's positive hold.
+        return true;
+    }
+
+    @Override
+    public boolean rejectsBit7ObjectControlNewSolidContact(PlayableEntity player) {
+        return player instanceof AbstractPlayableSprite;
+    }
+
+    @Override
     public boolean isSolidFor(PlayableEntity playerEntity) {
         return !isDestroyed();
     }
 
+    @Override
+    public boolean suppressesObjectEdgeBalance() {
+        // Obj81_Init (s2.asm:57063-57071) sets no_balancing on the parent.
+        // Obj01_NotRight (s2.asm:36573-36589) checks that bit before the width.
+        return true;
+    }
+
     /**
-     * ROM: Obj81 calls plain JmpTo22_SolidObject (docs/s2disasm/s2.asm:57000).
+     * ROM: loc_2A1B4 calls plain JmpTo22_SolidObject (s2.asm:57176-57178).
      * A top-landing reaches SolidObject_Landed via SolidObject_TopBottom, whose
      * "cmpi.w #$10,d3 / blo.s SolidObject_Landed" (unsigned lower-than $10,
      * docs/s2disasm/s2.asm:35488-35494) covers d3 (relY) == 0. So distY==0 is an
@@ -473,6 +513,26 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
         // Draw angle indicator
         String angleText = String.format("A:%02X", angle & 0xFF);
         // (Text rendering not available in GLCommand, but could add later)
+    }
+
+
+    /** Obj81_Init (s2.asm:57063-57115): parent SST and allocated subsprite SST cull independently. */
+    @Override public ObjectSlot nativeDisplaySlot() {
+        throw new IllegalStateException("Obj81 has multiple SST owners; use projectAll");
+    }
+    @Override public java.util.List<DisplaySlot> nativeDisplaySlots() {
+        if(isDestroyed()) return java.util.List.of();
+        var slots=new java.util.ArrayList<DisplaySlot>();
+        // loc_2A154 (s2.asm:57141-57150): completion changes parent width8 to64.
+        slots.add(new DisplaySlot(getSlotIndex(),5,new ObjectSlot(0x81,4,collisionX&0xFFFF,
+                collisionY&0xFFFF,bridgeDown?64:8,0,new Mapping(0x2A24E,0),0x621E,null)));
+        if(logChild!=null && !logChild.isDestroyed() && logChild.getSlotIndex()>=0) {
+            var children=new java.util.ArrayList<Child>();
+            for(int i=0;i<NUM_LOG_SEGMENTS;i++) children.add(new Child(logX[i]&0xFFFF,logY[i]&0xFFFF,1));
+            slots.add(new DisplaySlot(logChild.getSlotIndex(),5,new ObjectSlot(0x81,0x54,logX[4]&0xFFFF,
+                    logY[4]&0xFFFF,0,0,new Mapping(0x2A24E,0),0x621E,new MultiSprite(0,64,64,children))));
+        }
+        return java.util.List.copyOf(slots);
     }
 
 }

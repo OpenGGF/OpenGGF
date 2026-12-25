@@ -10,6 +10,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+import static com.openggf.game.sonic3k.competition.S3kCompetitionScrollWords.copyOfScrollWords;
+import static com.openggf.game.sonic3k.competition.S3kCompetitionScrollWords.copyScrollWordArray;
+
 /**
  * The competition world's two native cameras and background event owner.
  * Locked-on LevelEventArray points into the S3 half for these routines:
@@ -47,13 +50,13 @@ public final class S3kCompetitionScroll implements RewindSnapshottable<S3kCompet
             int backgroundX,int backgroundY,int foregroundVScroll,int backgroundVScroll,
             int nativeRasterStart,List<Integer> horizontalScroll,List<Integer> intermediate,
             int unwrappedX,int unwrappedY,int cameraLagWord) {
-        public View { horizontalScroll=List.copyOf(horizontalScroll);intermediate=List.copyOf(intermediate); }
-        public int[] horizontalScrollArray() { return horizontalScroll.stream().mapToInt(Integer::intValue).toArray(); }
+        public View { horizontalScroll=copyOfScrollWords(horizontalScroll);intermediate=copyOfScrollWords(intermediate); }
+        public int[] horizontalScrollArray() { return copyScrollWordArray(horizontalScroll); }
     }
     public record ViewState(int cameraX,int cameraYFixed,int horizontalDelta,int verticalDelta,
             int previousX,int unwrappedX,int previousY,int unwrappedY,int backgroundX,int backgroundY,
             int backgroundAuxX,int historyIndex,int cameraLagWord,List<Integer> historyX,List<Integer> table) {
-        public ViewState { historyX=List.copyOf(historyX);table=List.copyOf(table); }
+        public ViewState { historyX=copyOfScrollWords(historyX);table=copyOfScrollWords(table); }
     }
     public record State(Arena arena,int act,int totalLaps,boolean initialized,int waveCounter,int cloudDrift,
             int cgzVerticalRatio,boolean maximumYChanging,List<ViewState> views) {
@@ -331,6 +334,9 @@ public final class S3kCompetitionScroll implements RewindSnapshottable<S3kCompet
     }
     /** ApplyDeformation2: height bit15 consumes one intermediate word per raster. */
     private void applyDeformation(ViewRuntime v,int backgroundY,int start,int count) {
+        applyDeformation(v, backgroundY, start, count, raster);
+    }
+    private void applyDeformation(ViewRuntime v,int backgroundY,int start,int count,int[] destination) {
         int offset=(short)backgroundY,band=0,tableIndex=0;
         while(true) {
             if(band>=heights.length) throw new IllegalStateException("Native competition deformation exhausted its ROM heights");
@@ -344,7 +350,7 @@ public final class S3kCompetitionScroll implements RewindSnapshottable<S3kCompet
                     int take=Math.min(amount,remaining);
                     for(int i=0;i<take;i++) {
                         if(tableIndex<0 || tableIndex>=v.table.length) throw new IllegalStateException("Native competition HScroll_table overflow");
-                        raster[start+written++]=packScroll(v.cameraX,v.table[tableIndex]);
+                        destination[start+written++]=packScroll(v.cameraX,v.table[tableIndex]);
                         if(perLine) tableIndex++;
                     }
                     if(!perLine) tableIndex++;
@@ -361,17 +367,52 @@ public final class S3kCompetitionScroll implements RewindSnapshottable<S3kCompet
     private static int packScroll(int foreground,int background) {
         return ((-foreground&0xFFFF)<<16)|(-background&0xFFFF);
     }
+    int cameraX(int slot) { requireInitialized(); return views[slot].cameraX; }
+    int cameraY(int slot) { requireInitialized(); return views[slot].cameraY(); }
+    int backgroundX(int slot) { requireInitialized(); return views[slot].backgroundX; }
+    short foregroundVScroll(int slot) { return (short)(cameraY(slot)-(slot==1?0x70:0)); }
+    short backgroundVScroll(int slot) {
+        requireInitialized();
+        return (short)(views[slot].backgroundY-(slot==1?0x70:0));
+    }
+
     public View view(int slot) {
         requireInitialized();ViewRuntime v=views[slot];int start=slot==0?0:PLAYER_1_RASTER_LINES;
         int count=slot==0?PLAYER_1_RASTER_LINES:PLAYER_2_RASTER_LINES;
         return new View(slot,new CameraPosition(v.cameraX,v.cameraY()),v.cameraYFixed&0xFFFF,
                 v.horizontalDelta,v.verticalDelta,v.backgroundX,v.backgroundY,
-                (short)(v.cameraY()-(slot==1?0x70:0)),(short)(v.backgroundY-(slot==1?0x70:0)),
-                start,integers(Arrays.copyOfRange(raster,start,start+count)),integers(v.table),
+                foregroundVScroll(slot),backgroundVScroll(slot),start,
+                new S3kCompetitionScrollWords(Arrays.copyOfRange(raster,start,start+count)),
+                new S3kCompetitionScrollWords(v.table.clone()),
                 v.unwrappedX,v.unwrappedY,v.cameraLagWord);
     }
+    /** Display-only extension of the existing P1 deformation table; never advances scroll state. */
+    public int[] projectSoloHorizontalScroll(int displayY) {
+        requireInitialized();
+        var v = views[0];
+        int[] result = new int[224];
+        int backgroundY = v.backgroundY + displayY - v.cameraY();
+        if (arena == Arena.DESERT_PALACE) Arrays.fill(result, packScroll(v.cameraX,v.backgroundX));
+        else applyDeformation(v,backgroundY,0,result.length,result);
+        return result;
+    }
+
     public int[] horizontalScrollBuffer() { requireInitialized();return raster.clone(); }
-    private static List<Integer> integers(int[] words) { return Arrays.stream(words).boxed().toList(); }
+
+    void copyHorizontalScrollTo(int[] destination) {
+        requireInitialized();
+        System.arraycopy(raster,0,destination,0,raster.length);
+    }
+
+    int scrollOffsetBound(boolean minimum) {
+        requireInitialized();
+        int result=minimum?Integer.MAX_VALUE:Integer.MIN_VALUE;
+        for(int packed:raster) {
+            int offset=(short)packed-(short)(packed>>>16);
+            result=minimum?Math.min(result,offset):Math.max(result,offset);
+        }
+        return result;
+    }
     private static void requireSlot(S3kCompetitionPlayer player,int slot) {
         if(player.slot()!=slot) throw new IllegalArgumentException("Competition camera participant is in the wrong native slot");
     }
@@ -381,7 +422,7 @@ public final class S3kCompetitionScroll implements RewindSnapshottable<S3kCompet
         List<ViewState> captured=new ArrayList<>(2);
         for(ViewRuntime v:views) captured.add(new ViewState(v.cameraX,v.cameraYFixed,v.horizontalDelta,v.verticalDelta,
                 v.previousX,v.unwrappedX,v.previousY,v.unwrappedY,v.backgroundX,v.backgroundY,v.backgroundAuxX,
-                v.historyIndex,v.cameraLagWord,integers(v.historyX),integers(v.table)));
+                v.historyIndex,v.cameraLagWord,new S3kCompetitionScrollWords(v.historyX.clone()),new S3kCompetitionScrollWords(v.table.clone())));
         return new State(arena,act,totalLaps,initialized,waveCounter,cloudDrift,cgzVerticalRatio,maximumYChanging,captured);
     }
     @Override public void restore(State state) {

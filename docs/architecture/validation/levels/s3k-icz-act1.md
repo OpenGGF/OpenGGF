@@ -1,5 +1,10 @@
 # S3K IceCap Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The miniboss can move on its fatal touch before it installs the wait. The act
+transition offsets attracted rings once, preserving their slot, fractional
+position and speed.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine
@@ -16,6 +21,20 @@ Supported production presets are 320/352/400/528/800 via `WidescreenAspect` and 
 
 The initial native/default binding covers all three solo mains at 320; the finite product follow-up extends that floor. The 140 finite normal-entry products below now qualify all five production presets, supported main/donor pairs and solo/pair/mixed/duplicate/seven-follower examples. Independent actual death/reload now qualifies the same 140 supported products. Other entry mechanisms, physical posts, mechanic-specific authority and route composition remain separate obligations. Raw 512/640 injection, when used by older local tests, is custom geometry evidence rather than production-preset coverage.
 
+## Hosted rider on the snowboard
+
+The intro object draws Sonic and the board together while the ordinary
+player is hidden. [`TestHostedPlayerBody.iceCapCarriesTheBodyThroughTheSnowboardAndBackToThePlayer`](../../../../src/test/java/com/openggf/TestHostedPlayerBody.java)
+starts solo Sonic at the locked-on Act 1 entrance, 320×224, without a
+donor. A marker submitted by the host must reach the framebuffer during
+the descent. Releasing the picture removes the marker while the board
+still owns Sonic. The same submission must pass back to the player
+after the crash. The test lets the intro drive the route.
+
+This covers the isolated run without live rewind. The normal entry
+matrix, other viewport sizes and later snow-pile interactions keep
+their existing scope.
+
 ## Obligations
 
 | Obligation | Contract / existing binding | Current evidence and shortest remaining action |
@@ -23,6 +42,8 @@ The initial native/default binding covers all three solo mains at 320; the finit
 | ENTRY / CAMERA: normal character start and current focus | `Sonic_Start_Locations` / `Knux_Start_Locations`; [`TestS3kIcz1EntryMatrix#normalEntryAppliesTheProductionPresetAndEveryDeclaredParticipantThenReplaysTwice`](../../../../src/test/java/com/openggf/tests/TestS3kIcz1EntryMatrix.java) | 140 supported products: actual host-ROM start table, all resolved production widths, typed admitted roster/ordered CPU leaders/current native P2 and camera focus, decoded current mappings and unchanged P1 lives. This is a fresh entry floor, not every intro/alternate-entry mechanism. |
 | REWIND: normal entry world | Complete registered-world capture/restore and 45 ordinary Right-input frames twice; all title-card pattern bytes compared by content | Qualified for all 140 finite products. Held Right is requalified by the 2026-10-17 input correction below; the 2026-10-14 runs held Down. No P1 death or hidden life loss is permitted. This does not certify later event/interaction/child lifetimes or cross-load history policy. |
 | ENTRY / OBJECT / CAMERA: snowboard startup, slope and crash | `TestS3kIcz1SnowboardIntroHeadless#sonicAloneRunsSnowboardIntroAndReleasesControlAfterCrash`, `#checkpointRespawnDoesNotRestartSnowboardIntro` | Actual Sonic intro motion plus declared checkpoint state. Existing checkpoint setup is not physical starpost contact or a new all-config death/reload qualification. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
+| ENTRY / OBJECT / CAMERA: Tails launch and rebound | `TestS3kCharacterEvents#icz1TailsAloneLaunchAndImpact` | Fresh ROM-backed Tails start, hold and neutral-input impact, with Sonic and Knuckles entry controls. Further route, checkpoint and configuration coverage remains open. |
+| INTERACT: Super transformation and ring attraction | `TestS3kAttractedRingAwardPhase#ordinarySuperTransformationSuppressesItsOwnPlayerSlotsRingAttraction` checks an ordinary input-driven transform near a ROM ring while movement already entered on that tick completes. | The standalone Knuckles replay supplies the native transformation and ring pickup comparison. |
 | OBJECT / REWIND: ice blocks, freezers and segment columns | `TestS3kIczIceObjectRewind`, `TestS3kIczPlatformHazardRewind`, `TestS3kIczFreezerGraphRewind`, `TestS3kIczSegmentColumnGraphRewind`, `TestS3kIcz1PathFollowPlatformHeadless` | Non-default constructed/local families; not every act placement or all supported configuration products. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | BOSS / LOAD: miniboss and ICZ1BGE_Normal handoff | `TestS3kIczMinibossObject`, `TestS3kIczAct1TransitionHeadless#act1OutdoorTransitionReloadsIcz2AndAppliesRomCameraBounds` | Boss components and actual resource publication from repositioned late state with a forced normal-background routine; not cold traversal. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | LIFE / LOAD: physical post, actual death/restart and incoming/outgoing worlds | Native checkpoint/death/reload owners and the edges listed above | All 140 supported preset/donor/main/roster products are qualified by `TestS3kIcz1EntryMatrix#actualDeathReloadPreservesTheSupportedProductAndReplaysEachIncomingWorldTwice`: two actual deaths/reloads, exactly one life lost per restart, new world owners, outgoing live-history retirement, restored current roster/camera and two complete-world 45-frame restore/replay cycles after each released destination. Physical post activation and incoming/outgoing route edges remain separate obligations. The [2026-10-17 bounded post1 authoring attempt](#bounded-post1-natural-death-authoring--2026-10-17) observed cold physical contact and ring-loss hits, but all three historical finite candidates ended alive. The [R8 ground-aware continuation](#r8-ground-aware-post1-continuation--2026-10-17) also ended alive after its 1200-input cap; natural death/reload/rewind remains unqualified. |
@@ -639,6 +660,23 @@ fails before establishing its first ride; it remains under investigation.
 This does not certify a Knuckles physical route, full oscillation, natural
 hazard/death/checkpoint reload, native cause or complete act traversal.
 
+## Native qualification after the top-solid correction — 2026-11-30
+
+The original engine-authored inputs missed the sampled turn after the
+top-solid correction in `42821ffe33`, integrated by `ea25107bf0`.
+`loc_1E45A` (sonic3k.asm:42044-42063) accepts vertical overlap 1 through
+16. The original solo-Sonic inputs also missed the tested turn timing on the
+locked-on ROM in headless BizHawk 2.11. After entry through the native level
+select, the lower piece carried Sonic at input 1988, but its first downward
+step was at input 2026 and there was no downward step at input 2028.
+
+Releasing Down one input earlier at input 1854 preserved contact at input
+1988 and moved the first downward step to input 2028 (piece Y 1889 to 1892).
+The replacement was replayed from the same native entry with each controller
+row held until the game polled it. Sonic remained aboard with one ring and
+post 1. The maintained test retains its contact, turn and whole-world replay
+assertions.
+
 ## Independent child-contact fixture closure — 2026-10-20
 
 Candidate14 passes all eight TestObjectSolidContactController cases. The new
@@ -799,3 +837,201 @@ records corrected native request IDs and/or level-restore selection affecting
 this route. Restoration selects the apparent playlist and P1 invincibility at
 the native boundary. These local checks do not requalify this matrix’s inherited
 route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+
+## Segmented column donor contact
+
+`TestIczSegmentColumnObjectInstance` exercises the base segment's side-contact
+handler with and without a spin dash. A moving ground roll breaks the base for
+a no-dash player. Stationary, upright and airborne contacts cannot take that
+path, and native players continue to use the original speed and pose check.
+The existing cascade and graph rewind tests cover the falling segments. The
+cold IceCap Act 1 donor route remains open.
+
+## Swing return and ice-cube balance (2026-12-01)
+
+`TestS3kIczSwingingPlatformObject` runs a short subtype-two swing in both
+directions. It verifies the platform recentres without allocating falling
+links when the angle word crosses zero. `TestIczIceCubeObjectInstance` checks
+the cube's native balance width alongside its collision and landing extents.
+
+The two Sonic-and-Tails ICZ replays exercise these paths during recorded
+gameplay. Cold routes with other rosters, donors and viewports, native pixel
+comparisons and rewind at the short-swing reset remain open.
+
+## Fresh swing landings and Star Pointer activation (2026-12-01)
+
+`TestS3kIczSwingingPlatformObject` checks that the lower piece keeps the
+`word_8B158` (sonic3k.asm:189497-189499) landing width before and during
+the swing. Its broader continued contact still uses the `SolidObjectFull`
+operand. The standalone segment exercises the airborne exit at the edge.
+
+`TestStarPointerBadnikInstance` checks that the offscreen wait restores
+the initializer, then the initializer submits one set of points before
+the first parent move. The slice checks a launched point's touch timing.
+The slice qualification uses the local tension-bridge rewind prerequisite
+from `a46c646a08`. Cold routes, roster breadth and native presentation
+remain open.
+
+## Swing platform push at the landing edge (2026-12-01)
+
+`TestSolidObjectManager#foldedSolidTopWidthRejectionRetainsOnlyThePushingPiecesLatch`
+checks the narrow landing rejection on the same piece that established
+the push, then on its sibling. The Sonic+Tails standalone segment exercises
+two rejected landings with the push state retained and its release when Sonic
+leaves the broad overlap.
+
+## Ice slide after camera sampling (2026-12-02)
+
+`TestSonic3kIczSlideTerrain#slideAccelerationRunsAfterCameraSamplesGroundSpeed`
+uses the ROM-backed slide block and observes the actual camera and
+level-event order. `LevelLoop` (sonic3k.asm:7916-7932) samples the
+pre-slide inertia during `DeformBgLayer`. The water handler's tail
+then calls the IceCap slide routine, which publishes the updated
+inertia for the next player dispatch.
+
+## Path-follow platform input gate (2026-12-02)
+
+`TestS3kIczPathFollowPlatformObject#pushContactWithoutHorizontalInputResetsTheActivationCounter`
+separates the platform's retained push contact from the current pad
+input. `loc_89FF2` (sonic3k.asm:187535-187550) clears the activation
+counter if Player 1 releases both horizontal directions. After a new
+full hold, the stock direction check starts movement away from the
+nearest native player. The Sonic+Tails segment exercises the released
+input at a still-active side contact.
+
+## Triggered bridge placement retirement (2026-12-02)
+
+`TestS3kCollapsingBridgeParity#triggeredIczBridgeFallRetiresWithItsPlacementLatched`
+checks the falling parent's removal after a trigger. The Sonic+Tails
+segment crosses the two collapsed bridges again, preserving the
+native slot order when the path platform carries Sonic into the wall.
+The [Act 2 matrix](s3k-icz-act2.md#frost-capture-around-the-bottom-solid-2026-12-02)
+covers the separate end-boss frost ordering.
+
+## Placed freezer capture extents (2026-12-02)
+
+`TestS3kIczFreezerObject#captureCloudUsesNativeHalfOpenExtents` checks
+both included starts and both exclusive far edges. The Sonic+Tails
+segment passes below the freezer's active capture bounds without
+entering object control. The [Act 2 matrix](s3k-icz-act2.md#frost-capture-around-the-bottom-solid-2026-12-02)
+covers frost capture from the end boss's own children.
+
+## Penguinator touch activation (2026-12-02)
+
+The former `TestS3kPenguinatorBadnik#publishesCollisionOnlyWhenTheNativePatrolInitializes`
+checked the dormant placeholder and the first patrol dispatch.
+`Obj_WaitOffscreen` (sonic3k.asm:180362-180393) installs the temporary
+draw routine. `Penguinator_Init` (sonic3k.asm:190553-190557) sets the
+collision attributes. The standalone Sonic+Tails segment passes Tails
+through the waiting Penguinator's position while the camera is too far
+above it to activate the patrol.
+
+## Freezer activation and Penguinator contact (16 December 2026)
+
+The first visible pass restores the caller. The next pass sets up the
+object. The freezer first checks range on its **following** turn, using
+the current centre of the nearer player. Projecting X by another step
+fires a jet too early or adds a puff on exit.
+`TestS3kChildDispatch#freezerChecksTheCurrentPlayerCentreOnlyAfterSetup`
+checks a point on the boundary and a character already inside it.
+`TestS3kBadnikRetirement#penguinatorRestoresItsEntryBeforeStartingPatrolEvenAfterRewind`
+also exercises the one-pixel camera shake, touch registration and a
+restore that rebuilds the objects. The original patrol started one
+update early.
+
+Five IceCap recordings on the diagnostic combination `455842c6b4`
+with these changes, the separate capsule corrections and a read-only
+observer matched 952 puff times and positions. On the team run the
+sign and its stub occupy 19 and 21 at 12,039, previously 17 and 19.
+All 43 Penguinator defeats now match time and position, up from 25.
+On Knuckles at 12,984 and 13,221 the animal gets a lower slot and
+draws the next update. At 13,273 the higher slot still draws on the
+same update. This closed the last two random-state differences in
+92,446 observations on that combination.
+
+Allocation still differs. The explosion slot
+matched 31 times and the animal slot matched 32 times. On Tails at
+14,218 the animal moved from 9 to 16, with the expected slot 10
+already occupied by a path switch. The separate [Act 2 check](s3k-icz-act2.md#placed-freezers-and-the-act-transition)
+retains the limits on what was observed.
+
+## Detached swinging platform stops sliding (2026-12-02)
+
+`TestS3kIczSwingingPlatformObject#slidingPlatformRetainsBothSolidChildrenAfterStopping`
+checks the zero-velocity pass and the first stopped pass. `loc_8AE62`
+(sonic3k.asm:189115-189137) advances the body until the velocity changes
+sign. `loc_8AEA0` (sonic3k.asm:189140-189161) keeps the body and its solid
+children active after the slide. The Sonic+Tails segment checks that
+Sonic stays on the lower child through the stop.
+
+## Breakable ice and the lightning shield (2026-12-16)
+
+On the Tails emerald campaign, the breakable ice in slot 18 takes the
+shield on physical row 4,084. Attracted rings in slots 6 and 8 have already
+moved by then. They start falling on row 4,085. A fresh replay of the same
+movie in BizHawk 2.11 and the engine agreed on all 226 falling-ring
+observations in 22,481 rows. Previously every sample differed and the
+engine retained ten extra samples. The corresponding Knuckles replay
+(20,128 rows) produced no spill at the two invincible contacts.
+
+`TestRingNativeSlotDispatch` covers the order on either side of the ice
+slot, a simultaneous touch across recreation, an unshielded spill before
+debris, zero rings while flashing, and the second player's competition
+ring bank. The cartridge credits the touch at loc_103FA and consumes it
+at loc_8B4EC (sonic3k.asm:189849-189879). These checks leave other team
+routes, debris pixels and a full campaign rewind open.
+
+## Miniboss camera target timing (2026-12-02)
+
+`TestS3kIczMinibossObject#secondDispatchLocksArenaAndMinibossMusicStartsAfterFadeGate`
+checks that the first object pass preserves the live vertical camera target.
+`sub_85D6A` (sonic3k.asm:180647-180664) stores the destination rectangle.
+`loc_85CF2` (sonic3k.asm:180603-180607) first publishes the target on the
+eligible gate pass. The standalone segment checks the first step of the
+camera easing as Sonic enters the upper arena.
+
+`TestS3kIczMinibossObject#arenaEasingPublishesLiveBottomBoundForNextTailsDispatch`
+checks that the sidekick receives the updated live limit during the
+camera phase. `Do_ResizeEvents` (sonic3k.asm:38806-38835) eases the live
+limit after the object pass. `Tails_Check_Screen_Boundaries`
+(sonic3k.asm:28447-28474) reads that limit on the following pass. The
+zone slice checks Tails' death and marker warp near the upper arena as
+the limit closes in.
+
+## Act 2 title card HUD reset (2026-12-03)
+
+The results handoff updates the apparent act and replaces its slot with
+`Obj_TitleCard` at `loc_2DD06` (sonic3k.asm:62753-62765).
+`Obj_TitleCardWait` and `loc_2D810` (sonic3k.asm:62260-62281) clear live
+rings and the timer after the last child movement. The original Sonic and
+Tails movie retains 169 rings at f12930 and clears them at f12969. The
+focused results test verifies that the handoff preserves the counters and
+arms the native title gate on its next dispatch. The standalone segment
+checks the full window through camera release.
+
+## Miniboss slots and snow after rewind (2026-12-16)
+
+`TestIczMinibossSlots` exercises every allocation prefix from zero through
+fourteen. The forward search after the body admits up to eight orbs, then
+up to six shards. Only admitted orbs draw random numbers or become hazards.
+The rise reads `V_int_run_count` at `loc_7151E` (sonic3k.asm:150065-150074),
+including an interrupt without a movement pass. The player can defeat the
+body with a partial family. The explosion controller and the sign use the
+body's allocation boundary. Failure to create the controller cannot keep
+the body alive indefinitely. The tests reconstruct both a partial graph
+and the successful explosion and sign sequence.
+
+`TestIczSnowdustRewind` replaces the live particles both with and without
+their emitter. The new objects keep their slots, coordinates and random
+draws. On the Tails route, restoring after the emitter retired used to
+lose 26 particles. `loc_8B6A8` (sonic3k.asm:190046-190047) retires the
+emitter alone.
+
+All three `icz` segment replays completed 60,266 rows in total. At 27
+forced reconstructions, the observed actor and random state matched
+uninterrupted play. For Tails and Knuckles, 31,415 native actor samples
+agreed on slot and X. Y agreed where spatial, excluding 600 sign-controller
+samples. The team route still had earlier freezer differences in slot order
+and random state. Its rising orbs matched the 320 observed changes in X.
+These checks do not qualify other widths, donors or pixel output.

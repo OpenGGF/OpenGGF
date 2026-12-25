@@ -1,9 +1,12 @@
 package com.openggf.physics;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
 import com.openggf.game.GroundMode;
+import com.openggf.game.internal.PlayerStageRoutines;
+import com.openggf.game.internal.LeftwardAirCeilingPolicy;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.snapshot.CollisionSystemSnapshot;
 import com.openggf.game.rules.CollisionRules;
@@ -118,6 +121,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
      * AbstractPlayableSprite, Sensor[], Sensor[])}. Solid objects resolve in
      * their own object slots, never from a player collision pass.
      */
+    @EngineOnly
     @Deprecated(since = "0.6.prerelease", forRemoval = false)
     public void step(AbstractPlayableSprite sprite, Sensor[] groundSensors, Sensor[] ceilingSensors) {
         run(FrameCollisionPlan.playableFrame(), sprite, groundSensors, ceilingSensors);
@@ -276,7 +280,12 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         // ROM Sonic_Move/loc_11350 only applies the (angle + $40) sign skip
         // when the angle is not on an exact cardinal quadrant. Exact ceiling
         // angle $80 must still run CalcRoomInFront (sonic3k.asm:22743-22751).
-        if (((angle & 0x3F) != 0 && (((angle + 0x40) & 0x80) != 0)) || gSpeed == 0) {
+        // A host whose gate is the sign alone never checks on a ceiling.
+        boolean cardinalChecks = com.openggf.game.internal.GroundWallCheckAngleGate.forHost(
+                levelManager.getGameModule())
+                == com.openggf.game.internal.GroundWallCheckAngleGate.SIGN_EXCEPT_CARDINAL;
+        boolean ceilingSkip = ((angle + 0x40) & 0x80) != 0 && (!cardinalChecks || (angle & 0x3F) != 0);
+        if (ceilingSkip || gSpeed == 0) {
             return;
         }
 
@@ -490,10 +499,48 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         return mode == 0x40 ? facingLeft : !facingLeft;
     }
 
+    /**
+     * The projected wall distance {@code CalcRoomInFront} returns for a probe angle the
+     * caller chooses, without the ground-speed rotation or any response: the player's
+     * 16.16 position plus its velocity times 256 is probed in the angle's quadrant,
+     * 8px lower on a flat wall quadrant (Sonic 1 {@code Sonic_WalkSpeed}; Sonic CD
+     * {@code PlayerCheckBlockFront}, scddisasm src/common/object_block_collide.asm:3-46).
+     * Negative is the overlap; {@link Integer#MAX_VALUE} when there is no level.
+     *
+     * <p>Like the routine it models, the probe leaves the shared angle registers behind:
+     * {@code move.b d0,collide_angle_1} and {@code collide_angle_2} store the probe angle
+     * ({@code PlayerCheckBlockFront}, scddisasm src/common/object_block_collide.asm:16-17), then
+     * the wall search writes the angle of the block it finds into {@code collide_angle_1}
+     * ({@code lea collide_angle_1,a4}: {@code PlayerCheckBlockRight2}, :211-219;
+     * {@code PlayerCheckBlockLeft2}, :371-380). The player's tail copies the pair to its tilt
+     * bytes (src/objects/player.asm:318-319), which the next frame's ledge-balance test reads.
+     */
+    int projectedWallDistance(AbstractPlayableSprite sprite, int probeAngle) {
+        if (sprite == null) {
+            return Integer.MAX_VALUE;
+        }
+        var levelManager = sprite.currentLevelManager();
+        if (levelManager == null || levelManager.getCurrentLevel() == null) {
+            return Integer.MAX_VALUE;
+        }
+        int xPos32 = (sprite.getX() << 16) | (sprite.getXSubpixelRaw());
+        int yPos32 = (sprite.getY() << 16) | (sprite.getYSubpixelRaw());
+        short predictedDx = (short) (((xPos32 + ((int) sprite.getXSpeed() << 8)) >> 16) - sprite.getX());
+        short predictedDy = (short) (((yPos32 + ((int) sprite.getYSpeed() << 8)) >> 16) - sprite.getY());
+        SensorResult result = scanCalcRoomInFront(sprite, describeRotatedRoomInFrontProbe(probeAngle & 0xFF),
+                predictedDx, predictedDy);
+        primaryAngleOutput = probeAngle & 0xFF;
+        secondaryAngleOutput = probeAngle & 0xFF;
+        applyPrimaryAngleWrites(result);
+        return result == null ? Integer.MAX_VALUE : result.distance();
+    }
+
     static CalcRoomInFrontProbe describeCalcRoomInFrontProbe(int angle, short gSpeed) {
         int rotation = (gSpeed < 0) ? 0x40 : 0xC0;
-        int rotatedAngle = (angle + rotation) & 0xFF;
+        return describeRotatedRoomInFrontProbe((angle + rotation) & 0xFF);
+    }
 
+    private static CalcRoomInFrontProbe describeRotatedRoomInFrontProbe(int rotatedAngle) {
         // ROM probe direction: Sonic_WalkSpeed (S1) and CalcRoomInFront (S2) both use
         // the asymmetric quadrant rounding from AnglePos for dispatching the sensor probe.
         // This differs from the simple (angle+0x20)&0xC0 used for velocity adjustment
@@ -538,6 +585,13 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
 
     public void resolveGroundAttachment(AbstractPlayableSprite sprite, int positiveThreshold) {
         resolveGroundAttachment(FrameCollisionPlan.terrainOnly(), sprite, positiveThreshold);
+    }
+
+    /** Returns the velocity axis of the upcoming AnglePos probe. */
+    static boolean groundAttachmentUsesYSpeed(AbstractPlayableSprite sprite) {
+        int angle = sprite.getAngle() & 0xFF;
+        int quadrant = anglePosQuadrant(isReverseGravity(sprite) ? ReverseGravity.mirrorAngle(angle) : angle);
+        return quadrant == 0x40 || quadrant == 0xC0;
     }
 
     /**
@@ -611,6 +665,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         }
 
         updateGroundMode(sprite);
+        GroundMode probeMode = sprite.getGroundMode();
         publishTerrainAddressFraction(sprite);
 
         SensorResult[] groundResult = terrainProbes(sprite, sprite.getGroundSensors(), "ground");
@@ -618,11 +673,6 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         SensorResult rightSensor = groundResult[1];
 
         SensorResult selectedResult = selectSensorWithAngle(sprite, rightSensor, leftSensor);
-        // Refresh ground mode after the angle has been updated by selectSensorWithAngle.
-        // The initial updateGroundMode (line 292) uses the PREVIOUS frame's end-angle for
-        // sensor configuration. This second call uses the NEW angle from terrain probes,
-        // matching the ROM's end-of-frame ground mode calculation.
-        updateGroundMode(sprite);
 
         if (selectedResult == null) {
             // FindFloor initializes both angle outputs to the flagged empty-tile
@@ -643,25 +693,30 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         }
 
         byte distance = selectedResult.distance();
+        // Player_WalkVertR (sonic3k.asm:18920-18975) keeps its original dispatch
+        // after Player_Angle writes the selected angle. Original Sonic 3's
+        // Player_WalkVertR (s3.asm:16982-17037) does the same.
+        if (distance < 0 && probeMode == GroundMode.RIGHTWALL) {
+            if (distance < -14) {
+                if (preservesRightWallPenetrationOnDeepProbe(sprite)) {
+                    sprite.setAngle((byte) 0xC0);
+                    sprite.setRightWallPenetrationTimer(3);
+                    return;
+                }
+            } else if (sprite.getRightWallPenetrationTimer() > 0) {
+                sprite.setRightWallPenetrationTimer(sprite.getRightWallPenetrationTimer() - 1);
+                sprite.setAngle((byte) 0xC0);
+                return;
+            }
+        }
+
+        // Publish the selected mode only once the counter can no longer override it.
+        updateGroundMode(sprite);
         if (distance == 0) {
             return;
         }
 
         if (distance < 0) {
-            if (sprite.getGroundMode() == GroundMode.RIGHTWALL) {
-                if (distance < -14) {
-                    if (preservesRightWallPenetrationOnDeepProbe(sprite)) {
-                        sprite.setAngle((byte) 0xC0);
-                        sprite.setRightWallPenetrationTimer(3);
-                    }
-                    return;
-                }
-                if (sprite.getRightWallPenetrationTimer() > 0) {
-                    sprite.setRightWallPenetrationTimer(sprite.getRightWallPenetrationTimer() - 1);
-                    sprite.setAngle((byte) 0xC0);
-                    return;
-                }
-            }
             if (distance >= -14) {
                 moveForSensorResult(sprite, selectedResult);
             }
@@ -756,14 +811,17 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
                     new CalcRoomOverHeadProbe(Direction.DOWN, xRadius, yRadius, 0, 0, sprite.getTopSolidBit()),
                     new CalcRoomOverHeadProbe(Direction.DOWN, -xRadius, yRadius, 0, 0, sprite.getTopSolidBit())
             };
-            case 0x40 -> {
-                int probeX = sprite.getCentreX() - yRadius;
-                int xorDelta = (probeX ^ 0x0F) - probeX;
-                yield new CalcRoomOverHeadProbe[] {
-                        new CalcRoomOverHeadProbe(Direction.LEFT, -yRadius, -xRadius, xorDelta, 0, sprite.getLrbSolidBit()),
-                        new CalcRoomOverHeadProbe(Direction.LEFT, -yRadius, xRadius, xorDelta, 0, sprite.getLrbSolidBit())
-                };
-            }
+            // The left probes apply eori.w #$F,d3 to the X before FindWall (S1 Sonic_FindWallLeft,
+            // _incObj/Sonic Collision.asm:496, 516; S2 CheckLeftCeilingDist, s2.asm:44478; Sonic CD
+            // PlayerCheckBlockLeftWide, scddisasm src/common/object_block_collide.asm:338, 354), as the
+            // wall-in-front probe does. The LEFT wall scan already models that flip for the raw X
+            // (GroundSensor.evaluateWallTile; CalcRoomInFront passes the raw X too), so the probe passes
+            // x_pos - y_radius unflipped: flipping it here as well measured from the mirrored column of
+            // the 16px block (Sonic CD R71A row 3035: 12px where the ROM reads 3, a jump the ROM refuses).
+            case 0x40 -> new CalcRoomOverHeadProbe[] {
+                    new CalcRoomOverHeadProbe(Direction.LEFT, -yRadius, -xRadius, 0, 0, sprite.getLrbSolidBit()),
+                    new CalcRoomOverHeadProbe(Direction.LEFT, -yRadius, xRadius, 0, 0, sprite.getLrbSolidBit())
+            };
             case 0x80 -> {
                 // ROM S1 Sonic_FindCeiling (sub FindNearestTile & FindFloor & FindWall.asm:
                 // 361-403) probes x_pos +/- obWidth at the top edge (obY-obHeight) and applies
@@ -898,7 +956,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
                 doTerrainCollisionAir(sprite, groundResult, landingHandler, landingProbeHandler);
             }
             case 0x40 -> {
-                boolean wallHit = doWallCheck(sprite, 0);
+                boolean wallHit = doWallCheck(sprite, 0, true);
                 if (wallHit) {
                     if (!airLeftWallHitContinuesIntoCeilingSeparation(sprite)) {
                         return;
@@ -906,6 +964,11 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
                 }
                 SensorResult[] ceilingResult = ceilingProbes(sprite);
                 applyPairedAngleWrites(ceilingResult);
+                if (hasLeftwardAirRightWallFallback(sprite, ceilingResult)) {
+                    // loc_12054/loc_154EE check the right wall and leave inertia unchanged.
+                    checkOppositeWallAfterDeepCeiling(sprite);
+                    return;
+                }
                 boolean ceilingHit = doCeilingCollisionInternal(sprite, ceilingResult);
                 if (!ceilingHit && (forceFloorCheck || sprite.getYSpeed() >= 0)) {
                     // S3K Tails_DoLevelCollision skips sub_11FD6 entirely while
@@ -925,7 +988,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
                 doCeilingCollision(sprite, ceilingResult);
             }
             case 0xC0 -> {
-                if (doWallCheck(sprite, 1)) {
+                if (doWallCheck(sprite, 1, true)) {
                     if (!airRightWallHitContinuesIntoCeilingSeparation(sprite)) {
                         return;
                     }
@@ -1188,6 +1251,10 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
     }
 
     private void resetWallCeilingLandingState(AbstractPlayableSprite sprite, int angle) {
+        // Sonic_HitCeilingAndWalls branches to loc_1B02C (s2.asm:38039-38057);
+        // Tails_HitCeilingAndWalls to loc_1CADC (s2.asm:40935-40953). Both
+        // accepted angled-ceiling branches call their native ResetOnFloor.
+        com.openggf.sprites.playable.PlayableNativeFloorReset.resetChain(sprite);
         PlayerAnimationRules animationRules = playerAnimationRulesOrNull(sprite);
         if (sprite.isObjectControlled()) {
             publishWalkOnAcceptedLanding(sprite, animationRules);
@@ -1198,8 +1265,15 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         PlayerMovementRules rules = playerMovementRulesOrNull(sprite);
         boolean preservePinballRoll = rules != null && rules.landing().pinballLandingPreservesRoll();
         boolean preservePinballMode = rules != null && rules.landing().pinballLandingPreservesPinballMode();
-        if (sprite.getRolling() && (!sprite.getPinballMode() || !preservePinballRoll)) {
-            if (rules != null && rules.landing().landingRollClearUsesCurrentYRadiusDelta()) {
+        // Sonic CD Player_ResetOnSteepSlope leaves roll, radii, y and anim untouched
+        // (scddisasm src/Level/_Objects/Sonic/Main.asm:2339-2345).
+        boolean keepRollState = rules != null && rules.landing().ceilingSteepLandingKeepsRollState();
+        if (!keepRollState && sprite.getRolling() && (!sprite.getPinballMode() || !preservePinballRoll)) {
+            var module = sprite.currentGameModule();
+            if (module != null && module.getPhysicsProvider() instanceof PlayerStageRoutines routines
+                    && routines.clearRollingOnTerrainLanding(sprite)) {
+                publishWalkOnRollClearedLanding(sprite);
+            } else if (rules != null && rules.landing().landingRollClearUsesCurrentYRadiusDelta()) {
                 int oldYRadius = sprite.getYRadius();
                 int centreX = sprite.getCentreX();
                 int centreY = sprite.getCentreY();
@@ -1251,7 +1325,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         if (!(sprite.getRolling() && sprite.getPinballMode() && preservePinballMode)) {
             sprite.setPinballMode(false);
         }
-        if (!sprite.getPinballMode()) {
+        if (!keepRollState && !sprite.getPinballMode()) {
             publishWalkOnAcceptedLanding(sprite, animationRules);
         }
         sprite.setAir(false);
@@ -1306,6 +1380,33 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         }
     }
 
+    private void checkOppositeWallAfterDeepCeiling(AbstractPlayableSprite sprite) {
+        Sensor[] pushSensors = sprite.getPushSensors();
+        if (pushSensors == null) {
+            return;
+        }
+        Sensor right = pushSensors[1];
+        boolean wasActive = right.isActive();
+        // The leftward dispatch leaves the right sensor inactive.
+        // loc_12054 (sonic3k.asm:24232-24240) explicitly checks that wall.
+        right.setActive(true);
+        try {
+            doWallCheck(sprite, 1, false);
+        } finally {
+            right.setActive(wasActive);
+        }
+    }
+
+    private boolean hasLeftwardAirRightWallFallback(AbstractPlayableSprite sprite, SensorResult[] results) {
+        SensorResult ceiling = findLowestSensorResult(results);
+        if (ceiling == null || ceiling.distance() >= 0) {
+            return false;
+        }
+        var host = sprite.currentGameModule();
+        LeftwardAirCeilingPolicy policy = host == null ? null : host.getGameService(LeftwardAirCeilingPolicy.class);
+        return policy != null && -ceiling.distance() >= policy.rightWallFallbackDepth();
+    }
+
     private boolean doCeilingCollisionInternal(AbstractPlayableSprite sprite, SensorResult[] results) {
         SensorResult lowestResult = findLowestSensorResult(results);
         if (lowestResult == null || lowestResult.distance() >= 0) {
@@ -1339,7 +1440,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         }
     }
 
-    private boolean doWallCheck(AbstractPlayableSprite sprite, int sensorIndex) {
+    private boolean doWallCheck(AbstractPlayableSprite sprite, int sensorIndex, boolean copyYSpeedToInertia) {
         Sensor[] pushSensors = sprite.getPushSensors();
         if (pushSensors == null) {
             return false;
@@ -1350,7 +1451,9 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
         if (result != null && result.distance() < 0) {
             moveForSensorResult(sprite, result);
             sprite.setXSpeed((short) 0);
-            sprite.setGSpeed(sprite.getYSpeed());
+            if (copyYSpeedToInertia) {
+                sprite.setGSpeed(sprite.getYSpeed());
+            }
             return true;
         }
         return false;

@@ -1,7 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.PlayerCharacter;
+import com.openggf.game.sonic3k.S3kPlayerArt;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -57,19 +57,19 @@ public final class S3kResultsElementObjectInstance extends AbstractObjectInstanc
 
     S3kResultsElementObjectInstance(S3kResultsScreenObjectInstance parentResults,
                                     int entryIndex,
-                                    PlayerCharacter character) {
+                                    S3kPlayerArt playerArt) {
         super(new ObjectSpawn(0, 0, 0, 0, 0, false, 0), "S3kResultsElement");
         setRomWorldPositioned(false);
         this.parentResults = parentResults;
         this.parentSlot = parentResults != null ? parentResults.getSlotIndex() : -1;
         this.entryIndex = entryIndex;
-        applyEntrySpec(entryIndex, character);
+        applyEntrySpec(entryIndex, playerArt);
         this.currentX = startX;
         this.slidesFromLeft = startX < 0;
     }
 
     private S3kResultsElementObjectInstance() {
-        this(null, 0, PlayerCharacter.SONIC_AND_TAILS);
+        this(null, 0, S3kPlayerArt.SONIC);
     }
 
     @Override
@@ -98,10 +98,10 @@ public final class S3kResultsElementObjectInstance extends AbstractObjectInstanc
         }
     }
 
-    private void applyEntrySpec(int index, PlayerCharacter character) {
+    private void applyEntrySpec(int index, S3kPlayerArt art) {
         switch (index) {
-            case 0 -> setSpec(Role.CHARACTER_NAME, 0xE0, -0x220, 0xB8,
-                    characterFrame(character), 0x48, 1);
+            case 0 -> setSpec(Role.CHARACTER_NAME, 0xE0 + art.nameOffset, -0x220 + art.nameOffset,
+                    0xB8, art.nameFrame, 0x48 - art.nameOffset, 1);
             case 1 -> setSpec(Role.GENERAL, 0x130, -0x1D0, 0xB8, 0x11, 0x30, 1);
             case 2 -> setSpec(Role.GENERAL, 0xE8, 0x468, 0xCC, 0x10, 0x70, 3);
             case 3 -> setSpec(Role.GENERAL, 0x160, 0x4E0, 0xBC, 0x0F, 0x38, 3);
@@ -115,15 +115,6 @@ public final class S3kResultsElementObjectInstance extends AbstractObjectInstanc
             case 11 -> setSpec(Role.TOTAL, 0x178, 0x5F8, 0x11C, 1, 0x40, 9);
             default -> throw new IllegalArgumentException("Invalid results entry " + index);
         }
-        if (index == 0 && character == PlayerCharacter.KNUCKLES) {
-            targetX -= 0x30;
-            startX -= 0x30;
-            widthPixels += 0x30;
-        } else if (index == 0 && character == PlayerCharacter.TAILS_ALONE) {
-            targetX += 8;
-            startX += 8;
-            widthPixels -= 8;
-        }
     }
 
     private void setSpec(Role role, int targetVdpX, int startVdpX, int vdpY,
@@ -135,14 +126,6 @@ public final class S3kResultsElementObjectInstance extends AbstractObjectInstanc
         this.mappingFrame = mappingFrame;
         this.widthPixels = widthPixels;
         this.exitQueuePriority = exitQueuePriority;
-    }
-
-    private static int characterFrame(PlayerCharacter character) {
-        return switch (character) {
-            case TAILS_ALONE -> 0x15;
-            case KNUCKLES -> 0x16;
-            default -> 0x13;
-        };
     }
 
     @Override
@@ -176,14 +159,22 @@ public final class S3kResultsElementObjectInstance extends AbstractObjectInstanc
         renderedOnScreen = isWithinRenderWindow();
     }
 
+    /** Render_Sprites bounds that retire the element: the gameplay camera's screen. */
     private boolean isWithinRenderWindow() {
-        int viewportWidth = NATIVE_SCREEN_WIDTH;
-        try {
-            int liveWidth = services().graphicsManager().getProjectionWidth();
-            viewportWidth = Math.max(NATIVE_SCREEN_WIDTH, liveWidth);
-        } catch (Exception ignored) {
-            // Native bounds remain the safe fallback outside a live session.
-        }
+        // Leaving this window hands the act over, so it uses the gameplay camera's width,
+        // never a wider picture (NATIVE widescreen draw mode, recorded-run capture).
+        var camera = services().camera();
+        return isWithinRenderWindow(camera == null ? NATIVE_SCREEN_WIDTH : camera.getWidth());
+    }
+
+    /** Draw admission: the same bounds against the drawn picture's width. */
+    private boolean isWithinDrawnWindow() {
+        var graphics = services().graphicsManager();
+        return isWithinRenderWindow(graphics == null ? NATIVE_SCREEN_WIDTH : graphics.getProjectionWidth());
+    }
+
+    private boolean isWithinRenderWindow(int screenWidth) {
+        int viewportWidth = Math.max(NATIVE_SCREEN_WIDTH, screenWidth);
         int xOffset = (viewportWidth - NATIVE_SCREEN_WIDTH) / 2;
         int renderedX = currentX + xOffset;
         return renderedX + widthPixels >= 0
@@ -208,7 +199,7 @@ public final class S3kResultsElementObjectInstance extends AbstractObjectInstanc
     public void appendRenderCommands(List<GLCommand> commands) {
         // Render_Sprites / loc_1AE58 (sonic3k.asm:36481-36518):
         // flag $40 entries are culled before any main/child mapping expansion.
-        if (parentResults != null && !completionReported && isWithinRenderWindow()) {
+        if (parentResults != null && !completionReported && isWithinDrawnWindow()) {
             parentResults.appendElementRender(this, commands);
         }
     }

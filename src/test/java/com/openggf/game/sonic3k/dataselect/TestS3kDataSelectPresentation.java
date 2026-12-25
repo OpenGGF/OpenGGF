@@ -99,6 +99,26 @@ class TestS3kDataSelectPresentation {
     }
 
     @Test
+    void tappingAVisibleSlotHeaderSelectsBeforeConfirming() {
+        var controller = new DataSelectSessionController(new S3kDataSelectProfile());
+        var presentation = new S3kDataSelectPresentation(controller, new SaveManager(root),
+                EngineServices.current().configuration(), new RecordingAssets(0x2A), new RecordingRenderer(),
+                ignored -> {});
+        presentation.setViewportWidth(400);
+        presentation.initialize();
+        var input = new InputHandler();
+        while (presentation.getState() == DataSelectProvider.State.FADE_IN) presentation.update(input);
+
+        assertEquals(com.openggf.control.NativeTouchMenu.Tap.SELECTED, presentation.tapChoice(184, 40));
+        assertEquals(1, controller.menuModel().getSelectedRow());
+        assertFalse(presentation.isExiting());
+        assertEquals(com.openggf.control.NativeTouchMenu.Tap.CONFIRMED, presentation.tapChoice(184, 40));
+        assertTrue(presentation.isExiting());
+        assertEquals(com.openggf.game.dataselect.DataSelectActionType.NEW_SLOT_START,
+                presentation.consumePendingAction().type());
+    }
+
+    @Test
     void initialize_loadsAssetsAndStartsDataSelectMusic() {
         RecordingAssets assets = new RecordingAssets(0x2A);
         RecordingRenderer renderer = new RecordingRenderer();
@@ -119,6 +139,32 @@ class TestS3kDataSelectPresentation {
         assertEquals(List.of(0x2A), playedMusic);
         assertEquals(DataSelectProvider.State.FADE_IN, presentation.getState());
         assertEquals(8, presentation.slotSummaries().size());
+    }
+
+    @Test
+    void unreadableSlotsAreNotOfferedAsNewGames() throws Exception {
+        SaveManager saveManager = new SaveManager(root);
+        saveManager.writeSlot("s3k", 1, Map.of("zone", 2, "act", 0, "mainCharacter", "sonic",
+                "sidekicks", List.of(), "lives", 9, "chaosEmeralds", List.of(0, 1), "clear", false));
+        DataSelectSessionController controller = new DataSelectSessionController(new S3kDataSelectProfile());
+        S3kDataSelectPresentation presentation = new S3kDataSelectPresentation(
+                controller, saveManager, EngineServices.current().configuration(),
+                new RecordingAssets(0x2A), new RecordingRenderer(), ignored -> { });
+
+        // An interrupted wait makes every summary read fail without touching the files.
+        Thread.currentThread().interrupt();
+        try {
+            presentation.initialize();
+        } finally {
+            Thread.interrupted();
+        }
+
+        for (var summary : presentation.slotSummaries()) {
+            assertEquals(com.openggf.game.save.SaveSlotState.UNAVAILABLE, summary.state());
+        }
+        controller.menuModel().setSelectedRow(1);
+        assertEquals(DataSelectActionType.NONE, controller.confirmSelection().type());
+        assertEquals(9, saveManager.readSlotSummary("s3k", 1).payload().get("lives"));
     }
 
     @Test
@@ -862,32 +908,24 @@ class TestS3kDataSelectPresentation {
     }
 
     @Test
-    void donatedRenderer_placesS1EmeraldsInReferenceAlignedHexagon() {
-        RecordingGraphics graphics = new RecordingGraphics();
-        S3kDataSelectRenderer renderer = new S3kDataSelectRenderer();
+    void donatedRenderer_keepsEachS1EmeraldAtItsHexagonPositionWhenOthersAreMissing() {
         EmeraldOrbitAssets assets = new EmeraldOrbitAssets(HostEmeraldLayoutProfile.s1SixRing());
+        List<Integer> full = List.of(0x13, 0x11, 0x12, 0x10, 0x15, 0x14);
+        for (var collected : List.of(full, List.of(0x13, 0x12, 0x15), List.of(0x11, 0x10, 0x14))) {
+            RecordingGraphics graphics = new RecordingGraphics();
+            var slots = assets.getSaveScreenLayoutObjects();
+            var occupied = slotState(0, S3kSaveScreenObjectState.SlotVisualKind.OCCUPIED, 4, -1,
+                    collected.toArray(Integer[]::new));
+            new S3kDataSelectRenderer().draw(graphics, assets,
+                    new S3kSaveScreenObjectState(slots, new S3kSaveScreenSelectorState(ignored -> {}),
+                            visualState(slots, 4, 0xF, 0xD, 8, occupied)));
 
-        renderer.draw(graphics,
-                assets,
-                new S3kSaveScreenObjectState(
-                        assets.getSaveScreenLayoutObjects(),
-                        new S3kSaveScreenSelectorState(ignored -> {}),
-                        visualState(assets.getSaveScreenLayoutObjects(), 4, 0xF, 0xD, 8,
-                                slotState(0, S3kSaveScreenObjectState.SlotVisualKind.OCCUPIED, 4, -1,
-                                        0x13, 0x11, 0x12, 0x10, 0x15, 0x14),
-                                slotState(1, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(2, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(3, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(4, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(5, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(6, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1),
-                                slotState(7, S3kSaveScreenObjectState.SlotVisualKind.EMPTY, 4, -1))));
-
-        for (HostEmeraldLayoutProfile.Point offset : assets.referenceAlignedS1HexagonPositions()) {
-            assertTrue(graphics.containsRenderPosition(
-                            assets.slotWorldX + offset.x() - 128,
-                            assets.slotWorldY + offset.y() - 128),
-                    "expected emerald render at reference-aligned S1 orbit position");
+            for (int i = 0; i < full.size(); i++) {
+                var offset = assets.referenceAlignedS1HexagonPositions().get(i);
+                assertEquals(collected.contains(full.get(i)), graphics.containsRenderPosition(
+                                assets.slotWorldX + offset.x() - 128, assets.slotWorldY + offset.y() - 128),
+                        "Sonic 1 emerald " + i + " with collected frames " + collected);
+            }
         }
     }
 
@@ -993,6 +1031,9 @@ class TestS3kDataSelectPresentation {
                 "renderer should flush each layer immediately so later palette uploads cannot rewrite earlier queued draws");
         assertEquals(graphics.flushBatchCalls(), graphics.flushCalls(),
                 "every layer batch flush should execute immediately");
+        assertEquals(0, graphics.insetFlushCalls(),
+                "layers must flush in screen space: the renderer centres itself via xOffset(), so the "
+                        + "NATIVE widescreen picture inset would shift the cards right a second time");
     }
 
     @Test
@@ -3118,6 +3159,7 @@ class TestS3kDataSelectPresentation {
         private int beginBatchCalls;
         private int flushBatchCalls;
         private int flushCalls;
+        private int insetFlushCalls;
         private final List<RenderPosition> renderPositions = new ArrayList<>();
         private final List<RenderCall> renderCalls = new ArrayList<>();
         private final List<ScaledRenderCall> scaledRenderCalls = new ArrayList<>();
@@ -3165,6 +3207,11 @@ class TestS3kDataSelectPresentation {
 
         @Override
         public void flush() {
+            insetFlushCalls++;
+        }
+
+        @Override
+        public void flushScreenSpace() {
             flushCalls++;
         }
 
@@ -3239,6 +3286,10 @@ class TestS3kDataSelectPresentation {
 
         int flushBatchCalls() {
             return flushBatchCalls;
+        }
+
+        int insetFlushCalls() {
+            return insetFlushCalls;
         }
 
         int flushCalls() {
@@ -4062,6 +4113,22 @@ class TestS3kDataSelectPresentation {
                         .mapToInt(Integer::intValue)
                         .boxed()
                         .toList());
+    }
+
+    @org.junit.jupiter.api.Test
+    void menuContinueFigureRetainsNativeCrossCell() throws Exception {
+        var method = S3kDataSelectPresentation.class.getDeclaredMethod("menuContinueImage",
+                com.openggf.game.CharacterPresentation.Image.class);
+        method.setAccessible(true);
+        byte[] pixels = new byte[24 * 24];
+        pixels[23 * 24 + 15] = 3;
+        var fitted = (com.openggf.game.CharacterPresentation.Image) method.invoke(null,
+                new com.openggf.game.CharacterPresentation.Image(24, 24, pixels));
+        assertEquals(16, fitted.width());
+        assertEquals(3, fitted.pixels()[23 * 16 + 15]);
+        pixels[16] = 3;
+        assertNull(method.invoke(null, new com.openggf.game.CharacterPresentation.Image(24, 24, pixels)),
+                "A figure that would overwrite the native cross retains the native fallback");
     }
 
     private static final class RecordingSfxRecorder {

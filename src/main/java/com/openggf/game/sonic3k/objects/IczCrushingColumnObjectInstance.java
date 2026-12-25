@@ -13,6 +13,7 @@ import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
@@ -34,7 +35,8 @@ import java.util.List;
  * the previous frame and consumed by the next update.
  */
 public class IczCrushingColumnObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, RomObjectCodePointerProvider,
+        RomWorldPositionedObject, ObjectVisualFacing.NonDirectional {
 
     /**
      * Word 0 of this object's S3K SST holds its live ROM code pointer.
@@ -397,6 +399,15 @@ public class IczCrushingColumnObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int dx, int dy) {
+        // Offset_ObjectsDuringTransition changes the two position words only.
+        // Keep ySub and the return target in the original routine's work area.
+        x = (x + dx) & 0xFFFF;
+        y = (y + dy) & 0xFFFF;
+        updateDynamicSpawn(x, y);
+    }
+
+    @Override
     public int getX() {
         return x;
     }
@@ -449,7 +460,8 @@ public class IczCrushingColumnObjectInstance extends AbstractObjectInstance
         return hasBottomDecoration;
     }
 
-    private static final class BottomDecoration extends AbstractObjectInstance implements RewindRecreatable {
+    private static final class BottomDecoration extends AbstractObjectInstance
+            implements RewindRecreatable, RomWorldPositionedObject {
         private final IczCrushingColumnObjectInstance parent;
 
         private BottomDecoration(IczCrushingColumnObjectInstance parent) {
@@ -492,6 +504,12 @@ public class IczCrushingColumnObjectInstance extends AbstractObjectInstance
                 renderer.drawFrameIndex(BOTTOM_DECORATION_FRAME, getX(), getY(),
                         parent.xFlip, parent.yFlip, 2);
             }
+        }
+
+        @Override
+        public void offsetNativePositionWordsPreserveSubpixel(int dx, int dy) {
+            // loc_8A612 derives the entire position from the column. Both
+            // coordinate accessors already follow the parent's word writes.
         }
 
         @Override

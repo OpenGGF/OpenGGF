@@ -29,9 +29,26 @@ public final class LevelEntryInitialization {
         level.getTransitions().declareNextLoadEntry(Objects.requireNonNull(provenance, "provenance"));
     }
 
+    /** Whether this load was explicitly admitted at the native level start. */
+    public static boolean isDeclaredNativeStart(LevelManager level) {
+        return level.getTransitions().isDeclaredNativeStart();
+    }
+
+    /** Whether entry provenance selects the native titleless continuation branch. */
+    public static boolean isDeclaredTitlelessContinuation(LevelManager level) {
+        return level.getTransitions().isDeclaredTitlelessContinuation();
+    }
+
     /** Whether the loaded level was declared a saved-placement return. */
     public static boolean isDeclaredReturnEntry(LevelManager level) {
         return level.getTransitions().isDeclaredReturnEntry();
+    }
+
+    /** Runs the native checkpoint load using an authored post from the current act. */
+    public static void loadAuthoredCheckpoint(LevelManager level, int post) {
+        declareNextLoad(level, LevelEntryProvenance.RETURN_LEVEL_START);
+        level.loadCurrentLevel(true, com.openggf.game.LevelLoadMode.FULL, true, true, true,
+                com.openggf.game.LevelLoadCause.CHECKPOINT_RESTORE, post);
     }
 
     public static void repositionSidekicks(LevelManager level, int xOffset, int yOffset,

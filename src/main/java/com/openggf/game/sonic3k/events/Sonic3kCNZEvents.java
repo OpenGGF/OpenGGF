@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 
 import com.openggf.camera.Camera;
@@ -100,7 +101,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
      */
     private static final int MINIBOSS_EARLY_TUNNEL_X_THRESHOLD = 0x3000;
     /*
-     * ROM writes #2*60 into the original Obj_Wait object (sonic3k.asm:144903-144905).
+     * ROM loc_6D9A8 writes #2*60 into the wait object (sonic3k.asm:144900-144910).
      * This event handler arms and ticks the engine-side mirror in the same update,
      * so the stored value is one larger to leave the first visible release frame
      * aligned with Obj_CNZMinibossGo installing Obj_CNZMinibossStart.
@@ -247,16 +248,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
     private int postBossFgRefreshRowsRemaining;
     private int postBossFgRefresh2RowsRemaining;
     private boolean postBossForegroundVisualCopied;
-    /**
-     * Accumulated destroyed arena height in pixels.
-     *
-     * <p>ROM: {@code Obj_CNZMinibossTop} only ever reports impacts snapped to the
-     * arena block grid before {@code CNZMiniboss_BlockExplosion} removes the
-     * touched chunk. Task 7 keeps a single scalar here instead of replaying the
-     * full live-layout mutation, because the current tests only need to prove
-     * that each top hit contributes one 0x20-pixel row toward the lowering
-     * sequence consumed by the base object.
-     */
+    /** Events_bg+$04, the height of consecutive fully cleared rows in pixels. */
     private int destroyedArenaRows;
 
     /** Current boss background scroll mode. */
@@ -363,16 +355,8 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         } else {
             updateAct2Fg();
         }
-        // Falling-edge: when the boss object clears Boss_flag (via
-        // CnzMinibossInstance.onEndGo, ROM sonic3k.asm:145063), only release
-        // wall-grab suppression. ROM Obj_CNZMinibossEndGo calls
-        // AfterBoss_Cleanup, and AfterBoss_CNZ is an rts; it does not restore
-        // the stored horizontal camera bounds here (sonic3k.asm:145061-145066,
-        // 176489-176557). The arena X clamp remains in force until the later
-        // CNZ1BGE_DoTransition offset/reload path consumes it.
-        if (bossFlagPrev && !bossFlag) {
-            wallGrabSuppressed = false;
-        }
+        // Retain the boss flag history in the rewind sidecar. The arena bounds
+        // and Disable_wall_grab remain in force through the end sign.
         bossFlagPrev = bossFlag;
     }
 
@@ -412,7 +396,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
     private void handleAct1Entry() {
         switch (bossBackgroundMode) {
             case NORMAL -> {
-                int camX = camera().getX();
+                int camX = NativeViewportFraming.nativeX(camera());
                 if (camX > Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_X) {
                     // Camera already past the arena's right wall — the
                     // miniboss object would not be live here. Skip the
@@ -437,6 +421,8 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
     private void enterMinibossTunnelApproach() {
         remapLowerRouteIntoBossTunnel(camera());
         camera().setMinY((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_Y);
+        // CNZ1BGE_Normal sets Disable_wall_grab at the tunnel before the
+        // separate miniboss camera lock (sonic3k.asm:107503-107523).
         wallGrabSuppressed = true;
         installMinibossPalette();
         invalidateMinibossArenaTilemaps();
@@ -454,7 +440,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
      * the new left boundary on the following frame.
      */
     public void enterMinibossArenaFromObjectSlot() {
-        int cameraX = camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(camera()) & 0xFFFF;
         if (minibossArenaLocked
                 || cameraX < Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_X) {
             return;
@@ -485,6 +471,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
 
         camera.setMinX((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_X);
         camera.setMaxX((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_X);
+        NativeViewportFraming.frameArena(camera);
         camera.setMinY((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_Y);
         camera.setMaxY((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_Y);
         camera.setMaxYTarget((short) Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_Y);
@@ -492,17 +479,16 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         bossBackgroundMode = BossBackgroundMode.ACT1_MINIBOSS_PATH;
         bgRoutine = BG_BOSS_START;
         wallGrabSuppressed = true;
-        // ROM sonic3k.asm:144908 — `move.b #1,(Boss_flag).w`. Setting the
-        // mirrored event-state bit lets CnzMinibossInstance and downstream
-        // CNZ scripts observe the lock without a separate global flag.
+        // Obj_CNZMiniboss (sonic3k.asm:144893-144917) fades the music and
+        // locks the arena here. The two-second wait belongs to the fight.
         bossFlag = true;
+        if (gameState() != null) gameState().setHostedBossArena(true);
         bossFlagPrev = true;
         minibossArenaLocked = true;
         minibossStartReleased = false;
         minibossStartReleaseTimer = MINIBOSS_START_RELEASE_DELAY;
         minibossScrollControlSpawned = false;
 
-        // ROM sonic3k.asm:144906 — `moveq #cmd_FadeOut,d0; jsr Play_Music`.
         // Mirror the music fade through the engine's helper. The miniboss
         // theme starts from updateMinibossStartRelease after the ROM wait.
         if (audio() != null) {
@@ -539,17 +525,18 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         }
 
         minibossStartReleased = true;
-        if (audio() != null) {
-            audio().playMusic(Sonic3kMusic.MINIBOSS_S3.id);
-        }
-        spawnMinibossScrollControlOnce();
     }
 
-    private void spawnMinibossScrollControlOnce() {
+    /** Obj_CNZMinibossGo allocates the worker in the boss's own dispatch
+     * (sonic3k.asm:144920-144930). A lower free slot waits until the next pass. */
+    public void startMinibossScroll() {
         if (minibossScrollControlSpawned) {
             return;
         }
         minibossScrollControlSpawned = true;
+        if (audio() != null) {
+            audio().playMusic(Sonic3kMusic.MINIBOSS_S3.id);
+        }
         ObjectSpawn spawn = new ObjectSpawn(
                 Sonic3kConstants.CNZ_MINIBOSS_ARENA_MIN_X,
                 Sonic3kConstants.CNZ_MINIBOSS_ARENA_MAX_Y,
@@ -665,6 +652,11 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
      * {@code Draw_delayed_rowcount} below zero. Until then it keeps the
      * background collision plane live (sonic3k.asm:103482-103498,
      * 107527-107539).
+     *
+     * <p>loc_51DAE (sonic3k.asm:107593-107625) rearms
+     * {@code Draw_delayed_rowcount} and falls straight through into
+     * {@code CNZ1BGE_FGRefresh2} (107627-107636) in the same frame, so the
+     * second pass draws its first row on the completion frame of the first.
      */
     private void advanceRefreshStageToSecondPass() {
         if (!consumePostBossRefreshRow(BG_FG_REFRESH)) {
@@ -675,6 +667,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         remapPostBossTunnelToForeground();
         postBossFgRefresh2RowsRemaining = POST_BOSS_REFRESH_FRAME_ENTRY_REMAINDER;
         bgRoutine = BG_FG_REFRESH_2;
+        advanceRefreshStageToTransitionGate();
     }
 
     /**
@@ -745,6 +738,8 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         fgRoutine = FG_ACT2_ENTRY;
         bgRoutine = BG_NORMAL;
         bossBackgroundMode = BossBackgroundMode.ACT2_KNUCKLES_TELEPORTER;
+        // CNZ1BGE_DoTransition clears Disable_wall_grab after the second
+        // Events_fg_5 signal (sonic3k.asm:107654-107681).
         wallGrabSuppressed = false;
 
         // ROM CNZ1BGE_DoTransition sets Current_zone_and_act=$301, reloads
@@ -783,12 +778,17 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
                 // preloaded-camera Wait2 tail (sonic3k.asm:62284-62319,
                 // 180407-180419).
                 .inLevelTitleCardPreloadedActCameraReleaseDispatches(0)
-                // CNZ1BGE_DoTransition offsets the live camera bounds after
-                // Load_Level, and copies the offset max Y into the target max
-                // (docs/skdisasm/sonic3k.asm:107684-107692).
+                // loc_51EC0 offsets the live bounds and makes the bottom
+                // its own target (sonic3k.asm:107677-107697). Keep the
+                // engine's other easing targets at the shifted bounds
+                // until Obj_EndSignControlDoStart calls Change_Act2Sizes
+                // (sonic3k.asm:180511-180515).
                 .postTransitionMinX(postTransitionMinX)
+                .postTransitionMinXTarget(postTransitionMinX)
                 .postTransitionMaxX(postTransitionMaxX)
+                .postTransitionMaxXTarget(postTransitionMaxX)
                 .postTransitionMinY(postTransitionMinY)
+                .postTransitionMinYTarget(postTransitionMinY)
                 .postTransitionMaxY(postTransitionMaxY)
                 .postTransitionMaxYTarget(postTransitionMaxY)
                 .playerOffset(transitionWorldOffsetX, transitionWorldOffsetY)
@@ -919,6 +919,12 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         if (levelManager() != null) {
             levelManager().invalidateAllTilemaps();
         }
+    }
+
+    /** CNZ2_ScreenEvent (sonic3k.asm:107935-107943) stops writing the minimum
+     * beyond the exit. A direct late entry inherits the intervening release. */
+    public void prepareLateApproach(int x) {
+        if (x >= ACT2_Y_START_SKIP_X) camera().setMinY((short) 0);
     }
 
     private void updateAct2YStartLock() {
@@ -1121,6 +1127,14 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
     }
 
     private void tickScreenShake() {
+        // ShakeScreen_Setup (sonic3k.asm:104234-104256): routine >= 6
+        // suppresses output without consuming the timed flag (shipped FixBugs = 0).
+        var player = spriteManager().getMainPlayable();
+        if (player != null && com.openggf.sprites.playable.NativePlayableRoutine
+                .isAtOrBeyondDeathForNativeRead(player)) {
+            screenShakeOffsetY = 0;
+            return;
+        }
         if (screenShakeTimer <= 0) {
             screenShakeOffsetY = 0;
             return;
@@ -1233,14 +1247,6 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         arenaChunkWorldX = chunkWorldX;
         arenaChunkWorldY = chunkWorldY;
         arenaChunkDestructionQueued = true;
-        /**
-         * ROM: {@code Obj_CNZMinibossTop} snaps the impact coordinates to the
-         * 0x20-pixel block grid before calling {@code CNZMiniboss_BlockExplosion}.
-         * Task 7 uses that same block height as the destroyed-row accumulator so
-         * the miniboss base can react to a ROM-sized arena step without the full
-         * mutation pipeline from later slices.
-         */
-        destroyedArenaRows += 0x20;
     }
 
     private void processQueuedArenaChunkDestruction(int frameCounter) {
@@ -1250,7 +1256,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         // Obj_CNZMinibossTop only stores Events_bg+$00/$02 and spawns the
         // explosion child; CNZ1_ScreenEvent performs the chunk-descriptor clear
         // on the next screen-event pass (sonic3k.asm:145247-145249,
-        // 145204-145216, 107340-107365). Keeping the terrain mutation here
+        // 145204-145216, 107394-107416). Keeping the terrain mutation here
         // prevents same-frame object updates from erasing landing collision
         // before player/sidekick terrain collision observes it.
         int chunkWorldX = arenaChunkWorldX;
@@ -1289,6 +1295,29 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         });
         zoneLayoutMutationPipeline().applyImmediately(ctx ->
                 clearArenaCollisionCell(ctx.surface(), level, snappedWorldX, snappedWorldY), context);
+        destroyedArenaRows = clearedArenaHeight(level);
+    }
+
+    private static int clearedArenaHeight(Level level) {
+        // CNZ1_ScreenEvent, loc_51C38 (sonic3k.asm:107439-107468).
+        // For each $20-pixel band the cartridge tests the first descriptor
+        // row in all three $80-wide blocks, stopping at the first nonzero word.
+        int blockSize = level.getBlockPixelSize();
+        int row = 0x300 / blockSize;
+        int left = Sonic3kConstants.CNZ_MINIBOSS_TOP_ARENA_LEFT / blockSize;
+        int right = Sonic3kConstants.CNZ_MINIBOSS_TOP_ARENA_RIGHT / blockSize;
+        if (row >= level.getLayerHeightBlocks(0) || right > level.getLayerWidthBlocks(0)) return 0;
+        for (int y = 0; y < blockSize; y += ARENA_CHUNK_CELL_SIZE) {
+            for (int x = left; x < right; x++) {
+                int index = level.getMap().getValue(0, x, row) & 0xFF;
+                if (index >= level.getBlockCount()) return y;
+                Block block = level.getBlock(index);
+                for (int column = 0; column < block.getGridSide(); column++) {
+                    if (block.getChunkDesc(column, y / CHUNK_PIXEL_SIZE).get() != 0) return y;
+                }
+            }
+        }
+        return blockSize;
     }
 
     private boolean isWithinMinibossArenaMutationBounds(int snappedWorldX, int snappedWorldY) {

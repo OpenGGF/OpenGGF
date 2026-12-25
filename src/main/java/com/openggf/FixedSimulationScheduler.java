@@ -15,12 +15,18 @@ final class FixedSimulationScheduler {
     private final int renderHz;
     private final int maxTicksPerBatch;
     private final long maxDebtUnits;
+    private final boolean fullPictureRate;
     private long tickUnits;
     private long renderUnits;
     private boolean phaseUnavailable;
 
     /** No defaults: runtime batch/debt limits require separate responsiveness evidence. */
     FixedSimulationScheduler(int simulationHz, int renderHz, int maxTicksPerBatch, long maxDebtNanos) {
+        this(simulationHz, renderHz, maxTicksPerBatch, maxDebtNanos, renderHz >= simulationHz);
+    }
+
+    FixedSimulationScheduler(int simulationHz, int renderHz, int maxTicksPerBatch,
+                             long maxDebtNanos, boolean fullPictureRate) {
         if (simulationHz != 50 && simulationHz != 60) {
             throw new IllegalArgumentException("simulationHz must be PAL50 or NTSC60");
         }
@@ -38,11 +44,18 @@ final class FixedSimulationScheduler {
         this.renderHz = renderHz;
         this.maxTicksPerBatch = maxTicksPerBatch;
         this.maxDebtUnits = maxDebtNanos * simulationHz;
+        this.fullPictureRate = fullPictureRate;
+    }
+
+    Batch advance(long elapsedNanos) {
+        return advance(elapsedNanos, false);
     }
 
     /**
-     * Reserves one bounded batch and coalesces missed presentation deadlines.
-     * Zero elapsed time drains tick debt without requesting another picture.
+     * Reserves services and coalesces missed presentation deadlines. At full rate
+     * the caller presents once per batch. A strict batch has one service at most.
+     * Auto may recover several overdue services but never carries whole debt into
+     * another poll. At lower caps, zero elapsed time can still drain tick debt.
      *
      * <p>Elapsed time must include work and swap time since the previous observation.
      * Tick allowances are consumed here, not acknowledged as completed gameplay.
@@ -50,19 +63,30 @@ final class FixedSimulationScheduler {
      * reset this scheduler plus its wall anchor before entering the new boundary.
      * Negative elapsed time is rejected without changing either phase.
      */
-    Batch advance(long elapsedNanos) {
+    Batch advance(long elapsedNanos, boolean recoverOverdue) {
         if (elapsedNanos < 0) {
             throw new IllegalArgumentException("elapsedNanos must be nonnegative; reset after a clock discontinuity");
         }
 
-        // Clip before multiplying: even an arbitrarily long host stall cannot overflow.
-        // Whole-nanosecond admission preserves every existing fractional tick unit.
-        long admittedNanos = Math.min(elapsedNanos, (maxDebtUnits - tickUnits) / simulationHz);
-        long discardedNanos = elapsedNanos - admittedNanos;
+        int ticks;
+        long discardedNanos;
+        // A long discontinuity (such as a debugger stop) always restarts with one service.
+        int limit = recoverOverdue && elapsedNanos <= maxDebtUnits / simulationHz ? maxTicksPerBatch : 1;
+        if (fullPictureRate && elapsedNanos >= ceilingDivide((limit + 1L) * SECOND - tickUnits, simulationHz)) {
+            // Bound the number of services before multiplying an arbitrarily long elapsed time.
+            discardedNanos = elapsedNanos - ceilingDivide(limit * SECOND - tickUnits, simulationHz);
+            ticks = limit;
+            tickUnits = 0;
+        } else {
+            // Full-rate batches keep their fractional phase. Low caps retain bounded debt.
+            long admittedNanos = fullPictureRate ? elapsedNanos
+                    : Math.min(elapsedNanos, (maxDebtUnits - tickUnits) / simulationHz);
+            discardedNanos = elapsedNanos - admittedNanos;
+            tickUnits += admittedNanos * simulationHz;
+            ticks = (int) Math.min(tickUnits / SECOND, maxTicksPerBatch);
+            tickUnits -= ticks * SECOND;
+        }
         phaseUnavailable = discardedNanos > 0;
-        tickUnits += admittedNanos * simulationHz;
-        int ticks = (int) Math.min(tickUnits / SECOND, maxTicksPerBatch);
-        tickUnits -= ticks * SECOND;
 
         boolean render = elapsedNanos >= ceilingDivide(SECOND - renderUnits, renderHz);
         // Complete elapsed seconds cannot change fractional presentation phase.
@@ -75,6 +99,8 @@ final class FixedSimulationScheduler {
         long untilRender = ceilingDivide(SECOND - renderUnits, renderHz);
         return new Batch(ticks, render, pendingTicks, remainder, discardedNanos, untilTick, untilRender);
     }
+
+    boolean fullPictureRate() { return fullPictureRate; }
 
     /**
      * Discards scheduling debt/phases only. The caller excludes paused time and
@@ -119,9 +145,8 @@ final class FixedSimulationScheduler {
      * it is not a valid interpolation fraction while {@code pendingTicks > 0}.
      * Discarded wall nanoseconds are per call, not a lifetime total.
      * Both relative deadlines start at the supplied elapsed-time observation, before
-     * executing this batch; account for subsequent work before sleeping. The live caller
-     * wakes on ticks and treats {@code render} as a thinning gate; the render deadline and
-     * tick remainder stay available for presentation-time interpolation.
+     * executing this batch; account for subsequent work before sleeping. The render
+     * deadline gates low-cap pictures and optional interpolated redraws.
      */
     record Batch(int ticks, boolean render, long pendingTicks, long tickRemainderUnits,
                  long discardedWallNanos, long nanosUntilTick, long nanosUntilRender) { }

@@ -7,7 +7,9 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.MultiPieceSolidProvider;
+import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ObjectServices;
@@ -31,7 +33,7 @@ import java.util.Set;
  * object RAM $34.
  */
 public final class MhzMushroomCatapultObjectInstance extends AbstractObjectInstance
-        implements S3kSlopedTopSolidProvider, MultiPieceSolidProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements S3kSlopedTopSolidProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
     // Native mushroom caps compress and bounce; their cap geometry has no horizontal-facing owner.
     private static final int HALF_WIDTH = 0x20;
@@ -68,8 +70,8 @@ public final class MhzMushroomCatapultObjectInstance extends AbstractObjectInsta
     private int targetCompression;
     private int lastCenterCapImpactVelocity;
     private boolean centerCapBouncing;
-    private int p1DeferredChildLandingFrame = Integer.MIN_VALUE;
-    private int p2DeferredChildLandingFrame = Integer.MIN_VALUE;
+    private boolean capsInitialized;
+    private boolean unloaded;
 
     public MhzMushroomCatapultObjectInstance(ObjectSpawn spawn) {
         super(spawn, "MHZMushroomCatapult");
@@ -81,12 +83,12 @@ public final class MhzMushroomCatapultObjectInstance extends AbstractObjectInsta
 
     @Override
     public int getX() {
-        return getPieceX(0);
+        return baseX;
     }
 
     @Override
     public int getY() {
-        return getPieceY(0);
+        return baseY - compression;
     }
 
     @Override
@@ -96,39 +98,47 @@ public final class MhzMushroomCatapultObjectInstance extends AbstractObjectInsta
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        initializeCaps();
         updateCompressionState();
-        updateCenterCap();
         parentStanding = false;
         childStanding = false;
         parentRiders.clear();
         childRiders.clear();
-        updateDynamicSpawn(getPieceX(0), getPieceY(0));
+        updateDynamicSpawn(getX(), getY());
+    }
+
+    private void initializeCaps() {
+        if (capsInitialized || getSlotIndex() < 0 || services().objectManager() == null) {
+            return;
+        }
+        capsInitialized = true;
+        // Obj_MHZMushroomCatapult (sonic3k.asm:84218-84264) allocates each cap.
+        // AllocateObjectAfterCurrent (sonic3k.asm:37957-37971) walks to the first
+        // free SST. The side cap runs its solid after any intervening object.
+        var sideCap = spawnChild(() -> new SideCap(this));
+        if (sideCap.getSlotIndex() >= 0) {
+            spawnChild(() -> new CenterCap(this));
+        }
     }
 
     @Override
-    public int getPieceCount() {
-        return 2;
+    public void onUnload() {
+        unloaded = true;
     }
 
     @Override
-    public int getPieceX(int pieceIndex) {
-        return pieceIndex == 0 ? baseX : childX;
+    public void onSolidContact(PlayableEntity player, SolidContact contact, int frameCounter) {
+        recordCapContact(false, player, contact);
     }
 
-    @Override
-    public int getPieceY(int pieceIndex) {
-        return pieceIndex == 0 ? baseY - compression : baseY + compression - MAX_COMPRESSION;
-    }
-
-    @Override
-    public void onPieceContact(int pieceIndex, PlayableEntity player, SolidContact contact, int frameCounter) {
+    void recordCapContact(boolean sideCap, PlayableEntity player, SolidContact contact) {
         if (!contact.standing()) {
             return;
         }
-        if (pieceIndex == 0) {
+        if (!sideCap) {
             parentStanding = true;
             addRider(parentRiders, player);
-        } else if (pieceIndex == 1) {
+        } else {
             childStanding = true;
             addRider(childRiders, player);
         }
@@ -175,40 +185,144 @@ public final class MhzMushroomCatapultObjectInstance extends AbstractObjectInsta
     }
 
     @Override
-    public boolean defersNewSlopedPieceLanding(int pieceIndex, PlayableEntity player, int frameCounter) {
-        if (pieceIndex != 1) {
-            return false;
-        }
-        boolean nativeP2 = tryServices() != null
-                && tryServices().playerQuery().nativeP2OrNull() == player;
-        int previous = nativeP2 ? p2DeferredChildLandingFrame : p1DeferredChildLandingFrame;
-        if (previous != frameCounter - 1) {
-            if (nativeP2) {
-                p2DeferredChildLandingFrame = frameCounter;
-            } else {
-                p1DeferredChildLandingFrame = frameCounter;
-            }
-            return true;
-        }
-        if (nativeP2) {
-            p2DeferredChildLandingFrame = Integer.MIN_VALUE;
-        } else {
-            p1DeferredChildLandingFrame = Integer.MIN_VALUE;
-        }
-        return false;
+    public void appendRenderCommands(List<GLCommand> commands) {
+        drawCap(commands, Sonic3kObjectArtKeys.MHZ_MUSHROOM_CATAPULT_CAPS, 0, getX(), getY());
     }
 
-    @Override
-    public void appendRenderCommands(List<GLCommand> commands) {
-        PatternSpriteRenderer capRenderer = getRenderer(Sonic3kObjectArtKeys.MHZ_MUSHROOM_CATAPULT_CAPS);
-        if (capRenderer != null) {
-            capRenderer.drawFrameIndex(0, getPieceX(0), getPieceY(0), false, false);
-            capRenderer.drawFrameIndex(0, getPieceX(1), getPieceY(1), false, false);
+    private void drawCap(List<GLCommand> commands, String art, int frame, int x, int y) {
+        PatternSpriteRenderer renderer = getRenderer(art);
+        if (renderer != null) {
+            renderer.drawFrameIndex(frame, x, y, false, false);
+        }
+    }
+
+    private abstract static class CapChild extends AbstractObjectInstance
+            implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        final MhzMushroomCatapultObjectInstance parent;
+
+        CapChild(MhzMushroomCatapultObjectInstance parent, String name) {
+            super(parent.getSpawn(), name);
+            this.parent = parent;
         }
 
-        PatternSpriteRenderer centerRenderer = getRenderer(Sonic3kObjectArtKeys.MHZ_MUSHROOM_CATAPULT_CENTER);
-        if (centerRenderer != null) {
-            centerRenderer.drawFrameIndex(1, centerCapMotion.x, centerCapMotion.y, false, false);
+        @Override
+        public int getPriorityBucket() {
+            return parent.getPriorityBucket();
+        }
+
+        @Override
+        public int getOutOfRangeReferenceX() {
+            return parent.baseX;
+        }
+
+        @Override
+        public boolean isDestroyed() {
+            return super.isDestroyed() || parent.unloaded || parent.isDestroyed();
+        }
+    }
+
+    public static final class SideCap extends CapChild implements S3kSlopedTopSolidProvider, SolidObjectListener {
+        public SideCap(MhzMushroomCatapultObjectInstance parent) {
+            super(parent, "MHZMushroomCatapultSideCap");
+        }
+
+        @Override
+        public SideCap recreateForRewind(RewindRecreateContext ctx) {
+            var restoredParent = ctx.capturedParent(MhzMushroomCatapultObjectInstance.class);
+            return restoredParent == null ? null : new SideCap(restoredParent);
+        }
+
+        @Override
+        public int getX() {
+            return parent.childX;
+        }
+
+        @Override
+        public int getY() {
+            return parent.baseY + parent.compression - MAX_COMPRESSION;
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            // loc_3FA8E calls SolidObjectTopSloped2 in this child's SST slot
+            // (sonic3k.asm:84398-84410). The object manager runs its solid after update.
+        }
+
+        @Override
+        public SolidObjectParams getSolidParams() {
+            return SOLID_PARAMS;
+        }
+
+        @Override
+        public byte[] getSlopeData() {
+            return SLOPE_DATA.clone();
+        }
+
+        @Override
+        public boolean isSlopeFlipped() {
+            return false;
+        }
+
+        @Override
+        public boolean isTopSolidOnly() {
+            return true;
+        }
+
+        @Override
+        public boolean usesInstanceSolidStateLatchKey() {
+            return true;
+        }
+
+        @Override
+        public boolean usesCollisionHalfWidthForTopLanding() {
+            return true;
+        }
+
+        @Override
+        public boolean usesPlatformObjectLandingSnap() {
+            return false;
+        }
+
+        @Override
+        public void onSolidContact(PlayableEntity player, SolidContact contact, int frameCounter) {
+            parent.recordCapContact(true, player, contact);
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            parent.drawCap(commands, Sonic3kObjectArtKeys.MHZ_MUSHROOM_CATAPULT_CAPS, 0, getX(), getY());
+        }
+    }
+
+    public static final class CenterCap extends CapChild {
+        public CenterCap(MhzMushroomCatapultObjectInstance parent) {
+            super(parent, "MHZMushroomCatapultCenterCap");
+        }
+
+        @Override
+        public CenterCap recreateForRewind(RewindRecreateContext ctx) {
+            var restoredParent = ctx.capturedParent(MhzMushroomCatapultObjectInstance.class);
+            return restoredParent == null ? null : new CenterCap(restoredParent);
+        }
+
+        @Override
+        public int getX() {
+            return parent.centerCapMotion.x;
+        }
+
+        @Override
+        public int getY() {
+            return parent.centerCapMotion.y;
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            parent.updateCenterCap();
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            parent.drawCap(commands, Sonic3kObjectArtKeys.MHZ_MUSHROOM_CATAPULT_CENTER, 1, getX(), getY());
         }
     }
 

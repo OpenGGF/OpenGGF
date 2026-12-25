@@ -33,11 +33,11 @@ class TestKis2PhysicsProvider {
     }
 
     @Test
-    void knucklesBalancesLikeTailsNotLikeS3kKnuckles() {
-        // KiS2 Sonic_BalanceOnObjRight/Left: single AniIDSonAni_Balance state,
-        // facing turned toward the edge (BRANCH_DIFFS.md §Physics constants).
+    void knucklesUsesOneFacingBalanceScriptInBothLockOnGames() {
+        // KiS2 Sonic_BalanceOnObjRight/Left and S3K loc_171D0 (sonic3k.asm:31860-31887)
+        // both choose one balance script and turn Knuckles toward the edge.
         assertTrue(Kis2Physics.KNUCKLES.singleFacingBalance());
-        assertFalse(PhysicsProfile.SONIC_3K_KNUCKLES.singleFacingBalance());
+        assertTrue(PhysicsProfile.SONIC_3K_KNUCKLES.singleFacingBalance());
         assertEquals(PhysicsProfile.SONIC_3K_KNUCKLES.onObjectBalanceShift(),
                 Kis2Physics.KNUCKLES.onObjectBalanceShift());
     }
@@ -58,8 +58,7 @@ class TestKis2PhysicsProvider {
 
     @Test
     void rulesRetainSonic2DefaultsOutsideShippedLockOnChanges() {
-        GameRules rules = provider.getRules();
-        assertSame(Kis2Rules.RULES, rules);
+        GameRules rules = Kis2Rules.RULES;
         assertNotSame(GameRules.SONIC_2, rules);
         // KiS2 Sonic_ResetOnFloor_Part2: y_pos += y_radius - 19 (S3K form).
         assertTrue(rules.playerMovement().landing().landingRollClearUsesCurrentYRadiusDelta());

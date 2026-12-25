@@ -1,6 +1,7 @@
 package com.openggf.control;
 
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.platform.HostWindow;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -73,6 +74,26 @@ class TestGamepadInputManager {
 
         assertEquals(InputActionMasks.ACTION_A,
                 manager.poll(enabledBindings("auto", "none")).player1().actionPressedMask());
+    }
+
+    @Test
+    void virtualPadStaysOnPlayerOneRegardlessOfHardwareAssignments() {
+        for (var bindings : List.of(disabledBindings(), enabledBindings("none", "auto"))) {
+            var source = new FakeGamepadStateSource();
+            if (!bindings.controllerEnabled()) source.setDevices(connectedPad(0, buttons(GLFW_GAMEPAD_BUTTON_DPAD_UP)));
+            var touch = new TouchControls(source);
+            touch.context(TouchControlContext.GAMEPLAY);
+            var layout = TouchControls.Layout.fit(480, 240, 40, 400, 224, HostWindow.Insets.NONE, 6.3, false);
+            touch.touch(1, HostWindow.TouchAction.DOWN, layout, layout.jump().x(), layout.jump().y(), true);
+            var manager = new GamepadInputManager(touch);
+            manager.pollPhysicalDevices(bindings);
+            var observed = manager.observedPlayers(bindings);
+            var snapshot = manager.poll(bindings);
+            assertEquals(AbstractPlayableSprite.INPUT_JUMP, snapshot.player1().heldMask());
+            assertEquals(PlayerInputState.neutral(), snapshot.player2());
+            assertEquals(snapshot.player1().heldMask(), observed.players().player1().heldMask());
+            assertEquals(List.of(TouchControls.DEVICE_ID, -1), observed.owners());
+        }
     }
 
     @Test

@@ -1,7 +1,6 @@
 package com.openggf.game.sonic3k.audio;
 
 import com.openggf.audio.AbstractAudioProfile;
-import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.SegaPcmSpec;
@@ -34,7 +33,8 @@ import java.util.Map;
  * </ul>
  */
 public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.openggf.audio.NativeAudioEffectCues,
-        com.openggf.audio.NativeMailboxMusicRoutes {
+        com.openggf.audio.NativeAudioEffectCues.SuperTransformation,
+        com.openggf.audio.NativeMailboxMusicRoutes, com.openggf.audio.NativeMusicOverridePort.TitleSoundtrack {
     // mus_AIZ1 through mus_Ending are native $01-$32
     // (sonic3k.constants.asm:1463-1512). Engine-only S3 driver variants are excluded.
     // mus_CreditsK (sonic3k.constants.asm:1691) is native $DC; $33 belongs to
@@ -56,6 +56,7 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
     private static final int MUS_CREDITS_K = 0xDC;
 
     private final Sonic3kAudioResourceProfile resources;
+    private final boolean sonic3Music;
 
     /**
      * {@code zPlaySoundByIndex} (Sound/Z80 Sound Driver.asm:1641-1644) tests the native
@@ -77,6 +78,7 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
                 && musicId <= resources.musicId(Sonic3kMusic.DEZ2.id);
     }
     @Override public boolean permitsLandingCue(int sfxId) { return sfxId == Sonic3kSfx.THUMP.id; }
+    @Override public int transformationSfxId() { return Sonic3kSfx.SUPER_TRANSFORM.id; }
     @Override public int groundSlideSfxId() { return Sonic3kSfx.GROUND_SLIDE.id; }
     @Override public boolean isWarningCue(int sfxId) {
         return sfxId == Sonic3kSfx.AIR_DING.id || sfxId == Sonic3kSfx.ALARM.id
@@ -128,13 +130,19 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
         map.put(GameSound.TAILS_FLY_TIRED, Sonic3kSfx.FLY_TIRED.id);
         map.put(GameSound.GRAB, Sonic3kSfx.GRAB.id);
         map.put(GameSound.GLIDE_LAND, Sonic3kSfx.GLIDE_LAND.id);
+        // Heroes mode (engine feature): sfx_Switch for a switch, sfx_Error for a dropped press.
+        map.put(GameSound.TEAM_SWITCH, Sonic3kSfx.SWITCH.id);
+        map.put(GameSound.TEAM_SWITCH_REFUSED, Sonic3kSfx.ERROR.id);
         SOUND_MAP = Collections.unmodifiableMap(map);
 
         Map<GameMusic, Integer> music = new EnumMap<>(GameMusic.class);
         music.put(GameMusic.ACT_CLEAR, Sonic3kMusic.ACT_CLEAR.id);
+        music.put(GameMusic.BOSS, Sonic3kMusic.BOSS.id);
         music.put(GameMusic.DROWNING, Sonic3kMusic.DROWNING.id);
         music.put(GameMusic.EMERALD, Sonic3kMusic.EMERALD.id);
+        music.put(GameMusic.ENDING, Sonic3kMusic.ENDING.id);
         music.put(GameMusic.EXTRA_LIFE, Sonic3kMusic.EXTRA_LIFE.id);
+        music.put(GameMusic.FINAL_BOSS, Sonic3kMusic.FINAL_BOSS.id);
         music.put(GameMusic.INVINCIBILITY, Sonic3kMusic.INVINCIBILITY.id);
         music.put(GameMusic.SPECIAL_STAGE, Sonic3kMusic.SPECIAL_STAGE.id);
         music.put(GameMusic.SUPER, Sonic3kMusic.INVINCIBILITY.id);
@@ -146,8 +154,23 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
     }
 
     public Sonic3kAudioProfile(Sonic3kAudioResourceProfile resources) {
+        this(resources, false);
+    }
+
+    /** Select the second cartridge's songs while keeping the locked-on driver, requests and SFX. */
+    public static Sonic3kAudioProfile withSonic3Music() {
+        return new Sonic3kAudioProfile(Sonic3kAudioResourceProfile.LOCKED_ON, true);
+    }
+
+    private Sonic3kAudioProfile(Sonic3kAudioResourceProfile resources, boolean sonic3Music) {
         super(SOUND_MAP, musicMap(resources));
         this.resources = java.util.Objects.requireNonNull(resources, "resources");
+        this.sonic3Music = sonic3Music;
+    }
+
+    @Override
+    public boolean usesAlternateTitle() {
+        return sonic3Music;
     }
 
     public Sonic3kAudioResourceProfile resourceProfile() {
@@ -164,17 +187,21 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
 
     @Override
     public SmpsLoader createSmpsLoader(Rom rom) {
-        return new Sonic3kSmpsLoader(rom, resources);
+        return new Sonic3kSmpsLoader(rom, resources, sonic3Music);
     }
 
     @Override
     public SmpsSequencerConfig getSequencerConfig() {
-        return Sonic3kSmpsSequencerConfig.CONFIG;
+        return resources == Sonic3kAudioResourceProfile.SONIC_3
+                ? Sonic3kSmpsSequencerConfig.ORIGINAL_S3_CONFIG
+                : Sonic3kSmpsSequencerConfig.CONFIG;
     }
 
     @Override
     public SmpsPhysicalPolicy smpsPhysicalPolicy() {
-        return Sonic3kSmpsPhysicalPolicy.INSTANCE;
+        return resources == Sonic3kAudioResourceProfile.SONIC_3
+                ? Sonic3kSmpsPhysicalPolicy.ORIGINAL_S3
+                : Sonic3kSmpsPhysicalPolicy.INSTANCE;
     }
 
     @Override
@@ -205,11 +232,6 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
     @Override
     public int getDrowningMusicId() {
         return resources.musicId(Sonic3kMusic.DROWNING.id);
-    }
-
-    @Override
-    public boolean blocksSfxDuringMusicRestoreFadeIn() {
-        return false;
     }
 
     @Override
@@ -275,17 +297,6 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
     }
 
     /**
-     * {@code zFadeOutMusic} sets {@code zFadeOutTimeout} to 28h and both
-     * {@code zFadeDelayTimeout} and {@code zFadeDelay} to 6
-     * (Sound/Z80 Sound Driver.asm:2306-2311), so S3K takes 240 frames to
-     * silence where S1 and S2 take 120.
-     */
-    @Override
-    public void fadeOutMusic(AudioManager manager) {
-        manager.fadeOutMusic(0x28, 6);
-    }
-
-    /**
      * {@code Player_ResetAirTimer} (sonic3k.asm:33703-33726) loads
      * {@code Current_music}, then overrides it in three tests taken in order:
      * {@code Status_Invincible} and {@code Super_Sonic_Knux_flag} both select
@@ -311,13 +322,4 @@ public class Sonic3kAudioProfile extends AbstractAudioProfile implements com.ope
         return sfxId >= Sonic3kSfx.SLIDE_SKID_LOUD.id;
     }
 
-    @Override
-    public SpeedMode getSpeedMode() {
-        return SpeedMode.FRAME_MULTIPLY;
-    }
-
-    @Override
-    public int getSpeedMultiplierValue() {
-        return Sonic3kSmpsConstants.SPEED_MULTIPLIER_ON;
-    }
 }

@@ -1,12 +1,24 @@
 package openggf.racing.server.verifier;
 
 import openggf.timeattack.AttemptStartDescriptor;
+import openggf.timeattack.CompetitionRoomSettings;
 import openggf.timeattack.AttemptInputRecording;
 import openggf.timeattack.TimeAttackLaunchRequest;
 import openggf.timeattack.GhostStore;
 import openggf.timeattack.TimeAttackRuntime;
 
-import openggf.racing.server.verifier.AttemptReplayHarness;
+import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.AudioRules;
+import com.openggf.audio.smps.SmpsLoader;
+import com.openggf.game.arena.MonitorRule;
+import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
+import com.openggf.game.arena.RaceClock;
+import com.openggf.game.arena.RaceEventResult;
+import com.openggf.game.arena.RaceSignal;
+import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.mods.run.TrackKind;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
@@ -52,6 +64,16 @@ class TestAttemptReplayHarness {
         String fingerprint = AttemptReplayHarness.fingerprintForRom(rom);
         AttemptInputRecording original = recording(fingerprint, false);
         AttemptInputRecording doctored = recording(fingerprint, true);
+
+        // A worker can pick up an S3K job just after serving Sonic 2. Reject any
+        // attempt to decode the next cartridge through the previous profile.
+        AudioManagerInternalAccess.installMatchedSource(EngineServices.current().audio(), null,
+                new Sonic2AudioProfile() {
+                    @Override
+                    public SmpsLoader createSmpsLoader(Rom rom) {
+                        throw new AssertionError("the previous audio profile received the S3K cartridge");
+                    }
+                }, AudioRules.DEFAULT);
 
         AttemptReplayHarness.Result first = AttemptReplayHarness.replay(original, rom);
         var observed = new ArrayList<GhostFrame>();
@@ -104,6 +126,32 @@ class TestAttemptReplayHarness {
     }
 
     @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void competitionRespawnsMatchUntilGameOverWithoutAnExtraGhostFrame(@TempDir Path root) throws Exception {
+        Path rom = Path.of(System.getProperty("sonic2.rom.path", "s2.gen"));
+        var recording = new AttemptInputRecording(new AttemptStartDescriptor(
+                "s2", 1, 1, "sonic", AttemptReplayHarness.fingerprintForRom(rom),
+                TrackKind.ACT, CompetitionRoomSettings.Mode.COMPETITION, MonitorRule.OFF,
+                GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT, false));
+        for (int frame = 0; frame < 1800; frame++) {
+            recording.appendFrame(AbstractPlayableSprite.INPUT_RIGHT, false);
+        }
+
+        List<GhostFrame> live = captureLive(recording, rom, root);
+        assertEquals(2, live.stream().filter(GhostFrame::respawnReset).count());
+        assertTrue(live.size() < recording.frameCount(), "the third death must end the attempt");
+        var replay = new ArrayList<GhostFrame>();
+        var result = AttemptReplayHarness.replay(recording, rom, replay::add);
+        assertNull(result.failureReason());
+        assertEquals(RaceClock.Failure.GAME_OVER, result.outcome());
+        assertEquals(0, result.firstInputFrame());
+        assertEquals(live.size(), result.framesSimulated());
+        byte[] bytes = encodeFrames(live);
+        assertArrayEquals(bytes, encodeFrames(replay));
+        assertEquals(hash(bytes), result.ghostStreamHashHex());
+    }
+
+    @Test
     void fingerprintMismatchRefusesToSimulate() {
         Path rom = s3kRom();
         AttemptInputRecording recording = recording("0.0:00000000", false);
@@ -128,7 +176,7 @@ class TestAttemptReplayHarness {
         return recording;
     }
 
-    private static List<GhostFrame> captureLive(AttemptInputRecording recording,
+    static List<GhostFrame> captureLive(AttemptInputRecording recording,
                                                 Path romPath, Path root) throws Exception {
         AttemptReplayHarness.disableExternalContentForDeterminism();
         SonicConfigurationService configuration = null;
@@ -139,10 +187,10 @@ class TestAttemptReplayHarness {
             assertTrue(rom.open(romPath.toString()));
             EngineContext services = EngineServices.current();
             services.roms().setRom(rom);
-            services.audio().setRom(rom);
             GameModule rootModule = services.romDetection().detectAndCreateModule(rom).orElseThrow();
             GameModule module = AttemptReplayHarness.resolveAttemptModuleForReplay(
                     services, rootModule, recording.start());
+            AttemptReplayHarness.installReplayAudio(services, rom, module);
             SessionManager.clear();
             var mode = SessionManager.openGameplaySession(rootModule, module,
                     StockGameDataSources.pinned(rom, rootModule), null);
@@ -158,7 +206,13 @@ class TestAttemptReplayHarness {
             configuration.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
             AbstractPlayableSprite player = GameplayTeamBootstrap.registerActiveTeam(
                     module, GameServices.sprites(), configuration).mainSprite();
-            mode.beginGameplayRun(TimeAttackRuntime.runPolicy(),
+            var start = recording.start();
+            var launch = new TimeAttackLaunchRequest(start.gameId(),start.zone(),start.act(),start.character(),
+                    List.of(),start.trackKind(),start.mode(),start.monitors(),start.swapEnabled());
+            var policy = start.mode() == openggf.timeattack.CompetitionRoomSettings.Mode.COMPETITION
+                    ? TimeAttackRuntime.competitionPolicy(start.monitors()) : TimeAttackRuntime.runPolicy();
+            mode.beginGameplayRun(new com.openggf.mods.run.RunSpec(start.gameId(),start.zone(),start.act(),start.character(),
+                    policy,null,start.trackKind(),start.swapEnabled()).policy(),
                     recording.start().zone(), recording.start().act());
             GameServices.level().loadZoneAndAct(recording.start().zone(), recording.start().act());
             GameServices.camera().setFocusedSprite(player);
@@ -172,9 +226,7 @@ class TestAttemptReplayHarness {
 
             TimeAttackRuntime runtime = new TimeAttackRuntime(new GhostStore(root),
                     root.resolve("identity"), () -> false);
-            runtime.armForLaunch(new TimeAttackLaunchRequest(recording.start().gameId(),
-                    recording.start().zone(), recording.start().act(),
-                    recording.start().character(), List.of()));
+            runtime.armForLaunch(launch);
             runtime.setAttemptListener(new TimeAttackRuntime.AttemptListener() {
                 @Override public void onAttemptBegan(int ordinal) { }
                 @Override public void onFrameSampled(int ordinal, GhostFrame frame) {
@@ -200,8 +252,24 @@ class TestAttemptReplayHarness {
                 var checkpoint = GameServices.level().getCheckpointState();
                 int checkpointIndex = checkpoint == null ? -1
                         : checkpoint.getLastCheckpointIndex();
+                // Like HostedRunController, send the terminal failure on the
+                // actual step. The short RunStep constructor always reports ACT.
+                RaceClock clock = RaceClock.ACT;
+                if (start.deathRestart() == GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT) {
+                    var failure = GameServices.gameState().getLives() == 0 ? RaceClock.Failure.GAME_OVER
+                            : GameServices.level().getLevelGamestate().isTimeOver()
+                            ? RaceClock.Failure.TIME_OVER : RaceClock.Failure.NONE;
+                    clock = new RaceClock(true, 0, 0, failure);
+                }
                 runtime.afterStep(new RunStep(index, mask, false,
-                        NativePlayerPose.capture(player), completed, checkpointIndex, false));
+                        NativePlayerPose.capture(player), completed, checkpointIndex, false,
+                        clock, RaceSignal.NONE, RaceEventResult.NONE));
+                if (recording.start().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT
+                        && GameServices.level().consumeRespawnRequest()) {
+                    GameServices.level().restartCurrentLevelFromCheckpointAfterDeath();
+                    runtime.onLevelReady(new RunLevelStart(runtime.runSpec(),recording.start().fingerprint(),false,
+                            0,0,com.openggf.mods.run.LevelStartCause.CHECKPOINT_RESPAWN,com.openggf.game.arena.TrackGeometry.ACT));
+                }
                 if (!runtime.isAttemptActive()) break;
             }
             runtime.deactivate();

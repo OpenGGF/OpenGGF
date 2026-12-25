@@ -1,12 +1,14 @@
-# OpenGGF
+<h1 align="center">
+  <img src="docs/assets/brand/openggf-logo-animated.svg" alt="OpenGGF" width="640">
+</h1>
 
 OpenGGF is a free, open-source game engine that plays the classic Sega Mega Drive /
 Genesis games *Sonic the Hedgehog*, *Sonic the Hedgehog 2* and *Sonic 3 & Knuckles*.
 It is written in Java. You bring your own copies of the games, and OpenGGF does the rest.
 
 > [!NOTE]
-> OpenGGF is still in development. The latest release is
-> [0.7.20261105](https://git.openggf.com/OpenGGF/OpenGGF/releases/tag/v0.7.20261105).
+> [Download OpenGGF 0.8.20261225](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261225)
+> or read the [release notes](docs/changelog/v0.8-release-summary.md).
 > [Game status](docs/guide/playing/game-status.md) lists what works and what doesn't yet.
 
 > [!IMPORTANT]
@@ -71,6 +73,7 @@ things the original developers never had to plan for.
 - Sonic 1, Sonic 2 and Sonic 3 & Knuckles, plus Knuckles in Sonic 2.
 - Physics, collision, objects and bosses built to match the original games.
 - Each game's own music and sound effects, played through emulated Mega Drive sound chips.
+- An [experimental Android app](android/README.md) with touch controls.
 - Live rewind, with the sound played backwards.
 - Widescreen modes, as well as the original 4:3 picture.
 - Features borrowed between games.
@@ -86,7 +89,8 @@ things the original developers never had to plan for.
 
 ### What you need
 
-- A Windows, macOS or Linux computer whose graphics driver supports OpenGL 4.1.
+- A graphics driver with OpenGL 3.3 core or later on Windows and Linux, or
+  OpenGL 4.1 core on macOS.
 - ROMs for the games you want to play. Our tests use these versions:
 
 | Game | Version | CRC32 | SHA-1 |
@@ -103,21 +107,29 @@ lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
 ### Download a release
 
 1. Download the package for your computer from
-   [Releases](https://git.openggf.com/OpenGGF/OpenGGF/releases) and extract it.
-2. Put your ROMs next to `config.yaml`, or find them from OpenGGF's start screen.
-3. Run `OpenGGF.exe` on Windows, `OpenGGF.app` on macOS or `./OpenGGF` on Linux.
+   [Releases](https://github.com/OpenGGF/OpenGGF/releases) and extract it to
+   a writable folder. If you are upgrading, [back up your settings and saves](docs/guide/playing/getting-started.md)
+   before starting the new version.
+2. Put your ROMs in that folder or find them from OpenGGF's start screen.
+3. For a native package, run `OpenGGF.exe` on Windows, `./OpenGGF` on Linux or
+   `OpenGGF.app` on Apple Silicon if the release includes the macOS download.
+   These packages don't require a Java install.
 
-You don't need to install Java for these packages.
+For the universal JAR, use Java 25. On macOS run
+`java -XstartOnFirstThread -jar OpenGGF-universal.jar`. On Windows or Linux
+run `java -jar OpenGGF-universal.jar`. Substitute `OpenGGF-universal-all-mods.jar`
+to get all the first-party mods. Mod authors can download the
+[Creator Kit](docs/modding/getting-started.md) from the same release.
 
 ### Build from source
 
-You need JDK 25 and Maven.
+You need JDK 25, Python 3 and Maven.
 
 ```sh
-git clone --branch develop https://git.openggf.com/OpenGGF/OpenGGF.git
+git clone --branch v0.8.20261225 https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
-mvn -Dmse=off -DskipTests package
-java -jar target/OpenGGF-0.7.20261105-jar-with-dependencies.jar
+mvn -Dmse=off -DskipTests -Dopenggf.multiplayer.channel=master package
+java -jar target/OpenGGF-0.8.20261225-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. If you plan to contribute, follow
@@ -141,6 +153,26 @@ Playable doesn't mean identical to the original everywhere. The
 [known discrepancies](docs/status/known-discrepancies.md) lists the differences we
 made on purpose.
 
+## Engine quality and where we need help
+
+Parts of OpenGGF are low-quality and need substantial improvement. Playable games
+and passing tests do not make all of the code clear, maintainable or adequately
+tested. Some central classes carry too many responsibilities, and ordinary changes
+can require too much knowledge of distant systems and their ordering rules.
+
+Our biggest maintainability concerns include object lifetime and collision contact
+state, linked-object reconstruction during rewind, and the path from a failed trace
+to a useful diagnosis. Package navigation and overlapping contributor guidance also
+make the engine harder to approach. The [code complexity audit](docs/architecture/audits/2026-11-06-ai-code-climb.md)
+records concrete contributor tasks and the limits of the cleanup so far.
+
+We welcome help fixing these weaknesses: clearer ownership and control flow, tests
+that exercise real behavior, reproducible bug reports, and documentation that makes
+a task easier to complete. You do not need to understand the whole engine to help;
+reporting where you got lost is useful too. See
+[quality improvement contributions](CONTRIBUTING.md#improving-engine-quality) for
+starting points. We are responsible for making this code easier to contribute to.
+
 ## Documentation
 
 | I want to… | Start here |
@@ -149,7 +181,7 @@ made on purpose.
 | Make levels | [Level editor](docs/guide/creating/level-editor.md) |
 | Make films and cutscenes | [Stageplay](docs/guide/creating/stageplay.md), [your first film](docs/guide/creating/stageplay-first-film.md) |
 | Make mods | [Mod creator handbook](docs/modding/index.md), [installing mods](docs/modding/installing-mods.md) |
-| Contribute code | [Contributing](CONTRIBUTING.md), [dev setup](docs/guide/contributing/dev-setup.md), [architecture](docs/guide/contributing/architecture.md), [testing](docs/guide/contributing/testing.md) |
+| Contribute code | [Make your first small change](docs/guide/contributing/dev-setup.md), [contributing](CONTRIBUTING.md), [architecture](docs/guide/contributing/architecture.md), [testing](docs/guide/contributing/testing.md) |
 | Compare the engine with the disassembly | [How the engine reads ROMs](docs/guide/cross-referencing/how-the-engine-reads-roms.md), [68000 primer](docs/guide/cross-referencing/68000-primer.md), [per-game notes](docs/guide/cross-referencing/per-game-notes.md) |
 
 The [user guide](docs/guide/index.md) lists every guide, and
@@ -203,10 +235,14 @@ And modern Java is fast enough to run all three games at full speed.
 
 ### What platforms does it run on?
 
-Windows, macOS and Linux. OpenGGF uses OpenGL 4.1, the newest version macOS supports.
-Native packages are available for Windows and Linux, and they load mods that
-contain code. The 0.7 Apple Silicon package follows later; until then, and on Intel
-Macs, use the Java version, which needs Java 25.
+Windows, macOS and Linux. OpenGGF uses OpenGL 4.1 core on macOS.
+Windows and Linux also try 4.0 and 3.3 if 4.1 is unavailable.
+The universal JAR runs on all three platforms, including Intel Macs.
+See the [download table](docs/guide/playing/getting-started.md#option-a-download-a-release)
+for native packages and launch commands.
+
+The [experimental Android app](android/README.md) needs Android 10 or newer.
+It accepts touch, gamepad and keyboard input. Online racing remains desktop-only.
 
 Each release is a snapshot. Security updates for the libraries OpenGGF uses go into
 the next version, not into releases already published.
@@ -252,17 +288,19 @@ lets a mod that doesn't copy engine code take any licence, or none. See [Licence
 
 ### How can I contribute?
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md). Then check the issue tracker,
-[game status](docs/guide/playing/game-status.md) and the
+Follow [Make your first small change](docs/guide/contributing/dev-setup.md) from
+clone to pull request. For ways to help, see [CONTRIBUTING.md](CONTRIBUTING.md),
+the issue tracker, [game status](docs/guide/playing/game-status.md) and the
 [coverage backlog](docs/status/level-test-coverage.md) for gaps. Right now our main
 goal is finishing and testing the three original games. See the
-[0.7 roadmap](docs/project/v0.7-roadmap.md).
+[0.8 roadmap](docs/project/v0.8-roadmap.md).
 
 ## Releases
 
 | Release | Status | Main themes |
 |---|---|---|
-| [0.7.20261105](docs/changelog/v0.7-release-summary.md) | Latest release | Most of Sonic 3 & Knuckles playable as Sonic, Tails and Knuckles through to the native endings, as a beta still being tested route by route. Knuckles in Sonic 2, a new start screen, widescreen, smoother frame pacing, the level editor for all three games, Stageplay, a rewind budget and Time Attack with online racing. Mods are included as a preview; the mod interface is published in 0.8. See the [0.7 changelog](CHANGELOG.0.7.md). |
+| [0.8.20261225](docs/changelog/v0.8-release-summary.md) | Latest release | [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview) from your own USA disc image, the [experimental Android app](android/README.md), improved rewind, Competition racing, translated menus and mods, support for signed data pack catalogues, and the first published Mod API with a downloadable Creator Kit. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.7.20261105](docs/changelog/v0.7-release-summary.md) | Released | Most of Sonic 3 & Knuckles playable as Sonic, Tails and Knuckles through to the native endings, as a beta still being tested route by route. Knuckles in Sonic 2, a new start screen, widescreen, smoother frame pacing, the level editor for all three games, Stageplay, a rewind budget and Time Attack with online racing. Mods are included as a preview; the mod interface is published in 0.8. See the [0.7 changelog](CHANGELOG.0.7.md). |
 | [0.6.20260917](docs/changelog/v0.6-release-summary.md) | Released | Accurate play through Sonic 3 & Knuckles from Angel Island to Hydrocity, and most of Sonic 1 and 2. More accurate sound, a faster sound chip emulator, continue screens, rewind, and video capture. 0.6.20260917 is 0.6.20260911 with a fix for the native packages. See the [0.6 changelog](CHANGELOG.0.6.md). |
 | [0.5.20260411](CHANGELOG.0.5.md) | Released | A rebuilt engine design, more of Sonic 3 & Knuckles, the start of the editor, better graphics and sound, and more tests. |
 | [0.4.20260304](CHANGELOG.0.4.md) | Released | More of Sonic 1 and Sonic 2, the first Sonic 3 & Knuckles zone, and better level loading and tools. |
@@ -284,7 +322,9 @@ doesn't copy engine code. `ggfmod init` adds no licence: what it writes is under
 The example mods in `examples/`, the bundled Time Attack mod in `racing/time-attack/`
 and the creator kit's sample campaign are under the [MIT License](examples/hello-scene/LICENSE),
 so you can copy and extend their code freely. Each one carries its own `LICENSE`
-file, and the creator kit exports it with the source.
+file, and the creator kit exports it with the source. The one exception is
+[Will It Run?](examples/will-it-run/README.md), which is derived from Doom and is under
+the [GNU General Public License, version 2 or later](LICENSES/GPL-2.0.txt).
 
 The YM2612 sound code in `src/main/java/com/openggf/audio/synth/nuked/` is a Java port
 of [Nuked OPN2](https://github.com/nukeykt/Nuked-OPN2) by Alexey Khokholov (Nuke.YKT).

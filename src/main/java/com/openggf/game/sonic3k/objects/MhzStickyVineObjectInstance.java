@@ -4,16 +4,19 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.NativeObjectQueries;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.SpawnRewindRecreatable;
-import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -25,20 +28,13 @@ import java.util.List;
  */
 public final class MhzStickyVineObjectInstance extends AbstractObjectInstance implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
-    // Native segment/handle deformation is vine geometry; captured players own their own facing.
-    private static final int PRIORITY_BUCKET = 4;
-    private static final int DISPLAY_HALF_WIDTH = 0x80;
-    private static final int DISPLAY_HALF_HEIGHT = 0x80;
     private static final int GRAB_X_BIAS = 0x0C;
     private static final int GRAB_X_RANGE = 0x18;
     private static final int GRAB_Y_BIAS = 0x18;
     private static final int GRAB_Y_RANGE = 0x30;
-    private static final int SEGMENT_COUNT = 8;
     private static final int SPINDASH_RELEASE_DELAY = 0x10;
 
-    private final int[] segmentX = new int[SEGMENT_COUNT];
-    private final int[] segmentY = new int[SEGMENT_COUNT];
-
+    private int displaySlot = -1;
     private AbstractPlayableSprite capturedPlayer;
     private boolean active;
     private boolean spindashReleaseArmed;
@@ -50,57 +46,89 @@ public final class MhzStickyVineObjectInstance extends AbstractObjectInstance im
 
     public MhzStickyVineObjectInstance(ObjectSpawn spawn) {
         super(spawn, "MHZStickyVine");
-        for (int i = 0; i < SEGMENT_COUNT; i++) {
-            segmentX[i] = spawn.x();
-            segmentY[i] = spawn.y();
-        }
+        // Only the display child receives render_flags.level_fg.
+        setRomWorldPositioned(false);
     }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        if (displaySlot < 0) {
+            // Obj_MHZStickyVine (sonic3k.asm:83049-83078) requires one later
+            // SST. Both the successful init and the failed allocation return
+            // before player capture and the ordinary range tail.
+            var display = spawnChild(() -> new Display(
+                    new ObjectSpawn(spawn.x(), spawn.y(), 0, 0, 0, false, 0)));
+            displaySlot = display.getSlotIndex();
+            if (displaySlot < 0) ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
+
+        var objects = services().objectManager();
+        var display = NativeObjectQueries.atSlot(objects, displaySlot, Display.class);
         if (retracting) {
-            updateRetraction();
-            updateOffscreenLifecycle();
-            return;
-        }
-        if (!active) {
+            updateRetraction(display);
+        } else if (!active) {
+            // loc_3EACA (sonic3k.asm:83081-83110) checks both players. A
+            // capture installs the pull routine for the next dispatch.
             scanNativePlayers(playerEntity);
-            // loc_3EACA/loc_3EADA only installs loc_3EB26 and the captured
-            // player pointer. The pull routine begins on the object's next
-            // slot execution; it does not fall through on the capture frame
-            // (sonic3k.asm:83076-83106).
-            updateOffscreenLifecycle();
-            return;
+        } else if (capturedPlayer != null) {
+            updateActivePlayer(capturedPlayer, display);
         }
-        if (capturedPlayer != null) {
-            updateActivePlayer(capturedPlayer);
+        // loc_3EBF8 (sonic3k.asm:83193-83211) clears the placement latch
+        // and deletes the referenced sprite before deleting the parent.
+        // Intervening slots can reuse the child's slot on this same pass.
+        if (!isInRange()) {
+            if (display != null) objects.removeDynamicObject(display);
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
         }
-        updateOffscreenLifecycle();
     }
 
-    @Override
-    public int getPriorityBucket() {
-        return PRIORITY_BUCKET;
-    }
+    @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+    @Override public void appendRenderCommands(List<GLCommand> commands) { }
 
-    @Override
-    public int getOnScreenHalfWidth() {
-        return DISPLAY_HALF_WIDTH;
-    }
+    /** loc_3ED0A (sonic3k.asm:83322-83323) draws the eight pieces as one sprite. */
+    static final class Display extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        private static final int PIECES = 8;
+        private final int[] segmentX = new int[PIECES];
+        private final int[] segmentY = new int[PIECES];
 
-    @Override
-    public int getOnScreenHalfHeight() {
-        return DISPLAY_HALF_HEIGHT;
-    }
-
-    @Override
-    public void appendRenderCommands(List<GLCommand> commands) {
-        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_STICKY_VINE);
-        if (renderer == null) {
-            return;
+        Display(ObjectSpawn spawn) {
+            super(spawn, "MHZStickyVineDisplay");
+            Arrays.fill(segmentX, spawn.x());
+            Arrays.fill(segmentY, spawn.y());
         }
-        for (int i = 0; i < SEGMENT_COUNT; i++) {
-            renderer.drawFrameIndex(0, segmentX[i], segmentY[i], false, false);
+
+        private void stretchTo(int targetX, int targetY) {
+            // sub_3EC2A (sonic3k.asm:83216-83245) takes an arithmetic
+            // eighth of each 16.16 delta, then writes from piece 7 down.
+            int x = spawn.x() << 16;
+            int y = spawn.y() << 16;
+            int dx = (targetX - x) >> 3;
+            int dy = (targetY - y) >> 3;
+            for (int i = PIECES - 1; i >= 0; i--) {
+                segmentX[i] = x >>> 16;
+                segmentY[i] = y >>> 16;
+                x += dx;
+                y += dy;
+            }
+        }
+
+        @Override public void update(int vIntRunCount, PlayableEntity player) { }
+        @Override public boolean requiresSameFrameUpdate() { return true; }
+        @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+        // Obj_MHZStickyVine (sonic3k.asm:83055-83063) sets $200 priority and $80 extents.
+        @Override public int getPriorityBucket() { return 4; }
+        @Override public int getOnScreenHalfWidth() { return 0x80; }
+        @Override public int getOnScreenHalfHeight() { return 0x80; }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            var renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_STICKY_VINE);
+            if (renderer == null) return;
+            for (int i = 0; i < PIECES; i++) {
+                renderer.drawFrameIndex(0, segmentX[i], segmentY[i], false, false);
+            }
         }
     }
 
@@ -113,18 +141,21 @@ public final class MhzStickyVineObjectInstance extends AbstractObjectInstance im
                 + " timer=" + spindashReleaseTimer;
     }
 
-    private void updateActivePlayer(AbstractPlayableSprite player) {
-        if (player.getSpindash()) {
+    private void updateActivePlayer(AbstractPlayableSprite player, Display display) {
+        // The cartridge refreshes the delay while the rev-counter dash is charging.
+        // Timed charge only arms on a full release. A cancelled charge leaves the vine attached.
+        boolean cartridgeCharge = player.getSpindash();
+        boolean escape = !SpinDashState.canCharge(player) && player.isJumpJustPressed()
+                && (player.isLeftPressed() || player.isRightPressed());
+        if (cartridgeCharge || !spindashReleaseArmed && (SpinDashState.releasedTimedDash(player) || escape)) {
             spindashReleaseArmed = true;
             spindashReleaseTimer = SPINDASH_RELEASE_DELAY;
         }
 
-        int playerX = player.getCentreX();
-        int playerY = player.getCentreY();
-        updateSegmentsToward(playerX, playerY);
+        if (display != null) display.stretchTo(fixedX(player), fixedY(player));
         applyStickyPull(player);
 
-        if (spindashReleaseArmed && !player.getSpindash()) {
+        if (spindashReleaseArmed && !cartridgeCharge) {
             spindashReleaseTimer--;
             if (spindashReleaseTimer <= 0) {
                 beginRetraction(player);
@@ -132,41 +163,51 @@ public final class MhzStickyVineObjectInstance extends AbstractObjectInstance im
         }
     }
 
-    private void updateRetraction() {
-        if (retractX != spawn.x()) {
-            retractX += retractX < spawn.x() ? 2 : -2;
-            if (Math.abs(retractX - spawn.x()) < 2) {
-                retractX = spawn.x();
-            }
-        }
-        if (retractY != spawn.y()) {
-            if (retractY < spawn.y() || retractYSpeed < 0) {
-                retractY += retractYSpeed >> 8;
-                retractYSpeed += 0x38;
-                if (retractY >= spawn.y() && retractYSpeed > 0) {
-                    retractY = spawn.y();
-                    retractYSpeed = 0;
-                }
+    private void updateRetraction(Display display) {
+        // loc_3EB50 (sonic3k.asm:83128-83191) draws the previous endpoint
+        // before stepping it. Word moves retain both fractional parts.
+        if (display != null) display.stretchTo(retractX, retractY);
+        int dx = (retractX >>> 16) - spawn.x();
+        dx = dx < 0 ? Math.min(0, dx + 2) : Math.max(0, dx - 2);
+        retractX = ((spawn.x() + dx) << 16) | (retractX & 0xFFFF);
+
+        int dy = (retractY >>> 16) - spawn.y();
+        if (dy != 0) {
+            if (dy < 0 || retractYSpeed < 0) {
+                retractY += retractYSpeed << 8;
+                retractYSpeed = (short) (retractYSpeed + 0x38);
+                if (dy < 0 && (retractY >>> 16) >= spawn.y()) clampRetractionY();
             } else {
-                retractY = Math.max(spawn.y(), retractY - 2);
+                retractY -= 2 << 16;
+                if ((retractY >>> 16) < spawn.y()) clampRetractionY();
             }
         }
-        updateSegmentsToward(retractX, retractY);
-        if (retractX == spawn.x() && retractY == spawn.y()) {
-            retracting = false;
-            active = false;
-            capturedPlayer = null;
-        }
+        // loc_3EBEE tests the new X delta but the Y delta from entry.
+        if (dx == 0 && dy == 0) retracting = false;
+    }
+
+    private void clampRetractionY() {
+        retractY = (spawn.y() << 16) | (retractY & 0xFFFF);
+        retractYSpeed = 0;
     }
 
     private void beginRetraction(AbstractPlayableSprite player) {
-        retractX = player.getCentreX();
-        retractY = player.getCentreY();
+        // loc_3ECCC (sonic3k.asm:83301-83313) copies the post-pull longwords.
+        retractX = fixedX(player);
+        retractY = fixedY(player);
         retractYSpeed = -0x0600;
         spindashReleaseArmed = false;
         active = false;
         capturedPlayer = null;
         retracting = true;
+    }
+
+    private static int fixedX(AbstractPlayableSprite player) {
+        return (player.getCentreX() << 16) | (player.getXSubpixelRaw() & 0xFFFF);
+    }
+
+    private static int fixedY(AbstractPlayableSprite player) {
+        return (player.getCentreY() << 16) | (player.getYSubpixelRaw() & 0xFFFF);
     }
 
     private void scanNativePlayers(PlayableEntity playerEntity) {
@@ -196,23 +237,8 @@ public final class MhzStickyVineObjectInstance extends AbstractObjectInstance im
         }
     }
 
-    private void updateOffscreenLifecycle() {
-        if (!isInRange()) {
-            setDestroyedByOffscreen();
-        }
-    }
-
-    private void updateSegmentsToward(int targetX, int targetY) {
-        int dx = targetX - spawn.x();
-        int dy = targetY - spawn.y();
-        for (int i = 0; i < SEGMENT_COUNT; i++) {
-            segmentX[i] = spawn.x() + ((dx * i) / SEGMENT_COUNT);
-            segmentY[i] = spawn.y() + ((dy * i) / SEGMENT_COUNT);
-        }
-    }
-
     /**
-     * ROM: {@code sub_3EC66} (sonic3k.asm ~83210-83258). Computes the pull vector via
+     * ROM: {@code sub_3EC66} (sonic3k.asm:83251-83317). Computes the pull vector via
      * {@code GetArcTan}/{@code GetSineCosine} over the full ROM-precision (x_pos:x_sub)
      * delta to the vine anchor and subtracts it from the player's position, honouring
      * the distinct air vs ground branches.
@@ -222,8 +248,8 @@ public final class MhzStickyVineObjectInstance extends AbstractObjectInstance im
         // in the same Q16.16 representation as the ROM's x_pos(a1)/y_pos(a1) longword.
         int vineXQ = spawn.x() << 16;
         int vineYQ = spawn.y() << 16;
-        int playerXQ = (player.getCentreX() << 16) | (player.getXSubpixelRaw() & 0xFFFF);
-        int playerYQ = (player.getCentreY() << 16) | (player.getYSubpixelRaw() & 0xFFFF);
+        int playerXQ = fixedX(player);
+        int playerYQ = fixedY(player);
 
         // sub_3EC66: "swap d1/d2" keeps only the integer pixel delta for the arctan input.
         short dxPixel = (short) ((playerXQ - vineXQ) >> 16);

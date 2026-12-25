@@ -1,5 +1,9 @@
 # S3K Marble Garden Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The miniboss retains its slot through the explosion and release. Moving only
+the timer changed the first signpost frame for Knuckles.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine
@@ -24,6 +28,7 @@ The initial native/default binding covers all three solo mains at 320; the finit
 | REWIND: normal entry world | Complete registered-world capture/restore and 45 ordinary Right-input frames twice; all title-card pattern bytes compared by content | Qualified for all 140 finite products. Held Right is requalified by the 2026-10-17 input correction below; the 2026-10-14 runs held Down. No P1 death or hidden life loss is permitted. This does not certify later event/interaction/child lifetimes or cross-load history policy. |
 | OBJECT / REWIND: top, pulley and mechanism families | `TestS3kMgzTopPlatformLiveRewind`, `TestS3kMgzPulleyGraphRewind`, `TestS3kMgzMechanismGraphRewind` | Local non-default owner/rider graphs; per-placement before/active/release and complete configuration products remain open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | OBJECT / CAMERA: top-platform movement and multiple riders | `TestS3kMgzTopPlatformParityHeadless`, `TestS3kMgzTopPlatformMultiSidekick`, `TestS3kMgzPulleyAndMantis`, `TestS3kMgzDashTriggerNoSpindashDonation` | Declared local owner/physics contexts, not a cold MGZ1 route. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
+| OBJECT: CD donor dash trigger | `TestCdGameDonation`, placed index-7 trigger | Timed charge arms the trigger from an input-driven approach. A seated CD donor must launch with the charge cleared. Full donated route remains open. |
 | BOSS / EVENT / LOAD: miniboss and MGZ1BGE_Transition | `TestMgzMinibossInstance`, `TestMgzMinibossSpikeArt`, `Sonic3kMGZEvents` | Component boss and source owner bindings; actual uninterrupted defeat/results/structural handoff plus destination replay remains open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | LIFE / LOAD: physical post, actual death/restart and incoming/outgoing worlds | Native checkpoint/death/reload owners and the edges listed above | All 140 supported preset/donor/main/roster products are qualified by `TestS3kMgz1EntryMatrix#actualDeathReloadPreservesTheSupportedProductAndReplaysEachIncomingWorldTwice`: two actual deaths/reloads, exactly one life lost per restart, new world owners, outgoing live-history retirement, restored current roster/camera and two complete-world 45-frame restore/replay cycles after each released destination. Physical post 1 activation → physical hazard death → real post respawn is qualified for 32 products ([2026-10-17](#physical-post-1-lifecycle-2026-10-17)): native320 Sonic, the native Sonic+Tails pair and all 30 supported solo preset/main/donor rows. The 110 multi-participant rows of that product, posts 2 and 3 and incoming/outgoing route edges remain open. |
 | PRESENT: actual viewport, palette/scroll/plane and audio | Act-owned ROM art/AniPLC/AnPal/event and music/SFX owners | Decoded playable source is checked at entry. Scene pixels, native audiovisual timing and viewport-edge parity require their own bounded native/GPU evidence. |
@@ -743,3 +748,154 @@ Tails MGZ segments remain strict regression gates. The independent row 17383
 carried-emerald inventory issue remains policy A; no bootstrap input is added.
 These bounded contracts leave the matrix's wider route/configuration and native
 presentation obligations open.
+
+## Event publication follow-up (2026-11-15)
+
+The [MGZ audit](../../audits/2026-11-15-s3k-mgz-event-publication.md) records
+shake/cloud/collision ownership and the exact bounded verification.
+`TestS3kMgzScreenPublication` exercises real MGZ1/MGZ2 loads, repeated projection,
+registered restore/forward publication and the MGZ2 trigger-frame payload. `TestMgzComposedRewindState` covers
+standalone payload framing and rejection. These do not certify complete acts,
+Knuckles BG movement, wider viewport/donor/team combinations or native pixels;
+this matrix's inherited obligations remain open.
+
+Review corrections add exact collapse arm/BG ordering, late-load no-SST effects,
+and whole-manager malformed-payload rejection. The causal follow-up corrects
+end-boss waits and transition-object admission/first dispatch. All eleven replay
+JSON reports are exactly baseline-identical; 1792 focused/rewind/guard checks pass. The audit
+retains the inherited eight failing replay classes and wider coverage limits.
+
+## Retained Act 2 title and camera expansion (2026-12-01)
+
+`TestS3kMgzLbzCarriedResultsTitleOwnership` checks the retained results
+slot, its four real title children, the next parent completion poll and
+the single title-art lease. The Sonic+Tails MGZ segment matches the
+first Act 2 camera movement at frame 13848 and first differs at frame
+18144 on Tails' Y. The continuous replay retains its existing Marble
+Garden comparison and Carnival Night admission failure. Wider route,
+roster and presentation obligations remain open.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hcz-saved-return-slot-order-and-mgz-title-lifetime).
+
+## Lightning Shield attraction across coordinate boundaries
+
+`Test_Ring_Collisions` (sonic3k.asm:18488-18498) builds a 128-pixel
+attraction box using word coordinates.
+`Test_Ring_Collisions_NextRing` (sonic3k.asm:18514-18542) tests the
+unsigned borrow before it checks overlap. At the top of the Marble
+Garden wrap, the resulting edge initially excludes rings at low
+positive Y coordinates.
+
+`TestRingNativeSlotDispatch#lightningPlacementScanTreatsThePlayerEdgeAsAnUnsignedWord`
+checks admission on both sides of that edge. The original Knuckles
+Marble Garden replay covers the order of allocation and pickup with an
+earned Lightning Shield. The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-lightning-ring-admission)
+records the remaining divergence. Other rosters, viewports and donor
+configurations retain their existing coverage obligations.
+
+## Standard breakable-wall contact
+
+The underside return in `SolidObjectFull` clears airborne ground speed and
+resolves Y in `loc_1E0F6` through `loc_1E11A` (sonic3k.asm:41605-41627).
+The standard wall consumes Player 1's side bit in `loc_215B2`
+(sonic3k.asm:45724-45737) before applying the Knuckles or Super exception to
+the pushing requirement.
+
+`TestS3kBreakableWallPlayerParticipation#standardWallRequiresSideContactBeforeKnucklesCanBypassThePushGate`
+holds the wall and the resolved velocity after underside contact, then permits
+an airborne side break without a push latch. The
+[paired replays](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-standard-wall-contact)
+measure the ordinary Knuckles and Mega sequences. Broader roster, viewport and
+rewind obligations remain open.
+
+## Tunnelbot trigger and platform contact
+
+`Tunnelbot_SetTriggerAndDelete` (sonic3k.asm:184903-184906) sets all bits
+of the switch byte. The two later trigger-platform slots read that
+live byte in `loc_3466E` (sonic3k.asm:71034-71071) and move before
+resolving their solid contact.
+
+`TestS3kMgzTriggerPlatformObject#verticalPlatformsConsumeTunnelbotReleaseDuringTheCurrentPass`
+checks the first one- and two-pixel steps after the full-byte store.
+The distinct dash-trigger checks retain their slot-order coverage.
+The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-tunnelbot-trigger-before-platform-contact)
+covers the earlier activation and the later grounded side contact.
+Broader route, viewport, roster and rewind-configuration obligations
+remain open.
+
+## Enemy retirement and ring floor checks (2026-12-16)
+
+`TestS3kBadnikRetirement` exercises the head across a chunk boundary
+and the parent leaving the active range, including forced reconstruction
+and a returning camera. Mantis and its head keep their slots until
+24,970 in the team recording. Ring three takes slot 10 at 24,990.
+The previous slot 15 ran a floor check on the wrong pass
+on row 25,028. With the correction Y is 2,161 and vertical velocity
+is 88. In the Tails movie, Bubbles still occupies slot 5 during the
+skid dust allocation at 13,003. The dust takes 13, Spiker's parts take
+17–19 and the second ring takes 13 on 13,031. The same retirement
+order fixes the team's spill at 31,070.
+
+The team and Tails comparisons went from 378 and 258 divergent
+moving-ring rows to zero. Across those segments and the Tails and
+Knuckles controls, all 59,292 moving samples and three pending owners
+match by physical input and slot. The two control streams were
+byte-identical before and after. The comparison covered 81,684 rows.
+It excludes the separate sparkle lifetime after collection. On the
+base without that correction 176 sparkle observations were missing.
+
+## Trigger-platform Push release
+
+The moving platform calls `SolidObjectFull` from `loc_346BE`
+(sonic3k.asm:71061-71071). When the player moves outside its padded
+width, `loc_1E0A2` and `sub_1E0C2` (sonic3k.asm:41557-41577)
+read and clear the same slot's Push bit. The engine keeps that latch
+as the platform's current coordinates change.
+
+`TestS3kMgzTriggerPlatformObject#movingVerticalPlatformClearsPushWhenPlayerLeavesItsSide`
+checks a side contact and a bounds miss on successive updates of a
+moving platform. The
+[paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-trigger-platform-push-release)
+covers the resulting Push clear and following animation. Other
+rosters and the broader rewind and configuration obligations remain
+open.
+
+## Dash trigger and slow platform contact
+
+`Obj_MGZDashTrigger` publishes the byte in `loc_25E4A`
+(sonic3k.asm:51571-51589). Each vertical speed reads it in
+`loc_3466E`, moves in `loc_346A2`, and resolves solid contact
+at the updated height through `loc_346BE` (sonic3k.asm:71034-71071).
+
+`TestS3kMgzTriggerPlatformObject#slowVerticalSubtypeConsumesEarlierDashTriggerWriteImmediately`
+checks the first one-pixel step after an earlier dash slot's write.
+The [paired replay](../../../status/trace-frontier-log.md#2026-12-03--marble-garden-dash-trigger-before-the-slow-platform)
+checks the subsequent airborne side contact in the Mega movie.
+Both maintained MGZ replays stay green. Wider route, donor, viewport,
+roster and rewind-configuration obligations remain open.
+
+## Lives counter above 99
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestS3kHudLives,TestHudRenderManager test`.
+The 320-pixel check boots solo Sonic without a save slot, lets the
+opening fade finish and advances the HUD for each count. At 100 lives,
+pixel (48, 208) first differed when the two cells saturated at 99.
+
+`HUD_Lives` (sonic3k.asm:18185-18238) divides the live byte by ten.
+Quotients 10 through 25 address all sixteen patterns immediately
+following the decimal font, starting at `ArtUnc_DebugDigits`
+(sonic3k.asm:18244-18249). The check compares both cells against
+the ROM and same-frame background for 22 counts and the restored
+three lives. It includes 255 and the low byte of 256. It checks
+game-state snapshot restoration. Full route rewind and saving at
+the end of a special stage are separate checks.
+
+## Spiral contact (2026-12-17)
+
+`TestMgzTwistingLoopContact` keeps a spring as the previous interaction.
+A flat approach leaves it alone. A vertical entry replaces it with the
+loop. The normal exit and a jump after destructive rewind both retain the
+loop slot. The replay comparison uses the loop's world position because
+unrelated object placements can change the slot number.
+
+The focused test starts at the loop. It does not cover competing entries
+by a second player.

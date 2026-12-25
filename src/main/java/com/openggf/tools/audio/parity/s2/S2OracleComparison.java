@@ -31,7 +31,7 @@ public final class S2OracleComparison {
             "PlaybackControl bit 2 (overridden): this tier injects no SFX requests yet",
             "AMSFMSPan: engine recomposes pan/ams/fms at write time; covered by the write stream",
             "StackPointer/GoSubStack/LoopCounters: ROM overlaps them in one region the engine splits",
-            "NoteFillTimeout/Master: engine derives the Z80-path value (EM 2.3)",
+            "NoteFillTimeout/Master: the driver tracks both bytes, but this oracle does not project them",
             "Modulation fields: engine splits the ROM's decrementing bytes into init+counter pairs",
             "VolTLMask/TLPtr/VoicePtr: recomputed or materialised engine-side",
             "SFXPriorityVal/Queue0-2/QueueToPlay/StopMusic/zPaused: driver globals the engine lacks (GA 1.2 #4/#5/#14)",

@@ -3,7 +3,7 @@ package com.openggf.graphics;
 import java.io.IOException;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL20.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Shader program for GPU tilemap rendering.
@@ -14,6 +14,7 @@ public class TilemapShaderProgram extends ShaderProgram {
     private int tilemapTextureLocation = -1;
     private int patternLookupLocation = -1;
     private int atlasTextureLocation = -1;
+    private int secondAtlasTextureLocation = -1;
     private int paletteLocation = -1;
     private int underwaterPaletteLocation = -1;
     private int tilemapWidthLocation = -1;
@@ -51,6 +52,9 @@ public class TilemapShaderProgram extends ShaderProgram {
     private int upperBandWrapWidthTilesLocation = -1;
     private int frameCounterLocation = -1;
     private int shimmerStyleLocation = -1;
+    private int backgroundProjectionLocation = -1;
+    private int backgroundShimmerLocation = -1;
+    private int backgroundLineVScrollTextureLocation = -1;
 
     public TilemapShaderProgram(String fragmentShaderPath) throws IOException {
         super(FULLSCREEN_VERTEX_SHADER, fragmentShaderPath);
@@ -58,11 +62,19 @@ public class TilemapShaderProgram extends ShaderProgram {
 
     @Override
     public void cacheUniformLocations() {
+        // Locations are fixed at link time (GL 4.1 section 2.11.7). The renderer calls this
+        // every draw; re-query only after setProgramId cleared the inherited flag,
+        // which it does for a same-ID reassignment after relink as well.
+        boolean cached = uniformsCached;
         super.cacheUniformLocations();
+        if (cached) {
+            return;
+        }
         int programId = getProgramId();
         tilemapTextureLocation = glGetUniformLocation(programId, "TilemapTexture");
         patternLookupLocation = glGetUniformLocation(programId, "PatternLookup");
         atlasTextureLocation = glGetUniformLocation(programId, "AtlasTexture");
+        secondAtlasTextureLocation = glGetUniformLocation(programId, "SecondAtlasTexture");
         paletteLocation = glGetUniformLocation(programId, "Palette");
         underwaterPaletteLocation = glGetUniformLocation(programId, "UnderwaterPalette");
         tilemapWidthLocation = glGetUniformLocation(programId, "TilemapWidth");
@@ -100,6 +112,24 @@ public class TilemapShaderProgram extends ShaderProgram {
         upperBandWrapWidthTilesLocation = glGetUniformLocation(programId, "UpperBandWrapWidthTiles");
         frameCounterLocation = glGetUniformLocation(programId, "FrameCounter");
         shimmerStyleLocation = glGetUniformLocation(programId, "ShimmerStyle");
+        backgroundProjectionLocation = glGetUniformLocation(programId, "BackgroundProjection");
+        backgroundShimmerLocation = glGetUniformLocation(programId, "BackgroundShimmer");
+        backgroundLineVScrollTextureLocation = glGetUniformLocation(programId, "BackgroundLineVScrollTexture");
+    }
+
+    void setBackgroundProjection(TilemapGpuRendererInternalAccess.BackgroundProjection projection) {
+        glUniform1i(backgroundLineVScrollTextureLocation, projection != null ? 7 : 5);
+        if (projection == null) {
+            glUniform4f(backgroundProjectionLocation, 0, 0, 0, 0);
+        } else {
+            glUniform4f(backgroundProjectionLocation, projection.period(), projection.sourceHeight(),
+                    projection.sourceX(), projection.fineY());
+            glUniform2f(backgroundShimmerLocation, projection.shimmerStyle(), projection.shimmerWaterline());
+        }
+    }
+
+    void setSecondAtlasTexture(int textureUnit) {
+        glUniform1i(secondAtlasTextureLocation, textureUnit);
     }
 
     public void setTextureUnits(int tilemapUnit, int lookupUnit, int atlasUnit, int paletteUnit,

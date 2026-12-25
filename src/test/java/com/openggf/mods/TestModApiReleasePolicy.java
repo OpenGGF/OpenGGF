@@ -1,5 +1,6 @@
 package com.openggf.mods;
 
+import com.openggf.version.AppVersion;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -26,19 +27,60 @@ class TestModApiReleasePolicy {
             """;
 
     @Test
-    void repositoryDescriptorRetainsUnpublishedCandidateAfterRollover() throws IOException {
+    void repositoryDescriptorMatchesTheEngineLineOfItsTarget() throws IOException {
         ModApiReleasePolicy policy = ModApiReleasePolicy.read(POLICY_PATH);
-        // 0.7 ships the API as an unpublished candidate: master, develop and next
-        // each carry their own targetBranch with the 0.7/0.8/0.9 engine lines.
-        assertTrue(ModApiReleasePolicy.BRANCHES.contains(policy.targetBranch()));
-        assertEquals(new ModApiReleasePolicy.ReleaseLine(0, 7), policy.masterLine());
-        assertEquals(new ModApiReleasePolicy.ReleaseLine(0, 8), policy.developLine());
-        assertEquals(new ModApiReleasePolicy.ReleaseLine(0, 9), policy.nextLine());
-        assertEquals(SemanticVersion.parse("0.7.0"), policy.currentApi());
-        assertEquals(ModApiReleasePolicy.Status.CANDIDATE, policy.currentStatus());
-        assertEquals(List.of(), policy.publishedBaselines());
+        var engineLine = switch (policy.targetBranch()) {
+            case "master" -> policy.masterLine();
+            case "develop" -> policy.developLine();
+            case "next" -> policy.nextLine();
+            default -> throw new AssertionError(policy.targetBranch());
+        };
+        String expectedSuffix = policy.targetBranch().equals("master") ? "[0-9]{8}" : "prerelease";
+        String version = AppVersion.identity().baseVersion();
+        assertTrue(version.matches(java.util.regex.Pattern.quote(engineLine + ".") + expectedSuffix),
+                () -> "Policy for " + policy.targetBranch() + " does not match engine version " + version);
+    }
+
+    @Test
+    void decemberPromotionAndIndependentRolloversSelectTheExpectedPins() {
+        String december = """
+                schemaVersion=1
+                targetBranch=develop
+                masterLine=0.7
+                developLine=0.8
+                nextLine=0.9
+                currentApi=0.7.0
+                currentStatus=candidate
+                publishedBaselines=
+                """;
         assertEquals(Map.of("mod-api-signatures-0.7.txt", SemanticVersion.parse("0.7.0")),
-                policy.expectedPins());
+                ModApiReleasePolicy.parse(december).expectedPins());
+        String promotion = december
+                .replace("targetBranch=develop", "targetBranch=master")
+                .replace("nextLine=0.9", "nextLine=0.10")
+                .replace("developLine=0.8", "developLine=0.9")
+                .replace("masterLine=0.7", "masterLine=0.8")
+                .replace("currentStatus=candidate", "currentStatus=published")
+                .replace("publishedBaselines=", "publishedBaselines=0.8.0");
+        assertInvalid(promotion, "currentApi", "0.7.0");
+        promotion = promotion.replace("currentApi=0.7.0", "currentApi=0.8.0");
+        var baseline = SemanticVersion.parse("0.8.0");
+        var published = ModApiReleasePolicy.parse(promotion);
+        assertTrue(published.acceptsDestination("master"));
+        assertFalse(published.acceptsDestination("develop"));
+        assertEquals(Map.of("mod-api-signatures-0.8.0.txt", baseline), published.expectedPins());
+
+        for (String branch : List.of("develop", "next")) {
+            String rolledOver = promotion.replace("targetBranch=master", "targetBranch=" + branch)
+                    .replace("currentStatus=published", "currentStatus=candidate");
+            assertInvalid(rolledOver, "publishedBaselines", "0.8.0");
+            var policy = ModApiReleasePolicy.parse(rolledOver.replace("currentApi=0.8.0", "currentApi=0.9.0"));
+            assertTrue(policy.acceptsDestination(branch));
+            assertFalse(policy.acceptsDestination(branch.equals("develop") ? "next" : "develop"));
+            assertEquals(List.of(baseline), policy.publishedBaselines());
+            assertEquals(Map.of("mod-api-signatures-0.8.0.txt", baseline,
+                    "mod-api-signatures-0.9.txt", SemanticVersion.parse("0.9.0")), policy.expectedPins());
+        }
     }
 
     @Test

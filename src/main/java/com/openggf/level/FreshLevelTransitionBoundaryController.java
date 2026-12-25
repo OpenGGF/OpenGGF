@@ -1,6 +1,9 @@
 package com.openggf.level;
 
+import com.openggf.game.internal.FreshLevelTitleBoundaryPublication;
 import com.openggf.game.internal.LevelStartCameraPosition;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.graphics.FadeManagerInternalAccess;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.sprites.Sprite;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -37,7 +40,7 @@ final class FreshLevelTransitionBoundaryController {
         if (NativeLevelLoadAccess.isPending(level)) {
             // The destination has not assembled players yet. Capturing their
             // source states here would later overwrite the real native assembly.
-            nativeContinuationPending = true;
+            beginNativeContinuation();
             return;
         }
         if (!level.getTransitions().isTitleCardRequested()) {
@@ -77,6 +80,14 @@ final class FreshLevelTransitionBoundaryController {
             }
         }
         AbstractPlayableSprite destinationPlayer = mainPlayable(level);
+        var playerAssemblyY = level.nativeLoads.takePrimaryPlayerAssemblyY();
+        Short initialPlayerY = null;
+        // The caller can place its own destination player after loading. The
+        // earlier profile publication applies only to the placement it assembled.
+        if (destinationPlayer != null && playerAssemblyY != null
+                && destinationPlayer.getCentreY() == playerAssemblyY.assembledPosition()) {
+            initialPlayerY = playerAssemblyY.startPosition();
+        }
         if (focusDestinationCamera && destinationPlayer != null
                 && !(level.getZoneFeatureProvider() instanceof LevelStartCameraPosition)) {
             level.camera.setFocusedSprite(destinationPlayer);
@@ -94,7 +105,7 @@ final class FreshLevelTransitionBoundaryController {
         var initialPass = level.capturePendingInitialProcessSpritesLifecycleForRewind();
         level.discardPendingInitialProcessSpritesForStateRestoration();
         pending = new Boundary(destinationCameraX, destinationCameraY, destinationRings,
-                playableStates, initialPass);
+                playableStates, initialPass, initialPlayerY);
         initialPublished = false;
     }
 
@@ -115,7 +126,9 @@ final class FreshLevelTransitionBoundaryController {
             player.setObjectRoutineOverride(0);
             player.setNativeSlotPresent(true);
         }
-        for (AbstractPlayableSprite sidekick : level.spriteManager.getSidekicks()) {
+        // loc_60DE clears both player slots (sonic3k.asm:7649-7654).
+        // The destination can already suppress a registered follower.
+        for (AbstractPlayableSprite sidekick : level.spriteManager.getRegisteredSidekicks()) {
             sidekick.setCentreX((short) 0);
             sidekick.setCentreY((short) 0);
             sidekick.setXSpeed((short) 0);
@@ -128,6 +141,19 @@ final class FreshLevelTransitionBoundaryController {
 
     void complete(LevelManager level) {
         completeReportingInitialPass(level);
+    }
+
+    void completeSkipped(LevelManager level, GameplayModeContext context) {
+        boolean fresh = isPending();
+        complete(level);
+        // The visible title releases revealLoadedLevel's hold when it installs
+        // the palette at loc_61DA (sonic3k.asm:7697-7701). A skipped title never
+        // enters that loop, so leaving the hold active blocks later level exits.
+        if (fresh && context != null && context.getLevelManager() == level
+                && level.activeGameModule().getTitleCardProvider() instanceof FreshLevelTitleBoundaryPublication title
+                && title.installsImmediateFreshLevelPalette()) {
+            FadeManagerInternalAccess.releaseHeldOverlayForImmediatePaletteLoad(context.getFadeManager());
+        }
     }
 
     /** {@link #complete}, reporting whether loc_6468's initial pass ran. */
@@ -165,7 +191,9 @@ final class FreshLevelTransitionBoundaryController {
         AbstractPlayableSprite player = mainPlayable(level);
         if (player != null) {
             player.clearAirForNativeControlRestore();
-            short centreY = player.getCentreY();
+            // loc_1BE7A (sonic3k.asm:38205-38212) publishes the start position.
+            // loc_6468 (sonic3k.asm:7880-7885) assembles the player afterwards.
+            short centreY = pending.initialPlayerY() == null ? player.getCentreY() : pending.initialPlayerY();
             player.setRolling(false);
             player.setCentreYPreserveSubpixel(centreY);
             player.setXSpeed((short) 0);
@@ -182,7 +210,7 @@ final class FreshLevelTransitionBoundaryController {
             player.setLrbSolidBit((byte) 0);
             player.setObjectRoutineOverride(0);
         }
-        for (AbstractPlayableSprite sidekick : level.spriteManager.getSidekicks()) {
+        for (AbstractPlayableSprite sidekick : level.spriteManager.getRegisteredSidekicks()) {
             sidekick.setNativeSlotPresent(false);
         }
         applyDestinationCamera(level);
@@ -199,6 +227,10 @@ final class FreshLevelTransitionBoundaryController {
         return pending != null || nativeContinuationPending;
     }
 
+    void beginNativeContinuation() {
+        if (isPending()) throw new IllegalStateException("Overlapping fresh title-card boundaries");
+        nativeContinuationPending = true;
+    }
     void abortNativeContinuation() { nativeContinuationPending = false; }
     void completeNativeContinuation() { nativeContinuationPending = false; }
 
@@ -252,7 +284,7 @@ final class FreshLevelTransitionBoundaryController {
     }
 
     private static AbstractPlayableSprite mainPlayable(LevelManager level) {
-        Sprite player = level.spriteManager.getSprite(level.transitionMainCharacterCode());
+        Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(level.spriteManager, level.transitionMainCharacterCode());
         return player instanceof AbstractPlayableSprite playable ? playable : null;
     }
 
@@ -261,7 +293,8 @@ final class FreshLevelTransitionBoundaryController {
             short destinationCameraY,
             int destinationRings,
             List<PlayableState> playableStates,
-            com.openggf.game.InitialProcessSpritesLifecycle initialPass) {
+            com.openggf.game.InitialProcessSpritesLifecycle initialPass,
+            Short initialPlayerY) {
         private Boundary {
             playableStates = List.copyOf(playableStates);
         }

@@ -126,6 +126,19 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
     private static final int FRAME_ACT_BASE = 6; // add v_act (0-indexed) for ACT 1/2/3
     private static final int FRAME_SCORE_DOTS = 9; // separator dots split from SCORE frame
 
+    // Got_ItemData slot order. Map_Got's score mapping is split into two engine frames.
+    private record CardPart(int element, int frame) {}
+    private static final CardPart[] CARD_PARTS = {
+            new CardPart(ELEM_SONIC_HAS, FRAME_SONIC_HAS),
+            new CardPart(ELEM_PASSED, FRAME_PASSED),
+            new CardPart(ELEM_ACT, FRAME_ACT_BASE),
+            new CardPart(ELEM_SCORE, FRAME_SCORE),
+            new CardPart(ELEM_SCORE, FRAME_SCORE_DOTS),
+            new CardPart(ELEM_TIME_BONUS, FRAME_TIME_BONUS),
+            new CardPart(ELEM_RING_BONUS, FRAME_RING_BONUS),
+            new CardPart(ELEM_OVAL, FRAME_OVAL)
+    };
+
     // Slide-in duration: determined by the slowest element (ring bonus)
     // Distance = |0x560 - 0x120| = 0x440 = 1088 pixels, at 16px/frame = 68 frames
     private static final int SLIDE_IN_FRAMES = 68;
@@ -630,53 +643,18 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         // Since our elemCurrentX stores VDP coords, world X = camera.getX() + (vdpX - 128).
         // xOffset() shifts the whole content block right for widescreen centering.
         // xOffset() == 0 at native 320 (byte-identical).
-        int worldXBase = camera.getX() - 128 + xOffset();
+        int worldXBase = pictureLeftWorldX(camera) - 128 + xOffset();
 
-        // Draw order: oval first (behind), then text elements on top.
-        // On the VDP, earlier sprites in the link table render in front of later ones.
-        // The oval is last in Got_Config (object index 6), so it renders behind everything.
-        // Our renderer draws later calls on top, so we draw the oval first.
-
-        // Oval (frame 5) - drawn first so it appears behind other elements
-        renderer.drawFrameIndex(FRAME_OVAL,
-                worldXBase + elemCurrentX[ELEM_OVAL],
-                worldBaseY + ELEM_SCREEN_Y[ELEM_OVAL], false, false);
-
-        // "SONIC HAS" (frame 0)
-        renderer.drawFrameIndex(FRAME_SONIC_HAS,
-                worldXBase + elemCurrentX[ELEM_SONIC_HAS],
-                worldBaseY + ELEM_SCREEN_Y[ELEM_SONIC_HAS], false, false);
-
-        // "PASSED" (frame 1)
-        renderer.drawFrameIndex(FRAME_PASSED,
-                worldXBase + elemCurrentX[ELEM_PASSED],
-                worldBaseY + ELEM_SCREEN_Y[ELEM_PASSED], false, false);
-
-        // "ACT N" (frame 6 + act offset; v_act is 0-indexed, actNumber is 1-indexed)
-        int actFrame = FRAME_ACT_BASE + (actNumber - 1);
-        renderer.drawFrameIndex(actFrame,
-                worldXBase + elemCurrentX[ELEM_ACT],
-                worldBaseY + ELEM_SCREEN_Y[ELEM_ACT], false, false);
-
-        // Score separator dots (frame 9) - drawn before SCORE text so dots appear behind
-        renderer.drawFrameIndex(FRAME_SCORE_DOTS,
-                worldXBase + elemCurrentX[ELEM_SCORE],
-                worldBaseY + ELEM_SCREEN_Y[ELEM_SCORE], false, false);
-
-        // Score text + digits (frame 2)
-        renderer.drawFrameIndex(FRAME_SCORE,
-                worldXBase + elemCurrentX[ELEM_SCORE],
-                worldBaseY + ELEM_SCREEN_Y[ELEM_SCORE], false, false);
-
-        // Time Bonus (frame 3)
-        renderer.drawFrameIndex(FRAME_TIME_BONUS,
-                worldXBase + elemCurrentX[ELEM_TIME_BONUS],
-                worldBaseY + ELEM_SCREEN_Y[ELEM_TIME_BONUS], false, false);
-
-        // Ring Bonus (frame 4)
-        renderer.drawFrameIndex(FRAME_RING_BONUS,
-                worldXBase + elemCurrentX[ELEM_RING_BONUS],
-                worldBaseY + ELEM_SCREEN_Y[ELEM_RING_BONUS], false, false);
+        // Earlier opaque SAT pieces own the pixel. The direct painter needs
+        // the reverse order, including the two pieces of the score group.
+        boolean nativeOrder = services().graphicsManager().isSpriteSatCollectionActive();
+        for (int i = 0; i < CARD_PARTS.length; i++) {
+            CardPart part = CARD_PARTS[nativeOrder ? i : CARD_PARTS.length - 1 - i];
+            int element = part.element();
+            int frame = element == ELEM_ACT ? FRAME_ACT_BASE + actNumber - 1 : part.frame();
+            renderer.drawFrameIndex(frame, worldXBase + elemCurrentX[element],
+                    worldBaseY + ELEM_SCREEN_Y[element], false, false);
+        }
 
         // Update bonus digit patterns
         updateBonusPatterns(renderManager);
@@ -802,6 +780,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
      */
     private void appendPlaceholderRenderCommands(List<GLCommand> commands, Camera camera) {
         int worldBaseY = camera.getY();
+        int pictureLeft = pictureLeftWorldX(camera);
         int offset = xOffset();
         int liveWidth = viewportWidth();
 
@@ -810,7 +789,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         int sonicHasScreenX = elemCurrentX[ELEM_SONIC_HAS] - 128 + offset;
         if (sonicHasScreenX >= 0 && sonicHasScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
-                    camera.getX() + sonicHasScreenX,
+                    pictureLeft + sonicHasScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_SONIC_HAS],
                     80, 16, 0.2f, 0.6f, 1.0f);
         }
@@ -819,7 +798,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         int passedScreenX = elemCurrentX[ELEM_PASSED] - 128 + offset;
         if (passedScreenX >= -100 && passedScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
-                    camera.getX() + passedScreenX,
+                    pictureLeft + passedScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_PASSED],
                     60, 16, 0.2f, 0.6f, 1.0f);
         }
@@ -828,7 +807,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         int actScreenX = elemCurrentX[ELEM_ACT] - 128 + offset;
         if (actScreenX >= 0 && actScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
-                    camera.getX() + actScreenX,
+                    pictureLeft + actScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_ACT],
                     48, 16, 0.2f, 0.8f, 0.4f);
         }
@@ -837,7 +816,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         int scoreScreenX = elemCurrentX[ELEM_SCORE] - 128 + offset;
         if (scoreScreenX >= 0 && scoreScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
-                    camera.getX() + scoreScreenX,
+                    pictureLeft + scoreScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_SCORE],
                     80, 12, 1.0f, 1.0f, 0.4f);
         }
@@ -846,7 +825,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         int timeBonusScreenX = elemCurrentX[ELEM_TIME_BONUS] - 128 + offset;
         if (timeBonusScreenX >= 0 && timeBonusScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
-                    camera.getX() + timeBonusScreenX,
+                    pictureLeft + timeBonusScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_TIME_BONUS],
                     80, 12, 1.0f, 1.0f, 0.4f);
         }
@@ -855,7 +834,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         int ringBonusScreenX = elemCurrentX[ELEM_RING_BONUS] - 128 + offset;
         if (ringBonusScreenX >= 0 && ringBonusScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
-                    camera.getX() + ringBonusScreenX,
+                    pictureLeft + ringBonusScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_RING_BONUS],
                     80, 12, 1.0f, 0.8f, 0.2f);
         }
@@ -864,7 +843,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         int ovalScreenX = elemCurrentX[ELEM_OVAL] - 128 + offset;
         if (ovalScreenX >= 0 && ovalScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
-                    camera.getX() + ovalScreenX,
+                    pictureLeft + ovalScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_OVAL],
                     32, 24, 0.6f, 0.6f, 0.6f);
         }

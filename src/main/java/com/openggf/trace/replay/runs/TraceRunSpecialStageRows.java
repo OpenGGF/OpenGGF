@@ -54,6 +54,11 @@ public sealed interface TraceRunSpecialStageRows
         return OptionalInt.of(rowCount() - 1);
     }
 
+    /** Independent evidence for the manifest's return count, for comparison only. */
+    default OptionalInt recordedEmeraldDelta() {
+        return OptionalInt.empty();
+    }
+
     /**
      * A fresh pass cursor over this segment's recorded ROM {@code RunObjects}
      * completions, when the segment recorded them.
@@ -151,6 +156,8 @@ public sealed interface TraceRunSpecialStageRows
         private final Sonic1SpecialStageTraceData trace;
         private final HardwareTimingSchedule hardwareTimingSchedule;
 
+        Sonic1SpecialStageTraceData comparisonTrace() { return trace; }
+
         private S1Rows(Sonic1SpecialStageTraceData trace,
                 HardwareTimingSchedule hardwareTimingSchedule) {
             this.trace = trace;
@@ -185,6 +192,8 @@ public sealed interface TraceRunSpecialStageRows
 
     final class S2Rows implements TraceRunSpecialStageRows {
         private final SpecialStageTraceData trace;
+
+        SpecialStageTraceData comparisonTrace() { return trace; }
 
         private S2Rows(SpecialStageTraceData trace) {
             this.trace = trace;
@@ -286,11 +295,31 @@ public sealed interface TraceRunSpecialStageRows
         public OptionalInt terminalRow() {
             return trace.stageFinishedFrame();
         }
+
+        @Override
+        public OptionalInt recordedEmeraldDelta() {
+            // The flag can rise on a lag row after the logical finish and
+            // stays set through results. Only the rising edge owns the count.
+            int observed = trace.stageFinishedObservedFrame().orElse(-1);
+            if (observed <= 0 || observed >= rowCount()) {
+                return OptionalInt.empty();
+            }
+            var finish = trace.getFrame(observed);
+            if (trace.getFrame(observed - 1).checkRingsFlag() != 0 || finish.checkRingsFlag() != 0xFF) {
+                return OptionalInt.empty();
+            }
+            // Obj5A_RingsNeeded (s2.asm:71684-71713) clamps a met goal to zero.
+            // Both losses raise the flag too, but only loc_36172 (s2.asm:72583-72594)
+            // awards an emerald. No conversion of the displayed digits is needed.
+            return OptionalInt.of(finish.ringsToGoBcd() == 0 ? 1 : 0);
+        }
     }
 
     final class BlueSphereRows implements TraceRunSpecialStageRows {
         private final S3kSpecialStageTraceData trace;
         private final HardwareTimingSchedule hardwareTimingSchedule;
+
+        S3kSpecialStageTraceData comparisonTrace() { return trace; }
 
         private BlueSphereRows(S3kSpecialStageTraceData trace,
                 HardwareTimingSchedule hardwareTimingSchedule) {

@@ -54,6 +54,8 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
 
     private static final int PLAYER_SLOT_MAIN = 0;
     private static final int PLAYER_SLOT_SIDEKICK = 1;
+    private static final int P2_STANDING_MASK = 1 << 4;
+    private static final int DPLC_STANDING_MASK = 1 << 1;
     // ROM global event word used by Obj_AIZ1TreeRevealControl and AIZ1_ScreenEvent.
     private static int eventsFg4;
 
@@ -65,6 +67,7 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
     private AbstractPlayableSprite mainOwner;
     private AbstractPlayableSprite nativeP2Owner;
     private boolean nativeP2UsesExtensionState;
+    private int nativeP2StandingBits;
 
     private int cameraLockTimer;
     private AizTreeExitRecipe exitRecipe = AizTreeExitRecipe.STOCK;
@@ -87,6 +90,7 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
         super(spawn, "AIZHollowTree");
         this.treeX = spawn.x();
         this.treeY = spawn.y();
+        this.nativeP2StandingBits = spawn.renderFlags() & DPLC_STANDING_MASK;
     }
 
     public static void resetTreeRevealCounter() {
@@ -114,15 +118,20 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         bindMainPlayer(player);
         var mainRide = nativeRideStates[PLAYER_SLOT_MAIN];
-        updatePlayer(player, mainRide, PLAYER_SLOT_MAIN, true);
+        int previousMainPose = player == null ? -1 : player.getMappingFrame();
+        boolean mainAlreadyRiding = mainRide.riding;
+        updatePlayer(player, mainRide, PLAYER_SLOT_MAIN, true, 0);
         updateExitLookout(player);
-        // AIZHollowTree_CheckPlayers (sonic3k.asm:43693-43707): the shipped
-        // FixBugs = 0 branch derives Player 2's standing bit with
-        // `addq.b #p2_standing_bit-p1_standing_bit,d6`, so while Player 1 rides,
-        // d6 is whatever Perform_Player_DPLC left in it and Player 2 tests an
-        // arbitrary status bit. That is register leakage, not object state, and
-        // is not modelled: Player 2 always uses its own bit, as the FixBugs = 1
-        // branch does. Tracked in s3k-known-bugs.md.
+        // AIZHollowTree_CheckPlayers, FixBugs=0 (sonic3k.asm:43694-43707):
+        // AIZTree_SetPlayerPos tail-calls Perform_Player_DPLC for a continuing
+        // rider (sonic3k.asm:43856-43863). Each tree pose has nonempty cues and
+        // the source art is tile-aligned. When the pose changes,
+        // the shipped routine therefore tests bit 1 for P2. The fixed branch
+        // always tests bit 4. The low-speed fall saves the standing-bit selection
+        // across its pose update (AIZHollowTree_FallIfProgressComplete, :43803-43811).
+        boolean newMainTreePose = player != null && mainAlreadyRiding && mainRide.riding
+                && player.getMappingFrame() != previousMainPose;
+        int p2StandingMask = newMainTreePose ? DPLC_STANDING_MASK : P2_STANDING_MASK;
         AbstractPlayableSprite sidekick = firstTrackedSidekick();
         bindNativeP2(sidekick);
         if (sidekick != null) {
@@ -130,7 +139,8 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
             if (nativeP2UsesExtensionState && sidekick.getDead()) {
                 releaseOwnedPlayer(sidekick, nativeP2State);
             } else {
-                updatePlayer(sidekick, nativeP2State, PLAYER_SLOT_SIDEKICK, false);
+                updatePlayer(sidekick, nativeP2State, PLAYER_SLOT_SIDEKICK, false,
+                        nativeP2UsesExtensionState ? 0 : p2StandingMask);
             }
         }
         List<PlayableEntity> participants = services().playerQuery().playersFor(
@@ -142,7 +152,7 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
                 if (extension.getDead()) {
                     releaseExtension(extension, state);
                 } else {
-                    updatePlayer(extension, state, -1, false);
+                    updatePlayer(extension, state, -1, false, 0);
                 }
             }
         }
@@ -216,7 +226,8 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
     private void updatePlayer(AbstractPlayableSprite player,
             RideState state,
             int slot,
-            boolean mainPlayer) {
+            boolean mainPlayer,
+            int standingMask) {
         if (player == null) {
             setLastDecision(slot, "missing");
             return;
@@ -228,8 +239,9 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
             setLastDecision(slot, "release-control");
         }
 
-        if (!state.riding) {
-            tryCapturePlayer(player, state, slot, mainPlayer);
+        boolean riding = standingMask == 0 ? state.riding : (nativeP2StandingBits & standingMask) != 0;
+        if (!riding) {
+            tryCapturePlayer(player, state, slot, mainPlayer, standingMask);
             return;
         }
 
@@ -239,12 +251,14 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
         if (absGroundSpeed < MIN_CAPTURE_X_SPEED) {
             if (progressWord(state.progress) >= 0x400) {
                 setLastDecision(slot, "fall-low-speed-done");
-                fallOffTree(player, state);
+                fallOffTree(player, state, standingMask);
                 return;
             }
-            setPlayerOnTree(player, state, slot);
+            if (state.riding || player.isOnObject()) {
+                setPlayerOnTree(player, state, slot, standingMask);
+            }
             setLastDecision(slot, "fall-low-speed-early");
-            fallOffTree(player, state);
+            fallOffTree(player, state, standingMask);
             return;
         }
 
@@ -258,10 +272,12 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
                 if (mainPlayer && check < 0 && progressWord(state.progress) >= 0x400) {
                     exitReleaseSeen = true;
                 }
-                fallOffTree(player, state);
+                fallOffTree(player, state, standingMask);
                 return;
             }
-            setPlayerOnTree(player, state, slot);
+            if (state.riding || player.isOnObject()) {
+                setPlayerOnTree(player, state, slot, standingMask);
+            }
             setLastDecision(slot, "ride-ground");
             return;
         }
@@ -275,10 +291,11 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
             player.setXSpeed((short) -0x400);
         }
         setLastDecision(slot, "fall-air");
-        fallOffTree(player, state);
+        fallOffTree(player, state, standingMask);
     }
 
-    private void tryCapturePlayer(AbstractPlayableSprite player, RideState state, int slot, boolean mainPlayer) {
+    private void tryCapturePlayer(AbstractPlayableSprite player, RideState state,
+            int slot, boolean mainPlayer, int standingMask) {
         if (player.getAir()) {
             setLastDecision(slot, "no-capture-air");
             return;
@@ -303,6 +320,7 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
         }
 
         state.riding = true;
+        nativeP2StandingBits |= standingMask;
         state.progress = 0;
         state.releaseObjectControlPending = false;
 
@@ -345,7 +363,7 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
         }
     }
 
-    private void setPlayerOnTree(AbstractPlayableSprite player, RideState state, int slot) {
+    private void setPlayerOnTree(AbstractPlayableSprite player, RideState state, int slot, int standingMask) {
         // This object is logic-only and not a SolidObjectProvider, so SolidContacts would
         // otherwise clear onObject each frame. Keep this sticky while the tree ride is active.
         player.setOnObject(true);
@@ -358,7 +376,7 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
         state.progress = progressValue;
         if (progressValue < 0) {
             setLastDecision(slot, "fall-progress-negative");
-            fallOffTree(player, state);
+            fallOffTree(player, state, standingMask);
             return;
         }
 
@@ -406,6 +424,11 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
         player.setXSpeed(player.getGSpeed());
         player.setYSpeed((short) 0);
         player.move(player.getGSpeed(), (short) 0);
+    }
+
+    private void fallOffTree(AbstractPlayableSprite player, RideState state, int standingMask) {
+        nativeP2StandingBits &= ~standingMask;
+        fallOffTree(player, state);
     }
 
     private void fallOffTree(AbstractPlayableSprite player, RideState state) {
@@ -493,8 +516,11 @@ public class AizHollowTreeObjectInstance extends AbstractObjectInstance implemen
             return;
         }
         RideState nativeState = nativeRideStates[PLAYER_SLOT_SIDEKICK];
-        if (nativeP2Owner != null && nativeState.isActive()) {
-            extensionRideStates.computeIfAbsent(nativeP2Owner, ignored -> new RideState()).copyFrom(nativeState);
+        if (nativeP2Owner != null) {
+            if (nativeState.isActive()) {
+                extensionRideStates.computeIfAbsent(nativeP2Owner, ignored -> new RideState()).copyFrom(nativeState);
+            }
+            nativeP2StandingBits = 0;
         }
         nativeState.clear();
         nativeP2UsesExtensionState = false;

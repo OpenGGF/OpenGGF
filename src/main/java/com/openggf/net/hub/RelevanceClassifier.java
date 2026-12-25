@@ -1,5 +1,7 @@
 package com.openggf.net.hub;
 
+import com.openggf.net.protocol.GhostPackets;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -17,9 +19,20 @@ public final class RelevanceClassifier {
     public static final int NEAR_EXIT_PX = 800;
     public static final int NEAR_CAP = 8;
 
+    // Prefetch while the centre is one 32px sprite footprint outside the picture.
+    // Retain for another footprint of travel to absorb small camera/pose corrections.
+    private static final int VIEWPORT_ENTER_MARGIN = 32;
+    private static final int VIEWPORT_EXIT_MARGIN = 2 * VIEWPORT_ENTER_MARGIN;
+
     public record Pos(int x, int y) {
     }
 
+    private int wrapWidth, wrapHeight;
+    void geometry(TrackValidationProfile profile) {
+        wrapWidth = profile == null ? 0 : profile.wrapWidthPx();
+        wrapHeight = profile == null ? 0 : profile.wrapHeightPx();
+        previousNear.clear();
+    }
     private final Map<Integer, Pos> positions = new HashMap<>();
     private final Map<Integer, List<Integer>> buckets = new HashMap<>();
     private static final int[] NO_NEAR = new int[0];
@@ -80,7 +93,13 @@ public final class RelevanceClassifier {
 
     /** Nearest-first classifier-owned snapshot. Callers must not mutate the returned array. */
     int[] nearSlotsFor(int slot) {
-        Pos self = positions.get(slot);
+        return nearSlotsFor(slot, null);
+    }
+
+    /** Camera-aware recipients prefer on-screen senders, then distance and slot. */
+    int[] nearSlotsFor(int slot, GhostPackets.Viewport viewport) {
+        Pos self = viewport == null ? positions.get(slot)
+                : new Pos(viewport.left() + viewport.width() / 2, viewport.top() + viewport.height() / 2);
         if (self == null) {
             return NO_NEAR;
         }
@@ -88,8 +107,8 @@ public final class RelevanceClassifier {
         int bucketRange = Math.floorDiv(NEAR_EXIT_PX, BUCKET_PX) + 1;
         int selfBucket = Math.floorDiv(self.x(), BUCKET_PX);
         int count = 0;
-        for (int bucketIndex = selfBucket - bucketRange;
-             bucketIndex <= selfBucket + bucketRange; bucketIndex++) {
+        for (int bucketIndex = wrapWidth > 0 ? 0 : selfBucket - bucketRange;
+             bucketIndex <= (wrapWidth > 0 ? Math.floorDiv(wrapWidth + 1024, BUCKET_PX) : selfBucket + bucketRange); bucketIndex++) {
             for (int peer : buckets.getOrDefault(bucketIndex, List.of())) {
                 if (peer == slot) {
                     continue;
@@ -99,13 +118,28 @@ public final class RelevanceClassifier {
                 if (other == null) {
                     continue;
                 }
-                int distance = distance(self, other);
-                if (distance > NEAR_EXIT_PX
-                        || (distance > NEAR_ENTER_PX && !contains(wasNear, peer))
-                        || (!excludedSenders.isEmpty() && excludedSenders.contains(peer))) {
+                if (excludedSenders.contains(peer)) {
                     continue;
                 }
-                // Keep only the nearest eight, ordered by distance then slot. This
+                int dx = TrackRules.delta(other.x() - self.x(), wrapWidth);
+                int dy = TrackRules.delta(other.y() - self.y(), wrapHeight);
+                int distance = Math.max(Math.abs(dx), Math.abs(dy));
+                if (viewport == null) {
+                    if (distance > NEAR_EXIT_PX
+                            || (distance > NEAR_ENTER_PX && !contains(wasNear, peer))) {
+                        continue;
+                    }
+                } else if (insideViewport(viewport, dx, dy, 0)) {
+                    // The maximum viewport distance is smaller than NEAR_EXIT_PX.
+                    // Negative scores sort on-screen centres ahead of margin candidates.
+                    distance -= NEAR_EXIT_PX;
+                } else {
+                    int margin = contains(wasNear, peer) ? VIEWPORT_EXIT_MARGIN : VIEWPORT_ENTER_MARGIN;
+                    if (!insideViewport(viewport, dx, dy, margin)) {
+                        continue;
+                    }
+                }
+                // Keep only the best eight, ordered by score then slot. This
                 // avoids sorting/allocating every eligible peer in a crowded bucket.
                 int index = count;
                 while (index > 0 && (distance < nearestDistances[index - 1]
@@ -149,8 +183,10 @@ public final class RelevanceClassifier {
         return slots;
     }
 
-    private static int distance(Pos left, Pos right) {
-        return Math.max(Math.abs(right.x() - left.x()),
-                Math.abs(right.y() - left.y()));
+    private static boolean insideViewport(GhostPackets.Viewport viewport, int dx, int dy, int margin) {
+        int x = dx + viewport.width() / 2;
+        int y = dy + viewport.height() / 2;
+        return x >= -margin && x < viewport.width() + margin
+                && y >= -margin && y < viewport.height() + margin;
     }
 }

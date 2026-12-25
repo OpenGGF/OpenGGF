@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
+import com.openggf.sprites.playable.PlayableArchetype;
+
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.PlayableEntity;
@@ -23,7 +25,6 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.Knuckles;
-import com.openggf.sprites.playable.Tails;
 
 import java.util.List;
 
@@ -130,7 +131,7 @@ public final class BlastoidBadnikInstance extends AbstractS3kBadnikInstance
     private int animTimer;
     private int animIndex;
     private boolean waitingForOnscreen = true;
-    private boolean placeholderRenderedOnscreen;
+    private boolean renderedOnscreen;
     /**
      * routine 0. Obj_WaitOffscreen's release pass (loc_85B02) restores the saved
      * operation pointer and returns without dispatching, leaving routine at 0, so
@@ -160,10 +161,9 @@ public final class BlastoidBadnikInstance extends AbstractS3kBadnikInstance
         // placeholder rendered on-screen only restores Obj_Blastoid and
         // returns; Blastoid's normal routine resumes on the next pass.
         if (waitingForOnscreen) {
-            if (!placeholderRenderedOnscreen) {
+            if (!renderedOnscreen) {
                 return;
             }
-            placeholderRenderedOnscreen = false;
             waitingForOnscreen = false;
             return;
         }
@@ -201,10 +201,12 @@ public final class BlastoidBadnikInstance extends AbstractS3kBadnikInstance
 
     @Override
     public void refreshPostCameraRenderState() {
-        if (waitingForOnscreen) {
-            placeholderRenderedOnscreen = isWithinRenderSpriteBounds(
-                    WAIT_OFFSCREEN_MARGIN, WAIT_OFFSCREEN_MARGIN);
-        }
+        // SetUp_ObjAttributes (sonic3k.asm:176992-177010) replaces the
+        // placeholder dimensions with ObjDat_Blastoid (sonic3k.asm:183743-183747).
+        // Blastoid_Attack reads the preceding render pass.
+        renderedOnscreen = waitingForOnscreen || initPending
+                ? isWithinRenderSpriteBounds(WAIT_OFFSCREEN_MARGIN, WAIT_OFFSCREEN_MARGIN)
+                : isWithinRenderSpriteBounds(0x14, 0x0C);
     }
 
     @Override
@@ -315,7 +317,7 @@ public final class BlastoidBadnikInstance extends AbstractS3kBadnikInstance
             int ability = player.getDoubleJumpFlag();
             return ability == 1 || ability == 3;
         }
-        if (player instanceof Tails tails) {
+        if (player instanceof AbstractPlayableSprite tails && PlayableArchetype.isTails(player)) {
             if (player.getDoubleJumpFlag() == 0 || PlayerFluidContextAccess.movementUnderwater(tails)) {
                 return false;
             }
@@ -401,8 +403,9 @@ public final class BlastoidBadnikInstance extends AbstractS3kBadnikInstance
 
         // d2=1: frame changed — check if we should fire
         // cmpi.b #1,mapping_frame(a0) / bne.s skip
-        // tst.b render_flags(a0)      / bpl.w skip  (bit 7 = X-on-screen flag)
-        if (newFrame == FIRE_FRAME && isOnScreenX()) {
+        // Blastoid_Attack (sonic3k.asm:183700-183712) tests render_flags
+        // bit 7. The attack advances even while vertically out of view.
+        if (newFrame == FIRE_FRAME && renderedOnscreen) {
             fireProjectile();
         }
     }

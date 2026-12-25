@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.PlayableArchetype;
+
 import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
@@ -16,7 +18,6 @@ import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
-import com.openggf.sprites.playable.Tails;
 
 import java.util.List;
 
@@ -202,7 +203,7 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
             }
             NativePositionOps.addYPosPreserveSubpixel(player, radiusDelta);
         }
-        state.flagChangedLatch = false;
+        state.gravityAlreadyMatched = false;
         // clr.w 2(a4) / move.b #6,2(a4) when Status_Facing is set (:95101-95104): the pose
         // phase starts half a turn round for a player who entered facing left.
         state.posePhase = player.getDirection() == Direction.LEFT
@@ -243,15 +244,15 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
         finishRide(player, state);
     }
 
-    /** {@code loc_48DCA} :95111-95126: the only gravity write this object makes. */
+    /** {@code loc_48DCA} (sonic3k.asm:95111-95126) writes gravity at the midpoint. */
     private void writeFlagAtMidpoint(RiderState state) {
         GameStateManager gameState = gameStateOrNull();
         if (gameState == null) {
             return;
         }
-        // rol.b #1,d0 / andi.b #1,d0 (:95118-95120): subtype bit 7, nothing else.
+        // The bne to loc_48DF2 skips setting 1(a4) when the direction changes.
         boolean target = (spawn.subtype() & 0x80) != 0;
-        state.flagChangedLatch = target != com.openggf.game.GameStateInternalAccess.nativeReverseGravity(gameState);
+        state.gravityAlreadyMatched = target == com.openggf.game.GameStateInternalAccess.nativeReverseGravity(gameState);
         gameState.setReverseGravityActive(target);
     }
 
@@ -272,9 +273,9 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
     }
 
     /**
-     * {@code loc_48E2C} (:95149-95204). Control returns, and the player is nudged by an
+     * {@code loc_48E2C} (sonic3k.asm:95150-95200). Control returns, and the player is nudged by an
      * offset chosen from three things: subtype bit 7, {@code status} bit 1, and whether the
-     * midpoint write actually changed the flag.
+     * gravity already matched the requested direction at the midpoint.
      */
     private void finishRide(AbstractPlayableSprite player, RiderState state) {
         state.routine = Routine.RELEASE;
@@ -283,7 +284,7 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
 
         boolean tails = isTails(player);
         int nudge = tails ? EXIT_NUDGE_TAILS : EXIT_NUDGE;
-        boolean latched = state.flagChangedLatch;
+        boolean latched = state.gravityAlreadyMatched;
         if ((spawn.subtype() & 0x80) != 0) {
             nudge = -nudge;
             if (!yFlippedPlacement()) {
@@ -328,9 +329,9 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
     /**
      * {@code loc_48D66} (:95069-95083). The pose phase is a word that advances by the spin
      * ramp and wraps at {@code $C00}; its <em>high</em> byte ({@code move.b 2(a4),d0} on a
-     * big-endian word) indexes the twelve-entry tables. The reverse-gravity row is
-     * {@code ori.b #2,d0} on the flip byte (:95064-95066), which the engine already composes
-     * at the draw from the same flag, so only the X flip is written here.
+     * big-endian word) indexes the twelve-entry tables. Both flip bits go to
+     * {@code render_flags}; object_control bit 7 skips the player's own animation and its
+     * reverse-gravity flip, so the teleporter's write is the drawn orientation.
      */
     private void updatePose(AbstractPlayableSprite player, RiderState state) {
         int phase = state.posePhase + state.spin;
@@ -340,7 +341,10 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
         state.posePhase = phase & 0xFFFF;
         int index = (state.posePhase >> 8) % POSE_FRAMES.length;
         player.setMappingFrame(POSE_FRAMES[index]);
-        player.setDirection(POSE_FLIP_BITS[index] != 0 ? Direction.LEFT : Direction.RIGHT);
+        // andi.b #$FC,render_flags(a1), then or.b the flip byte with bit 1 added
+        // under Reverse_gravity_flag (sonic3k.asm:95089-95096). Status_Facing is
+        // not written: the pose flip is render-only.
+        player.setRenderFlips(POSE_FLIP_BITS[index] != 0, reverseGravityActive());
     }
 
     /**
@@ -391,7 +395,7 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
 
     /** ROM {@code cmpi.b #1,character_id(a1)} (:95169, :95178, :95193): character 1 is Tails. */
     private static boolean isTails(AbstractPlayableSprite player) {
-        return player instanceof Tails;
+        return PlayableArchetype.isTails(player);
     }
 
     private static AbstractPlayableSprite asSprite(PlayableEntity entity) {
@@ -409,7 +413,7 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
     }
 
     public boolean exitLatchForTest(boolean playerOne) {
-        return (playerOne ? playerOneState : playerTwoState).flagChangedLatch;
+        return (playerOne ? playerOneState : playerTwoState).gravityAlreadyMatched;
     }
 
     @Override
@@ -438,14 +442,14 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
     private record RewindExtra(RiderSnapshot playerOne, RiderSnapshot playerTwo)
             implements PerObjectRewindSnapshot.ObjectSubclassRewindExtra { }
 
-    private record RiderSnapshot(Routine routine, boolean flagChangedLatch, int posePhase,
+    private record RiderSnapshot(Routine routine, boolean gravityAlreadyMatched, int posePhase,
                                  int spin, int budget, int halfBudget) { }
 
     /** The ROM's ten-byte block at {@code $30(a0)} / {@code $3A(a0)}. */
     private static final class RiderState {
         private Routine routine = Routine.CAPTURE;
-        /** {@code 1(a4)}: set when the midpoint write changed the flag. */
-        private boolean flagChangedLatch;
+        /** {@code 1(a4)}: set when gravity already matched at the midpoint. */
+        private boolean gravityAlreadyMatched;
         /** {@code 2(a4)}: the pose phase word. */
         private int posePhase;
         /** {@code 4(a4)}: the spin ramp. */
@@ -456,7 +460,7 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
 
         private void reset() {
             routine = Routine.CAPTURE;
-            flagChangedLatch = false;
+            gravityAlreadyMatched = false;
             posePhase = 0;
             spin = 0;
             budget = 0;
@@ -464,13 +468,13 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
         }
 
         private RiderSnapshot snapshot() {
-            return new RiderSnapshot(routine, flagChangedLatch, posePhase, spin,
+            return new RiderSnapshot(routine, gravityAlreadyMatched, posePhase, spin,
                     budget, halfBudget);
         }
 
         private void restore(RiderSnapshot state) {
             routine = state.routine();
-            flagChangedLatch = state.flagChangedLatch();
+            gravityAlreadyMatched = state.gravityAlreadyMatched();
             posePhase = state.posePhase();
             spin = state.spin();
             budget = state.budget();

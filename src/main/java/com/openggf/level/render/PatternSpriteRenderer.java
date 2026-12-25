@@ -2,7 +2,9 @@ package com.openggf.level.render;
 
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.SpriteMaskReplayRole;
+import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.Pattern;
 
@@ -23,7 +25,9 @@ public class PatternSpriteRenderer {
 
     private SpriteSheet<? extends SpriteFrame<? extends SpriteFramePiece>> spriteSheet;
     private final GraphicsManager graphicsManager;
+    private SpriteSatInternalAccess.Engine sat;
     private int patternBase = -1;
+    private Object levelResidency;
     private final FrameBounds[] frameBoundsCache;
     private final PatternBounds[] patternBoundsCache;
     private final byte[] frameValidationCache;
@@ -44,12 +48,20 @@ public class PatternSpriteRenderer {
         this.frameValidationCache = new byte[spriteSheet.getFrameCount()];
     }
 
+    private SpriteSatInternalAccess.Engine sat() {
+        if (sat == null) sat = SpriteSatInternalAccess.engine(graphicsManager);
+        return sat;
+    }
+
     public void ensurePatternsCached(GraphicsManager graphicsManager, int basePatternIndex) {
-        if (patternBase == basePatternIndex) {
+        Object residency = graphicsManager == null ? null
+                : PatternAtlasInternalAccess.levelResidency(graphicsManager.getPatternAtlas(), basePatternIndex);
+        if (patternBase == basePatternIndex && levelResidency == residency) {
             return;
         }
         cachePatterns(graphicsManager, basePatternIndex);
         patternBase = basePatternIndex;
+        levelResidency = residency;
     }
 
     public void updatePatternRange(GraphicsManager graphicsManager, int startIndex, int count) {
@@ -72,6 +84,13 @@ public class PatternSpriteRenderer {
 
     public boolean isReady() {
         return patternBase >= 0;
+    }
+
+    /** Invalidates this renderer's cached GPU atlas range after its owning art bank is released. */
+    @com.openggf.game.EngineOnly
+    public void invalidatePatternBase() {
+        patternBase = -1;
+        levelResidency = null;
     }
 
     /**
@@ -120,11 +139,43 @@ public class PatternSpriteRenderer {
     }
 
     /**
+     * Draws a mapping frame scaled about its native origin using this renderer's pattern base
+     * and sprite-sheet palette.
+     */
+    public void drawFrameIndexScaled(int frameIndex, int originX, int originY,
+            boolean hFlip, boolean vFlip, float scale) {
+        if (frameIndex < 0 || frameIndex >= spriteSheet.getFrameCount() || patternBase < 0
+                || !isFrameRenderSafe(frameIndex) || !Float.isFinite(scale) || scale <= 0f) {
+            return;
+        }
+        SpriteFrame<? extends SpriteFramePiece> frame = spriteSheet.getFrame(frameIndex);
+        int paletteIndex = spriteSheet.getPaletteIndex();
+        GraphicsManager graphics = this.graphicsManager;
+        com.openggf.level.PatternDesc desc = new com.openggf.level.PatternDesc();
+        // Last piece first, as drawNativeFramePieces does: the VDP shows the lower sprite
+        // index in front, so a mapping's first piece (a monitor's icon) covers the later
+        // ones (the monitor case and its glass).
+        var pieces = frame.pieces();
+        for (int i = pieces.size() - 1; i >= 0; i--) {
+            SpriteFramePiece piece = pieces.get(i);
+            SpritePieceRenderer.renderPiece(piece, 0, 0,
+                    patternBase, paletteIndex, hFlip, vFlip,
+                    (pattern, h, v, palette, dx, dy) -> {
+                        desc.set((pattern & 0x7FF) | (h ? 0x800 : 0) | (v ? 0x1000 : 0)
+                                | ((palette & 3) << 13) | (piece.priority() ? 0x8000 : 0));
+                        graphics.renderPatternWithIdScaled(pattern, desc,
+                                originX + dx * scale, originY + dy * scale, 8 * scale, 8 * scale);
+                    });
+        }
+    }
+
+    /**
      * Draws a frame using the provided palette as a base addition, preserving each
      * mapping piece's palette bits. This matches Genesis art_tile addition semantics.
      */
     public void drawFrameIndexWithPaletteBase(int frameIndex, int originX, int originY,
             boolean hFlip, boolean vFlip, int paletteBase) {
+        if (SpriteFrameCaptureInternalAccess.unsupported("drawFrameIndexWithPaletteBase")) return;
         if (frameIndex < 0 || frameIndex >= spriteSheet.getFrameCount() || patternBase < 0
                 || !isFrameRenderSafe(frameIndex)) {
             return;
@@ -138,6 +189,8 @@ public class PatternSpriteRenderer {
      * @param paletteOverride palette index to use, or -1 to use the sprite sheet's default
      */
     public void drawFrameIndex(int frameIndex, int originX, int originY, boolean hFlip, boolean vFlip, int paletteOverride) {
+        if (SpriteFrameCaptureInternalAccess.frame(this, spriteSheet, frameIndex, originX, originY,
+                hFlip, vFlip, paletteOverride)) return;
         if (frameIndex < 0 || frameIndex >= spriteSheet.getFrameCount() || patternBase < 0
                 || !isFrameRenderSafe(frameIndex)) {
             return;
@@ -149,6 +202,8 @@ public class PatternSpriteRenderer {
 
     public void drawFrameIndexWithSatReplayRole(int frameIndex, int originX, int originY,
             boolean hFlip, boolean vFlip, int paletteOverride, SpriteMaskReplayRole satReplayRole) {
+        if (SpriteFrameCaptureInternalAccess.frame(this, spriteSheet, frameIndex, originX, originY,
+                hFlip, vFlip, paletteOverride)) return;
         if (frameIndex < 0 || frameIndex >= spriteSheet.getFrameCount() || patternBase < 0
                 || !isFrameRenderSafe(frameIndex)) {
             return;
@@ -157,13 +212,11 @@ public class PatternSpriteRenderer {
         int paletteIndex = paletteOverride >= 0 ? paletteOverride : spriteSheet.getPaletteIndex();
         GraphicsManager graphicsManager = this.graphicsManager;
         if (graphicsManager.isSpriteSatCollectionActive() && drawWithHead(frame.pieces(), originX, originY,
-                hFlip, vFlip, index -> SpritePieceRenderer.preparePiece(frame.pieces().get(index),
-                        originX, originY, patternBase, paletteIndex, hFlip, vFlip,
-                        graphicsManager.getCurrentSpriteHighPriority(),
-                        prepared -> graphicsManager.submitSpriteSatPiece(prepared.withMaskReplayRole(satReplayRole))))) return;
+                hFlip, vFlip, index -> SpriteMappingEmitter.submitSatPiece(frame.pieces().get(index),
+                        originX, originY, patternBase, paletteIndex, hFlip, vFlip, sat(), satReplayRole))) return;
         if (graphicsManager.isSpriteSatCollectionActive()) {
             for (int i = 0; i < frame.pieces().size(); i++) {
-                SpritePieceRenderer.preparePiece(
+                SpriteMappingEmitter.submitSatPiece(
                         frame.pieces().get(i),
                         originX,
                         originY,
@@ -171,9 +224,7 @@ public class PatternSpriteRenderer {
                         paletteIndex,
                         hFlip,
                         vFlip,
-                        graphicsManager.getCurrentSpriteHighPriority(),
-                        preparedPiece -> graphicsManager.submitSpriteSatPiece(
-                                preparedPiece.withMaskReplayRole(satReplayRole)));
+                        sat(), satReplayRole);
             }
             return;
         }
@@ -185,6 +236,7 @@ public class PatternSpriteRenderer {
             int originY,
             boolean hFlip,
             boolean vFlip) {
+        if (SpriteFrameCaptureInternalAccess.unsupported("drawPieces")) return;
         if (pieces == null || patternBase < 0 || !arePiecesRenderSafe(pieces, -1)) {
             return;
         }
@@ -197,6 +249,7 @@ public class PatternSpriteRenderer {
      */
     public void drawFramePieceByIndex(int frameIndex, int pieceIndex, int originX, int originY,
             boolean hFlip, boolean vFlip) {
+        if (SpriteFrameCaptureInternalAccess.unsupported("drawFramePieceByIndex")) return;
         if (frameIndex < 0 || frameIndex >= spriteSheet.getFrameCount() || patternBase < 0
                 || !isFrameRenderSafe(frameIndex)) {
             return;
@@ -211,6 +264,7 @@ public class PatternSpriteRenderer {
     }
 
     public void drawPatternIndex(int patternIndex, int drawX, int drawY, int paletteIndex) {
+        if (SpriteFrameCaptureInternalAccess.unsupported("drawPatternIndex")) return;
         if (patternBase < 0) {
             return;
         }
@@ -224,6 +278,7 @@ public class PatternSpriteRenderer {
         int descIndex = fullPatternId & 0x7FF;
         descIndex |= (palette & 0x3) << 13;
         reusableDesc.set(descIndex);
+        reusableDesc.setPaletteIndex(palette);
         // Use full pattern ID for texture lookup (avoids 11-bit limit)
         GraphicsManager graphicsManager = this.graphicsManager;
         graphicsManager.renderPatternWithId(fullPatternId, reusableDesc, drawX, drawY);
@@ -234,8 +289,14 @@ public class PatternSpriteRenderer {
             return;
         }
         Pattern[] patterns = spriteSheet.getPatterns();
-        for (int i = 0; i < patterns.length; i++) {
-            graphicsManager.cachePatternTexture(patterns[i], basePatternIndex + i);
+        // One staged upload per sheet; the batch ends before any draw can sample it.
+        graphicsManager.beginPatternAtlasBatch();
+        try {
+            for (int i = 0; i < patterns.length; i++) {
+                graphicsManager.cachePatternTexture(patterns[i], basePatternIndex + i);
+            }
+        } finally {
+            graphicsManager.endPatternAtlasBatch();
         }
     }
 
@@ -264,7 +325,7 @@ public class PatternSpriteRenderer {
             int paletteIndex) {
         GraphicsManager graphicsManager = this.graphicsManager;
         if (graphicsManager.isSpriteSatCollectionActive()) {
-            SpritePieceRenderer.preparePiece(
+            SpriteMappingEmitter.submitSatPiece(
                     piece,
                     originX,
                     originY,
@@ -272,8 +333,7 @@ public class PatternSpriteRenderer {
                     paletteIndex,
                     hFlip,
                     vFlip,
-                    graphicsManager.getCurrentSpriteHighPriority(),
-                    graphicsManager::submitSpriteSatPiece);
+                    sat(), SpriteMaskReplayRole.NORMAL);
             return;
         }
         boolean piecePriority = piece.priority();
@@ -298,6 +358,7 @@ public class PatternSpriteRenderer {
                     }
                     descIndex |= (palIdx & 0x3) << 13;
                     reusableDesc.set(descIndex);
+                    reusableDesc.setPaletteIndex(palIdx);
                     graphicsManager.renderPatternWithId(patternIdx, reusableDesc, drawX, drawY);
                 });
     }
@@ -341,7 +402,7 @@ public class PatternSpriteRenderer {
         GraphicsManager graphicsManager = this.graphicsManager;
         if (graphicsManager.isSpriteSatCollectionActive()) {
             for (int i = 0; i < pieces.size(); i++) {
-                SpritePieceRenderer.preparePiece(
+                SpriteMappingEmitter.submitSatPiece(
                         pieces.get(i),
                         originX,
                         originY,
@@ -349,8 +410,7 @@ public class PatternSpriteRenderer {
                         paletteIndex,
                         hFlip,
                         vFlip,
-                        graphicsManager.getCurrentSpriteHighPriority(),
-                        graphicsManager::submitSpriteSatPiece);
+                    sat(), SpriteMaskReplayRole.NORMAL);
             }
             return;
         }
@@ -384,6 +444,7 @@ public class PatternSpriteRenderer {
                         }
                         descIndex |= (palIdx & 0x3) << 13;
                         reusableDesc.set(descIndex);
+                    reusableDesc.setPaletteIndex(palIdx);
                         // Use full patternIndex for texture lookup (avoids 11-bit limit)
                         graphicsManager.renderPatternWithId(patternIdx, reusableDesc, drawX, drawY);
                     });
@@ -399,6 +460,7 @@ public class PatternSpriteRenderer {
      */
     public void drawFrameIndexFilteredByPriority(int frameIndex, int originX, int originY,
             boolean hFlip, boolean vFlip, int paletteOverride, boolean priorityFilter) {
+        if (SpriteFrameCaptureInternalAccess.unsupported("drawFrameIndexFilteredByPriority")) return;
         drawFrameIndexFilteredByPriority(frameIndex, originX, originY, hFlip, vFlip,
                 paletteOverride, priorityFilter, SpriteMaskReplayRole.NORMAL);
     }
@@ -406,6 +468,7 @@ public class PatternSpriteRenderer {
     public void drawFrameIndexFilteredByPriority(int frameIndex, int originX, int originY,
             boolean hFlip, boolean vFlip, int paletteOverride, boolean priorityFilter,
             SpriteMaskReplayRole satReplayRole) {
+        if (SpriteFrameCaptureInternalAccess.unsupported("drawFrameIndexFilteredByPriority")) return;
         if (frameIndex < 0 || frameIndex >= spriteSheet.getFrameCount() || patternBase < 0
                 || !isFrameRenderSafe(frameIndex)) {
             return;
@@ -448,11 +511,9 @@ public class PatternSpriteRenderer {
                 if (piece.priority() != priorityFilter) {
                     continue;
                 }
-                SpritePieceRenderer.preparePiece(
+                SpriteMappingEmitter.submitSatPiece(
                         piece, originX, originY, patternBase, paletteIndex, hFlip, vFlip,
-                        graphicsManager.getCurrentSpriteHighPriority(),
-                        preparedPiece -> graphicsManager.submitSpriteSatPiece(
-                                preparedPiece.withMaskReplayRole(satReplayRole)));
+                        sat(), satReplayRole);
             }
             return;
         }
@@ -471,6 +532,7 @@ public class PatternSpriteRenderer {
                         if (pieceVFlip) descIndex |= 0x1000;
                         descIndex |= (palIdx & 0x3) << 13;
                         reusableDesc.set(descIndex);
+                    reusableDesc.setPaletteIndex(palIdx);
                         graphicsManager.renderPatternWithId(patternIdx, reusableDesc, drawX, drawY);
                     });
         }
@@ -480,9 +542,7 @@ public class PatternSpriteRenderer {
             int palette,boolean priorityFilter,SpriteMaskReplayRole role) {
         if (piece.priority()!=priorityFilter) return;
         if (graphicsManager.isSpriteSatCollectionActive()) {
-            SpritePieceRenderer.preparePiece(piece,x,y,patternBase,palette,hFlip,vFlip,
-                    graphicsManager.getCurrentSpriteHighPriority(),
-                    prepared->graphicsManager.submitSpriteSatPiece(prepared.withMaskReplayRole(role)));
+            SpriteMappingEmitter.submitSatPiece(piece, x, y, patternBase, palette, hFlip, vFlip, sat(), role);
         } else drawNativeFramePieces(List.of(piece),x,y,hFlip,vFlip,palette);
     }
 
@@ -492,6 +552,7 @@ public class PatternSpriteRenderer {
      */
     public void drawFrameIndexForcedPriority(int frameIndex, int originX, int originY,
             boolean hFlip, boolean vFlip, int paletteOverride, boolean forcedPriority) {
+        if (SpriteFrameCaptureInternalAccess.unsupported("drawFrameIndexForcedPriority")) return;
         if (frameIndex < 0 || frameIndex >= spriteSheet.getFrameCount() || patternBase < 0
                 || !isFrameRenderSafe(frameIndex)) {
             return;
@@ -536,17 +597,8 @@ public class PatternSpriteRenderer {
         GraphicsManager graphicsManager = this.graphicsManager;
         if (graphicsManager.isSpriteSatCollectionActive()) {
             for (int i = 0; i < pieces.size(); i++) {
-                SpritePieceRenderer.preparePiece(
-                        pieces.get(i),
-                        originX,
-                        originY,
-                        patternBase,
-                        paletteIndex,
-                        hFlip,
-                        vFlip,
-                        graphicsManager.getCurrentSpriteHighPriority(),
-                        preparedPiece -> graphicsManager.submitSpriteSatPiece(
-                                preparedPiece.withPriorityFlags(forcedPriority, forcedPriority || graphicsManager.getCurrentSpriteHighPriority())));
+                SpriteMappingEmitter.submitSatPieceForcedPriority(pieces.get(i), originX, originY, patternBase,
+                        paletteIndex, hFlip, vFlip, sat(), forcedPriority);
             }
             return;
         }
@@ -573,6 +625,7 @@ public class PatternSpriteRenderer {
                         }
                         descIndex |= (palIdx & 0x3) << 13;
                         reusableDesc.set(descIndex);
+                    reusableDesc.setPaletteIndex(palIdx);
                         graphicsManager.renderPatternWithId(patternIdx, reusableDesc, drawX, drawY);
                     });
         }

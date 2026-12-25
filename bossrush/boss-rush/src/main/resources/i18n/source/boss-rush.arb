@@ -1,0 +1,450 @@
+{
+  "@@locale": "en",
+  "mod.name": "Boss Rush",
+  "@mod.name": {
+    "description": "Display name of the bundled Boss Rush mod in the Mod Manager."
+  },
+  "mod.description": "Take on bosses from Sonic 1, Sonic 2 and Sonic 3 & Knuckles in one run. Opens through Extras > Boss Rush.",
+  "@mod.description": {
+    "description": "Mod description shown in the Mod Manager."
+  },
+  "mod.title_entry": "Boss Rush",
+  "@mod.title_entry": {
+    "description": "Entry label in the Extras menu."
+  },
+  "common.fights_count": "{count, plural, one {# fight} other {# fights}}",
+  "@common.fights_count": {
+    "description": "Number of boss fights in the selected route.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.title": "BOSS RUSH",
+  "@menu.title": {
+    "description": "Header title on the Boss Rush setup and results screens."
+  },
+  "menu.no_games": "Add Sonic 1, Sonic 2 or Sonic 3 & Knuckles from the title screen to play Boss Rush.",
+  "@menu.no_games": {
+    "description": "Notice shown when no compatible Sonic ROM is configured."
+  },
+  "menu.row.games": "Games",
+  "@menu.row.games": {
+    "description": "Setup row label for game selection or custom route."
+  },
+  "menu.row.starting_rings": "Starting rings",
+  "@menu.row.starting_rings": {
+    "description": "Setup row label for starting ring count."
+  },
+  "menu.row.lives": "Lives",
+  "@menu.row.lives": {
+    "description": "Setup row label for life count."
+  },
+  "menu.row.life_loss": "Life loss",
+  "@menu.row.life_loss": {
+    "description": "Setup row label for what happens when losing a life."
+  },
+  "menu.row.character": "Character",
+  "@menu.row.character": {
+    "description": "Setup row label for playable character."
+  },
+  "menu.row.pit_stops": "Pit stops",
+  "@menu.row.pit_stops": {
+    "description": "Setup row label for rest-stop cadence."
+  },
+  "menu.row.rest_stop_supplies": "Rest stop supplies",
+  "@menu.row.rest_stop_supplies": {
+    "description": "Setup row label for rest-stop supply policy."
+  },
+  "menu.row.carry_final": "Carry into Final Boss",
+  "@menu.row.carry_final": {
+    "description": "Setup row label for what carries into the final boss."
+  },
+  "menu.row.start_run": "Start run",
+  "@menu.row.start_run": {
+    "description": "Action row label to begin the Boss Rush run."
+  },
+  "menu.value.custom": "Custom",
+  "@menu.value.custom": {
+    "description": "Value when custom boss route is selected."
+  },
+  "menu.value.custom_save_failed": "Custom (save failed)",
+  "@menu.value.custom_save_failed": {
+    "description": "Value when custom boss route is selected but saving it failed."
+  },
+  "menu.value.none": "None",
+  "@menu.value.none": {
+    "description": "Value when lives are set to zero (one-hit run end)."
+  },
+  "menu.value.load_failed": "Load failed",
+  "@menu.value.load_failed": {
+    "description": "Status on Start run row after a level load failure."
+  },
+  "menu.value.choose_bosses": "Choose bosses",
+  "@menu.value.choose_bosses": {
+    "description": "Prompt on Start run row when the custom route is empty."
+  },
+  "settings.pit_stops.every_boss": "Every boss",
+  "@settings.pit_stops.every_boss": {
+    "description": "Pit stop cadence option: after every boss."
+  },
+  "settings.pit_stops.every_2nd": "Every 2nd boss",
+  "@settings.pit_stops.every_2nd": {
+    "description": "Pit stop cadence option: every second boss."
+  },
+  "settings.pit_stops.every_3rd": "Every 3rd boss",
+  "@settings.pit_stops.every_3rd": {
+    "description": "Pit stop cadence option: every third boss."
+  },
+  "settings.pit_stops.off": "Off",
+  "@settings.pit_stops.off": {
+    "description": "Pit stop cadence option: disabled."
+  },
+  "settings.carry.all": "All",
+  "@settings.carry.all": {
+    "description": "Carry into Final Boss option: keep rings and shield."
+  },
+  "settings.carry.rings": "Rings",
+  "@settings.carry.rings": {
+    "description": "Carry into Final Boss option: keep rings only."
+  },
+  "settings.carry.shield": "Shield",
+  "@settings.carry.shield": {
+    "description": "Carry into Final Boss option: keep shield only."
+  },
+  "settings.carry.none": "None",
+  "@settings.carry.none": {
+    "description": "Carry into Final Boss option: carry nothing."
+  },
+  "settings.supplies.restock": "Restock",
+  "@settings.supplies.restock": {
+    "description": "Rest stop supplies option: fresh items at each stop."
+  },
+  "settings.supplies.shared_stock": "Shared stock",
+  "@settings.supplies.shared_stock": {
+    "description": "Rest stop supplies option: shared pool across the run."
+  },
+  "settings.life_loss.retry_boss": "Retry boss",
+  "@settings.life_loss.retry_boss": {
+    "description": "Life loss option: retry the current encounter."
+  },
+  "settings.life_loss.restart_run": "Restart run",
+  "@settings.life_loss.restart_run": {
+    "description": "Life loss option: restart from the first boss."
+  },
+  "picker.title": "CUSTOM ROUTE",
+  "@picker.title": {
+    "description": "Header title on the custom Boss Rush route picker."
+  },
+  "picker.summary_empty": "{character}  EMPTY",
+  "@picker.summary_empty": {
+    "description": "Header summary when no bosses are in the custom route.",
+    "placeholders": {
+      "character": {
+        "type": "String"
+      }
+    }
+  },
+  "picker.summary_fights": "{character}  {count, plural, one {# FIGHT} other {# FIGHTS}}",
+  "@picker.summary_fights": {
+    "description": "Header summary showing character and total fights in custom route.",
+    "placeholders": {
+      "character": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "picker.pane.bosses": "BOSSES",
+  "@picker.pane.bosses": {
+    "description": "Left pane heading listing all available bosses."
+  },
+  "picker.pane.route": "ROUTE",
+  "@picker.pane.route": {
+    "description": "Right pane heading listing the chosen route."
+  },
+  "picker.empty_route": "Add bosses on the left to build a route.",
+  "@picker.empty_route": {
+    "description": "Notice shown in the route pane when no bosses are selected."
+  },
+  "picker.detail.moving": "Moving {boss} - Up/Down to reorder, {confirm} to place",
+  "@picker.detail.moving": {
+    "description": "Detail bar prompt while reordering a boss in the route.",
+    "placeholders": {
+      "boss": {
+        "type": "String"
+      },
+      "confirm": {
+        "type": "String"
+      }
+    }
+  },
+  "picker.detail.remove": "Remove {boss} from route",
+  "@picker.detail.remove": {
+    "description": "Detail bar prompt when the inline remove button is focused.",
+    "placeholders": {
+      "boss": {
+        "type": "String"
+      }
+    }
+  },
+  "picker.detail.start": "Start custom run ({count, plural, one {# fight} other {# fights}})",
+  "@picker.detail.start": {
+    "description": "Detail bar prompt when Start run is focused in the route pane.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "picker.unit.single": "{game}: {names}",
+  "@picker.unit.single": {
+    "description": "Detail text for a single non-final boss entry.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "picker.unit.final": "{game}: {names} - final",
+  "@picker.unit.final": {
+    "description": "Detail text for a single finale-only boss entry.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "picker.unit.final_rings": "{game}: {names} - final ({rings}+ rings)",
+  "@picker.unit.final_rings": {
+    "description": "Detail text for a single finale-only boss entry with a minimum ring grant.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      },
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "picker.unit.multi": "{game}: {names} ({count, plural, one {# fight} other {# fights}})",
+  "@picker.unit.multi": {
+    "description": "Detail text for a linked multi-fight boss entry.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "picker.unit.multi_final": "{game}: {names} ({count, plural, one {# fight} other {# fights}}) - final",
+  "@picker.unit.multi_final": {
+    "description": "Detail text for a linked finale-only boss entry.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "picker.unit.multi_final_rings": "{game}: {names} ({count, plural, one {# fight} other {# fights}}) - final ({rings}+ rings)",
+  "@picker.unit.multi_final_rings": {
+    "description": "Detail text for a linked finale-only boss entry with minimum rings.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.rest_stop.next": "NEXT {name} >",
+  "@hud.rest_stop.next": {
+    "description": "Rest stop sign line pointing to the next boss.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.rest_stop.last": "LAST {time}",
+  "@hud.rest_stop.last": {
+    "description": "Rest stop sign line showing the previous boss split time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.rest_stop.stock": "STOCK {rings}R {shields}S",
+  "@hud.rest_stop.stock": {
+    "description": "Rest stop sign line showing remaining shared ring and shield stock.",
+    "placeholders": {
+      "rings": {
+        "type": "int"
+      },
+      "shields": {
+        "type": "int"
+      }
+    }
+  },
+  "results.title.clear": "BOSS RUSH CLEAR",
+  "@results.title.clear": {
+    "description": "Text-only results heading when the run is cleared."
+  },
+  "results.title.game_over": "BOSS RUSH  /  GAME OVER",
+  "@results.title.game_over": {
+    "description": "Text-only results heading when the run ends in game over."
+  },
+  "results.col.encounter": "Encounter",
+  "@results.col.encounter": {
+    "description": "Results table column heading for the boss encounter name."
+  },
+  "results.col.split": "Split",
+  "@results.col.split": {
+    "description": "Results table column heading for the encounter split time."
+  },
+  "results.col.vs_best": "Vs. personal best",
+  "@results.col.vs_best": {
+    "description": "Results table column heading for personal best delta."
+  },
+  "results.row.total": "Total",
+  "@results.row.total": {
+    "description": "Results total row label when native ROM lettering is not used."
+  },
+  "results.stats.deaths_retries": "Deaths {deaths}  /  Retries {retries}",
+  "@results.stats.deaths_retries": {
+    "description": "Results summary line for deaths and retries.",
+    "placeholders": {
+      "deaths": {
+        "type": "int"
+      },
+      "retries": {
+        "type": "int"
+      }
+    }
+  },
+  "results.stats.rings_shield_yes": "Rings {rings}  /  Shield yes",
+  "@results.stats.rings_shield_yes": {
+    "description": "Results summary line for ending rings when a shield is equipped.",
+    "placeholders": {
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "results.stats.rings_shield_no": "Rings {rings}  /  Shield no",
+  "@results.stats.rings_shield_no": {
+    "description": "Results summary line for ending rings when no shield is equipped.",
+    "placeholders": {
+      "rings": {
+        "type": "int"
+      }
+    }
+  },
+  "results.save_failed": "Record save failed",
+  "@results.save_failed": {
+    "description": "Warning shown on results screen when saving records failed."
+  },
+  "results.button.retry": "Retry run",
+  "@results.button.retry": {
+    "description": "Results screen button to start the run again."
+  },
+  "results.button.back": "Back",
+  "@results.button.back": {
+    "description": "Results screen button to return to setup."
+  },
+  "hint.select": "Select",
+  "@hint.select": {
+    "description": "Footer hint label for moving selection up/down."
+  },
+  "hint.change": "Change",
+  "@hint.change": {
+    "description": "Footer hint label for changing a setting value left/right."
+  },
+  "hint.edit_route": "Edit route",
+  "@hint.edit_route": {
+    "description": "Footer hint label for opening the custom route picker."
+  },
+  "hint.choose": "Choose",
+  "@hint.choose": {
+    "description": "Footer hint label for confirming a selection."
+  },
+  "hint.start": "Start",
+  "@hint.start": {
+    "description": "Footer hint label for starting the run."
+  },
+  "hint.back": "Back",
+  "@hint.back": {
+    "description": "Footer hint label for returning to the previous screen."
+  },
+  "hint.splits": "Splits",
+  "@hint.splits": {
+    "description": "Footer hint label for paging through boss splits."
+  },
+  "hint.move": "Move",
+  "@hint.move": {
+    "description": "Footer hint label for grabbing or moving a route entry."
+  },
+  "hint.place": "Place",
+  "@hint.place": {
+    "description": "Footer hint label for dropping a grabbed route entry."
+  },
+  "hint.cancel": "Cancel",
+  "@hint.cancel": {
+    "description": "Footer hint label for cancelling an action."
+  },
+  "hint.add": "Add",
+  "@hint.add": {
+    "description": "Footer hint label for adding a boss to the custom route."
+  },
+  "hint.remove": "Remove",
+  "@hint.remove": {
+    "description": "Footer hint label for removing a boss from the custom route."
+  },
+  "hint.route": "Route",
+  "@hint.route": {
+    "description": "Footer hint label for switching focus to the route pane."
+  },
+  "hint.done": "Done",
+  "@hint.done": {
+    "description": "Footer hint label for closing the route picker."
+  },
+  "hint.bosses": "Bosses",
+  "@hint.bosses": {
+    "description": "Footer hint label for switching focus to the bosses catalog pane."
+  },
+  "hint.bosses_remove": "Bosses/Remove",
+  "@hint.bosses_remove": {
+    "description": "Footer hint label for moving left to bosses or right to remove button."
+  }
+}

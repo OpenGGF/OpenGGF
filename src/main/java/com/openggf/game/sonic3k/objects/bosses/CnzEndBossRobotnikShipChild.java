@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -20,7 +21,7 @@ public final class CnzEndBossRobotnikShipChild extends AbstractObjectInstance
     private static final int ESCAPE_SPEED = 0x300;
     private static final int ESCAPE_FRAMES = 0x100;
 
-    private enum Routine { INIT, FOLLOW, WAIT_ESCAPE, RISE, ESCAPE }
+    private enum Routine { INIT, FOLLOW, WAIT_ESCAPE, RISE, ESCAPE, DELETE }
 
     private final CnzEndBossInstance boss;
     private int centreX;
@@ -70,16 +71,25 @@ public final class CnzEndBossRobotnikShipChild extends AbstractObjectInstance
                 }
             }
             case WAIT_ESCAPE -> {
-                followBoss();
-                if (boss.shipEscapeSignalled()) {
+                // loc_6E6C6 (sonic3k.asm:146076-146081) signals the ship at
+                // scatter. The end capsule has its own, later wait.
+                // Obj_RobotnikShipWait (sonic3k.asm:136503-136513) stops
+                // refreshing the position on that very pass.
+                if (boss.defeatScatterStarted()) {
                     frame = FRAME_DAMAGED;
                     xVelocity = 0;
                     xSubpixel = 0;
                     routine = Routine.RISE;
+                } else {
+                    followBoss();
                 }
             }
             case RISE -> updateRise();
             case ESCAPE -> updateEscape();
+            case DELETE -> {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
         }
         updateDynamicSpawn(centreX, centreY);
     }
@@ -90,21 +100,27 @@ public final class CnzEndBossRobotnikShipChild extends AbstractObjectInstance
         facingRight = boss.facingRight();
     }
 
+    /** Offer the same structural families as the live defeat/escape routines. */
+    void recreateDefeatChildrenForRewind() {
+        spawnChild(() -> new CnzEndBossExplosionControllerChild(this));
+        spawnChild(() -> new CnzEndBossRobotnikFlameChild(this));
+    }
+
     private void spawnExplosionController() {
         if (explosionControllerSpawned) return;
         explosionControllerSpawned = true;
-        spawnChild(() -> new CnzEndBossExplosionControllerChild(this, 4));
+        spawnChild(() -> new CnzEndBossExplosionControllerChild(this));
     }
 
     private void updateRise() {
         int targetY = services().camera() == null
                 ? 0x40
                 : (services().camera().getY() & 0xFFFF) + 0x40;
-        if (centreY > targetY) {
+        // Obj_RobotnikShipReady (sonic3k.asm:136516-136534) never lowers a high ship.
+        if ((centreY & 0xFFFF) > (targetY & 0xFFFF)) {
             centreY--;
             return;
         }
-        centreY = targetY;
         facingRight = true;
         xVelocity = ESCAPE_SPEED;
         escapeTimer = ESCAPE_FRAMES;
@@ -121,7 +137,9 @@ public final class CnzEndBossRobotnikShipChild extends AbstractObjectInstance
         if (escapeTimer >= 0) return;
         boss.clearBossFlagFromEscapingShip();
         bossFlagCleared = true;
-        setDestroyed(true);
+        // loc_67F4C (sonic3k.asm:136544-136547) stops the controller now.
+        // Go_Delete_Sprite_2 (sonic3k.asm:179237-179240) frees this slot next pass.
+        routine = Routine.DELETE;
     }
 
     int frameForTest() { return frame; }
@@ -129,6 +147,7 @@ public final class CnzEndBossRobotnikShipChild extends AbstractObjectInstance
     boolean escapeStartedForTest() { return routine == Routine.ESCAPE; }
     boolean flameSpawnedForTest() { return flameSpawned; }
     boolean bossFlagClearedForTest() { return bossFlagCleared; }
+    boolean isPendingDelete() { return routine == Routine.DELETE; }
     boolean isEscaping() { return routine == Routine.ESCAPE; }
     boolean isFacingRight() { return facingRight; }
     boolean parentHurt() { return boss.hurtStatusActive(); }

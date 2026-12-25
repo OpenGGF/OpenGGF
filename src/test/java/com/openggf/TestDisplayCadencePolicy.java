@@ -181,10 +181,12 @@ class TestDisplayCadencePolicy {
     }
 
     @Test
-    void oneMissedVblankIsOneSlowIntervalButRepeatedMissesDemote() {
+    void oneMissedVblankReportsTheElapsedPeriodsButRepeatedMissesDemote() {
         lock(request(60, 60, 60), 60);
-        assertEquals(Verdict.SERVICE, swapAfter(2), "one missed vblank still grants exactly one service");
+        assertEquals(Verdict.SERVICE, swapAfter(2));
+        assertEquals(2, policy.lockedPeriods());
         for (int swap = 0; swap < 120; swap++) assertEquals(Verdict.SERVICE, swapAfter(1));
+        assertEquals(1, policy.lockedPeriods());
         assertEquals(Phase.LOCKED, policy.phase());
         for (int miss = 0; miss < DisplayCadencePolicy.MAX_MISSES_PER_SECOND; miss++) {
             assertEquals(Verdict.SERVICE, swapAfter(2));
@@ -198,11 +200,45 @@ class TestDisplayCadencePolicy {
     }
 
     @Test
+    void fractionalPeriodsAtHighRefreshCombineOnlyWithinTheSameVisit() {
+        lock(request(60, 120, 120), 120);
+        assertEquals(Verdict.SERVICE, swapAfter(3));
+        assertEquals(1, policy.lockedPeriods());
+        assertEquals(Verdict.SERVICE, swapAfter(2));
+        assertEquals(1, policy.lockedPeriods());
+        assertEquals(Verdict.SERVICE, swapAfter(3));
+        assertEquals(2, policy.lockedPeriods(), "the two extra vblanks now make a full period");
+
+        policy.boundaryChanged();
+        assertEquals(1, policy.lockedPeriods());
+        swapAfter(2);
+        swapAfter(3);
+        policy.boundaryChanged();
+        swapAfter(2);
+        swapAfter(3);
+        assertEquals(1, policy.lockedPeriods(), "another scene cannot inherit half a period");
+    }
+
+    @Test
     void aOneSecondStallResetsTheWindowWithoutDemotingOrCatchingUp() {
         lock(request(60, 60, 60), 60);
         assertEquals(Verdict.SERVICE, swapAfter(60), "one stalled second grants one service, not sixty");
+        assertEquals(1, policy.lockedPeriods());
         assertEquals(Phase.LOCKED, policy.phase());
         for (int swap = 0; swap < 600; swap++) assertEquals(Verdict.SERVICE, swapAfter(1));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"60,21000000,4", "60,12000000,4", "120,20100000,5"})
+    void roundedReturnsCannotHideAWholeServiceOfDrift(int refresh, long elapsed, int returns) {
+        lock(request(60, refresh, refresh), refresh);
+        // Each delta still rounds to the requested number of vblanks.
+        for (int i = 1; i < returns; i++) {
+            lastSwap += elapsed;
+            assertEquals(Verdict.SERVICE, policy.observeSwap(lastSwap));
+        }
+        assertEquals(Verdict.EXACT, policy.observeSwap(lastSwap + elapsed));
+        assertEquals(Reason.OUT_OF_BAND, policy.reason());
     }
 
     @Test

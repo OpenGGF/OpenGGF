@@ -8,11 +8,14 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectRangeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.SolidContact;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
@@ -121,6 +124,7 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
     private final RiderSlot playerOneSlot = new RiderSlot();
     private final RiderSlot playerTwoSlot = new RiderSlot();
     private final Map<PlayableEntity, ExtensionRiderState> extensionRiderStates = new IdentityHashMap<>();
+    /** Rider released by a jump or invalid state this pass; loc_1DC98 makes no new contact. */
     private AbstractPlayableSprite releasedJumpSolidSkipPlayer;
 
     private int routeQuadrant;
@@ -264,7 +268,34 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
         updateMotion();
         currentYVelocity = motionSelector == 0 ? mode0Velocity : ((centerY - previousCenterY) << 8);
         updateRiderSlots(vIntRunCount, extensionPlayers);
+
+        ObjectServices svc = tryServices();
+        if (svc != null) {
+            // loc_32188 calls SolidObjectFull with the current X before its
+            // animation and range tails (sonic3k.asm:67701-67726).
+            var checkpoint = checkpointAll(centerX);
+            for (PlayableEntity participant : participants) {
+                var contact = checkpoint.perPlayer().get(participant);
+                if (contact != null && contact.standingNow()
+                        && participant instanceof AbstractPlayableSprite sprite) {
+                    recordStandingRider(sprite);
+                }
+            }
+        }
         advanceAnimation();
+        if (svc != null && svc.camera() != null && ObjectRangeOps.outOfRangeX(baseX, svc.camera().getX())) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+        }
+    }
+
+    @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return true;
     }
 
     private static boolean riderRenderFlagOnScreen(AbstractPlayableSprite rider) {
@@ -601,7 +632,11 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
 
     private void updateRiderSlot(RiderSlot slot, int frameCounter) {
         AbstractPlayableSprite player = slot.player;
-        if (isInvalidRider(player)) {
+        // Only loc_32538's active-rider branch tests routine(a1) >= 4. The
+        // (a2)==0 capture path tests just the cylinder standing bit, so a
+        // player who landed while hurt is still captured (sonic3k.asm:
+        // 68030-68056,68064-68068).
+        if (player == null || player.getDead() || (slot.active && isInvalidRider(player))) {
             if (slot.active) {
                 beginPlayerTwoDiagnostic(slot, "release_invalid", player);
                 releaseInvalidSlot(slot, frameCounter);
@@ -976,6 +1011,10 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
         AbstractPlayableSprite player = slot.player;
         if (player != null) {
             clearCylinderReleaseSupport(player);
+            // The cylinder standing bit is still set for this pass, so
+            // SolidObjectFull_1P takes loc_1DC98 for the airborne rider and
+            // makes no new contact (sonic3k.asm:41061-41079).
+            releasedJumpSolidSkipPlayer = player;
         }
         releaseSlot(slot, frameCounter, false);
     }
@@ -1054,8 +1093,13 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
 
     @Override
     public void onUnload() {
-        releaseOwnedSlot(playerOneSlot, 0);
-        releaseOwnedSlot(playerTwoSlot, 0);
+        // Sprite_OnScreen_Test2 clears only the respawn entry and native
+        // object slot (sonic3k.asm:37321-37336). It leaves P1/P2 as sub_324C0
+        // last wrote them. Engine cleanup still releases other owned riders.
+        if (!isDestroyedRespawnable()) {
+            releaseOwnedSlot(playerOneSlot, 0);
+            releaseOwnedSlot(playerTwoSlot, 0);
+        }
         for (ExtensionRiderState state : extensionRiderStates.values()) releaseOwnedSlot(state, 0);
         extensionRiderStates.clear();
     }
@@ -1121,8 +1165,9 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return player != releasedJumpSolidSkipPlayer
-                && (!(player instanceof AbstractPlayableSprite sprite) || !isInvalidRider(sprite));
+        // SolidObject_cont rejects only routine >= 6 (sonic3k.asm:41483-41487);
+        // a hurt player can land on the cylinder once its rider has been released.
+        return player != releasedJumpSolidSkipPlayer && !player.getDead();
     }
 
     @Override
@@ -1203,6 +1248,10 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
             return;
         }
 
+        recordStandingRider(sprite);
+    }
+
+    private void recordStandingRider(AbstractPlayableSprite sprite) {
         RiderSlot slot = resolveContactSlot(sprite);
         if (slot == null) {
             return;

@@ -1,6 +1,6 @@
 package com.openggf.graphics;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 
@@ -9,16 +9,9 @@ import java.nio.FloatBuffer;
 import java.util.ArrayDeque;
 import java.util.Objects;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.glBindVertexArray;
-import static org.lwjgl.opengl.GL30.glDeleteVertexArrays;
-import static org.lwjgl.opengl.GL30.glGenVertexArrays;
-import static org.lwjgl.opengl.GL31.*;
-import static org.lwjgl.opengl.GL33.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Instanced renderer for batched 8x8 pattern draws.
@@ -26,18 +19,29 @@ import static org.lwjgl.opengl.GL33.*;
  */
 public class InstancedPatternRenderer {
     private static final Logger LOGGER = Logger.getLogger(InstancedPatternRenderer.class.getName());
+    private static final Pattern GL_VERSION_NUMBER = Pattern.compile("(\\d+)\\.(\\d+)");
 
     private static final int MAX_PATTERNS_PER_BATCH = 4096;
-    private static final int FLOATS_PER_INSTANCE = 10; // x,y,w,h,u0,v0,u1,v1,palette,highPriority
+    static final int FLOATS_PER_INSTANCE = 10; // x,y,w,h,u0,v0,u1,v1,palette,highPriority
     // Flushes per frame roughly track render-priority boundaries, so 8 pooled
     // commands cover typical frames; pooled commands hold native FloatBuffers,
     // hence the hard cap rather than an unbounded pool.
     private static final int COMMAND_POOL_LIMIT = 8;
+    /** Bytes of one full batch in the instance stream. */
+    private static final long MAX_BATCH_BYTES = (long) MAX_PATTERNS_PER_BATCH * FLOATS_PER_INSTANCE * Float.BYTES;
+    /**
+     * Desktop GL appends batches into fresh ranges and orphans the store on rollover.
+     * OpenGL ES replaces the store for each batch and keeps the attribute offsets fixed.
+     */
+    static final long INSTANCE_STREAM_BYTES = 4 * MAX_BATCH_BYTES;
+    /** Diagnostic opt-in: drain accumulated GL errors before every instanced batch. */
+    static final String DRAIN_GL_ERRORS_PROPERTY = "openggf.gl.drainInstancedErrors";
     private static final String PRIORITY_FRAGMENT_SHADER_PATH = "shaders/shader_instanced_priority.glsl";
 
     private final GraphicsManager graphicsManager;
     private final int screenHeight;
     private final float[] instanceData;
+    private SoftwarePatternBatch triangles;
     private final boolean drainGlErrors;
 
     private int instanceCount;
@@ -52,6 +56,7 @@ public class InstancedPatternRenderer {
     private int vaoId;
     private int quadVboId;
     private int instanceVboId;
+    private long instanceStreamCursor;
 
     private AttribLocations defaultAttribs;
     private AttribLocations waterAttribs;
@@ -86,7 +91,9 @@ public class InstancedPatternRenderer {
         Objects.requireNonNull(configService, "configService");
         this.screenHeight = configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
         this.instanceData = new float[MAX_PATTERNS_PER_BATCH * FLOATS_PER_INSTANCE];
-        this.drainGlErrors = configService.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED);
+        // glGetError forces a client/driver round trip (a full glthread sync on Mesa),
+        // so the per-batch drain is a diagnostic opt-in rather than tied to debug view.
+        this.drainGlErrors = Boolean.getBoolean(DRAIN_GL_ERRORS_PROPERTY);
     }
 
     // Display height resolved once per batch in beginBatch() and reused by every
@@ -164,6 +171,9 @@ public class InstancedPatternRenderer {
         cachedScreenHeightLoc = glGetUniformLocation(priorityProgramId, "ScreenHeight");
         cachedWaterEnabledLoc = glGetUniformLocation(priorityProgramId, "WaterEnabled");
 
+        if (isEmbedded() && SoftwarePatternBatch.supports(glGetString(GL_RENDERER))) {
+            triangles = new SoftwarePatternBatch();
+        }
         initBuffers();
         configureVertexArray();
         initialized = true;
@@ -172,6 +182,13 @@ public class InstancedPatternRenderer {
 
     public boolean isSupported() {
         return supported;
+    }
+
+    /** Submit one zero-area quad. The active coverage scope selects the priority program as usual. */
+    void drawEmptyBatch() {
+        var batch = obtainCommand();
+        batch.load(new float[FLOATS_PER_INSTANCE], 1, 0, false, false, false, false, false, 1f);
+        batch.execute(0, 0, 1, 1);
     }
 
     public ShaderProgram getInstancedShaderProgram() {
@@ -229,8 +246,13 @@ public class InstancedPatternRenderer {
     /** Appends an admitted tile once, without repeating admission callbacks. */
     void appendAdmittedPattern(PatternAtlas.Entry entry, int paletteIndex, boolean hFlip, boolean vFlip,
             boolean piecePriority, int x, int y) {
+        appendAdmittedPattern(entry, paletteIndex, hFlip, vFlip, piecePriority, x, y, 8, 8);
+    }
+
+    void appendAdmittedPattern(PatternAtlas.Entry entry, int paletteIndex, boolean hFlip, boolean vFlip,
+            boolean piecePriority, int x, int y, int width, int height) {
         // Display height resolved once per batch in beginBatch() (FBO-aware)
-        int screenY = batchDisplayHeight - y - 8;
+        int screenY = batchDisplayHeight - y - height;
         float u0 = entry.u0();
         float u1 = entry.u1();
         float v0 = entry.v0();
@@ -255,8 +277,8 @@ public class InstancedPatternRenderer {
         int offset = instanceCount * FLOATS_PER_INSTANCE;
         instanceData[offset] = x;
         instanceData[offset + 1] = screenY;
-        instanceData[offset + 2] = 8f;
-        instanceData[offset + 3] = 8f;
+        instanceData[offset + 2] = width;
+        instanceData[offset + 3] = height;
         instanceData[offset + 4] = u0;
         instanceData[offset + 5] = v0;
         instanceData[offset + 6] = u1;
@@ -400,6 +422,7 @@ public class InstancedPatternRenderer {
         vaoId = 0;
         quadVboId = 0;
         instanceVboId = 0;
+        instanceStreamCursor = 0;
         if (instancedShader != null) {
             instancedShader.cleanup();
         }
@@ -417,7 +440,7 @@ public class InstancedPatternRenderer {
         priorityAttribs = null;
         initialized = false;
         supported = false;
-        drainCommandPool();
+        releaseBatchStorage();
     }
 
     /**
@@ -429,6 +452,7 @@ public class InstancedPatternRenderer {
         vaoId = 0;
         quadVboId = 0;
         instanceVboId = 0;
+        instanceStreamCursor = 0;
         instancedShader = null;
         instancedWaterShader = null;
         instancedPriorityShader = null;
@@ -437,11 +461,15 @@ public class InstancedPatternRenderer {
         priorityAttribs = null;
         initialized = false;
         supported = false;
-        drainCommandPool();
+        releaseBatchStorage();
     }
 
-    /** Frees each pooled command's native instance buffer before discarding it. */
-    private void drainCommandPool() {
+    /** Release the native staging buffers even when the context has already gone away. */
+    private void releaseBatchStorage() {
+        if (triangles != null) {
+            triangles.close();
+            triangles = null;
+        }
         InstancedBatchCommand command;
         while ((command = commandPool.pollFirst()) != null) {
             command.release();
@@ -466,6 +494,14 @@ public class InstancedPatternRenderer {
 
         glBindBuffer(GL_ARRAY_BUFFER, quadVboId);
         glBufferData(GL_ARRAY_BUFFER, quadBuffer, GL_STATIC_DRAW);
+        if (triangles != null) {
+            glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+            glBufferData(GL_ARRAY_BUFFER, triangles.capacityBytes(), GL_STREAM_DRAW);
+        } else if (!isEmbedded()) {
+            glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+            glBufferData(GL_ARRAY_BUFFER, INSTANCE_STREAM_BYTES, GL_STREAM_DRAW);
+        }
+        instanceStreamCursor = 0;
         glBindBuffer(GL_ARRAY_BUFFER, 0);
 
         MemoryUtil.memFree(quadBuffer);
@@ -478,16 +514,20 @@ public class InstancedPatternRenderer {
 
         glBindVertexArray(vaoId);
 
-        glBindBuffer(GL_ARRAY_BUFFER, quadVboId);
-        configureVertexAttributes(defaultAttribs);
-        configureVertexAttributes(waterAttribs);
-        configureVertexAttributes(priorityAttribs);
+        if (triangles != null) {
+            glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+            triangles.configureAttributes();
+        } else {
+            glBindBuffer(GL_ARRAY_BUFFER, quadVboId);
+            configureVertexAttributes(defaultAttribs);
+            configureVertexAttributes(waterAttribs);
+            configureVertexAttributes(priorityAttribs);
 
-        glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
-        configureInstanceAttributes(defaultAttribs);
-        configureInstanceAttributes(waterAttribs);
-        configureInstanceAttributes(priorityAttribs);
-
+            glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+            configureInstanceAttributes(defaultAttribs);
+            configureInstanceAttributes(waterAttribs);
+            configureInstanceAttributes(priorityAttribs);
+        }
         glBindBuffer(GL_ARRAY_BUFFER, 0);
         glBindVertexArray(0);
     }
@@ -514,6 +554,33 @@ public class InstancedPatternRenderer {
         enableInstanceAttrib(attribs.instanceHighPriority, 1, stride, 9L * Float.BYTES);
     }
 
+    /** Re-points the bound VAO's instance attributes at a batch's range of the stream. */
+    private static void pointInstanceAttributes(AttribLocations attribs, long base) {
+        if (attribs == null) {
+            return;
+        }
+        int stride = FLOATS_PER_INSTANCE * Float.BYTES;
+        pointInstanceAttrib(attribs.instancePos, 2, stride, base);
+        pointInstanceAttrib(attribs.instanceSize, 2, stride, base + 2L * Float.BYTES);
+        pointInstanceAttrib(attribs.instanceUv0, 2, stride, base + 4L * Float.BYTES);
+        pointInstanceAttrib(attribs.instanceUv1, 2, stride, base + 6L * Float.BYTES);
+        pointInstanceAttrib(attribs.instancePalette, 1, stride, base + 8L * Float.BYTES);
+        pointInstanceAttrib(attribs.instanceHighPriority, 1, stride, base + 9L * Float.BYTES);
+    }
+
+    private static void pointInstanceAttrib(int location, int size, int stride, long offset) {
+        if (location >= 0) {
+            glVertexAttribPointer(location, size, GL_FLOAT, false, stride, offset);
+        }
+    }
+
+    /**
+     * Returns the next free offset in the desktop stream, or -1 if this batch needs a new store.
+     */
+    static long reserveInstanceRange(long cursor, long bytes, long capacity) {
+        return cursor + bytes > capacity ? -1 : cursor;
+    }
+
     private void enableInstanceAttrib(int location, int size, int stride, long offset) {
         if (location < 0) {
             return;
@@ -523,26 +590,24 @@ public class InstancedPatternRenderer {
         glVertexAttribDivisor(location, 1);
     }
 
-    private boolean isInstancingSupported() {
-        // LWJGL with GL3.1+ context always supports instancing
-        // Check OpenGL version - instancing requires GL 3.1+ or extensions
-        String version = glGetString(GL_VERSION);
-        if (version != null) {
-            try {
-                // Parse major.minor from version string (e.g., "4.1 INTEL-..." or "3.3.0")
-                String[] parts = version.split("[^0-9]+");
-                if (parts.length >= 2) {
-                    int major = Integer.parseInt(parts[0]);
-                    int minor = Integer.parseInt(parts[1]);
-                    // GL 3.3+ supports glVertexAttribDivisor (GL 3.1 only has glDrawArraysInstanced)
-                    return major > 3 || (major == 3 && minor >= 3);
-                }
-            } catch (NumberFormatException e) {
-                // Fall through to extension check
-            }
+    static boolean isInstancingSupported() {
+        // Instanced draws and vertex attribute divisors are core in GLES 3.0.
+        if (isEmbedded()) return true;
+        return atLeastGl33(glGetString(GL_VERSION));
+    }
+
+    static boolean atLeastGl33(String version) {
+        if (version == null) return true;
+        var number = GL_VERSION_NUMBER.matcher(version);
+        if (!number.find()) return true;
+        try {
+            int major = Integer.parseInt(number.group(1));
+            int minor = Integer.parseInt(number.group(2));
+            // Desktop GL 3.1 supports instanced draws, and 3.3 adds attribute divisors.
+            return major > 3 || (major == 3 && minor >= 3);
+        } catch (NumberFormatException ignored) {
+            return true;
         }
-        // Fallback: assume support if we got this far with LWJGL
-        return true;
     }
 
     private AttribLocations queryAttribLocations(ShaderProgram program) {
@@ -815,12 +880,13 @@ public class InstancedPatternRenderer {
                 glUniform2f(cameraOffsetLoc, -cameraX, cameraY);
             }
 
-            glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
-            instanceBuffer.rewind();
-            instanceBuffer.limit(floatCount);
-            glBufferData(GL_ARRAY_BUFFER, instanceBuffer, GL_DYNAMIC_DRAW);
-
-            glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, instanceCount);
+            if (triangles != null) {
+                glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+                triangles.draw(instanceBuffer, instanceCount);
+            } else {
+                uploadInstances(attribs);
+                glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, instanceCount);
+            }
 
             glBindBuffer(GL_ARRAY_BUFFER, 0);
             glBindVertexArray(0);
@@ -829,6 +895,29 @@ public class InstancedPatternRenderer {
             glDisable(GL_BLEND);
 
             PatternRenderCommand.resetFrameState();
+        }
+
+        private void uploadInstances(AttribLocations attribs) {
+            glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+            instanceBuffer.rewind();
+            instanceBuffer.limit(floatCount);
+            if (isEmbedded()) {
+                // A mobile driver can stall on a sub-range update while an earlier draw
+                // uses the same buffer. Replace the store and reuse the VAO set up at init.
+                glBufferData(GL_ARRAY_BUFFER, instanceBuffer, GL_DYNAMIC_DRAW);
+                return;
+            }
+
+            long bytes = (long) floatCount * Float.BYTES;
+            long base = reserveInstanceRange(instanceStreamCursor, bytes, INSTANCE_STREAM_BYTES);
+            if (base < 0) {
+                // Orphan: queued draws keep the old storage; this batch starts a new one.
+                glBufferData(GL_ARRAY_BUFFER, INSTANCE_STREAM_BYTES, GL_STREAM_DRAW);
+                base = 0;
+            }
+            glBufferSubData(GL_ARRAY_BUFFER, base, instanceBuffer);
+            instanceStreamCursor = base + bytes;
+            pointInstanceAttributes(attribs, base);
         }
 
         @Override

@@ -3,8 +3,10 @@ package com.openggf.game.sonic1.scroll;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.CheckpointBackgroundScroll;
+import com.openggf.game.internal.RetainedPlaneDescriptorSource;
 
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollProjectionSource;
@@ -16,7 +18,7 @@ import static com.openggf.level.scroll.M68KMath.*;
 
 /**
  * ROM-accurate implementation of REV01 Deform_GHZ (Green Hill Zone scroll routine).
- * Reference: s1disasm/_inc/DeformLayers (JP1).asm - Deform_GHZ
+ * Reference: Deform_GHZ (docs/s1disasm/_inc/DeformLayers (REV01).asm:51-163).
  *
  * GHZ line layout is fixed and always totals 224 lines:
  * <ul>
@@ -31,7 +33,8 @@ import static com.openggf.level.scroll.M68KMath.*;
  * REV01 GHZ uses bg3screenposx (96/256 speed) and bg2screenposx (128/256 speed),
  * plus three auto-scroll cloud counters.
  */
-public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1CheckpointScrollHandler, ScrollProjectionSource {
+public class SwScrlGhz extends AbstractZoneScrollHandler
+        implements Sonic1CheckpointScrollHandler, ScrollProjectionSource, ScrollOutputRebuilder {
 
     private static final Logger LOG = Logger.getLogger(SwScrlGhz.class.getName());
 
@@ -43,16 +46,8 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
 
     // GHZ cloud auto-scroll accumulators (16.16 fixed point).
     // High word is added to BG3 X to create layered cloud drift at idle.
-    //
-    // These are pure per-frame accumulators in the ROM (Deform_GHZ adds a fixed
-    // increment every frame), so they are re-derived from the frame counter each
-    // update() rather than free-accumulated. Free-accumulating on the update
-    // call count breaks rewind: rewind restores an earlier frameCounter and
-    // recomputes parallax by calling update() again, but a call-count accumulator
-    // keeps climbing, leaving the clouds drifting between keyframes and only
-    // snapping back at keyframe boundaries. Deriving from the (rewind-restored)
-    // frameCounter makes update() idempotent per frame, so the clouds rewind
-    // exactly like the camera-linear mountain/hill bands already do.
+    // Deform_GHZ (docs/s1disasm/_inc/DeformLayers (REV01).asm:93-97) adds
+    // fixed increments. Derive them once per frame, even on repeated updates.
     protected int cloudLayer1Counter;
     protected int cloudLayer2Counter;
     protected int cloudLayer3Counter;
@@ -67,6 +62,11 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
     protected int lastCameraX;
     protected boolean initialized = false;
     private boolean firstFrameLogged = false;
+
+    private final Sonic1BackgroundColumns mountainColumns = new Sonic1BackgroundColumns();
+    private final Sonic1BackgroundColumns hillColumns = new Sonic1BackgroundColumns();
+    // This invalidates the renderer's cache when source columns change or rewind.
+    private long backgroundRevision;
 
     private final ScrollEffectComposer composer = new ScrollEffectComposer();
 
@@ -86,6 +86,7 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
         cloudLayer3Counter = 0;
         cloudBaseFrameSet = false;
         lastCameraX = cameraX;
+        initializeBackgroundColumns();
         initialized = true;
         LOG.info("SwScrlGhz.init: cameraX=" + cameraX +
                 " bg2XPos=" + (bg2XPos >> 16) + " bg3XPos=" + (bg3XPos >> 16));
@@ -106,12 +107,12 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
             init(cameraX);
         }
 
-        resetScrollTracking();
-        composer.reset();
-
         // Compute camera movement delta (equivalent to v_scrshiftx)
         int deltaX = cameraX - lastCameraX;
         lastCameraX = cameraX;
+
+        int previous2 = (int) (bg2XPos >> 16);
+        int previous3 = (int) (bg3XPos >> 16);
 
         // BGScroll_Block3: bg3screenposx += scrshiftx * 96
         // scrshiftx = deltaX << 8 (8.8 fixed point)
@@ -121,6 +122,9 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
         // BGScroll_Block2: bg2screenposx += scrshiftx * 128
         // d0 = scrshiftx << 7 = deltaX * 128 * 256 = deltaX * 32768
         bg2XPos += (long) deltaX * 32768;
+        boolean hillsChanged = hillColumns.advance(previous2, (int) (bg2XPos >> 16));
+        boolean mountainsChanged = mountainColumns.advance(previous3, (int) (bg3XPos >> 16));
+        if (hillsChanged || mountainsChanged) backgroundRevision++;
 
         // GHZ auto-scroll clouds (JP1 Deform_GHZ behavior):
         // +0x10000/frame, +0xC000/frame, +0x8000/frame since zone init.
@@ -140,10 +144,7 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
         cloudLayer2Counter = cloudFrames * 0x0000C000;
         cloudLayer3Counter = cloudFrames * 0x00008000;
 
-        compose(composer, cameraX, cameraY, bg2XPos, bg3XPos,
-                cloudLayer1Counter, cloudLayer2Counter, cloudLayer3Counter);
-
-        composer.copyPackedScrollWordsTo(horizScrollBuf);
+        writeHorizontalScroll(horizScrollBuf, cameraX, cameraY);
         vscrollFactorBG = composer.getVscrollFactorBG();
         minScrollOffset = composer.getMinScrollOffset();
         maxScrollOffset = composer.getMaxScrollOffset();
@@ -168,6 +169,21 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
         }
     }
 
+    @Override
+    public void rebuildOutput(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, int actId) {
+        // A shot can save after init but before its first Deform_GHZ. Only the next update
+        // may anchor cloud drift and consume the camera delta. Scalar outputs are already
+        // in the snapshot, so reconstruct only the packed lines.
+        writeHorizontalScroll(horizScrollBuf, cameraX, cameraY);
+    }
+
+    private void writeHorizontalScroll(int[] horizScrollBuf, int cameraX, int cameraY) {
+        composer.reset();
+        compose(composer, cameraX, cameraY, bg2XPos, bg3XPos,
+                cloudLayer1Counter, cloudLayer2Counter, cloudLayer3Counter);
+        composer.copyPackedScrollWordsTo(horizScrollBuf);
+    }
+
     private static int fillBand(ScrollEffectComposer composer, int lineIndex, int lineCount, short fgScroll, short bgScroll) {
         if (lineCount <= 0 || lineIndex >= composer.visibleLineCount()) {
             return lineIndex;
@@ -177,43 +193,46 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
         return lineIndex + writeCount;
     }
 
-    /**
-     * Return the BG camera X for nametable tracking.
-     * <p>
-     * GHZ's BG map is 32 blocks (8192px) wide — far wider than the VDP's 512px
-     * nametable. On the real hardware, BGScroll_Block3 sets redraw flags whenever
-     * bg3screenposx crosses a 16-pixel boundary, causing the BG draw routines to
-     * update the nametable ring buffer with new columns. The mountains are the
-     * slowest-scrolling BG band (96/256 of camera speed), so bg3X is the
-     * base position the nametable tracks.
-     * <p>
-     * Returning bg3X here lets LevelManager dynamically rebuild the tilemap FBO
-     * around the current mountain scroll position, matching hardware behavior.
-     */
+    private void initializeBackgroundColumns() {
+        mountainColumns.initialize((int) (bg3XPos >> 16));
+        hillColumns.initialize((int) (bg2XPos >> 16));
+        backgroundRevision++;
+    }
+
+    public RetainedPlaneDescriptorSource.Plane retainedBackground(
+            java.util.function.IntBinaryOperator layoutDescriptor) {
+        if (!initialized) return null;
+        return new RetainedPlaneDescriptorSource.Plane() {
+            @Override public int widthTiles() { return Sonic1BackgroundColumns.PERIOD / 8; }
+            @Override public int heightTiles() { return 32; }
+            @Override public long revision() { return initialized ? backgroundRevision : 0; }
+
+            @Override
+            public int descriptorAt(int pixelX, int pixelY) {
+                // Draw_GHZ_BG and DrawBG_RowForBGIndex
+                // (docs/s1disasm/_inc/Level Drawing (REV01).asm:933-955, 1028-1047)
+                // fill the stationary rows from zero. DrawBG_Bottom and
+                // DrawBG_Block3 (lines 238-274 and 354-389) stream three rows each.
+                int y = Math.floorMod(pixelY, 256);
+                int sourceX = Math.floorMod(pixelX, Sonic1BackgroundColumns.PERIOD);
+                if (y >= 64 && y < 112) sourceX = mountainColumns.sourceX(pixelX);
+                if (y >= 112 && y < 160) sourceX = hillColumns.sourceX(pixelX);
+                return sourceX == Sonic1BackgroundColumns.UNDRAWN
+                        ? 0 : layoutDescriptor.applyAsInt(sourceX, y);
+            }
+        };
+    }
+
+    /** Mountain scroll position for the layout-window and camera projection paths. */
     @Override
     public int getBgCameraX() {
         return (int) (bg3XPos >> 16);
     }
 
     /**
-     * GHZ needs a wider BG period to cover the parallax spread.
-     * <p>
-     * The visible BG range spans from bg3X (mountains, 96/256 of camera speed)
-     * to cameraX + 320 (water band, right screen edge). Additionally, the three
-     * cloud auto-scroll layers add ever-growing offsets on top of bg3X, pushing
-     * the visible cloud band further from the tilemap origin.
-     * <p>
-     * On the real VDP hardware, the 512px nametable is a ring buffer that's
-     * continuously updated column-by-column as bg3X changes. Adjacent nametable
-     * columns always contain adjacent BG map columns, so the 512px wrap seam
-     * sits between adjacent blocks that tile seamlessly.
-     * <p>
-     * The engine rebuilds the tilemap from scratch as a static snapshot, so a
-     * 512px wrap produces a seam between non-adjacent BG map blocks (2 blocks
-     * apart). GHZ uses 7 unique block types in a non-repeating 32-block
-     * sequence, and non-adjacent blocks have visibly different cloud art.
-     * Including cloud offsets in the spread ensures the tilemap is always wide
-     * enough that the wrap seam stays off-screen.
+     * Layout-backed views cover the spread of their different scroll rates.
+     * The retained renderer takes its separate period from the descriptor
+     * source, whose columns already include the cartridge's 512-pixel wrap.
      */
     @Override
     public int getBgPeriodWidth() {
@@ -263,7 +282,7 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
         return new State(
                 bg2XPos, bg3XPos, cloudLayer1Counter, cloudLayer2Counter, cloudLayer3Counter, cloudBaseFrame,
                 cloudBaseFrameSet, lastCameraX, initialized, vscrollFactorBG, minScrollOffset,
-                maxScrollOffset);
+                maxScrollOffset, mountainColumns.capture(), hillColumns.capture());
     }
 
     @Override
@@ -281,13 +300,20 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
             vscrollFactorBG = saved.vscrollFactorBG;
             minScrollOffset = saved.minScrollOffset;
             maxScrollOffset = saved.maxScrollOffset;
+            if (!mountainColumns.capture().equals(saved.mountainColumns)
+                    || !hillColumns.capture().equals(saved.hillColumns)) {
+                mountainColumns.restore(saved.mountainColumns);
+                hillColumns.restore(saved.hillColumns);
+                backgroundRevision++;
+            }
         }
     }
 
     private record State(
                 long bg2XPos, long bg3XPos, int cloudLayer1Counter, int cloudLayer2Counter,
                 int cloudLayer3Counter, int cloudBaseFrame, boolean cloudBaseFrameSet, int lastCameraX,
-                boolean initialized, short vscrollFactorBG, int minScrollOffset, int maxScrollOffset) { }
+                boolean initialized, short vscrollFactorBG, int minScrollOffset, int maxScrollOffset,
+                Sonic1BackgroundColumns.State mountainColumns, Sonic1BackgroundColumns.State hillColumns) { }
 
     @Override
     public CheckpointBackgroundScroll captureBackgroundScroll() {
@@ -298,6 +324,7 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
     public void restoreBackgroundScroll(CheckpointBackgroundScroll state) {
         bg2XPos = (long) state.bg2X() << 16;
         bg3XPos = (long) state.bg3X() << 16;
+        initializeBackgroundColumns();
     }
 
     private static void compose(ScrollEffectComposer composer, int cameraX, int cameraY,
@@ -338,44 +365,15 @@ public class SwScrlGhz extends AbstractZoneScrollHandler implements Sonic1Checkp
         // 40 lines (0x28) with BG = -bg2X
         lineIndex = fillBand(composer, lineIndex, 40, fgScroll, negWord(bg2X));
 
-        // ==================== Section 3: Perspective interpolation ====================
-        // (0x48 + d4) lines, interpolating from bg2X to cameraX
-        // over 0x68 (104) conceptual divisions.
-        //
-        // From disassembly (REV01):
-        //   d2 = screenposx - bg2screenposx (distance to interpolate)
-        //   increment = (d2 << 8) / 0x68 << 8 (16.16 fixed point per line)
-        //   start = bg2screenposx (16.16)
-        int section3Count = Math.max(0, composer.visibleLineCount() - lineIndex);
-        if (section3Count > 0 && lineIndex < composer.visibleLineCount()) {
-            // Start value: bg2screenposx (negated for scroll direction)
-            int startVal = bg2X;
-            // End value: screenposx (REV01)
-            int endVal = cameraX;
-
-            // Calculate per-line increment in 16.16 fixed point
-            int diff = endVal - startVal;
-            long increment16 = 0;
-            if (diff != 0) {
-                // Matching disasm: (diff << 8) / 0x68, then << 8
-                // Combined: (diff << 16) / 0x68
-                increment16 = ((long) diff << 16) / 0x68;
-            }
-
-            // Start in 16.16 fixed point
-            long currentVal = (long) startVal << 16;
-
-            int limit = Math.min(composer.visibleLineCount(), lineIndex + section3Count);
-            for (; lineIndex < limit; lineIndex++) {
-                int bgPixel = (int) (currentVal >> 16);
-                short bgScroll = negWord(bgPixel);
-
-                composer.writePackedScrollWord(lineIndex, fgScroll, bgScroll);
-
-                currentVal += increment16;
-            }
+        // Deform_GHZ (docs/s1disasm/_inc/DeformLayers (REV01).asm:143-163) truncates the
+        // signed word quotient before shifting it back to a 16.16 increment.
+        int diff = (short) (cameraX - bg2X);
+        int increment16 = (short) ((diff << 8) / 0x68) << 8;
+        int currentVal = bg2X << 16;
+        for (; lineIndex < composer.visibleLineCount(); lineIndex++) {
+            composer.writePackedScrollWord(lineIndex, fgScroll, negWord(currentVal >> 16));
+            currentVal += increment16;
         }
-
     }
 
     @Override

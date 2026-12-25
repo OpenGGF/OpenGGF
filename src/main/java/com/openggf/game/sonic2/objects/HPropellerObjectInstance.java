@@ -382,11 +382,15 @@ public class HPropellerObjectInstance extends AbstractObjectInstance implements 
 
         // ROM: bset #status.player.in_air,status(a1)
         player.setAir(true);
-        // KiS2 ObjB5_CheckPlayer (gameRevision=3, fixBugs=0): the upward
-        // wind push releases roll-jump control and any active glide.
+        // ObjB5_CheckPlayer (docs/kis2disasm/s2.asm:83181-83211) clears the
+        // glide flag after the player has published this frame's mapping.
         if (clearsAirAbility) {
             player.setRollingJump(false);
-            player.setDoubleJumpFlag(0);
+            if (player.getDoubleJumpFlag() != 0) {
+                player.setDoubleJumpFlag(0);
+                player.setAbilityMappingFrameControl(false);
+                player.setForcedAnimationId(-1);
+            }
         }
 
         // ROM: move.w #0,y_vel(a1)

@@ -1,5 +1,13 @@
 # S3K Mushroom Hill Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+EggRobo's head and the ship issue distinct art requests. Releasing the
+rolling bit leaves the current radii and animation alone until the next
+movement update.
+On the Knuckles and Tails routes a broken monitor from Act 1 keeps
+its saved slot after the transition. The slot can exceed Act 2's
+placement count. Check it against the ROM's full respawn table.
+
 Shared-routine ownership maintenance (2026-11-02): the native explosion adapters
 use the common low/high random-word offset kernel. The following adapter captures
 its exact parent through the central rewind policy; a fresh-recreation regression
@@ -36,12 +44,12 @@ historically; current campaign act certification pending.
 | --- | --- | --- |
 | ENTRY | `TestSonic3kMHZEvents.act2ScreenInitLoadsGreenSeasonForLowerEarlyStart` and autumn/gold start cases; incoming MHZ1 retains production fixed SST ownership. | Both real entry paths, player/camera/control and configuration cross-product. |
 | OBJECT | Shared MHZ traversal/badnik families plus act-specific end-arena supports/spikes. `TestS3kMhzCutsceneGraphRewind.mhz2LiftChildRestoresFreshWithCapturedPlayerReference` covers carried-player identity. | Act-specific placement/subtype coverage and native/team/donor interaction evidence. |
-| EVENT | Season-region transition/boundary cases in `TestSonic3kMHZEvents`; custom plane/art stages reviewed against `loc_5528A..loc_55486`. | Current live terrain/palette/event threshold and negative-authority evidence. |
+| EVENT | Season-region and custom terrain publication cases in `TestSonic3kMHZEvents`. `loc_5528A` submits chunks and blocks before the pattern archive. The initial layout copy leaves those assets unchanged until their queued work completes. | Current live terrain/palette/event threshold and negative-authority evidence. |
 | CAMERA | End-arena repeat/clamp, explicit object repeat participation and pillar scroll table are exercised by event cases. | Native and wide lock/containment/release, both visible edges, replay around changes. |
-| BOSS | `TestMhzBossObjects` checks initial camera gate, native palette/hit flash, weather-machine signals, rise/escape and `mhzEndBossGrabWaitTimerRequestsFlyingBatteryAndDeletesBoss`. | Current full encounter from controller input, allocation-pressure and phase breadth. |
+| BOSS | `TestMhzBossObjects` checks initial camera gate, native palette/hit flash, weather-machine signals, rise/escape and `mhzEndBossGrabWaitTimerRequestsFlyingBatteryAndDeletesBoss`. The dash-wait and fatal-hit walkoff cases cover both retained position fractions, retained pad held/press bits after rewind, and the explicit neutral write when the helper stops Sonic. | Current full encounter from controller input, allocation-pressure and phase breadth. |
 | LIFE | Fresh runtime resets and existing object recreation are component evidence only. | Checkpoint/death/restart, world reset/persistence and team restoration. |
-| LOAD | `act2BackgroundEventWaitsForEndBossSignalBeforeRestoreRedraw`, final redraw cleanup and FBZ request; ROM-backed layout/chunk/block/art pipeline reviewed historically. | Readiness/restore reconciliation and actual next playable FBZ state across breadth. |
-| REWIND | `TestS3kMhzEndBossGraphRewind.mhzEndBossInvisibleControllersRestoreFreshRelinkParentAndPreserveFlags`, visual/weather/head/spike/hit-proxy helpers and arena helper tests. | Full live graph/attack/hit/defeat replay, world mutation, camera and load spots. |
+| LOAD | `act2BackgroundEventWaitsForEndBossSignalBeforeRestoreRedraw`, final redraw cleanup and FBZ request. `endBossEnqueuesNativeBodyArchiveOnceAfterCameraAdmission` covers the body archive source, destination and admission gate. | Readiness/restore reconciliation and actual next playable FBZ state across breadth. |
+| REWIND | `TestS3kMhzEndBossGraphRewind.mhzEndBossInvisibleControllersRestoreFreshRelinkParentAndPreserveFlags`, visual/weather/head/spike/hit-proxy helpers and arena helper tests. `TestMhz1CutsceneObjects.mhz2OffscreenRetirementRestoresPaletteAndLeavesCarrierIndependent` covers switch retirement for both slot orders while the player carrier remains independent. | Full live graph/attack/hit/defeat replay, world mutation, camera and load spots. |
 | PRESENT | Normal/boss `SwScrlMhz` paths, season palette selection, ROM animation and custom arena visual helpers. | Current native references and rendered width-sensitive gameplay; tests of fields alone do not establish pixels. |
 | ROUTE | Headless final grab-wait completion requests FBZ1 with immediate level deactivation. | Direct and incoming representative production routes through all mandatory interactions. |
 | ORACLE | Original audit cites debris/child allocation, directional velocity, flicker and deferred deletion routines; source review identified no further Sonic/Tails feature gap. | Re-run applicable regressions with current evidence and honor trace exclusion. |
@@ -1604,3 +1612,458 @@ The seven shared cases passed in the focused run; this does not qualify cold
 reachability, live rewind-floor recording, other configurations or complete routes.
 Those inherited obligations remain open. See the
 [shared ownership design](../../designs/2026-11-03-seamless-request-retargeting.md).
+
+### Screen publication ownership — 2026-11-15
+
+The [MHZ publication audit](../../audits/2026-11-15-s3k-mhz-event-publication.md)
+records the event-owned loop, deformation/animation bands, pillar helper positions
+and shake payload. `TestS3kMhzScreenPublication` exercises a real MHZ2 rebuild
+and boss shake component; `TestMhzComposedRewindState` rejects malformed captures.
+The viewport ramp test advances the background-event owner before projection and
+retains exact native helper positions and fractional ramp words across all five aspects.
+Review coverage (2026-11-16) also checks one shake in the ordinary render camera,
+render bounds and actual sprite draw, positive/negative routine-8 dispatches,
+real loop-carry/hScroll restoration, and the boss's injected zone flag owner.
+This adds bounded publication/rewind obligations, not additional route, donor,
+team or visual certification. Existing matrix gaps above remain open.
+
+### Mushroom-cap rearm — 2026-12-01
+
+`TestMhzMushroomCapObjectInstance` verifies that a standing rider retains
+the previous surface height on the `$FC` pass and gets the compressed
+surface on the next pass. `TestS3kMhzMushroomCapRewind` exercises restored
+riders and bounce state. The standalone Sonic/Tails MHZ9 replay observes
+the corrected Tails support and launch. Broader route, donor/team, viewport
+and native pixel coverage remain open.
+## Upright capsule ending pose (2026-12-02)
+
+The capsule runs `Check_TailsEndPose` before its own solid pass and clears its
+body's push bits when it assigns the ending pose. The separately dispatched
+button retains its own push. `TestS3kUprightCapsuleEndingPose` seeds a real body
+latch, checks when Player 2 enters the pose, then runs the solid pass and
+verifies that Victory survives. The MHZ9 replay exercises the boss-to-capsule
+handoff from recorded input. MHZ5, MHZ6 and the Mushroom Hill zone slice are
+matched controls. The [trace record](../../../status/trace-frontier-log.md)
+contains the comparison counts and the remaining MHZ9 frontier.
+
+### Arena pillar and spike art — 2026-12-02
+
+The arena background event submits the Pillar archive at `loc_5535A`
+(sonic3k.asm:113053-113062). The encounter's one-shot Spikes producer
+follows at `loc_76896` (sonic3k.asm:157738-157744). Both requests use the
+physical KosM queue and publish to their native pattern destinations.
+`TestSonic3kMHZEvents` checks order, both sides of the camera gates, and
+one submission per archive for Sonic, Tails, Knuckles and the native pair.
+It also checks the resident Pillar pattern after DMA. These are bounded
+arena checks. The inherited cold-route, donor and whole-scene presentation
+obligations remain open.
+
+### Mushmeanie relaunch — 2026-12-02
+
+The Knuckles MHZ4 segment observes the corrected landing and relaunch at
+f1752 and f1763. The encounter matches through the former f1795 attack,
+and the next reported mismatch is the f2696 routine at the `$1701`
+handoff. See the [focused jump and shell checks](s3k-mhz-act1.md#mushmeanie-terminal-animation--2026-12-02)
+for the shared object. Inherited route and display obligations remain open.
+
+### Leaf-blower Switch and lift dispatch — 2026-12-03
+
+Both route variants reach `loc_632F8` (sonic3k.asm:130502-130516) on
+the switch object's initial dispatch. The child submits the Switch
+archive at `$16A072` to VRAM `$A500` and returns. The carrier allocation
+at `loc_63280` (sonic3k.asm:130477-130488) leaves the pose to the carrier's
+first dispatch at `loc_6338E` (sonic3k.asm:130565-130582). Its next pass
+at `loc_633D6` (sonic3k.asm:130585-130594) moves the player.
+`TestMhz1CutsceneObjects` checks both Switch paths and the carrier's
+first-pose and restart effects. `TestS3kMhzCutsceneGraphRewind` checks
+the first-motion boundary and restored player identity.
+
+### Ship escape facing — 2026-12-03
+
+`loc_76356` (sonic3k.asm:157261-157273) runs the native facing helper
+before applying ship motion. `TestMhzBossObjects` exercises the
+ship crossing Player 2's X and changing the facing on the subsequent
+pass while preserving vertical flip. The strict MHZ9 replay covers
+the same dispatch through the ship escape.
+
+### Ship foreground redraw — 2026-12-03
+
+`loc_54DBE` (sonic3k.asm:112516-112524) sets the delayed redraw position
+to `$0320` and the row count to `$000A`. The first pass starts on that
+dispatch. `Draw_PlaneVertBottomUp` (sonic3k.asm:103475-103503) subtracts
+one row at a time and runs its second row only if the first leaves a
+nonnegative count. At `loc_54E9C` (sonic3k.asm:112597-112627), ship setup
+starts after the sixth pass. The resulting controller raises the launch
+signal at `loc_55888` (sonic3k.asm:113545-113555). The boss waits for it at
+`loc_763D8` (sonic3k.asm:157304-157314).
+
+`TestSonic3kMHZEvents` checks the row and position words, rewind during
+the redraw, controller admission, and the background threshold. The
+scope is the foreground event and its launch timing. Native row pixels,
+wider viewports, and full-route presentation remain open.
+
+### Ship propeller art — 2026-12-03
+
+The foreground hands off at `loc_54F2A` (sonic3k.asm:112638-112643)
+after trying to allocate the controller and the two propeller objects.
+It submits `ArtKosM_MHZShipPropeller` from `$159F10` to VRAM `$A000`
+before activating the ship foreground. `TestSonic3kMHZEvents` checks
+physical and logical queue admission on the last redraw pass and its
+one-shot lifetime. The strict MHZ9 replay verifies the recorded work
+identity through the Flying Battery handoff. Native presentation
+and broader route coverage remain open.
+
+### Arena layout and pollen retirement — 2026-12-03
+
+`loc_5528A` (sonic3k.asm:112987-113005) copies the complete layout
+workspace before submitting the terrain jobs. `Find_Tile_FG`
+(sonic3k.asm:19177-19198) uses the installed row pointer for collision.
+The original foreground row 13 points to `$87D8` and has block `$68`
+at column `$6F`. In the replacement layout, the pointer is zero. The
+cartridge reads block zero from ROM `$006F` and both Tails floor probes
+return `+$19` on ZoneSlice f23231. The full layout swap restores Tails'
+descent and the ring pickup at `($3834,$028C)` on f23835. The additional
+ring keeps the results tally running through f26982.
+
+Cluckoid breath debris can enter the shared pollen retirement without a
+spawner increment at `loc_8E294` (sonic3k.asm:194272-194285).
+`loc_3DBE0` (sonic3k.asm:81828-81843) decrements the byte, so retirement
+at zero produces `$FF`. The cartridge's unsigned gate in
+`Obj_MHZ_Pollen_Spawner` (sonic3k.asm:81657-81667) observes that value at
+f26501 and skips the landing burst. The freed slot 6 receives results
+before the boss in slot 14. Results first dispatches at f26502 and
+publishes completion before the boss on f27090.
+
+The propeller archive enters the module queue on redraw pass six, f27095
+in ZoneSlice and f6131 in MHZ9. `LevelLoop` (sonic3k.asm:7917-7941)
+runs the object pass before ScreenEvents and admits module work in the
+same loop tail. `Process_Kos_Module_Queue` (sonic3k.asm:2758-2772)
+prepares the direct request there. `TestSonic3kMHZEvents` checks
+the omitted row across the swap and rewind, and verifies that pollen
+retirement at zero closes the spawn gate.
+
+### Walking pose at slope repel — 2026-12-03
+
+`Tails_Stand_Path` (sonic3k.asm:27551-27568) runs directional acceleration
+before terrain attachment and slope repel. `loc_14CD4`
+(sonic3k.asm:28160-28163) writes Walk before `loc_11E4E`
+(sonic3k.asm:23961-23972) arms the move lock. The shallow branch in
+`loc_11E70` (sonic3k.asm:23975-23979) adds `$80` and leaves Tails grounded.
+`TestPlayableSpriteMovement` exercises the first lock pass through
+ordinary movement. ZoneSlice covers the animation byte and mappings
+through the lock. Cold-route and native presentation coverage remain open.
+
+### Mushroom cap phase at the Act 2 handoff — 2026-12-03
+
+`MHZ1_BackgroundEvent` (sonic3k.asm:112320-112336) calls `Clear_Switches`
+(sonic3k.asm:104330-104338). Its `$20`-byte clear spans the `$10`-byte
+trigger array and the adjacent animation counters
+(sonic3k.constants.asm:718-719). The normal `LevelLoop` tail
+(sonic3k.asm:7937-7941) advances the newly cleared mushroom cap counter
+through `loc_28180` (sonic3k.asm:54944-54954).
+
+`TestSonic3kMHZEvents` exercises the real Act 2 resource handoff and
+checks the counter before and after that first animation pass.
+ZoneSlice covers the resulting mushroom cap motion and rider height.
+
+### Arena helper positions before player contact — 2026-12-03
+
+`loc_555D2` (sonic3k.asm:113293-113306) writes the scroll ramp's X
+positions directly into the tall support and spike objects during
+`ScreenEvents`. The next player touch scan uses those live positions
+before the helpers dispatch. `TestSonic3kMHZEvents` checks the tall
+support immediately after the event pass. ZoneSlice covers Tails missing
+the tier-one spike at f25171 and f25811 and taking the hit at f25172.
+
+### Capsule contact during post-ship walkoff — 2026-12-03
+
+`loc_763B2` (sonic3k.asm:157290-157294) calls `loc_86334`
+(sonic3k.asm:181382-181397) below X $4778. The latter decrements the
+unsigned timer word and holds A + Right while it counts down. Pushing
+reloads the timer and adds the A press for the following player pass.
+`loc_763C4` (sonic3k.asm:157297-157301) clears the logical word when
+the player reaches the threshold.
+
+`TestMhzBossObjects` exercises the underflow word inherited from the
+ship timer, a push while A is already held, hardware-copy suppression,
+timer expiry and the threshold clear. ZoneSlice f27719–27720 covers the
+recorded press and the following jump. MHZ9 covers the walkoff without
+the capsule push.
+
+### Swing-vine return through rest — 2026-12-04
+
+The released vine's return oscillator starts in `loc_22748`
+(sonic3k.asm:47135-47157) and crosses rest when the signed high byte of
+its `$42` accumulator becomes non-negative. The return stroke at
+`loc_227AC` (sonic3k.asm:47166-47177) branches with `ble` on the same
+byte. It damps only after the accumulator becomes negative, so a pass
+that lands exactly on zero keeps moving. `sub_22898`
+(sonic3k.asm:47250-47265) places the handle from the resulting angle.
+
+`TestMhzSwingVineObjectInstance` releases a vine and runs 193 return
+passes, through the exact zero on pass 188. It checks the handle X
+where the two predicates first round to different angles. The solo
+Tails MHZ4 segment covers the next grab at f3731 and the following
+ride. Cold-route, other teams and native pixels remain open.
+
+## Pollen on landing (2026-12-17)
+
+The [shared spawner check](s3k-mhz-act1.md#pollen-under-slot-pressure-2026-12-17)
+uses the second act's autumn flag. It leaves the existing
+counter decrement on Cluckoid debris retirement outside this test.
+
+## Pulley grab and boss damage during a flash
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestMhzPulleyLiftObjectInstance,TestMhzEndBossDefeatSignal,TestRemainingRewindTailInventory,TestRewindHarnessCoverageRatchet test`.
+
+A handle now checks the player on its own turn. Previously the lift
+sampled Tails before the intervening wind moved him in range. The cartridge
+tries two forward allocations at `loc_3E2B0` (sonic3k.asm:82400-82438).
+The test covers zero, one and two free slots, player ownership and destructive
+restore. In two solo Tails controller runs from the normal 320-pixel start,
+the late lift grabbed at inputs 25,488 and 25,528. Position including both
+fractions agrees with the cartridge for all 929 held inputs in each run
+and through release.
+
+During the boss chase the spike on the collision list must still disarm
+during the hit flash. `loc_76674` (sonic3k.asm:157511-157519) changes both
+bytes. `loc_76698` (sonic3k.asm:157521-157534) separately chooses which
+spike to draw and list. Sampling inputs 27,250 through 27,610 on both
+controllers found 32 and 33 flash passes with one extra damage source
+before the correction. Afterwards both bytes agreed on all 722 observations.
+
+The native V-int was 711 ahead of the fresh start throughout both boss
+windows. The two clocks picked opposite spikes on the next hit at 27,540
+or 27,580. Tails was between the spikes, so the knockback went in opposite
+directions. No clock was changed. These controls do not qualify the rest
+of the fight, other rosters or other widths.
+
+## Both acts from the first controller poll (2026-12-16)
+
+`TestMushroomHillRoutes` starts at the Act 1 level entrance, checks the
+[Act 1 paths](s3k-mhz-act1.md#controller-routes-into-playable-act-2-2026-12-16)
+and continues three 320-pixel routes into Flying Battery. Each uses a
+single [controller file](../../../../src/test/resources/routes/s3k)
+named `mhz2-<sonic|tails|team>-from-start-320.bk2`. The earlier Tails
+death at 29,034 and team lift failure at 33,137 motivated these checks.
+The combined tree contains the pollen change in `ef23a9e466` and the
+pulley and spike changes in `0dd1809600`. The regression requires the
+ordinary chase, capsule, weather fade, ship carry and next level. The
+team route also exercises the common pulley and vine, the solo Tails
+route the upper flight. No checkpoint or carried-state import is used.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestMushroomHillRoutes test`.
+All seven cases passed without skips. To check the cartridge follow
+the [observer recipe](../../../../tools/bizhawk/README.md#fixed-controller-movement-from-a-declared-start)
+with `mhz1`, 80 menu waits, 600 neutral tail inputs for the two-act
+runs, zero for the Act 1 runs and player 1, 2 or 0 respectively.
+The first native measurement is row 0. Each exact prefix compares
+both centre words, both fractions, X speed, Y speed, ground speed, air,
+roll and angle at the same input. The team prefix includes both players.
+The solo Sonic prefix covers the leader only.
+
+| Roster | Exact prefix length | First different word or state | Different rows while cartridge still in Mushroom Hill | First Flying Battery row, cartridge / engine |
+| --- | ---: | --- | --- | --- |
+| Sonic | 26,698 | Engine starts the walk at X speed 12 | 228 of 27,036 | 27,036 / 27,058 |
+| Tails | 29,760 | Same early walk | 213 of 30,064 | 30,064 / 30,086 |
+| Team | 43,520 | Tails jumps at 43,520, Sonic moves at 43,521 | 231 lead and 340 partner of 43,860 | 43,860 / 43,881 |
+
+Separate the following causes when replaying the end of the level.
+
+* All three capsule locks agree. The engine unlocks one poll earlier
+  at 26,134, 29,162 and 42,957. `Obj_LevelResultsInit` and
+  `Obj_LevelResultsCreate` (sonic3k.asm:62557-62664) wait on the work.
+  The first archive at `$D6A62` sends its direct child at `$D6A64`
+  to `$A400`. It uses three services on all three cartridge runs and two
+  in the default load profile. The other two archives take one each.
+  The 33 measured samples for that first job range from one to five.
+  The interval from release to forced movement agrees. Comparing only
+  from the forced walk gives 361 and 327 consecutive matching solo observations.
+  The test keeps the original input index and the normal profile.
+* Team loses rings at 39,726. Both runs allocate the same slot 6 ring
+  and agree through 39,768. The `loc_1A75C` floor check
+  (sonic3k.asm:35664-35690) uses the interrupt count plus 103 for this
+  slot. The engine checks at 39,769, the cartridge at 39,773. The clock
+  difference is 724, including 17 lag frames. The slot retires at 39,973
+  on the cartridge and 39,985 in the engine. An intervening sprite needs
+  that slot at 39,981. At 40,752 the boss therefore enters slot 6 on
+  the cartridge and 7 in the engine.
+* The capsule and results then use slots 7 and 8 on the cartridge,
+  14 and 6 in the engine. The two dispatch orders cancel at release.
+  Later the ship runs after the boss on the cartridge and before it in
+  the engine. This adds one further poll at launch. The team follower's
+  first jump is at 43,584 on the cartridge and 43,520 in the engine.
+  The engine publishes the control change after the player slots at
+  43,519. The cartridge publishes it one pass later, missing the
+  multiple of 64 checked in `loc_13E9C` (sonic3k.asm:26815-26822).
+  `loc_55888` (sonic3k.asm:113545-113555) and `loc_763D8`
+  (sonic3k.asm:157304-157314) explain the later launch at 43,734
+  versus 43,732. From launch to grab the 31 common leader samples agree
+  at that offset.
+* Controls with 84 and 124 menu waits reach Act 2 at 30,600, but both
+  have 20 rings instead of 18 on entry. Both start walking at 31,236,
+  two inputs later. Neither reaches the end boss with the fixed input.
+  They cannot validate an alternate end-boss clock.
+
+These checks establish three traversals, with explicit limits on same-input
+agreement. The ring counts, camera and later load timing remain separate
+from the exact movement prefixes. Other widths, Knuckles, additional
+input histories and the following Flying Battery act still need their
+own evidence.
+
+## Capsule contact and opening order (2026-12-16)
+
+The button has its own turn. The body requests it at `loc_8657A`
+(sonic3k.asm:181618-181624). The first button update installs the
+attributes at `loc_8671C` (sonic3k.asm:181803-181806). A later landing
+at `loc_8672A` (sonic3k.asm:181809-181825) depresses the button and
+signals the body. The body opens on its following update. The button
+stays solid under the player's feet.
+
+The table uses physical rows from separate 320-pixel recordings of the
+three [controller routes](#both-acts-from-the-first-controller-poll-2026-12-16).
+The body takes slot 7 at (17984, 800). At (17984, 764) the button takes
+the next available slot after the body. On the team run slot 8 was busy.
+
+| Lead and partner | Body present | Button slot and first row | Button down | First opening children | Body gone |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Sonic | 25412 | 8 at 25413 | 25569 | 25570 | 27067 |
+| Tails | 28407 | 8 at 28408 | 28582 | 28583 | 30090 |
+| Sonic and Tails | 42262 | 9 at 42262 | 42420 | 42421 | 43899 |
+
+The combined replay with recorded job readiness puts both objects in
+these slots until the handoff. It also reproduces the 27 initial animal
+positions and the random state after all 21 explosion draws. The earlier
+path spent nine additional draws on animals per opening. Each animal
+uses the even subtype from its position in the list. The random draw
+belongs to the explosion after it obtains a slot.
+
+`TestS3kUprightCapsuleRelease` covers landing, the intervening update,
+the five fragments, nine animals and controller, including limited space
+and forced recreation during release. The controller waits three passes
+between attempts and holds its slot through the deletion request.
+The common opening also runs in Flying Battery with its own button and
+results behavior. The replay evidence here covers Mushroom Hill. It does
+not certify different widths, all other capsule contacts, the approach
+under estimated load times or the next act.
+
+## The press and the boss chase (16 December 2026)
+
+In the solo Tails movie, the press clears the screen on gameplay
+update 21,091. It has a half-width of 28 and a half-height of 24.
+The music fade takes slot 44 without an extra leaf or random draw.
+A leaf in an earlier slot can see the new camera position on its next
+turn. The wind from Cluckoid likewise acts on the player's position
+when the bird's own slot runs. It can move a rider into reach of a
+pulley that has yet to run. The falling cap tests its last drawn bounds
+using a 32-pixel extent. Its shorter wall sensor serves a different
+purpose.
+
+At the start of the chase the spike art request occupies a free slot
+until the camera reaches X $4010. On the team recording the request
+holds slot 7 from 41,158 through 41,375. The arena draws the first
+row when the camera freezes. The last bottom-up row and the first
+top-down row share a pass. The restore starts as soon as the signal
+arrives. During escape the pilot's head gets a slot before the camera
+helper. The jet starts at its parent offset and follows the ship's
+facing on subsequent turns. Moving the camera ahead cannot retire it.
+
+| Recording | Physical rows | Completed updates | Moving ring observations | Collection effects | Pending rings | Pilot and camera slots |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Sonic | 27,209 | 27,039 | 25,695 | 625 | 2 | 11 and 12 |
+| Tails | 30,232 | 30,067 | 17,135 | 300 | 2 | 12 and 13 |
+| Sonic and Tails | 44,041 | 43,863 | 36,730 | 675 | 1 | 8 and 10 |
+
+This separate comparison used the three original 320-pixel input
+files with the cartridge's loading schedule. The observer ran on
+`69e5f44303` with the pending Mushroom Hill and sign changes.
+Every moving ring matched in slot, position, fractions and velocity.
+All listed effects and pending rings matched too. The other 513
+physical rows included 688 moving rings and three collection effects.
+All agreed at those observations. The random state matched on all
+101,482 physical rows. These counters include the starting row.
+The ten movement fields, routine and status agreed on 100,966 lead
+and 43,948 partner observations, including temporary partners.
+
+Object occupancy still differed at 46 of 2,292 dumps for Sonic, 44
+of 1,992 for Tails and 98 of 3,564 for the team. Of the 251 slots
+occupied only on the cartridge across those dumps, 154 were waiting
+to execute `Delete_Current_Sprite`. The engine alone held a slot in 51
+observations. The occupancy check cannot establish identity when both
+sides hold a slot.
+
+The live route tests exercise the redraw, chase, capsule, pilot and
+carry into Flying Battery. `TestS3kMhzCutsceneGraphRewind` checks the
+press, leaf, bird and arrow across restoration.
+`TestMhzEndBossWeatherWorkers` and `TestMhzEndBossRobotnikShipFlame`
+cover release on separate turns, the last palette write, both kinds of
+explosion outside the streaming window and flame movement after a
+restore. Ordinary and scrolling explosions keep their slots through the
+last animation update and free them on the next object pass.
+These checks leave the other widths, Knuckles and a complete visual
+comparison open.
+
+### Tails from a fresh start
+
+Keep the older input comparison above as a check on the same actions.
+The [Tails controller file](../../../../src/test/resources/routes/s3k/mhz2-tails-from-start-320.bk2)
+now has 29 different inputs. Row numbers count from zero. The length
+is still 31,629 rows. The second controller and movie header are unchanged.
+
+* At 25,455–25,462 hold Left and A in place of Right and A. Keep
+  holding Left with A at 25,463–25,465. At 25,471–25,487 hold Left
+  in place of Down. The player reaches X 14,270 on 25,486. The left
+  handle can grab him before the Cluckoid runs or after its push.
+* At 28,533 hold Right and release A for one input. The next jump
+  puts the player on the button on 28,579. Leaving that press in
+  place shortened the exact comparison by one sample.
+
+The previous movie died on 29,034 from a fresh start on this combination.
+The change in random state at 17,418 leaves Cluckoid in slot 26, after
+the handles. The cartridge puts it in slot 14 before the handles.
+The old approach depended on the push happening first. Keep the actual
+slot order and the clock read in both runs.
+
+I repeated the power-on comparison with the same menu waits and
+controller count as [the original route](#both-acts-from-the-first-controller-poll-2026-12-16).
+The new SHA-256 over the first 29,760 motion samples is
+`a8dc44d813a0c6aa0c58f4a53374f32bf187c63d2c08d1e55065de4ba5f80aa5`
+on both the cartridge and the engine. The first different update is
+still 29,760. The engine starts walking with X speed 12 while the
+cartridge still has zero. The last 304 motion samples in the act line
+up one input apart. At their original inputs, 213 of those samples
+differ. Flying Battery first appears on 30,064 in the original and
+30,086 in the engine. A ring count is outside the movement hash.
+The original has 51 rings at the end of Act 1 and 15 at the end of
+Act 2. The fresh engine has 48 and 16.
+
+## Releasing a parachute rider (2026-12-17)
+
+In Knuckles' `mhz_3` recording, the mushroom platform replaces the
+parachute in the player's contact word at 7,184. At 7,185 and 7,186
+the word is clear while the player is still standing. The parachute
+sees a velocity mismatch on its next turn. `loc_3F660` and `loc_3F666`
+(sonic3k.asm:84026-84034) set the upward speed to $100 and clear the
+contact without clearing the standing bit.
+
+A visible rider who takes damage follows a different path.
+`sub_3F5C2` (sonic3k.asm:83980-83999) branches past the velocity write.
+`TestS3kMhzCutsceneGraphRewind` checks a $400 upward knockback,
+a $380 jump, landing during a carry and the cap leaving the previous
+sprite pass. The landing fixture supplies the changed contact and
+velocity. The recording covers the actual platform approach.
+
+## Madmole leaving the screen
+
+In the Sonic and Tails all-emerald recording, `mhz_9` row 1627,
+the cap has already left. The body in slot 11 has stopped drawing
+and registering contact. Its drill is still moving in slot 19.
+Restoring there used to lose the body one update early. Both slots
+now survive the restore, then the body leaves on its next turn.
+
+`TestMadmoleParentChildRewind` checks both restore modes. It also
+covers a cap removed before the body schedules its exit, a nearby cap
+that must stay idle, and a live owner that enters cooldown when its body
+finishes sinking. The restoring body can only clear its own cap's busy
+flag. The check covers the body and drill, leaving other enemies and
+slot exhaustion to separate checks.

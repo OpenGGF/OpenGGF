@@ -1,5 +1,6 @@
 package starpost.scene;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.state.ModSaveCodec;
@@ -8,9 +9,12 @@ import com.openggf.mods.state.ModSaveSlot;
 import com.openggf.mods.state.ModSaveWriteResult;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
+import java.util.Map;
 import starpost.art.Art;
 import starpost.core.Catalog;
 import starpost.core.Game;
+import starpost.core.Msg;
 import starpost.core.SaveCodec;
 import starpost.ui.Controls;
 import starpost.ui.Text;
@@ -70,6 +74,10 @@ public final class Shell {
     private int fadeIn;
     private String toast = "";
     private long toastAt = -1000;
+    /** The pickup card: what was just gathered, merged while the same item keeps coming. */
+    private starpost.core.Item pickupItem;
+    private int pickupCount;
+    private long pickupAt = -1000;
 
     Shell(SceneContext ctx, Art art, Catalog catalog) {
         this.ctx = ctx;
@@ -99,8 +107,27 @@ public final class Shell {
             }
         });
         farmStatus = farmSlot.load().status();
-        if (!farmSlot.writable()) farmNotice = "FARM PRESERVED - NEW GAME TO REPLACE";
+        if (!farmSlot.writable()) farmNotice = "save.farm_preserved";
         apply();
+    }
+
+    public ModMessages messages() {
+        return ctx.messages();
+    }
+
+    public String t(String id) {
+        ModMessages m = ctx.messages();
+        return m != null ? m.text(id) : id;
+    }
+
+    public String t(String id, Map<String, ?> args) {
+        ModMessages m = ctx.messages();
+        return m != null ? m.text(id, args) : id;
+    }
+
+    public String langTag() {
+        ModMessages m = ctx.messages();
+        return m != null ? m.languageTag() : "en";
     }
 
     /** Applies the options to the music and the current game. */
@@ -175,6 +202,31 @@ public final class Shell {
         toastAt = ticks;
     }
 
+    /**
+     * Shows what the farmer just gathered (icon, count and name) in a card under the toast line.
+     * The same item again while the card shows adds to its count.
+     */
+    public void pickup(starpost.core.Item item, int count) {
+        if (item == null || count <= 0) {
+            return;
+        }
+        if (pickupItem != null && pickupItem.id().equals(item.id()) && ticks - pickupAt < PICKUP_TICKS) {
+            pickupCount += count;
+        } else {
+            pickupItem = item;
+            pickupCount = count;
+        }
+        pickupAt = ticks;
+    }
+
+    private static final int PICKUP_TICKS = 120;
+
+    /** Drops the showing toast and pickup card (a screen that leaves the world behind). */
+    public void clearToasts() {
+        toast = "";
+        pickupItem = null;
+    }
+
     /** The act exit uses the same day-end screen as scene free play. */
     public void endActDay(boolean fainted) { go(new DayEndScreen(fainted)); }
 
@@ -193,12 +245,12 @@ public final class Shell {
         if (result.saved()) {
             farmStatus = ModSaveLoadResult.Status.VALID;
             pendingCheckpoint = null;
-            farmNotice = "FARM SAVED";
+            farmNotice = "save.farm_saved";
         } else {
             farmNotice = switch (result) {
-                case REPLACEMENT_REQUIRED -> "FARM PRESERVED - NEW GAME TO REPLACE";
-                case TOO_LARGE -> "FARM TOO LARGE - SAVE NOT CONFIRMED";
-                default -> "FARM SAVE PENDING - RETRYING";
+                case REPLACEMENT_REQUIRED -> "save.farm_preserved";
+                case TOO_LARGE -> "save.farm_too_large";
+                default -> "save.farm_pending";
             };
         }
         return result.saved();
@@ -224,7 +276,7 @@ public final class Shell {
         } else {
             var result = farmSlot.load();
             farmStatus = result.status();
-            if (!farmSlot.writable()) farmNotice = "FARM PRESERVED - NEW GAME TO REPLACE";
+            if (!farmSlot.writable()) farmNotice = "save.farm_preserved";
             text = result.value().orElse(null);
         }
         Game loaded = text == null ? null : SaveCodec.decode(catalog, text, Systems.sections(this));
@@ -288,16 +340,37 @@ public final class Shell {
         }
         if (ticks - toastAt < 120 && !toast.isEmpty() && !(overlays.peek() instanceof PromoCard)) {
             // Over a menu the toast takes the top line (the HUD's), clear of the menu's own rows.
-            int w = canvas.textWidth(toast) + 16, y = overlays.isEmpty() ? 36 : 1;
-            Text.panel(canvas, (width() - w) / 2, y, w, 18);
-            Text.centred(canvas, toast, y + 5, Text.WHITE);
+            List<String> tLines = Text.wrap(canvas, toast, width() - 24, langTag());
+            int tlh = Text.lineHeight(canvas, tLines);
+            int maxW = 0;
+            for (String tl : tLines) {
+                maxW = Math.max(maxW, canvas.textWidth(tl));
+            }
+            int w = Math.min(width() - 8, maxW + 16);
+            int h = Math.max(18, tLines.size() * tlh + 6);
+            int y = overlays.isEmpty() ? 36 : 1;
+            Text.panel(canvas, (width() - w) / 2, y, w, h);
+            for (int i = 0; i < tLines.size(); i++) {
+                Text.centred(canvas, tLines.get(i), y + 4 + i * tlh, Text.WHITE);
+            }
+        }
+        if (pickupItem != null && ticks - pickupAt < PICKUP_TICKS && overlays.isEmpty()) {
+            // Under the toast line when a toast shows, else on it; the icon is the hotbar's own.
+            String text = Text.fit(canvas, "+" + pickupCount + " " + Msg.itemName(messages(), pickupItem), width() - 60);
+            int w = canvas.textWidth(text) + 32, h = Math.max(20, Text.lineHeight(canvas, text) + 8);
+            int x = (width() - w) / 2, y = ticks - toastAt < 120 && !toast.isEmpty() ? 56 : 36;
+            Text.panel(canvas, x, y, w, h);
+            art.icons.draw(canvas, pickupItem, x + 6, y + 2, com.openggf.mods.scene.SceneDraw.plain());
+            Text.shadow(canvas, text, x + 25, y + 6, Text.WHITE);
         }
         if (farmNotice != null && (!farmSlot.writable() || farmSlot.pending() || ticks - farmNoticeAt < 120)) {
-            Text.centred(canvas, Text.fit(canvas, farmNotice, width() - 20), height() - 24, Text.YELLOW);
+            String notice = t(farmNotice);
+            Text.centred(canvas, Text.fit(canvas, notice, width() - 20), height() - 24, Text.YELLOW);
         }
-        String optionsNotice = settings.notice(ticks);
-        if (!optionsNotice.isEmpty()) {
-            Text.centred(canvas, Text.fit(canvas, optionsNotice, width() - 20), height() - 12, Text.YELLOW);
+        String optionsNoticeKey = settings.noticeKey(ticks);
+        if (!optionsNoticeKey.isEmpty()) {
+            String notice = t(optionsNoticeKey);
+            Text.centred(canvas, Text.fit(canvas, notice, width() - 20), height() - 12, Text.YELLOW);
         }
         int fade = fadeOut > 0 ? (FADE_TICKS - fadeOut) * 255 / FADE_TICKS : fadeIn * 255 / FADE_TICKS;
         if (fade > 0) {

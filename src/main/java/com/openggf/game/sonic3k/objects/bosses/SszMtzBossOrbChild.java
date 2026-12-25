@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.sprites.playable.PlayableArchetype;
+
 import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -21,7 +23,6 @@ import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.Knuckles;
-import com.openggf.sprites.playable.Tails;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 
@@ -82,7 +83,7 @@ public final class SszMtzBossOrbChild extends AbstractObjectInstance
     /** {@code move.b #$40,$2F(a1)}: the constant the first {@code GetSineCosine} runs on. */
     private static final int RADIUS_ANGLE = 0x40;
     /** {@code move.b #$20,width_pixels(a1)}. */
-    private static final int HALF_SIZE = 0x20;
+    private static final int HALF_WIDTH = 0x20;
     /** {@code move.w #$180,priority(a1)} until the first {@code sub_7AF5A}. */
     private static final int PRIORITY_INITIAL = 0x180;
     /** {@code sub_7AF5A}'s four buckets. */
@@ -513,7 +514,7 @@ public final class SszMtzBossOrbChild extends AbstractObjectInstance
             int ability = hit.getDoubleJumpFlag();
             return ability == 1 || ability == 3;
         }
-        if (hit instanceof Tails tails) {
+        if (hit instanceof AbstractPlayableSprite tails && PlayableArchetype.isTails(hit)) {
             if (hit.getDoubleJumpFlag() == 0 || PlayerFluidContextAccess.movementUnderwater(tails)) {
                 return false;
             }
@@ -652,9 +653,11 @@ public final class SszMtzBossOrbChild extends AbstractObjectInstance
 
     @Override public int getPriorityBucket() { return RenderPriority.fromS3kWord(priorityWord); }
 
-    @Override public int getOnScreenHalfWidth() { return HALF_SIZE; }
+    @Override public int getOnScreenHalfWidth() { return HALF_WIDTH; }
 
-    @Override public int getOnScreenHalfHeight() { return HALF_SIZE; }
+    // loc_7ADB2 sets width only. A detached orb above the camera must
+    // enter the viewport before a Flicky can target it (sonic3k.asm:163766-163790).
+    @Override public int getOnScreenHalfHeight() { return 0; }
 
     public int routineForTest() { return routine; }
 

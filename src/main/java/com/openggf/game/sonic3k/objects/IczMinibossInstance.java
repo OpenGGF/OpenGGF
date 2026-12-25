@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
@@ -14,6 +15,8 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.Level;
 import com.openggf.level.objects.MultiBucketRenderable;
+import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -24,6 +27,7 @@ import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -153,8 +157,8 @@ public final class IczMinibossInstance extends AbstractBossInstance
     private boolean arenaGateComplete;
     private boolean bossMusicStarted;
     private boolean shardsReleased;
-    // loc_711EC creates the six shard SSTs (CreateChild1_Normal, sonic3k.asm:149781-149782);
-    // from that dispatch on, loc_71446 draws them every frame (149901-149908).
+    // From creation at loc_711EC, each admitted shard refreshes and draws
+    // on its own dispatch in loc_71446 (sonic3k.asm:149969-149976).
     private boolean shardsCreated;
     private boolean orbThrowRight;
     private int mappingFrame;
@@ -162,7 +166,6 @@ public final class IczMinibossInstance extends AbstractBossInstance
     private boolean hitFlashBright;
     private boolean hitFlashDirty;
     private int[] hitFlashPaletteWords = HIT_FLASH_NORMAL_COLORS;
-    private boolean defeatRenderComplete;
     private boolean childSlotsReserved;
     private IczMinibossDebrisChild.Motion[] debris;
     private boolean explosionFinished;
@@ -239,7 +242,6 @@ public final class IczMinibossInstance extends AbstractBossInstance
         hitFlashBright = false;
         hitFlashDirty = false;
         hitFlashPaletteWords = HIT_FLASH_NORMAL_COLORS;
-        defeatRenderComplete = false;
         shards = new ShardState[6];
         orbs = new OrbState[8];
         initShards();
@@ -295,17 +297,22 @@ public final class IczMinibossInstance extends AbstractBossInstance
                 moveWithVelocity();
                 tickWait();
             }
-            case ROUTINE_DEFEATED -> updateDefeated();
+            case ROUTINE_DEFEATED -> updateDefeated(vIntRunCount, player);
             default -> {
             }
         }
 
-        // sub_718DA follows the body's routine dispatch, so damage flashing
-        // wins over an attack-script write to the same palette word.
-        updateHitFlash();
+        // sub_718DA (sonic3k.asm:150453-150457) follows the body's routine
+        // dispatch. A fatal touch still gets that last move. Only the next
+        // dispatch runs Wait_FadeToLevelMusic (sonic3k.asm:179747-179751).
+        if (state.hitCount == 0 && !state.defeated) {
+            startExplosionSequence();
+        } else {
+            updateHitFlash();
+        }
         if (debris == null) {
             updateShards();
-            updateOrbs();
+            updateOrbs(vIntRunCount);
         }
     }
 
@@ -318,12 +325,19 @@ public final class IczMinibossInstance extends AbstractBossInstance
             return;
         }
         childSlotsReserved = true;
-        // Obj_ICZMiniboss creates eight orb SSTs followed by six shard SSTs
-        // with the CreateChild after-current helpers at loc_711EC. Their logic
-        // remains consolidated in this parent, but the native slots must stay
-        // occupied for later AllocateObject and Obj37 cadence parity.
-        services.objectManager().allocateChildSlotsAfter(
+        // loc_711EC (sonic3k.asm:149771-149782) asks for eight orbs, then six
+        // shards. Both CreateChild6_Simple (sonic3k.asm:177210-177228) and
+        // CreateChild1_Normal (sonic3k.asm:177015-177044) stop at the end of
+        // the same forward-only scan. Only admitted orbs reach the random
+        // draw in loc_71700 (sonic3k.asm:150248-150262).
+        int[] slots = services.objectManager().allocateChildSlotsAfter(
                 spawn, SST_CHILD_COUNT, getSlotIndex());
+        int admitted = 0;
+        while (admitted < slots.length && slots[admitted] >= 0) admitted++;
+        if (admitted < SST_CHILD_COUNT) {
+            orbs = new OrbState[Math.min(admitted, orbs.length)];
+            shards = Arrays.copyOf(shards, admitted - orbs.length);
+        }
     }
 
     @Override
@@ -373,7 +387,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
             // writes must likewise begin on the following frame.
             return;
         }
-        arenaGateComplete = cameraGate.update(services.camera(), () -> {
+        arenaGateComplete = cameraGate.updateArena(services.camera(), () -> {
             if (!bossMusicStarted) {
                 services.playMusic(Sonic3kMusic.MINIBOSS_S3.id);
                 bossMusicStarted = true;
@@ -392,18 +406,18 @@ public final class IczMinibossInstance extends AbstractBossInstance
         }
         services.fadeOutMusic();
         installBossPalette(services);
-        cameraGate.begin(
+        cameraGate.beginArena(
                 services.camera(),
                 new S3kSharedBossCameraGate.LockBounds(
                         arenaAnchorY, arenaAnchorY, arenaAnchorX, arenaAnchorX),
                 BOSS_GATE_FADE_TIME);
-        if (services.camera() != null) {
-            services.camera().setMaxYTarget((short) arenaAnchorY);
-        }
+        // sub_85D6A (sonic3k.asm:180647-180664) stores the desired bounds.
+        // loc_85CF2 (sonic3k.asm:180603-180607) first publishes the live
+        // camera target when the shared gate admits the approach.
     }
 
     private boolean isCameraInRouteRange(ObjectServices services) {
-        int cameraX = services.camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services.camera()) & 0xFFFF;
         int cameraY = services.camera().getY() & 0xFFFF;
         if (cameraX < ARENA_X_MIN || cameraX > ARENA_X_MAX) {
             return false;
@@ -415,7 +429,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
     }
 
     private boolean isOutsideObjectLoadRange(ObjectServices services) {
-        int cameraX = services.camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services.camera()) & 0xFFFF;
         int cameraXCoarseBack = (cameraX - 0x80) & 0xFF80;
         int objectXCoarse = state.x & 0xFF80;
         int delta = (objectXCoarse - cameraXCoarseBack) & 0xFFFF;
@@ -644,13 +658,13 @@ public final class IczMinibossInstance extends AbstractBossInstance
         return (byte) ((value >>> 8) & 0xFF);
     }
 
-    private void updateOrbs() {
+    private void updateOrbs(int vIntRunCount) {
         for (OrbState orb : orbs) {
-            updateOrb(orb);
+            updateOrb(orb, vIntRunCount);
         }
     }
 
-    private void updateOrb(OrbState orb) {
+    private void updateOrb(OrbState orb, int vIntRunCount) {
         switch (orb.routine) {
             case ORB_ROUTINE_WAIT_PARENT_ARM -> {
                 if ((parentFlags & PARENT_FLAG_ORBS_ARMED) != 0) {
@@ -661,7 +675,9 @@ public final class IczMinibossInstance extends AbstractBossInstance
                 }
             }
             case ORB_ROUTINE_RISE_FROM_FLOOR -> {
-                orb.x += (orb.frameCounter++ & 1) == 0 ? 1 : -1;
+                // loc_7151E (sonic3k.asm:150065-150074) reads V_int_run_count,
+                // including vertical interrupts without an object dispatch.
+                orb.x += (vIntRunCount & 1) == 0 ? 1 : -1;
                 moveOrbWithVelocity(orb);
                 tickOrbWait(orb);
             }
@@ -862,8 +878,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
         if ((angle >= 0x20 && angle < 0x60) || (angle >= 0xA0 && angle < 0xE0)) {
             orb.frame = lowPriority ? 5 : 8;
         }
-        // loc_7183C: move.w #$180,priority(a0), then #$300 when d3 is clear
-        // (sonic3k.asm:150381, 150384).
+        // loc_7183C (sonic3k.asm:150380-150384) changes $180 to $300 if d3 is clear.
         orb.priority = lowPriority ? ORB_FRONT_PRIORITY_WORD : ORB_BEHIND_PRIORITY_WORD;
         orb.front = !lowPriority;
     }
@@ -931,45 +946,64 @@ public final class IczMinibossInstance extends AbstractBossInstance
         }
     }
 
-    private void updateDefeated() {
+    private void updateDefeated(int vIntRunCount, PlayableEntity player) {
         if (debris != null) {
             boolean active = false;
-            for (var piece : debris) { piece.tick(servicesOrNull()); active |= piece.active; }
-            if (!active && explosionFinished) com.openggf.level.objects.ObjectLifetimeOps.deleteNoRespawn(this);
+            for (int i = 0; i < debris.length; i++) {
+                var piece = debris[i];
+                if (!piece.active) continue;
+                piece.tick(servicesOrNull());
+                if (!piece.active) {
+                    ObjectLifetimeOps.freeReservedChildSlot(services().objectManager(), spawn, i);
+                }
+                active |= piece.active;
+            }
+            if (!active && explosionFinished) ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
         if (--defeatTimer >= 0) return;
-        // BossDefeated writes $3F to the body timer. Wait_FadeToLevelMusic
-        // reaches loc_713E8 on the 64th following body dispatch and sets bit 5
-        // on the active loc_8B660 snow owner. Child6_CreateBossExplosion is a
-        // separate SST and continues emitting after this boundary.
+        // BossDefeated (sonic3k.asm:180913-180918) writes $3F to the body timer.
+        // Wait_FadeToLevelMusic reaches loc_713E8 on the 64th following
+        // body dispatch and sets bit 5 on the active loc_8B660 snow owner.
+        // Child6_CreateBossExplosion continues emitting in a separate slot.
+        // loc_85674 (sonic3k.asm:179753-179762) allocates music before the callback.
+        int music = services().getCurrentLevelMusicId();
+        if (music > 0) spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(music));
+        // loc_713E8 (sonic3k.asm:149935-149951) installs Obj_EndSignControl
+        // in this very slot. The existing orb and shard slots keep their
+        // folded motion owner until they retire. Giving the controller another
+        // slot changes whether the sign's first dispatch occurs this pass.
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+        var flow = ObjectConstructionContext.construct(services(), () -> new S3kBossDefeatSignpostFlow(
+                state.x, 0, S3kBossDefeatSignpostFlow.CleanupAction.RESTORE_ICZ2_OBJECT_PALETTE,
+                0, 0, 0, 0, true));
+        ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(), flow, slot);
+        flow.beginNativeReplacement(slot);
         stopActiveSnowdustEmitter();
-        defeatRenderComplete = true;
         updateShards();
-        updateOrbs();
-        debris = new IczMinibossDebrisChild.Motion[14];
-        for (int i=0; i<8; i++) {
-            var orb=orbs[i];
-            debris[i]=new IczMinibossDebrisChild.Motion(orb.x,orb.y,i,orb.frame,orbBucket(orb),2);
+        updateOrbs(vIntRunCount);
+        debris = new IczMinibossDebrisChild.Motion[orbs.length + shards.length];
+        for (int i = 0; i < orbs.length; i++) {
+            var orb = orbs[i];
+            debris[i] = new IczMinibossDebrisChild.Motion(
+                    orb.x, orb.y, i, orb.frame, orbBucket(orb), 2);
             debris[i].xSub = orb.xSub;
             debris[i].ySub = orb.ySub;
         }
-        for (int i=0; i<6; i++) {
-            var shard=shards[i];
-            debris[8+i]=new IczMinibossDebrisChild.Motion(shard.x,shard.y,i,shard.frame,SHARD_BUCKET,1);
+        for (int i = 0; i < shards.length; i++) {
+            var shard = shards[i];
+            debris[orbs.length + i] = new IczMinibossDebrisChild.Motion(
+                    shard.x, shard.y, i, shard.frame, SHARD_BUCKET, 1);
         }
-        // loc_713E8 starts control and releases the existing children on this
-        // dispatch, independently of the explosion controller's lifetime.
-        services().fadeOutMusic();
-        spawnChild(() -> new S3kBossDefeatSignpostFlow(state.x,0,
-                S3kBossDefeatSignpostFlow.CleanupAction.RESTORE_ICZ2_OBJECT_PALETTE,
-                0,0,0,0,true).withNativeControlSlot(getSlotIndex()));
-        spawnChild(IczMinibossPostBossPaletteController::new);
-        for(int i=0;i<4;i++) {
-            int index=i;
-            spawnChild(() -> new IczMinibossDebrisChild(new ObjectSpawn(
-                    state.x + ((index&1)==0 ? -12 : 12), state.y + (index<2 ? -12 : 12),
-                    0,index*2,0,false,0)));
+        if (!com.openggf.sprites.playable.PlayableArchetype.isKnuckles(player)) {
+            spawnFreeChild(IczMinibossPostBossPaletteController::new);
+        }
+        for (int i = 0; i < 4; i++) {
+            int index = i;
+            var fragment = flow.spawnHandoffChild(() -> new IczMinibossDebrisChild(new ObjectSpawn(
+                    state.x + ((index & 1) == 0 ? -12 : 12), state.y + (index < 2 ? -12 : 12),
+                    0, index * 2, 0, false, 0)));
+            if (fragment.isDestroyed()) break;
         }
     }
 
@@ -1007,29 +1041,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
         if (state.defeated || state.hitCount <= 0) {
             return;
         }
-        state.hitCount--;
-        if (state.hitCount <= 0) {
-            state.hitCount = 0;
-            state.defeated = true;
-            state.invulnerable = false;
-            applyHitFlashPalette(false);
-            hitFlashDirty = false;
-            state.routine = ROUTINE_DEFEATED;
-            state.xVel = 0;
-            state.yVel = 0;
-            defeatTimer = DEFEAT_TIME;
-            spawnChild(() -> new IczMinibossExplosionControllerChild(this, state.x, state.y));
-            defeatRenderComplete = false;
-            ObjectServices services = servicesOrNull();
-            if (services != null) {
-                if (services.gameState() != null) {
-                    services.gameState().addScore(1000);
-                }
-                // ROM loc_71926: jmp (BossDefeated_StopTimer).l
-                // (sonic3k.asm:150540).
-                stopLevelTimerOnBossDefeat();
-            }
-        } else {
+        if (--state.hitCount > 0) {
             state.invulnerable = true;
             state.invulnerabilityTimer = INVULNERABILITY_TIME;
             applyHitFlashPalette(true);
@@ -1037,6 +1049,34 @@ public final class IczMinibossInstance extends AbstractBossInstance
             playSfx(Sonic3kSfx.BOSS_HIT.id);
             onHitTaken(state.hitCount);
         }
+    }
+
+    private void startExplosionSequence() {
+        state.defeated = true;
+        state.invulnerable = false;
+        applyHitFlashPalette(false);
+        hitFlashDirty = false;
+        state.routine = ROUTINE_DEFEATED;
+        state.xVel = 0;
+        state.yVel = 0;
+        defeatTimer = DEFEAT_TIME;
+        // loc_71926 (sonic3k.asm:150482-150487) starts the body wait even
+        // if CreateChild1_Normal cannot allocate an explosion controller.
+        // No controller can signal completion in that case.
+        var controller = spawnChild(() -> new IczMinibossExplosionControllerChild(this, state.x, state.y));
+        explosionFinished = controller.isDestroyed();
+        if (services().gameState() != null) {
+            services().gameState().setBossDefeatConfirmedThisStep(true);
+            services().gameState().addScore(1000);
+        }
+        stopLevelTimerOnBossDefeat();
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // After loc_713E8 the slot belongs to Obj_EndSignControl. The
+        // remaining orb and shard debris runs only its motion and draw.
+        return debris == null;
     }
 
     @Override
@@ -1144,22 +1184,20 @@ public final class IczMinibossInstance extends AbstractBossInstance
         return Sonic3kSfx.EXPLODE.id;
     }
 
-    // ObjDat3_71960 priority $280 (sonic3k.asm:149772-149773, 150509).
+    // ObjDat3_71960 (sonic3k.asm:150506-150510) gives the body priority $280.
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x280);
     // The ROM child SSTs are drawn inline from this owner, each in its own
     // priority list (MultiBucketRenderable):
-    //  - Ice shards (ChildObjDat_71984 via CreateChild1_Normal, 149713-149714):
-    //    loc_7146A / word_7196C priority $280 (149918-149919, 150444), never
-    //    rewritten. CreateChild1_Normal copies the parent art word (176933), so
-    //    art bit 15 stays set.
-    //  - Orbs (ChildObjDat_719AA via CreateChild6_Simple, 149711-149712):
-    //    loc_714E6 / ObjDat3_71972 priority $280 (149977-149978, 150449) with
-    //    art make_art_tile(ArtTile_ICZMiniboss,2,0) (150448): bit 15 clear and
-    //    never rewritten. priority becomes $180 at loc_7153A (150011), then
-    //    $180/$300 in sub_717B8 (150313/150316), reached from loc_7179E
-    //    (150256 fall-through, orbit routines 8/$A), loc_715B4 (150066) and
-    //    loc_71600 (150095). loc_7167C (150127-150130) restarts an orb without
-    //    restoring $280, so a recycled orb keeps its last sub_717B8 word.
+    //  - ChildObjDat_719AA (sonic3k.asm:150536-150538) creates eight orbs.
+    //    loc_714E6 uses ObjDat3_71972 (sonic3k.asm:150514-150518) with
+    //    art bit 15 clear throughout. Priority starts at $280 and changes
+    //    to $180 at loc_7153A (sonic3k.asm:150077-150079). The orbit calls
+    //    from loc_7179E, loc_715B4 and loc_71600 reach sub_717B8, which
+    //    selects $180/$300 at loc_7183C (sonic3k.asm:150380-150384).
+    //    Recycling at loc_7167C (sonic3k.asm:150195-150198) keeps that word.
+    //  - ChildObjDat_71984 (sonic3k.asm:150522-150535) creates six shards.
+    //    loc_7146A uses word_7196C (sonic3k.asm:150511-150513) for fixed $280.
+    //    CreateChild1_Normal copies the parent's art word, keeping bit 15 set.
     private static final int SHARD_PRIORITY_WORD = 0x280;
     private static final int SHARD_BUCKET = RenderPriority.fromS3kWord(SHARD_PRIORITY_WORD);
     private static final int ORB_INITIAL_PRIORITY_WORD = 0x280;
@@ -1185,7 +1223,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
     @Override
     public boolean isHighPriority(int bucket) {
         // Body and shards carry art bit 15 (ObjDat3_71960 / CreateChild1_Normal copy);
-        // orbs never do (ObjDat3_71972, sonic3k.asm:150516).
+        // ObjDat3_71972 (sonic3k.asm:150514-150518) leaves it clear on orbs.
         return bucket == PRIORITY_BUCKET ? isHighPriority() : ORB_HIGH_PRIORITY;
     }
 
@@ -1195,7 +1233,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
         if (bucket != PRIORITY_BUCKET) {
             return LOW_PARTS;
         }
-        // Orbs still at their initial $280 word (until loc_7153A, sonic3k.asm:150079)
+        // Orbs still at their initial $280 word before loc_7153A (sonic3k.asm:150077-150079)
         // share the body's list with bit 15 clear: the list then holds both classes.
         return HIGH_PARTS | (hasVisibleOrbInBucket(bucket) ? LOW_PARTS : 0);
     }
@@ -1288,8 +1326,8 @@ public final class IczMinibossInstance extends AbstractBossInstance
             return;
         }
         // Draw_Sprite appends in Process_Sprites slot order and lower sprite-table
-        // entries win, so within one list the parent is on top, then the orbs
-        // (created first, 149711-149712), then the shards (149713-149714).
+        // entries win. Within one list the parent is on top, then the orbs,
+        // then the shards, following loc_711EC (sonic3k.asm:149771-149782).
         // Painter's order therefore runs shards, orbs, body. The manager draws a
         // list's low-class parts (orbs, bit 15 clear) before its high-class parts,
         // so while floor-phase orbs share the body's list they sit under the shards.
@@ -1489,14 +1527,13 @@ public final class IczMinibossInstance extends AbstractBossInstance
         private int frame = 6;
         private int priority = ORB_INITIAL_PRIORITY_WORD;
         private int collisionFlags;
-        private int frameCounter;
         private boolean front;
 
         private record RewindState(int x, int y, int xVel, int yVel, int xSub, int ySub,
                                    int routine, int timer, OrbCallback callback,
                                    int angleC, int angleD, int targetAngle,
                                    int frame, int priority, int collisionFlags,
-                                   int frameCounter, boolean front) {}
+                                   boolean front) {}
 
         // Rewind materialization only: normal creation stays behind loc_711EC's
         // camera gate, with the original index and RNG-consuming position setup.
@@ -1514,7 +1551,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
         public RewindState captureRewindStateValue() {
             return new RewindState(x, y, xVel, yVel, xSub, ySub,
                     routine, timer, callback, angleC, angleD, targetAngle,
-                    frame, priority, collisionFlags, frameCounter, front);
+                    frame, priority, collisionFlags, front);
         }
 
         @Override
@@ -1534,12 +1571,18 @@ public final class IczMinibossInstance extends AbstractBossInstance
             this.frame = state.frame();
             this.priority = state.priority();
             this.collisionFlags = state.collisionFlags();
-            this.frameCounter = state.frameCounter();
             this.front = state.front();
         }
 
         private boolean isVisible() {
             return true;
         }
+    }
+
+    @Override
+    public boolean playingDefeat() {
+        // At loc_713E8 the sign controller takes the body slot. The
+        // remaining fragments have independent lifetimes from here.
+        return state.defeated && debris == null;
     }
 }

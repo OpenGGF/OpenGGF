@@ -41,18 +41,22 @@ package com.openggf.game.rules;
  *        only at the bottom. S2 and S3K ship the signed form already
  *        (docs/s2disasm/s2.asm:38213-38214; docs/skdisasm/sonic3k.asm:24517-24521),
  *        so this is a genuine per-game divergence, not an S1 carve-out.
- *        <p>The companion divergence — which boundary word the row is measured
- *        from ({@code v_limitbtm2}/target for S1, the live
- *        {@code Camera_Max_Y_pos} for S2 and S3K) — is deliberately NOT modelled
- *        here. Both hurt-stop and {@code Sonic_LevelBound} kill planes currently
- *        run the {@code FixBugs = 1} {@code max(live, target)} expression, which
- *        is held in place because removing it regresses
- *        TestS2SczLevelSelectTraceReplay; see the note on the {@code maxY}
- *        assignment in {@code PlayableSpriteMovement.doLevelBoundary}. Under that
- *        shared mask the per-game word choice makes no observable difference, so
- *        adding a rule for it would be untestable plumbing. When the mask is
- *        lifted, both sites move together and the word choice becomes a real
- *        per-game rule again.
+ * @param rightEdgeInset
+ *        the right clamp sits this far inside {@code Camera_Max_X_pos + 320}
+ *        while the screen is locked: 24 ({@code +$128}) for S1, S2 and S3K
+ *        (docs/s1disasm/_incObj/01 Sonic.asm:1070-1071), 16 ({@code addi.w
+ *        #320-16}) for Sonic CD's {@code ObjSonic_LevelBound} (scddisasm
+ *        src/Level/_Objects/Sonic/Main.asm:1686-1687).
+ * @param rightEdgeExtension
+ *        what the unlocked clamp adds to that: S1/S2 {@code +$40}
+ *        (docs/s1disasm/_incObj/01 Sonic.asm:1072-1074; S3K never adds it),
+ *        Sonic CD {@code addi.w #56} (Main.asm:1688-1690), so both reach
+ *        {@code +$168} with the screen unlocked.
+ * @param sharedLiveDeathPlanes
+ *        both player slots check the current camera limits. S3K reads the
+ *        same words in Tails_Check_Screen_Boundaries (sonic3k.asm:28447-28483)
+ *        and sub_15716 (sonic3k.asm:29257-29273). S2 has a separate
+ *        Tails_Max_Y_pos in Tails_Boundary_CheckBottom (s2.asm:40280-40296).
  */
 public record PlayerLevelBoundaryRules(
         boolean rightStrict,
@@ -61,5 +65,26 @@ public record PlayerLevelBoundaryRules(
         boolean usesPreEasedMaxXDuringBossLock,
         boolean deathFallBottomReferenceIsCameraBottomBoundary,
         boolean deathFallRestartHandoffCancelsGravity,
-        boolean hurtStopBottomKillUnsigned) {
+        boolean hurtStopBottomKillUnsigned,
+        int rightEdgeInset,
+        int rightEdgeExtension,
+        boolean sharedLiveDeathPlanes) {
+
+    public PlayerLevelBoundaryRules(boolean rightStrict, boolean usesCentreY, boolean lockUsesScreenLockFlag,
+            boolean usesPreEasedMaxXDuringBossLock, boolean deathFallBottomReferenceIsCameraBottomBoundary,
+            boolean deathFallRestartHandoffCancelsGravity, boolean hurtStopBottomKillUnsigned,
+            int rightEdgeInset, int rightEdgeExtension) {
+        this(rightStrict, usesCentreY, lockUsesScreenLockFlag, usesPreEasedMaxXDuringBossLock,
+                deathFallBottomReferenceIsCameraBottomBoundary, deathFallRestartHandoffCancelsGravity,
+                hurtStopBottomKillUnsigned, rightEdgeInset, rightEdgeExtension, false);
+    }
+
+    /** S1/S2/S3K right-edge geometry: {@code +$128}, plus {@code $40} when unlocked. */
+    public PlayerLevelBoundaryRules(boolean rightStrict, boolean usesCentreY, boolean lockUsesScreenLockFlag,
+            boolean usesPreEasedMaxXDuringBossLock, boolean deathFallBottomReferenceIsCameraBottomBoundary,
+            boolean deathFallRestartHandoffCancelsGravity, boolean hurtStopBottomKillUnsigned) {
+        this(rightStrict, usesCentreY, lockUsesScreenLockFlag, usesPreEasedMaxXDuringBossLock,
+                deathFallBottomReferenceIsCameraBottomBoundary, deathFallRestartHandoffCancelsGravity,
+                hurtStopBottomKillUnsigned, 24, 0x40);
+    }
 }

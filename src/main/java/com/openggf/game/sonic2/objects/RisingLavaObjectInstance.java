@@ -21,7 +21,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
-import static org.lwjgl.opengl.GL11.GL_TRIANGLE_FAN;
+import static com.openggf.platform.gl.GL.GL_TRIANGLE_FAN;
 
 /**
  * Object 30 - Large rising lava platform during earthquake in HTZ.
@@ -315,6 +315,15 @@ public class RisingLavaObjectInstance extends AbstractObjectInstance
                 .currentAs(HtzRuntimeState.class)
                 .map(HtzRuntimeState::earthquakeActive)
                 .orElse(false);
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // Obj30_Main (s2.asm:49573-49585) skips MarkObjGone3 while
+        // Screen_Shaking_Flag_HTZ is set. The default custom predicate keeps
+        // the slot live on those passes. Clearing the flag restores normal
+        // MarkObjGone3 range retirement.
+        return routeEnabled && isHtzEarthquakeActive();
     }
 
     @Override

@@ -240,6 +240,76 @@ class TestAudioPresentationProducer {
     }
 
     @Test
+    void preparedDriverCrossfadeUsesOneSinkAndRetiresTheOldSourceOnTheLastSample() {
+        // A four-frame stereo packet, with opposite polarities for the two sessions.
+        var sink = new RecordingSink(8, 4);
+        var outgoing = constantSession((short) 800);
+        var incoming = constantSession((short) -800);
+        var old = fixture(8, 2, rampStereo("old", 32), sink, outgoing);
+        var next = fixture(8, 2, rampStereo("new", 32), sink, incoming);
+        try {
+            old.producer.setHistoryArmed(true);
+            old.producer.present(0, PresentationMode.FORWARD);
+            var before = old.producer.transactionFingerprint().history();
+            assertEquals(4, before.storedFrames());
+            next.producer.crossfadeFrom(old.producer, 2);
+            var start = next.producer.transactionFingerprint().history();
+            assertEquals(before.epoch() + 1, start.epoch());
+            assertEquals(0, start.storedFrames());
+            assertEquals(0, start.nextFrameIndex());
+            next.producer.present(1, PresentationMode.FORWARD);
+            assertArrayEquals(new short[] {600, 600, 400, 400, 200, 200, 0, 0}, sink.lastPacket(4));
+            next.producer.present(2, PresentationMode.FORWARD);
+            assertArrayEquals(new short[] {-200, -200, -400, -400, -600, -600, -800, -800}, sink.lastPacket(4));
+            assertArrayEquals(new short[] {600, 600, 400, 400, 200, 200, 0, 0,
+                            -200, -200, -400, -400, -600, -600, -800, -800},
+                    next.producer.transactionFingerprint().history().readablePcm().samples(),
+                    "the outgoing graph must not clear the mixed packets when it closes");
+            next.producer.present(3, PresentationMode.FORWARD);
+            assertEquals(4, sink.acceptCount);
+            assertEquals(16, sink.totalStereoFrames);
+            verify(outgoing, times(3)).serviceForward();
+            verify(incoming, times(3)).serviceForward();
+            assertThrows(IllegalStateException.class, outgoing::captureSnapshot);
+        } finally {
+            next.producer.close();
+            old.producer.close();
+        }
+    }
+
+    @Test
+    void independentNoDeviceSinksMixIntoCaptureAndRejectADifferentOutputDevice() {
+        var old = fixture(8, 2, rampStereo("old", 32), new NoDeviceAudioSink(8), constantSession((short) 800));
+        var next = fixture(8, 2, rampStereo("new", 32), new NoDeviceAudioSink(8), constantSession((short) -800));
+        var bound = fixture(8, 2, rampStereo("device", 32), new RecordingSink(8, 4), constantSession((short) 100));
+        try (var capture = next.producer.attachCapture(2)) {
+            old.producer.present(0, PresentationMode.FORWARD);
+            assertThrows(IllegalArgumentException.class, () -> bound.producer.crossfadeFrom(old.producer, 2));
+            next.producer.crossfadeFrom(old.producer, 2);
+            next.producer.present(1, PresentationMode.FORWARD);
+            short[] mixed = new short[8];
+            assertEquals(4, capture.drainPresentationFrame(mixed));
+            assertArrayEquals(new short[] {600, 600, 400, 400, 200, 200, 0, 0}, mixed);
+        } finally {
+            bound.producer.close();
+            next.producer.close();
+            old.producer.close();
+        }
+    }
+
+    private static SmpsDriverSession constantSession(short value) {
+        var session = spy(SmpsSessionTestSupport.installed(8));
+        doAnswer(call -> {
+            short[] pcm = call.getArgument(0);
+            int offset = call.getArgument(1);
+            int frames = call.getArgument(2);
+            Arrays.fill(pcm, offset, offset + frames * 2, value);
+            return frames;
+        }).when(session).renderFrames(any(short[].class), anyInt(), anyInt());
+        return session;
+    }
+
+    @Test
     void sixtyNtscPacketsAt48000ContainExactly48000StereoFrames() {
         RecordingSink sink = new RecordingSink(48_000, 801);
         AudioPresentationProducer producer = emptyProducer(48_000, 60, sink);

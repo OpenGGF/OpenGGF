@@ -36,6 +36,10 @@ public class GamepadInputManager {
     private boolean backButtonPressed;
     private boolean previousFrameStepButtonHeld;
     private boolean frameStepTogglePressed;
+    private boolean previousLeftTriggerHeld;
+    private boolean leftTriggerPressed;
+    private boolean previousRightTriggerHeld;
+    private boolean rightTriggerPressed;
     // Presentation history is per physical device, independent of gameplay mappings
     // and replay overrides. Connecting a pad establishes a baseline, not an action.
     private final Map<Integer, Long> presentationHeld = new HashMap<>();
@@ -53,6 +57,8 @@ public class GamepadInputManager {
     static final int ACTION_C_BUTTON = GLFW_GAMEPAD_BUTTON_B;
     static final int START_BUTTON = GLFW_GAMEPAD_BUTTON_START;
     static final int REWIND_BUTTON = GLFW_GAMEPAD_BUTTON_LEFT_BUMPER;
+    /** Trigger axes rest at -1; past this they count as pulled (Heroes-mode switch). */
+    static final float TRIGGER_PULLED = 0.5f;
 
     ControllerPromptStyle presentationStyle() { return presentationStyle; }
 
@@ -70,17 +76,21 @@ public class GamepadInputManager {
     // Physical observation and prompt-family history are deliberately independent.
     record LogicalHistory(PlayerInputState p1, PlayerInputState p2,
                           boolean debugHeld, boolean debugPressed, boolean rewind,
-                          boolean backHeld, boolean backPressed, boolean stepHeld, boolean stepPressed) {
+                          boolean backHeld, boolean backPressed, boolean stepHeld, boolean stepPressed,
+                          boolean leftTriggerHeld, boolean leftTriggerPressed,
+                          boolean rightTriggerHeld, boolean rightTriggerPressed) {
         LogicalHistory withPlayerStatesFrom(LogicalHistory observed) {
             return new LogicalHistory(observed.p1, observed.p2, debugHeld, debugPressed, rewind,
-                    backHeld, backPressed, stepHeld, stepPressed);
+                    backHeld, backPressed, stepHeld, stepPressed,
+                    leftTriggerHeld, leftTriggerPressed, rightTriggerHeld, rightTriggerPressed);
         }
     }
 
     LogicalHistory logicalHistory() {
         return new LogicalHistory(previousP1, previousP2,
                 previousDebugModeButtonHeld, debugModeTogglePressed, rewindHeld,
-                previousBackButtonHeld, backButtonPressed, previousFrameStepButtonHeld, frameStepTogglePressed);
+                previousBackButtonHeld, backButtonPressed, previousFrameStepButtonHeld, frameStepTogglePressed,
+                previousLeftTriggerHeld, leftTriggerPressed, previousRightTriggerHeld, rightTriggerPressed);
     }
 
     void restoreLogicalHistory(LogicalHistory history) {
@@ -89,13 +99,16 @@ public class GamepadInputManager {
         rewindHeld = history.rewind();
         previousBackButtonHeld = history.backHeld(); backButtonPressed = history.backPressed();
         previousFrameStepButtonHeld = history.stepHeld(); frameStepTogglePressed = history.stepPressed();
+        previousLeftTriggerHeld = history.leftTriggerHeld(); leftTriggerPressed = history.leftTriggerPressed();
+        previousRightTriggerHeld = history.rightTriggerHeld(); rightTriggerPressed = history.rightTriggerPressed();
     }
 
     public LogicalInputSnapshot poll(InputBindings bindings) {
         List<GamepadStateSource.DeviceState> connected = physicalSampleSinceLogicalPoll
-                ? physicalDevices : pollPhysicalDevices();
+                ? physicalDevices : pollPhysicalDevices(bindings);
         physicalSampleSinceLogicalPoll = false;
-        if (bindings == null || !bindings.controllerEnabled()) {
+        boolean touch = touchPadActive();
+        if (bindings == null || (!bindings.controllerEnabled() && !touch)) {
             resetPreviousStates();
             return LogicalInputSnapshot.ofPlayers(PlayerInputState.neutral(), PlayerInputState.neutral());
         }
@@ -106,7 +119,7 @@ public class GamepadInputManager {
         java.util.Arrays.fill(playerPrimary, false);
 
         PlayerInputState p1 = PlayerInputState.neutral();
-        if (isAuto(bindings.controllerPlayer1()) && nextPad < connected.size()) {
+        if (touch || (isAuto(bindings.controllerPlayer1()) && nextPad < connected.size())) {
             assign(0, connected.get(nextPad), nextPad == 0);
             p1 = mapDevice(connected.get(nextPad++), bindings.controllerDeadzone(), previousP1);
         }
@@ -133,6 +146,13 @@ public class GamepadInputManager {
         boolean frameStepButtonHeld = primary != null && primary.buttonDown(GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER);
         frameStepTogglePressed = frameStepButtonHeld && !previousFrameStepButtonHeld;
         previousFrameStepButtonHeld = frameStepButtonHeld;
+
+        boolean leftTriggerHeld = primary != null && primary.leftTrigger() > TRIGGER_PULLED;
+        leftTriggerPressed = leftTriggerHeld && !previousLeftTriggerHeld;
+        previousLeftTriggerHeld = leftTriggerHeld;
+        boolean rightTriggerHeld = primary != null && primary.rightTrigger() > TRIGGER_PULLED;
+        rightTriggerPressed = rightTriggerHeld && !previousRightTriggerHeld;
+        previousRightTriggerHeld = rightTriggerHeld;
 
         return LogicalInputSnapshot.ofPlayers(p1, p2);
     }
@@ -172,6 +192,19 @@ public class GamepadInputManager {
         return frameStepTogglePressed;
     }
 
+    /**
+     * Edge-triggered: true only on the frame the primary pad's left trigger (LT/L2) is
+     * pulled past {@link #TRIGGER_PULLED}. Heroes mode hands control to the previous member.
+     */
+    public boolean isLeftTriggerPressed() {
+        return leftTriggerPressed;
+    }
+
+    /** Edge-triggered right trigger (RT/R2): Heroes mode hands control to the next member. */
+    public boolean isRightTriggerPressed() {
+        return rightTriggerPressed;
+    }
+
     boolean hasPresentationPress() {
         return presentationPress;
     }
@@ -181,6 +214,7 @@ public class GamepadInputManager {
         Set<Integer> connectedIds = new HashSet<>();
         for (GamepadStateSource.DeviceState device : connected) {
             int id = device.joystickId();
+            if (id == TouchControls.DEVICE_ID) continue;
             connectedIds.add(id);
             Long previous = presentationHeld.get(id);
             long held = 0;
@@ -200,7 +234,8 @@ public class GamepadInputManager {
                     held |= bit;
                 }
             }
-            if (previous != null && (held & ~previous) != 0) {
+            if ((previous != null && (held & ~previous) != 0)
+                    || (stateSource instanceof TouchControls && previous == null && held != 0)) {
                 presentationPress = true;
                 if (!presentationName.equals(device.name())) {
                     presentationName = device.name();
@@ -222,9 +257,11 @@ public class GamepadInputManager {
      * event loop may call this more often than simulation ticks; the next logical poll
      * reuses this sample once, then resumes sampling if no new event-loop poll occurred.
      */
-    public List<GamepadStateSource.DeviceState> pollPhysicalDevices() {
+    List<GamepadStateSource.DeviceState> pollPhysicalDevices(InputBindings bindings) {
         List<GamepadStateSource.DeviceState> connected = new ArrayList<>();
-        for (GamepadStateSource.DeviceState device : stateSource.pollDevices()) {
+        var devices = stateSource instanceof TouchControls touch
+                ? touch.pollDevices(bindings != null && bindings.controllerEnabled()) : stateSource.pollDevices();
+        for (GamepadStateSource.DeviceState device : devices) {
             if (device != null && device.connected()) {
                 connected.add(device);
             }
@@ -234,15 +271,23 @@ public class GamepadInputManager {
         return physicalDevices;
     }
 
+    // Touch supplies a single virtual player-one pad. Only hardware pads follow
+    // controller preferences, both here and in ordered gameplay observations.
+    private boolean touchPadActive() {
+        return stateSource instanceof TouchControls && !physicalDevices.isEmpty()
+                && physicalDevices.getFirst().joystickId() == TouchControls.DEVICE_ID;
+    }
+
     /** Semantic held observations for the host journal; never advances logical or shortcut history. */
     record GameplayObservation(LogicalInputSnapshot players, List<Integer> owners) { }
 
     GameplayObservation observedPlayers(InputBindings bindings) {
-        if (!bindings.controllerEnabled()) return new GameplayObservation(LogicalInputSnapshot.neutral(), List.of(-1, -1));
+        boolean touch = touchPadActive();
+        if (!bindings.controllerEnabled() && !touch) return new GameplayObservation(LogicalInputSnapshot.neutral(), List.of(-1, -1));
         int next = 0;
         int owner1 = -1, owner2 = -1;
         PlayerInputState p1 = PlayerInputState.neutral(), p2 = PlayerInputState.neutral();
-        if (isAuto(bindings.controllerPlayer1()) && next < physicalDevices.size()) {
+        if (touch || (isAuto(bindings.controllerPlayer1()) && next < physicalDevices.size())) {
             owner1 = physicalDevices.get(next).joystickId();
             p1 = mapDevice(physicalDevices.get(next++), bindings.controllerDeadzone(), PlayerInputState.neutral());
         }
@@ -328,5 +373,9 @@ public class GamepadInputManager {
         backButtonPressed = false;
         previousFrameStepButtonHeld = false;
         frameStepTogglePressed = false;
+        previousLeftTriggerHeld = false;
+        leftTriggerPressed = false;
+        previousRightTriggerHeld = false;
+        rightTriggerPressed = false;
     }
 }

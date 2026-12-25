@@ -1,5 +1,7 @@
 package com.openggf.stageplay.editor;
 
+import com.openggf.i18n.UiMessages;
+import java.util.Map;
 import com.openggf.stageplay.StageplayTimeline;
 import com.openggf.stageplay.route.StageplayRoutePoint;
 import com.openggf.stageplay.route.StageplayRouteResult;
@@ -29,16 +31,20 @@ public final class StageplayRouteOverlay {
         this.result = Objects.requireNonNull(result);
         if (applied && !result.success()) throw new IllegalArgumentException("Cannot apply a failed route overlay");
         this.applied = applied;
-        title = applied ? "Route applied" : result.success() ? "Route proposed" : "Route incomplete";
+        title = applied ? UiMessages.text("editor.stageplay_route.applied") : result.success()
+                ? UiMessages.text("editor.stageplay_route.proposed") : UiMessages.text("editor.stageplay_route.incomplete");
+        // The planner's detail is protocol text made readable; it is an argument, never a translated fragment.
+        Map<String, Object> detail = Map.of("detail", readable(result.message()));
         reason = switch (result.status()) {
-            case VERIFIED -> applied ? "Compare the path during playback." : "Native replay checked. Review, then Apply.";
-            case VISUAL_TERRAIN -> "Visual terrain only. Native object AI stays off.";
-            case BUDGET_EXCEEDED -> "Search limit reached. Reachability is still unknown. " + readable(result.message());
-            case SEARCH_EXHAUSTED -> "No route found in this search. " + readable(result.message());
-            case UNSUPPORTED -> "This route is not supported. " + readable(result.message());
-            case CANCELLED -> "Route planning cancelled.";
-            case VERIFICATION_FAILED -> "Playback could not confirm this route. " + readable(result.message());
-            case STALE_INPUT -> "Scene or assets changed. Plan the route again.";
+            case VERIFIED -> applied ? UiMessages.text("editor.stageplay_route.reason.verified_applied")
+                    : UiMessages.text("editor.stageplay_route.reason.verified");
+            case VISUAL_TERRAIN -> UiMessages.text("editor.stageplay_route.reason.visual_terrain");
+            case BUDGET_EXCEEDED -> UiMessages.text("editor.stageplay_route.reason.budget_exceeded", detail);
+            case SEARCH_EXHAUSTED -> UiMessages.text("editor.stageplay_route.reason.search_exhausted", detail);
+            case UNSUPPORTED -> UiMessages.text("editor.stageplay_route.reason.unsupported", detail);
+            case CANCELLED -> UiMessages.text("editor.stageplay_route.reason.cancelled");
+            case VERIFICATION_FAILED -> UiMessages.text("editor.stageplay_route.reason.verification_failed", detail);
+            case STALE_INPUT -> UiMessages.text("editor.stageplay_route.reason.stale_input");
         };
     }
 
@@ -49,21 +55,27 @@ public final class StageplayRouteOverlay {
     public int goalColor() { return result.success() ? GROUND : FAILURE; }
     public String title() { return title; }
     public String statusText() {
-        return result.success() ? title + "." : switch (result.status()) {
-            case BUDGET_EXCEEDED -> "Route search limit reached.";
-            case CANCELLED -> "Route planning cancelled.";
-            case STALE_INPUT -> "Route needs replanning.";
-            default -> "Route could not be completed.";
+        if (result.success()) return applied ? UiMessages.text("editor.stageplay_route.status.applied")
+                : UiMessages.text("editor.stageplay_route.status.proposed");
+        return switch (result.status()) {
+            case BUDGET_EXCEEDED -> UiMessages.text("editor.stageplay_route.status.budget_exceeded");
+            case CANCELLED -> UiMessages.text("editor.stageplay_route.reason.cancelled");
+            case STALE_INPUT -> UiMessages.text("editor.stageplay_route.status.stale_input");
+            default -> UiMessages.text("editor.stageplay_route.status.failed");
         };
     }
 
     /** Protocol diagnostics remain intact in the result; chrome presents ordinary words. */
     private static String readable(String message) {
         var matcher = java.util.regex.Pattern.compile("\\b[A-Z][A-Z_]{2,}\\b").matcher(message);
-        return matcher.replaceAll(match -> match.group().replace('_', ' ').toLowerCase(java.util.Locale.ROOT));
+        var result = new StringBuffer();
+        while (matcher.find()) {
+            matcher.appendReplacement(result, matcher.group().replace('_', ' ').toLowerCase(java.util.Locale.ROOT));
+        }
+        return matcher.appendTail(result).toString();
     }
     public String motionSummary() {
-        if (result.request().footprint()!=null) return "Visual walking object";
+        if (result.request().footprint()!=null) return UiMessages.text("editor.stageplay_route.visual_walking_object");
         var m=result.request().motion();
         return readable(m.startingAction().name()) + " / " + readable(m.travelSpeed().name())
                 + " / " + readable(m.endingAction().name()) + " / " + readable(m.endingFacing().name());
@@ -80,14 +92,15 @@ public final class StageplayRouteOverlay {
 
     public String reason() { return reason; }
     public String summary(){return switch(result.status()){
-        case VERIFIED->applied?"Route applied.":"Route found; review it before applying.";
-        case VISUAL_TERRAIN->"Object route found; native AI stays off.";
-        case BUDGET_EXCEEDED->"Search limit reached.";
-        case SEARCH_EXHAUSTED->"No route found in this search.";
-        case UNSUPPORTED->"This route is unsupported; open Details.";
-        case CANCELLED->"Route planning cancelled.";
-        case VERIFICATION_FAILED->"Playback could not confirm the route.";
-        case STALE_INPUT->"Scene or assets changed; plan again.";
+        case VERIFIED->applied?UiMessages.text("editor.stageplay_route.summary.applied")
+                :UiMessages.text("editor.stageplay_route.summary.verified");
+        case VISUAL_TERRAIN->UiMessages.text("editor.stageplay_route.summary.visual_terrain");
+        case BUDGET_EXCEEDED->UiMessages.text("editor.stageplay_route.summary.budget_exceeded");
+        case SEARCH_EXHAUSTED->UiMessages.text("editor.stageplay_route.summary.search_exhausted");
+        case UNSUPPORTED->UiMessages.text("editor.stageplay_route.summary.unsupported");
+        case CANCELLED->UiMessages.text("editor.stageplay_route.summary.cancelled");
+        case VERIFICATION_FAILED->UiMessages.text("editor.stageplay_route.summary.verification_failed");
+        case STALE_INPUT->UiMessages.text("editor.stageplay_route.summary.stale_input");
     };}
 
     public static float screenX(double world, StageplayTimeline.CameraPose camera,

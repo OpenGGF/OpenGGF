@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.scroll;
 
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollProjectionSource;
@@ -15,14 +16,14 @@ import static com.openggf.level.scroll.M68KMath.*;
  * EHZ uses banded per-scanline parallax with:
  * - Sky region (static)
  * - Cloud region (slow parallax)
- * - Water surface (now treated as cloud extension, no shimmer)
+ * - Water surface (far cloud speed plus the shared ripple)
  * - Hill bands (graduated parallax speeds)
  * - Bottom gradient (interpolated parallax for ground depth)
  *
  * Band structure (line counts):
  * 22 lines: BG = 0 (sky)
  * 58 lines: BG = d2 >> 6 (far clouds)
- * 21 lines: BG = d2 >> 6 (water/clouds extension)
+ * 21 lines: BG = (d2 >> 6) + ripple
  * 11 lines: BG = 0 (gap)
  * 16 lines: BG = d2 >> 4 (near hills)
  * 16 lines: BG = (d2 >> 4) * 1.5 (nearer hills)
@@ -37,9 +38,10 @@ import static com.openggf.level.scroll.M68KMath.*;
  * The fixBugs=1 branch appends the four `move.w` writes that Knuckles in Sonic 2 added
  * to fill lines 222 and 223. See the partial arraycopy at the end of update().
  */
-public class SwScrlEhz extends AbstractZoneScrollHandler implements ScrollProjectionSource {
+public class SwScrlEhz extends AbstractZoneScrollHandler implements ScrollProjectionSource, ScrollOutputRebuilder {
 
     private final ParallaxTables tables;
+    private final Sonic2Ripple ripple;
     private final boolean writesFinalTwoLines;
 
     private final ScrollEffectComposer composer = new ScrollEffectComposer();
@@ -49,6 +51,11 @@ public class SwScrlEhz extends AbstractZoneScrollHandler implements ScrollProjec
     }
 
     public SwScrlEhz(ParallaxTables tables, boolean writesFinalTwoLines) {
+        this(tables, writesFinalTwoLines, new Sonic2Ripple());
+    }
+
+    SwScrlEhz(ParallaxTables tables, boolean writesFinalTwoLines, Sonic2Ripple ripple) {
+        this.ripple = ripple;
         this.tables = tables;
         this.writesFinalTwoLines = writesFinalTwoLines;
     }
@@ -59,10 +66,26 @@ public class SwScrlEhz extends AbstractZoneScrollHandler implements ScrollProjec
             int cameraY,
             int frameCounter,
             int actId) {
+        ripple.deformLevel(frameCounter);
+        rebuildOutput(horizScrollBuf, cameraX, cameraY, frameCounter, actId);
+    }
+
+    @Override
+    public Object captureRewindState() {
+        return ripple.capture();
+    }
+
+    @Override
+    public void restoreRewindState(Object state) {
+        if (state instanceof Sonic2Ripple.State saved) ripple.restore(saved);
+    }
+
+    @Override
+    public void rebuildOutput(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, int actId) {
         resetScrollTracking();
         composer.reset();
 
-        int lineIndex = compose(composer, cameraX, frameCounter, writesFinalTwoLines, tables::getRippleSigned);
+        int lineIndex = compose(composer, cameraX, ripple.phase(), writesFinalTwoLines, tables::getRippleSigned);
 
         // ==================== Bug Reproduction ====================
         // Original EHZ only writes 222 lines, leaving last 2 uninitialized.
@@ -76,7 +99,7 @@ public class SwScrlEhz extends AbstractZoneScrollHandler implements ScrollProjec
         maxScrollOffset = composer.getMaxScrollOffset();
     }
 
-    private static int compose(ScrollEffectComposer composer, int cameraX, int frameCounter,
+    private static int compose(ScrollEffectComposer composer, int cameraX, int ripplePhase,
                                boolean writesFinalTwoLines, java.util.function.IntUnaryOperator ripple) {
         // d2 = -Camera_X_pos (FG scroll, constant for all lines)
         short d2 = negWord(cameraX);
@@ -99,20 +122,14 @@ public class SwScrlEhz extends AbstractZoneScrollHandler implements ScrollProjec
 
         // ==================== Band 3: Water Surface (21 lines) ====================
         // Water surface with ripple effect using SwScrl_RippleData
-        // Reference: s2.asm lines 15285-15302
         {
             short baseBgScroll = asrWord(d2, 6);
             int limit = Math.min(composer.visibleLineCount(), lineIndex + 21);
 
-            // Ripple counter decrements every 8 frames (matches subq.w #1,(TempArray_LayerDef)).
-            // Derived from the frame counter (= -floor(frameCounter/8)) rather than a
-            // running per-call decrement, so held-rewind re-derivation reproduces the
-            // exact phase for any frame instead of drifting off the update-call count.
-            int ripplePhase = -(frameCounter / 8);
             int rippleIndex = ripplePhase & 0x1F;
 
             for (; lineIndex < limit; lineIndex++) {
-                int wobble = ripple.applyAsInt(rippleIndex & 0x1F);
+                int wobble = ripple.applyAsInt(rippleIndex);
                 short bgScroll = (short) (baseBgScroll + wobble);
                 composer.writePackedScrollWord(lineIndex, fgScroll, bgScroll);
                 rippleIndex++;
@@ -225,11 +242,12 @@ public class SwScrlEhz extends AbstractZoneScrollHandler implements ScrollProjec
 
     @Override
     public ScrollProjectionPhase captureProjection(ScrollProjectionContext context) {
-        var ripple = Sonic2ProjectionOutput.captureRipple(tables);
+        int phase = ripple.phase();
+        var rippleData = Sonic2ProjectionOutput.captureRipple(tables);
         boolean finalLines = writesFinalTwoLines;
         return view -> {
             var output = new ScrollEffectComposer(view.height());
-            int written = compose(output, view.cameraX(), context.frameCounter(), finalLines, ripple);
+            int written = compose(output, view.cameraX(), phase, finalLines, rippleData);
             // ROM only defines the native 222/224 scanlines; retain that exact native
             // unwritten tail and continue the final defined band in additional raster rows.
             int[] nativeWords = context.nativeOutput().horizontal();

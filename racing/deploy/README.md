@@ -4,8 +4,9 @@ Build two images from this repository: **master** runs the browser, admission,
 embedded relay rooms, recording store and verification queue; **verifier** runs
 one replay at a time against operator-supplied ROMs. The same images run with
 individual `docker run` commands or the optional [Compose example](compose.yaml).
-Initial deployment is one Linux x86-64 server. Move verifiers to other machines
-by changing their master URL and supplying their own persistent data volumes.
+Initial deployment is one Linux x86-64 server. The 0.8 launch runs the master
+alone (see [launch mode](#launch-mode)); verifiers are an
+[optional pilot](#optional-verification-workers) on isolated data.
 
 Keep this code under `racing/`: the server uses shared engine networking and the
 verifier must match the clients' engine build. A new source repository would add
@@ -40,7 +41,44 @@ and on later changes. Owners may restrict further, and cannot enable typed chat
 above a Quick Chat maximum. This policy applies to master-hosted relay rooms;
 the browser reports the actual mode of player-hosted direct rooms. Profanity
 censorship and personal chat hiding remain client preferences. Deploy protocol
-version 6 clients, hosts and master together.
+version 10 clients, hosts and master together.
+
+## Before opening a public service
+
+Use the [0.8 multiplayer security assessment](../../docs/architecture/audits/2026-12-16-multiplayer-security-08.md)
+to choose a launch mode and record the checks for the actual deployment.
+
+- Confirm the first host can create a room on this master. A fresh database
+  and a successful health check leave every ordinary player NEW. Only relay
+  rounds award the clean rounds needed to host. Use the audited
+  [host admission](#admit-the-first-host); the deployment witness uses a
+  prepared test identity and cannot qualify this step.
+- Keep verifier registration disabled for the launch. With a matching worker
+  online the master can request an input recording of an official-room result.
+  A failed check never bans on its own: it goes to [moderation](#moderation),
+  and a second failed check within 30 days puts the player on hold.
+  Check the master's *effective* YAML: AMP regenerates it at startup.
+- Confirm the production server build independently of the player release.
+  The automatic AMP deployments below cover develop and next. Verify the
+  selected channel, package digest and actual create/join flow before opening.
+
+## Launch mode
+
+The 0.8 public service offers casual relay rooms with Quick Chat and no
+verification workers. The shipped inputs express exactly that:
+
+| Input | Launch setting |
+| --- | --- |
+| [`master.example.yaml`](master.example.yaml) | TLS on (`plaintextForTest: false`), `chatModeLimit: QUICK_CHAT`, no `verifierRegistrationToken` or `verifierRegistrationTokenFile`, default trust thresholds. |
+| `MasterConfig` defaults | The same: plaintext off, Quick Chat, registration disabled, 48 hours and 10 clean rounds to host. |
+| [`compose.yaml`](compose.yaml) and [`.env.example`](.env.example) | The master service alone, with the admin token and TLS key as its only secrets. No ROM path. |
+| [`compose.verification.yaml`](compose.verification.yaml) | Not used at launch. It adds workers for an isolated pilot. |
+| [`master-channels.properties`](master-channels.properties) | Discovery only: `master=multi.openggf.com:27900` is the release clients' service. It carries no mode settings. |
+
+With both registration-token settings absent, `POST /verifier/register` answers
+404, so no worker can join, and no result is ever spot-checked. Relay
+rooms cap chat at Quick Chat whatever the owner requests. Do not lower the
+trust thresholds to open the service; admit the first host instead.
 
 ## Build the images
 
@@ -89,13 +127,12 @@ install -m 644 racing/deploy/master.example.yaml "$OPERATOR_DIR/master.yaml"
 install -m 644 /path/to/fullchain.pem "$OPERATOR_DIR/fullchain.pem"
 install -m 644 /path/to/privkey.pem "$OPERATOR_DIR/privkey.pem"
 openssl rand -hex 32 > "$OPERATOR_DIR/admin-token"
-openssl rand -hex 32 > "$OPERATOR_DIR/verifier-token"
-chmod 644 "$OPERATOR_DIR/admin-token" "$OPERATOR_DIR/verifier-token"
+chmod 644 "$OPERATOR_DIR/admin-token"
 cp racing/deploy/.env.example "$OPERATOR_DIR/deployment.env"
 ```
 
-Edit `deployment.env`: set the absolute operator and existing ROM paths, image tag
-and certificate hostname. Edit `master.yaml` for limits as needed. File contents
+Edit `deployment.env`: set the absolute operator path, image tag and certificate
+hostname. Edit `master.yaml` for limits as needed. File contents
 are readable by container UID 10001; the enclosing host directory is mode 0700,
 and only individual files are mounted into the containers. Preserve that directory
 protection. An ACL granting the mapped container user read access is an alternative.
@@ -103,12 +140,8 @@ Compose file-backed secrets use bind mounts; they do not encrypt host files or
 remap their ownership. Do not put token values in environment variables or command
 arguments. See [Docker's secrets guide](https://docs.docker.com/compose/how-tos/use-secrets/).
 
-ROM files must already be readable by the mapped container user; grant read access
-with your host's file permissions or ACLs. The mount is read-only. A worker may
-advertise several ROMs by adding a mount and `--rom /roms/other.gen` for each.
-
-The example caps the master at four CPUs/4 GiB with a 1 GiB Java heap, and each
-verifier at two CPUs/4 GiB with a 2 GiB heap. Allow additional host memory and
+The example caps the master at four CPUs/4 GiB with a 1 GiB Java heap. Allow
+additional host memory and
 storage headroom. These are initial limits, not a measured capacity guarantee.
 On rootless Docker, check cgroup delegation actually enforces the limits.
 Check the source IP seen by the server too: a rootless port forwarder or reverse
@@ -126,26 +159,13 @@ docker compose --env-file "$OPERATOR_DIR/deployment.env" -f racing/deploy/compos
 docker compose --env-file "$OPERATOR_DIR/deployment.env" -f racing/deploy/compose.yaml ps
 ```
 
-Compose starts the master and `verifier-1`, with separate named data volumes.
-The master's certificate hostname is also a private network alias, so the worker
-reaches it directly while performing ordinary hostname/certificate validation.
+Compose starts the master alone with its named data volume.
 Leave `publicBaseUrl` blank for upload paths relative to the player's master URL,
 or set an externally reachable HTTPS URL. A private Docker hostname is not a
 public upload address. For private test CAs, mount a Java truststore and add the
-standard `-Djavax.net.ssl.trustStore=...` JVM option to workers and test clients;
-do not disable TLS validation.
-
-Enable a second worker with its own volume:
-
-```bash
-docker compose --env-file "$OPERATOR_DIR/deployment.env" -f racing/deploy/compose.yaml --profile second-verifier up -d --wait
-```
-
-Do not use `--scale verifier-1=2`: replicas would share one signing identity.
-Add explicit services with unique data volumes, or run standalone workers.
-`service_healthy` gates initial startup; workers also retry registration and later
-connection failures. An unhealthy flag alone does not cause Docker to restart a
-running container. See [Compose service semantics](https://docs.docker.com/reference/compose-file/services/).
+standard `-Djavax.net.ssl.trustStore=...` JVM option to test clients;
+do not disable TLS validation. An unhealthy flag alone does not cause Docker to
+restart a running container. See [Compose service semantics](https://docs.docker.com/reference/compose-file/services/).
 
 ## Option B: standalone containers
 
@@ -155,10 +175,8 @@ non-secret values explicitly; they need not come from a Compose environment file
 ```bash
 export MASTER_HOSTNAME=racing.example.org
 export IMAGE_TAG=local
-export ROM_PATH='/absolute/path/to/your existing game.gen'
 docker network create openggf-racing
 docker volume create openggf-master-data
-docker volume create openggf-verifier-1-data
 
 docker run -d --name openggf-master --restart unless-stopped \
   --network openggf-racing --network-alias "$MASTER_HOSTNAME" \
@@ -172,8 +190,228 @@ docker run -d --name openggf-master --restart unless-stopped \
   --mount "type=bind,src=$OPERATOR_DIR/fullchain.pem,dst=/config/fullchain.pem,readonly" \
   --mount "type=bind,src=$OPERATOR_DIR/privkey.pem,dst=/run/secrets/tls_key,readonly" \
   --mount "type=bind,src=$OPERATOR_DIR/admin-token,dst=/run/secrets/admin_token,readonly" \
-  --mount "type=bind,src=$OPERATOR_DIR/verifier-token,dst=/run/secrets/verifier_registration_token,readonly" \
   "openggf-racing-master:$IMAGE_TAG"
+```
+
+Inspect master readiness with
+`docker inspect --format '{{.State.Health.Status}}' openggf-master` and its logs.
+Master health checks authenticated loopback readiness; it does not certify room
+creation, a joining player or a registered verifier. The image healthcheck
+assumes `/config/master.yaml`; override the healthcheck if you change that path.
+Runtime Java options use `JAVA_TOOL_OPTIONS`.
+
+## Admit the first host
+
+A fresh database leaves every identity NEW, and NEW identities cannot create
+rooms. Hosting normally needs 48 hours and 10 clean relay rounds, and only relay
+rounds award them, so an empty service cannot open its first room by itself.
+The operator admits one reviewed identity instead. The admission raises that
+identity to ESTABLISHED, the lowest tier that creates casual rooms. It never
+reaches TRUSTED, so it cannot create or join verified rooms. It changes nothing
+for anyone else. Any sanction still applies, and a ban withdraws the admission.
+
+1. The host opens the Time Attack room browser (or starts one Time Attack run)
+   so the game creates its identity. They send the operator the SHA-256 fingerprint of `identity/player-identity.pub` in the
+   folder OpenGGF runs from: `sha256sum identity/player-identity.pub`, or on
+   Windows `(Get-FileHash identity\player-identity.pub).Hash.ToLower()`. Never
+   ask for or accept `player-identity.key`.
+2. Confirm the fingerprint over a second channel you already trust, for example
+   by reading it back on a call with the person you know. Record how.
+3. Run the command on the master's host. It reads the admin port and token file
+   from the master YAML and only reaches the loopback admin listener:
+
+   ```bash
+   docker exec -e JAVA_TOOL_OPTIONS=-Xmx64m openggf-master \
+     /opt/openggf/bin/racing-server host-admission --config /config/master.yaml \
+     grant --fingerprint <64 lowercase hex> --approved-by "<approver's name>" \
+     --identity-check "<how the fingerprint was confirmed>" --reason "<why>"
+   ```
+
+   With Compose, replace `docker exec ... openggf-master` with
+   `docker compose --env-file "$OPERATOR_DIR/deployment.env" -f racing/deploy/compose.yaml exec -e JAVA_TOOL_OPTIONS=-Xmx64m master`.
+   On a portable distribution, run `bin/racing-server host-admission --config <master.yaml> ...`
+   as the master's user on the same machine.
+4. The admitted player creates a relay room from the Time Attack room browser.
+   A second player with a new identity joins, readies, races, leaves and
+   reconnects. Record both results.
+5. `host-admission --config ... list` prints every admission, active or
+   withdrawn, with its approver, check, reason and times. Admissions live in the
+   master's identity database, so they survive restarts and belong in its backups.
+6. Withdraw an admission once ordinary players can host, or at once if the key
+   may be compromised:
+
+   ```bash
+   ... host-admission --config /config/master.yaml withdraw \
+     --fingerprint <64 lowercase hex> --withdrawn-by "<name>" --reason "<why>"
+   ```
+
+   Withdrawal stops new rooms immediately; rooms already open stay open until
+   they close. Add a TIMEOUT sanction to close them at once.
+
+Each grant and withdrawal also appends a line to `admin-audit.jsonl` in the master
+data directory, with the admin token suffix, identity, approver, check and reason.
+A refused request changes nothing and writes no record: a sanctioned identity,
+one already admitted or already able to host, a withdrawal with nothing active,
+or a missing or malformed field. Refusals exit with status 1 and usage errors
+with 2. Plan one admitted host and a substitute. Never use
+`deployment-smoke prepare`, a copied test database or lower thresholds for this.
+
+## Official rooms
+
+Official rooms are public Time Attack relay rooms that the master opens and runs
+itself. No player hosts them, so nobody needs host admission for them, and they
+stay listed while empty. The room browser lists them first, marked `OFFICIAL`.
+
+List them in the master YAML as `officialRooms`, or put the same list in its own
+file and name it with `officialRoomsFile` (resolved beside the YAML). Use one or
+the other, not both:
+
+```yaml
+officialRooms:
+  - id: s1-classics                  # lowercase letters, digits and dashes, at most 32
+    name: Sonic 1 Classics           # browser name, at most 64 bytes
+    game: s1                         # s1, s2 or s3k
+    tracks: ["s1:0:0", "s1:1:0", "s1:2:0"]   # game:zone:act, distinct, at most 32
+    determinismFingerprint: "0.8.0:afc7"
+    maxPlayers: 16                   # optional, 1-256, default 16
+    windowMinutes: 5                 # optional round length, 1-10, default 5
+    nextTrack: ROTATION              # optional: ROTATION (default) or VOTE (needs 3 tracks)
+```
+
+At most 16 rooms. Each track must be a Time Attack track of the room's game.
+The master refuses to start on an unknown field, a bad value, a duplicate ID, a
+track it has no profile for, or a room that fails to open within 10 seconds.
+The error names the field, never the file's contents.
+
+`determinismFingerprint` must equal what the players' build computes for its
+ROM, or their joins are refused. The master checks its shape at start: the
+engine version, a colon and the ROM checksum in lowercase hex without leading
+zeros (`0.8.0:afc7`), so a placeholder stops the master instead of refusing every
+player. Compute it with the release's version on a verified ROM:
+
+```bash
+bin/racing-server fingerprint --version 0.8.0 /path/to/sonic1.gen
+```
+
+Rounds start on their own. Nobody in the room can start a round, change the
+ready rule or chat mode, invite or kick. A round starts once every player is
+ready (with up to 5 players; from 6 nobody needs to ready), or 30 seconds after
+the first player readies, whichever comes first. After the results and the vote,
+`ROTATION` moves to the next track in the list and `VOTE` uses the players'
+vote; the browser lists that next track as soon as the lobby announces it.
+Trust and chat follow the ordinary relay rules: casual, unverified, the master's
+chat limit, and the same admission rules for NEW players. A finish earns a clean
+round towards hosting trust only when at least two admitted players finished
+that round (a player's own room also counts a solo finish), at most one every
+five minutes as in any relay room. Official rooms are the only rooms the master
+spot-checks; see [moderation](#moderation).
+
+If a room stops, the master reopens it after 5 seconds, doubling the wait to a
+minute while it keeps failing. A restart reopens every room.
+`racing-server official-rooms` lists, closes and reopens them by their configured
+`id`. A close removes the room from the browser and returns its players to the menu
+with a fixed message ("The server closed this room"). It lasts until `reopen` or
+the next restart. Both record the reason in `admin-audit.jsonl`. Like [host admission](#admit-the-first-host), the
+command reads the admin port and token from the master YAML and reaches only the
+loopback admin listener, so run it where the master runs:
+
+```bash
+racing-server official-rooms --config <master.yaml> list
+racing-server official-rooms --config <master.yaml> close --id s1-classics --reason "<why>"
+racing-server official-rooms --config <master.yaml> reopen --id s1-classics --reason "<why>"
+```
+
+`list` prints each room with `open`, `closedByAdmin`, `playerCount` and its
+`lastProblem`. Refusals, such as an unknown ID, exit with status 1 and usage
+errors with 2. On an AMP instance, run it inside the container:
+
+```bash
+sudo docker exec -e JAVA_HOME=/AMP/openggf-multi/java -e JAVA_TOOL_OPTIONS=-Xmx64m \
+  AMP_<instance name> /AMP/openggf-multi/server/bin/racing-server official-rooms \
+  --config /AMP/openggf-multi/master.yaml list
+```
+
+On production, `ops/prestart.sh` passes `ops/official-rooms.yaml` (the list
+alone, with no `officialRooms:` key) when it exists, and no official rooms when
+it does not. Change the file and restart the instance; check it on Staging first.
+The 0.8 launch list is [`official-rooms.launch.yaml`](amp-production/official-rooms.launch.yaml):
+one room per game, rotating Green Hill, Spring Yard, Star Light and Scrap Brain 1;
+Emerald Hill, Chemical Plant and Aquatic Ruin 1; and Angel Island 1 and 2 and
+Hydrocity 1. Each room holds 256 players, the relay maximum. Players still NEW to the
+master can fill a room to 80% (205 of 256). The other places are kept for ESTABLISHED
+players.
+Cutover step 3 fills in its fingerprints.
+The `official` [rehearsal](../README.md#rehearsing-a-master) checks the first
+listed room with a NEW guest; it expects S1 GHZ1 (`s1:0:0`) as that room's first track.
+
+## Optional verification workers
+
+Not part of the 0.8 launch. Rehearse workers only on an isolated master with
+test identities, fresh data and secrets distinct from production. A matching
+worker enables spot checks of official-room results (never of rooms players
+create). A failed check rejects the time and opens a [moderation](#moderation)
+item; it does not ban. Read the [verifier decision](../../docs/architecture/audits/2026-12-16-multiplayer-security-08.md#verifier-decision)
+and the [official-room verification plan](../../docs/architecture/plans/2026-12-18-official-room-verification.md)
+first.
+
+Create the registration token, add
+`verifierRegistrationTokenFile: /run/secrets/verifier_registration_token` to that
+master's YAML, and set `ROM_PATH` in its `deployment.env`. ROM files must already
+be readable by the mapped container user; the mount is read-only. A worker may
+advertise several ROMs by adding a mount and `--rom /roms/other.gen` for each.
+
+```bash
+openssl rand -hex 32 > "$OPERATOR_DIR/verifier-token"
+chmod 644 "$OPERATOR_DIR/verifier-token"
+```
+
+With Compose, add the overlay. It gives the master the registration secret and
+starts `verifier-1`; the master's certificate hostname is a private network
+alias, so the worker reaches it with ordinary certificate validation:
+
+```bash
+docker compose --env-file "$OPERATOR_DIR/deployment.env" -f racing/deploy/compose.yaml \
+  -f racing/deploy/compose.verification.yaml up -d --wait
+# A second worker with its own identity volume:
+docker compose --env-file "$OPERATOR_DIR/deployment.env" -f racing/deploy/compose.yaml \
+  -f racing/deploy/compose.verification.yaml --profile second-verifier up -d --wait
+```
+
+Do not use `--scale verifier-1=2`: replicas would share one signing identity.
+Add explicit services with unique data volumes, or run standalone workers.
+
+`service_healthy` gates initial startup; workers also retry registration and later
+connection failures. Each verifier is capped at two CPUs/4 GiB with a 2 GiB heap.
+
+The registration token only turns registration on. Each worker also needs its
+own enrollment, so it can be admitted and revoked on its own. Print the
+worker's key fingerprint from its data volume, then enroll it on the master's
+host with the operator's name, who runs the worker, and why:
+
+```bash
+# Standalone worker volume (with Compose: ... run --rm --no-deps verifier-1 --data /data --print-identity)
+docker run --rm --mount type=volume,src=openggf-verifier-1-data,dst=/data \
+  "openggf-racing-verifier:$IMAGE_TAG" --data /data --print-identity
+docker exec -e JAVA_TOOL_OPTIONS=-Xmx64m openggf-master \
+  /opt/openggf/bin/racing-server verifier-enrollment --config /config/master.yaml \
+  enroll --fingerprint <hex> --enrolled-by "<operator>" --operated-by "<worker host and admin>" \
+  --reason "<why>"
+```
+
+A worker that is not enrolled logs its fingerprint and keeps retrying. To
+remove one worker, `verifier-enrollment ... revoke --fingerprint <hex>
+--revoked-by "<operator>" --reason "<why>"`: its token stops working at once
+and its unfinished jobs go back to the queue for another worker. `list` shows
+each enrollment and whether that worker is registered now. A worker can
+download only the recording of a job it currently leases.
+
+For standalone containers, also mount the token into the master
+(`--mount "type=bind,src=$OPERATOR_DIR/verifier-token,dst=/run/secrets/verifier_registration_token,readonly"`),
+then run each worker:
+
+```bash
+export ROM_PATH='/absolute/path/to/your existing game.gen'
+docker volume create openggf-verifier-1-data
 
 docker run -d --name openggf-verifier-1 --restart unless-stopped \
   --network openggf-racing --read-only --cap-drop ALL --security-opt no-new-privileges \
@@ -190,18 +428,68 @@ docker run -d --name openggf-verifier-1 --restart unless-stopped \
   --rom /roms/game.gen --data /data --shutdown-grace-seconds 30
 ```
 
-The verifier retries if the master is still starting. Inspect master readiness
-with `docker inspect --format '{{.State.Health.Status}}' openggf-master` and
-inspect each service's logs. Master health checks authenticated loopback readiness;
-it does not certify a matching registered verifier or an end-to-end replay.
-The image healthcheck assumes `/config/master.yaml`; override the healthcheck if
-you change that path. Runtime Java options use `JAVA_TOOL_OPTIONS`.
+The verifier retries if the master is still starting.
 
-For a verifier on another machine, create a fresh local identity volume, mount its
-local ROM and registration token, omit `--network openggf-racing`, and keep the
-public HTTPS master URL. No shared filesystem or Compose installation is required.
+For a verifier on another machine, run just the verifier command above.
+Use a fresh local identity volume, its operator's read-only ROM and the
+verifier registration file. Omit `--network openggf-racing` and use ordinary
+bridge networking with no published ports. Set the master URL to its
+certificate hostname and actual HTTPS port. The remote worker needs neither
+the master's TLS private key nor the admin token. No shared filesystem or
+Compose installation is required.
 Transfer built images through a private registry or `docker save`/`docker load`.
 If using a registry with Compose, change the image prefix and pull policy explicitly.
+
+## Moderation
+
+A failed verification check rejects that time and opens a moderation item with
+the identity, room, track, job, recording hash, worker key and time. One failed
+check changes nothing else: no ban, and the player keeps their clean rounds.
+
+A *soft ban* starts when an identity has `softBanFailedChecks` (default 2)
+undecided items opened within `softBanWindowDays` (default 30). While it lasts:
+
+- the master removes the player from relay rooms and tunnels, closes rooms they
+  host and cancels room creation in progress;
+- create, join and ready in any room are refused with "account on hold while a
+  moderator reviews failed verification checks";
+- the player can still connect and browse rooms;
+- their clean rounds are held and they earn none.
+
+It has no expiry and is separate from the permanent ban (the `SANCTIONED` tier):
+it ends only when a moderator has decided every open item for that identity. The
+items, soft bans, holds and lifts are kept in the identity database and survive a
+restart. Decisions stamp rows; nothing is deleted.
+
+Like [host admission](#admit-the-first-host), the command reads the admin port and
+token from the master YAML and reaches only the loopback admin listener:
+
+```bash
+racing-server moderation --config <master.yaml> list [--fingerprint <hex>] [--worker <hex>]
+racing-server moderation --config <master.yaml> decide --item <id> --outcome clear \
+  --by "<moderator>" --reason "<why>"
+racing-server moderation --config <master.yaml> decide --item <id> --outcome confirm \
+  --by "<moderator>" --reason "<why>"
+racing-server moderation --config <master.yaml> lift-ban --fingerprint <hex> \
+  --by "<moderator>" --reason "<why>"
+```
+
+- `list` prints every item (open or decided) and every soft ban as JSON.
+- `clear` dismisses the item. When no item is left open, the soft ban lifts and
+  the held clean rounds return.
+- `confirm` bans the identity through the ordinary sanction path, for
+  `cheatBanDays` (0, the default, is permanent). It also withdraws any host
+  admission and disconnects the identity's master sessions.
+- `lift-ban` lifts the identity's active bans, including bans from before
+  moderation existed, and recomputes its tier. Clean rounds held by a ban return;
+  bans from before moderation discarded theirs, so only account age and later
+  rounds count. A withdrawn host admission stays withdrawn; grant it again if needed.
+
+Every decision and lift is written to `admin-audit.jsonl` with the moderator and
+reason. An unknown item or a fingerprint with no active ban is refused (404), a
+decided item cannot be decided again (409), and both exit with status 1. Usage
+errors exit with 2. On an AMP instance, run it inside the container as shown for
+`official-rooms`.
 
 ## Deployment witness
 
@@ -209,7 +497,9 @@ If using a registry with Compose, change the image prefix and pull policy explic
 checked-in S1 GHZ1 BK2 controller inputs through the verifier's normal replay boot,
 requires natural completion, streams the resulting poses over a TLS relay room,
 uploads the real input recording, and waits for an independently running worker's
-accepted signed verdict. It never synthesizes a successful verdict.
+accepted signed verdict. The finish includes the lap and split times from
+the same replay as the streamed ghost. A missing split or an invented lap
+fails verification even when the input and ghost hashes match.
 
 Build the portable distribution, choose a new scratch path, and prepare the fixture
 **before starting its master**:
@@ -224,7 +514,8 @@ verified room can be exercised without waiting weeks for normal trust promotion.
 Use that `master/` as the isolated master's writable `/data`, with permissions for
 UID 10001; keep `client/` outside its mount. Never use a production data directory.
 Configure TLS and start a separately running verifier with the S1 ROM and matching
-build. Then, from the repository root:
+build, and [enroll its key](#optional-verification-workers) on the fixture master.
+Then, from the repository root:
 
 ```bash
 target/racing-server/dist/bin/racing-server deployment-smoke run \
@@ -239,7 +530,9 @@ configure the Java truststore on both client and verifier. `replay` instead of
 `run`, omitting `--data` and `--master`, checks the ROM/controller route alone.
 The default movie start is frame 840; only controller inputs enter the engine.
 Successful network execution emits a JSON line with `"phase":"verified"` after
-`replayed` and `uploaded`. A healthy master alone is a narrower check. Delete only
+`replayed` and `uploaded`. If a run disconnects after upload, check the
+fixture's verdict and sanctions before retrying with fresh test data. A
+healthy master alone is a narrower check. Delete only
 the isolated fixture's containers, volumes and generated data after inspection.
 
 ## Multiplayer testbed (AMP)
@@ -247,20 +540,35 @@ the isolated fixture's containers, volumes and generated data after inspection.
 The project's own testbed runs the master (no verifier) as
 [CubeCoders AMP](https://cubecoders.com/AMP) instances on a shared host, from the
 `openggf-multi` template in
-[OpenGGF/openggf-amp-templates](https://git.openggf.com/OpenGGF/openggf-amp-templates).
+[OpenGGF/openggf-amp-templates](https://github.com/OpenGGF/openggf-amp-templates).
 Routing is by port: the master terminates TLS itself and enforces per-IP limits, so
 an SNI or HTTP reverse proxy in front of it would hide client addresses.
 
 | Branch | Player address | Endpoint (from SRV) | AMP instance | Rolling prerelease |
 |---|---|---|---|---|
-| master | `multi.openggf.com` | `wss://multi.openggf.com:27900/master` | not yet created | `multi-latest` |
+| master | `multi.openggf.com` | `wss://multi.openggf.com:27900/master` | OpenGGF Multi (Production); see [production master](#production-master-amp) | none: the operator pins each release |
 | develop | `multi-dev.openggf.com` | `wss://multi-dev.openggf.com:27910/master` | OpenGGF Multi-Dev | `multi-dev-latest` |
 | next | `multi-next.openggf.com` | `wss://multi-next.openggf.com:27920/master` | OpenGGF Multi-Next | `multi-next-latest` |
 
-All three names share one Let's Encrypt certificate; a certbot deploy hook on the host
-copies it into each instance's `openggf-multi/tls/`, and a master loads it at its
-next start. Each instance reserves Master Port + 1 for the loopback-only admin
-listener.
+The testbed names share the `openggf-multi-testbed` Let's Encrypt certificate
+(`multi-dev` and `multi-next`); production has its own `openggf-multi-prod`
+certificate for `multi.openggf.com` alone, so the two never share a key. A certbot
+deploy hook ([copy](amp-production/certbot-deploy-hook.sh)) copies each certificate
+only into its own instances' `openggf-multi/tls/`, and a master loads it at its next
+start. Each instance reserves Master Port + 1 for the loopback-only admin listener.
+
+The template's pre-start script regenerates each testbed master's YAML on every
+start. Production replaces that script; see below. AMP runs every instance in a
+container that sees the instance's `openggf-multi/` as `/AMP/openggf-multi/`, and
+the generated YAML uses those paths. To [admit a host](#admit-the-first-host) on
+an AMP master, run the command inside that container:
+
+```bash
+sudo docker exec -e JAVA_HOME=/AMP/openggf-multi/java -e JAVA_TOOL_OPTIONS=-Xmx64m \
+  AMP_<instance name> /AMP/openggf-multi/server/bin/racing-server host-admission \
+  --config /AMP/openggf-multi/master.yaml grant --fingerprint <64 lowercase hex> \
+  --approved-by "<name>" --identity-check "<how confirmed>" --reason "<why>"
+```
 
 ### Hostname discovery (SRV records)
 
@@ -311,7 +619,8 @@ packaged JNDI DNS witness, on each platform.
 
 ### Deploying
 
-After smoke passes on a develop or next push, CI's `deploy-multiplayer` job first runs
+After smoke passes on a develop or next push, the Integration smoke workflow's
+`deploy-multiplayer` job first runs
 the SRV drift check, then builds
 `target/racing-server/dist`, replaces the branch's rolling prerelease asset
 `openggf-racing-server.zip` (moving its tag to the tested commit), and runs:
@@ -332,6 +641,295 @@ start/stop/restart/update and console reading. The branch's GitHub environment
 `AMP_INSTANCE_ID`, `RELEASE_TAG` and the `AMP_PASSWORD` secret. The endpoint comes from
 the catalogue; an old `MULTI_ENDPOINT` environment variable is no longer read.
 Every deploy restarts the master, which disconnects rooms (see below).
+
+### Check the installed testbed build
+
+Dev and Next can speak the same protocol. A successful room browse or
+WebSocket upgrade alone cannot tell you which build AMP installed. At a
+branch rollover or after changing the template, check both instances.
+
+1. Match the instance's **ReleaseTag** in AMP and the GitHub environment's
+   `RELEASE_TAG` to the [branch table](#multiplayer-testbed-amp). Check each
+   tag against the last successful **Integration smoke** deployment on its
+   branch. A recent push can still be waiting for the quiet period.
+
+   ```bash
+   git ls-remote --refs https://github.com/OpenGGF/OpenGGF.git \
+     refs/tags/multi-dev-latest refs/tags/multi-next-latest
+   ```
+
+2. From each instance's `openggf-multi/` directory, read the installed engine.
+   Expect the branch's POM version, the corresponding tag's short commit
+   and `app.dirty=false`.
+
+   ```bash
+   unzip -p server/lib/openggf-engine.jar version.properties | grep -E '^app\.(version|commit|dirty)='
+   ```
+
+3. If a build differs, check the tag used by the instance's update task.
+   Before switching a live instance, test the corresponding server archive
+   on [isolated staging](#production-master-amp). Verify that a first host
+   can create a room under the intended admission policy, a guest can join
+   and moderation still works. Keep the previous build available for rollback.
+   A build that requires past races to host needs a way to open the first room.
+
+## Production master (AMP)
+
+The 0.8 public service runs as the AMP instance **OpenGGF Multi (Production)**
+(`OpenGGFMulti-Prod01`) on the testbed host. It shares only the machine with the
+testbed. It has its own data directory, trust database, master identity, admin
+token, TLS certificate and key. CI never deploys it: the CI account has no
+permission on it and no GitHub environment names it.
+
+A second instance, **OpenGGF Multi-Staging (isolated)** (`OpenGGFMulti-Staging01`),
+runs the same production stages on port 27930 with the testbed certificate. It
+serves rehearsals and restore drills at `wss://multi-dev.openggf.com:27930/master`.
+It has no SRV record. Keep it firewalled to the operator, and delete its `data/`
+after each drill.
+
+| Item | Production |
+|---|---|
+| Player endpoint | `multi.openggf.com`, SRV `_openggf._tcp` → `wss://multi.openggf.com:27900/master` |
+| Admin listener | `127.0.0.1:27901` (host networking); token in `secrets/admin-token` |
+| Container | 2 vCPU, 2048 MB, heap 1024 MB; **Start on boot** off until cutover |
+| Mode | [Launch mode](#launch-mode): TLS, Quick Chat, no verifier registration, default trust thresholds |
+| Certificate | certbot lineage `openggf-multi-prod`, `multi.openggf.com` only |
+
+### Layout and production stages
+
+Paths are under the instance's `openggf-multi/` (`/AMP/openggf-multi/` in its container):
+
+| Path | Contents |
+|---|---|
+| `releases/<version>-<commit>-<zip digest>/` | One unpacked server distribution with `RELEASE.json` (archive digest, source, engine version and commit, build identity) and `SHA256SUMS` |
+| `runtimes/<java version>-<digest>/` | One Temurin 25 JRE with the same two records |
+| `server`, `java` | Symlinks to the active release and runtime |
+| `server.previous`, `java.previous` | What each replaced. `rollback` swaps `server` and `server.previous` |
+| `ops/prestart.sh` | The [production pre-start](amp-production/prestart.sh), installed by the operator |
+| `ops/official-rooms.yaml` | Optional [official rooms](#official-rooms) list, written by the operator |
+| `master.yaml` | Rewritten by `ops/prestart.sh` at every start |
+| `secrets/admin-token` | Generated at first start. Never backed up |
+| `tls/` | Written by the deploy hook. Never backed up |
+| `data/` | Master identity, `master-identities.db` (trust, sanctions, verdicts, host admissions), recordings, `admin-audit.jsonl` |
+
+The instance replaces two template stages:
+
+- **Update.** Its only update stage, *Verify pinned release (never downloads)*,
+  runs `sha256sum --strict -c SHA256SUMS` in `server` and `java` and prints both
+  `RELEASE.json` files. AMP's Update button cannot fetch a rolling build.
+- **Pre-start.** It runs `ops/prestart.sh` with the template's arguments. The
+  script refuses to start unless `server` and `java` are pinned symlinks whose
+  files match their sums and both TLS files exist. It then deletes any verifier
+  token and writes `master.yaml` with no verifier setting.
+
+After every start, the console prints `verifier registration off`, whether
+official rooms come from `ops/official-rooms.yaml`, and the release and runtime IDs. `POST https://multi.openggf.com:27900/verifier/register`
+must answer 404.
+
+[`amp_production.py`](amp_production.py) manages the pinned files. Install it on the host as
+`/usr/local/sbin/openggf-amp-production` (root, 0755) and run it as root. Installs,
+rollbacks, backups and restores refuse while the instance's master port accepts
+connections, so stop the application in AMP first:
+
+```bash
+openggf-amp-production status OpenGGFMulti-Prod01        # links, listening, effective YAML flags
+openggf-amp-production verify OpenGGFMulti-Prod01        # every pinned file against its sums
+openggf-amp-production install-server OpenGGFMulti-Prod01 <zip> --sha256 <hex> --source "<build record>"
+openggf-amp-production install-java OpenGGFMulti-Prod01 <tar.gz> --sha256 <hex> --source "<URL>"
+openggf-amp-production rollback OpenGGFMulti-Prod01
+openggf-amp-production backup OpenGGFMulti-Prod01 --dest /var/backups/openggf-multi/OpenGGFMulti-Prod01
+openggf-amp-production restore OpenGGFMulti-Staging01 <backup.tar.gz> --sha256 <hex>
+```
+
+`install-server` checks the expected digest, every file against the archive's
+`distribution.json` and the engine build identity. It refuses a dirty build. Keep
+the source archives in `/var/lib/openggf-multi/artefacts/` (root, 0700).
+
+### Cutover to the release build
+
+Release CI builds no server archive, so the operator builds one from the release
+commit. Do this only after the lead approves opening the service.
+
+1. In a clean, detached checkout of the release commit, with Java 25, run
+   `python3 racing/server/build.py --distribution`. Then zip the result the
+   way CI does:
+   `cd target/racing-server/dist && python3 -m zipfile -c ../../openggf-racing-server.zip bin lib distribution.json`.
+   Record the commit and the archive's `sha256sum`.
+2. Copy the archive to `/var/lib/openggf-multi/artefacts/openggf-racing-server-<commit>.zip`
+   and compute its SHA-256 again on the host. The two digests must match.
+3. Make the [official rooms](#official-rooms) list for this release from the
+   launch template, [`official-rooms.launch.yaml`](amp-production/official-rooms.launch.yaml):
+   one room each for S1, S2 and S3K. Every `determinismFingerprint` includes the
+   engine version, so a list made for another build refuses every player, and a
+   bad list stops the master from starting. The template's values say
+   `regenerate at cutover` and are not fingerprints, so an unedited copy stops
+   the master. With the release's distribution, run
+   `bin/racing-server fingerprint --version <version> <verified ROM>` for each
+   game, using the version the release player build reports (for example
+   `0.8.0`). Put each result in place of that room's value and save the list as
+   `official-rooms.yaml`. Copy it to Staging's `ops/official-rooms.yaml`.
+4. Rehearse on Staging. Install the release's
+   [`amp-production/prestart.sh`](amp-production/prestart.sh) as Staging's
+   `ops/prestart.sh`; the copy from before official rooms ignores the list. Run
+   `install-server OpenGGFMulti-Staging01 ...` and start
+   Staging. Its console must say `official rooms from ops/official-rooms.yaml`,
+   and `racing-server official-rooms ... list` must show every room `open` with
+   no `lastProblem`. Run the [rehearsal](#rehearsal), including `official`, with
+   the release player build. Then stop Staging and delete its `data/`.
+5. Stop production in AMP. Run `backup`, then
+   `install-server OpenGGFMulti-Prod01 <zip> --sha256 <hex> --source "<tag, commit, builder>"`,
+   then `verify`. Install the release's `prestart.sh` as production's
+   `ops/prestart.sh`, and copy the list that passed on Staging to production's
+   `ops/official-rooms.yaml`.
+6. Start production. Its console must show the new release ID,
+   `verifier registration off` and `official rooms from ops/official-rooms.yaml`,
+   and `official-rooms list` must show every room `open`. From outside, run
+   `python3 racing/deploy/master_channels.py check-srv master` and repeat the
+   404 check above. Then run the certificate-validated check, using
+   `-Pexternal-master -Dopenggf.externalMaster=multi.openggf.com` (see
+   [below](#opt-in-live-master-check)).
+7. Confirm the first host is still admitted: `host-admission list` with the
+   AMP command above must show the shared official host identity (fingerprint
+   `18e5a798…5ae8`, granted 2026-12-18) as active. Both operators use that
+   identity, so it needs no substitute. To admit another host, use
+   [`grant`](#admit-the-first-host) and record it.
+8. With the lead's approval, set `PROD_PRELAUNCH=open` in
+   `/etc/default/openggf-multi-firewall` and run
+   `systemctl restart openggf-multi-firewall`. This removes the pre-launch rule
+   on 27900 now and stops the unit adding it back at boot. Check that
+   `iptables -S INPUT` no longer lists `openggf-prod: closed until cutover`.
+   Then turn on Start on boot. Repeat create and join with the release build
+   from two networks.
+
+### Rollback
+
+1. Stop production.
+2. Run `rollback OpenGGFMulti-Prod01`, which swaps `server` and `server.previous`.
+3. Run `verify`, then start production.
+
+An older server may not read data written by a newer one. If the release changed
+the database, also `restore` the backup from step 5 of the cutover. `restore`
+keeps the replaced directory as `data.replaced-<time>`. Rollback leaves the Java
+runtime alone; to change it, run `install-java` with the earlier archive.
+
+### Backup and restore
+
+Stop the application before a backup; the tool refuses otherwise. It does five
+things:
+
+- copies `data/`
+- checks the SQLite store with `integrity_check`
+- records the identity digests, file digests and row counts in `MANIFEST.json`
+- writes a 0600 `.tar.gz`
+- writes a `.sha256` beside it
+
+Copy each archive off the host. `restore` checks the digest, the member paths,
+every file against the manifest and the store summary. Only then does it swap
+the directory in.
+
+Restore drills go into Staging, never into a second production master that is
+running: the restored master identity is production's. Start Staging, then
+check two things. `data/master-identity/player-identity.pub` must keep its
+digest after start (a changed digest means the master made a new identity), and
+the health check must pass. Then stop Staging and delete its `data/`.
+
+### Rehearsal
+
+`racing-server rehearse` (see the [racing README](../README.md#rehearsing-a-master)) drives
+two real clients against Staging:
+
+- **Relay.** A NEW guest's room creation is refused. The admitted host creates
+  a public relay room. The guest finds it in the browser, joins and readies.
+  Both race GHZ1 to a natural finish, and the guest leaves and rejoins.
+- **Private.** A wrong password is refused and the right one admitted.
+- **Official.** The first listed [official room](#official-rooms) is S1 GHZ1. A NEW
+  guest joins it, readies and races with nobody hosting, then leaves and rejoins.
+- **Down.** Browsing a stopped master shows an error.
+- **LAN and solo.** Manual LAN and offline solo work with the master Off.
+
+The host role stops after its first browse and writes its fingerprint to
+`host.identity` in the signal directory. Admit it with `host-admission grant` in
+the Staging container, then create `operator.admitted` there.
+
+Run the clients from a checkout of the release commit after
+`python3 racing/server/build.py` and `mvn -Dmse=off -DskipTests package`: the
+client needs the bundled Time Attack in `target/`. A lone `official` guest can
+stop at `local ready`, because its own ready starts the round at once; run it
+again, or run two guests together.
+
+**Launch list, 2026-12-18.** The [launch template](amp-production/official-rooms.launch.yaml)
+ran on Staging with develop `99887ce015` (version `0.8.prerelease-99887ce01`;
+fingerprints S1 `afc7`, S2 `d951`, S3K `98af` after the version):
+
+- All three rooms opened at start, and `official-rooms list` showed each one
+  `open` with no `lastProblem`.
+- Two NEW `official` guests joined the S1 room together, readied and raced Green
+  Hill 1 in one round with nobody hosting. Both finished and saw both
+  standings, then left and rejoined.
+- When the lobby reopened after the results, it announced Spring Yard 1, and
+  the next round loaded Spring Yard 1.
+- A NEW player joined the S2 and S3K rooms with that build's fingerprints.
+- `close` took the S1 room out of the browser and sent its player back to the
+  menu. `reopen` listed it again, starting from Green Hill 1. Both are recorded
+  in `admin-audit.jsonl`, and an unknown ID exits with status 1.
+- Two gaps remain. The browser row keeps showing a room's first track after the
+  room moves on. A closed room's players see the generic "Connection to the
+  room was lost", not the close reason.
+
+### Stop conditions
+
+Close port 27900 again (or stop production) and report when any of these happens:
+
+- `verify` fails, the console lacks `verifier registration off`, or
+  `/verifier/register` answers anything but 404.
+- Port 27900 serves any certificate but `openggf-multi-prod`, or `check-srv master` fails.
+- A NEW identity creates a room, or the admitted host cannot.
+- An official room is not `open` in `official-rooms list`, or its players are refused.
+- A wrong private-room password is admitted.
+- The master identity's digest changes across a restart, update or restore.
+  Clients pin the master key.
+- The other tenants on the host lose CPU, memory or uplink.
+
+### Host notes
+
+- **Firewall.** [`openggf-multi-firewall.service`](amp-production/openggf-multi-firewall.service)
+  adds OpenGGF's rules at boot, after `netfilter-persistent` and before AMP
+  starts its instances. It runs [`openggf-multi-firewall`](amp-production/openggf-multi-firewall.sh),
+  which puts each rule at the top of `INPUT` only if it is not already there:
+  - IPv6: drop TCP 27900 and 27930.
+  - IPv4: drop TCP 27930 except from the operator.
+  - IPv4, until cutover: drop TCP 27900 except from the operator.
+
+  `/etc/default/openggf-multi-firewall` sets `OPERATOR_IPV4` and
+  `PROD_PRELAUNCH` (`closed` until cutover). Install the script as
+  `/usr/local/sbin/openggf-multi-firewall` (root, 0755) and the unit in
+  `/etc/systemd/system/`, then run `systemctl enable --now openggf-multi-firewall`.
+  Restarting the unit prints the OpenGGF rules and adds no duplicates. Before
+  changing `OPERATOR_IPV4`, delete the rules that name the old address
+  (`iptables -D INPUT ...`, copied from `iptables -S INPUT`). The unit only adds
+  missing rules, so an old `! -s <old address>` rule would stay and lock the
+  operator out. Never
+  run `iptables-save > /etc/iptables/rules.v4` or `netfilter-persistent save`
+  for these rules: both capture Docker's chains and the other tenants' rules.
+- **IPv6.** The master also listens on the host's IPv6 address, but there is no
+  AAAA record. Keep IPv6 closed until the per-address limits are reviewed for
+  IPv6, where every address counts separately.
+- **Client addresses.** Nothing proxies 27900, so the master sees each player's
+  own address. The master admits at most 4 concurrent connections per address,
+  and that number is hard-coded. In the rehearsal, each client held one
+  connection while browsing, racing or in a lobby: two clients behind one
+  address never held more than two. A fifth connection from one address is
+  closed during the TLS handshake (checked on Staging). A fifth player behind
+  one shared address, such as a household or carrier-grade NAT, therefore
+  cannot connect.
+- **Certificates.** Renewal installs new files, but the master loads them only
+  when it restarts. Restart it in a maintenance window within 30 days of renewal.
+- **Capacity.** The host has 8 vCPU and 23 GiB of RAM. Its measured uplink is at
+  least 400 Mbit/s. The other tenants averaged about 1.5 Mbit/s of upload over 64
+  days. The [scale study](../../docs/architecture/audits/performance/2026-10-21-multiplayer-component-performance.md)
+  measured about 41 Mbit/s of relay payload for 1,024 racers. Repeated on 2026-12-23
+  with the server process held to two cores, as in the production container, four full
+  rooms finished with 0.49 core, 357 MiB and 40 Mbit/s.
 
 ## Operation and updates
 

@@ -11,6 +11,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ExplosionObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -200,18 +201,22 @@ public final class LrzShootingTriggerObjectInstance extends AbstractObjectInstan
 
     /**
      * {@code move.l #Obj_Explosion,(a0) / move.b #2,routine(a0)} with both collision bytes cleared
-     * (sonic3k.asm:88401-88405). The engine has no in-place routine rewrite, so the slot is
-     * destroyed and an explosion allocated at the same position; routine 2 is the plain explosion,
-     * without the {@code Obj_Animal} that routine 0 would create.
+     * (sonic3k.asm:88401-88405). The explosion takes over this SST and its retained render
+     * flags; routine 2 is the plain explosion, without the {@code Obj_Animal} that routine 0
+     * would create.
      */
     private void becomeExplosion() {
         triggered = true;
         int x = getCentreX();
         int y = getCentreY();
-        try {
-            spawnChild(() -> new ExplosionObjectInstance(buildSpawnAt(x, y), services()));
-        } catch (Exception ignored) {
-            // A probe-constructed trigger has no object manager; the state change still applies.
+        var context = tryServices();
+        if (context != null && context.objectManager() != null && getSlotIndex() >= 0) {
+            ExplosionObjectInstance explosion = new ExplosionObjectInstance(buildSpawnAt(x, y), context);
+            ObjectManagerInternalAccess.retypeSstInPlace(context.objectManager(), this, explosion);
+            // loc_42E84 then falls through to loc_42EBA's Sprite_CheckDeleteTouch3
+            // (sonic3k.asm:88388-88390), which lists the SST now running Obj_Explosion.
+            // A touch only arrives on screen, so its range test passes.
+            ObjectManagerInternalAccess.publishRetypedSstTail(context.objectManager(), explosion);
         }
         ObjectLifetimeOps.destroyLatched(this);
     }

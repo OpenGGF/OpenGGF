@@ -90,12 +90,21 @@ public interface GameModule {
         return StockPlayableCharacters.registry();
     }
 
+    /** Whether this host can compose donor art, animation families and policies. */
+    default boolean supportsCrossGameHost() { return true; }
+
+    /** Native characters admitted by controlled stock gameplay runs; donors are validated separately. */
+    default java.util.List<String> getStockRunCharacters() { return java.util.List.of(); }
+
     /** Returns the host-game capability for additive mod zones. */
     default ModZoneAdapter getModZoneAdapter() {
         return EMPTY_MOD_ZONE_ADAPTER;
     }
 
-    /** Host-owned stock deformation catalogue and authored water resources. */
+    /**
+     * Host-owned stock deformation catalogue and authored water resources.
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
+     */
     default com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
         return com.openggf.game.modzone.ModLevelSettingsProvider.UNSUPPORTED;
     }
@@ -127,12 +136,52 @@ public interface GameModule {
     default com.openggf.game.mode.GameplayFrameController gameplayFrameController() { return null; }
 
     /**
+     * Optional session-owned fresh-entry position, applied after the native dynamic start.
+     * Checkpoints and special/bonus-stage return positions always retain their native authority.
+     * An explicit full restart without a checkpoint qualifies. Death reloads, stage returns,
+     * preview capture and snapshot restores do not call this hook.
+     */
+    default Optional<LevelStartPosition> freshLevelStartPosition(int zone, int act) {
+        return Optional.empty();
+    }
+
+    /**
+     * Requires an explicit no-save gameplay context. The session boundary supplies one for
+     * a fresh launch with no context and rejects a slot-bound launch before replacing a world.
+     * This policy does not modify the player's save files or default launch preferences.
+     */
+    default boolean requiresNoSaveSession() { return false; }
+
+    /**
      * Continuous audio playback rate accompanying custom interactive pacing.
      * Unlike the alternating integer step budget, this stays steady at fractional
      * speeds. The host bounds it to 1..32, restores normal playback outside paced
      * level play, and leaves external trace/movie audio ownership intact.
      */
     default double gameplayAudioPlaybackRate() { return 1.0; }
+
+    /**
+     * Whether this presentation frame should blend the level picture across this
+     * module's fractional {@link #gameplayStepsPerFrame()} budget. The host reads
+     * it once, inside the frame, and only for unpaused forward level play that is
+     * not rewinding. True asks for that render-only blend even when the saved
+     * interpolation preference is off. It does not change the preference and does
+     * not turn on above-rate smoothing or fractional Game Speed blending. False
+     * leaves the preference in charge. Recordings and screenshots stay exact.
+     * Default false.
+     */
+    default boolean requestsPresentationInterpolation() { return false; }
+
+    /**
+     * Hundredths ({@code 0..99}) of a native tick already budgeted past the whole
+     * steps {@link #gameplayStepsPerFrame()} just returned. This value is the
+     * blend phase. The host reads it once, immediately afterwards, and only while
+     * {@link #requestsPresentationInterpolation()} is true. Any other value
+     * declines the module phase. The player's saved interpolation preference
+     * then decides the picture, including fractional Game Speed and above-rate
+     * smoothing. Audio playback rate is not a phase.
+     */
+    default int presentationRemainderHundredths() { return 0; }
 
     /**
      * A rewind this game drives itself during live level play, or {@code null}. While
@@ -316,6 +365,14 @@ public interface GameModule {
         return null;
     }
 
+    /** Creates a native spring instance for the requested recipe on modules that support native springs. */
+    default com.openggf.level.objects.ObjectInstance createNativeSpring(
+            com.openggf.level.objects.ObjectSpawn spawn,
+            String name,
+            com.openggf.level.objects.mod.NativeSpringRecipe recipe) {
+        throw new UnsupportedOperationException("Native springs are not supported by module " + getGameCode());
+    }
+
     /** Returns an additive-zone background scroll override, or {@code null} for stock behavior. */
     default int[] getBackgroundScrollOverride(int levelIndex, int cameraX, int cameraY) {
         return null;
@@ -372,6 +429,8 @@ public interface GameModule {
     /**
      * Returns the scroll handler provider for this game.
      * Provides zone-specific parallax scroll handlers.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the scroll handler provider, or null if using default scrolling
      */
@@ -380,6 +439,10 @@ public interface GameModule {
     /**
      * Returns the zone feature provider for this game.
      * Provides zone-specific mechanics like bumpers, water, etc.
+     * <p>
+     * Returns a stable instance for the runtime scope for live feature providers. A different
+     * instance means the provider changed. A native loader may instead acquire new features
+     * for separate load phases, as Sonic 3 &amp; Knuckles does for its title prefix and gameplay.
      *
      * @return the zone feature provider, or null if no zone features
      */
@@ -388,6 +451,8 @@ public interface GameModule {
     /**
      * Returns the water data provider for this game.
      * Provides zone-specific water heights, palettes, and dynamic handlers.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the water data provider, or null if water not supported
      */
@@ -398,6 +463,8 @@ public interface GameModule {
     /**
      * Returns the ROM offset provider for this game.
      * Provides type-safe access to game-specific ROM addresses.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the ROM offset provider
      */
@@ -426,6 +493,8 @@ public interface GameModule {
     /**
      * Returns the zone art provider for this game.
      * Provides zone-specific art configurations for objects.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the zone art provider
      */
@@ -437,6 +506,8 @@ public interface GameModule {
      * Returns the object art provider for this game.
      * Provides key-based access to object sprites, animations, and related data.
      * This abstracts away game-specific art loading to support multiple games.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the object art provider, or null if this game has no object art
      */
@@ -458,7 +529,10 @@ public interface GameModule {
         return NoOpTitleScreenProvider.INSTANCE;
     }
 
-    /** Detached CPU-only preview art; does not initialize the live title screen. */
+    /**
+     * Detached CPU-only preview art, separate from the live title screen.
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
+     */
     default com.openggf.game.preview.TitlePreviewProvider getTitlePreviewProvider() {
         return com.openggf.game.preview.TitlePreviewProvider.NONE;
     }
@@ -473,7 +547,10 @@ public interface GameModule {
         return getDataSelectPresentationProvider();
     }
 
-    /** Returns the presentation provider used to render and update data select. */
+    /**
+     * Returns the presentation provider used to render and update data select.
+     * The default creates a fresh no-op presentation for callers to configure.
+     */
     default DataSelectPresentationProvider getDataSelectPresentationProvider() {
         return new DataSelectPresentationProvider(ignored -> NoOpDataSelectProvider.INSTANCE, null);
     }
@@ -486,6 +563,8 @@ public interface GameModule {
     /**
      * Returns the save snapshot provider for this game.
      * Captures game-specific state into a map for save file serialization.
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the save snapshot provider
      */
@@ -506,20 +585,27 @@ public interface GameModule {
 
     /**
      * Returns the physics provider for this game.
-     * Provides per-character physics profiles, modifier rules (water/speed shoes),
-     * and typed game rules (spindash availability, collision model, and runtime gates).
+     * Provides per-character physics profiles and modifier rules (water/speed shoes).
+     * <p>
+     * Returns a stable instance for the runtime scope. A different instance means the provider changed.
      *
      * @return the physics provider
      */
     PhysicsProvider getPhysicsProvider();
 
-    default com.openggf.game.rules.GameRules getRules() {
-        PhysicsProvider provider = getPhysicsProvider();
-        if (provider == null) {
-            throw new IllegalStateException("No PhysicsProvider for " + getIdentifier());
-        }
-        return provider.getRules();
-    }
+    /**
+     * Returns this game's immutable game-wide behavioural policies.
+     *
+     * <p>The module is the only owner: providers and runtime components never
+     * supply policies. Implementations return a stable value with no session
+     * state. Consumers read the narrow group they need, for example
+     * {@code getPolicies().rules().ring()}. Patches built on
+     * {@link com.openggf.game.patch.DelegatingGameModule} forward the base value
+     * unless they ship a different rule.
+     *
+     * @return the module's policies, never {@code null}
+     */
+    com.openggf.game.rules.GamePolicies getPolicies();
 
     /**
      * Returns measured movie-replay timing facts for this game. Games opt in
@@ -672,7 +758,7 @@ public interface GameModule {
     }
 
     /**
-     * Returns the ending/credits provider for this game.
+     * Creates the ending/credits provider for a new sequence. Each call may return fresh scene state.
      * Manages the full ending sequence: cutscene, credits text,
      * demo playback, and post-credits screens.
      *
@@ -886,5 +972,28 @@ public interface GameModule {
             return donor.resolveNativeId(fallback);
         }
         return -1;
+    }
+
+    /**
+     * Checks whether the main player is in an established game-specific native flight
+     * custody state (for example {@code "ESCORT"} on Sonic 2's Sky Chase Tornado prelude
+     * or {@code "FINALE"} in Sonic 3 &amp; Knuckles' Doomsday Zone).
+     */
+    default boolean isNativeFlightReady(String mode, int zone, int act,
+            AbstractPlayableSprite player, com.openggf.level.objects.ObjectManager objects) {
+        return false;
+    }
+
+    /**
+     * Resolves optional game-specific detached ROM sprite sheets (such as standalone boss
+     * archives or foreground crops) into {@code sheets} without submitting native PLCs or
+     * mutating live VRAM.
+     */
+    default void resolveDetachedSectionSheets(com.openggf.level.Level level,
+            com.openggf.data.Rom rom, com.openggf.data.RomByteReader reader,
+            int zone, int act, java.util.Set<String> wanted,
+            java.util.Map<String, com.openggf.level.objects.ObjectSpriteSheet> sheets)
+            throws java.io.IOException {
+        // Default no-op
     }
 }

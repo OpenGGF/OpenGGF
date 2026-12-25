@@ -2,20 +2,22 @@ package com.openggf.level.objects;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
+import com.openggf.game.PlayableEntity;
+import com.openggf.game.mutators.NativeObjectPolicyAccess;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.ObjectInteractionRules;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
+import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
-import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.game.PlayableEntity;
 
 import java.util.List;
 import java.util.Objects;
 
 public class AnimalObjectInstance extends AbstractObjectInstance
-        implements ObjectVisualAnimationSource, SpawnServicesDefaultArgsRewindRecreatable, ObjectVisualFacing.Source {
+        implements ObjectVisualAnimationSource, SpawnServicesDefaultArgsRewindRecreatable,
+        RomWorldPositionedObject, ObjectVisualFacing.Source {
     private static final int GRAVITY = 0x38;
     private static final int FLY_GRAVITY = 0x18;
     private static final int INITIAL_POP_VEL = -0x400;
@@ -64,6 +66,33 @@ public class AnimalObjectInstance extends AbstractObjectInstance
     private boolean deferArtVariantRng;
     private boolean romRenderOnScreen;
     private transient DestructionEffects.PointsFactory pointsFactory;
+
+    // Construction policy can be needed after capture but before the first
+    // animal dispatch. Keep its exact factory, as ExplosionObjectInstance does;
+    // the default rewind constructor intentionally has no points factory.
+    private record AnimalRewindPolicy(DestructionEffects.PointsFactory pointsFactory)
+            implements PerObjectRewindSnapshot.ObjectSubclassRewindExtra { }
+
+    @Override
+    public PerObjectRewindSnapshot captureRewindState(
+            com.openggf.game.rewind.schema.RewindCaptureContext context) {
+        var snapshot = super.captureRewindState(context);
+        // Explicit policy capture must not disable the existing generic scalar
+        // coverage (firstDisplayFrame, spawnedPoints, deferred RNG and motion).
+        var scalars = com.openggf.game.rewind.GenericFieldCapturer
+                .captureObjectSubclassScalarsCompact(this, context);
+        snapshot = scalars.isPresent() ? snapshot.withCompactGenericState(scalars.get())
+                : snapshot.withGenericState(com.openggf.game.rewind.GenericFieldCapturer.captureObjectSubclassScalars(this));
+        return snapshot.withObjectSubclassExtra(new AnimalRewindPolicy(pointsFactory));
+    }
+
+    @Override
+    public void restoreRewindState(PerObjectRewindSnapshot snapshot,
+            com.openggf.game.rewind.schema.RewindCaptureContext context) {
+        super.restoreRewindState(snapshot, context);
+        if (snapshot.objectSubclassExtra() instanceof AnimalRewindPolicy policy)
+            pointsFactory = policy.pointsFactory();
+    }
 
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // appendRenderCommands uses this exact sign test; zero keeps the raw
@@ -217,11 +246,14 @@ public class AnimalObjectInstance extends AbstractObjectInstance
         if (objectManager == null) {
             return;
         }
-        // S2 Obj28_InitRandom allocates Obj29 from the animal's own first
-        // routine pass, after Obj27 copied objoff_3E into Obj28
-        // (docs/s2disasm/s2.asm:46711-46715,24596-24636).
-        objectManager.createDynamicObject(() -> pointsFactory.create(
+        // Obj28_InitRandom (s2.asm:24596-24636) and loc_2C940
+        // (sonic3k.asm:61097-61131) allocate from the first free slot.
+        var popup = objectManager.createDynamicObject(() -> pointsFactory.create(
                 new ObjectSpawn(currentX, currentY, 0x29, 0, 0, false, 0), svc, pointsValue));
+        var policies = NativeObjectPolicyAccess.port(svc);
+        if (policies != null && popup != null) {
+            policies.childSpawned(this, popup);
+        }
     }
 
     private void updateMain() {
@@ -333,14 +365,16 @@ public class AnimalObjectInstance extends AbstractObjectInstance
     private boolean usesScreenYWrapRenderBounds() {
         ObjectServices ctx = tryServices();
         GameModule module = ctx != null ? ctx.gameModule() : null;
-        GameRules rules = module != null ? module.getRules() : null;
+        var modulePolicies = module != null ? module.getPolicies() : null;
+        GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
         return rules != null && rules.camera().useScreenYWrapValueForVisibility();
     }
 
     private ObjectInteractionRules animalObjectInteractionRules() {
         ObjectServices ctx = tryServices();
         GameModule module = ctx != null ? ctx.gameModule() : null;
-        GameRules rules = module != null ? module.getRules() : null;
+        var modulePolicies = module != null ? module.getPolicies() : null;
+        GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
         return rules != null ? rules.objectInteraction() : null;
     }
 
@@ -427,6 +461,20 @@ public class AnimalObjectInstance extends AbstractObjectInstance
                 && currentY >= cameraY - APPROX_RENDER_HALF_HEIGHT
                 && currentY < cameraY + viewportHeight() + APPROX_RENDER_HALF_HEIGHT
                 || stageplayVisible(currentX, currentY, getOnScreenHalfWidth(), APPROX_RENDER_HALF_HEIGHT);
+    }
+
+    @Override
+    public boolean participatesInRomWorldTransitionOffset() {
+        // loc_1E5F6 (sonic3k.asm:42215-42222) leaves render_flags clear until
+        // loc_2C940 (sonic3k.asm:61097-61113) or loc_917C0 (sonic3k.asm:198779-198814) sets bit 2.
+        return !deferArtVariantRng;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        currentX = (currentX + offsetX) & 0xFFFF;
+        currentY = (currentY + offsetY) & 0xFFFF;
+        updateDynamicSpawn(currentX, currentY);
     }
 
     public int getX() {

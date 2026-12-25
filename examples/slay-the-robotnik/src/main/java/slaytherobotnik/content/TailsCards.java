@@ -14,8 +14,10 @@ import slaytherobotnik.core.Creature;
 import slaytherobotnik.core.DamageType;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.Keyword;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.Power;
 import slaytherobotnik.core.Powers;
+import slaytherobotnik.core.TextKeys;
 
 /**
  * Tails' card pool (orange). Tails is the gadgeteer: he discards to fuel his tricks, builds
@@ -47,7 +49,7 @@ public final class TailsCards {
         rares(c);
     }
 
-    private static CardDef.Builder card(String id, String name, String type, String rarity) {
+    private static CardDef.Builder card(String id, String name, CardType type, String rarity) {
         return CardDef.builder(id, name, COLOR, type, rarity);
     }
 
@@ -497,6 +499,11 @@ public final class TailsCards {
             public String description() {
                 return "At the end of its turn, regains " + amount() + " Strength.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -513,6 +520,11 @@ public final class TailsCards {
             public String description() {
                 return "Ring Bombs deal " + amount() + " additional damage.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -528,6 +540,11 @@ public final class TailsCards {
             @Override
             public String description() {
                 return "At the start of your turn, add " + ringBombs(amount()) + " to your hand.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }
@@ -569,6 +586,11 @@ public final class TailsCards {
             public String description() {
                 return "Whenever you play a card, deal " + amount() + " damage to ALL enemies.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -577,7 +599,7 @@ public final class TailsCards {
             @Override
             public void atTurnStartPostDraw(Combat c) {
                 c.draw(amount());
-                c.chooseFromHand("Discard " + cards(amount()) + ".", amount(), false,
+                c.chooseFromHand(Msg.of("choice.discard", "count", amount()), amount(), false,
                         chosen -> chosen.forEach(c::discard));
             }
 
@@ -585,6 +607,11 @@ public final class TailsCards {
             public String description() {
                 return "At the start of your turn, draw " + cards(amount()) + " and discard "
                         + cards(amount()) + ".";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }
@@ -602,6 +629,11 @@ public final class TailsCards {
                 return amount() == 1
                         ? "Next turn, your Attacks deal double damage."
                         : "For your next " + amount() + " turns, your Attacks deal double damage.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "turns", amount());
             }
         };
     }
@@ -647,6 +679,11 @@ public final class TailsCards {
             @Override
             public String description() {
                 return "Whenever you discard a card, add " + ringBombs(amount()) + " to your hand.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }

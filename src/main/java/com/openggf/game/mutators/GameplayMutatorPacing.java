@@ -27,6 +27,9 @@ public final class GameplayMutatorPacing implements RewindSnapshottable<Gameplay
         return total / 100;
     }
 
+    /** Fraction of the next native tick already budgeted by the interactive pump. */
+    public int remainder() { return remainder; }
+
     /** Latest held input wins; unconsumed press edges survive a press/release between ticks. */
     public void retain(LogicalInputSnapshot input) {
         player1 = retain(player1, input.player1(), false);

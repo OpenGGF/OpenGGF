@@ -6,6 +6,7 @@ import com.openggf.audio.smps.SmpsSfxData;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -58,10 +59,17 @@ public class Sonic2SfxData extends AbstractSmpsData implements SmpsSfxData {
     private List<TrackEntry> tracks = new ArrayList<>();
     private final int bankOffset; // position of this blob within its Z80 bank (ptr & Z80_BANK_MASK for start)
     private final int headerOffset;
+    private final Map<Integer, byte[]> psgEnvelopes;
     private int tickMultiplier = 1;
 
     public Sonic2SfxData(byte[] data, int z80StartAddress, int bankOffset, int headerOffset) {
+        this(data, z80StartAddress, bankOffset, headerOffset, null);
+    }
+
+    Sonic2SfxData(byte[] data, int z80StartAddress, int bankOffset, int headerOffset,
+                  Map<Integer, byte[]> psgEnvelopes) {
         super(data, z80StartAddress); // parseHeader() runs here with headerOffset=0 (wrong)
+        this.psgEnvelopes = psgEnvelopes;
         this.bankOffset = bankOffset;
         this.headerOffset = headerOffset;
         parseHeader(); // Re-parse with correct headerOffset
@@ -114,12 +122,8 @@ public class Sonic2SfxData extends AbstractSmpsData implements SmpsSfxData {
             int flags = data[pos] & 0xFF;
             int channelId = data[pos + 1] & 0xFF;
             int ptr = relocatePtr(read16(pos + 2));
-            int transpose = (byte) data[pos + 4];
-            // Sonic 2 SFX: spindash release uses an invalid $90 transpose for FM5.
-            // Patch only that value so legitimate negative transposes keep their sign.
-            if ((channelId & 0x80) == 0 && transpose == (byte) 0x90) {
-                transpose = 0x10;
-            }
+            // zPlaySound (s2.sounddriver.asm:2275-2295) copies the key offset byte as shipped.
+            int transpose = data[pos + 4];
             int volume = (byte) data[pos + 5];
 
             tracks.add(new TrackEntry(flags, channelId, transpose, volume, ptr));
@@ -157,7 +161,7 @@ public class Sonic2SfxData extends AbstractSmpsData implements SmpsSfxData {
 
     @Override
     public byte[] getPsgEnvelope(int id) {
-        return Sonic2PsgEnvelopes.getEnvelope(id);
+        return psgEnvelopes == null ? Sonic2PsgEnvelopes.getEnvelope(id) : psgEnvelopes.get(id);
     }
 
     @Override

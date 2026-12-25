@@ -58,19 +58,35 @@ VDP execution, a virtual bus transaction or a physical-peripheral return chain
 before ordinary loading or gameplay may proceed. Preserve actual game-level
 ordering and resource ownership without inventing hardware prerequisites.
 
-Specific sound-hardware synthesis is the narrow exception. The existing YM2612
-and PSG chip implementations are permitted because they produce the required
-sound. This exception does not authorize general CPU/Z80 execution, system-bus
-emulation or video-device simulation around audio. Ordinary synchronization of
-the engine's audio producer remains a software ownership concern.
+The Sega CD rotation and scaling operation in
+[`CdStampGraphics`](../../src/main/java/com/openggf/game/soniccd/device/CdStampGraphics.java)
+is rendering. Like the engine renderer that reproduces VDP output, it computes
+output pixels directly from its inputs. `CdStampFloor` uses those pixels for the
+special-stage floor and `CdTitleClouds` uses them for the title clouds. The pixel
+kernel has no CPU, cycle timing, ownership or IRQ logic. Hardware scheduling,
+Word RAM ownership, busy/IRQ ordering and cycle costs are outside scope.
+
+Specific sound-hardware synthesis is the narrow exception. The permitted chips
+are the YM2612, the PSG and the Sega CD Ricoh RF5C164 PCM chip
+([`CdPcmDevice`](../../src/main/java/com/openggf/game/soniccd/device/pcm/CdPcmDevice.java)).
+This exception does not authorize CPU execution or timing simulation,
+system-bus emulation or video-device simulation around audio. Ordinary
+synchronization of the engine's audio producer remains a software ownership
+concern.
 
 External emulators are research and verification tools. Native reference
-captures, disassembly analysis and trace comparisons remain allowed. They do not
-provide runtime gameplay state. The bounded timing-input exception retains its
-own [contract](designs/2026-07-27-cross-game-hardware-timing-trace-contract.md):
-matching queued readiness, existing lag-loop selection, and the approved
-hold/resume/zero-routine scheduling of real prepared initialization phases.
-It supplies no clock values or decoded gameplay state and permits no emulator.
+captures, disassembly analysis and trace comparisons remain allowed. During
+gameplay, trace comparison data may only be used for comparison. The approved
+[carried-state contract](designs/2026-11-03-segment-carried-run-state.md) allows
+`TraceSegmentCarriedStateImport` to import authorized state once at standalone
+segment entry. Run-chain continuations use the engine state they already have.
+The isolated [hardware-timing contract](designs/2026-07-27-cross-game-hardware-timing-trace-contract.md)
+governs recorded timing input through its dedicated port and guard. It limits
+admission to readiness for matching prepared work, existing ROM loop and
+interrupt semantics, and the approved hold, resume and zero-routine interrupt
+scheduling of real, prepared ROM-backed initialization phases. Timing input
+supplies no gameplay values, counters or decoder progress and cannot create
+or select work. The same reimplementation boundary applies to timing input.
 Exact synchronous live-play timing is not established by replay scheduling.
 
 ## Entry point and packages
@@ -109,7 +125,7 @@ publication and input/confirmation state; SuspendedSettings retains settings pol
 The reset hook clears a saved visit before parked-state retirement, then Engine
 finishes shared teardown. Application exit adds no separate suspension discard.
 
-Running the engine needs LWJGL (OpenGL/OpenAL/GLFW bindings) and JOML, both already in `pom.xml`.
+Running the engine needs LWJGL (OpenGL/OpenAL/GLFW bindings), already in `pom.xml`.
 
 Package names under `src/main/java/com/openggf` are mostly self-describing. The
 non-obvious placements:
@@ -271,6 +287,15 @@ when moving behavior; put new bounded work in the collaborator that owns it:
 
 Level loading reads from the ROM through classes in `com.openggf.data`.
 
+HCZ2's `Sonic3kHCZEvents` owns the completed camera/background/collision words,
+software redraw continuation and three shake words. `HczZoneRuntimeState` exposes
+them without a second capture; `SwScrlHcz` projects held views from the published
+unshaken origin rather than newer camera metadata. P1, Tails and the
+wall's own slot consume the preceding publication before the post-camera event.
+Fresh background initialization and the completing HCZ1 reload dispatch have
+separate owners. The [HCZ2 matrix](validation/levels/s3k-hcz2.md) records the
+same-build payload contract and remaining route/visual obligations.
+
 S3K endings also retain their native level owners: Sonic/Tails use `$0D01` and
 Knuckles continues in `$0A01` after SSZ2. `Sonic3kEndingEvents`,
 `EndingZoneRuntimeState`/`SszZoneRuntimeState` and `S3kEndingCoordinator` compose
@@ -298,9 +323,14 @@ this; editor commands and initial layout decoders (e.g. `Sonic3kLevel`) are exem
 
 ## Consolidated subsystems
 
-- **`ObjectManager`** inner classes: `Placement` (spawn windowing), `SolidContacts`
-  (riding/landing/ceiling/side collision), `TouchResponses` (enemy bounce/hurt),
-  `PlaneSwitchers`. Injects `ObjectServices` into all objects at construction.
+- **`ObjectManager`** coordinates placement, touch responses and plane switching.
+  `ObjectSolidContactController` applies riding/landing/ceiling/side collision;
+  package-private `level.objects.SolidContactMemory` owns rides, bits and frame
+  history beside its sole runtime caller, `ObjectSolidContactController`. The
+  immutable saved form remains `ObjectManagerSnapshot.SolidContactState`.
+  `ObjectPopulation` owns membership/identity; `ObjectRewindLifecycle` owns actor
+  capture, construction-family adoption and reconstruction. The manager injects
+  `ObjectServices` at construction.
 - **`RingManager`** inner classes: `RingPlacement` (collection state, sparkle, spawning),
   `RingRenderer` (cached pattern rendering), `LostRingPool` (lost ring physics).
 - **`PlayableSpriteController`** (`sprites.playable`) coordinates `DrowningController`
@@ -308,7 +338,7 @@ this; editor commands and initial layout decoders (e.g. `Sonic3kLevel`) are exem
   (physics), `PlayableSpriteAnimation` (animation state), `SpindashDustController`.
 - **`CollisionSystem`** (`com.openggf.physics`) orchestrates collision in phases: terrain
   probes via `TerrainCollisionManager` → solid object resolution via
-  `ObjectManager.SolidContacts` → post-resolution ground mode / headroom checks. Supports
+  `ObjectSolidContactController` → post-resolution ground mode / headroom checks. Supports
   trace recording via `CollisionTrace` (`RecordingCollisionTrace` / `NoOpCollisionTrace`).
 - **`UiRenderPipeline`** (`graphics.pipeline`) enforces render order: Scene → HUD overlay →
   Fade pass. `Engine.display()` drives screen transitions through it. `RenderOrderRecorder`
@@ -339,12 +369,74 @@ current module; `RomDetectionService` auto-detects the ROM type.
 | `RomOffsetProvider` | Type-safe ROM address access |
 
 `Sonic1GameModule`, `Sonic2GameModule`, and `Sonic3kGameModule` are all merged and
-functional; see `GameModule.java` for the authoritative provider list.
+functional; `SonicCdGameModule` is in development on `develop` (see
+[Sonic CD](#sonic-cd-module-and-shared-seams)). See `GameModule.java` for the
+authoritative provider list.
 
 **Adding a new game:** create the `GameModule` implementation and a `RomDetector`,
 implement the required providers, register the detector in
 `RomDetectionService.registerBuiltInDetectors()`, and add a `GameProfile` factory method in
 `RomOffsetFinder.GameProfile`.
+
+### Sonic CD module and shared seams
+
+`game/soniccd` is one ordinary `GameModule` (`GameId.SCD`, code `scd`) with no
+cartridge ROM and no `RomDetector`: `createGame(GameDataSource)` takes a
+`CdDiscDataSource` over the user's USA disc image (`data/cd`: the `DiscImage`
+interface with `CueDiscImage` and the CHD v5 reader `ChdDiscImage`, whose pure-Java
+codecs live in `data/cd/chd`; `DiscTrack`, `Iso9660FileSystem`). The master title lists it from `roms.soniccd`
+(`game.launch.HostedMediaLaunch`); tests, trace replay and the capture tools open
+the disc through `HostedGameMedia`.
+Each of the 70 stage programs carries its own copy of the level engine;
+`CdStageLoader` reads one into the shared level model, keyed by
+`stage-catalogue.tsv` (generated by `tools/soniccd/stage_catalogue.py`). Zone is
+the `CdZone` ordinal, and the act index is 0-3 for act 1 Present, Past, Good
+and Bad Future, 4-7 for act 2 and 8-9 for act 3's futures. Inside the module:
+
+| Owner | Role |
+| --- | --- |
+| `player/SonicCdRules` | `GameRules` built from Sonic 1's records with each routine difference |
+| `player/SonicCdPhysicsProvider`, `CdPlayerStage` | Sonic 1 profile plus `PlayerStageRoutines` (3D ramps, special chunks, per-zone player routines) |
+| `zones/CdZoneFragment` per zone | Scroll, palette cycles, animated tiles, water, level events and player hooks for one zone |
+| `objects/SonicCdObjectRegistry` | Resolves by stage: boss fragment on act 3, then zone, shared, common |
+| `program/CdSceneCoordinator`, `CdProgramFlow` | IPX game flow; non-level programs in the `OPTIONS` host ([program contract](plans/2026-11-12-sonic-cd-programs.md)) |
+| `timetravel/CdTimeTravel` | Period, warp, generator and projector state, rewind-registered |
+| `special/`, `fmv/`, `ending/`, `timeattack/`, `backupram/`, `audio/` | Special stage, video player, endings, Time Attack, backup RAM, FM, CD audio and PCM |
+
+Shared seams this module added. Each is inert for the other games; what
+selects it is in the right column.
+
+| Seam | Selected by |
+| --- | --- |
+| `game.internal.HostedGameMedia` | `getGameService`; capture and trace tools open non-ROM media through it |
+| `game.internal.SpawnerBeforeObjectPass` | `getGameService`; the spawner runs before the object pass |
+| `game.internal.StoredOrderObjectLayout` | `getGameService`; the spawner walks the layout as stored, not sorted by X |
+| `game.internal.UntrackedEntriesSpawnWhileLive` | `getGameService`; a layout entry without a saved-state bit spawns again while its earlier object lives |
+| `game.internal.LevelLoadSetsVIntCounter`, `LevelLoadRunsFirstIteration`, `StageLoadClearsStageRam` | `getGameService`; the load owns the object V-INT clock, runs the first main-loop iteration, and starts from cleared stage RAM |
+| `game.internal.UnservicedVBlankAdmission`, `trace.timing.VIntServiceTiming{StreamLoader,Schedule,ReplayPort}`, `trace.replay.TraceVIntServiceCoordinator` | `getGameService`; trace replay only: on a row whose recording observed no V-INT entry, no V-INT is serviced (the timing contract's 2026-11-13 lost-V-INT extension). Production never models a handler overrun |
+| `trace.timing.HardwareWorkKind.SCD_STAGE_LOAD`, `CD_READ_READY` | Sonic CD's `CdLoadTiming` submits them in normal play; replay cannot record or admit them (the timing contract's 2026-11-13 normal-play load kinds). `gameplay.loadTimeSimulation` selects `FAST`/`PROFILED` (measured manifest in `load-time-profiles/soniccd-v1.json`) or `NONE` |
+| `game.internal.LostRingObjectId` | `getGameService`; the object ID a spilled ring carries |
+| `game.internal.DurableSaveHost`, `game.launch.HostedMediaLaunch` | `getGameService`; a player's launch attaches the game's own save model |
+| `game.internal.ReevaluatingSolidRules`, `level.objects.ReevaluatingSolidObject`, `ReevaluatingSolidRoutine` | `getGameService`; CD's `SolidObject` family on the shared solid owner (its push target lives in `SolidContactState`) |
+| `game.internal.ObjectDrawnHud` | `getGameService`; the HUD is a level object, no overlay HUD |
+| `game.internal.LoadedLevelFrameCounter` | `getGameService`; the counter a load leaves (CD: 1, its first main-loop pass runs at load) |
+| `game.internal.FloorProbeNegativeHeight`, `ObjectFloorProbeBlankBlocks`, `ObjectWallProbeWidth`, `ObjectLeftWallProbeEntry`, `GroundWallCheckAngleGate` | `getGameService`; terrain probe variants, each citing both games' routines |
+| `game.internal.ScoreAdditionPolicy.scoreAdded` | `getGameService` (existing seam, new callback); extra life on score |
+| `game.internal.PlayerStageRoutines`, `sprites.playable.PlayerStageHooks` | the `PhysicsProvider` implementing it; one call per native call site in the player routine |
+| `game.internal.PlayerLoopChunks`, `CollisionLayoutRowWindow`, `CollisionLayoutColumnWindow`, `CollisionChunkOriginReadsBlank`, `VerticalScrollWrapAtTop` | the loaded `Level` implementing it (`CdLevel`) |
+| `game.internal.TitleReturningLevelSelect` | the `LevelSelectProvider` implementing it; a stage-select exit to the title |
+| `audio.RomlessSmpsSource`, `audio.presentation.GamePcmContributor` | the audio profile or request service implementing it; SMPS from the disc, CD audio and PCM mixed in |
+| `CameraRules.horizontalFocusWithoutDeadzone`, `playerSpeedPansHorizontalFocus`; `PlayerCapabilityRules.timedChargeMoves`, `rollEntryRaisesForwardSpeedToMinimum`; `PlayerAirMovementRules.rollJumpKeepsRollRadii`; further `PlayerAnimationRules`, `PlayerLandingRules`, `PlayerLevelBoundaryRules` components | `GameRules` record values; only `SonicCdRules` sets them |
+| `level.objects.ObjectLoopSlotBudget` (existing) | a player-slot write before the pass now applies to that pass (CD's `PlaceBlock` exit when glass breaks under the player) |
+| `tools.HostedTraceCapture`, `TraceCaptureStateWriter`, `SonicCdEndingCaptureTool` | `TraceCaptureTool` on a trace directory outside the catalogue; `state.csv` for every capture |
+| `timer.timers.SpeedShoesTimer` hurt-turn gate (existing, one condition) | Every game: the shoes timer also skips the turn on which the player's hurt state ends (`getHurtAtFrameStart`), as Sonic CD's powerup check runs in the routine that began the frame |
+| `--no-hud` on `TraceCaptureTool` and `GameplayCaptureTool` | A capture flag: no HUD in the picture; state untouched |
+
+Two shared fixes rode with it: `GraphicsManager`/`PaletteTextureOwner` clear a
+Sonic 3&K palette-upload latch at the session boundary (it affected any later
+non-latching session), and `GraphicsManager.init()` drops GL ids of a
+destroyed context. How the other games were checked against these seams is
+in the re-host plan's Status table.
 
 ## Per-game physics framework
 
@@ -354,11 +446,12 @@ implement the required providers, register the detector in
 | `PhysicsModifiers` | Water / speed shoes multiplier rules (shared `STANDARD` across all games) |
 | `CollisionModel` | Enum: `UNIFIED` (S1) vs `DUAL_PATH` (S2/S3K) |
 | `PhysicsProvider` | Interface tying the above together, per game module |
+| `GamePolicies` | Immutable game-wide policies from `GameModule.getPolicies()`; `rules()` is the typed `GameRules` (not physics) |
 
 **Resolution flow:** `AbstractPlayableSprite`'s constructor calls `defineSpeeds()` (S2
 fallback values) → `resolvePhysicsProfile()` queries
 `GameModuleRegistry.getCurrent().getPhysicsProvider()` → profile values overwrite
-fallbacks, modifiers and typed `GameRules` are cached → getters apply modifiers dynamically
+fallbacks, modifiers and the module's `getPolicies().rules()` are cached → getters apply modifiers dynamically
 (water / speed shoes).
 
 **Collision model.** S1 (`UNIFIED`): single collision index, solidity bits hardcoded per
@@ -479,12 +572,13 @@ central eligibility, codecs, and policy-registry rules over per-object annotatio
 rewind overrides unless bespoke state genuinely requires it. The standalone
 `RewindFieldInventoryTool` lives at `com.openggf.tools.rewind`.
 
-**Object coverage guard.** `RewindCoverageAnalyzer` + the report-only
+**Object coverage guard.** `RewindCoverageAnalyzer` + the failing new-gap
 `TestRewindCoverageGuard` (vs `src/test/resources/rewind/coverage-baseline.txt`) flag any
 spawnable object lacking a recreate path, holding an uncaptured `final` scalar, or holding
 an object reference not captured as a rewind id. Run `RewindFieldInventoryTool --coverage`
 for the report. A new gap fails the guard — fix coverage, or add its gap key to the
-baseline if the gap is intentional.
+baseline only for a separately justified, reviewed exception; adoption alone is
+not proof that every admission of a class has a recreate path.
 
 **Static-state guard.** `StaticStateRewindCoverageAnalyzer` +
 `TestStaticStateRewindCoverageGuard` (vs
@@ -786,7 +880,8 @@ definition's art entries. Permanent anchor offsets live in the
 added as runtime anchors during a session. A programmatic API is available in
 `com.openggf.tools.disasm` (`RomOffsetFinder`, `DisassemblySearchTool`,
 `ConstantsExporter`). The `s1disasm-guide` / `s2disasm-guide` / `s3k-disasm-guide` skills
-cover full per-game usage.
+cover full per-game usage; Sonic CD has no ROM offsets (its data is on a disc) and
+`scddisasm-guide` covers its disassembly.
 
 ### Agent workflow CLIs
 

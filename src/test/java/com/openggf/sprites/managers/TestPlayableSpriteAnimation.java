@@ -278,6 +278,33 @@ public class TestPlayableSpriteAnimation {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
+            "4,16,false,50,false", "132,16,false,50,false",
+            "4,16,true,54,true", "132,0,true,55,true"})
+    void s3kTumbleTypeFourUsesNativeFacingBranch(
+            int flipType, int flipAngle, boolean facingLeft, int expectedFrame, boolean verticalFlip) {
+        TestablePlayableSprite sprite = createSprite(GameRules.SONIC_3K);
+        ((ScriptedVelocityAnimationProfile) sprite.getAnimationProfile())
+                .setTumbleFrameBase(0x31)
+                .setTumbleTypeFrameBases(0, 0x3D, 0x49, 0x49);
+        SpriteAnimationSet animations = new SpriteAnimationSet();
+        animations.addScript(0, new SpriteAnimationScript(0xFF,
+                List.of(7), SpriteAnimationEndAction.LOOP, 0));
+        sprite.setAnimationSet(animations);
+        sprite.setAnimationId(0);
+        sprite.setMovementInputActive(true);
+        sprite.setDirection(facingLeft ? Direction.LEFT : Direction.RIGHT);
+        sprite.setFlipType(flipType);
+        sprite.setFlipAngle(flipAngle);
+
+        sprite.getAnimationManager().update(0);
+
+        assertEquals(expectedFrame, sprite.getMappingFrame());
+        assertEquals(facingLeft, sprite.getRenderHFlip());
+        assertEquals(verticalFlip, sprite.getRenderVFlip());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
             "4,false,49,false", "4,true,49,false",
             "11,false,49,false", "11,true,49,false",
             "7,false,55,true", "7,true,49,false",
@@ -311,6 +338,30 @@ public class TestPlayableSpriteAnimation {
         } finally {
             field.set(level, previous);
         }
+    }
+
+    @Test
+    public void profileWithoutTumbleFramesKeepsWalkRunOnHostTumbleObject() {
+        // Donated S1 Sonic on S3K Obj_FBZWireCage: SonicMap has no tumble frames.
+        TestablePlayableSprite sprite = createSprite(GameRules.SONIC_3K);
+        ((ScriptedVelocityAnimationProfile) sprite.getAnimationProfile())
+                .setTumbleFrameBase(ScriptedVelocityAnimationProfile.NO_TUMBLE_FRAMES);
+        SpriteAnimationSet animations = new SpriteAnimationSet();
+        animations.addScript(0, new SpriteAnimationScript(0xFF,
+                List.of(0x10), SpriteAnimationEndAction.LOOP, 0));
+        animations.addScript(1, new SpriteAnimationScript(0xFF,
+                List.of(0x20), SpriteAnimationEndAction.LOOP, 0));
+        sprite.setAnimationSet(animations);
+        sprite.setAnimationId(0);
+        sprite.setMovementInputActive(true);
+        sprite.setGSpeed((short) 0x0600);
+        sprite.setFlipType(0x80);
+        sprite.setFlipAngle(0x40);
+
+        sprite.getAnimationManager().update(0);
+
+        assertEquals(0x20, sprite.getMappingFrame(),
+                "a profile without tumble frames publishes its run frame, not base $5F + angle");
     }
 
     @Test
@@ -1083,6 +1134,29 @@ public class TestPlayableSpriteAnimation {
                 "The delayed S1 walk frame must retain its paired native X flip");
         assertTrue(sprite.getRenderVFlip(),
                 "The delayed S1 walk frame must retain its paired native Y flip");
+    }
+
+    @Test
+    public void s1RollKeepsMappingAndFlipUntilTheTimerExpires() {
+        TestablePlayableSprite sprite = createSprite(GameRules.SONIC_1);
+        sprite.getAnimationSet().addScript(2, new SpriteAnimationScript(0xFE,
+                List.of(0x2E, 0x2F), SpriteAnimationEndAction.LOOP, 0));
+        sprite.setForcedAnimationId(2);
+        sprite.setGSpeed((short) 0x200);
+        sprite.setDirection(Direction.RIGHT);
+        sprite.getAnimationManager().update(0);
+        assertEquals(0x2E, sprite.getMappingFrame());
+        assertFalse(sprite.getRenderHFlip());
+
+        sprite.setDirection(Direction.LEFT);
+        for (int frame = 1; frame <= 2; frame++) {
+            sprite.getAnimationManager().update(frame);
+            assertEquals(0x2E, sprite.getMappingFrame());
+            assertFalse(sprite.getRenderHFlip());
+        }
+        sprite.getAnimationManager().update(3);
+        assertEquals(0x2F, sprite.getMappingFrame());
+        assertTrue(sprite.getRenderHFlip());
     }
 
     private static TestablePlayableSprite createSprite(GameRules featureSet) {

@@ -1,26 +1,21 @@
-# Build-along: a no-ROM platformer with a double-jumping robot
+# Build a platform game with Bolt
 
-This guide walks through the maintained gallery sample `sample-platformer`, start to
-finish: a complete, original, no-ROM game — one Tiled-authored act called Bolt
-Plains, a round robot character ("Bolt") with a distinct physics feel and a double
-jump, a patrolling badnik ("ZapBug"), a spring gimmick ("SpringPad"), looping OGG
-music, and WAV sound effects. It exists to demonstrate the standalone-game path end
-to end, including two seams the [native-Tails Flappy guide](native-tails-flappy.md)
-doesn't need: authoring a level
-directly in Tiled instead of the in-engine editor, and shipping a genuinely new
-playable character with custom physics and an original ability.
+[Play the small starter first](../getting-started.md) · [Standalone reference](../standalone-games.md) · [Finished project](../../../src/test/resources/mods/sample-platformer-src/README.md)
 
-The finished source lives at
-[`src/test/resources/mods/sample-platformer-src`](../../../src/test/resources/mods/sample-platformer-src/README.md).
-The excerpts below follow that checked-in project, with some surrounding declarations
-and comments omitted. The sample is the executable contract and this guide is a tour
-of it. If a snippet here and the file on disk ever disagree, the file on
-disk is right — `TestSamplePlatformerIntegration` and `TestSampleModsPackage` build
-and run the real source on every CI run, not this document.
+Bolt is a robot who can jump again in mid-air. In Bolt Plains you'll also meet a
+patrolling enemy, a spring and a pit. The project includes its own level, pictures,
+music and sound effects. You can play it without a ROM.
 
-This guide assumes you've already skimmed [Standalone games](../standalone-games.md)
-and [Playable character mods](../characters.md); it narrates the same contracts
-against this sample's actual files rather than repeating their reference material.
+This is a tour of the finished source. **The standalone starter alone won't give
+you Bolt.** Have the [sample project](../../../src/test/resources/mods/sample-platformer-src/project/)
+open beside this guide. The examples below leave out some surrounding code.
+
+| If you'd like to… | Read |
+| --- | --- |
+| Make a level you can walk across | [Project setup](#2-project-setup) and [the Tiled map](#3-authoring-the-level-in-tiled) |
+| Give a character an extra move | [Bolt's sprite](#4-the-character) and [the second jump](#5-the-double-jump) |
+| Make something the player can touch | [The enemy and spring](#6-badnik--gimmick) |
+| Hear it and try it | [Music and effects](#7-music-and-sfx), [package and play](#8-package-trust-play), then [the playtest](#what-proves-this-actually-works) |
 
 ## 1. What you'll build
 
@@ -30,29 +25,45 @@ timed jump, a few raised single-tile platforms, and about twenty rings arced acr
 the level's length. A `ZapBug` badnik patrols back and forth near the far end, and a
 `SpringPad` just past it launches you into the air. There is no boss, no second act,
 and no zone transition — reaching the end of the act (or dying enough times, or just
-quitting to title) is the whole game; the acceptance test drives it through to
-credits and back.
+quitting to title) is the whole game.
 
 **No ROM is required at all**, to build, package, play, or test this mod. It's a
 `type: standalone` manifest with no `baseGame`: the module reports
 `GameId.STANDALONE`, every asset (level, art, audio) is baked into the jar, and it
-appears as its own entry on the master title beside — not instead of — the three
-stock games.
+appears as its own entry beside the stock games on the title screen.
 
 ## 2. Project setup
 
-Scaffold a project the same way any other mod starts:
+Start from the [OpenGGF checkout](../tools/project-setup.md#build-a-kit-from-source)
+that matches your kit. You need Maven and a Java 25 JDK. From the checkout root,
+point `kit` at the unpacked kit folder. Give the script a new output folder.
+It copies the source and builds the copy.
 
-```text
-ggfmod.ps1 OpenGGF-0.7.20261105-jar-with-dependencies.jar OpenGGF-0.7.20261105-openggf-mod-sdk.jar init sample-platformer --id sample-platformer --package example.platformer --kind standalone
+**macOS or Linux**
+
+```sh
+kit="/absolute/path/to/creator-kit"
+sh src/test/resources/mods/sample-platformer-src/build.sh "$kit/engine.jar" "$kit/sdk.jar" "$PWD/../bolt-play"
+sh "$kit/ggfmod" run ../bolt-play/target/classes
 ```
 
-(POSIX shells use `docs/modding/ggfmod` instead of `ggfmod.ps1`; every `ggfmod`
-command below drops the two leading jar arguments for readability, same as the
-flappy guide.) `--kind standalone` starts from the maintained no-ROM sample. This
-platformer adds Bolt's character art, a second object, and a TMX-authored level.
-The finished `project/` has no `baseGame`; all four art sources and the level are
-packaged in the mod.
+**Windows PowerShell**
+
+```powershell
+$kit = "C:/path/to/creator-kit"
+./src/test/resources/mods/sample-platformer-src/build.ps1 "$kit/engine.jar" "$kit/sdk.jar" "$PWD/../bolt-play"
+& "$kit/ggfmod.ps1" run ../bolt-play/target/classes
+```
+
+Choose **Sample Platformer → New Game**. Try a jump, then press jump again
+before you land. If the menu shows **Phase 3 Standalone Sample**, you've run the
+smaller [standalone starter](../quickstarts/standalone.md). The Bolt project
+adds different art, an extra object and a Tiled level.
+
+The paths below start inside `bolt-play/` beside the checkout. Edit that copy. Rebuild it with
+the [Maven command](../tools/project-setup.md#advanced-maven-workflow), pointing
+`-f` at `../bolt-play/pom.xml`, and repeat the run command. Don't run the copy
+script over your edits. The `ggfmod` snippets show what the build does for you.
 
 The manifest
 ([`openggf-mod.yaml`](../../../src/test/resources/mods/sample-platformer-src/project/src/main/resources/META-INF/openggf-mod.yaml))
@@ -66,7 +77,7 @@ version: 1.0.0
 authors:
   - OpenGGF Sample Authors
 description: No-ROM standalone platformer sample with a TMX-authored act, an original character, a badnik, and a spring gimmick.
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: standalone
 entrypoint: example.platformer.PlatformerMod
 dependencies: []
@@ -74,7 +85,7 @@ audioOverrides: {}
 artOverrides: {}
 ```
 
-Use the maintained Mod API 0.7 range. Bolt overrides the playable-subclass rewind
+Use the API range in the sample manifest. Bolt overrides the playable-subclass rewind
 hooks (`captureSubclassRewindState`/`restoreSubclassRewindState`; see
 [Characters](../characters.md)). It never calls `ModContext.registerRomObjectArt`
 because there is no ROM to borrow art from. `type:
@@ -267,15 +278,19 @@ Convert it with `--playable`, placed immediately after `convert art`:
 ggfmod convert art --playable --image src/main/mod/bolt.png --sheet src/main/mod/bolt-sheet.yaml --out target/classes/art/bolt.ggfp
 ```
 
-**The single-`idle`-animation limitation, stated plainly.** The current
-`PlayableArtConverter` always emits **exactly one** animation, hardcoded as
-`"idle"`, containing every frame from the sheet in declared order — there is no way
-to author separate run/roll/jump/skid cycles through `convert art --playable` today.
-Bolt's two frames simply alternate forever at a 30-tick delay each, in every ground
-or air state; nothing in this sample's art changes when Bolt jumps, lands, or moves.
-This is a real, current converter limitation (not a design choice) — hand-authoring
-a `.ggfp` container directly, bypassing the converter, is the only way around it if
-your character needs distinct per-state animation today.
+**Why does Bolt look the same when he jumps?** His
+[sheet](../../../src/test/resources/mods/sample-platformer-src/project/src/main/mod/bolt-sheet.yaml)
+defines one animation. It alternates frames 0 and 1 every 30 ticks.
+
+```yaml
+animations:
+  WAIT: { frames: [0, 1], durations: [30, 30], end: loop }
+```
+
+`WAIT` is required. Keep it and add other
+[named animations](../characters.md#authoring-the-animation-table) to the sheet
+as you draw them. Rebuild with the playable art converter. The sample uses
+the same two pictures until you supply the other poses.
 
 **`CharacterDefinition`**, from
 [`BoltCharacter.definition(...)`](../../../src/test/resources/mods/sample-platformer-src/project/src/main/java/example/platformer/BoltCharacter.java):
@@ -311,13 +326,17 @@ public PlatformerModule(String owner, Level level) {
                     MusicReference.namespaced(owner, "zone-theme")))
             .supportsSidekick(false)
             .physics(PhysicsProvider.fixed(BoltCharacter.physicsSpec().profile(),
-                    PhysicsModifiers.STANDARD, GameRules.SONIC_2))
+                    PhysicsModifiers.STANDARD))
+            .policies(new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT))
             .touchResponses((byte) 0, (byte) 0, (byte) 8, (byte) 8)
             .object(owner + ":zapbug", (spawn, registry) -> new ZapBug(spawn))
             .object(owner + ":springpad", (spawn, registry) -> new SpringPad(spawn)).build());
 }
 ```
 
+Physics supplies only tuning profiles and water/speed-shoes modifiers; the game-wide
+rules and audio playback policy belong to the module through `.policies(...)`. Both
+use Sonic 2-compatible defaults when omitted.
 The spec supplies the zone registry, no-ROM game loader, level initialization,
 silent native audio profile and common slot-save provider. Streamed music still
 comes from the mod's audio manifest. A module can override a provider or supply
@@ -422,7 +441,7 @@ scalar state; a mutable field like this one is exactly what it expects). But
 `BoltCharacter` is a **player-character sprite**, not a `RewindRecreatable` mod
 object, so it is governed by a different, closed pipeline —
 `AbstractPlayableSprite.captureRewindState()` / `PlayerRewindExtra` — and that
-Mod API 0.7 pipeline publishes an overridable subclass extension point exactly
+Mod API pipeline publishes an overridable subclass extension point exactly
 for fields like this one. `BoltCharacter` implements both hook halves in
 [`BoltCharacter.java`](../../../src/test/resources/mods/sample-platformer-src/project/src/main/java/example/platformer/BoltCharacter.java):
 
@@ -456,10 +475,7 @@ landing or level-reset callback. A fresh simulated landing clears the latch;
 restoring a keyframe preserves it. See
 [`characters.md`'s rewind section](../characters.md#failure-rewind-and-acceptance-checklist)
 for the hooks' full contract (call cadence, ordering guarantee, immutability and
-null contracts). Engine-side rewind coverage tests exercise this exact restore path
-— see `TestSamplePlatformerIntegration#exerciseDoubleJumpAndRewindLatch`. This
-closes the engine gap tracked in [`BACKLOG.md`](../BACKLOG.md)'s "Rewind capture for
-mod-character subclass fields" row.
+null contracts). Try the same jump before and after rewinding to check the latch.
 
 ## 6. Badnik + gimmick
 
@@ -570,8 +586,8 @@ sfx:
 loops through decoded EOF — the simplest legal loop declaration (see
 [Music packs](../music-packs.md#audioaudio-manifestyaml) for the full loop-position
 rule). Encoding the OGG is the one non-hermetic step in this sample's asset
-pipeline: the offline generator
-([`SamplePlatformerAssetGenerator`](../../../src/test/java/com/openggf/tools/modsdk/SamplePlatformerAssetGenerator.java))
+pipeline: the sample's offline asset generator
+([sample-platformer source](../../../src/test/resources/mods/sample-platformer-src/README.md))
 writes a deterministic WAV chiptune arpeggio, and the checked-in
 `audio/zone-theme.ogg` was produced exactly once, by hand, with:
 
@@ -594,9 +610,8 @@ suppressed during rewind (see
 
 ## 8. Package, trust, play
 
-The checked-in project wires every conversion step into Maven's `generate-resources`
-phase via `exec-maven-plugin`, so a plain `mvn package` runs them all in order,
-including the TMX/`--music` step from Chapter 3:
+The sample's Maven build converts the art and level while generating resources.
+Here is the step that links the Tiled level to its music.
 
 ```xml
 <execution><id>convert-level</id><phase>generate-resources</phase><goals><goal>exec</goal></goals><configuration>
@@ -608,12 +623,11 @@ including the TMX/`--music` step from Chapter 3:
   </arguments></configuration></execution>
 ```
 
-...followed by a `package-validated-mod` execution that runs `ggfmod package
---input target/classes --out target/sample-platformer-mod.jar` in `prepare-package`.
-The explicit equivalent, spelled out by hand:
+The `package-validated-mod` step then packages the compiled classes and
+converted files. Here are the individual commands for reference. If you run the
+Maven build, it already creates the output files. Use fresh paths for a manual conversion.
 
 ```text
-mvn compile
 ggfmod convert art --playable --image src/main/mod/bolt.png --sheet src/main/mod/bolt-sheet.yaml --out target/classes/art/bolt.ggfp
 ggfmod convert art --image src/main/mod/zapbug.png --sheet src/main/mod/zapbug-sheet.yaml --out target/classes/art/zapbug.ggfs
 ggfmod convert art --image src/main/mod/springpad.png --sheet src/main/mod/springpad-sheet.yaml --out target/classes/art/springpad.ggfs
@@ -623,46 +637,19 @@ ggfmod package --input target/classes --out target/sample-platformer-mod.jar
 ggfmod validate target/sample-platformer-mod.jar
 ```
 
-**`registerObjectArt` just works for standalone modules.** `PlatformerModule`
-declares no `getObjectArtProvider()` override at all — `PlatformerMod.register()`'s
-`context.registerObjectArt(...)` calls from Chapter 2 are the entire object-art
-story for `ZapBug` and `SpringPad`. Every standalone module is returned to the
-engine wrapped in `OwnerAwareStandaloneModule`'s proxy, and that proxy's
-`getObjectArtProvider()` handler decorates whatever the module's own delegate
-method returns with the prepared `registerObjectArt` sheets (falling back to an
-empty base provider when the delegate itself returns `null`, which is what
-`AbstractStandaloneGameModule`'s default does and what `PlatformerModule` inherits
-here). The decorated provider is cached after its first build, so later calls don't
-re-invoke the module's delegate through the fault boundary. `TestSamplePlatformerIntegration`
-asserts this by reflecting on the module's unwrapped delegate (the real
-`PlatformerModule` instance behind the proxy) and confirming
-`getDeclaredMethod("getObjectArtProvider")` throws `NoSuchMethodException` — the
-fixture can't silently regress back to hand-rolling.
+**Object art.** The two `registerObjectArt` calls in `PlatformerMod.register()`
+give ZapBug and SpringPad their pictures. The engine adds those sheets to the
+module's art provider. You only need to supply your own `getObjectArtProvider()`
+if you want extra behaviour, such as different art in each zone. Older copies
+of this sample used a workaround for [a fixed issue](../BACKLOG.md).
 
-A module is still free to override `getObjectArtProvider()` itself — for HUD art,
-zone-scoped art, or any provider logic beyond baked sheets — and any
-`registerObjectArt` sheets simply layer on top of it, same as they do for
-`ModBackedGamePatch` on the patch side.
-
-*Historical note:* earlier revisions of this sample carried a hand-rolled
-`SheetBackedObjectArtProvider` because `OwnerAwareStandaloneModule.wrap` used to pass
-`getObjectArtProvider()` straight through with no decoration, silently dropping
-`registerObjectArt` sheets for standalone owners. That engine gap is fixed — see
-[`BACKLOG.md`](../BACKLOG.md)'s "Standalone `registerObjectArt` engine wiring" row —
-and this sample was migrated to the engine path as its regression fixture. There is
-no workaround left to imitate.
-
-**Trust.** Because this mod carries an entrypoint and therefore executes creator
-code, the Mod Manager shows a code-trust prompt naming the jar's exact SHA-256 hash
-before it will run (see [Executable-mod trust](../concepts/trust.md)). That prompt
-reappears on **every rebuild** — `package` produces a deterministic jar from its
-input, but any change to source, art, or level bytes changes the resulting hash,
-which is a new grant as far as the trust store is concerned. Don't be surprised that
-re-enabling a mod you've already trusted once asks again after a rebuild.
+**Trust.** The development launcher trusts your local project for that session.
+For an installed copy, check the exact file before accepting the trust prompt.
+A rebuild that changes the JAR asks for a fresh decision.
 
 **Playing it.** Drop the packaged jar into your engine's `mods/` directory, start the
 engine, open the Mod Manager, enable `Sample Platformer`, and choose Apply. From the
-master title, `sample-platformer` appears as its own entry after the three stock
+master title, `sample-platformer` appears as its own entry beside the stock
 games — no ROM required to see or select it. **New Game** starts Bolt Plains fresh
 in namespaced slot 1 (`saves/sample-platformer/slot1.json`); **Continue** appears
 only once that slot holds a structurally valid payload whose team and zone/act
@@ -675,30 +662,25 @@ for the full contract this sample exercises.
 
 ## What proves this actually works
 
-`TestSamplePlatformerIntegration`
-(`src/test/java/com/openggf/mods/integration/TestSamplePlatformerIntegration.java`)
-is a headless, real-build-and-load test requiring no ROM at all. Its first test
-packages this exact project from source, loads it through a real owner class
-loader, and exercises the module identity, terminal-progression sentinel, level
-loading (confirming both gimmick spawns are present), character registry (physics
-profile, art, palette), the double-jump ability hook and its rewind-restore path
-(including absent and repeated rendering),
-all four packaged audio assets decoding non-zero PCM through the bounded pool, and
-the full master-title New Game → save → complete → credits → title →
-Continue-restoration flow (plus three corrupt-slot Continue-hiding cases). Its
-second test drives `ZapBug` and `SpringPad` directly against a hand-built
-`ObjectManager`, proving patrol reversal, the 2-frame walk-animation cadence, spring
-launch physics and SFX, the extended-pose frame count, and `recreateForRewind` for
-both objects. `TestSampleModsPackage` builds this project alongside the other maintained
-gallery sources as one repository and confirms it validates with zero findings. Run
-all three locally with:
+Use these checks after a change. Start a **New Game** so a saved position
+can't hide a problem at the start.
 
-```text
-mvn "-Dtest=com.openggf.tools.modsdk.TestSampleModsPackage" test
-mvn "-Dtest=com.openggf.mods.integration.TestSamplePlatformerIntegration" test
+1. Walk and jump. Jump again in the air. A third press shouldn't give you
+   another boost. Land and try again.
+2. Rewind across the second jump. Release rewind and repeat the same input.
+   Check both the height and whether Bolt still has a jump left.
+3. Watch ZapBug reach both ends of its patrol. Land on SpringPad. Check the
+   bounce, the stretched picture and its sound, then rewind through the bounce.
+4. Return to the game list, choose **Continue** if a save exists and check the
+   player and level. Try a fresh start as well.
+
+In an engine checkout, run the package check from the repository root.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestSampleModsPackage test
 ```
 
-Neither test needs a ROM; both run in the default `mvn test` suite unconditionally.
+This builds and validates the maintained samples together. You still need to
+play the level to judge jump timing, art, audio and saves.
 
-For AI-generated sprite art (including how to swap Bolt's or a gimmick's PNG for
-your own), see [AI-generated art](ai-art.md).
+For a different look, [replace Bolt's or an object's PNG](ai-art.md).

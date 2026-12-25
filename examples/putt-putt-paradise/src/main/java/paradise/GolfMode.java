@@ -2,10 +2,11 @@ package paradise;
 
 import com.openggf.control.*;
 import com.openggf.audio.AudioReplay;
-import com.openggf.game.GameServices;
 import com.openggf.game.mode.*;
 import com.openggf.game.presentation.*;
 import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.level.objects.ObjectServices;
+import com.openggf.mods.ModMessages;
 import paradise.model.*;
 import paradise.net.*;
 import paradise.ui.*;
@@ -25,6 +26,9 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
                         List<Integer> shownTotals, int pauseAge, int guestHole) {
         public State { lies = List.copyOf(lies); lieX = List.copyOf(lieX); shownTotals = List.copyOf(shownTotals); }
     }
+    private final ModMessages messages;
+    private String measuredLang = "";
+    private GolfCanvas.Lettering lettering = GolfCanvas.Lettering.compact();
     private GolfMatch match;
     private ShotMeter meter = new ShotMeter();
     private RewindAllowance allowance = new RewindAllowance(RewindAllowance.Rules.defaults());
@@ -52,9 +56,20 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
     private int finishX, finishY, viewport = 320;
     private GolfOnline online;
     private SceneViewPresenter presenter;
+    private ObjectServices services;
     private String connectionError = "";
     // Derived each row from the engine's live bindings; never part of course or match state.
     private String actionLabel = "", rewindLabel = "";
+
+    public GolfMode() { this(GolfMessages.fallback()); }
+    public GolfMode(ModMessages messages) { this.messages = messages == null ? GolfMessages.fallback() : messages; }
+
+    private void refreshTextMetrics() {
+        String tag = messages.languageTag();
+        if (tag.equals(measuredLang)) return;
+        measuredLang = tag;
+        lettering = GolfMessages.lettering(messages);
+    }
 
     public void configure(GolfMenu.Selection choice) {
         close(); selection = choice; match = null; neutralLie = null; Arrays.fill(lies, null);
@@ -151,6 +166,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
     }
 
     private boolean updateBeforeTick(CourseControl course, LogicalInputSnapshot input) {
+        services = course.objectServices();
         tick++; viewport = course.viewportWidth();
         boolean entryFadeActive = neutralLie == null && course.advanceEntryPresentation();
         var playerInput = controls(input);
@@ -160,8 +176,10 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         boolean start = playerInput.startHeld();
         if (online == null && connectionError.isEmpty() && selection != null
                 && (selection.mode() == GolfMenu.Mode.HOST || selection.mode() == GolfMenu.Mode.JOIN)) {
-            try { online = new GolfOnline(selection, course); }
-            catch (java.io.IOException | IllegalArgumentException failure) { connectionError = "ROOM: " + failure.getMessage(); }
+            try { online = new GolfOnline(selection, course, messages); }
+            catch (java.io.IOException | IllegalArgumentException failure) {
+                connectionError = messages.text("error.room", Map.of("detail", String.valueOf(failure.getMessage())));
+            }
         }
         // A guest never advances its own course, so it dismisses the native entry art here. Held
         // rows still count the ROM's entry music down, so the guest hears the zone music on time.
@@ -169,7 +187,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         if (online != null) {
             for (var event : online.tick()) if (event instanceof GolfRoom.Received received) {
                 var packet = received.packet();
-                if (packet instanceof GolfPacket.Leave) online.receive(packet);
+                if (packet instanceof GolfPacket.Leave) online.receive(packet, services);
                 if (!online.state().host()) guestReceive(packet);
                 else hostReceive(course, packet);
             }
@@ -185,8 +203,8 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         if (paused) {
             int change = (playerInput.pressedMask() & 2) != 0 ? 1 : (playerInput.pressedMask() & 1) != 0 ? -1 : 0;
             pauseRow = Math.floorMod(pauseRow + change, 4);
-            if ((playerInput.actionPressedMask() & InputActionMasks.ACTION_B) != 0) { paused = false; if (online != null) online.pause(false); }
-            else if ((playerInput.actionPressedMask() & InputActionMasks.ACTION_A) != 0) {
+            if (playerInput.actionPressed(PlayerInputState.Action.B)) { paused = false; if (online != null) online.pause(false); }
+            else if (playerInput.actionPressed(PlayerInputState.Action.A)) {
                 if (pauseRow == 0) { paused = false; if (online != null) online.pause(false); }
                 else if (pauseRow == 1) {
                     if (ownsShot() && canRewind()) { rewindQueued = true; paused = false; if (online != null) online.pause(false); }
@@ -233,11 +251,11 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             // a guest's turn waits for its accepted READY instead of host input.
             boolean viewerOwns = online == null || match.snapshot().activePlayer() == 0;
             if (viewerOwns && readiness.press(playerInput.actionHeldMask() != 0,
-                    (playerInput.actionPressedMask() & InputActionMasks.ACTION_A) != 0)) confirmReady();
+                    playerInput.actionPressed(PlayerInputState.Action.A))) confirmReady();
             return false;
         }
         if (online != null && match.snapshot().activePlayer() == 1 && match.snapshot().pending() == null) return false;
-        if (remoteFeedback > 0 && --remoteFeedback == 0) charge();
+        if (remoteFeedback > 0 && --remoteFeedback == 0) charge(course);
         return meterTick(course, online != null && match.snapshot().activePlayer() == 1 ? PlayerInputState.neutral() : playerInput, false);
     }
 
@@ -258,7 +276,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
                 publishStatus(GolfPacket.ShotPhase.CHARGING);
                 meter.restore(new ShotMeter.State(ShotMeter.Stage.FEEDBACK, shot.direction(), shot.elevationDegrees(),
                         0, shot.normalizedPower(), shot.spin(), shot.spin(), GolfRules.CHARGE_FEEDBACK_TICKS, true, false, shot, false));
-                remoteFeedback = shot.isPutt() ? 0 : 2; inputBlocked = false; charge(); feedback.committed();
+                remoteFeedback = shot.isPutt() ? 0 : 2; inputBlocked = false; charge(course); feedback.committed();
             }
         }
         if (packet instanceof GolfPacket.ShotControl control && match != null && control.id().owner() == 1
@@ -277,7 +295,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
     }
 
     private void guestReceive(GolfPacket packet) {
-        var old = online.turn(); online.receive(packet);
+        var old = online.turn(); online.receive(packet, services);
         if (packet instanceof GolfPacket.Rejected rejected && Objects.equals(rejected.id(), online.turn())) {
             meter = new ShotMeter(); inputBlocked = true;
         }
@@ -317,7 +335,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         if (online.state().owner() != 1 || online.turn() == null) return false;
         if (readiness.waiting()) {
             // A guest asks; only the host's AIM status (guestReceive) accepts. One request per press.
-            if (readiness.press(input.actionHeldMask() != 0, (input.actionPressedMask() & InputActionMasks.ACTION_A) != 0)
+            if (readiness.press(input.actionHeldMask() != 0, input.actionPressed(PlayerInputState.Action.A))
                     && !online.control(GolfPacket.ShotAction.READY)) readiness.reopen();
             return false;
         }
@@ -325,13 +343,13 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         meterTick(course, input, true); return false;
     }
     private boolean meterTick(CourseControl course, PlayerInputState input, boolean guest) {
-        if (!guest) GolfSwing.resumeVerticalDrive(meter.snapshot());
+        if (!guest) GolfSwing.resumeVerticalDrive(course, meter.snapshot());
         int held = input.heldMask(), actions = input.actionHeldMask();
         if (inputBlocked) {
             if (actions == 0 && !input.startHeld()) inputBlocked = false;
             return meter.snapshot().stage() == ShotMeter.Stage.WATCH && !guest;
         }
-        boolean c = (actions & InputActionMasks.ACTION_C) != 0;
+        boolean c = input.actionHeld(PlayerInputState.Action.C);
         if (c && !cHeld && meter.snapshot().stage() == ShotMeter.Stage.AIM) { survey = !survey; surveyX = surveyY = 0; }
         cHeld = c;
         if (survey) {
@@ -340,11 +358,11 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             return false;
         }
         var controls = new ShotMeter.Input((held & 1) != 0, (held & 2) != 0, (held & 4) != 0, (held & 8) != 0,
-                (actions & InputActionMasks.ACTION_A) != 0, (actions & InputActionMasks.ACTION_B) != 0);
+                input.actionHeld(PlayerInputState.Action.A), input.actionHeld(PlayerInputState.Action.B));
         for (var event : meter.tick(controls)) switch (event.kind()) {
             case DUCK -> feedback.dismissIntro();
             case CANCEL -> { }
-            case CHARGE -> { if (guest) GolfSwing.chargeSound(); else charge(); }
+            case CHARGE -> { if (guest) GolfSwing.chargeSound(course); else charge(course); }
             case COMMIT -> {
                 feedback.committed();
                 if (guest) { if (!online.submit(event.shot())) meter = new ShotMeter(); }
@@ -374,7 +392,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
                 && !replay.playing() && allowance.available(match.snapshot().pending().id());
     }
     private ScenePresentationFrame recordScene() {
-        return paradise.presentation.GolfScene.withFinishFlag(GameServices.level().captureScene(0,
+        return paradise.presentation.GolfScene.withFinishFlag(services.levelManager().captureScene(0,
                 PlayerPresentationPose.nativePose(), 0, 0), finishX, finishY, feedback.clock());
     }
     private void startRecording(CourseControl course) {
@@ -383,7 +401,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             var originPose = course.playerState().rolling() ? PlayerPresentationPose.nativePose()
                     : new PlayerPresentationPose(PlayerPresentationPose.Kind.IDLE, 0, meter.snapshot().direction());
             replay.record(0, paradise.presentation.GolfScene.withFinishFlag(
-                    GameServices.level().captureScene(0, originPose, 0, 0), finishX, finishY, feedback.clock()));
+                    course.objectServices().levelManager().captureScene(0, originPose, 0, 0), finishX, finishY, feedback.clock()));
         }
     }
     private GolfPacket.ShotPhase currentPhase() {
@@ -461,7 +479,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             }
         }
     }
-    private void charge() { GolfSwing.chargeSound(); if (online != null) online.sound(tick, "charge"); }
+    private void charge(CourseControl course) { GolfSwing.chargeSound(course); if (online != null) online.sound(tick, "charge"); }
     @Override public boolean retainRolling() { return meter.snapshot().stage() == ShotMeter.Stage.WATCH; }
     @Override public void afterTick(CourseControl course, boolean advanced) {
         if (advanced) {
@@ -477,7 +495,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         else if (neutralLie == null && match != null && !presentationPaused()) observe(course);
         if (online != null && online.state().host() && tick % 3 == 0) {
             if (replay.playing()) online.publish(tick, replay.frame(0));
-            else online.publish(tick, pose(), finishX, finishY, feedback.clock());
+            else online.publish(tick, pose(), finishX, finishY, feedback.clock(), services);
         }
         refreshLabels(course); // A turn opened in this row prompts with its new golfer's binding.
     }
@@ -494,7 +512,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
                 // (loc_2F460). The golf course has no boss, so admit its ROM gate
                 // directly before any lie is captured. The 160px half-screen is
                 // the native 320px design width used by player boundary physics.
-                var camera = GameServices.camera();
+                var camera = course.objectServices().camera();
                 camera.setMaxX((short) Math.max(camera.getMaxX(), finishX - 160));
                 var initial = course.capture();
                 for (int i = 0; i < match.snapshot().golfers().size(); i++) {
@@ -504,7 +522,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
                 }
                 startX = ball.x();
                 course.restore(lies[match.snapshot().activePlayer()]); openTurn(course);
-            } else if (initialSteps >= 600) { connectionError = "COURSE SPAWN DID NOT SETTLE"; }
+            } else if (initialSteps >= 600) { connectionError = messages.text("error.spawn_unsettled"); }
             return;
         }
         watchSteps++;
@@ -573,7 +591,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         if (waiting) feedback.handoff(); else if (firstOfHole) feedback.holeIntro();
         lieX[owner] = course.playerState().x();
         if (online != null) {
-            online.open(match.snapshot(), match.nextShotId(), course.playerState(), waiting);
+            online.open(match.snapshot(), match.nextShotId(), course.playerState(), waiting, services);
             publishStatus(waiting ? GolfPacket.ShotPhase.HANDOFF : GolfPacket.ShotPhase.AIM);
         }
     }
@@ -596,11 +614,14 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         return poseClock.pose(meter.snapshot().direction());
     }
     @Override public boolean drawScene() {
+        return drawScene(null);
+    }
+    @Override public boolean drawScene(com.openggf.level.LevelManager levelManager) {
         if (online != null && !online.state().host()) return online.draw(surveyX, surveyY, pose());
-        if (match == null) return false;
-        if (presenter == null) presenter = GameServices.level().createScenePresenter();
+        if (match == null || levelManager == null) return false;
+        if (presenter == null) presenter = levelManager.createScenePresenter();
         presenter.accept(replay.playing() ? replay.frame(++renderRevision) : paradise.presentation.GolfScene.withFinishFlag(
-                GameServices.level().captureScene(++renderRevision, pose(), survey ? viewport / 2 : 0, survey ? 112 : 0),
+                levelManager.captureScene(++renderRevision, pose(), survey ? viewport / 2 : 0, survey ? 112 : 0),
                 finishX, finishY, feedback.clock()));
         presenter.draw(surveyX, surveyY); return true;
     }
@@ -651,47 +672,60 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         }
         boolean hud = GolfOverlay.controlStage(overlayView(scores));
         int target = scores.stream().mapToInt(GolfOverlay.PlayerScore::total).max().orElse(0);
-        for (var cue : feedback.tick(!presentationPaused(), hud, target)) GolfSounds.play(cue);
+        for (var cue : feedback.tick(!presentationPaused(), hud, target)) GolfSounds.play(services == null ? null : services.audioManager(), cue);
     }
     private GolfOverlay.View overlayView(List<GolfOverlay.PlayerScore> scores) {
         var shotView = hudShotView();
         String mode = selection == null ? "PRACTICE" : selection.mode().name();
-        String message = !connectionError.isEmpty() ? connectionError
-                : paused ? "ARROWS CHOOSE  A SELECT  START RESUME"
-                : results() ? resultMessage(scores)
-                : online != null && (!online.state().ready() || online.state().held() || !online.notice().isEmpty())
-                    ? online.message()
-                : survey ? "SURVEY TERRAIN: ARROWS PAN  C RETURN" : shotView.hint();
+        String message;
+        String compact;
+        if (!connectionError.isEmpty()) {
+            message = compact = connectionError;
+        } else if (paused) {
+            message = compact = messages.text("pause.hint");
+        } else if (results()) {
+            message = compact = resultMessage(scores);
+        } else if (online != null && (!online.state().ready() || online.state().held() || !online.notice().isEmpty())) {
+            message = compact = online.message();
+        } else if (survey) {
+            message = compact = messages.text("hint.survey");
+        } else {
+            message = shotView.hint();
+            compact = shotView.compactHint();
+        }
         return GolfHud.overlay(mode, shotView, meter.snapshot(), meter.meterValue(), activeOwner(), scores, holeIndex(),
-                message, paused, results());
+                message, compact, paused, results());
     }
 
-    @Override public void drawOverlay() {
-        var graphics = GameServices.graphics();
-        var canvas = new GolfCanvas(graphics, Math.clamp(viewport, 320, 800), 224);
+    @Override public void drawOverlay(com.openggf.graphics.GraphicsManager graphics,
+            com.openggf.camera.Camera camera,
+            com.openggf.level.LevelManager levelManager) {
+        if (graphics == null) return;
+        refreshTextMetrics();
+        var canvas = new GolfCanvas(graphics, Math.clamp(viewport, 320, 800), 224, lettering);
         var scores = scores(); var m = meter.snapshot();
         var view = overlayView(scores);
         boolean local = online == null || online.state().host();
-        if (local && !survey && !results() && match != null) {
-            var camera = GameServices.camera();
+        if (local && !survey && !results() && match != null && camera != null) {
             GolfCards.trail(canvas, feedback.trailPoints(), camera.getX(), camera.getY());
         }
         var shotView = hudShotView();
         boolean ownsAim = online == null || online.state().owner() == online.state().localOwner();
         if (!paused && !results() && !survey && ownsAim && shotView.showShotControls()
                 && (m.stage() == ShotMeter.Stage.AIM || m.stage() == ShotMeter.Stage.SPIN
-                || m.stage() == ShotMeter.Stage.POWER) && (match != null || online != null)) drawPreview(canvas);
+                || m.stage() == ShotMeter.Stage.POWER) && (match != null || online != null)) drawPreview(canvas, camera);
         if (!paused && !results() && (feedback.card() == GolfFeedback.Card.HANDOFF || feedback.toast() == GolfFeedback.Toast.TEE_OFF)
-                && scores.size() > 1) drawGolferTag(canvas, scores);
-        GolfOverlay.draw(canvas, view, motion(scores));
+                && scores.size() > 1) drawGolferTag(canvas, scores, camera);
+        GolfOverlay.draw(canvas, view, motion(scores, levelManager), messages);
         if (!results()) {
             int owner = readiness.owner() >= 0 ? readiness.owner() : activeOwner();
-            GolfCards.hole(canvas, feedback, holeIndex() + 1, scores.getFirst().name() + " PRACTICE");
+            GolfCards.hole(canvas, feedback, holeIndex() + 1,
+                    messages.text("card.hole.practice", Map.of("hole", holeIndex() + 1, "name", scores.getFirst().name())), messages);
             GolfCards.handoff(canvas, feedback, new GolfCards.Handoff(owner, scores.get(Math.min(owner, scores.size() - 1)).name(),
-                    viewerOwnsTurn(owner), actionLabel, readiness.requested(), readiness.firstOfHole(), holeIndex() + 1));
-            GolfCards.toast(canvas, feedback, scores);
+                    viewerOwnsTurn(owner), actionLabel, readiness.requested(), readiness.firstOfHole(), holeIndex() + 1), messages);
+            GolfCards.toast(canvas, feedback, scores, messages);
         } else if (feedback.toast() == GolfFeedback.Toast.FINISH && feedback.scorecardAge() < 12) {
-            GolfCards.toast(canvas, feedback, scores);
+            GolfCards.toast(canvas, feedback, scores, messages);
         }
         if (paused) {
             int holeLeft = 0, turnLeft = 0;
@@ -702,37 +736,49 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
                 holeLeft = online.shotStatus().holeRemaining(); turnLeft = online.shotStatus().turnRemaining();
             }
             boolean rewind = canRewind() && ownsShot();
-            GolfOverlay.pause(canvas, List.of("RESUME", rewind ? "REWIND SHOT" : "REWIND UNAVAILABLE", "CONCEDE", "MAIN MENU"),
+            GolfOverlay.pause(canvas,
+                    List.of(messages.text("pause.resume"),
+                            messages.text(rewind ? "pause.rewind" : "pause.rewind_unavailable"),
+                            messages.text("pause.concede"),
+                            messages.text("pause.main_menu")),
                     List.of(true, rewind, true, true), pauseRow,
-                    "REWINDS LEFT  HOLE " + RewindAllowance.Rules.label(holeLeft) + "  TURN " + RewindAllowance.Rules.label(turnLeft), pauseAge);
+                    messages.text("pause.rewinds_left", Map.of(
+                            "hole", RewindAllowance.Rules.label(holeLeft),
+                            "turn", RewindAllowance.Rules.label(turnLeft))),
+                    pauseAge, messages);
         }
         if (online != null && online.state().host() && !online.state().ready() && !online.inviteCode().isEmpty()) {
             // Keep every invite digit visible even on the native viewport; the ordinary
             // one-line HUD hint intentionally truncates long messages.
-            canvas.panel(8, 48, viewport - 16, 57, 0x101C38, 0.96f, paradise.ui.GolfText.GOLD);
-            canvas.text("LAN HOST - PORT " + online.port(), 16, 55, 1, paradise.ui.GolfText.GOLD);
-            canvas.text("INVITE " + online.inviteCode().toUpperCase(java.util.Locale.ROOT), 16, 67, 1, paradise.ui.GolfText.CREAM);
-            canvas.text("JOIN: HOST IP#INVITE + SAME PORT", 16, 79, 1, paradise.ui.GolfText.CREAM);
-            canvas.text("SHARE PRIVATELY - PLAINTEXT LAN", 16, 91, 1, paradise.ui.GolfText.CREAM);
+            String header = messages.text("online.lan.header", Map.of("port", Integer.toString(online.port())));
+            String invite = messages.text("online.lan.invite", Map.of("code", online.inviteCode().toUpperCase(java.util.Locale.ROOT)));
+            String joinHint = messages.text("online.lan.join_hint");
+            String warn = messages.text("online.lan.warning");
+            int linePitch = Math.max(12, canvas.textHeight(header, 1) + 2);
+            int boxTop = 48 + GolfOverlay.chipDrop(canvas), boxH = 10 + linePitch * 4;
+            canvas.panel(8, boxTop, viewport - 16, boxH, 0x101C38, 0.96f, paradise.ui.GolfText.GOLD);
+            canvas.text(canvas.fit(header, viewport - 32, 1), 16, boxTop + 6, 1, paradise.ui.GolfText.GOLD);
+            canvas.text(canvas.fit(invite, viewport - 32, 1), 16, boxTop + 6 + linePitch, 1, paradise.ui.GolfText.CREAM);
+            canvas.text(canvas.fit(joinHint, viewport - 32, 1), 16, boxTop + 6 + linePitch * 2, 1, paradise.ui.GolfText.CREAM);
+            canvas.text(canvas.fit(warn, viewport - 32, 1), 16, boxTop + 6 + linePitch * 3, 1, paradise.ui.GolfText.CREAM);
         }
     }
     private boolean viewerOwnsTurn(int owner) { return online == null || owner == online.state().localOwner(); }
-    private GolfOverlay.Motion motion(List<GolfOverlay.PlayerScore> scores) {
-        String detail = "";
-        if (!results() && (hudShotView().stage().equals("WATCH")) && ownsShot()) {
-            int holeLeft = 0, turnLeft = 0;
-            if (match != null && match.snapshot().pending() != null) {
-                var id = match.snapshot().pending().id();
-                holeLeft = allowance.holeRemaining(id.player(), id.actIndex()); turnLeft = allowance.turnRemaining(id);
-            } else if (online != null && online.shotStatus() != null) {
-                holeLeft = online.shotStatus().holeRemaining(); turnLeft = online.shotStatus().turnRemaining();
-            }
-            int left = holeLeft < 0 ? turnLeft : turnLeft < 0 ? holeLeft : Math.min(holeLeft, turnLeft);
-            if (canRewind()) detail = left < 0 ? "(UNLIMITED)" : "(" + left + " LEFT)";
+    private Integer remainingRewindsForHud() {
+        if (results() || !ownsShot() || !canRewind()) return null;
+        int holeLeft = 0, turnLeft = 0;
+        if (match != null && match.snapshot().pending() != null) {
+            var id = match.snapshot().pending().id();
+            holeLeft = allowance.holeRemaining(id.player(), id.actIndex()); turnLeft = allowance.turnRemaining(id);
+        } else if (online != null && online.shotStatus() != null) {
+            holeLeft = online.shotStatus().holeRemaining(); turnLeft = online.shotStatus().turnRemaining();
         }
+        return holeLeft < 0 ? turnLeft : turnLeft < 0 ? holeLeft : Math.min(holeLeft, turnLeft);
+    }
+    private GolfOverlay.Motion motion(List<GolfOverlay.PlayerScore> scores, com.openggf.level.LevelManager levelManager) {
         GolfOverlay.Progress progress = null;
         // A guest never loads the next act, so its EHZ1 gate cannot place EHZ2 progress.
-        boolean gateKnown = online == null || online.state().host() || GameServices.level().getCurrentAct() == holeIndex();
+        boolean gateKnown = online == null || online.state().host() || (levelManager != null && levelManager.getCurrentAct() == holeIndex());
         if (startX >= 0 && gateKnown && finishX > startX) {
             var xs = new ArrayList<Integer>();
             for (int i = 0; i < scores.size(); i++) xs.add(lieX[i]);
@@ -741,19 +787,20 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         int target = scores.stream().mapToInt(GolfOverlay.PlayerScore::total).max().orElse(0);
         return new GolfOverlay.Motion(feedback.hudShown(), feedback.lockFlash(), feedback.pop(0), feedback.pop(1),
                 feedback.clock(), feedback.shake(), feedback.tally(target), feedback.tallyDone(), feedback.scorecardAge(),
-                detail, progress, feedback.card() != GolfFeedback.Card.HANDOFF);
+                "", progress, feedback.card() != GolfFeedback.Card.HANDOFF);
     }
-    private void drawGolferTag(GolfCanvas canvas, List<GolfOverlay.PlayerScore> scores) {
+    private void drawGolferTag(GolfCanvas canvas, List<GolfOverlay.PlayerScore> scores, com.openggf.camera.Camera camera) {
         int owner = readiness.owner() >= 0 ? readiness.owner() : activeOwner(), x, y;
         if (online != null && !online.state().host()) {
-            var opened = online.opened(); var camera = online.viewCamera();
-            if (opened == null || camera == null) return;
-            x = opened.lieX() - camera[0]; y = opened.lieY() - camera[1];
+            var opened = online.opened(); var viewCam = online.viewCamera();
+            if (opened == null || viewCam == null) return;
+            x = opened.lieX() - viewCam[0]; y = opened.lieY() - viewCam[1];
         } else {
-            var p = GameServices.camera().getFocusedSprite();
-            x = p.getCentreX() - GameServices.camera().getX(); y = p.getCentreY() - GameServices.camera().getY();
+            if (camera == null || camera.getFocusedSprite() == null) return;
+            var p = camera.getFocusedSprite();
+            x = p.getCentreX() - camera.getX(); y = p.getCentreY() - camera.getY();
         }
-        GolfCards.tag(canvas, feedback.clock(), x, y, owner, scores.get(Math.min(owner, scores.size() - 1)).name());
+        GolfCards.tag(canvas, feedback.clock(), x, y, owner, scores.get(Math.min(owner, scores.size() - 1)).name(), messages);
     }
     /** Immutable HUD policy is useful to both rendering and two-peer integration checks. */
     public GolfHud.ShotView hudShotView() {
@@ -762,27 +809,24 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         if (readiness.waiting() && !results()) {
             var scores = scores();
             return GolfHud.handoff(viewerOwnsTurn(owner), readiness.requested(), actionLabel, owner,
-                    scores.get(Math.min(owner, scores.size() - 1)).name());
+                    scores.get(Math.min(owner, scores.size() - 1)).name(), messages);
         }
         boolean ownsTurn = online == null || online.state().owner() == online.state().localOwner();
         return GolfHud.shot(meter.snapshot(), ownsTurn, online != null && !online.state().host(),
                 status == null ? null : GolfHud.RemotePhase.valueOf(status.phase().name()), replay.playing(), ownsShot() && canRewind(),
-                rewindLabel);
+                rewindLabel, remainingRewindsForHud(), messages);
     }
 
     private String resultMessage(List<GolfOverlay.PlayerScore> scores) {
-        if (scores.size() == 1) return scores.getFirst().dnf() ? "DNF - START FOR MENU" : "HOLE COMPLETE - START FOR MENU";
-        int winner;
-        if (scores.get(0).dnf()) winner = 1;
-        else if (scores.get(1).dnf()) winner = 0;
-        else if (match != null) winner = match.snapshot().winner();
-        else if (online != null && online.state().ended()) return "ROOM ENDED - START FOR MENU";
-        else winner = scores.get(0).total() < scores.get(1).total() ? 0 : scores.get(0).total() > scores.get(1).total() ? 1 : -1;
-        return (winner < 0 ? "DRAW" : "P" + (winner + 1) + " " + scores.get(winner).name() + " WINS") + " - START FOR MENU";
+        if (scores.size() == 1) return messages.text(scores.getFirst().dnf() ? "results.message.dnf" : "results.prompt.menu");
+        if (!scores.get(0).dnf() && !scores.get(1).dnf() && match == null && online != null && online.state().ended()) {
+            return messages.text("results.message.room_ended");
+        }
+        return messages.text("results.prompt.menu");
     }
     // S2 ObjectMoveAndFall: gravity $38 in native 8.8; y(t) adds half g*t^2.
     private static final double PREVIEW_HALF_GRAVITY = 0x38 / 512.0;
-    private void drawPreview(GolfCanvas canvas) {
+    private void drawPreview(GolfCanvas canvas, com.openggf.camera.Camera camera) {
         var m = meter.snapshot();
         int centreX, centreY, surfaceAngle, radiusDelta, cameraX, cameraY;
         if (online != null && !online.state().host()) {
@@ -791,10 +835,11 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             centreX = basis.centreX(); centreY = basis.centreY(); surfaceAngle = basis.angle();
             radiusDelta = basis.rollOffset(); cameraX = basis.cameraX(); cameraY = basis.cameraY();
         } else {
-            var p = GameServices.camera().getFocusedSprite();
+            if (camera == null || camera.getFocusedSprite() == null) return;
+            var p = camera.getFocusedSprite();
             centreX = p.getCentreX(); centreY = p.getCentreY(); surfaceAngle = p.getAngle();
             radiusDelta = p.getYRadius() - p.getRollYRadius();
-            cameraX = GameServices.camera().getX(); cameraY = GameServices.camera().getY();
+            cameraX = camera.getX(); cameraY = camera.getY();
         }
         double angle = (surfaceAngle & 255) * Math.PI / 128;
         // Full-power intended hit point during SPIN; actual stopped hit/current power during POWER.
@@ -819,11 +864,14 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             }
         }
         if (m.stage() != ShotMeter.Stage.POWER) {
-            String hint = m.elevationDegrees() == 0 ? "GUIDE: FULL-POWER PUTT" : "GUIDE: FULL POWER + SPIN";
+            String hint = messages.text(m.elevationDegrees() == 0 ? "hud.guide.putt" : "hud.guide.chip");
             float shown = feedback.hudShown();
-            var slid = canvas.offset(0, Math.round((1 - shown) * 46));
-            slid.panel(6, 165, GolfText.width(hint, 1) + 8, 12, GolfOverlay.NIGHT, 0.88f, GolfText.CYAN);
-            slid.text(hint, 10, 168, 1, GolfText.CREAM);
+            var slid = canvas.offset(0, Math.round((1 - shown) * 56));
+            int h = Math.max(12, slid.textHeight(hint, 1) + 5) + slid.accents();
+            int yPos = Math.min(165, 224 - 6 - (lettering.capitals() ? 38 : 22 + lettering.shapedLine() * 2) - h - 3);
+            int w = Math.min(viewport - 12, slid.textWidth(hint, 1) + 8);
+            slid.panel(6, yPos, w, h, GolfOverlay.NIGHT, 0.88f, GolfText.CYAN);
+            slid.text(slid.fit(hint, w - 8, 1), 10, yPos + Math.max(2, (h - slid.textHeight(hint, 1)) / 2), 1, GolfText.CREAM);
         }
     }
     @Override public void close() {

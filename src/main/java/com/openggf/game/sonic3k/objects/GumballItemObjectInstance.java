@@ -189,7 +189,8 @@ public class GumballItemObjectInstance extends AbstractObjectInstance
     /**
      * Mirrors ROM {@code collision_property} bits 0/1 for the Pachinko reward paths.
      *
-     * <p>ROM {@code loc_4A312} / {@code loc_4A34C} (sonic3k.asm:96889-96891, 96912-96915)
+     * <p>ROM {@code loc_4A312} (sonic3k.asm:96885-96888) and
+     * {@code loc_4A34C} (sonic3k.asm:96910-96913)
      * do NOT react inside the player's {@code Touch_Response}: the touch pass only sets
      * {@code collision_property(a0)}, and the reward itself is dispatched by
      * {@code sub_4A362}/{@code sub_4A384} from the ITEM's own slot pass later in the same
@@ -334,9 +335,12 @@ public class GumballItemObjectInstance extends AbstractObjectInstance
             SubpixelMotion.moveSprite2(motionState);
             motionState.yVel -= 4;
             updateDynamicSpawn(motionState.x, motionState.y);
+            // loc_4A354 (sonic3k.asm:96915-96918) moves before testing the Y band.
+            PachinkoVerticalBand.retireOutsideBand(this, tryServices());
+            return;
         }
 
-        // ROM: loc_4A31A — bottom-only despawn.
+        // Gumball dispenser items use a separate bottom cutoff.
         //   move.w  (Camera_Y_pos).w,d0
         //   addi.w  #$240,d0
         //   cmp.w   y_pos(a0),d0
@@ -422,8 +426,13 @@ public class GumballItemObjectInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        if (collected || !ringRewardAllowed()) {
-            return 0; // No collision after collection
+        // sub_4A384 (sonic3k.asm:96944-96950) installs the Pachinko
+        // reward's delete routine without clearing collision_flags.
+        // loc_4A34C (sonic3k.asm:96910-96918) still reaches loc_4A31A
+        // (sonic3k.asm:96890-96897), so the next player pass can hit it
+        // before its own slot dispatch deletes it.
+        if ((collected && (rewardMode != RewardMode.PACHINKO || isDestroyed())) || !ringRewardAllowed()) {
+            return 0;
         }
         if (motionMode == MotionMode.GUMBALL_EJECT) {
             // ROM: machine-ejected balls are polled via Check_PlayerInRange (sub_610E0),

@@ -1,5 +1,9 @@
 package openggf.timeattack;
 
+import com.openggf.game.arena.RaceClock;
+import com.openggf.game.arena.RaceEventResult;
+import com.openggf.game.arena.RaceSignal;
+import com.openggf.mods.run.RunStep;
 import com.openggf.net.ghost.GhostFrame;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -351,6 +355,29 @@ class TestTimeAttackRuntime {
     }
 
     @Test
+    void runwayStepsDoNotEnterClockCheckpointsOrSavedGhost(@TempDir Path root) throws Exception {
+        var store = new GhostStore(root);
+        var runtime = new TimeAttackRuntime(store, root.resolve("identity"), () -> false);
+        runtime.armForLaunch(new TimeAttackLaunchRequest("s3k", 0, 0, "sonic", java.util.List.of()));
+        runtime.beginAttemptForTest("fp");
+        runtime.afterStep(new RunStep(0, 8, false, TimeAttackRuntime.poseOf(frame(10)), false, -1, false));
+        for (int tick = 1; tick <= 240; tick++) {
+            runtime.afterStep(new RunStep(tick, 4, true, TimeAttackRuntime.poseOf(frame(100)), true, 7, false,
+                    RaceClock.SUSPENDED, RaceSignal.NONE, RaceEventResult.NONE));
+            assertEquals(1, runtime.nextStepIndex());
+            assertEquals(0, runtime.hudState().elapsedDisplayFrames());
+            assertFalse(runtime.hudState().finished());
+        }
+        runtime.afterStep(new RunStep(241, 8, false, TimeAttackRuntime.poseOf(frame(11)), false, 1, false));
+        runtime.afterStep(new RunStep(242, 8, false, TimeAttackRuntime.poseOf(frame(12)), true, 1, false));
+        var best = store.loadBest("s3k", 0, 0, "sonic").orElseThrow();
+        assertEquals(3, best.frameCount());
+        assertEquals(11, best.frameAt(1).x());
+        assertEquals(2, best.header().finalTimeFrames());
+        assertArrayEquals(new int[]{1}, best.header().splitFrames());
+    }
+
+    @Test
     void armTickFinishSavesBestGhostAndInputs(@TempDir Path root) throws Exception {
         GhostStore store = new GhostStore(root);
         Path identityDir = root.resolve("identity");
@@ -410,10 +437,10 @@ class TestTimeAttackRuntime {
         // A ghost recorded for a DIFFERENT track must never race in this one.
         byte[] frames = new byte[com.openggf.net.ghost.GhostFrameCodec.BYTES];
         var wrongTrack = new openggf.timeattack.ghost.GhostRecording(
-                new openggf.timeattack.ghost.GhostHeader(1, "s3k", 1, 0, "sonic", "x", 0, 100,
+                new openggf.timeattack.ghost.GhostHeader(openggf.timeattack.ghost.GhostFileCodec.FORMAT_VERSION, "s3k", 1, 0, "sonic", "x", 0, 100,
                         new int[0], new byte[32]), frames);
         var rightTrack = new openggf.timeattack.ghost.GhostRecording(
-                new openggf.timeattack.ghost.GhostHeader(1, "s3k", 0, 0, "tails", "y", 0, 100,
+                new openggf.timeattack.ghost.GhostHeader(openggf.timeattack.ghost.GhostFileCodec.FORMAT_VERSION, "s3k", 0, 0, "tails", "y", 0, 100,
                         new int[0], new byte[32]), frames);
         Path wrong = importDir.resolve("wrong.ggfghost");
         Path right = importDir.resolve("right.ggfghost");

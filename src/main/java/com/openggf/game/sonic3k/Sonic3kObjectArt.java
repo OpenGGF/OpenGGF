@@ -6,6 +6,8 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.S3kPackedArtScaler;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.level.Level;
@@ -29,6 +31,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
+
+import static com.openggf.game.sonic3k.constants.Sonic3kConstants.EGG_ROBO_FLY_SCALE_FLOOR;
+import static com.openggf.game.sonic3k.constants.Sonic3kConstants.EGG_ROBO_FLY_SCALE_START;
+import static com.openggf.game.sonic3k.constants.Sonic3kConstants.EGG_ROBO_FLY_SCALE_STEP;
 
 /**
  * Builds object sprite sheets for S3K objects.
@@ -888,6 +894,28 @@ public class Sonic3kObjectArt {
         }
     }
 
+    private ObjectSpriteSheet loadEggRoboFlyBySheet(Rom rom,
+            Sonic3kPlcArtRegistry.StandaloneArtEntry entry) throws IOException {
+        byte[] source = rom.readBytes(entry.artAddr(), entry.artSize());
+        List<SpriteMappingFrame> nativeFrames = S3kSpriteDataLoader.loadMappingFrames(reader, entry.mappingAddr());
+        List<SpriteMappingFrame> frames = new ArrayList<>();
+        List<Pattern> patterns = new ArrayList<>();
+        // Perform_Art_Scaling (sonic3k.asm:181117-181130) publishes deterministic
+        // tiles for each reachable scale. Keep them in disjoint atlas ranges so
+        // concurrent fly-bys and rewind can select their own scale directly.
+        for (int step = EGG_ROBO_FLY_SCALE_FLOOR; step < EGG_ROBO_FLY_SCALE_START;
+                step += EGG_ROBO_FLY_SCALE_STEP) {
+            // sub_2468A (sonic3k.asm:49525-49538) caps only the mapping frame.
+            List<SpriteMappingFrame> nativeFrame = List.of(nativeFrames.get(Math.min(step, 0x1C)));
+            Pattern[] bank = new Pattern[mappingTileRange(nativeFrame).maxExclusive()];
+            Arrays.setAll(bank, ignored -> new Pattern());
+            S3kPackedArtScaler.scale(source, step, nativeFrame.getFirst(), bank);
+            frames.add(adjustTileIndices(nativeFrame, patterns.size()).getFirst());
+            patterns.addAll(Arrays.asList(bank));
+        }
+        return new ObjectSpriteSheet(patterns.toArray(Pattern[]::new), frames, entry.palette(), 1);
+    }
+
     /**
      * Loads a standalone art sheet from a registry entry.
      * Dispatches based on the entry's compression type and DPLC presence.
@@ -895,6 +923,9 @@ public class Sonic3kObjectArt {
     public ObjectSpriteSheet loadStandaloneSheet(Rom rom,
             Sonic3kPlcArtRegistry.StandaloneArtEntry entry) throws IOException {
         if (rom == null || reader == null) return null;
+        if (Sonic3kObjectArtKeys.SSZ_EGG_ROBO_FLY_BY.equals(entry.key())) {
+            return loadEggRoboFlyBySheet(rom, entry);
+        }
 
         Pattern[] patterns;
         switch (entry.compression()) {
@@ -1116,7 +1147,7 @@ public class Sonic3kObjectArt {
      * <p>Layout matches the ROM's Load_EndOfAct routine:
      * <ol>
      *   <li>General art ("GOT THROUGH", bonus labels) at VRAM $520 (index 0)</li>
-     *   <li>Number art at VRAM $568 (index $48). Uses Num1 for act 1 (non-DDZ), Num2 otherwise</li>
+     *   <li>Number art at VRAM $568 (index $48). Lava Reef's boss arena uses Num2 and the Act 2 name address.</li>
      *   <li>Character name art at VRAM $578 (act 1) or $5A0 (act 2), selected by character</li>
      * </ol>
      *
@@ -1137,19 +1168,18 @@ public class Sonic3kObjectArt {
                     patterns, 0);
 
             // 2. Number art → VRAM $568 (index $48)
-            // Use Num1 when act == 0 AND zone != 0x16 (DDZ), else Num2
-            int zone = GameServices.level().getCurrentZone();
-            int numArtAddr = (act == 0 && zone != 0x16)
-                    ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                    : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
+            boolean secondAct = usesActTwoResultsArt(GameServices.level().getRomZoneId(), act);
+            int numArtAddr = secondAct
+                    ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR
+                    : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR;
             loadKosmArtInto(rom, numArtAddr, patterns,
                     Sonic3kConstants.VRAM_RESULTS_NUMBERS - Sonic3kConstants.VRAM_RESULTS_BASE);
 
             // 3. Character name art → VRAM $578 (act 1) or $5A0 (act 2)
             int charArtAddr = getCharacterNameArtAddr(character);
-            int charDestVram = (act == 0)
-                    ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                    : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2;
+            int charDestVram = secondAct
+                    ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
+                    : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1;
             loadKosmArtInto(rom, charArtAddr, patterns,
                     charDestVram - Sonic3kConstants.VRAM_RESULTS_BASE);
 
@@ -1161,20 +1191,29 @@ public class Sonic3kObjectArt {
     }
 
     /**
+     * Obj_LevelResultsInit (sonic3k.asm:62563-62575,62587-62594) chooses one subtype
+     * for the digit and name art. The Lava Reef boss arena uses the Act 2 subtype.
+     */
+    public static boolean usesActTwoResultsArt(int zone, int act) {
+        return act != 0 || zone == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ;
+    }
+
+    /**
      * Queues the three ROM KosM archives owned by {@code Obj_LevelResultsInit}.
      */
     public QueuedResultsArt queueResultsArt(
             Rom rom,
-            PlayerCharacter character,
+            S3kPlayerArt playerArt,
             int act,
             int zone,
             S3kKosModuleQueue queue) throws IOException {
-        int numArtAddr = (act == 0 && zone != 0x16)
-                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
-        int charDestVram = act == 0
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2;
+        boolean secondAct = usesActTwoResultsArt(zone, act);
+        int numArtAddr = secondAct
+                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR
+                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR;
+        int charDestVram = secondAct
+                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
+                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1;
         List<HardwareWorkHandle> handles = List.of(
                 queue.queue(
                         rom,
@@ -1186,25 +1225,12 @@ public class Sonic3kObjectArt {
                         Sonic3kConstants.VRAM_RESULTS_NUMBERS),
                 queue.queue(
                         rom,
-                        getCharacterNameArtAddr(character),
+                        playerArt.resultsArt,
                         charDestVram));
         return new QueuedResultsArt(
                 queue,
                 handles,
                 resultsArtDestinations(charDestVram));
-    }
-
-    /**
-     * Reassembles transient results-screen patterns from payloads retained by
-     * already-claimed hardware jobs after rewind.
-     */
-    public static Pattern[] assembleClaimedResultsArt(
-            List<byte[]> payloads, int act) {
-        int charDestVram = act == 0
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2;
-        return assembleResultsPatterns(
-                payloads, resultsArtDestinations(charDestVram));
     }
 
     private static int[] resultsArtDestinations(int charDestVram) {
@@ -1289,15 +1315,54 @@ public class Sonic3kObjectArt {
             return handles.stream().allMatch(queue::isReady);
         }
 
-        public Pattern[] claim() {
+        public ClaimedResultsArt claim() {
             if (!isReady()) {
                 throw new IllegalStateException("results KosM art is not ready");
             }
-            return assembleResultsPatterns(
-                    handles.stream().map(queue::claim).toList(),
-                    destinations);
+            return new ClaimedResultsArt(handles.stream().map(queue::claim).toList(), destinations);
+        }
+    }
+
+    /** Immutable results-owner payload. The queue gives each claim its own bytes. */
+    public static final class ClaimedResultsArt {
+        private final List<byte[]> payloads;
+        private final int[] destinations;
+
+        private ClaimedResultsArt(List<byte[]> payloads, int[] destinations) {
+            this.payloads = payloads;
+            this.destinations = destinations;
         }
 
+        public Pattern[] assemblePatterns() {
+            return assembleResultsPatterns(payloads, destinations);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof ClaimedResultsArt art)
+                    || !Arrays.equals(destinations, art.destinations)
+                    || payloads.size() != art.payloads.size()) {
+                return false;
+            }
+            for (int index = 0; index < payloads.size(); index++) {
+                if (!Arrays.equals(payloads.get(index), art.payloads.get(index))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public int hashCode() {
+            int result = Arrays.hashCode(destinations);
+            for (byte[] payload : payloads) {
+                result = 31 * result + Arrays.hashCode(payload);
+            }
+            return result;
+        }
     }
 
     /**
@@ -1492,11 +1557,7 @@ public class Sonic3kObjectArt {
     }
 
     private int getCharacterNameArtAddr(PlayerCharacter character) {
-        return switch (character) {
-            case SONIC_AND_TAILS, SONIC_ALONE -> Sonic3kConstants.ART_KOSM_RESULTS_SONIC_ADDR;
-            case TAILS_ALONE -> Sonic3kConstants.ART_KOSM_RESULTS_TAILS_ADDR;
-            case KNUCKLES -> Sonic3kConstants.ART_KOSM_RESULTS_KNUCKLES_ADDR;
-        };
+        return S3kPlayerArt.forPlayer(character, GameServices.configuration()).resultsArt;
     }
 
     /**
@@ -1505,16 +1566,7 @@ public class Sonic3kObjectArt {
      */
     private void loadKosmArtInto(Rom rom, int romAddr, Pattern[] dest, int destIndex)
             throws IOException {
-        byte[] header = rom.readBytes(romAddr, 2);
-        int fullSize = ((header[0] & 0xFF) << 8) | (header[1] & 0xFF);
-        int inputSize = Math.min(Math.max(fullSize + 256, 0x10000), 0x40000);
-        long romSize = rom.getSize();
-        if (romAddr + inputSize > romSize) {
-            inputSize = (int) (romSize - romAddr);
-        }
-
-        byte[] romData = rom.readBytes(romAddr, inputSize);
-        byte[] decompressed = KosinskiReader.decompressModuled(romData, 0);
+        byte[] decompressed = KosinskiReader.decompressModuled(RomByteReader.fromRom(rom), romAddr);
 
         int tileCount = decompressed.length / Pattern.PATTERN_SIZE_IN_ROM;
         for (int i = 0; i < tileCount; i++) {
@@ -1532,19 +1584,10 @@ public class Sonic3kObjectArt {
 
 
     private Pattern[] loadKosinskiModuledPatterns(Rom rom, int romAddr) throws IOException {
-        byte[] header = rom.readBytes(romAddr, 2);
-        if (header.length < 2) {
+        if (romAddr + 2 > rom.getSize()) {
             return new Pattern[0];
         }
-        int fullSize = ((header[0] & 0xFF) << 8) | (header[1] & 0xFF);
-        int inputSize = Math.min(Math.max(fullSize + 256, 0x10000), 0x40000);
-        long romSize = rom.getSize();
-        if (romAddr + inputSize > romSize) {
-            inputSize = (int) (romSize - romAddr);
-        }
-        byte[] compressed = rom.readBytes(romAddr, inputSize);
-        byte[] data = KosinskiReader.decompressModuled(compressed, 0);
-        return bytesToPatterns(data);
+        return bytesToPatterns(KosinskiReader.decompressModuled(RomByteReader.fromRom(rom), romAddr));
     }
 
     private Pattern[] loadUncompressedPatterns(Rom rom, int romAddr, int size) throws IOException {

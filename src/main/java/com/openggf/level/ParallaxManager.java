@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.Rom;
@@ -95,6 +96,14 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
     private int contributedZone = -1;
     private ZoneScrollHandler contributedHandler;
 
+    // Host capture intent is installed before advancing a service. It survives
+    // picture-history cuts and does not depend on renderer attachment/publication.
+    private boolean motionCaptureEnabled;
+
+    void motionCaptureEnabled(boolean enabled) {
+        motionCaptureEnabled = enabled;
+    }
+
     private com.openggf.level.scroll.ScrollProjectionPhase projectionPhase;
     private BackgroundBuildParameters backgroundBuild;
     private com.openggf.game.internal.BackgroundColumnProjection backgroundColumns;
@@ -186,12 +195,14 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
      * Compatibility overload for callers that supplied the obsolete game-level
      * background-Y hint. The active zone handler is authoritative.
      */
+    @EngineOnly
     @Deprecated
     public void update(int zoneId, int actId, Camera camera, int frameCounter, int ignoredBackgroundY) {
         update(zoneId, actId, camera, frameCounter);
     }
 
     /** Compatibility overload retaining the obsolete background-Y hint. */
+    @EngineOnly
     @Deprecated
     public void update(int zoneId, int actId, Camera camera, int frameCounter,
             int ignoredBackgroundY, Level level) {
@@ -354,16 +365,18 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
      * @deprecated Use GameServices.gameState().setScreenShakeActive() directly.
      *             Screen shake is now a global state that all zones check.
      */
+    @EngineOnly
     @Deprecated
     public void setScreenShakeFlag(boolean screenShakeFlag) {
         GameServices.gameState().setScreenShakeActive(screenShakeFlag);
     }
 
     public void update(int zoneId, int actId, Camera cam, int frameCounter) {
-        updateScrollOutput(zoneId, actId, cam, frameCounter, false);
+        updateScrollOutput(zoneId, actId, cam, frameCounter, false, 0);
     }
 
-    private void updateScrollOutput(int zoneId, int actId, Camera cam, int frameCounter, boolean rebuild) {
+    private void updateScrollOutput(int zoneId, int actId, Camera cam, int frameCounter,
+                                    boolean rebuild, int xOffset) {
         // Clear scroll buffer to ensure deterministic state
         // (some zone handlers intentionally leave lines unwritten)
         java.util.Arrays.fill(hScroll, 0);
@@ -381,7 +394,7 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
         hasPerColumnVScrollBG = false;
         hasPerColumnVScrollFG = false;
 
-        int cameraX = cam.getX();
+        int cameraX = cam.getX() + xOffset;
         int cameraY = cam.getY();
         vscrollFactorFG = (short) cameraY;
 
@@ -406,7 +419,8 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
                     cachedBgPeriodWidth = 512;
                     cachedBgTilemapUpdateMode = BgTilemapUpdateMode.STATIC_WINDOW;
                     vscrollFactorBG = 0;
-                    fillMinimal(cam);
+                    fillMinimal(cameraX);
+                    offsetForegroundWords(hScroll, xOffset);
                     return;
                 }
                 if (rebuild && handler instanceof ScrollOutputRebuilder rebuilder) {
@@ -429,14 +443,16 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
                 // FG vscroll: handlers that apply screen shake (MCZ, HTZ earthquake)
                 // return a non-zero value including the ripple offset.
                 // Handlers that don't override FG vscroll return 0 (the default).
-                // SCZ modifies camera position directly during update(), so we
-                // re-read cam.getY() for the default case.
                 // An internal ExplicitForegroundVerticalScroll handler means its 0 as well.
                 short handlerFgVscroll = handler.getVscrollFactorFG();
                 if (handlerFgVscroll != 0
                         || handler instanceof com.openggf.game.internal.ExplicitForegroundVerticalScroll explicit
                         && explicit.foregroundVerticalScrollExplicit()) {
                     vscrollFactorFG = handlerFgVscroll;
+                } else if (handler instanceof CameraDrivenScrollHandler) {
+                    // A driver can move the live camera after publishing the
+                    // foreground Y and sprite camera together.
+                    vscrollFactorFG = cam.getYCopy();
                 } else {
                     vscrollFactorFG = (short) cam.getY();
                 }
@@ -444,31 +460,42 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
                 cachedBgCameraX = Integer.MIN_VALUE;
                 cachedBgPeriodWidth = 512;
                 cachedBgTilemapUpdateMode = BgTilemapUpdateMode.STATIC_WINDOW;
-                fillMinimal(cam);
+                fillMinimal(cameraX);
             }
         } else {
             cachedBgTilemapUpdateMode = BgTilemapUpdateMode.STATIC_WINDOW;
-            fillMinimal(cam);
+            fillMinimal(cameraX);
         }
-        freezeProjection(sampledHandler, cam, frameCounter, actId);
+        freezeProjection(sampledHandler, cam, frameCounter, actId, xOffset);
+        offsetForegroundWords(hScroll, xOffset);
     }
 
-    private void freezeProjection(ZoneScrollHandler handler, Camera camera, int frame, int act) {
+    private static void offsetForegroundWords(int[] words, int offset) {
+        if (offset == 0) return;
+        for (int line = 0; line < words.length; line++) {
+            if (words[line] != 0) words[line] += offset << 16;
+        }
+    }
+
+    private void freezeProjection(ZoneScrollHandler handler, Camera camera, int frame, int act, int xOffset) {
         var level = GameServices.levelOrNull();
-        if (level == null
-                || level.gameModule == null
-                || level.gameModule.getGameService(
-                                com.openggf.level.scroll.DirectedScrollPresentation.class)
-                        == null) {
-            // Ordinary gameplay uses the native
-            // registers directly. Never allocate or query directed descriptor owners.
+        boolean directed = level != null && level.gameModule != null
+                && level.gameModule.getGameService(
+                        com.openggf.level.scroll.DirectedScrollPresentation.class) != null;
+        // A NATIVE widescreen picture held at a camera bound resamples the background
+        // from this phase (LevelScrollPresentation.insetForPresentation).
+        boolean heldPicture = camera != null && com.openggf.camera.CameraPresentationAccess.hasMargin(camera);
+        if (!directed && (!(motionCaptureEnabled || heldPicture)
+                || !(handler instanceof com.openggf.level.scroll.ScrollProjectionSource))) {
             projectionPhase = null;
             backgroundBuild = null;
             backgroundColumns = null;
             return;
         }
-        backgroundBuild = BackgroundBuildParameters.capture(level);
-        backgroundColumns = level.zoneFeatureProvider
+        // Live interpolation needs a frozen scroll phase to match deformation bands
+        // during vertical pans. Descriptor and column capture remain director-only.
+        backgroundBuild = directed ? BackgroundBuildParameters.capture(level) : null;
+        backgroundColumns = directed && level.zoneFeatureProvider
                 instanceof com.openggf.game.internal.BackgroundColumnProjectionSource source
                 ? source.captureBackgroundColumns() : null;
         var output =
@@ -486,7 +513,7 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
                         cachedBgTilemapUpdateMode);
         var context =
                 new com.openggf.level.scroll.ScrollProjectionContext(
-                        camera.getX(),
+                        camera.getX() + xOffset,
                         camera.getY(),
                         frame,
                         act,
@@ -494,14 +521,24 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
                         camera.getHeight(),
                         output);
         if (handler instanceof com.openggf.level.scroll.ScrollProjectionSource source) {
-            projectionPhase = source.captureProjection(context);
+            var nativePhase = source.captureProjection(context);
+            projectionPhase = xOffset == 0 || nativePhase == null ? nativePhase : view -> {
+                var sampled = nativePhase.sample(new com.openggf.level.scroll.ScrollView(
+                        view.cameraX() + xOffset, view.cameraY(), view.width(), view.height()));
+                int[] words = sampled.horizontal();
+                offsetForegroundWords(words, xOffset);
+                return new com.openggf.level.scroll.ScrollProjection(words, sampled.backgroundLines(),
+                        sampled.backgroundColumns(), sampled.foregroundColumns(), sampled.foregroundY(),
+                        sampled.backgroundY(), sampled.backgroundX(), sampled.backgroundPeriod(),
+                        sampled.shakeX(), sampled.shakeY(), sampled.tilemapMode(), sampled.spritePositions());
+            };
         } else if (handler == null) {
             // This is the existing fillMinimal arithmetic, without a native handler to advance.
             projectionPhase =
                     view -> {
                         int[] horizontal = new int[view.height()];
                         short foreground = (short) -view.cameraX();
-                        short background = (short) (foreground + (view.cameraX() >> 1));
+                        short background = (short) (-(view.cameraX() + xOffset) + ((view.cameraX() + xOffset) >> 1));
                         java.util.Arrays.fill(horizontal, packScrollWords(foreground, background));
                         return new com.openggf.level.scroll.ScrollProjection(
                                 horizontal,
@@ -571,20 +608,20 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
      * @param level Level instance for dynamic art updates (may be null)
      */
     public void update(int zoneId, int actId, Camera cam, int frameCounter, Level level) {
-        // Perform standard parallax update
-        update(zoneId, actId, cam, frameCounter);
-
-        // Update zone-specific dynamic art via the provider
-        if (scrollProvider != null && zoneId != contributedZone && level != null) {
-            scrollProvider.updateDynamicArt(level, cam.getX());
-        }
+        updateLevelOutput(zoneId, actId, cam, frameCounter, level, false, 0);
     }
 
-    /** Engine post-restore reconciliation, separate from a native scroll dispatch. */
+    /** Rewind may rebuild the output without advancing handler state. */
     void rebuildDerivedOutput(int zoneId, int actId, Camera cam, int frameCounter, Level level) {
-        updateScrollOutput(zoneId, actId, cam, frameCounter, true);
+        updateLevelOutput(zoneId, actId, cam, frameCounter, level, true, 0);
+    }
+
+    /** Compose the background from the continuous X, then publish foreground words in world space. */
+    void updateLevelOutput(int zoneId, int actId, Camera cam, int frameCounter, Level level,
+                           boolean rebuild, int xOffset) {
+        updateScrollOutput(zoneId, actId, cam, frameCounter, rebuild, xOffset);
         if (scrollProvider != null && zoneId != contributedZone && level != null) {
-            scrollProvider.updateDynamicArt(level, cam.getX());
+            scrollProvider.updateDynamicArt(level, cam.getX() + xOffset);
         }
     }
 
@@ -641,9 +678,9 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
         return ((fg & 0xFFFF) << 16) | (bg & 0xFFFF);
     }
 
-    private void fillMinimal(Camera cam) {
-        short fgScroll = (short) -cam.getX();
-        int offset = cam.getX() >> 1;
+    private void fillMinimal(int cameraX) {
+        short fgScroll = (short) -cameraX;
+        int offset = cameraX >> 1;
         short bgScroll = (short) (fgScroll + offset);
         int packed = packScrollWords(fgScroll, bgScroll);
 

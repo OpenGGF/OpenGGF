@@ -33,6 +33,12 @@ public final class SozDoorObjectInstance extends AbstractObjectInstance
     @Override public int getY() { return y; }
     @Override public SolidObjectParams getSolidParams() { return horizontal() ? SolidObjectParams.of(75,12,13) : SolidObjectParams.of(23,64,65); }
     @Override public SolidExecutionMode solidExecutionMode() { return SolidExecutionMode.MANUAL_CHECKPOINT; }
+    // loc_41C16 (sonic3k.asm:87054-87064) calls the full solid routine.
+    // A grounded underside overlap of less than $10 on X returns from
+    // loc_1E126 (sonic3k.asm:41630-41639) to loc_1E042 (sonic3k.asm:41513-41545).
+    // Moving away keeps the speeds but still sets both push bits until
+    // sub_1E0C2 clears them on separation (sonic3k.asm:41573-41586).
+    @Override public boolean groundedSquashEdgeSideContactSetsPush() { return true; }
     @Override public boolean usesInstanceSolidStateLatchKey() { return true; }
     @Override public int romObjectCodePointerHighWord() { return 4; }
     @Override public int getPriorityBucket() { return 4; }

@@ -102,11 +102,13 @@ public class Sonic1TitleScreenDataLoader {
     private int[] segaLogoScanMap;
 
     // Palettes (4 lines from Pal_Title, 32 bytes each)
+    private byte[] titlePaletteData;
     private Palette[] titlePaletteLines;
     private Palette[] segaLogoPalettes;
     private byte[] segaLogoBasePaletteData;
     private byte[] segaLogoScanPaletteData;
     private byte[] segaLogoFadePaletteData;
+    private byte[] ghzPaletteCycleData;
     private byte[] paletteCycleData;     // Raw Pal_TitleCyc data (32 bytes)
 
     private boolean dataLoaded = false;
@@ -514,16 +516,21 @@ public class Sonic1TitleScreenDataLoader {
      * Loads the title palette (4 lines, 128 bytes).
      */
     private void loadTitlePalette(Rom rom) throws IOException {
-        byte[] data = rom.readBytes(resolve(rom, Sonic1Constants.PAL_TITLE_ADDR), 128);
+        titlePaletteData = rom.readBytes(resolve(rom, Sonic1Constants.PAL_TITLE_ADDR), 128);
+        restoreTitlePalette();
+        LOGGER.info("Loaded S1 title palette (4 lines)");
+    }
+
+    void restoreTitlePalette() {
+        if (titlePaletteData == null) return;
         titlePaletteLines = new Palette[4];
         for (int line = 0; line < 4; line++) {
             titlePaletteLines[line] = new Palette();
-            byte[] lineData = Arrays.copyOfRange(data,
+            byte[] lineData = Arrays.copyOfRange(titlePaletteData,
                     line * Palette.PALETTE_SIZE_IN_ROM,
                     (line + 1) * Palette.PALETTE_SIZE_IN_ROM);
             titlePaletteLines[line].fromSegaFormat(lineData);
         }
-        LOGGER.info("Loaded S1 title palette (4 lines)");
     }
 
     /**
@@ -531,6 +538,7 @@ public class Sonic1TitleScreenDataLoader {
      */
     private void loadPaletteCycleData(Rom rom) throws IOException {
         paletteCycleData = rom.readBytes(resolve(rom, Sonic1Constants.PAL_TITLE_CYCLE_ADDR), 32);
+        ghzPaletteCycleData = rom.readBytes(resolve(rom, Sonic1Constants.PAL_GHZ_CYCLE_ADDR), 32);
         LOGGER.info("Loaded S1 title palette cycle data (" + paletteCycleData.length + " bytes)");
     }
 
@@ -776,6 +784,8 @@ public class Sonic1TitleScreenDataLoader {
         }
         return titlePaletteLines[line];
     }
+
+    byte[] getGhzPaletteCycleData() { return ghzPaletteCycleData; }
 
     public byte[] getPaletteCycleData() {
         return paletteCycleData;

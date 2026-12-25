@@ -12,14 +12,14 @@ import time
 
 
 @contextmanager
-def build_activity_slot(root, *, exclusive=False, timings=None):
+def build_activity_slot(root, *, exclusive=False, timings=None, deadline=None):
     """Yield inheritable leases; never call test admission while holding these.
 
     The intent mutex closes the entrance to new builds while a measurement waits
     for existing builds to finish. Builds release intent as soon as their shared
     activity lease is held. Idle worktree holders do not participate.
     """
-    from maven_queue import _open_lock, _acquire, _unlock
+    from maven_queue import _open_lock, _acquire, _unlock, check_deadline
 
     if os.name != 'posix':
         if exclusive:
@@ -36,6 +36,7 @@ def build_activity_slot(root, *, exclusive=False, timings=None):
         try:
             for lease, shared in ((intent, False), (activity, not exclusive)):
                 while not _acquire(lease, shared=shared):
+                    check_deadline(deadline)
                     now = time.monotonic()
                     if now >= next_notice:
                         reason = 'active builds to finish' if exclusive else 'isolated measurement to finish'

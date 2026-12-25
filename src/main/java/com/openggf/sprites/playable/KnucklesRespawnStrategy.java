@@ -3,6 +3,7 @@ package com.openggf.sprites.playable;
 import com.openggf.camera.Camera;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.physics.Direction;
+import com.openggf.sprites.managers.PlayableMovementInternalAccess;
 
 /**
  * Knuckles-specific respawn strategy: glides in from the screen edge opposite to the leader's
@@ -17,16 +18,20 @@ public class KnucklesRespawnStrategy implements SidekickRespawnStrategy {
     private static final int GLIDE_TIMEOUT_FRAMES = 180;
     private static final int SPAWN_Y_OFFSET = 192;
 
-    private final int glideAnimId;
+    // Both S&K and KiS2 use $21 in Knuckles' animation table. KiS2's host
+    // animation resolver may only know the stock Sonic 2 animation IDs.
+    private static final int NATIVE_GLIDE_DROP_ANIM = 0x21;
+
+    private final int dropAnimId;
 
     private int approachFrameCount;
     private boolean dropping;
 
     public KnucklesRespawnStrategy(SidekickCpuController controller) {
-        // controller not currently used; accepted for API consistency with other strategies
-        this.glideAnimId = controller != null
+        int resolvedDrop = controller != null
                 ? controller.resolveAnimationId(CanonicalAnimation.GLIDE_DROP)
                 : -1;
+        this.dropAnimId = resolvedDrop >= 0 ? resolvedDrop : NATIVE_GLIDE_DROP_ANIM;
     }
 
     @Override
@@ -37,6 +42,25 @@ public class KnucklesRespawnStrategy implements SidekickRespawnStrategy {
     /** Package-private: allows tests to trigger the drop phase directly. */
     void triggerDrop() {
         dropping = true;
+    }
+
+    /**
+     * Mutable glide state for rewind. The strategy object is structural
+     * controller wiring, so its glide timer and drop phase travel in the
+     * sidekick's engine rewind payload.
+     */
+    record RewindState(int approachFrameCount, boolean dropping)
+            implements PlayableEngineRewindExtra.RespawnEntryState {}
+
+    /** Null while the strategy holds its initial state. */
+    RewindState captureEntryRewindState() {
+        return approachFrameCount == 0 && !dropping ? null : new RewindState(approachFrameCount, dropping);
+    }
+
+    /** Null restores the initial state. */
+    void restoreEntryRewindState(RewindState state) {
+        approachFrameCount = state != null ? state.approachFrameCount() : 0;
+        dropping = state != null && state.dropping();
     }
 
     @Override
@@ -73,7 +97,7 @@ public class KnucklesRespawnStrategy implements SidekickRespawnStrategy {
         sidekick.setXSpeed((short) 0);
         sidekick.setYSpeed((short) 0);
         sidekick.setGSpeed((short) 0);
-        sidekick.setForcedAnimationId(glideAnimId);
+        publishGlidePose(sidekick);
 
         return true;
     }
@@ -86,7 +110,6 @@ public class KnucklesRespawnStrategy implements SidekickRespawnStrategy {
         if (!dropping) {
             sidekick.setControlLocked(true);
             ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
-            sidekick.setForcedAnimationId(glideAnimId);
 
             // Horizontal movement toward leader
             int sidekickCX = sidekick.getCentreX();
@@ -112,16 +135,31 @@ public class KnucklesRespawnStrategy implements SidekickRespawnStrategy {
                 dropping = true;
                 sidekick.setControlLocked(false);
                 ObjectControlState.none().applyTo(sidekick);
-                sidekick.setForcedAnimationId(-1);
+                publishDropPose(sidekick);
                 sidekick.setXSpeed((short) 0);
+            } else {
+                publishGlidePose(sidekick);
             }
         } else {
             // Physics engine handles gravity; wait for landing
             if (!sidekick.getAir()) {
                 return true;
             }
+            publishDropPose(sidekick);
         }
 
         return false;
+    }
+
+    private static void publishGlidePose(AbstractPlayableSprite sidekick) {
+        // The straight-glide angle selects the native mapping without setting
+        // the ability dispatch byte or changing the approach's movement.
+        int straightGlideAngle = sidekick.getDirection() == Direction.LEFT ? 0x80 : 0;
+        PlayableMovementInternalAccess.publishKnucklesGlidePose(sidekick, straightGlideAngle);
+    }
+
+    private void publishDropPose(AbstractPlayableSprite sidekick) {
+        sidekick.setAbilityMappingFrameControl(false);
+        sidekick.setForcedAnimationId(dropAnimId);
     }
 }

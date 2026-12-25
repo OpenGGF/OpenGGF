@@ -198,9 +198,17 @@ final class StageplayHud implements com.openggf.stageplay.editor.StageplayRouteO
             }
             case TIMELINE -> {
                 for (var actor : document.actors()) for (var key : actor.keys()) {
-                    boolean physical = document.puppets().stream().anyMatch(p -> p.actorId().equals(actor.id()));
+                    // Live intervals own native motion; a Live player's Posed interval shows its hand-keyed pose.
+                    boolean physical = document.puppets().stream().anyMatch(p -> p.actorId().equals(actor.id())
+                            && p.modeAt(key.frame()) == StageplayDocument.PlayerMode.LIVE);
                     rows.add(new Row(actor.name(), (physical ? ((UiMessages.text("editor.stageplay_hud.placement_visibility_1kc0yzi"))) : (key.pose() >= 0 ? String.valueOf((String.valueOf((UiMessages.text("editor.stageplay_hud.pose_190h8he", Map.of("value0", String.valueOf(key.pose()))))))) : String.valueOf((String.valueOf((UiMessages.text("editor.stageplay_hud.animation_d9nkdb", Map.of("value0", String.valueOf(key.animation()))))))))), key.frame(),
                             () -> { workspace.selectActor(actor.id()); workspace.seek(key.frame()); }));
+                }
+                for (var track : document.puppets()) for (var mode : track.modes()) {
+                    var actor = document.actors().stream().filter(a -> a.id().equals(track.actorId())).findFirst().orElseThrow();
+                    rows.add(new Row(actor.name() + " / " + EditorLabels.value(mode.mode().name()),
+                            UiMessages.text("editor.stageplay_workspace.mode_switch_title"), mode.frame(),
+                            () -> { workspace.selectActor(actor.id()); workspace.seek(mode.frame()); }));
                 }
                 for (var track : document.puppets()) for (var command : track.commands()) {
                     var actor = document.actors().stream().filter(a -> a.id().equals(track.actorId())).findFirst().orElseThrow();
@@ -266,7 +274,7 @@ final class StageplayHud implements com.openggf.stageplay.editor.StageplayRouteO
             },game.x(),game.y(),game.w(),game.h());}
             finally {c.unclip();}
             c.text(UiMessages.text("editor.menu.stageplay_hud.pick_position"),8,6,Size.BODY,GOLD,1);
-            c.fittedText(com.openggf.editor.stageplay.StageplayPositionPicker.HINT,8,layout.height()-16,layout.width()-16,Size.SMALL,TEXT_DIM,1);
+            c.fittedText(com.openggf.editor.stageplay.StageplayPositionPicker.hint(),8,layout.height()-16,layout.width()-16,Size.SMALL,TEXT_DIM,1);
             return;
         }
         c.rect(0, 0, layout.width(), layout.topBar().h(), PANEL, 1);

@@ -219,10 +219,11 @@ public class HCZSpinningColumnObjectInstance extends AbstractObjectInstance
         player.setRollingJump(false);
         player.setJumping(false);
         player.setPriorityBucket(PLAYER_PRIORITY);
+        // HCZSpinningColumn_CapturePlayer (sonic3k.asm:68285-68300) writes the
+        // animation byte and publishes the twist mapping separately. The
+        // player animator owns any restart of the animation script.
         player.setAnimationId(Sonic3kAnimationIds.WALK);
         player.setForcedAnimationId(-1);
-        player.setAnimationFrameIndex(0);
-        player.setAnimationTick(0);
         applyTwistAnimation(player, rider.swingAngle);
     }
 
@@ -366,6 +367,13 @@ public class HCZSpinningColumnObjectInstance extends AbstractObjectInstance
         if (mappingFrame < 0) {
             mappingFrame = ANIM_FRAME_COUNT - 1;
         }
+    }
+
+    @Override
+    public int getOutOfRangeReferenceX() {
+        // HCZSpinningColumn_Display (sonic3k.asm:68201-68203) uses the
+        // saved $2E(a0) anchor for the off-screen check.
+        return baseX;
     }
 
     @Override

@@ -61,6 +61,23 @@ class TestGhostHubScaleMode {
     }
 
     @Test
+    void viewportRoutesBeyondLegacyRadiusEvenBeforeRecipientStreams() {
+        var viewport = new GhostPackets.Viewport(1000, 144, 800, 224);
+        hub.onViewport(0, GhostPackets.encodeViewport(viewport));
+        stream(1, 1, 0, 1796);
+        stream(2, 1, 0, 1000);
+        stream(3, 1, 0, 1000);
+        hub.tick();
+
+        var viewportSlots = GhostPackets.decodeAggregate(me.binary.getFirst()).entries().stream()
+                .map(GhostPackets.AggregateEntry::playerSlot).toList();
+        var legacySlots = GhostPackets.decodeAggregate(far.binary.getFirst()).entries().stream()
+                .map(GhostPackets.AggregateEntry::playerSlot).toList();
+        assertEquals(List.of(1, 2, 3), viewportSlots);
+        assertEquals(List.of(3), legacySlots);
+    }
+
+    @Test
     void rosterArrivesAtOneHertzForEveryone() {
         stream(0, 1, 0, 1000);
         stream(1, 1, 0, 1200);

@@ -43,7 +43,11 @@ class EventsShowTheirChoicesTest {
     @Test
     void muralSocketsShowTheirWordAfterTheCardPick() {
         String[] details = {"forget", "change", "grow"};
-        String[] results = {"The socket dims", "The socket flickers", "The socket blazes gold"};
+        String[] resultIds = {
+                "event.hidden_palace_mural.result.forget",
+                "event.hidden_palace_mural.result.change",
+                "event.hidden_palace_mural.result.grow"
+        };
         for (int option = 0; option < 3; option++) {
             Run run = enter(Characters.SONIC, 11, "event:hidden_palace_mural");
             EventRoom room = (EventRoom) run.room();
@@ -58,8 +62,8 @@ class EventsShowTheirChoicesTest {
                 assertEquals(deck - 1, run.state().deck().size(), "the card is gone as the socket dims");
             }
             room.illustrationShown();
-            assertTrue(room.text().startsWith(results[option]), room.text());
-            assertEquals(List.of("[Leave]"), labels(room));
+            assertEquals(resultIds[option], room.text().id());
+            assertEquals(List.of("event.opt.leave"), labels(room));
         }
     }
 
@@ -69,7 +73,7 @@ class EventsShowTheirChoicesTest {
         for (long seed = 1; seed <= 40 && kinds.size() < 4; seed++) {
             Run run = enter(Characters.TAILS, seed, "event:badnik_scrapyard");
             EventRoom room = (EventRoom) run.room();
-            while (run.room() == room && !room.finished() && labels(room).contains("[Search]")) {
+            while (run.room() == room && !room.finished() && labels(room).contains("event.badnik_scrapyard.opt.search")) {
                 int rings = run.state().rings();
                 int relics = run.state().relics().size();
                 assertTrue(room.choose(0));
@@ -86,10 +90,10 @@ class EventsShowTheirChoicesTest {
                     case "rings" -> assertEquals(rings + Integer.parseInt(detail.substring(6)), run.state().rings());
                     case "relic" -> assertTrue(run.state().hasRelic(detail.substring(6)), detail);
                     case "elite" -> {
-                        assertEquals(List.of("[Fight]"), labels(room));
-                        assertTrue(room.text().contains("rises from the scrap"), room.text());
+                        assertEquals(List.of("event.badnik_scrapyard.opt.fight"), labels(room));
+                        assertEquals("event.badnik_scrapyard.ambush", room.text().id());
                     }
-                    default -> assertTrue(room.text().startsWith("Nothing but bolts"), room.text());
+                    default -> assertEquals("event.badnik_scrapyard.found_bolts", room.text().id());
                 }
                 if (kind.equals("elite")) {
                     break;
@@ -114,7 +118,7 @@ class EventsShowTheirChoicesTest {
                 room.illustrationShown();
                 assertEquals(hp - tolls[i], run.state().hp());
             }
-            assertEquals(List.of("[Take]", "[Stop]"), labels(room));
+            assertEquals(List.of("event.echidna_tablets.opt.take", "event.echidna_tablets.opt.stop"), labels(room));
             int hp = run.state().hp();
             assertTrue(room.choose(last));
             assertIllustrating(room, last == 0 ? "take:10" : "stop:3");
@@ -122,7 +126,7 @@ class EventsShowTheirChoicesTest {
             room.illustrationShown();
             assertEquals(hp - (last == 0 ? 10 : 3), run.state().hp());
             assertEquals(last == 0, run.state().hasRelic(Relics.ANCIENT_TABLET));
-            assertEquals(List.of("[Leave]"), labels(room));
+            assertEquals(List.of("event.opt.leave"), labels(room));
         }
     }
 
@@ -134,7 +138,10 @@ class EventsShowTheirChoicesTest {
         run.state().setPosition(2, run.state().floor(), run.state().actFloor(), run.state().nodeX());
         run.enterEvent("event:collector");
         EventRoom room = (EventRoom) run.room();
-        assertEquals(List.of("[Trade]", "[Trade]", "[Leave]"), labels(room));
+        assertEquals(List.of(
+                "event.collector.opt.trade",
+                "event.collector.opt.trade",
+                "event.opt.leave"), labels(room));
         assertTrue(room.choose(0));
         String detail = room.illustration();
         assertTrue(detail.startsWith("trade:relic:"), detail);
@@ -145,7 +152,7 @@ class EventsShowTheirChoicesTest {
         room.illustrationShown();
         assertFalse(run.state().hasRelic(traded));
         assertTrue(run.state().hasRelic(Relics.COLLECTORS_BADGE));
-        assertEquals(List.of("[Leave]"), labels(room));
+        assertEquals(List.of("event.opt.leave"), labels(room));
     }
 
     @Test
@@ -190,7 +197,7 @@ class EventsShowTheirChoicesTest {
                 }
                 default -> assertEquals(hp + gain, run.state().hp(), "the picture shows the HP healed");
             }
-            assertEquals(List.of("[Leave]"), labels(room));
+            assertEquals(List.of("event.opt.leave"), labels(room));
         }
     }
 
@@ -200,7 +207,7 @@ class EventsShowTheirChoicesTest {
         for (long seed = 1; seed <= 12; seed++) {
             Run run = enter(Characters.SONIC, seed, "event:clogged_pipe");
             EventRoom room = (EventRoom) run.room();
-            for (int damage = 3; room.awaitingIllustration() || labels(room).contains("[Reach In]"); damage++) {
+            for (int damage = 3; room.awaitingIllustration() || labels(room).contains("event.clogged_pipe.opt.reach"); damage++) {
                 int hp = run.state().hp();
                 assertTrue(room.choose(0));
                 String detail = room.illustration();
@@ -211,10 +218,12 @@ class EventsShowTheirChoicesTest {
                 room.illustrationShown();
                 assertEquals(hp - damage, run.state().hp());
                 if (detail.startsWith("prize")) {
-                    assertTrue(room.text().startsWith("Your fingers close"), room.text());
+                    String textId = room.text().id();
+                    assertTrue(textId.equals("event.clogged_pipe.prize_relic")
+                            || textId.equals("event.clogged_pipe.prize_none"), textId);
                     break;
                 }
-                assertTrue(room.text().startsWith("Ow!"), room.text());
+                assertEquals("event.clogged_pipe.cut", room.text().id());
             }
         }
         assertEquals(Set.of("cut", "prize"), outcomes);

@@ -26,6 +26,30 @@ import java.util.logging.Logger;
 
 @ModApi
 public abstract class AbstractObjectInstance implements ObjectInstance {
+    // Family links are lifecycle metadata, not compact gameplay fields. The lifecycle
+    // captures only parents present in the snapshot and reinstalls legacy evidence.
+    private java.lang.ref.WeakReference<AbstractObjectInstance> rewindConstructionParent;
+    private com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.ConstructionFamily rewindConstructionFamily =
+            new com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.ConstructionFamily(false, null);
+
+    final AbstractObjectInstance rewindConstructionParent() {
+        return rewindConstructionParent == null ? null : rewindConstructionParent.get();
+    }
+
+    private void rememberConstructionParent(AbstractObjectInstance parent) {
+        rewindConstructionParent = new java.lang.ref.WeakReference<>(parent);
+        rewindConstructionFamily = new com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.ConstructionFamily(true, null);
+    }
+    final com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.ConstructionFamily rewindConstructionFamily() {
+        return rewindConstructionFamily;
+    }
+    final void restoreConstructionFamily(
+            com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.ConstructionFamily family,
+            AbstractObjectInstance parent) {
+        rewindConstructionFamily = family;
+        rewindConstructionParent = parent == null ? null : new java.lang.ref.WeakReference<>(parent);
+    }
+
     private static final Logger LOG = Logger.getLogger(AbstractObjectInstance.class.getName());
 
     /**
@@ -83,8 +107,6 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
     private static final int TOUCH_RESPONSE_Y_MARGIN = 32;
     /** S1/S2 BuildSprites' assumed Y radius when the explicit-height flag is clear. */
     private static final int BUILD_SPRITES_ASSUMED_Y_RADIUS = 32;
-    private static final int COARSE_X_ALIGNMENT_MASK = 0xFF80;
-    private static final int COARSE_X_CAMERA_BIAS = 0x80;
     protected final ObjectSpawn spawn;
     protected final String name;
     private boolean destroyed;
@@ -198,6 +220,11 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
     protected AbstractObjectInstance(ObjectSpawn spawn, String name) {
         this.spawn = spawn;
         this.name = name;
+        if (ObjectConstructionContext.isProbeConstruction()) {
+            // Probe children bypass slot admission. Keep their service handle so
+            // the parent can finish initialization after the factory scope closes.
+            this.services = currentConstructionContext();
+        }
         // ROM parity: consume the pre-allocated slot so that getSlotIndex()
         // returns the correct value if the constructor spawns children.
         // Only the first super() call gets the slot; child constructors see null.
@@ -287,10 +314,10 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
     }
 
     /**
-     * Called by {@code ObjectManager.restore()} when this instance was constructed as
+     * Called by {@code ObjectRewindLifecycle} when this instance was constructed as
      * a pending rewind-reconstruction child (registered via
      * {@code ObjectManager.registerRewindReconstructionChild}, see {@link #spawnChild})
-     * but no captured {@code DynamicObjectEntry} matched it during the step-4
+     * but no captured {@code DynamicObjectEntry} matched it during the dynamic
      * dynamic-object reconciliation, so it is being dropped rather than adopted.
      * Default no-op. Owners that keep their own reference list of such children
      * (e.g. {@code AbstractBossChild} removing itself from its parent's
@@ -301,7 +328,7 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
     }
 
     /**
-     * Called by {@code ObjectManager.restore()} immediately after this instance was
+     * Called by {@code ObjectRewindLifecycle} immediately after this instance was
      * produced by the generic {@code recreateForRewind()} dynamic-object recreate path
      * (i.e. NOT adopted from a pending rewind-reconstruction candidate --
      * {@link #onDroppedAsUnmatchedRewindReconstructionChild()} is this hook's symmetric
@@ -338,7 +365,7 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
     }
 
     /**
-     * Called by {@code ObjectManager.restore()} once EVERY object's phase-2 field-blob
+     * Called by {@code ObjectRewindLifecycle} once EVERY object's phase-2 field-blob
      * restore has completed (so any of this instance's own children have their final,
      * captured scalar state settled) but before the restored snapshot resumes ticking.
      * Default no-op. Owners that derive some of their own state FROM their children's
@@ -731,6 +758,7 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
      * @return true if the object is within the camera viewport
      */
     protected boolean isOnScreen() {
+        if (ObjectDrawInternalAccess.nativeDisplayOwned(this,tryServices())) return renderFlagOnScreen;
         return cameraBounds.contains(getX(), getY()) || stageplayVisible(getX(), getY(), 0, 0);
     }
 
@@ -741,7 +769,11 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
 
     protected static boolean isWithinBuildSpritesBounds(
             int x, int y, int actWidth, int heightExtent) {
-        return cameraBounds.containsRenderSpriteBounds(x, y, actWidth, heightExtent);
+        // A directed template is assembled at the source object's native
+        // position. Its parts move with the actor to the scene camera later.
+        // Keep normal BuildSprites culling outside the scoped draw capture.
+        return cameraBounds.containsRenderSpriteBounds(x, y, actWidth, heightExtent)
+                || com.openggf.level.render.ObjectSpriteCapture.isObserving();
     }
 
     protected static int cameraLeft() {
@@ -766,7 +798,18 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
      * first pass.
      */
     public boolean isWithinSolidContactBounds() {
+        if (ObjectDrawInternalAccess.nativeDisplayOwned(this,tryServices())) return renderFlagOnScreen;
         return renderFlagPassSeen ? renderFlagOnScreen : isWithinOnScreenRenderBounds();
+    }
+
+    final boolean wasVisibleInCompletedSpritePass() {
+        return renderFlagPassSeen && renderFlagOnScreen && !awaitingFirstTouchExecution;
+    }
+
+    /** Native publication uses the same captured render bit read by object and solid logic. */
+    final void captureNativeDisplayVisibility(boolean onScreen) {
+        renderFlagOnScreen = onScreen;
+        renderFlagPassSeen = true;
     }
 
     /**
@@ -784,14 +827,35 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
      *                         {@code height_pixels} (S3K Render_Sprites)
      */
     final void captureRenderFlagOnScreen(boolean heightPixelsTest) {
+        if (ObjectDrawInternalAccess.nativeDisplayOwned(this,tryServices())) return;
         if (getSpawn() == null) return;
         int yRadius = heightPixelsTest || usesCustomRenderHeight()
                 ? getOnScreenHalfHeight()
                 : BUILD_SPRITES_ASSUMED_Y_RADIUS;
         int halfWidth = getOnScreenHalfWidth();
+        renderFlagPassSeen = true;
+        if (this instanceof SpritePassSubmission submission && !submission.submitsToSpritePass()) {
+            // Render_Sprites writes render_flags only for queued SSTs
+            // (sonic3k.asm:36376-36410); an unqueued object keeps its bit.
+            return;
+        }
         renderFlagOnScreen = cameraBounds.containsRenderSpriteBounds(getX(), getY(), halfWidth, yRadius)
                 || stageplayVisible(getX(), getY(), halfWidth, yRadius);
-        renderFlagPassSeen = true;
+    }
+
+    /**
+     * An in-place code rewrite ({@code move.l #Obj_X,(a0)}) leaves the SST's
+     * {@code render_flags} untouched, so the replacement owner keeps the bit
+     * the last sprite pass wrote until its own initializer rewrites it.
+     */
+    final void inheritRetainedRenderFlag(AbstractObjectInstance predecessor) {
+        renderFlagPassSeen = predecessor.renderFlagPassSeen;
+        renderFlagOnScreen = predecessor.renderFlagOnScreen;
+    }
+
+    /** An initializer's {@code move.b #4,render_flags(a0)} clears the retained on-screen bit. */
+    final void clearRetainedRenderFlagOnScreen() {
+        renderFlagOnScreen = false;
     }
 
     /**
@@ -802,6 +866,9 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
      * ({@link #isWithinSolidContactBounds()}).
      */
     protected boolean isWithinOnScreenRenderBounds() {
+        // A stationary platform on a held track has a private viewport.
+        // Only its owner can project it against that moving camera.
+        if (services instanceof PlatformServices) return renderFlagOnScreen;
         return cameraBounds.containsRenderSpriteBounds(
                 getX(), getY(), getOnScreenHalfWidth(), getOnScreenHalfHeight())
                 || stageplayVisible(getX(), getY(), getOnScreenHalfWidth(), getOnScreenHalfHeight());
@@ -969,7 +1036,8 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
         if (module == null) {
             return true;
         }
-        GameRules rules = module.getRules();
+        var modulePolicies = module.getPolicies();
+        GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
         if (rules == null || rules.objectInteraction() == null) {
             return true;
         }
@@ -997,14 +1065,13 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
      * @return true if the object is within the extended camera viewport
      */
     protected boolean isOnScreen(int margin) {
+        if (ObjectDrawInternalAccess.nativeDisplayOwned(this,tryServices())) return renderFlagOnScreen;
         return cameraBounds.contains(getX(), getY(), margin) || stageplayVisible(getX(), getY(), margin, margin);
     }
 
     /** ROM-style unsigned, 128-pixel-aligned X distance used by delete-touch routines. */
     protected static boolean isCoarseXOutOfRange(int objectX, int cameraX, int maximumDistance) {
-        int alignedObject = objectX & COARSE_X_ALIGNMENT_MASK;
-        int alignedCamera = (cameraX - COARSE_X_CAMERA_BIAS) & COARSE_X_ALIGNMENT_MASK;
-        return ((alignedObject - alignedCamera) & 0xFFFF) > maximumDistance;
+        return ObjectRangeOps.outOfRangeX(objectX, cameraX, maximumDistance);
     }
 
     /**
@@ -1020,7 +1087,7 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
 
     /** The {@code Sprite_OnScreen_Test2} range for this viewport: $280 at native width. */
     protected final int coarseXCullRange() {
-        return 0x80 + viewportWidth() + 0xC0;
+        return ObjectRangeOps.viewportOutOfRangeBound(viewportWidth());
     }
 
     /** Applies a coarse-X delete-touch check when an object has a camera service. */
@@ -1111,11 +1178,10 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
      * @return true if the coordinate is within range (should NOT be deleted)
      */
     protected boolean isInRangeAt(int objectX) {
-        int objAligned = objectX & 0xFF80;
-        int screenAligned = (cameraBounds.left() - 128) & 0xFF80;
-        // ROM does a 16-bit sub.w followed by unsigned bhi, so preserve wrap semantics.
-        int dist = (objAligned - screenAligned) & 0xFFFF;
-        return dist <= (128 + viewportWidth() + 192) || stageplayVisible(objectX, getY(), 128, 128);
+        int cameraX = cameraBounds.left();
+        int bound = ObjectRangeOps.viewportOutOfRangeBound(viewportWidth());
+        return !ObjectRangeOps.outOfRangeX(objectX, cameraX, bound)
+                || stageplayVisible(objectX, getY(), 128, 128);
     }
 
     /**
@@ -1242,6 +1308,7 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
         ObjectServices owner = tryServices();
         ObjectManager om = owner != null ? owner.objectManager() : staticObjectManager();
         if (om == null) return;
+        if (object != null) object.rememberConstructionParent(this);
         // A managed callback failure belongs to that owner. It must not retry in
         // an ambient session; only a truly unowned bootstrap uses the bridge.
         if (ObjectConstructionContext.isRewindActiveRestore()) {
@@ -1270,6 +1337,7 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
         ObjectServices owner = tryServices();
         ObjectManager om = owner != null ? owner.objectManager() : staticObjectManager();
         if (om == null) return;
+        if (object != null) object.rememberConstructionParent(this);
         if (ObjectConstructionContext.isRewindActiveRestore()) {
             om.registerRewindReconstructionChild(object);
         } else {
@@ -1298,6 +1366,9 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
 
     /** Report structural children only after their native allocation and outside rewind probes. */
     private void notifyOwnedChild(ObjectInstance child) {
+        if (!ObjectConstructionContext.isProbeConstruction() && child instanceof AbstractObjectInstance actor) {
+            actor.rememberConstructionParent(this);
+        }
         if(!ObjectConstructionContext.isProbeConstruction() && !ObjectConstructionContext.isRewindActiveRestore()) {
             ObjectDirectionAccess.childSpawned(services(), this, child);
             var policies=com.openggf.game.mutators.NativeObjectPolicyAccess.port(services());
@@ -1389,7 +1460,7 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
             // identity -- see ObjectConstructionContext.isProbeConstruction().
             if (om != null && !ObjectConstructionContext.isProbeConstruction()) {
                 // See spawnChild: during an active-object rewind restore register the construction
-                // child as a reconstruction child (no fresh slot allocation) so the step-4
+                // child as a reconstruction child (no fresh slot allocation) so the dynamic
                 // reconciliation loop adopts it in place with exact captured state, keeping the
                 // boss back-reference valid and avoiding a double-spawn.
                 if (ObjectConstructionContext.isRewindActiveRestore()) {

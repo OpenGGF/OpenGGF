@@ -13,6 +13,24 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestRemoteGhostPlayback {
 
+    @Test void configuredRegistryExtrapolatesAcrossWrapAndPreservesProgress() {
+        for (boolean before : List.of(true,false)) {
+            var registry = new RemoteGhostRegistry();
+            registry.onRoomState(List.of(new ControlMessage.PlayerInfo(0,"fp","A","sonic")));
+            if (before) registry.configureGeometry(512,0);
+            byte[] data = new byte[9 * GhostFrameCodec.BYTES];
+            for (int i=0;i<9;i++) GhostFrameCodec.encode(new GhostFrame((452+i*8)%512,64,1,
+                    false,false,false,2,false,false,3,true,2),data,i*GhostFrameCodec.BYTES);
+            registry.onAggregate(new GhostPackets.Aggregate(0,List.of(new GhostPackets.AggregateEntry(0,1,0,9,data))));
+            if (!before) registry.configureGeometry(512,0);
+            for (int i=0;i<9;i++) assertFalse(registry.advanceAll(-1).isEmpty());
+            var frame = registry.advanceAll(-1).getFirst().state().frame();
+            assertEquals(12,frame.x()); assertEquals(3,frame.progress());
+            assertTrue(frame.secondaryPath()); assertEquals(2,frame.shoeKind());
+            assertThrows(IllegalArgumentException.class,()->registry.configureGeometry(-1,0));
+        }
+    }
+
     @Test void expiredNearPlaybackReturnsToFreshCoarseRosterAndCanResume() {
         var registry = new RemoteGhostRegistry();
         registry.onRoomState(List.of(new ControlMessage.PlayerInfo(0,"fp","A","sonic",false)));
@@ -25,6 +43,22 @@ class TestRemoteGhostPlayback {
         registry.onAggregate(new GhostPackets.Aggregate(601,List.of(entry(1,600,9))));
         assertFalse(registry.advanceAll(-1).isEmpty());
         assertTrue(registry.farPlayers(-1).isEmpty());
+    }
+
+    @Test
+    void streamingViewStopsAfterExtrapolationAndResumesAcrossARelevanceGap() {
+        var registry = new RemoteGhostRegistry();
+        registry.onRoomState(List.of(new ControlMessage.PlayerInfo(0, "fp", "A", "sonic")));
+        registry.onAggregate(new GhostPackets.Aggregate(0, List.of(entry(1, 0, 9))));
+        for (int i = 0; i < 9 + RemoteGhostPlayback.EXTRAPOLATE_MAX_FRAMES; i++) {
+            assertFalse(registry.advanceStreaming(-1).isEmpty());
+        }
+        assertTrue(registry.advanceStreaming(-1).isEmpty());
+        registry.onAggregate(new GhostPackets.Aggregate(1, List.of(entry(1, 30, 3))));
+        var resumed = registry.advanceStreaming(-1).getFirst().state();
+        assertEquals(30, resumed.frame().x());
+        assertTrue(resumed.snapped());
+        assertEquals(1f, resumed.opacityScale());
     }
 
     @Test
@@ -123,7 +157,9 @@ class TestRemoteGhostPlayback {
         for (int i = 9; i < 60; i += 3) {
             playback.onEntry(entry(1, i, 3));
         }
-        RemoteGhostPlayback.RenderState state = playback.advance().orElseThrow();
+        var samples = new java.util.ArrayList<Integer>();
+        var state = playback.advance(frame -> samples.add(frame.x())).orElseThrow();
+        assertEquals(List.of(1, 2), samples);
         assertEquals(2, state.frame().x());
         assertFalse(state.snapped());
     }
@@ -135,9 +171,13 @@ class TestRemoteGhostPlayback {
         for (int i = 9; i < 120; i += 3) {
             playback.onEntry(entry(1, i, 3));
         }
-        RemoteGhostPlayback.RenderState state = playback.advance().orElseThrow();
+        var samples = new java.util.ArrayList<Integer>();
+        var state = playback.advance(frame -> samples.add(frame.x())).orElseThrow();
         assertTrue(state.snapped());
         assertEquals(119 - playback.delayFrames(), state.frame().x());
+        assertTrue(samples.isEmpty());
+        playback.advance(frame -> samples.add(frame.x()));
+        assertEquals(List.of(state.frame().x() + 1), samples);
     }
 
     @Test
@@ -155,6 +195,10 @@ class TestRemoteGhostPlayback {
         assertEquals(0.5f, playback.advance().orElseThrow().opacityScale());
         assertTrue(playback.isStalled());
         assertTrue(playback.delayFrames() > RemoteGhostPlayback.INITIAL_DELAY_FRAMES);
+        playback.onEntry(entry(1, 30, 3));
+        var resumed = playback.advance(frame -> fail("stale cue on resume")).orElseThrow();
+        assertTrue(resumed.snapped());
+        assertEquals(30, resumed.frame().x());
     }
 
     @Test

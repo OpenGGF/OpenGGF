@@ -13,6 +13,7 @@ record Sonic3kSpecialStageSnapshot(
         boolean emeraldCollected,
         boolean superEmeraldMode,
         int ringsCollected,
+        int ringAwardFlags,
         int spheresLeft,
         int ringsLeft,
         int frameCounter,
@@ -64,7 +65,7 @@ record Sonic3kSpecialStageSnapshot(
     static Sonic3kSpecialStageSnapshot uninitializedForTest() {
         return new Sonic3kSpecialStageSnapshot(
                 0, false, false, false, false,
-                0, 0, 0, 0,
+                0, 0, 0, 0, 0,
                 0, 0, 0, null,
                 0, 0, 0, 0, 0, false, 0, 0, false,
                 0, 0, 0, 0, 0,
@@ -160,8 +161,13 @@ record Sonic3kSpecialStageSnapshot(
                        int displayedSphereCount, int displayedRingCount) { }
     record BannerSnapshot(Sonic3kSpecialStageBanner.Phase phase, int slideOffset,
                           int displayTimer, boolean triggeredAdvance, boolean showPerfect) { }
-    record PaletteSnapshot(Palette[] palettes, byte[] stagePaletteData, boolean fadeActive) {
+    record PaletteSnapshot(Palette[] palettes, byte[] stagePaletteData, boolean fadeActive, Palette characterPalette, Palette tailsPalette) {
+        PaletteSnapshot(Palette[] palettes, byte[] stagePaletteData, boolean fadeActive) {
+            this(palettes,stagePaletteData,fadeActive,null,null);
+        }
         PaletteSnapshot {
+            tailsPalette=tailsPalette==null ? null : tailsPalette.deepCopy();
+            characterPalette=characterPalette==null ? null : characterPalette.deepCopy();
             palettes = Sonic3kSpecialStageSnapshot.clonePalettes(palettes);
             stagePaletteData = stagePaletteData != null ? stagePaletteData.clone() : null;
         }

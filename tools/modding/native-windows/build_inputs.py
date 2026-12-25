@@ -28,7 +28,7 @@ def build(engine, sdk, output):
     engine = Path(engine).resolve(strict=True)
     sdk = Path(sdk).resolve(strict=True)
     sys.path.insert(0, str(ROOT / "tools/modding"))
-    from build_project import matching_artifacts
+    from build_project import copy_resources, matching_artifacts
     matching_artifacts(engine, sdk)
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -49,7 +49,7 @@ def build(engine, sdk, output):
         run([*cli, "convert", *args])
 
     def compile_project(project, classes):
-        shutil.copytree(project / "src/main/resources", classes, dirs_exist_ok=True)
+        copy_resources(project, classes, classpath)
         sources = sorted((project / "src/main/java").rglob("*.java"))
         if sources:
             arguments = ["--release", "25", "-cp", classpath, "-d", str(classes), *map(str, sources)]
@@ -93,11 +93,21 @@ def build(engine, sdk, output):
                         "jarSha256": hashlib.sha256(destination.read_bytes()).hexdigest()})
         print("PASS packaged " + slug, flush=True)
 
+    def prepare_resources(project, classes):
+        # Examples whose art is generated at build time (MICA and TALON) prepare it
+        # with their own build.py, the same step as Maven's bundled packaging.
+        script = project / "build.py"
+        if not script.is_file() or "--prepare-resources" not in script.read_text(encoding="utf-8"): return
+        prepared = work / (project.name + "-resources")
+        run([sys.executable, script, "--prepare-resources", prepared, "--classpath", classpath])
+        shutil.copytree(prepared, classes, dirs_exist_ok=True)
+
     for project in sorted((ROOT / "examples").iterdir()):
         if not (project / "src/main/resources/META-INF/openggf-mod.yaml").is_file(): continue
         classes = work / (project.name + "-classes")
         classes.mkdir()
         compile_project(project, classes)
+        prepare_resources(project, classes)
         package(project.name, classes)
 
     for slug, source in [

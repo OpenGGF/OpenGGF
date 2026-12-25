@@ -1,6 +1,10 @@
 package com.openggf.tools;
 
+import com.openggf.desktop.DesktopGlProfile;
+import com.openggf.desktop.LwjglGlesDriver;
+import com.openggf.platform.gl.GlDriver;
 import org.junit.jupiter.api.Assumptions;
+import org.lwjgl.opengles.GLES;
 import org.lwjgl.opengl.GL;
 
 import static org.lwjgl.glfw.GLFW.*;
@@ -9,14 +13,18 @@ import static org.lwjgl.system.MemoryUtil.NULL;
 /** Owns the native context and GL capabilities for component pixel tests. */
 public final class PresentationOffscreenTestContext implements AutoCloseable {
     /** Requirements for the legacy hidden-window path when no backend is selected. */
-    public enum LegacyProfile { DEFAULT, CORE_41 }
+    public enum LegacyProfile { DEFAULT, ENGINE_CORE }
+
+    private static final String EGL_API_PROPERTY = "openggf.headless.egl.api";
 
     private final SurfacelessEglContext egl;
+    private final GlDriver previousDriver;
     private final long window;
     private boolean closed;
 
-    private PresentationOffscreenTestContext(SurfacelessEglContext egl, long window) {
+    private PresentationOffscreenTestContext(SurfacelessEglContext egl, long window, GlDriver previousDriver) {
         this.egl = egl;
+        this.previousDriver = previousDriver;
         this.window = window;
     }
 
@@ -35,11 +43,21 @@ public final class PresentationOffscreenTestContext implements AutoCloseable {
         // Keep this outside the legacy assumption boundary: neither an unsupported
         // backend nor an unavailable explicitly requested EGL context is a skip.
         if (requested()) return open(width, height);
+        if (embeddedRequested()) throw new IllegalArgumentException(EGL_API_PROPERTY + "=es requires surfaceless EGL");
         return openLegacyOrAbort(width, height, legacyProfile);
     }
 
-    /** Opens the existing core-profile, display-free EGL context unconditionally. */
+    static boolean embeddedRequested() {
+        return switch (System.getProperty(EGL_API_PROPERTY, "desktop")) {
+            case "desktop" -> false;
+            case "es" -> true;
+            default -> throw new IllegalArgumentException(EGL_API_PROPERTY + " supports desktop and es");
+        };
+    }
+
+    /** Opens display-free EGL with desktop GL by default or ES 3.x when selected. */
     public static PresentationOffscreenTestContext open(int width, int height) {
+        boolean embedded = embeddedRequested();
         glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_NULL);
         if (!glfwInit()) {
             glfwInitHint(GLFW_PLATFORM, GLFW_ANY_PLATFORM);
@@ -47,10 +65,20 @@ public final class PresentationOffscreenTestContext implements AutoCloseable {
         }
         SurfacelessEglContext context = null;
         try {
-            context = SurfacelessEglContext.create(width, height, true);
-            GL.createCapabilities();
-            return new PresentationOffscreenTestContext(context, NULL);
+            context = SurfacelessEglContext.create(width, height, true, embedded);
+            GlDriver previousDriver = null;
+            if (embedded) {
+                if (!GLES.createCapabilities().GLES30) {
+                    throw new IllegalStateException("Surfaceless EGL did not expose OpenGL ES 3.0");
+                }
+                previousDriver = com.openggf.platform.gl.GL.driver();
+                com.openggf.platform.gl.GL.install(new LwjglGlesDriver());
+            } else {
+                GL.createCapabilities();
+            }
+            return new PresentationOffscreenTestContext(context, NULL, previousDriver);
         } catch (RuntimeException | Error failure) {
+            if (embedded) suppressCleanupFailure(failure, () -> GLES.setCapabilities(null));
             closeFailedEglContext(context, failure);
             throw failure;
         }
@@ -81,17 +109,14 @@ public final class PresentationOffscreenTestContext implements AutoCloseable {
             if (!initialized) throw new IllegalStateException("GLFW unavailable for a hidden OpenGL context");
             glfwDefaultWindowHints();
             glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-            if (profile == LegacyProfile.CORE_41) {
-                glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-                glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-                glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-                glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-            }
-            window = glfwCreateWindow(width, height, "Owned component pixel test", NULL, NULL);
+            String title = "Owned component pixel test";
+            window = profile == LegacyProfile.ENGINE_CORE
+                    ? DesktopGlProfile.createCoreWindow(width, height, title)
+                    : glfwCreateWindow(width, height, title, NULL, NULL);
             if (window == NULL) throw new IllegalStateException("Hidden OpenGL context unavailable: " + profile);
             glfwMakeContextCurrent(window);
             GL.createCapabilities();
-            return new PresentationOffscreenTestContext(null, window);
+            return new PresentationOffscreenTestContext(null, window, null);
         } catch (RuntimeException | LinkageError unavailable) {
             try {
                 if (window != NULL) {
@@ -117,7 +142,12 @@ public final class PresentationOffscreenTestContext implements AutoCloseable {
         if (closed) return;
         closed = true;
         try {
-            GL.setCapabilities(null);
+            if (previousDriver != null) {
+                com.openggf.platform.gl.GL.install(previousDriver);
+                GLES.setCapabilities(null);
+            } else {
+                GL.setCapabilities(null);
+            }
             if (egl != null) {
                 egl.close();
             } else {

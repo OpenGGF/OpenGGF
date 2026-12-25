@@ -304,6 +304,10 @@ public class Sonic3kPlayerArt {
                 // Knuckles' loc_17ECC reload shift is lsr.w #8 (delay 8 at rest),
                 // unlike Sonic's loc_12A72 lsr.w #6 (sonic3k.asm:33256 vs 25193).
                 .setPushDelayShift(8)
+                // Knux_Spin_Path (sonic3k.asm:31762-31773) can leave the floor
+                // without changing anim. loc_71B8 (9034-9041) clears the slide
+                // bit after Animate_Knuckles has read that same byte.
+                .setAirborneSlidePreservesPublishedAnimation(true)
                 .setDuckAnimId(Sonic3kAnimationIds.DUCK)
                 .setLookUpAnimId(Sonic3kAnimationIds.LOOK_UP)
                 .setSpindashAnimId(Sonic3kAnimationIds.SPINDASH)

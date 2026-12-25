@@ -12,10 +12,14 @@
             <directory>${project.build.outputDirectory}</directory>
             <outputDirectory>.</outputDirectory>
             <excludes>
+                <exclude>i18n/**/*.arb</exclude>
+                <exclude>i18n/catalogs.list</exclude>
                 <exclude>com/openggf/tools/modsdk/**</exclude>
                 <exclude>com/openggf/tools/modtestkit/**</exclude>
                 <exclude>com/openggf/mods/testing/**</exclude>
                 <exclude>META-INF/openggf-mod-sdk/**</exclude>
+                <!-- SupportedSourceCheck ships only in the SDK jar; its javac plugin registration must go with it. -->
+                <exclude>META-INF/services/com.sun.source.util.Plugin</exclude>
             </excludes>
         </fileSet>
         <!-- Bundled first-party mod jars. The universal-jar profile points this at
@@ -35,6 +39,18 @@
             <outputDirectory>.</outputDirectory>
             <useProjectArtifact>false</useProjectArtifact>
             <unpack>true</unpack>
+            <unpackOptions>
+                <!-- Match the native resource filter. Keep number, unit, currency,
+                     plural, script and locale matching data for host and mod text. -->
+                <excludes>
+                    <exclude>com/ibm/icu/impl/data/icudata/brkitr/**</exclude>
+                    <exclude>com/ibm/icu/impl/data/icudata/coll/**</exclude>
+                    <exclude>com/ibm/icu/impl/data/icudata/lang/**</exclude>
+                    <exclude>com/ibm/icu/impl/data/icudata/region/**</exclude>
+                    <exclude>com/ibm/icu/impl/data/icudata/translit/**</exclude>
+                    <exclude>com/ibm/icu/impl/data/icudata/zone/**</exclude>
+                </excludes>
+            </unpackOptions>
             <scope>runtime</scope>
         </dependencySet>
     </dependencySets>

@@ -18,9 +18,9 @@ final class ControlledLevelIteration {
 
     /** Host pause remains independent of a creator's own Start-button menu. */
     record HostPause(int pauseKey, int frameStepKey, BooleanSupplier paused,
-            BooleanSupplier consumePlaybackPause, Runnable toggleUserPause) {
+            BooleanSupplier userPaused, BooleanSupplier consumePlaybackPause, Runnable toggleUserPause) {
         boolean frameStep(InputHandler input, boolean overlayOwnsPause) {
-            if (!consumePlaybackPause.getAsBoolean() && !overlayOwnsPause && input.isKeyPressed(pauseKey)) {
+            if (!overlayOwnsPause && !consumePlaybackPause.getAsBoolean() && input.isKeyPressed(pauseKey)) {
                 toggleUserPause.run();
                 // The callback retires the paused physical interval. Remap its
                 // cached prefix before the resumed controller/native row reads it.
@@ -59,9 +59,14 @@ final class ControlledLevelIteration {
             input.update();
             return;
         }
-        boolean overlayOwnsPause = GameLoopPauseInput.handleOverlay(GameMode.LEVEL, input);
+        boolean overlayOwnsPause = GameLoopPauseInput.handleOverlay(GameMode.LEVEL, input, hostPause.userPaused().getAsBoolean());
         var overlay = GameLoopPauseInput.overlay(GameMode.LEVEL);
-        if (overlayOwnsPause) escape.reset();
+        if (overlayOwnsPause) {
+            escape.reset();
+            if (hostPause.userPaused().getAsBoolean() && GameLoopPauseInput.mutatorsOwnPause(overlay)) {
+                hostPause.toggleUserPause().run();
+            }
+        }
         if (overlay != null && configuration.handle().test(overlay)) {
             input.update();
             return;

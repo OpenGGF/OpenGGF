@@ -2,7 +2,7 @@ package com.openggf.game.internal;
 
 import java.util.Objects;
 
-/** Scheduling of an already prepared, independently selected production Level operation. */
+/** Scheduling of an already prepared, independently selected production initialization operation. */
 @FunctionalInterface
 public interface NativeLevelLoadPhaseAdmission {
     NativeLevelLoadPhaseAdmission IMMEDIATE = phase -> Decision.RESUME;
@@ -12,7 +12,9 @@ public interface NativeLevelLoadPhaseAdmission {
     enum Phase {
         DISPLAY_CLEAR("display_clear"), LEVEL_DATA_DECODE("level_data_decode"),
         LEVEL_SETUP("level_setup"), INITIAL_PLACEMENT("initial_placement"), INITIAL_OBJECTS("initial_objects"),
-        INITIAL_PRESENTATION("initial_presentation");
+        INITIAL_PRESENTATION("initial_presentation"),
+        SPECIAL_STAGE_SETUP("special_stage_setup"),
+        SPECIAL_STAGE_ENTRY_TAIL("special_stage_entry_tail");
         private final String wireName;
         Phase(String wireName) { this.wireName = wireName; }
         public String wireName() { return wireName; }

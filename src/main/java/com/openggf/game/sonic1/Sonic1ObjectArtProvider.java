@@ -4,6 +4,7 @@ import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.GameServices;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.internal.HudSatLayout;
@@ -122,6 +123,9 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         hudLivesPatterns = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_LIFE_ICON_ADDR);
         rebuildHudStaticArt();
         overrideLivesArtFromDonor();
+        hudLivesPatterns = Sonic1CharacterPresentation.hud(rom, hudLivesPatterns,
+                Sonic1CharacterPresentation.active());
+        rebuildHudStaticArt();
 
         hudLivesNumbers = art.loadUncompressedPatterns(
                 Sonic1Constants.ART_UNC_LIVES_NUMBERS_ADDR,
@@ -137,19 +141,12 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         // Load signpost art
         loadSignpostArt(art);
 
-        // Load bridge art (GHZ) - also used by Scenery 0x1C subtype 3
-        loadBridgeArt(art);
-
-        // Load SLZ cannon art (fireball launcher base, used by Scenery 0x1C subtypes 0-2)
+        // Native edits and runtime spawns keep their source zone. Its stock placement
+        // list cannot determine which standalone sheets the editor or a mod will use.
+        loadBridgeArt(art); // Scenery subtype 3 uses the bridge stump.
         loadSlzCannonArt(art);
-
-        // Load GHZ edge wall art
         loadGhzEdgeWallArt(art);
-
-        // Load purple rock art (GHZ)
         loadPurpleRockArt(art);
-
-        // Load breakable wall art (GHZ/SLZ)
         loadBreakableWallArt(art, zoneIndex);
 
         // Load spike art
@@ -177,25 +174,13 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         // Load Crabmeat art (GHZ/SYZ badnik + projectile)
         loadCrabmeatArt(art);
 
-        // Load Chopper art (GHZ badnik)
+        // All of these badniks can be placed across zones, including in native playtests.
         loadChopperArt(art);
-
-        // Load Motobug art (GHZ badnik + exhaust smoke)
-        loadMotobugArt(art);
-
-        // Load Newtron art (GHZ badnik - two subtypes: walking + missile-firing)
+        loadMotobugArt(art); // also supplies the exhaust smoke
         loadNewtronArt(art);
-
-        // Load Caterkiller art (MZ/SBZ badnik - segmented worm)
         loadCaterkillerArt(art);
-
-        // Load Batbrain/Basaran art (MZ badnik - ceiling bat)
         loadBatbrainArt(art);
-
-        // Load Yadrin art (SYZ badnik - spiky hedgehog)
         loadYadrinArt(art);
-
-        // Load Roller art (SYZ badnik - rolling armadillo)
         loadRollerArt(art);
 
         // Load results screen art (reuses title card + HUD text)
@@ -505,10 +490,11 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
      * Mappings from docs/s1disasm/_maps/Monitor.asm (Map_Monitor_internal).
      * Animations from docs/s1disasm/_anim/Monitor.asm (Ani_Monitor).
      */
-    private void loadMonitorArt(Sonic1ObjectArt art) {
+    private void loadMonitorArt(Sonic1ObjectArt art) throws IOException {
         ObjectSpriteSheet sheet = art.buildArtSheetFromRom(
                 Sonic1Constants.ART_NEM_MONITOR_ADDR, Sonic1Constants.MAP_MONITOR_ADDR, 0, 1);
-        registerSheet(ObjectArtKeys.MONITOR, sheet);
+        registerSheet(ObjectArtKeys.MONITOR,
+                Sonic1CharacterPresentation.monitor(sheet, Sonic1CharacterPresentation.active()));
         animations.put(ObjectArtKeys.ANIM_MONITOR, createMonitorAnimations());
     }
 
@@ -772,7 +758,7 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
      * Mapping tile IDs are relative to ArtTile_Title_Card ($580).
      * Array index = tile_id + RESULTS_TILE_ADJUST (0x10).
      */
-    private void loadResultsScreenArt(Sonic1ObjectArt art) {
+    private void loadResultsScreenArt(Sonic1ObjectArt art) throws IOException {
         Pattern[] titleCardPatterns = art.loadNemesisPatterns(
                 Sonic1Constants.ART_NEM_TITLE_CARD_ADDR);
         if (titleCardPatterns.length == 0) {
@@ -813,7 +799,8 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         copyResultsScoreDigitTiles(compositePatterns, hudScoreDigitsStartIndex);
 
         List<SpriteMappingFrame> mappings = Sonic1ResultsMappingLoader.load(romReader);
-        ObjectSpriteSheet sheet = new ObjectSpriteSheet(compositePatterns, mappings, 0, 1);
+        ObjectSpriteSheet sheet = Sonic1CharacterPresentation.results(GameServices.rom().getRom(),
+                compositePatterns, mappings, Sonic1CharacterPresentation.active(), 0);
         registerSheet(ObjectArtKeys.RESULTS, sheet);
 
         LOGGER.info("Results screen art loaded: " + totalSize + " composite patterns, "
@@ -3463,7 +3450,7 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     private void overrideLivesArtFromDonor() {
-        if (!com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
+        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
             return;
         }
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
@@ -3479,7 +3466,7 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     private void rebuildHudStaticArt() {
-        hudStaticArt = Sonic1HudStaticArtFactory.create(hudTextPatterns, hudLivesPatterns);
+        hudStaticArt = Sonic1HudStaticArtFactory.create(hudTextPatterns, hudLivesPatterns, hudSatLayout);
     }
 
     Pattern[] loadS3kKnucklesLivesPatterns() {
@@ -3572,7 +3559,7 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
 
     @Override
     public Palette getHudLivesPaletteOverride() {
-        if (!com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
+        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
             return null;
         }
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());

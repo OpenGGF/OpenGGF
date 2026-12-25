@@ -15,8 +15,6 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
-import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -42,7 +40,7 @@ import java.util.List;
  * and vertical variants.
  */
 public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RomObjectCodePointerProvider,
+        implements SolidObjectProvider, RomObjectCodePointerProvider,
         SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
     // Obj_MGZTriggerPlatform reverses platform travel, not a horizontal-facing body.
@@ -123,28 +121,34 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
             activated = true;
         }
 
-        // Horizontal triggers are published before this native SST slot and
-        // loc_34600 moves on the same pass. A vertical dash trigger can sit on
-        // either side of the platform in the live SST table. If it is later, a
-        // nonzero byte observed by this earlier platform necessarily survived
-        // from the preceding pass and is actionable immediately. The fast $2x
-        // variant also consumes an earlier source on the same pass. A slow $1x
-        // platform allocated after its source retains the one-pass bridge: that
-        // engine ordering can be the reverse of the native SST order.
+        // Both vertical speeds read the live byte in loc_3466E (sonic3k.asm:71034-71059).
+        // An earlier dash slot
+        // can have set it this pass, and a later dash slot's visible write
+        // survives from the prior pass.
+        // Tunnelbot_SetTriggerAndDelete (sonic3k.asm:184903-184906)
+        // publishes all bits before the later platform slots. loc_3466E
+        // consumes that live byte immediately for either vertical speed.
         boolean activationVisibleThisPass = wasActivated
                 || (mode == Mode.HORIZONTAL_DELETE && activated)
-                || (activated && hasDashTriggerVisibleThisPass());
+                || (activated && (Sonic3kLevelTriggerManager.testAll(triggerIndex)
+                        || hasMatchingDashTriggerSlot()));
         if (!completed && activationVisibleThisPass) {
             advanceActiveMotion();
+            // loc_3461E (sonic3k.asm:71011-71020) and
+            // loc_346A2 (sonic3k.asm:71053-71059):
+            // the completion slot explicitly clears the global word.
             if (!completed) {
-                applyScreenShake(vIntRunCount);
+                requestScreenShake();
+            } else {
+                MgzZoneRuntimeState state = resolveMgzRuntimeState();
+                if (state != null) state.clearScreenShakeFlag();
             }
         }
 
         updateDynamicSpawn(currentX, currentY);
     }
 
-    private boolean hasDashTriggerVisibleThisPass() {
+    private boolean hasMatchingDashTriggerSlot() {
         var svc = tryServices();
         if (svc == null || svc.objectManager() == null || getSlotIndex() < 0) {
             return false;
@@ -153,8 +157,7 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
                 svc.objectManager().activeObjectsOfType(MGZDashTriggerObjectInstance.class)) {
             if (trigger.triggerIndex() == triggerIndex
                     && trigger.getSlotIndex() >= 0
-                    && (trigger.getSlotIndex() > getSlotIndex()
-                    || (stepPerFrame == 2 && trigger.getSlotIndex() < getSlotIndex()))) {
+                    && trigger.getSlotIndex() != getSlotIndex()) {
                 return true;
             }
         }
@@ -190,7 +193,7 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
         ObjectLifetimeOps.markSpawnRemembered(objectManager, spawn);
     }
 
-    private void applyScreenShake(int vIntRunCount) {
+    private void requestScreenShake() {
         MgzZoneRuntimeState mgzState = resolveMgzRuntimeState();
         if (mgzState == null) {
             return;
@@ -202,7 +205,7 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
         // frame's sample into Camera_Y_pos_copy (sonic3k.asm:106303-106306,
         // :106354). Both the clock and the one-frame publication now live in
         // that owner, so no object-clock offset is needed here.
-        mgzState.requestContinuousScreenShake();
+        mgzState.writeScreenShakeFlag(-1);
     }
 
     private MgzZoneRuntimeState resolveMgzRuntimeState() {
@@ -223,6 +226,14 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
         // ROM SolidObjectFull's horizontal entry check rejects only values
         // above d1*2 (bhi), retaining the exact right edge.
         // sonic3k.asm:41430-41441.
+        return true;
+    }
+
+    @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        // loc_346BE (sonic3k.asm:71061-71071) dispatches SolidObjectFull with
+        // the moving platform's live SST. loc_1E0A2/sub_1E0C2 (41557-41577)
+        // release Push from the same slot after the player leaves contact.
         return true;
     }
 
@@ -260,36 +271,6 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
     public int getOnScreenHalfHeight() {
         // render_flags bit 2 selects the custom height_pixels visibility path.
         return heightPixels;
-    }
-
-    @Override
-    public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-        if (playerEntity == null || contact == null || !contact.standing()
-                || (getSpawn().subtype() & 0xF0) != 0x10) {
-            return;
-        }
-
-        // The two vertical variants are adjacent placements, but a backwards
-        // Load_Sprites pass can allocate the right-hand subtype-$1x landing
-        // platform before its left-hand subtype-$2x sibling even when the
-        // engine's placement slots are reversed. The later native
-        // SolidObjectFull then sees the just-grounded player and may publish
-        // Status_Push. A right-hand sibling was loaded in the ordinary forward
-        // order and has already executed in both engines, so it must not be
-        // replayed after the landing.
-        // sonic3k.asm:70950-71069,41410-41574.
-        int landingSlot = getSlotIndex();
-        ObjectManager objectManager = services().objectManager();
-        for (MGZTriggerPlatformObjectInstance sibling :
-                objectManager.activeObjectsOfType(MGZTriggerPlatformObjectInstance.class)) {
-            if (sibling.getSlotIndex() >= landingSlot) {
-                break;
-            }
-            if ((sibling.getSpawn().subtype() & 0xF0) == 0x20
-                    && sibling.getSpawn().x() < getSpawn().x()) {
-                objectManager.processImmediateInlineSolidCheckpoint(sibling, playerEntity, List.of());
-            }
-        }
     }
 
     @Override

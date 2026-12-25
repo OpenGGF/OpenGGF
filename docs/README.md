@@ -3,8 +3,8 @@
 OpenGGF's documentation is organized by audience and purpose. Start with the
 [user guide](guide/index.md) for playing, creating, contributing or cross-referencing,
 or the [features page](guide/features.md) for an overview of what the engine does.
-Live guides follow the `0.7.20261105` release; dated engineering and
-release records describe their recorded commits, not current verification.
+The guides describe [OpenGGF 0.8.20261225](changelog/v0.8-release-summary.md).
+Dated engineering reports describe the commits they tested.
 
 Level authors can start with the [level editor guide](guide/creating/level-editor.md)
 for project creation, safe saves, playtesting, and all-game exports.
@@ -19,18 +19,21 @@ Level implementation and validation: [zone and act test standard](guide/contribu
 [standardisation plan](architecture/plans/2026-09-13-level-test-standardisation.md).
 
 Maintainers publishing a release should start with
-[Publishing a GitHub release](project/release-publishing.md): a push to
+[Publishing an OpenGGF release](project/release-publishing.md): a push to
 `master` automatically publishes after validation and builds succeed.
 
 - [Agent workflow](agent-workflow/) contains agent procedures, runbooks, and
   reusable prompts.
 - [Architecture](architecture/) contains current architecture references and
-  dated engineering artifacts.
+  dated engineering artifacts that are still cited.
+- [Archive](archive/) contains frozen historical plans, audits, research and
+  validation records moved out of the active architecture tree. Disassembly
+  citation checks and the live documentation link check leave them alone.
 - [Assets](assets/) contains presentation and documentation assets.
 - [Changelog](changelog/) contains detailed release history.
 - [Guide](guide/) contains player, level-author, contributor, and ROM cross-referencing
   documentation.
-- [Modding](modding/index.md) contains the unpublished candidate API handbook,
+- [Modding](modding/index.md) contains the Mod API 0.8.0 handbook,
   formats, quickstarts and maintained samples.
 - [Project](project/) contains project history, roadmaps, and process
   direction.
@@ -50,6 +53,10 @@ Architecture artifacts are classified by the question they answer:
   maps components, room and attempt lifecycles, connection routes, verification
   outcomes and cleanup, with separate integration diagrams.
 - [Audits](architecture/audits/) — what state is the project currently in?
+  The [0.8 multiplayer security assessment](architecture/audits/2026-12-16-multiplayer-security-08.md)
+  covers public rooms, verifier operators and launch checks.
+  See the [mod example friction review](architecture/audits/2026-11-09-mod-example-friction.md)
+  for confirmed creator burdens and the alternatives chosen.
   The [interactive source atlas](architecture/audits/project-source-atlas.html)
   maps components, classes, historical file presence and Git activity;
   [regenerate it on demand](../tools/project_atlas/README.md).
@@ -61,7 +68,7 @@ Architecture artifacts are classified by the question they answer:
   link published author notes to executed support and limitation checks.
 
 External trace producers and analysis utilities are documented in the pinned
-[`OpenGGF/TraceChaser`](https://git.openggf.com/OpenGGF/TraceChaser) submodule under
+[`OpenGGF/TraceChaser`](https://github.com/OpenGGF/TraceChaser) submodule under
 `tools/tracechaser/docs/`. OpenGGF's dated extraction design, plan, inventory,
 and validation records remain here as historical engineering evidence.
 

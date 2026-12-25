@@ -29,7 +29,7 @@ class TestRawGlfwTestSetupGuard {
     private static final String GLFW = "org/lwjgl/glfw/GLFW";
     private static final String CONTEXT_OWNER = "com/openggf/tools/PresentationOffscreenTestContext";
     private static final String FIX = "Use PresentationOffscreenTestContext.openConfigured(width, height, "
-            + "LegacyProfile.DEFAULT or CORE_41) instead of raw GLFW test setup. "
+            + "LegacyProfile.DEFAULT or ENGINE_CORE) instead of raw GLFW test setup. "
             + "Explicit EGL must execute or fail without a display fallback. "
             + "Delete migrated legacy entries; do not add exceptions.";
     private static final String RESOURCES = "/architecture/raw-glfw/";
@@ -81,9 +81,13 @@ class TestRawGlfwTestSetupGuard {
                     boolean imported() { return glfwInit(); }
                     boolean qualified() { return org.lwjgl.glfw.GLFW.glfwInit(); }
                     BooleanSupplier reference() { return org.lwjgl.glfw.GLFW::glfwInit; }
+                    long engineWindow() {
+                        return com.openggf.desktop.DesktopGlProfile.createCoreWindow(8, 8, "test");
+                    }
                 }
                 """);
         assertEquals(Map.of(
+                "RawSetup#engineWindow()J->createCoreWindow(IILjava/lang/String;)J", 1,
                 "RawSetup#imported()Z->glfwInit()Z", 1,
                 "RawSetup#qualified()Z->glfwInit()Z", 1,
                 "RawSetup#reference()Ljava/util/function/BooleanSupplier;->glfwInit()Z", 1), scan(classes));
@@ -151,8 +155,11 @@ class TestRawGlfwTestSetupGuard {
                         String caller = callerClass.replace('/', '.') + "#" + name + descriptor;
                         return new MethodVisitor(Opcodes.ASM9) {
                             private void record(String owner, String method, String desc) {
-                                if (GLFW.equals(owner)
-                                        && (method.equals("glfwInit") || method.equals("glfwCreateWindow"))) {
+                                boolean rawGlfw = GLFW.equals(owner)
+                                        && (method.equals("glfwInit") || method.equals("glfwCreateWindow"));
+                                boolean engineWindow = owner.equals("com/openggf/desktop/DesktopGlProfile")
+                                        && method.equals("createCoreWindow");
+                                if (rawGlfw || engineWindow) {
                                     counts.merge(caller + "->" + method + desc, 1, Integer::sum);
                                 }
                             }

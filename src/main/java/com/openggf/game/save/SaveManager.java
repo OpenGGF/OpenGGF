@@ -1,8 +1,11 @@
 package com.openggf.game.save;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.platform.HexBytes;
 import com.openggf.game.dataselect.DataSelectGameProfile;
 import com.openggf.util.QuarantineFiles;
 
@@ -10,11 +13,15 @@ import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
-import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -34,12 +41,16 @@ public final class SaveManager {
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
     private final Path root;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = EngineMappers.json();
     private final SaveFileReader reader;
 
     public SaveManager(Path root) {
         this.root = root;
-        this.reader = file -> mapper.readValue(file.toFile(), MAP_TYPE);
+        this.reader = file -> {
+            try (var input = Files.newInputStream(file)) {
+                return mapper.readValue(input, MAP_TYPE);
+            }
+        };
     }
 
     SaveManager(Path root, SaveFileReader reader) {
@@ -48,12 +59,7 @@ public final class SaveManager {
     }
 
     public void writeSlot(String game, int slot, Map<String, Object> payload) throws IOException {
-        Path file = slotPath(game, slot);
-        byte[] envelope = encodeEnvelope(game, slot, payload);
-        submitAndWait(() -> {
-            writeAtomically(file, envelope);
-            return null;
-        });
+        writeSnapshot(game, slot, payload, Set.of(), false);
     }
 
     /**
@@ -69,13 +75,55 @@ public final class SaveManager {
      * {@code SaveManager} instances for the same root.
      */
     public void writeSlotAsync(String game, int slot, Map<String, Object> payload) throws IOException {
+        writeSnapshot(game, slot, payload, Set.of(), true);
+    }
+
+    void writeSnapshot(String game, int slot, Map<String, Object> payload,
+                       Set<String> partialFields, boolean async) throws IOException {
         Path file = slotPath(game, slot);
-        byte[] envelope = encodeEnvelope(game, slot, payload);
+        SlotWrite write;
+        if (partialFields.isEmpty()) {
+            byte[] envelope = encodeEnvelope(game, slot, payload);
+            write = () -> writeAtomically(file, envelope);
+        } else {
+            // Freeze gameplay now. Read and replace on the same writer turn so an earlier
+            // queued save is visible and a delete or another write cannot interleave.
+            var captured = RuntimeSaveFields.freeze(payload);
+            var fields = Set.copyOf(partialFields);
+            if (!captured.keySet().containsAll(fields)) {
+                throw new IOException("Missing partial save fields for " + file);
+            }
+            write = () -> {
+                var prior = reader.read(file);
+                if (prior == null || !Integer.valueOf(1).equals(prior.get("version"))
+                        || !game.equals(prior.get("game")) || !Integer.valueOf(slot).equals(prior.get("slot"))
+                        || !(prior.get("payload") instanceof Map<?, ?> previous)
+                        || !matchesHash(previous, prior.get("hash"))) {
+                    throw new IOException("Cannot update invalid slot " + file);
+                }
+                var merged = new LinkedHashMap<String, Object>();
+                for (var entry : previous.entrySet()) {
+                    if (!(entry.getKey() instanceof String key)) throw new IOException("Invalid key in " + file);
+                    merged.put(key, entry.getValue());
+                }
+                captured.forEach((field, value) -> {
+                    if (fields.contains(field)) merged.put(field, value);
+                });
+                writeAtomically(file, encodeEnvelope(game, slot, merged));
+            };
+        }
+        if (!async) {
+            submitAndWait(() -> {
+                write.run();
+                return null;
+            });
+            return;
+        }
         try {
             WRITER.execute(() -> {
                 try {
-                    writeAtomically(file, envelope);
-                } catch (IOException | RuntimeException e) {
+                    write.run();
+                } catch (IOException e) {
                     LOG.log(Level.WARNING, "Failed to write save " + file + ": " + e.getMessage(), e);
                 }
             });
@@ -156,31 +204,43 @@ public final class SaveManager {
     private SaveSlotSummary readSlotSummaryNow(String game, int slot, DataSelectGameProfile profile)
             throws IOException {
         Path file = slotPath(game, slot);
-        if (!Files.exists(file)) {
+        try {
+            // Only a confirmed absence is an empty slot. Files.exists also answers
+            // false when existence cannot be determined, and a menu that offered
+            // such a slot as empty would let a new game replace the save.
+            // Check the slot entry itself. A link to an offline save still occupies
+            // its slot. Opening it below can then report the temporary read error.
+            Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+        } catch (NoSuchFileException absent) {
             return SaveSlotSummary.empty(slot);
+        } catch (IOException ex) {
+            LOG.warning("Cannot determine whether save " + file + " exists; leaving the slot unavailable: "
+                    + ex.getMessage());
+            return SaveSlotSummary.unavailable(slot);
         }
         try {
             Map<String, Object> raw = reader.read(file);
-            if (!game.equals(raw.get("game"))) {
+            if (raw == null || !game.equals(raw.get("game"))) {
                 return quarantineCorruptAndReturnEmpty(file, slot, "wrong game");
             }
-            @SuppressWarnings("unchecked")
-            Map<String, Object> payload = (Map<String, Object>) raw.get("payload");
-            if (payload == null) {
-                return quarantineCorruptAndReturnEmpty(file, slot, "missing payload");
+            if (!(raw.get("payload") instanceof Map<?, ?> fields)) {
+                return quarantineCorruptAndReturnEmpty(file, slot, "missing or invalid payload");
             }
+            // Jackson decodes JSON object keys as strings. A reader or profile failure
+            // must propagate without moving a potentially valid save out of its slot.
+            @SuppressWarnings("unchecked")
+            Map<String, Object> payload = (Map<String, Object>) fields;
             if (profile != null && !profile.isPayloadValid(payload)) {
                 return quarantineCorruptAndReturnEmpty(file, slot, "invalid payload");
             }
-            String actual = sha256(mapper.writeValueAsString(payload));
-            String expected = String.valueOf(raw.get("hash"));
-            if (!actual.equals(expected)) {
+            boolean valid = matchesHash(payload, raw.get("hash"));
+            if (!valid) {
                 LOG.warning("Hash mismatch while reading save " + file);
             }
-            return actual.equals(expected)
+            return valid
                     ? new SaveSlotSummary(slot, SaveSlotState.VALID, payload)
                     : new SaveSlotSummary(slot, SaveSlotState.HASH_WARNING, payload);
-        } catch (JsonProcessingException | RuntimeException ex) {
+        } catch (JsonProcessingException ex) {
             return quarantineCorruptAndReturnEmpty(file, slot, ex.getMessage());
         } catch (IOException ex) {
             LOG.warning("Transient I/O while reading save " + file + "; leaving it in place: "
@@ -193,7 +253,10 @@ public final class SaveManager {
         try {
             quarantine(file, reason);
         } catch (IOException qe) {
+            // The file is still in the slot. Calling it empty would let a new
+            // game write over it, so report the slot as unavailable instead.
             LOG.warning("Failed to quarantine " + file + "; leaving it in place: " + qe.getMessage());
+            return SaveSlotSummary.unavailable(slot);
         }
         return SaveSlotSummary.empty(slot);
     }
@@ -219,10 +282,14 @@ public final class SaveManager {
         return root.resolve(game).resolve("slot" + slot + ".json");
     }
 
+    private boolean matchesHash(Map<?, ?> payload, Object expected) throws JsonProcessingException {
+        return sha256(mapper.writeValueAsString(payload)).equals(expected);
+    }
+
     private static String sha256(String value) {
         try {
             MessageDigest digest = getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+            return HexBytes.format(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
@@ -257,6 +324,11 @@ public final class SaveManager {
             }
             throw new IOException("Save writer task failed", cause);
         }
+    }
+
+    @FunctionalInterface
+    private interface SlotWrite {
+        void run() throws IOException;
     }
 
     @FunctionalInterface

@@ -1,11 +1,41 @@
 # Configuration
 
-The engine reads `config.yaml` from the working directory. This sparse file holds
-only your overrides; missing keys use built-in defaults. Each run writes the bundled
-reference to `config.yaml.example` without replacing your settings. A legacy
-`config.json` is migrated automatically on first run. This page answers common setup
-questions. For the full reference of every key, see the
-[Configuration Reference](../../../CONFIGURATION.md).
+The native build reads `config.yaml` beside the executable or beside
+`OpenGGF.app` on macOS. The universal JAR looks in the folder you run
+it from. OpenGGF creates this file on first launch. If that folder
+has a legacy `config.json` and no YAML file, OpenGGF migrates the JSON
+first.
+
+Only your overrides go into `config.yaml`. Missing keys use built-in
+defaults. Each run refreshes `config.yaml.example`, so copy a setting
+into `config.yaml` before editing it. See the
+[Configuration Reference](../../../CONFIGURATION.md) for every key.
+
+Most answers name a menu first and then the equivalent `config.yaml` keys. Menu
+choices you save are written to `config.yaml`.
+
+If another program locks your settings at startup, the game keeps the
+original file and runs with temporary settings. Discord Rich Presence
+stays off during that session. Close the game, check that the file is
+accessible, then restart before saving any changes.
+
+- [How do I change the interface language?](#how-do-i-change-the-interface-language)
+- [How do I show Miles instead of Tails?](#how-do-i-show-miles-instead-of-tails)
+- [How do I change the window size?](#how-do-i-change-the-window-size)
+- [How do I change fullscreen mode?](#how-do-i-change-fullscreen-mode)
+- [How do I skip the title screen?](#how-do-i-skip-the-title-screen)
+- [How do I start on a specific zone?](#how-do-i-start-on-a-specific-zone)
+- [How do I play as Tails?](#how-do-i-play-as-tails)
+- [How do I enable cross-game features?](#how-do-i-enable-cross-game-features)
+- [How do I change controls?](#how-do-i-change-controls)
+- [How do I enable the editor overlay?](#how-do-i-enable-the-editor-overlay)
+- [How do I enable live rewind?](#how-do-i-enable-live-rewind)
+- [How do I mute audio?](#how-do-i-mute-audio)
+- [How do I make colors less bright?](#how-do-i-make-colors-less-bright)
+- [How do I use a wider display aspect?](#how-do-i-use-a-wider-display-aspect)
+- [How do I switch between NTSC and PAL?](#how-do-i-switch-between-ntsc-and-pal)
+- [How do I use different ROM filenames?](#how-do-i-use-different-rom-filenames)
+- [How do I skip S3K intro cutscenes?](#how-do-i-skip-s3k-intro-cutscenes)
 
 ---
 
@@ -20,6 +50,17 @@ can be chosen before any ROM loads. Confirming there saves immediately. The pref
 is `ui.language` in `config.yaml`; `auto`, `pt-BR` and `zh-Hant` are examples.
 Original game text remains ROM-owned. A partial translation uses English for missing
 or outdated messages.
+
+## How do I show Miles instead of Tails?
+
+Turn on **Settings > Display > Picture > Japanese graphics**, save your
+changes and start Sonic 2 or Sonic 3 & Knuckles. The games use the Japanese
+artwork from your ROM, including the Miles name on the lives counter and
+results screens. They also hide the trademark symbols the Japanese versions
+omit. You can keep any menu language and your usual PAL or NTSC timing.
+
+The setting is off by default. In `config.yaml`, set `display.japaneseGraphics`
+to `true` to enable it. A suspended game keeps its original graphics.
 
 ## How do I change the window size?
 
@@ -94,7 +135,8 @@ This opens the game's level select menu instead of starting from the first zone.
 
 ## How do I play as Tails?
 
-For Sonic 2, open **Game Setup → Character → Tails**, with **Sidekick → None**.
+For Sonic 2, open **Game Setup → Team**. Choose Tails on the first card,
+then select the second card and choose **Advanced → Remove** to play solo.
 For Sonic 3&K, select Tails on Data Select. Available characters depend on the
 game, donor and any installed character patches.
 
@@ -114,25 +156,85 @@ change each sidekick's character, add, move or remove sidekicks, then save Setti
 Hub launches use their per-game setup; these global character keys configure
 direct launches.
 
-The save screen (Data Select) offers its built-in teams, followed by any extra
-teams in `characters.dataSelectExtraCombos`, written as
+On the cartridge games' Data Select screen, press **Up** or **Down** on **No Save**
+or an empty slot to change teams. A [custom team](#how-do-i-enable-cross-game-features)
+takes its players directly from Game Setup instead. Built-in teams come first, followed by your
+extra teams and then characters from enabled mods. For example, enabling MICA
+and TALON adds the pair, MICA alone and TALON alone. A team already in your
+list keeps its place. Existing saves keep their own teams.
+
+The setting `characters.dataSelectExtraCombos` lists extra teams as
 `main,sidekick;main,sidekick` (for example `"sonic,knuckles;knuckles,tails"`).
 **Settings > Advanced > Extra character teams** edits them without typing: add a
-team, choose its player and sidekicks, and reorder or remove teams.
+team, choose its player and sidekicks, and reorder or remove teams. Both team
+editors warn above 32 sidekicks. Launching a team requires enough space for its
+character art, which depends on the characters and the level. The main
+character and the first sidekick use their own art space. Later followers share
+one copy of a character's art (its body, Tails' tails and, in Sonic 3 &
+Knuckles, the insta-shield and Super Sonic) when that takes less space than
+giving each of them their own; the games' spindash dust is never shared. So
+many followers of the same characters take little more space than one, while a
+team of many different characters still needs space for each. With
+[Heroes mode](controls.md#heroes-mode) on, any member can become the leader, so
+no follower shares art, and in Sonic 3 & Knuckles every member needs two shield
+banks: such a team fits at most 56 members. A team that does not fit is refused
+at launch; the
+error says how many of its first sidekicks fit and, for a team from Settings,
+Game Setup, a save slot or the extra teams, offers to reduce it to that many.
 
-Sonic 2 does not currently expose the ROM's native two-player/competition mode
-(`Two_player_mode`), so Player 2 bindings do not create a human second player.
-They remain available for the configured sidekick/manual-input paths. Native
-S2 level debug placement (`Debug_placement_mode`, including ring/item placement)
-also has no configuration or input route; the `D` shortcut is engine free-fly
-debug movement only.
+Player 2 bindings control Tails in Sonic 2's Competition mode (2 PLAYER on the
+title) and the configured sidekick/manual-input paths elsewhere. **Level debug
+mode** selects [ROM placement](controls.md#rom-item-placement) by default.
+Choose **Engine free-fly** to use the `D` shortcut with Debug tools enabled.
+
+## How do I switch between team members (Heroes mode)?
+
+Turn on **Settings → Gameplay → Heroes mode**, or set:
+
+```yaml
+characters:
+  heroesMode: true
+  heroesSwitchBackKey: A      # previous team member; gamepad LT also works
+  heroesSwitchForwardKey: S   # next team member; gamepad RT also works
+```
+
+During a level, the switch keys hand control to another member of your team, and
+the one you leave follows as a CPU sidekick. Change the keys in **Settings →
+Controls → Shortcuts**. Heroes mode needs a sidekick team: Sonic 2 and Sonic 3&K
+have one by default. In Sonic 1 or Sonic CD, add a second player under
+**Game Setup → Team** or use a mod that adds characters. Settings shows the row as unavailable when the selected game
+has no sidekicks. Switching is off during trace replay and recording, in
+Competition and Time Attack, and in special and bonus stages. The setting takes
+effect when you next start a game.
 
 ## How do I enable cross-game features?
 
-Cross-game feature donation lets a donor game provide player sprites, spindash, and
-SFX while you play a different base game. On the master title this is **Borrow from**
-in each game's **Game Setup**; the YAML below sets it for direct launches. For example, playing Sonic 1 with Sonic 2's
-sprites and spindash:
+Select the game whose levels you want to play and open **Game Setup**.
+**Borrow from** picks a whole-game preset. **Team** lets you choose a different
+game for each player. Each game you use needs its own media.
+
+To play Sonic 1 with Sonic 2 Tails and Sonic 3&K Knuckles, open **Team**,
+choose **Tails** on the first card and set **Borrow from** to **Sonic 2**.
+Select **+**, choose **Knuckles**, then choose **Done** and **Save changes**.
+The first card leads. The others follow in order. Use **Advanced** to move
+a player earlier or later, or remove them. Back from the team page cancels
+your edits.
+
+- **Advanced** changes the selected player's sprites, moves or sounds. For
+  example, keep Tails' Sonic 2 sprites and choose Sonic 3&K moves for flight.
+  The charge and Insta-Shield choices follow Moves until you change them.
+- **Gameplay** chooses how the team handles excess speed and steering after
+  jumping from a roll. The switches show what the selected game does.
+  Select the Sonic 3&K save screen here independently of the characters.
+  New games and No Save use your configured team. Existing slots keep their
+  roster and use your shared movement rules. If your choices cannot supply a
+  saved character in that position, the configured team plays this run and
+  the slot keeps its roster.
+- To try four versions of Sonic, add four Sonic cards and pick a different
+  game on each. Turn on **Settings → Gameplay → Heroes mode** to take turns
+  controlling them. Each keeps its own abilities.
+
+For a direct launch, this preset gives Sonic 1 Sonic 2's sprites and spin dash.
 
 ```yaml
 crossGame:
@@ -140,15 +242,61 @@ crossGame:
   source: "s2"
 ```
 
-Both the base game ROM and the donor game ROM must be present.
+For the mixed Tails and Knuckles team above, use the following direct-launch
+settings. Each source goes with the character in the same position.
 
-When the donor is `s3k`, Sonic 1 and Sonic 2 can also use the donated S3K Data Select
-save screen. The frontend comes from S3K, but slot validation, progression, restart
-rules, and save writes still belong to the host game.
+```yaml
+roms:
+  default: "s1"
+characters:
+  main: "tails"
+  sidekick: "knuckles"
+crossGame:
+  enabled: true
+  source: "custom"
+  donations: "s2,s3k"
+```
 
-On that donated save screen, zone previews and emerald progress are host-owned metadata.
-Emeralds keep the S3K save-card layout, but their colors are adapted from the host
-game's emerald palette rather than reusing raw host palette slots directly.
+See the [configuration reference](../../../CONFIGURATION.md#cross-game-donation)
+for individual overrides and hub profiles.
+
+Use `source: "scd"` to borrow CD Sonic's
+sprites, timed spin dash, super peel-out and charge sounds in Sonic 1, 2 or 3&K.
+Sonic CD uses the USA disc configured under `roms.soniccd` (CHD or CUE).
+Gameplay capture accepts `--donor scd` and can take a disc path via `--donor-media`.
+In Sonic CD, whole-game cartridge presets retain the super peel-out.
+With a custom team, choose Sonic CD charge moves to keep it.
+Hold Up, press Jump and keep holding Up through the charge, then release Up.
+In Mushroom Hill, release a full CD spin dash to free the sticky vine. With
+a donor that has no spin dash, press Jump while holding Left or Right to escape.
+With a donor that has no spin dash, roll along the ground into the base of a
+segmented column to lower it in IceCap Act 1. In Act 2, a moving ground roll
+also breaks a snow pile after a short run-up.
+In Lava Reef Act 1, charge CD's spin dash while standing on a dash lift to
+move it. With a donor that has no spin dash, stand on the lift and hold Down
+with Left to lower it or with Right to raise it. If Toxomister gas attaches
+to you, alternate Left and Right to shake it off. A full CD spin-dash release
+also scatters the gas.
+
+In the Sonic CD campaign, all seven Time Stones unlock Super Sonic with the S2
+or S3K donor and Super Knuckles with the S3K donor. The donor's ring requirement
+and activation input still apply. Hyper and Super Tails are disabled in CD.
+With CD as the donor, cartridge games retain their own collectible progression
+and CD Sonic has no powered form.
+
+With the S3K donor, Sonic 1, Sonic 2 and Sonic CD can use the borrowed Data Select
+screen. Each host owns its save and progression rules. CD shows one campaign
+slot and a No Save option. Continue resumes at Act 1 Present of the stored zone
+with its Time Stones and good-future flags. The selected card shows a generated
+view of that stage without the title card or HUD. The row above the character
+uses the Time Stone artwork, colours and order from CD's special stage results.
+Each stone keeps its place as you collect the others. Deleting the CD campaign
+checkpoint preserves Time Attack records and unlocks. Choose CD's character
+team in Game Setup.
+
+Cartridge save cards use host zone metadata and emerald colors. If a cartridge
+slot names a character the current donor cannot supply, the launch uses an
+available team while subsequent saves preserve the slot's original team.
 
 ## How do I change controls?
 
@@ -164,6 +312,9 @@ qualified by modifiers. The following formats all work:
 - `"SHIFT+O"`
 - `"CTRL+SHIFT+O"`
 
+<details>
+<summary>Modifier names and which shortcuts honour chords</summary>
+
 The modifier names are `CTRL`/`CONTROL`, `SHIFT`, `ALT`/`OPTION`, and
 `META`/`SUPER`/`CMD`/`COMMAND`/`WIN`, all case-insensitive. For the chord-aware
 shortcuts listed below, matching is exact: a binding fires only with the modifiers
@@ -177,12 +328,17 @@ currently read the bare key: their modifiers are dropped, and some also require
 that no modifier is held. The full per-binding
 table is in [CONFIGURATION.md](../../../CONFIGURATION.md).
 
+</details>
+
 Invalid names log a warning and fall back to the default binding for that action.
 Leaving a binding empty (`""`) is different: it switches that shortcut off, and no
-default is substituted. If you want
-the raw numeric values, find the code for your preferred key in the
-[GLFW key reference](https://www.glfw.org/docs/latest/group__keys.html).
+default is substituted.
 
+<details>
+<summary>Numeric GLFW key codes</summary>
+
+For raw numeric values, find the code for your preferred key in the
+[GLFW key reference](https://www.glfw.org/docs/latest/group__keys.html).
 Common key codes:
 
 | Key | Code | Key | Code |
@@ -193,6 +349,8 @@ Common key codes:
 | Arrow Right | 262 | Escape | 256 |
 | A | 65 | Z | 90 |
 | S | 83 | X | 88 |
+
+</details>
 
 Example: rebind Player 1 action A (jump) to the A key:
 
@@ -247,11 +405,11 @@ rewind:
 
 With that enabled, hold the configured live rewind key during normal level play to rewind the live
 gameplay buffer. The on-screen live rewind HUD is hidden during ordinary play and
-shows remaining seconds and a draining bar while rewinding. At zero, rewind stops immediately; pressing again shows an amber empty frame and dashed meter for one second.
+shows remaining seconds and a draining bar while rewinding. At zero, rewind stops immediately; the plate turns red and its empty bar's outline pulses red for one second, and pressing again shows it again. When a checkpoint, act, zone or life lost refills time you had spent, the plate appears briefly and its bar and seconds fill back to the maximum. With an **Unlimited** budget the plate shows a full bar with an infinity mark instead of seconds, and its border pulses gently while you hold the key.
 
-Choose **Off**, **Per checkpoint**, **Per act** (default), or **Per zone** to set when the consumable allowance refills. **Rewind budget** defaults to **10 seconds**, with **Unlimited** available instead of zero. Starting a new game always starts a fresh allowance. Forward play does not refund time, and replaying the same refill boundary does not refill again. **Refill on life loss** defaults to On and refills after respawn completes.
+Choose **Off**, **Per checkpoint**, **Per act** (default), **Per zone** or **Never** to set when the consumable allowance refills. **Off** disables rewind. **Never** (`budgetScope: never`) keeps rewind on but gives you one allowance for the whole game: it starts full when you start a new game or load a save, and no checkpoint, act, zone or lost life refills it. **Refill on life loss** has no effect under **Never**, and Settings shows it dimmed with that reason. **Rewind budget** defaults to **10 seconds**, with **Unlimited** available instead of zero. Starting a new game always starts a fresh allowance. Forward play does not refund time, and replaying the same refill boundary does not refill again. **Refill on life loss** defaults to On and refills after respawn completes.
 
-**Bonus-stage rewind** and **Special-stage rewind** both default to On. Each supported stage visit gets a fresh allowance using the same maximum; your main-stage balance is preserved until you return. These options and the budget controls are inactive while Rewind is Off. Unlimited still uses the retained gameplay history; it does not remove storage limits. Rewind history resets at committed level and act transition boundaries.
+**Bonus-stage rewind** and **Special-stage rewind** both default to On. Each supported stage visit gets a fresh allowance using the same maximum, also under **Never**; your main-stage balance is preserved until you return, and a stage visit never refills it. These options and the budget controls are inactive while Rewind is Off. Unlimited still uses the retained gameplay history; it does not remove storage limits. Rewind history resets at committed level and act transition boundaries.
 
 Live rewind currently requires native level geometry. Standalone creator levels using custom geometry run normally without live rewind.
 
@@ -260,7 +418,12 @@ and freezes graphical fade progression to the restored rewind snapshots. The
 game resumes normal forward audio/fade presentation when the key is released.
 
 Held rewind defaults to one rewind step per visual frame and stops immediately when
-released. Experimental tape-coast rewind is available only when
+released.
+
+<details>
+<summary>Experimental tape-coast rewind speed</summary>
+
+Experimental tape-coast rewind is available only when
 `rewind.tapeCoastEnabled` is set to `true`. With coast enabled, the rewind
 speed starts at `rewind.tapeCoastMinSteps` on press (values below 1.0 give
 a slow-motion start), accelerates while held using
@@ -268,6 +431,8 @@ a slow-motion start), accelerates while held using
 and decays after release using `rewind.tapeCoastDeceleration`. Reverse audio
 is resampled in lockstep with the current rewind speed, so fast rewind pitches up
 and slow-motion rewind plays back lower and stretched in time.
+
+</details>
 
 ## How do I mute audio?
 
@@ -289,12 +454,17 @@ display:
   colorExpansion: "LIMITED"
 ```
 
+<details>
+<summary>How Limited expansion interacts with colour profiles</summary>
+
 Expansion is separate from **Colour profile**. Limited applies a rounded 238/255
 output gain after palette fades and the selected profile, including arbitrary
 creator palette colours. With Raw RGB, the eight ROM channel levels become
 0, 34, 68, 102, 136, 170, 204 and 238, matching GPGX normal digital output.
 It does not emulate shadow/highlight or a 16–235 video range. Shader effects and
 UI colours drawn outside the palette pipeline retain their own colour contracts.
+
+</details>
 
 The default colour profile is Raw RGB. You can independently select a darker
 analogue-style presentation or a softer NTSC-style presentation:
@@ -333,6 +503,29 @@ Available presets:
 | `"ULTRA_21_9"` | 528 | Experimental; best-effort coverage |
 | `"SUPER_32_9"` | 800 | Experimental; exploratory coverage |
 
+### Same game at every width
+
+Wide screens normally wake objects up across the whole screen, so a 16:9 game plays a
+little differently from a 4:3 one. To play exactly the original game at any width:
+
+```yaml
+display:
+  aspect: "WIDE_16_9"
+  widescreenDrawMode: "NATIVE"
+  widescreenDormantStyle: "NORMAL"
+```
+
+`NATIVE` keeps the game on the original 320-pixel screen and draws the extra width as
+scenery. Objects and rings there that the original game has not woken up yet are shown
+where they start in `NORMAL` colours (the default). Choose `GREYSCALE` to desaturate
+them or `HIDDEN` to hide them. Rings spin in step with the live rings. Objects that
+animate in place play their animation, while moving objects are shown still. They come
+to life when the original
+screen reaches them. An object that stood still when the original screen left it keeps
+the look it had then; one that moved goes back to where it starts, because that is where
+the game will bring it back. None of this changes the game itself. `EDGE` (the default
+draw mode) keeps the existing behaviour. Both settings take effect at the next level load.
+
 By default (`display.windowAutosize: true`), the OS window is automatically sized to
 twice the preset pixel width (e.g. `WIDE_16_9` → 800×448). To keep a custom window size,
 set `display.windowAutosize` to `false` and configure `debug.window.width` /
@@ -345,10 +538,12 @@ audio:
   region: "PAL"
 ```
 
-PAL selects 50 Hz simulation and audio service; NTSC selects 60 Hz.
-`display.fps` limits window rendering independently and applies immediately.
-`display.pacing: "AUTO"` (the default) locks those services to a display that refreshes
-at a whole multiple of the region rate; `"EXACT"` keeps them on the system clock.
+PAL selects 50 updates per second for gameplay and audio, NTSC 60.
+`display.fps` limits how often the window draws and applies immediately.
+`display.pacing: "AUTO"` can follow a display that refreshes at a whole
+multiple of the region rate. With both settings on Auto, overdue updates can
+share a picture. `"EXACT"` uses the system clock and keeps a separate picture
+per update at full picture rate.
 The logical display height stays 224 pixels.
 This setting does not select a different ROM revision or establish complete PAL parity.
 
@@ -380,3 +575,8 @@ debug:
 ```
 
 This skips sequences like the AIZ biplane intro and boots straight into gameplay.
+
+Sonic CD's Game Setup profile is saved under `launch.cd`: `crossGameSource`
+(`off`, `s1`, `s2`, `s3k`, `custom`), `donations`, `mainCharacter`, `sidekick`,
+`aspect`, `rewind` and `debugTools`. Defaults are donation off, Sonic alone, and global display,
+rewind and debug preferences. The chosen donor's media is required when donation is on.

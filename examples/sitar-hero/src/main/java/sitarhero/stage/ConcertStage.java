@@ -1,6 +1,8 @@
 package sitarhero.stage;
 
 import com.openggf.mods.scene.SceneBackdrop;
+import com.openggf.mods.scene.SceneBackground;
+import com.openggf.mods.scene.SceneLevelKit;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.scene.SceneLevelStage;
@@ -17,6 +19,11 @@ import com.openggf.mods.scene.SceneRomArt;
  * foreground moves one pixel per pixel and each background band at its own ROM speed, which
  * is where the depth comes from. When an act has no suitable floor the stage draws an
  * original wooden deck instead, so performers never float.
+ *
+ * <p>Acts without zone pictures (most of Sonic 1 and Sonic 2) are built from the act's
+ * {@link SceneLevelKit} instead: its layout blocks are the terrain, a flat run of floor is
+ * found in their collision, and {@link SceneRomArt#levelBackground} scrolls the zone's own
+ * background with the stock scanline handler, so Emerald Hill plays in Emerald Hill.
  */
 public final class ConcertStage {
     /** The screen row the stage floor sits on, above the footer bar. */
@@ -31,9 +38,17 @@ public final class ConcertStage {
     private final int top;
     private final int width;
     private final int slack;
+    private final KitTerrain kit;
+    private final SceneBackground background;
 
     private ConcertStage(SceneBackdrop backdrop, SceneImage foreground, SceneLevelStage floor,
                          int levelLeft, int top, int width, int slack) {
+        this(backdrop, foreground, floor, levelLeft, top, width, slack, null, null);
+    }
+
+    private ConcertStage(SceneBackdrop backdrop, SceneImage foreground, SceneLevelStage floor,
+                         int levelLeft, int top, int width, int slack, KitTerrain kit, SceneBackground background) {
+        this.kit = kit; this.background = background;
         this.backdrop = backdrop; this.foreground = foreground; this.floor = floor;
         this.levelLeft = levelLeft; this.top = top; this.width = width; this.slack = slack;
     }
@@ -43,6 +58,16 @@ public final class ConcertStage {
      * {@code slack} extra pixels of terrain are cut so the camera can sway that far.
      */
     public static ConcertStage build(SceneRomArt rom, int zone, int act, int width, int height, int slack) {
+        if (rom != null && !rom.hasZonePictures(zone, act)) {
+            SceneLevelKit levelKit = rom.levelKit(zone, act);
+            KitTerrain terrain = levelKit == null ? null : KitTerrain.find(levelKit, width + slack, MAX_RISE);
+            if (terrain == null && slack > 0 && levelKit != null) { slack = 0; terrain = KitTerrain.find(levelKit, width, MAX_RISE); }
+            if (terrain != null) {
+                int top = terrain.floorAt(terrain.left() + width - 47) - FLOOR_ROW;
+                return new ConcertStage(levelKit.backdrop(), null, null, terrain.left(), top, width, slack,
+                        terrain, rom.levelBackground(zone, act));
+            }
+        }
         if (rom == null || !rom.hasZonePictures(zone, act)) return new ConcertStage(null, null, null, 0, 0, width, 0);
         SceneBackdrop backdrop = rom.zoneBackdrop(zone, act);
         var stages = rom.levelStages(zone, act, width + slack, HEADROOM, MAX_RISE);
@@ -62,7 +87,7 @@ public final class ConcertStage {
     public int slack() { return slack; }
 
     /** True when the floor is the act's own terrain rather than the fallback deck. */
-    public boolean onTerrain() { return floor != null && foreground != null; }
+    public boolean onTerrain() { return kit != null || floor != null && foreground != null; }
 
     /** The background picture, or null for a deck-only stage. */
     public SceneBackdrop backdrop() { return backdrop; }
@@ -72,6 +97,7 @@ public final class ConcertStage {
 
     /** The screen row of the floor under screen column {@code x} with the camera at {@code sway}. */
     public int floorRow(int x, int sway) {
+        if (kit != null) return kit.floorAt(levelLeft + clampSway(sway) + x) - top;
         return floor == null ? FLOOR_ROW : floor.floorAt(levelLeft + clampSway(sway) + x) - top;
     }
 
@@ -79,6 +105,12 @@ public final class ConcertStage {
     public void draw(SceneCanvas c, long ticks, int sway) {
         sway = clampSway(sway);
         c.clear(0x143C74);
+        if (kit != null) {
+            if (background != null) background.draw(c, levelLeft + sway, top, ticks);
+            else if (backdrop != null) c.drawBackdrop(backdrop, 0, levelLeft + sway, ticks);
+            kit.draw(c, levelLeft + sway, top);
+            return;
+        }
         if (backdrop != null) {
             int backdropTop = Math.max(0, Math.min(backdrop.image().height() - c.height(), 128));
             c.drawBackdrop(backdrop, backdropTop, levelLeft + sway, ticks);
@@ -98,4 +130,64 @@ public final class ConcertStage {
     }
 
     private int clampSway(int sway) { return Math.max(0, Math.min(slack, sway)); }
+
+    /** A run of a level kit's terrain with a floor flat enough to stand a band on. */
+    private static final class KitTerrain {
+        private final SceneLevelKit kit;
+        private final int left;
+        private final int[] floor;
+        private final java.util.Map<Integer, byte[]> solidity = new java.util.HashMap<>();
+
+        private KitTerrain(SceneLevelKit kit, int left, int[] floor) { this.kit = kit; this.left = left; this.floor = floor; }
+
+        int left() { return left; }
+
+        /** The level row of the floor under level column {@code x}. */
+        int floorAt(int x) { return floor[Math.max(0, Math.min(floor.length - 1, x - left))]; }
+
+        /**
+         * The first {@code width}-pixel run from the act's start whose floor (the first solid
+         * row from the top of the playable area) rises or falls at most {@code maxRise}, or
+         * null when the act has none in its first few screens.
+         */
+        static KitTerrain find(SceneLevelKit kit, int width, int maxRise) {
+            int[] area = kit.playableArea();
+            var probe = new KitTerrain(kit, 0, new int[0]);
+            int limit = Math.min(area[0] + area[2] - width, area[0] + 4096);
+            for (int start = area[0]; start <= limit; start += 32) {
+                int[] floor = new int[width];
+                int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+                boolean found = true;
+                for (int x = 0; x < width && found; x++) {
+                    int y = probe.surface(start + x, area[1], area[1] + area[3]);
+                    if (y < 0) found = false;
+                    else { floor[x] = y; low = Math.min(low, y); high = Math.max(high, y); }
+                }
+                if (found && high - low <= maxRise) return new KitTerrain(kit, start, floor);
+            }
+            return null;
+        }
+
+        private int surface(int x, int top, int bottom) {
+            int size = kit.blockSize();
+            for (int y = Math.max(0, top); y < bottom; y++) {
+                int id = kit.block(x / size, y / size);
+                if (id == 0) { y = (y / size + 1) * size - 1; continue; }
+                byte[] mask = solidity.computeIfAbsent(id, kit::blockSolidity);
+                if (mask[(y % size) * size + x % size] != SceneLevelKit.EMPTY) return y;
+            }
+            return -1;
+        }
+
+        /** The layout blocks the camera at ({@code cameraX}, {@code cameraY}) sees. */
+        void draw(SceneCanvas c, int cameraX, int cameraY) {
+            int size = kit.blockSize();
+            for (int by = Math.floorDiv(cameraY, size); by * size < cameraY + c.height(); by++) {
+                for (int bx = Math.floorDiv(cameraX, size); bx * size < cameraX + c.width(); bx++) {
+                    int id = kit.block(bx, by);
+                    if (id != 0) c.draw(kit.blockImage(id), bx * size - cameraX, by * size - cameraY);
+                }
+            }
+        }
+    }
 }

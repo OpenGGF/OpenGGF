@@ -64,7 +64,9 @@ class TestBundledModBoot {
         ModManagerScreen.RowView row = screen.rows().getFirst();
         assertTrue(row.enabled());
         assertEquals(List.of("BUNDLED"), row.badges(), "bundled code needs no trust prompt");
-        assertTrue(screen.detailLines().stream().anyMatch(line -> line.startsWith("Bundled with OpenGGF")));
+        assertTrue(screen.detailLines().contains("BUNDLED"));
+        assertFalse(screen.detailLines().stream().anyMatch(line -> line.contains("enabled by default")),
+                "bundled status alone must not claim an enable default");
     }
 
     @Test void explicitDisablePersistsWithoutTrustAcrossAnUpgradeAndCanBeReversed() throws Exception {
@@ -119,6 +121,31 @@ class TestBundledModBoot {
         assertEquals("BUNDLED_MOD_ID_RESERVED", shadowed.findings().getLast().code());
         ModManagerScreen screen = subsystem.createManager(null).screen();
         assertEquals(List.of("ERROR"), screen.rows().getLast().badges(), "the user copy is not badged bundled");
+    }
+
+    @Test void discoverReadsOnlyTheBuildVerifiedListingEvenWhenLocalCodeHasTheSameTitle() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods"));
+        Files.write(mods.resolve("local.jar"), modJar("local-time-attack", "2.0.0"));
+        ModSubsystem subsystem = boot(mods, bundle("1.0.0"));
+        ModManagerScreen screen = subsystem.createManager(null).screen();
+        assertEquals(2, screen.rows().size());
+        screen.select(1);
+        assertEquals("local-time-attack", screen.rows().get(1).identity());
+        ModState before = screen.pendingState();
+        press(screen, Key.RIGHT);
+        press(screen, Key.LEFT);
+        press(screen, Key.LEFT);
+        press(screen, Key.ACCEPT); // Discover
+        press(screen, Key.ACCEPT); // Bundled with OpenGGF
+        press(screen, Key.ACCEPT); // Listing
+        assertEquals("local-time-attack", screen.rows().get(screen.selectedIndex()).identity(),
+                "opening a listing must leave the selected mod alone");
+        press(screen, Key.ACCEPT); // Show in Mods
+        assertEquals("time-attack", screen.rows().get(screen.selectedIndex()).identity());
+        assertEquals(before, screen.pendingState());
+        assertFalse(screen.trustArmed());
+        assertFalse(screen.consumeActivationRequested());
+        assertFalse(Files.exists(mods.resolve("modstate.json")));
     }
 
     @Test void tamperedBundledJarIsReportedAndNeverTrusted() throws Exception {

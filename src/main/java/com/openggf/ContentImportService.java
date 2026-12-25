@@ -1,9 +1,12 @@
 package com.openggf;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.StockMusicDomains;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectStore;
+import com.openggf.editor.project.NativeEditorProjectPackage;
 import com.openggf.game.GameId;
+import com.openggf.i18n.UiMessages;
 import com.openggf.io.DirectoryAccess;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
@@ -33,9 +36,9 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -80,6 +83,11 @@ public final class ContentImportService {
         if (Files.isSymbolicLink(source)) throw new IOException("Drop a regular file or directory, not a symbolic link");
         if (Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
             try (var assets = ModAssetRoot.directory(source.getParent(), source, limits, DirectoryAccess.DEVELOPMENT)) {
+                if (Files.exists(source.resolve(NativeEditorProjectPackage.ENTRY), LinkOption.NOFOLLOW_LINKS)) {
+                    if (Files.exists(source.resolve("level.json"), LinkOption.NOFOLLOW_LINKS))
+                        throw new IOException("Folder contains both a native project and an exported level");
+                    return prepareNativeProject(source, assets);
+                }
                 return PreparedImport.level(source, ModLevelDefinitionParser.read(assets, new BakedLevelRef("level.json")));
             }
         }
@@ -105,6 +113,13 @@ public final class ContentImportService {
                 PreparedImport result = prepareMod(source, assets);
                 retained = true;
                 return result;
+            }
+            if (names.contains(NativeEditorProjectPackage.ENTRY)) {
+                if (!names.equals(List.of(NativeEditorProjectPackage.ENTRY))) {
+                    throw new IOException("Native project ZIP must contain only " + NativeEditorProjectPackage.ENTRY
+                            + " at its root");
+                }
+                return prepareNativeProject(source, assets);
             }
             List<String> levels = names.stream().filter(ContentImportService::isLevelEntry).toList();
             List<String> jars = names.stream().filter(ContentImportService::isWrappedJarEntry).toList();
@@ -158,7 +173,7 @@ public final class ContentImportService {
         List<String> errors = findings.stream().filter(f -> f.severity() == ModFindingSeverity.ERROR)
                 .map(ModFinding::message).toList();
         if (!errors.isEmpty()) throw new IOException(errors.getFirst());
-        descriptor = new ModDescriptor(source, manifest, descriptor.sha256(), code, findings);
+        descriptor = descriptor.withFindings(findings);
         return PreparedImport.mod(source, descriptor, assets);
     }
 
@@ -210,7 +225,7 @@ public final class ContentImportService {
                     output.write(buffer, 0, read);
                 }
             }
-            if (!prepared.modDescriptor().sha256().equals(HexFormat.of().formatHex(digest.digest()))) {
+            if (!prepared.modDescriptor().sha256().equals(HexBytes.format(digest.digest()))) {
                 throw new IOException("Inspected mod snapshot changed; drop the package again");
             }
             requireNonSymlinkParents(modRoot);
@@ -287,6 +302,11 @@ public final class ContentImportService {
     }
 
     /** Validated payload and owned archive lease, kept alive until the user chooses an action. */
+    private static PreparedImport prepareNativeProject(Path source, ModAssetRoot assets) throws IOException {
+        var data = assets.readBounded(NativeEditorProjectPackage.ENTRY, NativeEditorProjectPackage.MAX_BYTES);
+        return PreparedImport.nativeProject(source, NativeEditorProjectPackage.decode(data));
+    }
+
     public static final class PreparedImport implements AutoCloseable {
         private final Kind kind;
         private final Path source;
@@ -295,6 +315,7 @@ public final class ContentImportService {
         private final String detail;
         private final GameId suggestedGame;
         private final EditorProjectDocument project;
+        private final NativeEditorProjectPackage nativeProject;
         private final ModLevelDefinition level;
         private final ModDescriptor descriptor;
         private final PackedModAssetRoot assets;
@@ -302,30 +323,39 @@ public final class ContentImportService {
         private boolean closed;
 
         private PreparedImport(Kind kind, Path source, String displayName, String facts, String detail, GameId game,
-                               EditorProjectDocument project, ModLevelDefinition level, ModDescriptor descriptor,
+                               EditorProjectDocument project, NativeEditorProjectPackage nativeProject,
+                               ModLevelDefinition level, ModDescriptor descriptor,
                                PackedModAssetRoot assets) {
             this.kind = kind; this.source = source; this.displayName = displayName; this.facts = facts; this.detail = detail;
-            this.suggestedGame = game; this.project = project; this.level = level; this.descriptor = descriptor; this.assets = assets;
+            this.suggestedGame = game; this.project = project; this.nativeProject = nativeProject;
+            this.level = level; this.descriptor = descriptor; this.assets = assets;
         }
 
         static PreparedImport project(Path source, EditorProjectDocument project) {
             return new PreparedImport(Kind.PROJECT, source, project.metadata().name(), "",
-                    "A complete project, editable as saved",
-                    project.metadata().gameId(), project, null, null, null);
+                    UiMessages.text("import.ui.project_detail"),
+                    project.metadata().gameId(), project, null, null, null, null);
+        }
+
+        static PreparedImport nativeProject(Path source, NativeEditorProjectPackage project) {
+            return new PreparedImport(Kind.PROJECT, source, project.metadata().name(), project.source().stage(),
+                    UiMessages.text("import.ui.native_project_disc_required"),
+                    project.metadata().gameId(), null, project, null, null, null);
         }
 
         static PreparedImport level(Path source, ModLevelDefinition level) {
             GameId game = level.formatVersion() == 2 ? GameId.S3K : level.blockGridSide() == 16 ? GameId.S1 : GameId.S2;
             return new PreparedImport(Kind.LEVEL, source, level.zoneName(),
-                    level.width() + " x " + level.height() + " blocks", "Becomes a new editable project in the editor",
-                    game, null, level, null, null);
+                    UiMessages.text("import.ui.level_size", Map.of("width", level.width(), "height", level.height())),
+                    UiMessages.text("import.ui.level_detail"),
+                    game, null, null, level, null, null);
         }
 
         static PreparedImport mod(Path source, ModDescriptor descriptor, PackedModAssetRoot assets) {
             // The button already says it installs disabled; this line says what comes next.
-            String detail = "Afterwards, turn it on" + (descriptor.containsCode() ? " and trust its code" : "") + " in Mods";
-            return new PreparedImport(Kind.MOD, source, descriptor.manifest().name(),
-                    descriptor.manifest().id() + " " + descriptor.manifest().version(), detail, null, null, null, descriptor, assets);
+            String detail = UiMessages.text("import.ui.mod_next_step", Map.of("code", descriptor.containsCode() ? "yes" : "no"));
+            return new PreparedImport(Kind.MOD, source, descriptor.displayName(),
+                    descriptor.manifest().id() + " " + descriptor.manifest().version(), detail, null, null, null, null, descriptor, assets);
         }
 
         public Kind kind() { return kind; }
@@ -336,7 +366,15 @@ public final class ContentImportService {
         /** What confirming does, in one sentence. */
         public String detail() { return detail; }
         public Optional<GameId> suggestedGame() { return Optional.ofNullable(suggestedGame); }
-        public EditorProjectDocument project() { requireKind(Kind.PROJECT); return project; }
+        public EditorProjectDocument project() {
+            requireKind(Kind.PROJECT);
+            if (project == null) throw new IllegalStateException("Native project requires its source stage");
+            return project;
+        }
+        public Optional<NativeEditorProjectPackage> nativeProject() {
+            requireKind(Kind.PROJECT);
+            return Optional.ofNullable(nativeProject);
+        }
         public ModLevelDefinition level() { requireKind(Kind.LEVEL); return level; }
         public ModDescriptor modDescriptor() { requireKind(Kind.MOD); return descriptor; }
         public List<ModFinding> findings() { return descriptor == null ? List.of() : descriptor.findings(); }

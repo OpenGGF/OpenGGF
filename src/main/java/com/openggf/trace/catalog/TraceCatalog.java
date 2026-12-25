@@ -2,7 +2,9 @@ package com.openggf.trace.catalog;
 
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.game.save.SelectedTeam;
+import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
@@ -12,6 +14,7 @@ import com.openggf.trace.replay.runs.TraceRunSegmentDescriptor;
 import java.io.IOException;
 import java.io.BufferedReader;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,7 +34,7 @@ import java.util.stream.Stream;
  * <p>A directory is a valid trace iff it contains {@code metadata.json},
  * {@code physics.csv} (or {@code physics.csv.gz}), a resolvable BK2 movie, and
  * its metadata declares one of the supported games ({@code s1}, {@code s2},
- * {@code s3k}). The BK2 movie is resolved either from a shared, deduplicated
+ * {@code s3k}, {@code scd}). The BK2 movie is resolved either from a shared, deduplicated
  * copy referenced by {@code metadata.source_bk2} (stored once under
  * {@code <game>/_movies/}) or from a per-directory {@code .bk2} movie
  * placement retained for development fixtures. That placement fallback is
@@ -54,7 +57,7 @@ public final class TraceCatalog {
 
     private static final RunDescriptorPlanner DEFAULT_RUN_DESCRIPTOR_PLANNER =
             TraceRunReplayWalker::planDescriptors;
-    private static final List<String> VALID_GAME_IDS = List.of("s1", "s2", "s3k");
+    private static final List<String> VALID_GAME_IDS = StockGameCatalog.stockCodes();
     private static final Comparator<String> GAME_ORDER =
             Comparator.comparingInt(VALID_GAME_IDS::indexOf);
 
@@ -99,7 +102,7 @@ public final class TraceCatalog {
         try (Stream<Path> stream = Files.walk(root, 2)) {
             stream.filter(Files::isDirectory)
                     .filter(p -> !isSyntheticSubtree(root, p))
-                    .forEach(dir -> tryLoad(dir).ifPresent(entries::add));
+                    .forEach(dir -> tryLoad(dir, issues).ifPresent(entries::add));
         } catch (IOException | java.io.UncheckedIOException | SecurityException e) {
             LOGGER.log(Level.WARNING, "Could not scan " + root, e);
             issues.accept("Could not scan trace folder " + root + ": " + diagnosticMessage(e));
@@ -347,29 +350,51 @@ public final class TraceCatalog {
      * parent traversal are rejected before either location is consulted.
      */
     public static Path resolveRunBk2(Path runDir, TraceRunManifest manifest) {
-        if (manifest.sourceBk2() == null || manifest.sourceBk2().isBlank()) {
+        Path runsDir = runDir.getParent();
+        Path gameDir = runsDir != null ? runsDir.getParent() : null;
+        return gameDir == null ? null
+                : resolveNamedBk2(manifest.sourceBk2(), gameDir.resolve("_movies"), runDir);
+    }
+
+    /**
+     * Finds the declared recording for standalone clock reconstruction. A containing
+     * manifest must validate. An independent slice identifies its movie by name and
+     * a matching cartridge checksum in its own metadata and the attached BK2 header.
+     */
+    public static Path resolveStandaloneClockBk2(Path dir, TraceMetadata meta, String movieRomChecksum) {
+        Path parent = dir.getParent();
+        if (parent == null) {
+            return null;
+        }
+        if (!Files.notExists(parent.resolve("run_manifest.json"))) {
+            return resolveRunSegmentBk2(dir, meta, parent);
+        }
+        if (meta.romChecksum() == null || meta.romChecksum().isBlank()
+                || !meta.romChecksum().equalsIgnoreCase(movieRomChecksum)) {
+            return null;
+        }
+        return resolveNamedBk2(meta.sourceBk2(), parent.resolve("_movies"), dir);
+    }
+
+    private static Path resolveNamedBk2(String sourceName, Path sharedDir, Path localDir) {
+        if (sourceName == null || sourceName.isBlank()) {
             return null;
         }
         Path source;
         try {
-            source = Path.of(manifest.sourceBk2());
-        } catch (RuntimeException e) {
+            source = Path.of(sourceName);
+        } catch (InvalidPathException e) {
             return null;
         }
         if (source.isAbsolute() || containsParentTraversal(source)) {
             return null;
         }
-        Path runsDir = runDir.getParent();
-        Path gameDir = runsDir != null ? runsDir.getParent() : null;
-        if (gameDir == null) {
-            return null;
-        }
-        Path sharedRoot = gameDir.resolve("_movies").normalize();
+        Path sharedRoot = sharedDir.normalize();
         Path shared = sharedRoot.resolve(source).normalize();
         if (shared.startsWith(sharedRoot) && Files.isRegularFile(shared)) {
             return shared;
         }
-        Path localRoot = runDir.normalize();
+        Path localRoot = localDir.normalize();
         Path local = localRoot.resolve(source).normalize();
         return local.startsWith(localRoot) && Files.isRegularFile(local)
                 ? local
@@ -385,7 +410,7 @@ public final class TraceCatalog {
         return false;
     }
 
-    private static Optional<TraceEntry> tryLoad(Path dir) {
+    private static Optional<TraceEntry> tryLoad(Path dir, java.util.function.Consumer<String> issues) {
         Path metaPath = dir.resolve("metadata.json");
         Path physicsPath = TraceFiles.resolve(dir, "physics.csv");
         if (!Files.isRegularFile(metaPath) || physicsPath == null) {
@@ -417,11 +442,26 @@ public final class TraceCatalog {
         SelectedTeam team = new SelectedTeam(
                 main == null ? "sonic" : main,
                 meta.recordedSidekicks());
+        if ("scd".equals(meta.game())) {
+            try {
+                var stage = new CdHostedMedia().traceStage(dir);
+                return Optional.of(new TraceEntry(dir, meta.game(), stage.level().zone(),
+                        stage.level().act(), frameCount, meta.bk2FrameOffset(), 0, team, bk2,
+                        meta, null, null, stage.payload()));
+            } catch (IOException | IllegalArgumentException e) {
+                issues.accept("Could not load Sonic CD trace at " + dir + ": " + diagnosticMessage(e));
+                return Optional.empty();
+            }
+        }
         int romZoneId = meta.zoneId() != null ? meta.zoneId() : 0;
         int engineZone = romZoneToProgressionIndex(meta.game(), romZoneId);
         // metadata "act" is 1-indexed (Act 1 == 1). Engine's
         // LevelManager.loadZoneAndAct expects 0-indexed acts.
         int engineAct = Math.max(0, meta.act() - 1);
+        if (isS1Sbz3(meta.game(), romZoneId, meta.act())) {
+            engineZone = S1_PROGRESSION_SBZ;
+            engineAct = S1_SBZ3_ENGINE_ACT;
+        }
         return Optional.of(new TraceEntry(
                 dir,
                 meta.game(),
@@ -470,19 +510,22 @@ public final class TraceCatalog {
         return bk2s.size() == 1 ? bk2s.get(0) : null;
     }
 
-    /** A standalone segment borrows only the movie declared by its validated containing run. */
+    /** Resolves the verified movie and segment offset of a trace inside a complete run. */
+    public static Path resolveRunSegmentBk2(Path dir, TraceMetadata meta) {
+        Path containingRun = dir.getParent();
+        return containingRun == null ? null : resolveRunSegmentBk2(dir, meta, containingRun);
+    }
+
     private static Path resolveRunSegmentBk2(Path dir, TraceMetadata meta, Path containingRun) {
         try {
             TraceRunManifest manifest = TraceRunManifest.load(containingRun.resolve("run_manifest.json"));
             manifest.validate(containingRun);
-            Integer index = meta.segmentIndex();
-            if (index == null || index < 0 || index >= manifest.segments().size()
-                    || !Objects.equals(manifest.game(), meta.game())
-                    || !Objects.equals(manifest.runId(), meta.runId())
+            if (!Objects.equals(manifest.game(), meta.game())
                     || !Objects.equals(manifest.sourceBk2(), meta.sourceBk2())) {
                 return null;
             }
-            var member = manifest.segments().get(index);
+            var member = movieMember(manifest, dir, meta);
+            if (member == null) return null;
             Path memberPath = Path.of(member.dir());
             Path runRoot = containingRun.toAbsolutePath().normalize();
             Path memberDirectory = runRoot.resolve(memberPath).normalize();
@@ -490,17 +533,40 @@ public final class TraceCatalog {
                     || !memberDirectory.startsWith(runRoot)
                     || !memberDirectory.equals(dir.toAbsolutePath().normalize())
                     || member.bk2FrameOffset() != meta.bk2FrameOffset()
-                    || member.traceFrameCount() != meta.traceFrameCount()
-                    || !Objects.equals(member.traceProfile(), meta.traceProfile())) {
+                    || member.traceFrameCount() != meta.traceFrameCount()) {
                 return null;
             }
             // Reuse the run's contained-path and shared-before-local movie authority;
             // no copied fixture, inferred movie, or alternate replay bootstrap.
             return resolveRunBk2(containingRun, manifest);
-        } catch (IOException | RuntimeException failure) {
+        } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
             LOGGER.log(Level.FINE, "Could not resolve containing run movie for " + dir, failure);
             return null;
         }
+    }
+
+    private static TraceRunManifest.Segment movieMember(
+            TraceRunManifest run, Path dir, TraceMetadata meta) {
+        Integer index = meta.segmentIndex();
+        if (index != null) {
+            if (index < 0 || index >= run.segments().size()
+                    || !Objects.equals(run.runId(), meta.runId())) return null;
+            var member = run.segments().get(index);
+            return Objects.equals(member.traceProfile(), meta.traceProfile()) ? member : null;
+        }
+        // S1's complete-run level metadata leaves the run ID, index and
+        // profile in the containing V5 manifest. validate() already requires
+        // unique directories. This identifies the movie only, never carry.
+        if (!"s1".equals(run.game()) || meta.runId() != null || meta.traceProfile() != null
+                || !Objects.equals(run.runId(), dir.getParent().getFileName().toString())
+                || (meta.romChecksum() != null && !meta.romChecksum().isBlank()
+                    && !meta.romChecksum().equalsIgnoreCase(run.romChecksum()))) return null;
+        return run.segments().stream()
+                .filter(member -> member.dir().equals(dir.getFileName().toString()))
+                .filter(member -> "level".equals(member.kind()) && "complete_run".equals(member.traceProfile()))
+                .filter(member -> Objects.equals(member.zoneId(), meta.zoneId())
+                        && Objects.equals(member.act(), meta.act()))
+                .findFirst().orElse(null);
     }
 
     /**
@@ -510,6 +576,22 @@ public final class TraceCatalog {
      * while the engine's {@code Sonic1ZoneRegistry} uses play order
      * (GHZ=0, MZ=1, SYZ=2, LZ=3, SLZ=4, SBZ=5, FZ=6).
      */
+    /** Engine progression index of S1 Scrap Brain Zone. */
+    static final int S1_PROGRESSION_SBZ = 5;
+    /** Engine act index the S1 registry gives SBZ3 (third SBZ act). */
+    static final int S1_SBZ3_ENGINE_ACT = 2;
+
+    /**
+     * Sonic 1 stores Scrap Brain Act 3 as Labyrinth act 4 ({@code id_LZ} act
+     * index 3, level index {@code $0103}), so its recorded metadata reads
+     * {@code zone_id 1, act 4}. The engine registry has no fourth LZ act and
+     * loads SBZ3 as Scrap Brain act index 2, as
+     * {@code TestS1Sbz3CompleteRunTraceReplay} does.
+     */
+    static boolean isS1Sbz3(String gameId, int romZoneId, int metadataAct) {
+        return "s1".equals(gameId) && romZoneId == 1 && metadataAct == 4;
+    }
+
     static int romZoneToProgressionIndex(String gameId, int romZoneId) {
         if ("s1".equals(gameId)) {
             return switch (romZoneId) {

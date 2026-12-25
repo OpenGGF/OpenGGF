@@ -12,6 +12,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractMonitorObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectServices;
@@ -25,6 +26,7 @@ import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
+import com.openggf.level.objects.TouchListedBeforeRangeTail;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.SpawnNullableReferenceRewindRecreatable;
@@ -38,6 +40,7 @@ import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SuperStateController;
@@ -59,7 +62,7 @@ import java.util.logging.Logger;
  * Reference: docs/skdisasm/sonic3k.asm lines 40482-41035
  */
 public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
-        implements TouchResponseProvider, TouchResponseListener,
+        implements TouchResponseProvider, TouchResponseListener, TouchListedBeforeRangeTail,
         SolidObjectProvider, SolidObjectListener, RomObjectCodePointerProvider, RewindRecreatable,
         RomWorldPositionedObject, ObjectVisualFacing.NonDirectional, com.openggf.level.objects.homing.HomingTargetSource {
 
@@ -155,7 +158,11 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
      * ROM: loc_83760 — sets y_vel = -$500, transforms to Obj_Monitor routine 2.
      * The monitor pops upward and falls with standard gravity until landing.
      */
-    public void revealFromHidden() {
+    void revealFromHidden(S3kHiddenMonitorInstance marker) {
+        // loc_83760 (sonic3k.asm:176171-176183) replaces the routine in
+        // the same slot. The new sprite keeps the marker's respawn_addr
+        // even as its position changes. Rewind captures this index.
+        setRespawnStateIndex(marker.getRespawnStateIndex());
         revealed = true;
         motion.yVel = -0x500;
     }
@@ -188,7 +195,19 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
 
     @Override
     public boolean isPersistent() {
-        return revealed;
+        return revealed || super.isPersistent();
+    }
+
+    /**
+     * {@code Obj_MonitorMain} calls {@code Add_SpriteToCollisionResponseList}
+     * and only then reaches {@code Sprite_OnScreen_Test} through loc_1D61A
+     * (sonic3k.asm:40540-40545), so a monitor that leaves range keeps its
+     * list entry for the frame it is deleted. A broken shell runs loc_1D61A
+     * alone and is never listed.
+     */
+    @Override
+    public boolean publishesTouchResponseBeforeRangeTail() {
+        return initialized && !broken;
     }
 
     @Override
@@ -225,6 +244,13 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
             return;
         }
         initialized = true;
+        if (services().runPolicy().monitors() == com.openggf.game.arena.MonitorRule.OFF) {
+            // Hosted policy: omit the placement without setting its persistent break bit.
+            // Content zero cannot implement OFF: its native reward is Robotnik/Eggman.
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
+
 
         // Check persistence: if previously broken, spawn as broken shell
         ObjectManager objectManager = services().objectManager();
@@ -259,13 +285,22 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         ensureInitialized();
+        if (isDestroyed()) return;
         expireRecentlyClearedP2Contact(vIntRunCount);
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if ((revealed || fallingFromTouch) && !broken) {
             updateRevealed();
+        } else {
+            motion.y = mountedY(motion.y);
         }
         if (!broken) {
-            animationState.update();
+            // Obj_MonitorMain (sonic3k.asm:40525-40542) animates after both
+            // solid checks. Only a new frame at loc_1AC00 (sonic3k.asm:36206-36216)
+            // clears the fraction inherited by a later GetSineCosine.
+            animationState.updateNativeSprite(() -> {
+                var objects = services().objectManager();
+                if (objects != null) ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, 0);
+            });
             mappingFrame = animationState.getMappingFrame();
             return;
         }
@@ -300,6 +335,7 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
     @Override
     public void onTouchResponse(PlayableEntity playerEntity, TouchResponseResult result, int frameCounter) {
         ensureInitialized();
+        if (isDestroyed()) return;
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (broken || player == null) {
             return;
@@ -328,16 +364,7 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
             return;
         }
 
-        // ROM: Touch_Monitor checks anim(a0) == AniIDSonAni_Roll here, not the
-        // broader rolling status bit. The animation can lag the status byte by
-        // a frame during object releases, which affects monitor break timing.
-        boolean canBreak = player.getAnimationId() == Sonic3kAnimationIds.ROLL.id();
-        // ROM Touch_Monitor.checkdestroy (docs/skdisasm/sonic3k.asm:20894-20902):
-        // Knuckles gliding (double_jump_flag==1) or sliding (==3) also breaks the
-        // monitor -- the identical set as the solid gate (isKnucklesGlidingOrSliding).
-        canBreak |= isKnucklesGlidingOrSliding(player);
-
-        if (!canBreak) {
+        if (!breaksUprightMonitor(player)) {
             return;
         }
 
@@ -360,9 +387,11 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
         // re-landing a released sidekick in the same frame.
         pendingBreakContactRelease = true;
 
-        // Mark as broken in persistence table
+        // Obj_MonitorSpawnIcon (sonic3k.asm:40707-40711) only remembers
+        // the shell if it has a respawn address. A dynamically allocated
+        // monitor without a layout owner cannot break a nearby placement.
         ObjectManager objectManager = services().objectManager();
-        ObjectLifetimeOps.markSpawnRemembered(objectManager, spawn);
+        ObjectManagerInternalAccess.rememberActiveShell(objectManager, this);
 
         mappingFrame = BROKEN_FRAME;
 
@@ -413,21 +442,23 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
      */
     @Override
     protected void applyPowerup(PlayableEntity playerEntity) {
-        awardContents(type, playerEntity, services());
+        awardContents(type, playerEntity, services(), posX());
     }
 
-    private static void awardContents(MonitorType type, PlayableEntity playerEntity, ObjectServices services) {
+    private static void awardContents(MonitorType type, PlayableEntity playerEntity, ObjectServices services,
+                                      int sourceX) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (type) {
             case EGGMAN, EGGMAN_2 -> {
-                // Eggman monitor hurts the player
-                // ROM: calls HurtCharacter — checks invincibility first
-                if (player.getInvincibleFrames() <= 0 && player.getInvulnerableFrames() <= 0) {
-                    // ROM: Hurt_Sidekick - CPU Tails only gets knockback, no ring scatter or death
+                // Monitor_Give_Eggman (sonic3k.asm:40808-40810) dispatches this effect.
+                // sub_24280 (sonic3k.asm:49245-49262) gates damage before subtracting
+                // the current 8:8 y_vel from the full 16:16 y_pos.
+                if (!player.getInvulnerable()) {
+                    NativePositionOps.addYPos16_16(player, -(player.getYSpeed() << 8));
                     if (player.isCpuControlled()) {
-                        player.applyHurt(player.getCentreX());
+                        player.applyHurt(sourceX);
                     } else {
-                        player.applyHurtOrDeath(player.getCentreX(), false, player.getRingCount() > 0);
+                        player.applyHurtOrDeath(sourceX, false, player.getRingCount() > 0);
                     }
                 }
             }
@@ -447,7 +478,7 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
                     // S3K monitor code writes 8 directly to zTempoSpeedup;
                     // E2/E3 are unrelated driver commands.
                     services.audioManager().setSpeedMultiplier(
-                            audioProfile.getSpeedMultiplierValue());
+                            services.audioManager().getAudioRules().speedShoesMultiplier());
                 }
             }
             case FIRE_SHIELD -> {
@@ -581,6 +612,13 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // Obj_MonitorMain (sonic3k.asm:40525-40545) registers the live monitor.
+        // Obj_MonitorAnimate (sonic3k.asm:40548-40556) draws the broken shell.
+        return !broken;
+    }
+
+    @Override
     public int getCollisionProperty() {
         return 0;
     }
@@ -603,10 +641,30 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
         return true;
     }
 
-    // From disassembly: SolidObject_Monitor_SetValues params d1=$19, d2=$10, d3=$11
+    // Obj_MonitorInit sets width_pixels=$0E independently of the $19
+    // horizontal extent passed to the solid routine (sonic3k.asm:40499-40510).
+    @Override
+    public int getOnScreenHalfWidth() {
+        return 0x0E;
+    }
+
+    // SolidObject_Monitor_SetValues uses d1=$19, d2=$10 and d3=$11.
     @Override
     public SolidObjectParams getSolidParams() {
+        return uprightBounds();
+    }
+
+    static SolidObjectParams uprightBounds() {
         return SolidObjectParams.of(SOLID_WIDTH, SOLID_D2, SOLID_D3);
+    }
+
+    @Override
+    public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // Monitor_ChkOverEdge (sonic3k.asm:40640-40660) keeps a grounded
+        // rider inside the span. loc_1E1CA (sonic3k.asm:41712-41726) then
+        // skips position writes while the rider has signed object control.
+        return !broken && player instanceof AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu();
     }
 
     @Override
@@ -652,6 +710,13 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
         // ROM: SolidObject_Monitor_SonicKnux tests anim(a1) == AniIDSonAni_Roll,
         // not the broader rolling status bit (docs/skdisasm/sonic3k.asm:40599-40612).
         return player.getAnimationId() != Sonic3kAnimationIds.ROLL.id();
+    }
+
+    // Touch_Monitor (sonic3k.asm:20836-20910) checks vertical direction
+    // only for inverted boxes. Upright boxes accept Roll (the animation,
+    // which can lag the status bit), a glide or a slide from either side.
+    static boolean breaksUprightMonitor(AbstractPlayableSprite player) {
+        return player.getAnimationId() == Sonic3kAnimationIds.ROLL.id() || isKnucklesGlidingOrSliding(player);
     }
 
     /**
@@ -935,7 +1000,7 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
 
         @Override
         protected void applyPowerup(PlayableEntity player) {
-            awardContents(type, player, services());
+            awardContents(type, player, services(), getX());
         }
 
         @Override

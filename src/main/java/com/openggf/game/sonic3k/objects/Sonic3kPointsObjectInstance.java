@@ -22,6 +22,14 @@ public class Sonic3kPointsObjectInstance extends AbstractPointsObjectInstance {
     }
 
     @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // loc_2CD0C (sonic3k.asm:61420-61435) draws without a placement
+        // window check. The score keeps its slot until y_vel reaches zero,
+        // then branches to loc_2C9DA (sonic3k.asm:61140-61141).
+        return true;
+    }
+
+    @Override
     public int getPriorityBucket() {
         // Obj_EnemyScore (sonic3k.asm, pinned skdisasm 044fa46): priority(a0) = $80.
         return RenderPriority.fromS3kWord(0x80);

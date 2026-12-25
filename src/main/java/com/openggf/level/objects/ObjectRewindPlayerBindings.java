@@ -12,6 +12,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Resolves captured player roles for dynamic recreation and retains entries that
@@ -49,17 +50,25 @@ final class ObjectRewindPlayerBindings {
     /** Prepares one identity per original entry before either recreation phase runs. */
     Map<DynamicObjectEntry, DynamicObjectEntry> prepareEntries(
             List<DynamicObjectEntry> entries, RewindIdentityTable restoreTable) {
-        Map<DynamicObjectEntry, DynamicObjectEntry> preparedEntries = new IdentityHashMap<>();
+        if (entries.isEmpty()) {
+            return null;
+        }
+        Map<DynamicObjectEntry, DynamicObjectEntry> preparedEntries = null;
         for (DynamicObjectEntry entry : entries) {
+            if (entry.playerOwnerId() == null) {
+                continue;
+            }
+            if (preparedEntries == null) {
+                preparedEntries = new IdentityHashMap<>();
+            }
             preparedEntries.computeIfAbsent(entry, captured -> {
-                if (captured.playerOwnerId() == null) return captured;
                 if (captured.playerOwnerId().isNull())
                     throw new IllegalArgumentException("Captured player-bound owner role is null");
                 var owner = restoreTable.resolvePlayer(captured.playerOwnerId(), true);
                 return new DynamicObjectEntry(
                         captured.className(), captured.spawn(), captured.slotIndex(), captured.state(), owner,
                         captured.objectId(), captured.ownerModId(), captured.rewindableAuxiliary(),
-                        captured.playerOwnerId());
+                        captured.playerOwnerId(), captured.constructionFamily());
             });
         }
         return preparedEntries;
@@ -107,6 +116,20 @@ final class ObjectRewindPlayerBindings {
             }
         }
         queue.add(entry);
+    }
+
+    /** The ordinary refresh path selects by concrete effect class and resolved player identity. */
+    DynamicObjectEntry consumeForOwnerAndClass(Class<?> baseType, Class<?> concreteClass,
+                                              Supplier<PlayableEntity> resolvedOwner) {
+        // Preserve the refresh path's class-first short circuit and owner reread
+        // for each candidate; creator-supplied effects can override this getter.
+        return consume(baseType, entry -> concreteClass.getName().equals(entry.className())
+                && entry.playerOwner() == resolvedOwner.get());
+    }
+
+    boolean hasPending(Class<?> baseType, Predicate<DynamicObjectEntry> matcher) {
+        List<DynamicObjectEntry> queue = pendingEntries.get(baseType);
+        return queue != null && queue.stream().anyMatch(matcher);
     }
 
     DynamicObjectEntry consume(Class<?> baseType, Predicate<DynamicObjectEntry> matcher) {

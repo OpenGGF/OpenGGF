@@ -1,0 +1,24 @@
+{
+  "@@locale": "ar",
+  "@@name": "العربية",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "ريمكس Emerald",
+  "mod.description": "لعبة Sonic 2 مع نسخة معاد مزجها من الفصل 1 في Emerald Hill مبنية من تخطيط ملف ROM الخاص بك، ومنطقة مبتكرة باسم Clover Valley بعد Emerald Hill.",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "5a31ddd75418aeb96fe12ae009164c816d95abcf0210c73ec3db2c624d94b7cc",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "sourceHash": "4bcd82b8d552c4b283e099f49f87b7be6f57190209ab87f5ed72be2d6af3bd65",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  }
+}

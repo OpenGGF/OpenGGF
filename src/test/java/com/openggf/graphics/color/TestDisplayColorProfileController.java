@@ -111,7 +111,7 @@ class TestDisplayColorProfileController {
         assertEquals(DisplayColorProfile.MD_ANALOG, controller.currentProfile());
         assertEquals(DisplayColorProfile.MD_ANALOG, persisted.get());
         assertEquals(1, refreshCount.get());
-        assertEquals("Color: MD Analog", controller.notificationText());
+        assertEquals(new com.openggf.graphics.DisplayHotkeyNotice.ColorProfile(DisplayColorProfile.MD_ANALOG), controller.notice());
     }
 
     @Test
@@ -155,7 +155,7 @@ class TestDisplayColorProfileController {
             controller.update(input);
         }
 
-        assertNull(controller.notificationText());
+        assertNull(controller.notice());
     }
 
     @Test
@@ -175,6 +175,6 @@ class TestDisplayColorProfileController {
         assertEquals(DisplayColorProfile.RAW_RGB, controller.currentProfile());
         assertNull(persisted.get());
         assertEquals(0, refreshCount.get());
-        assertNull(controller.notificationText());
+        assertNull(controller.notice());
     }
 }

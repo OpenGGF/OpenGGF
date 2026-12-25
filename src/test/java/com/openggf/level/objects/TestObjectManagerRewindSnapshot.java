@@ -74,6 +74,64 @@ class TestObjectManagerRewindSnapshot {
         }
     }
 
+    @Test
+    void extendedSlotsExecuteAfterNativeSlotsAndRestoreTheirOccupancy() {
+        var configuration = mock(com.openggf.configuration.SonicConfigurationService.class);
+        when(configuration.getString(com.openggf.configuration.SonicConfiguration.OBJECT_SLOT_CAPACITY))
+                .thenReturn("EXTENDED");
+        var camera = mock(Camera.class);
+        when(camera.getWidth()).thenReturn((short) 320);
+        when(camera.getHeight()).thenReturn((short) 224);
+        ObjectManager manager = new ObjectManager(List.of(), new TrackingRegistry(), 0, null, null,
+                null, camera, new StubObjectServices() {
+                    @Override public com.openggf.configuration.SonicConfigurationService configuration() {
+                        return configuration;
+                    }
+                });
+
+        var layout = ObjectSlotLayout.SONIC_2;
+        var execution = new java.util.ArrayList<Integer>();
+        var first = executionProbe(execution);
+        manager.addDynamicObject(first);
+        assertEquals(layout.firstDynamicSlot(), first.getSlotIndex());
+        manager.reserveAllButNFreeSlots(0);
+        var overflow = executionProbe(execution);
+        manager.addDynamicObject(overflow);
+        assertEquals(layout.processSlotCount(), overflow.getSlotIndex());
+
+        manager.update(0, null, List.of(), 1, false);
+        assertEquals(List.of(first.getSlotIndex(), overflow.getSlotIndex()), execution);
+        first.setDestroyed(true);
+        overflow.setDestroyed(true);
+        manager.update(0, null, List.of(), 2, false);
+        // Fill the newly freed native slot before creating the rewindable overflow actor.
+        assertEquals(layout.firstDynamicSlot(), manager.allocateDynamicSlot());
+
+        var rewindable = new MovingDynamicSolid(spawn(120, 200));
+        manager.addDynamicObject(rewindable);
+        int slot = rewindable.getSlotIndex();
+        assertEquals(layout.processSlotCount(), slot);
+        var rewind = manager.rewindSnapshottable();
+        var snapshot = rewind.capture();
+        assertArrayEquals(new long[]{1L}, snapshot.overflowUsedSlotsBits());
+
+        rewindable.setDestroyed(true);
+        manager.update(0, null, List.of(), 3, false);
+        rewind.restore(snapshot);
+        var restored = manager.activeObjectsOfType(MovingDynamicSolid.class).getFirst();
+        assertEquals(slot, restored.getSlotIndex());
+        assertEquals(restored, manager.currentNativeSstOwner(slot));
+        assertFalse(manager.reserveDynamicSlot(slot));
+        assertArrayEquals(snapshot.overflowUsedSlotsBits(), rewind.capture().overflowUsedSlotsBits());
+    }
+
+    private static AbstractObjectInstance executionProbe(List<Integer> execution) {
+        return new AbstractObjectInstance(spawn(100, 200), "Slot order probe") {
+            @Override public void update(int frame, PlayableEntity player) { execution.add(getSlotIndex()); }
+            @Override public void appendRenderCommands(List<GLCommand> commands) { }
+        };
+    }
+
     /** Moving dynamic solid recreates from spawn, whose value identity changes on motion. */
     private static final class MovingDynamicSolid extends AbstractObjectInstance
             implements SolidObjectProvider, SpawnRewindRecreatable {
@@ -203,6 +261,34 @@ class TestObjectManagerRewindSnapshot {
     }
 
     @Test
+    void nativeObjectPassPublishesOnlyEarlierSlotsToTheCurrentCollisionReader() {
+        ObjectRegistry registry = mock(ObjectRegistry.class);
+        when(registry.objectSlotLayout()).thenReturn(ObjectSlotLayout.SONIC_3K);
+        when(registry.objectWindowingStrategy()).thenReturn(ObjectWindowingStrategy.LEGACY);
+        ObjectManager manager = new ObjectManager(List.of(), registry, 0, null, null);
+        var earlier = new ReservedTouchPublisher(spawn(100, 200));
+        var later = new ReservedTouchPublisher(spawn(140, 200));
+        var reader = new AbstractObjectInstance(spawn(120, 200), "Collision reader") {
+            @Override
+            public void update(int frame, PlayableEntity player) {
+                assertEquals(List.of(earlier), ObjectManagerInternalAccess.currentCollisionResponses(manager));
+                assertEquals(List.of(later), manager.poweredAttacks().targetReadView());
+            }
+
+            @Override public void appendRenderCommands(List<GLCommand> commands) {}
+        };
+        manager.addDynamicObject(earlier);
+        manager.addDynamicObject(reader);
+        manager.addDynamicObject(later);
+        manager.initialCollisionResponseList().captureCompletedBuild(List.of(later));
+
+        manager.snapshotTouchResponseState(true);
+        manager.update(0, null, List.of(), 1, false);
+
+        assertEquals(List.of(earlier, later), manager.poweredAttacks().targetReadView());
+    }
+
+    @Test
     void initialDispatchDoesNotPublishAResponderDeletedByItsRangeTail() {
         ObjectManager manager = makeManager(List.of(), new TrackingRegistry());
         RangeTailPublisher publisher = new RangeTailPublisher();
@@ -218,6 +304,36 @@ class TestObjectManagerRewindSnapshot {
         assertTrue(collision.previousCollisionObjectIds().isEmpty());
         assertTrue(collision.currentCollisionBuildObjectIds().isEmpty());
         assertEquals(0, collision.currentCollisionBuildCursor());
+    }
+
+    @Test
+    void relocationRetiresCollisionPublishersBeforeRewindCapture() {
+        ObjectSpawn origin = spawn(100, 200);
+        ObjectRegistry registry = mock(ObjectRegistry.class);
+        when(registry.objectSlotLayout()).thenReturn(ObjectSlotLayout.SONIC_2);
+        when(registry.objectWindowingStrategy()).thenReturn(ObjectWindowingStrategy.LEGACY);
+        ReservedTouchPublisher retired = new ReservedTouchPublisher(origin);
+        when(registry.create(origin)).thenReturn(retired);
+        ObjectManager manager = new ObjectManager(List.of(origin), registry, 0, null, null);
+        manager.enableCounterBasedRespawn();
+        manager.reset(0);
+        ReservedTouchPublisher survivor = new ReservedTouchPublisher(spawn(0x410, 200));
+        manager.addDynamicObject(survivor);
+        manager.captureCollisionResponseListForNextFrame();
+        var retiredId = manager.objectQuery().identityOf(retired).orElseThrow();
+        var survivorId = manager.objectQuery().identityOf(survivor).orElseThrow();
+        var rewind = manager.rewindSnapshottable();
+        var before = rewind.capture().collisionResponseState();
+        assertTrue(before.previousCollisionObjectIds().containsAll(List.of(retiredId, survivorId)));
+        assertTrue(before.currentCollisionBuildObjectIds().containsAll(List.of(retiredId, survivorId)));
+
+        com.openggf.game.GameServices.camera().setX((short) 0x400);
+        ObjectManagerInternalAccess.refreshPlacementAfterRelocation(manager);
+
+        assertTrue(manager.objectQuery().identityOf(retired).isEmpty());
+        var after = rewind.capture().collisionResponseState();
+        assertEquals(List.of(survivorId), after.previousCollisionObjectIds());
+        assertEquals(List.of(survivorId), after.currentCollisionBuildObjectIds());
     }
 
     @Test
@@ -547,6 +663,49 @@ class TestObjectManagerRewindSnapshot {
         InstanceKeyedChildSolid restoredChild = manager.activeObjectsOfType(InstanceKeyedChildSolid.class)
                 .stream().findFirst().orElseThrow();
         assertTrue(manager.hasObjectStandingBit(player, restoredChild));
+    }
+
+    @Test
+    void placedSolidRemovalExpiresObjectBitsAndRidesWithoutChangingPlayers() {
+        ObjectSpawn spawn = spawn(100, 100);
+        TrackingRegistry registry = new TrackingRegistry();
+        ObjectManager manager = makeManager(List.of(spawn), registry);
+        manager.reset(0);
+        manager.update(0, null, null, 1);
+        TrackableObject original = registry.instances.get(spawn);
+        assertNotNull(original);
+
+        Sonic p1 = contactPlayer("sonic");
+        Sonic p2 = contactPlayer("tails");
+        // Seed both object-side bits and retained player rides at the deletion boundary.
+        // Removing either latch clear, or clearing player-side state, must fail this test.
+        manager.solidContacts().restoreRewindState(
+                contactState(p1, p2, spawn, original.getSlotIndex()));
+        assertTrue(manager.hasObjectStandingBit(p1, original));
+        assertTrue(manager.hasObjectStandingBit(p2, original));
+        assertTrue(manager.hasObjectPushingBit(p1));
+        assertTrue(manager.hasObjectPushingBit(p2));
+
+        manager.removeActiveObject(spawn);
+
+        var state = manager.solidContacts().captureRewindState();
+        assertTrue(state.standingBits().isEmpty());
+        assertTrue(state.pushingBits().isEmpty());
+        for (Sonic player : List.of(p1, p2)) {
+            // Deletion writes no player state; the ride is a live reference to the instance.
+            assertNull(manager.getRidingObject(player), "a ride ends with its deleted instance");
+            assertTrue(player.isOnObject());
+            assertTrue(player.getPushing());
+        }
+
+        TrackableObject reloaded = new TrackableObject(spawn);
+        manager.registerActiveObject(spawn, reloaded);
+        assertFalse(manager.hasObjectStandingBit(p1, reloaded), "a spawn key cannot carry its predecessor's bit");
+        assertFalse(manager.hasObjectStandingBit(p2, reloaded));
+        assertFalse(manager.hasObjectPushingBit(p1));
+        assertFalse(manager.hasObjectPushingBit(p2));
+        assertNull(manager.getRidingObject(p1), "a reloaded occupant cannot inherit the retired ride");
+        assertNull(manager.getRidingObject(p2));
     }
 
     @Test

@@ -465,9 +465,9 @@ public class CutsceneKnucklesHcz2Instance extends AbstractObjectInstance
             animateLoop(LAUGH_LOOP, LAUGH_DELAY);
         }
 
-        // ROM: tst.b render_flags(a0) / bmi.w locret — while on-screen, keep laughing
-        // When Sonic falls and camera follows down, Knuckles goes off-screen
-        if (isOnScreen(64)) {
+        // loc_62242 (sonic3k.asm:129069-129072) tests the previous
+        // Render_Sprites bit, using ObjSlot_CutsceneKnux's real extents.
+        if (isWithinSolidContactBounds()) {
             return;
         }
 
@@ -480,13 +480,8 @@ public class CutsceneKnucklesHcz2Instance extends AbstractObjectInstance
         Sonic3kZoneEvents.loadPaletteFromPalPointers(Sonic3kConstants.PAL_POINTERS_HCZ2_INDEX);
         cutscenePaletteActive = false;
 
-        // ROM: Obj_Song_Fade_ToLevelMusic — fade Knuckles theme, play level music
-        fadeThenPlayLevelMusic();
-
-        // ROM: ChildObjDat_44BEC — spawn camera boundary restoration objects
-        // Obj_DecLevStartYGradual: gradually restore Camera_min_Y_pos
-        // Obj_IncLevEndXGradual: gradually restore Camera_max_X_pos
         restoreCameraBoundariesGradually();
+        spawnFreeChild(() -> SongFadeTransitionInstance.createNativeLevelMusicFade(Sonic3kMusic.HCZ2.id));
 
         // Clean up
         activeInstance = null;
@@ -514,27 +509,25 @@ public class CutsceneKnucklesHcz2Instance extends AbstractObjectInstance
         spawnFreeChild(() -> SongFadeTransitionInstance.transitionTo(Sonic3kMusic.KNUCKLES.id));
     }
 
-    /**
-     * ROM: Obj_Song_Fade_ToLevelMusic — fades current music, then restores level music.
-     * Waits 2*60 frames then plays HCZ Act 2 music.
-     */
-    private void fadeThenPlayLevelMusic() {
-        spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(Sonic3kMusic.HCZ2.id));
+    private void restoreCameraBoundariesGradually() {
+        // loc_62242/ChildObjDat_62280 (sonic3k.asm:129069-129090).
+        // CreateChild1_Normal stops at the first failed later-slot allocation.
+        var minY = spawnAfterCurrentSibling(() -> S3kCameraGradualObjectInstance.forStoredCutsceneBound(
+                S3kCameraGradualObjectInstance.DEC_START_Y, storedMinY));
+        if (minY != null && minY.getSlotIndex() >= 0) {
+            spawnAfterCurrentSibling(() -> S3kCameraGradualObjectInstance.forStoredCutsceneBound(
+                    S3kCameraGradualObjectInstance.INC_END_X, storedMaxX));
+        }
     }
 
-    /**
-     * ROM: Spawn Obj_DecLevStartYGradual + Obj_IncLevEndXGradual.
-     * These gradually ease camera boundaries back to their stored values.
-     * Simplified: restore directly with easing via camera targets.
-     */
-    private void restoreCameraBoundariesGradually() {
-        Camera camera = services().camera();
-        // ROM: Obj_DecLevStartYGradual subtracts $4000 (16.16 fixed) per frame from
-        // Camera_min_Y_pos until it reaches Camera_stored_min_Y_pos.
-        // Obj_IncLevEndXGradual adds $4000 per frame to Camera_max_X_pos until stored value.
-        // Simplified: set targets and let the camera ease to them.
-        camera.setMinY((short) storedMinY);
-        camera.setMaxX((short) storedMaxX);
+    @Override
+    public int getOnScreenHalfWidth() {
+        return 0x1C; // ObjSlot_CutsceneKnux (sonic3k.asm:134852-134858)
+    }
+
+    @Override
+    public int getOnScreenHalfHeight() {
+        return 0x18;
     }
 
     private void animateLoop(int[] frames, int delay) {

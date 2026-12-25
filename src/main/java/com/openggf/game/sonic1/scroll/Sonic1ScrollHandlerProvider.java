@@ -17,6 +17,13 @@ import java.util.logging.Logger;
  * Each handler manages its own BG camera state using frame deltas.
  */
 public class Sonic1ScrollHandlerProvider implements ScrollHandlerProvider, com.openggf.game.internal.CheckpointScrollProvider {
+    /** Link the handlers load() constructs without touching its ROM or resetting any live scroll. */
+    public static void linkHostedEntryTypes() {
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                SwScrlGhz.class, SwScrlEnd.class, SwScrlLz.class, SwScrlMz.class, SwScrlSlz.class,
+                SwScrlSyz.class, SwScrlSbz.class, UniformQuarterSpeedScroll.class);
+    }
+
     private static final Logger LOGGER = Logger.getLogger(Sonic1ScrollHandlerProvider.class.getName());
 
     private SwScrlGhz ghzHandler;
@@ -45,10 +52,12 @@ public class Sonic1ScrollHandlerProvider implements ScrollHandlerProvider, com.o
 
     @Override
     public void load(Rom rom) throws IOException {
-        if (loaded) {
-            return;
-        }
-
+        // Each ParallaxManager loads once. A new owner can reuse the same module.
+        loaded = false;
+        java.util.Arrays.fill(entryBackgrounds, null);
+        java.util.Arrays.fill(revision00Handlers, null);
+        activeZone = -1;
+        activeAct = 0;
         revision00 = com.openggf.game.sonic1.Sonic1RomProfile.isRev00(rom);
         if (revision00) {
             for (int zone = 0; zone < revision00Handlers.length; zone++) {

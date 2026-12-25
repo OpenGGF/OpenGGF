@@ -58,7 +58,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         var runtime = com.openggf.game.GameServices.hasRuntime()
                 ? com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(
                         com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null) : null;
-        if (runtime != null && runtime.actIndex() == actId) {
+        if (runtime != null && runtime.actIndex() == actId && !runtime.departingDesert()) {
             cameraX = com.openggf.game.GameServices.camera().getXCopy();
             cameraY = com.openggf.game.GameServices.camera().getYCopy();
         }
@@ -106,7 +106,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         resetScrollTracking();
         var arenaState=com.openggf.game.GameServices.hasRuntime()
                 ?com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null):null;
-        if(arenaState!=null && arenaState.actIndex()==0 && arenaState.events().backgroundRoutine()!=0){
+        if(arenaState!=null && arenaState.actIndex()==0 && arenaState.backgroundPlaneWindowActive()){
             // sub_55DB6 + sub_55E4C: equal foreground/background shimmer phase.
             bgX=(short)(cameraX-0x3CD0);
             vscrollFactorBG=(short)(cameraY-0x900+arenaState.events().sandHeight());
@@ -147,7 +147,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
                                         com.openggf.game.GameServices.zoneRuntimeRegistry())
                                 .orElse(null)
                         : null;
-        boolean matching = state != null && state.actIndex() == context.act();
+        boolean matching = state != null && state.actIndex() == context.act() && !state.departingDesert();
         int stage = matching ? state.events().backgroundRoutine() : 0;
         int bossX = matching ? state.events().bossX() : 0;
         int bossY = matching ? state.events().bossY() : 0;
@@ -235,7 +235,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         var state = com.openggf.game.GameServices.hasRuntime()
                 ? com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(
                         com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null) : null;
-        if (state != null && state.actIndex() == 0 && state.events().backgroundRoutine() != 0) {
+        if (state != null && state.actIndex() == 0 && state.backgroundPlaneWindowActive()) {
             // sub_55DB6 streams a continuous pyramid layout through the native
             // 512px plane. Widescreen needs a larger residency window, not a
             // repeated copy of those first 512 pixels. Include column alignment
@@ -256,7 +256,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         // camera column, select the preceding column as well: the first pixel
         // samples bgX-1. HScroll keeps the unmodified world coordinate; this
         // accessor selects residency (as it does for the post-boss band below).
-        if (state != null && state.actIndex() == 0 && state.events().backgroundRoutine() != 0) return bgX - 1;
+        if (state != null && state.actIndex() == 0 && state.backgroundPlaneWindowActive()) return bgX - 1;
         // loc_56676/566A8 draw the post-boss Plane-B source band at fixed X=$200.
         // HScroll still uses bgX; this accessor selects the tilemap source window.
         if (state != null && state.actIndex() == 1 && state.events().backgroundRoutine() >= 0x2C) return 0x200;

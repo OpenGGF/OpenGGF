@@ -88,12 +88,15 @@ public class BlipResampler {
     private double ratio;  // inputRate / outputRate
 
     // Circular buffer for input samples (stereo)
+    static final int MAX_OUTPUT_CHUNK = 4096;
     private static final int BUFFER_SIZE = 1 << 13;
     private static final int BUFFER_MASK = BUFFER_SIZE - 1;
     private final int[] historyL = new int[BUFFER_SIZE];
     private final int[] historyR = new int[BUFFER_SIZE];
     private int head = 0;
     private long inputIndex = 0;
+    // All actual inputs from this index through inputIndex - 1 are stereo zero.
+    private long zeroRunStart;
 
     // Output sample position expressed in input sample units.
     private double outputPos = 0.0;
@@ -110,6 +113,7 @@ public class BlipResampler {
         Arrays.fill(historyR, 0);
         head = 0;
         inputIndex = 0;
+        zeroRunStart = 0;
         outputPos = 0.0;
         cachedPhaseOutputPos = Double.NaN;
     }
@@ -157,6 +161,7 @@ public class BlipResampler {
         ratio = backup.ratio;
         head = backup.head;
         inputIndex = backup.inputIndex;
+        zeroRunStart = inputIndex;
         outputPos = backup.outputPos;
         Arrays.fill(historyL, 0);
         Arrays.fill(historyR, 0);
@@ -170,7 +175,7 @@ public class BlipResampler {
 
     /**
      * Captures only the history tail that interpolation can still read after a
-     * restore. {@link #interpolate(int[])} reads taps in
+     * restore. Interpolation reads taps in
      * {@code [floor(outputPos) - (FILTER_TAPS/2 - 1), floor(outputPos) + FILTER_TAPS/2]},
      * {@code sampleAt} zeroes anything older than {@code inputIndex - BUFFER_SIZE},
      * and {@code outputPos} only ever advances — so samples older than
@@ -201,7 +206,9 @@ public class BlipResampler {
         Arrays.fill(historyR, 0);
         head = snapshot.head();
         inputIndex = snapshot.inputIndex();
+        zeroRunStart = inputIndex;
         outputPos = snapshot.outputPos();
+        cachedPhaseOutputPos = Double.NaN;
         int[] tailL = snapshot.historyTailLRef();
         int[] tailR = snapshot.historyTailRRef();
         int tailLen = tailL.length;
@@ -220,6 +227,9 @@ public class BlipResampler {
         historyR[head] = right;
         head = (head + 1) & BUFFER_MASK;
         inputIndex++;
+        if ((left | right) != 0) {
+            zeroRunStart = inputIndex;
+        }
     }
 
     /**
@@ -266,19 +276,14 @@ public class BlipResampler {
      * accumulation order so the packed path remains bit-exact.
      */
     public long getOutputStereoPacked() {
-        final double pos = outputPos;
         // Direct cast is equivalent to Math.floor() for positive values (outputPos is always >= 0)
-        long center = (long) pos;
-        if (pos != cachedPhaseOutputPos) {
-            double frac = pos - center;
-            int phase = (int) (frac * PHASE_COUNT);
-            if (phase >= PHASE_COUNT) phase = PHASE_COUNT - 1;
-            cachedPhase = phase;
-            cachedPhaseOutputPos = pos;
-        }
-        double[] coeffs = SINC_TABLE[cachedPhase];
-
+        long center = (long) outputPos;
         long start = center - (FILTER_TAPS / 2) + 1;
+        if (start >= zeroRunStart) {
+            return 0;
+        }
+        double[] coeffs = coefficients(outputPos, center);
+
         double sumL = 0.0;
         double sumR = 0.0;
         if (start >= inputIndex - BUFFER_SIZE && center + (FILTER_TAPS / 2) < inputIndex) {
@@ -301,15 +306,99 @@ public class BlipResampler {
         return ((long) left << 32) | (right & 0xFFFF_FFFFL);
     }
 
+    /**
+     * The exclusive input index needed for the last of {@code count} outputs.
+     * Replay each addition so the threshold matches sequential output advancement.
+     */
+    long inputsRequiredFor(int count) {
+        double position = outputPos;
+        for (int i = 1; i < count; i++) {
+            position += ratio;
+        }
+        return (long) position + (FILTER_TAPS / 2) + 1;
+    }
+
+    long inputIndex() {
+        return inputIndex;
+    }
+
+    /** Whether advancing to the target preserves the first output's input window. */
+    boolean canBufferThrough(long target) {
+        long firstStart = (long) outputPos - FILTER_TAPS / 2 + 1;
+        return target <= inputIndex || target - BUFFER_SIZE <= firstStart;
+    }
+
+    /**
+     * Accumulates the requested outputs once their input has been buffered.
+     * Returns the number of paired FIR evaluations for bit-exactness tests.
+     */
+    int accumulateReady(int[] left, int[] right, int startIndex, int endIndex) {
+        long oldest = inputIndex - BUFFER_SIZE;
+        int pairedFirRuns = 0;
+        int i = startIndex;
+        for (; i + 1 < endIndex; i += 2) {
+            long center = (long) outputPos;
+            long start = center - FILTER_TAPS / 2 + 1;
+            double nextPos = outputPos + ratio;
+            long nextCenter = (long) nextPos;
+            long nextStart = nextCenter - FILTER_TAPS / 2 + 1;
+            if (nextStart < zeroRunStart && start >= oldest) {
+                accumulatePair(left, right, i, center, nextPos, nextCenter, start, nextStart);
+                pairedFirRuns++;
+            } else {
+                if (start < zeroRunStart) {
+                    accumulateScalar(left, right, i);
+                }
+                if (nextStart < zeroRunStart) {
+                    outputPos = nextPos;
+                    accumulateScalar(left, right, i + 1);
+                }
+            }
+            outputPos = nextPos + ratio;
+        }
+        if (i < endIndex) {
+            accumulateScalar(left, right, i);
+            advanceOutput();
+        }
+        return pairedFirRuns;
+    }
+
+    private void accumulateScalar(int[] left, int[] right, int index) {
+        long packed = getOutputStereoPacked();
+        left[index] += (int) (packed >> 32);
+        right[index] += (int) packed;
+    }
+
+    private void accumulatePair(int[] left, int[] right, int index,
+                                long center, double nextPos, long nextCenter, long start, long nextStart) {
+        double[] coeffs0 = coefficients(outputPos, center);
+        double[] coeffs1 = coefficients(nextPos, nextCenter);
+        int pos0 = (head - (int) (inputIndex - start)) & BUFFER_MASK;
+        int pos1 = (head - (int) (inputIndex - nextStart)) & BUFFER_MASK;
+        double left0 = 0.0;
+        double right0 = 0.0;
+        double left1 = 0.0;
+        double right1 = 0.0;
+        for (int tap = 0; tap < FILTER_TAPS; tap++) {
+            left0 += historyL[pos0] * coeffs0[tap];
+            right0 += historyR[pos0] * coeffs0[tap];
+            left1 += historyL[pos1] * coeffs1[tap];
+            right1 += historyR[pos1] * coeffs1[tap];
+            pos0 = (pos0 + 1) & BUFFER_MASK;
+            pos1 = (pos1 + 1) & BUFFER_MASK;
+        }
+        left[index] += (int) Math.round(left0);
+        right[index] += (int) Math.round(right0);
+        left[index + 1] += (int) Math.round(left1);
+        right[index + 1] += (int) Math.round(right1);
+    }
+
     // Phase index is a pure function of outputPos; cache it so the second channel of
     // each output sample (L then R at the same outputPos) skips the recomputation.
     private double cachedPhaseOutputPos = Double.NaN;
     private int cachedPhase;
 
-    private int interpolate(int[] history) {
-        final double pos = outputPos;
-        // Direct cast is equivalent to Math.floor() for positive values (outputPos is always >= 0)
-        long center = (long) pos;
+    private double[] coefficients(double pos, long center) {
         if (pos != cachedPhaseOutputPos) {
             double frac = pos - center;
             int phase = (int) (frac * PHASE_COUNT);
@@ -317,9 +406,16 @@ public class BlipResampler {
             cachedPhase = phase;
             cachedPhaseOutputPos = pos;
         }
-        double[] coeffs = SINC_TABLE[cachedPhase];
+        return SINC_TABLE[cachedPhase];
+    }
 
+    private int interpolate(int[] history) {
+        long center = (long) outputPos;
         long start = center - (FILTER_TAPS / 2) + 1;
+        if (start >= zeroRunStart) {
+            return 0;
+        }
+        double[] coeffs = coefficients(outputPos, center);
 
         double sum = 0.0;
         if (start >= inputIndex - BUFFER_SIZE && center + (FILTER_TAPS / 2) < inputIndex) {

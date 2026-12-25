@@ -1,15 +1,21 @@
 package com.openggf;
 
+import com.openggf.level.objects.DormantObjectPresentationAccess;
 import com.openggf.camera.Camera;
 import com.openggf.game.BonusStageProvider;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.HardwareBoundaryDispatch;
 import com.openggf.game.InLevelTitleCardCoordinator;
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.LevelEventProvider;
+import com.openggf.game.internal.LockedTitleCardLevelStepGate;
+import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.level.LevelControllerPoll;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelForegroundPlane;
 import com.openggf.level.LevelSpritePresentation;
@@ -67,8 +73,18 @@ public final class LevelFrameStep {
     public static FrameAdmission admit(
             LevelFrameContext context, LevelManager levelManager,
             boolean startEdgePressed) {
-        GameStateManager gameState = context.gameStateManager();
-        if (gameState != null && gameState.applyPauseToggle(startEdgePressed)) {
+        return admit(levelManager, () -> {
+            GameStateManager gameState = context.gameStateManager();
+            return gameState != null && gameState.applyPauseToggle(startEdgePressed);
+        }, context);
+    }
+
+    static FrameAdmission admit(LevelManager levelManager, java.util.function.BooleanSupplier holdsPause,
+                                LevelFrameContext context) {
+        if (StagePaletteWait.pending(levelManager) != null) {
+            return new FrameAdmission(LevelFrameResult.HELD);
+        }
+        if (holdsPause.getAsBoolean()) {
             return new FrameAdmission(LevelFrameResult.PAUSED);
         }
         if (levelManager.consumePendingInitialProcessSpritesPass()) {
@@ -92,6 +108,7 @@ public final class LevelFrameStep {
      * @param startEdgePressed true only on the leading edge of a Start press
      * @return {@link LevelFrameResult#PAUSED} when pause owns the row,
      *         {@link LevelFrameResult#SETUP_ONLY} for the one-shot setup pass,
+     *         {@link LevelFrameResult#HELD} for a stage palette wait,
      *         otherwise {@link LevelFrameResult#GAMEPLAY_FRAME}
      */
     public static LevelFrameResult executeWithPause(
@@ -99,6 +116,7 @@ public final class LevelFrameStep {
             PlcLifecyclePhase activePhase, PlcLifecyclePhase pausePhase,
             LevelManager levelManager, Camera camera, Runnable spriteUpdate,
             boolean startEdgePressed, StepWrapper wrapper) {
+        if (holdForStagePaletteWait(context, frame, levelManager)) return LevelFrameResult.HELD;
         GameStateManager gameState = context.gameStateManager();
         if (gameState != null && gameState.applyPauseToggle(startEdgePressed)) {
             serviceVBlankOnly(context, frame, pausePhase);
@@ -108,7 +126,29 @@ public final class LevelFrameStep {
     }
 
     public static void updateTimers(LevelFrameContext context) {
-        context.timerManager().update();
+        updateTimers(context.timerManager(), context.levelManager());
+    }
+
+    static void updateTimers(com.openggf.timer.TimerManager timers, LevelManager levelManager) {
+        if (StagePaletteWait.pending(levelManager) == null) timers.update();
+    }
+
+    /** Returns true while a stage wait holds gameplay, even when VBlank already has an owner. */
+    public static boolean holdForStagePaletteWait(
+            LevelFrameContext context, PlcLifecycleFrame frame, LevelManager levelManager) {
+        var wait = StagePaletteWait.pending(levelManager);
+        if (wait == null) return false;
+        if (!frame.claim(PlcLifecyclePhase.PALETTE_FADE)) return true;
+        if (frame.consumedHeldLoopTailPreparation()) {
+            context.runtimeArtCoordinator().deferProductionSubmissionForHeldLoopTailClosure();
+        }
+        serviceHeldVBlank(context, frame, () -> {
+            if (context.levelEventProvider() != null) context.levelEventProvider().advanceVblankOnlyState();
+            levelManager.getObjectManager().advanceVblaCounter();
+        });
+        wait.advancePaletteWait();
+        frame.prepareAfterLoop(PlcLifecyclePhase.PALETTE_FADE);
+        return true;
     }
 
     /**
@@ -116,11 +156,22 @@ public final class LevelFrameStep {
      */
     public static void serviceVBlankOnly(
             LevelFrameContext context, PlcLifecycleFrame frame, PlcLifecyclePhase phase) {
-        serviceVBlankOnly(context, frame, phase, () -> {
-            var level = context.levelManager();
-            var objects = level != null ? level.getObjectManager() : null;
-            if (objects != null) objects.advanceVblaCounter();
+        serviceVBlankOnly(context, frame, phase, () -> advanceObjectVblankClock(context));
+    }
+
+    /** A successful Pause_Loop wait owns one clock tick and one controller poll. */
+    static void serviceLevelPauseWait(LevelFrameContext context, PlcLifecycleFrame frame,
+                                      Runnable pollCompleted) {
+        serviceVBlankOnly(context, frame, PlcLifecyclePhase.NORMAL_PAUSE, () -> {
+            advanceObjectVblankClock(context);
+            pollCompleted.run();
         });
+    }
+
+    private static void advanceObjectVblankClock(LevelFrameContext context) {
+        var level = context.levelManager();
+        var objects = level != null ? level.getObjectManager() : null;
+        if (objects != null) objects.advanceVblaCounter();
     }
 
     /**
@@ -147,8 +198,8 @@ public final class LevelFrameStep {
         //
         // For S3K that loss is ROM-correct, not an open defect. Both blocking
         // fades rewrite V_int_routine = $12 on every loop iteration before
-        // Wait_VSync (Pal_FadeToBlack sonic3k.asm:5077-5082, Pal_FadeFromBlack
-        // :4938-4943), so a V-blank inside an S3K fade always dispatches VInt_12
+        // Wait_VSync in Pal_FadeToBlack (docs/skdisasm/sonic3k.asm:5074-5083)
+        // and Pal_FadeFromBlack (docs/skdisasm/sonic3k.asm:4938-4943), so a V-blank inside an S3K fade always dispatches VInt_12
         // (:871-874) and can never reach VInt_0_Main -- the lag path, taken only
         // when V_int_routine is 0 (:535-536) and the sole bump of Lag_frame_count
         // (:592). VInt_12 does the frame's art work (bra.w Process_Nem_Queue,
@@ -176,7 +227,7 @@ public final class LevelFrameStep {
         // remain pending until the next frame, matching Queue_Kos_Module's
         // producer/consumer boundary without making the synchronous ROM loader
         // complete a newly submitted job in its request frame.
-        if (context.gameModule().getObjectArtProvider()
+        if (com.openggf.game.ObjectArtOverlayProvider.owner(context.gameModule().getObjectArtProvider())
                 instanceof com.openggf.game.internal.RuntimeObjectArtQueue runtimeQueue) {
             runtimeQueue.processRuntimeArtQueueBeforeObjects();
         }
@@ -189,6 +240,8 @@ public final class LevelFrameStep {
         // A repeated or losing claim must not spend their clock tick again.
         if (claimed && (phase == PlcLifecyclePhase.NORMAL_PAUSE
                 || phase == PlcLifecyclePhase.SPECIAL_STAGE_PAUSE)) {
+            // Pause_Loop (s2.asm:1571-1597) does not run level objects;
+            // Vint_Level also holds Teleport_timer while Game_paused is set.
             advancePauseClock.run();
         }
     }
@@ -204,7 +257,7 @@ public final class LevelFrameStep {
      * <p>The supplied clock preserves the caller's captured or live binding.
      * A failed service never spends its clock tick.
      */
-    static void serviceHeldVBlank(
+    public static void serviceHeldVBlank(
             LevelFrameContext context, PlcLifecycleFrame frame, Runnable advanceClock) {
         Objects.requireNonNull(advanceClock, "advanceClock");
         if (!frame.claimHeldVBlankService()) return;
@@ -240,16 +293,92 @@ public final class LevelFrameStep {
     public static void executeHardwareTimedObjectScan(
             LevelFrameContext context, PlcLifecycleFrame frame,
             PlcLifecyclePhase phase, Runnable objectScan) {
-        Objects.requireNonNull(objectScan, "objectScan");
+        executeHardwareTimedObjectScan(context, frame, phase, false, objectScan);
+    }
+
+    /** The native terrain wait uses the title VInt without building a new sprite table. */
+    public static void executeNativeLevelTerrainWait(LevelFrameContext context, PlcLifecycleFrame frame,
+                                                       Runnable serviceClock) {
+        executeHardwareTimedLoop(context, frame, PlcLifecyclePhase.LEVEL_TITLE_CARD,
+                false, false, serviceClock);
+    }
+
+    /** The live stage and its rewind stepper service the same finish-loop wait. */
+    /**
+     * Demo exit loops can keep RunObjects, sprite publication and placement running
+     * while omitting the ordinary level loop's movement of clocks, water and camera.
+     */
+    public static LevelFrameResult executeAttractFade(LevelFrameContext context, PlcLifecycleFrame frame,
+            Runnable players) {
+        var level = context.levelManager();
+        var sprites = context.spriteManager();
+        executeHardwareTimedObjectScan(context, frame, PlcLifecyclePhase.ORDINARY_LEVEL, () -> {
+            var nativeExecution = com.openggf.level.objects.ObjectManagerInternalAccess.nativeExecution(context);
+            if (nativeExecution != null) nativeExecution.afterNativeWait();
+            else if (!LevelDebugPlacement.freezesLevelTimer(level, context.gameStateManager())) {
+                level.getLevelGamestate().update();
+            }
+            level.prepareTouchResponseSnapshots();
+            players.run();
+            var events = context.levelEventProvider();
+            if (events != null) events.updateFixedInLevelObjectsBeforeDynamicObjects();
+            runNativeFixedObjectsBeforeDynamic(context, DIRECT_WRAPPER);
+            level.updateObjectPositionsPostPhysicsWithoutTouches(
+                    sprites::advancePlayableFixedSlotsAfterObjectExecution, false);
+            LevelSpritePresentation.prepare(level, sprites);
+        });
+        return LevelFrameResult.GAMEPLAY_FRAME;
+    }
+
+    public static void executeHardwareTimedSpecialStageScan(
+            LevelFrameContext context, PlcLifecycleFrame frame,
+            PlcLifecyclePhase phase, com.openggf.game.SpecialStageProvider provider,
+            Runnable scan) {
+        executeHardwareTimedObjectScan(context, frame, phase,
+                provider instanceof com.openggf.game.internal.NativeSpecialStageResultsClock clock
+                        && clock.awaitsResultsEntryVblank(), scan);
+    }
+
+    static void serviceSpecialStageFirstWait(LevelFrameContext context, PlcLifecycleFrame frame,
+            Runnable pollControllers, java.util.function.BooleanSupplier routineZeroFollows) {
+        executeHardwareTimedObjectScan(context, frame, PlcLifecyclePhase.SPECIAL_STAGE, false, () -> {
+            // VInt_1C polls once after loc_8454's masked sprite pass.
+            pollControllers.run();
+            advanceObjectVblankClock(context);
+            if (routineZeroFollows.getAsBoolean()) {
+                // VInt_0_Main reaches VInt_Done without another pad or art service.
+                advanceObjectVblankClock(context);
+            }
+        });
+    }
+
+    static void executeHardwareTimedObjectScan(
+            LevelFrameContext context, PlcLifecycleFrame frame,
+            PlcLifecyclePhase phase, boolean advancesObjectClock, Runnable objectScan) {
+        executeHardwareTimedLoop(context, frame, phase, advancesObjectClock,
+                phase == PlcLifecyclePhase.LEVEL_TITLE_CARD, objectScan);
+    }
+
+    private static void executeHardwareTimedLoop(
+            LevelFrameContext context, PlcLifecycleFrame frame, PlcLifecyclePhase phase,
+            boolean advancesObjectClock, boolean prepareSpriteTable, Runnable afterVBlank) {
+        Objects.requireNonNull(afterVBlank, "afterVBlank");
         boolean claimed = frame.claim(phase);
         if (frame.consumedHeldLoopTailPreparation()) {
             context.runtimeArtCoordinator()
                     .deferProductionSubmissionForHeldLoopTailClosure();
         }
         dispatchGameVBlank(context, frame);
-        serviceBoundary(context, HardwareServiceBoundary.VINT_SERVICE);
-        objectScan.run();
-        if (phase == PlcLifecyclePhase.LEVEL_TITLE_CARD) {
+        // A held fade can service V-int before its update. The following scan
+        // still runs its own tail, with the same interrupt already spent.
+        if (!frame.hasServicedHeldFadeVBlank()) {
+            serviceBoundary(context, HardwareServiceBoundary.VINT_SERVICE);
+        }
+        if (claimed && advancesObjectClock) {
+            advanceObjectVblankClock(context);
+        }
+        afterVBlank.run();
+        if (prepareSpriteTable) {
             // Special stages own a separate scene/table; never scan the parked
             // level's renderers as a side effect of their hardware-only loop.
             LevelSpritePresentation.prepare(
@@ -283,30 +412,55 @@ public final class LevelFrameStep {
         if (context == null) {
             throw new NullPointerException("context");
         }
+        if (phase == PlcLifecyclePhase.ORDINARY_LEVEL && holdForStagePaletteWait(context, frame, levelManager)) {
+            return LevelFrameResult.HELD;
+        }
 
-        // S3K fresh-level assembly runs Load_Sprites then Process_Sprites once
-        // before entering LevelLoop (docs/skdisasm/sonic3k.asm:7881-7887,
-        // 7889-7906). executeWithPause reaches this body only after its pause
+        // S3K fresh-level assembly runs Load_Sprites then Process_Sprites in
+        // loc_6468 (docs/skdisasm/sonic3k.asm:7880-7899), ahead of LevelLoop.
+        // executeWithPause reaches this body only after its pause
         // gate, so a paused first frame retains the one-shot authority.
         if (levelManager.consumePendingInitialProcessSpritesPass()) {
             LevelSpritePresentation.prepare(levelManager, context.spriteManager());
             return LevelFrameResult.SETUP_ONLY;
         }
 
-        if (phase == PlcLifecyclePhase.ORDINARY_LEVEL)
+        // NATIVE widescreen: bake presentation-only dormant poses at the frame boundary,
+        // rolled back in full before any of this frame's work runs.
+        var dormantObjects = levelManager.getObjectManager();
+        if (dormantObjects != null) {
+            var mode = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
+            DormantObjectPresentationAccess.prepare(dormantObjects, mode == null ? null : mode.getRewindRegistry());
+        }
+
+        boolean raceSwapBoundary = com.openggf.game.arena.RaceSwapRuntime.active(context);
+        if (phase == PlcLifecyclePhase.ORDINARY_LEVEL && !raceSwapBoundary)
             com.openggf.game.session.WorldSessionPolicyAccess.beforeNativeTick(context);
-        frame.claim(phase);
+        boolean claimed = frame.claim(phase);
         if (frame.consumedHeldLoopTailPreparation()) {
             context.runtimeArtCoordinator()
                     .deferProductionSubmissionForHeldLoopTailClosure();
         }
         dispatchGameVBlank(context, frame);
         serviceBoundary(context, HardwareServiceBoundary.VINT_SERVICE);
+        if (phase == PlcLifecyclePhase.ORDINARY_LEVEL
+                && context.runtimeArtCoordinator() instanceof com.openggf.game.internal.PatternModuleQueueOwner owner) {
+            owner.finishInterruptedDecompression(context.hardwareTimingBoundaryObserver());
+        }
+        if (raceSwapBoundary) {
+            com.openggf.game.arena.RaceSwapRuntime.afterVBlank(context);
+            if (phase == PlcLifecyclePhase.ORDINARY_LEVEL)
+                com.openggf.game.session.WorldSessionPolicyAccess.beforeNativeTick(context);
+        }
+
+        var nativeExecution = com.openggf.level.objects.ObjectManagerInternalAccess.nativeExecution(context);
+        if (claimed && nativeExecution != null) nativeExecution.afterNativeWait();
+        boolean objectsFrozen = nativeExecution != null && nativeExecution.objectsFrozen();
 
         // Retire runtime-art work submitted by an earlier object pass before
         // this frame's objects poll it. A request made below during object
         // execution remains pending until the following frame.
-        if (context.gameModule().getObjectArtProvider()
+        if (com.openggf.game.ObjectArtOverlayProvider.owner(context.gameModule().getObjectArtProvider())
                 instanceof com.openggf.game.internal.RuntimeObjectArtQueue runtimeQueue) {
             runtimeQueue.processRuntimeArtQueueBeforeObjects();
         }
@@ -344,7 +498,7 @@ public final class LevelFrameStep {
         levelManager.updateZoneFeaturesPrePhysics();
 
         // 1b. Pre-physics level-event routines that the ROM runs in WaterEffects
-        //     immediately before RunObjects (docs/s2disasm/s2.asm:5094-5095).
+        //     immediately before the object pass in Level_MainLoop (docs/s2disasm/s2.asm:5094-5095).
         //     OOZ OilSlides reads the previous-frame player position and sets the
         //     sliding status bit before the player's friction/move code runs the
         //     same frame; running it post-physics applied oil friction one frame
@@ -380,39 +534,89 @@ public final class LevelFrameStep {
         // dynamic-event routine: S2's leave loop (docs/s2disasm/s2.asm:5060-5066)
         // reaches DeformBgLayer only from Obj34_BackgroundOutInit
         // (s2.asm:27587-27596). See LockedTitleCardLevelStepGate.
-        boolean runsLevelScrollAndEvents = phase != PlcLifecyclePhase.LEVEL_TITLE_CARD
-                || !(context.gameModule().getTitleCardProvider()
-                        instanceof com.openggf.game.internal.LockedTitleCardLevelStepGate gate)
-                || gate.runsLevelScrollAndEventsThisLockedPass();
+        LockedTitleCardLevelStepGate lockedTitleGate = phase == PlcLifecyclePhase.LEVEL_TITLE_CARD
+                && context.gameModule().getTitleCardProvider() instanceof LockedTitleCardLevelStepGate gate
+                ? gate : null;
+        boolean runsLevelScrollAndEvents = lockedTitleGate == null
+                || lockedTitleGate.runsLevelScrollAndEventsThisLockedPass();
         // 2. Player-slot ReactToItem runs before ExecuteObjects, so touch checks
         //    read a frame-start snapshot of object touch state.
-        levelManager.prepareTouchResponseSnapshots();
+        boolean raceObjectsFrozen = com.openggf.game.arena.RaceSwapRuntime.freezesObjects(context);
+        // The ordinary object pass samples the primary routine before slot zero can change it.
+        var deathDisplay = phase == PlcLifecyclePhase.ORDINARY_LEVEL && !raceObjectsFrozen
+                ? context.gameModule().getGameService(
+                        com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class)
+                : null;
+        var primary = deathDisplay != null && spriteManager != null ? spriteManager.getMainPlayable() : null;
+        boolean displayOnlyDynamicSlots = primary != null && deathDisplay.activeBeforePlayer(primary);
+        if (!raceObjectsFrozen) {
+            levelManager.prepareTouchResponseSnapshots();
+            // Load_Sprites precedes the entire Process_Sprites pass, including
+            // the two player slots (LevelLoop, sonic3k.asm:7922-7927).
+            var placedBeforePlayers = objectsFrozen ? null
+                    : com.openggf.level.objects.ObjectManagerInternalAccess.placeBeforePlayerSlots(
+                            levelManager.getObjectManager(), camera.getX());
 
-        // 2. Player slots first (ExecuteObjects / RunObjects / Process_Sprites
-        //    dispatch slot 0, then slot 1). Touch responses run per player inside
-        //    tickPlayablePhysics after movement.
-        wrapper.wrap("physics", spriteUpdate);
-
-        LevelEventProvider fixedSlotEvents = context.levelEventProvider();
-        if (fixedSlotEvents != null) {
-            wrapper.wrap("fixed-objects-pre", fixedSlotEvents::updateFixedInLevelObjectsBeforeDynamicObjects);
-        }
-        runNativeFixedObjectsBeforeDynamic(context, wrapper);
-
-        // 3. Object slots in slot order; each object resolves its own solid
-        //    calls, so later objects see earlier contact adjustments.
-        Runnable zoneFeaturesAfterObjects = runsLevelScrollAndEvents
-                ? levelManager::updateZoneFeaturesAfterObjectExecution
-                : () -> { };
-        Runnable afterExecBeforePlacement = levelOnlyFixedSlots != null
-                ? () -> {
-                    levelOnlyFixedSlots.advancePlayableFixedSlotsAfterObjectExecution();
-                    zoneFeaturesAfterObjects.run();
+            // 2. Player slots first (ExecuteObjects / RunObjects / Process_Sprites
+            //    dispatch slot 0, then slot 1). Touch responses run per player inside
+            //    tickPlayablePhysics after movement.
+            if (!objectsFrozen) {
+                if (context.gameModule().getGameService(
+                        com.openggf.game.internal.SpawnerBeforeObjectPass.class) != null) {
+                    var objects = levelManager.getObjectManager();
+                    if (objects != null) {
+                        com.openggf.level.objects.ObjectManagerInternalAccess.runSpawnerBeforeObjectPass(
+                                objects, camera.getX());
+                    }
                 }
-                : zoneFeaturesAfterObjects;
-        wrapper.wrap("objects",
-                () -> levelManager.updateObjectPositionsPostPhysicsWithoutTouches(
-                        afterExecBeforePlacement, false));
+                wrapper.wrap("physics", spriteUpdate);
+            }
+            if (phase == PlcLifecyclePhase.ORDINARY_LEVEL) LevelControllerPoll.finish(levelManager);
+
+            LevelEventProvider fixedSlotEvents = context.levelEventProvider();
+            if (!objectsFrozen && fixedSlotEvents != null) {
+                wrapper.wrap("fixed-objects-pre", fixedSlotEvents::updateFixedInLevelObjectsBeforeDynamicObjects);
+            }
+            if (!objectsFrozen) runNativeFixedObjectsBeforeDynamic(context, wrapper);
+
+            // 3. Object slots in slot order; each object resolves its own solid
+            //    calls, so later objects see earlier contact adjustments.
+            Runnable zoneFeaturesAfterObjects = runsLevelScrollAndEvents
+                    ? levelManager::updateZoneFeaturesAfterObjectExecution
+                    : () -> { };
+            Runnable afterExecBeforePlacement = !objectsFrozen && levelOnlyFixedSlots != null
+                    ? () -> {
+                        levelOnlyFixedSlots.advancePlayableFixedSlotsAfterObjectExecution();
+                        zoneFeaturesAfterObjects.run();
+                    }
+                    : zoneFeaturesAfterObjects;
+            wrapper.wrap("objects", () -> {
+                if (objectsFrozen) {
+                    afterExecBeforePlacement.run();
+                    com.openggf.level.objects.ObjectManagerInternalAccess.runFrozenPlacementPass(
+                            levelManager.getObjectManager());
+                } else if (displayOnlyDynamicSlots && levelManager.getObjectManager() != null) {
+                    com.openggf.level.objects.ObjectManagerInternalAccess.runDisplayOnlyDynamicSlots(
+                            levelManager.getObjectManager(), () -> LevelFrameRuntimeAccess.runAfterPlayerSlots(
+                                    levelManager, afterExecBeforePlacement, placedBeforePlayers));
+                } else {
+                    LevelFrameRuntimeAccess.runAfterPlayerSlots(levelManager, afterExecBeforePlacement, placedBeforePlayers);
+                }
+            });
+        } else {
+            if (phase == PlcLifecyclePhase.ORDINARY_LEVEL) LevelControllerPoll.finish(levelManager);
+            if (levelManager.getObjectManager() != null) {
+                levelManager.getObjectManager().advanceVblaCounter();
+            }
+        }
+
+        // Level_MainLoop .NotPaused (Level/Main.asm:397-406) branches to
+        // LevelStart when the demo tape ends, after objects and before scroll.
+        if (GameLoopLevelDemo.endsAfterObjects(context.gameModule())) {
+            if (phase == PlcLifecyclePhase.ORDINARY_LEVEL)
+                com.openggf.game.session.WorldSessionPolicyAccess.afterNativeTick(context);
+            return LevelFrameResult.GAMEPLAY_FRAME;
+        }
 
         // 4. Camera scroll + dynamic level events, in ROM order.
         //
@@ -467,7 +671,7 @@ public final class LevelFrameStep {
 
         // 4a. Camera scroll (ROM ScrollHoriz + ScrollVertical): move + clamp to the
         //     prior-frame bottom boundary, BEFORE the zone event handler runs.
-        if (runsLevelScrollAndEvents && !suppressDefaultCamera && !cameraDrivenScroll
+        if (runsLevelScrollAndEvents && !suppressDefaultCamera && !cameraDrivenScroll && !raceObjectsFrozen
                 && !bonusStageExitRequestedThisFrame
                 && !levelExitRequestedDuringObjects) {
             wrapper.wrap("camera-scroll", camera::updatePosition);
@@ -476,15 +680,16 @@ public final class LevelFrameStep {
         //     transitions. ROM runs the zone handler (DLE_Index) here, after the
         //     scroll, so camera-X gates and the left-boundary lock see the
         //     post-scroll camera. fixed-in-level objects run alongside.
-        if (levelEvents != null && !levelExitRequestedDuringObjects) {
+        if (levelEvents != null && !levelExitRequestedDuringObjects && !raceObjectsFrozen) {
             wrapper.wrap("fixed-objects", levelEvents::updateFixedInLevelObjects);
         }
 		// ROM ScreenEvents publishes Camera_*_pos_copy before the zone event
 		// handlers. Event-owned camera motion after this point must not move the
 		// render/visibility camera until the next loop publication. A restart
 		// request branches to Level immediately after Process_Sprites, so that
-		// loop does not reach ScreenEvents at all.
-		if (!levelExitRequestedDuringObjects) {
+		// loop does not reach ScreenEvents at all. A camera driver has
+		// already published its copy, which can precede its live movement.
+		if (!levelExitRequestedDuringObjects && !cameraDrivenScroll) {
 		    camera.captureRenderCopy();
 		}
 		if (runsLevelScrollAndEvents && levelEvents != null
@@ -526,7 +731,7 @@ public final class LevelFrameStep {
         // same frame's Process_Kos_Module_Queue, so consume that request here,
         // after object/event producers and immediately before the art pump.
         startPendingInLevelTitleCard(context, levelManager, spriteManager);
-        if (context.gameModule().getObjectArtProvider()
+        if (com.openggf.game.ObjectArtOverlayProvider.owner(context.gameModule().getObjectArtProvider())
                 instanceof com.openggf.game.internal.RuntimeObjectArtQueue runtimeQueue) {
             runtimeQueue.processRuntimeArtQueue();
         }
@@ -539,9 +744,14 @@ public final class LevelFrameStep {
             context.runtimeArtCoordinator()
                     .deferProductionSubmissionForHeldLoopTail();
         }
-        serviceBoundary(context, HardwareServiceBoundary.POST_OBJECTS);
+        if (phase == PlcLifecyclePhase.ORDINARY_LEVEL && frame.defersLoopTailPreparation()) {
+            HardwareBoundaryDispatch.serviceOrdinaryLevelPostObjects(context.runtimeArtCoordinator(),
+                    context.hardwareTiming(), context.hardwareTimingBoundaryObserver());
+        } else {
+            serviceBoundary(context, HardwareServiceBoundary.POST_OBJECTS);
+        }
 
-        // ROM LevelLoop's Process_Kos_Queue (docs/skdisasm/sonic3k.asm:7919)
+        // ROM LevelLoop (docs/skdisasm/sonic3k.asm:7919) services the direct queue
         // runs after this iteration's Process_Kos_Module_Queue (7908) and before
         // Wait_VSync (7888) increments Level_frame_counter (7889), so the direct
         // FIFO service is the tail of THIS frame. Servicing it here lets a
@@ -558,7 +768,7 @@ public final class LevelFrameStep {
         //     boundary easing and post-camera systems observe the changed level.
         levelManager.flushQueuedLayoutMutations();
 
-        // 4c'. ROM ScreenEvents ends in DrawTilesAsYouMove (sonic3k.asm:105024):
+        // 4c'. ROM ScreenEvents jumps to the tile draw in AIZ2SE_End (sonic3k.asm:105023-105024):
         //      the AIZ2 forest-loop plane ring pairs this frame's live camera with
         //      its Level_repeat_offset here, before the VBlank publishes scroll.
         LevelForegroundPlane.drawAsYouMove(levelManager);
@@ -605,7 +815,10 @@ public final class LevelFrameStep {
         levelManager.postCameraObjectPlacementSync();
 
         // 6. Level scroll / parallax / animation update.
-        wrapper.wrap("level", levelManager::update);
+        boolean runsHudTimer = lockedTitleGate == null || lockedTitleGate.runsHudTimerThisLockedPass();
+        Runnable updateLevel = runsHudTimer ? levelManager::update
+                : () -> LevelFrameRuntimeAccess.updateWithoutHudTimer(levelManager);
+        wrapper.wrap("level", updateLevel);
 
         // 6b. ROM Level_MainLoop tail slot, after SynchroAnimate
         //     (docs/s1disasm/sonic.asm:3028-3032). S1 runs SignpostArtLoad here;
@@ -617,8 +830,8 @@ public final class LevelFrameStep {
             wrapper.wrap("level-loop-tail", loopTailEvents::updateAtLevelLoopTail);
         }
 
-        // Native044 Level_NotLRZ: Animate_Tiles -> Process_Nem_Queue_Init
-        // -> Process_Kos_Module_Queue (sonic3k.asm:7938-7940). Preparing here
+        // Level_NotLRZ (sonic3k.asm:7938-7940) animates tiles before preparing
+        // Nemesis work and processing the Kosinski module queue. Preparing here
         // changes no pixels and cannot spend this VBlank's remaining budget.
         if (frame.isOwnedBy(phase) && frame.preparesAfterLevelAnimation()) {
             frame.prepareAfterLoop(phase);
@@ -668,7 +881,8 @@ public final class LevelFrameStep {
             var module = context.gameModule();
             var profile = module != null ? module.getLevelInitProfile() : null;
             if (profile != null) {
-                if (profile instanceof com.openggf.game.internal.SpriteTablePublication) {
+                if (profile instanceof com.openggf.game.internal.SpriteTablePublication
+                        || profile instanceof com.openggf.game.internal.SpriteTablePublication.OnService) {
                     LevelSpritePresentation.publish(
                             context.levelManager(), frame.ownerPhase());
                 }

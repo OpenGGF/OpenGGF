@@ -9,6 +9,7 @@ import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -34,7 +35,7 @@ import java.util.List;
  * </ul>
  */
 public class SpikyBlockSpikeInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.PoseOwned {
+        implements BreakableSpikes, TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.PoseOwned {
     // Obj68_Spike_Directions selects complete Up/Right/Down/Left mapping poses from routine_secondary, with no separate horizontal flip owner.
 
     // From disassembly: Obj68_CollisionFlags (s2.asm line 53864-53868)
@@ -106,13 +107,6 @@ public class SpikyBlockSpikeInstance extends AbstractObjectInstance
         updateAction(vIntRunCount);
         updatePosition();
         updateDynamicSpawn(currentX, currentY);
-        // ROM Obj68_Spike (s2.asm:53773) ends with MarkObjGone2 keyed on
-        // spikearoundblock_initial_x_pos (the block's anchor X), not the spike's
-        // extended currentX — so the spike does not despawn early when it pokes
-        // off-screen. This object intentionally performs no self off-screen
-        // despawn: that culling is owned centrally by ObjectManager.Placement,
-        // and the spike's initialX anchor is preserved in this.initialX for the
-        // central check (currentX never replaces it).
     }
 
     /**
@@ -197,6 +191,12 @@ public class SpikyBlockSpikeInstance extends AbstractObjectInstance
     @Override
     public int getX() {
         return currentX;
+    }
+
+    @Override
+    public int getOutOfRangeReferenceX() {
+        // Obj68_Spike (s2.asm:53773-53782) passes the spike's origin to MarkObjGone2.
+        return initialX;
     }
 
     @Override

@@ -1,13 +1,27 @@
 # Headless testing
 
+This page covers tests that run the engine without a window. For a new level
+test, start with the `HeadlessTestFixture` builder in
+[Testing](testing.md#headlesstestfixture); it performs the setup steps listed
+under [Manual setup](#manual-setup-legacy) for you. Use the sections below when
+you need GL rendering, reset rules, ROM discovery or a separate test lane.
+
+| You want to | Read |
+|---|---|
+| Know which zone/act checks a level needs | [Zone and act testing standard](level-test-standard.md) |
+| Render real pixels without a display | [Offscreen rendering prerequisites](#offscreen-rendering-prerequisites) |
+| Keep tests isolated in a reused JVM | [Preferred setup](#preferred-setup) |
+| Run ROM-backed tests | [ROM-backed tests](#rom-backed-tests) |
+| Run audio reference or FBZ route lanes | [Audio references](#audio-references-and-test-concurrency), [FBZ routes](#fbz-compatibility-and-exhaustive-routes) |
+
 For required per-zone/act breadth, rewind spots, execution lanes and the new-level
 delivery checklist, follow the [zone and act testing standard](level-test-standard.md).
 Existing coverage is being audited through the [level backlog](../../status/level-test-coverage.md).
 
-For local check selection, use the [test category runner](../../../tools/testing/README.md#test-categories).
-It selects ordinary tests from the change against the integration base and runs structural
-guards separately. Focused categories do not replace affected trace fixtures or native tests;
-routine CI uses smoke and public release preparation uses the explicit full suite.
+For local check selection, use the [Linux `agent-run` test runner](../../../tools/testing/README.md#build-only-maven-execution-and-queued-tests)
+(`python3 tools/testing/maven_queue.py --suite main|guards|trace|i18n|all`).
+Routine CI compiles once and runs the non-ROM Main Suite under `surfaceless-egl`,
+`-Pguards`, and UI localization checks; public release preparation uses `-Pfull-suite`.
 
 
 `HeadlessTestRunner` (`com.openggf.tests.HeadlessTestRunner`) runs physics and collision
@@ -33,6 +47,39 @@ and render into an owned pbuffer without connecting to X11 or Wayland. Ubuntu ne
 `libegl-mesa0`, `libgl1` and `libgl1-mesa-dri`; CI installs these explicitly for
 push, pull-request/manual and release test jobs. Context creation failures in
 mandatory rendering tests fail the run rather than silently dropping pixel coverage.
+
+On Linux, component fixtures using `PresentationOffscreenTestContext` can also
+exercise the shared renderer through an OpenGL ES context and LWJGL's GLES binding.
+Set `-Dopenggf.headless.egl.api=es` alongside the EGL backend. Use the desktop
+default for RetroArch presets and fixtures that directly query desktop GL.
+
+```bash
+env -u DISPLAY -u WAYLAND_DISPLAY \
+  python3 tools/testing/maven_queue.py -Dmse=off \
+  -Dopenggf.headless.gl=surfaceless-egl -Dopenggf.headless.egl.api=es \
+  '-Dtest=TestInstancedPatternRenderer,TestEncounterDissolve,TestTilemapGpuRendererAtlasPages#levelLookupSelectsThePageForBothForegroundAndBackground' test
+```
+
+On Mesa, check the minimum desktop shader version with both limits set. Repeat
+with `4.0` and `400` for the intermediate profile. Leave the variables unset
+to check the normal path on a newer driver.
+
+```sh
+MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
+  python3 tools/testing/maven_queue.py -Dmse=off \
+  '-Dtest=TestShaderLoader,TestShaderPixelCentreSampling,TestDisplayShaderPipelineSmoke,TestTilemapGpuRendererAtlasPages,TestSonic2SpecialStageTerrainPass' test
+```
+
+For an installed libretro pack, run `TestDisplayShaderPackDiagnostics` with
+`-Dshaderlib.diagnostic.enabled=true` and `-Dshaderlib.diagnostic.root=/path/to/shaders`.
+Compare the same pack's failed entries across profiles. The diagnostic checks
+activation. The pixel tests exercise the draw calls. Mesa's version limits
+cannot reproduce another vendor's compiler or performance.
+
+On macOS, run the same test selection with `--display` in an isolated graphical
+session and check for zero skips. Leave the Mesa overrides unset. Maven supplies
+`-XstartOnFirstThread`. The shader smoke test expects the Apple 4.1 core context
+and checks the compiled GLSL version in the rendered pixels.
 
 ## Preferred setup
 
@@ -84,6 +131,15 @@ must not also call `FadeManager.update()` or `UiRenderPipeline.updateFade()`.
 Match `Engine`'s `ownsGameplayFadeLifecycle()` guard for the pre-runtime UI fallback;
 servicing both owners finishes fades and invokes load callbacks too early.
 
+### Drawing gaps in route checks
+
+Some route checks omit scene drawing between checkpoints to save time. Every
+gameplay tick still runs. Add `-Dopenggf.tests.drawEveryFrame=true` to the focused
+Maven command when an investigation needs every-frame rendering evidence.
+
+<details>
+<summary>Which route checks omit drawing, and what that does not certify</summary>
+
 Cold-route and checkpoint checks for SOZ, LRZ, SSZ, DEZ and the frozen
 FBZ routes can omit scene drawing during traversal between checkpoints. Every
 gameplay tick still executes; queued render-thread work is serviced every tick
@@ -120,6 +176,8 @@ comparisons. Capture tools and other pixel tests retain their drawing/readback b
 Use full drawing for investigations that require every-frame rendering evidence.
 The two frozen FBZ capture classes retain the separate `-Pfbz-routes` lane;
 ordinary selection still excludes their `fbz-route` tag.
+
+</details>
 
 ## Manual setup (legacy)
 

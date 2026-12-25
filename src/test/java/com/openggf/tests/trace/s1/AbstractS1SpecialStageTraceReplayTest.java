@@ -10,12 +10,15 @@ import com.openggf.tests.SessionInvocationExtension;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.trace.TraceFixtureRoot;
+import com.openggf.tests.trace.SpecialStageSamples;
+import com.openggf.tests.trace.TraceFleetCoverage;
 import com.openggf.tests.trace.TraceReportWriter;
 import com.openggf.trace.DivergenceReport;
 import com.openggf.trace.DynamicArtSpecialStageComparator;
 import com.openggf.trace.FieldComparison;
 import com.openggf.trace.FrameComparison;
 import com.openggf.trace.Severity;
+import com.openggf.trace.TraceVerificationScope;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -172,7 +175,7 @@ public abstract class AbstractS1SpecialStageTraceReplayTest {
 
     /** Location of the committed trace (when one exists). */
     static final Path TRACE_DIRECTORY =
-            Path.of("src", "test", "resources", "traces", "s1", "special_stage");
+            Path.of("src", "test", "resources", "traces", "s1", "runs", "s1-ghz-maze-roundtrip", "ss");
 
     private static final int CONTEXT_RADIUS = 8;
 
@@ -180,7 +183,7 @@ public abstract class AbstractS1SpecialStageTraceReplayTest {
     protected abstract Path traceDirectory();
 
     @Test
-    void replayProducesFaithfulReport() throws Exception {
+    public void replayProducesFaithfulReport() throws Exception {
         File romFile = RomTestUtils.ensureSonic1RomAvailable();
         assumeTrue(romFile != null,
                 "s1.gen ROM required for S1 special-stage trace replay");
@@ -201,6 +204,7 @@ public abstract class AbstractS1SpecialStageTraceReplayTest {
 
         int ssIndex = specialStageIndex(trace);
         TestSessionOutputPaths.ReportAllocation allocation = writeReport(report, ssIndex);
+        TraceFleetCoverage.replay(dir, report, true, TraceVerificationScope.ALL);
 
         // Pipeline assertion: the report file was written where consumers expect.
         assertTrue(Files.exists(allocation.physicalPath()),
@@ -274,7 +278,6 @@ public abstract class AbstractS1SpecialStageTraceReplayTest {
     static DivergenceReport compareReplay(Sonic1SpecialStageTraceData trace,
                                           S1SpecialStageReplayHarness harness) {
         int compareEnd = trace.frameCount();
-        int baselineEmeralds = trace.getFrame(0).emeralds();
 
         List<FrameComparison> comparisons = new ArrayList<>();
         // One replay owns one dynamic-art delivery-id origin.
@@ -307,14 +310,7 @@ public abstract class AbstractS1SpecialStageTraceReplayTest {
             // game-logic advances must stay aligned; it re-syncs exactly at
             // the next compared row), but a verified-torn row is omitted from
             // the report rather than scored against a whole engine frame.
-            if (isTornLagBoundaryRow(trace, f, compareEnd)) {
-                addDynamicArtComparison(
-                        comparisons, trace, harness, f, new LinkedHashMap<>(), dynamicArt);
-                continue;
-            }
-
-            Map<String, FieldComparison> fields = new LinkedHashMap<>();
-            addFields(fields, tf, state, baselineEmeralds);
+            var fields = compareGameplay(trace, f, state).fields();
             addDynamicArtComparison(
                     comparisons, trace, harness, f, fields, dynamicArt);
         }
@@ -327,7 +323,30 @@ public abstract class AbstractS1SpecialStageTraceReplayTest {
             comparisons.add(new FrameComparison(lastFrame, fields));
         }
 
+        requiredSamples(trace).verify(comparisons);
         return new DivergenceReport(comparisons);
+    }
+
+    public static SpecialStageSamples requiredSamples(Sonic1SpecialStageTraceData trace) {
+        return new SpecialStageSamples(trace.frameCount(), row -> {
+            var frame = trace.getFrame(row);
+            if (frame.lag() || isTornLagBoundaryRow(trace, row, trace.frameCount())) return null;
+            // The globals are live during the fade. Obj09 starts after setup.
+            return isPreStartHold(frame) ? "ss_angle" : "x_pos";
+        });
+    }
+
+    private static boolean isPreStartHold(Sonic1SpecialStageTraceFrame frame) {
+        return (frame.ssRotate() & 0xFFFF) == 0 && (frame.ssAngle() & 0xFFFF) == 0;
+    }
+
+    public static FrameComparison compareGameplay(Sonic1SpecialStageTraceData trace, int row,
+                                                   Sonic1SpecialStageComparisonState state) {
+        Map<String, FieldComparison> fields = new LinkedHashMap<>();
+        if (!isTornLagBoundaryRow(trace, row, trace.frameCount())) {
+            addFields(fields, trace.getFrame(row), state, trace.getFrame(0).emeralds());
+        }
+        return new FrameComparison(row, fields);
     }
 
     private static void addDynamicArtComparison(
@@ -459,7 +478,7 @@ public abstract class AbstractS1SpecialStageTraceReplayTest {
         // object-owned physics columns and the ring counter carry leftover
         // previous-zone RAM, not live special-stage state, and are omitted
         // from the report until setup has run.
-        boolean preStartHold = (tf.ssRotate() & 0xFFFF) == 0 && (tf.ssAngle() & 0xFFFF) == 0;
+        boolean preStartHold = isPreStartHold(tf);
 
         // Special-stage globals: cleared/set by GM_Special's setup and read as
         // 0 by both sides during the fade -- always comparable.

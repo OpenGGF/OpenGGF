@@ -1,5 +1,6 @@
 """Fast snapshot audit and integration regressions for release history admission."""
 import importlib.util
+import gzip
 import os
 from pathlib import Path
 import shutil
@@ -23,6 +24,15 @@ EXEMPT_COMMIT = 'aafbb4ba77d87b91050a3ab982dbf2398038bf92'
 OID = 'a' * 40
 AUTHORED_ROOT = 'src/test/resources/mods/sample-two-act-campaign-src/project/src/main/resources/levels/tide'
 AUTHORED_PATH = AUTHORED_ROOT + '/act1/patterns.bin'
+CHD_ROOT = 'src/test/resources/cd/chd'
+CHD_PATH = CHD_ROOT + '/cooked-default.chd'
+BLOCKED_MEDIA = ('Sonic CD (USA).chd', 'docs/user-disc.iSo', 'media/user-disc.cue',
+                 'docs/BizHawk-linux.tar.gz', 'BizHawk-backup.TAR.GZ',
+                 'downloads/tools.zip', 'downloads/tools.7z', 'downloads/tools.tar',
+                 'downloads/tools.tgz', 'downloads/tools.tar.xz', 'downloads/tools.tar.bz2',
+                 'downloads/tools.tar.zst', 'downloads/tools.rar', 'downloads/tool.AppImage',
+                 'downloads/setup.exe', 'downloads/setup.msi', 'downloads/setup.dmg',
+                 'downloads/setup.deb', 'downloads/setup.rpm')
 
 
 class TreeAuditTests(unittest.TestCase):
@@ -44,6 +54,11 @@ class TreeAuditTests(unittest.TestCase):
         for extension in ['GEN', 'smd', 'bin', 'sms', 'gg', '32x']:
             with self.subTest(extension=extension), self.assertRaisesRegex(ValueError, 'ROM/binary'):
                 self.check_entry('nested/game.' + extension)
+
+    def test_release_tree_rejects_downloaded_media(self):
+        for path in BLOCKED_MEDIA:
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, 'disc images'):
+                self.check_entry(path)
 
     def test_exact_authored_fixture_blobs_are_admitted(self):
         fixtures = sorted((ROOT / AUTHORED_ROOT).glob('act*/*.bin'))
@@ -135,7 +150,7 @@ class SnapshotPolicyTests(unittest.TestCase):
 
     def policies(self, baseline):
         directory = self.root / 'policy'; directory.mkdir(exist_ok=True)
-        for name in ['validate-policy.sh', 'validate-policy.ps1', 'audit-release-tree.py',
+        for name in ['validate-policy.sh', 'audit-release-tree.py',
                      'authored_fixture_policy.py', 'authored-fixtures.json',
                      'authored-clover-valley-assets.json',
                      'machine-local-path-grandfather.sha256', 'mod_api_record_surface.py']:
@@ -147,11 +162,6 @@ class SnapshotPolicyTests(unittest.TestCase):
             text = text.replace(EXEMPT_COMMIT, getattr(self, 'exempt_commit', EXEMPT_COMMIT))
             (directory / name).write_text(text)
         yield ['sh', str(directory / 'validate-policy.sh')]
-        if shutil.which('pwsh'):
-            yield ['pwsh', '-NoLogo', '-NoProfile', '-File', str(directory / 'validate-policy.ps1')]
-        else:
-            with self.subTest(implementation='pwsh'):
-                self.skipTest('PowerShell policy coverage unavailable: pwsh is not installed')
 
     def assert_policy(self, baseline, before, after, branch, expected):
         for command in self.policies(baseline):
@@ -476,6 +486,45 @@ public record Rules(int value) {
         head = self.commit('reviewed original authored fixtures')
         self.assert_policy(self.base, self.base, head, 'feature/release', None)
 
+    def test_downloaded_media_are_rejected_by_both_hooks(self):
+        for path in BLOCKED_MEDIA:
+            self.write_fixture(path, b'downloaded media sample')
+        for command in self.policies(self.base):
+            with self.subTest(implementation=command[0]):
+                result = subprocess.run(command + ['pre-commit'], cwd=self.repo, text=True,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                for path in BLOCKED_MEDIA:
+                    self.assertIn(f'`{path}`', result.stdout)
+
+    def test_renamed_disc_at_repo_root_is_rejected(self):
+        self.write_fixture('unclassified.data', (ROOT / CHD_PATH).read_bytes())
+        self.commit('original name')
+        self.git('mv', 'unclassified.data', 'Renamed disc.CHD')
+        self.assert_staged_policy('`Renamed disc.CHD`')
+
+    def test_git_quoted_disc_path_is_rejected(self):
+        self.git('config', 'core.quotePath', 'true')
+        self.write_fixture('média.chd', b'disc image sample')
+        self.assert_staged_policy('disc images')
+
+    def test_reviewed_chds_and_compressed_trace_pass_both_hooks(self):
+        for source in sorted((ROOT / CHD_ROOT).glob('*.chd')):
+            self.write_fixture(source.relative_to(ROOT).as_posix(), source.read_bytes())
+        self.write_fixture('src/test/resources/traces/run/physics.csv.gz', gzip.compress(b'frame,x\n0,0\n'))
+        self.assert_staged_policy(None)
+        head = self.commit('reviewed synthetic discs and compressed trace')
+        self.assert_policy(self.base, self.base, head, 'feature/release', None)
+
+    def test_chd_exemption_requires_reviewed_path_and_bytes(self):
+        chd = (ROOT / CHD_PATH).read_bytes()
+        for path, content in ((CHD_PATH, chd[:-1] + bytes([chd[-1] ^ 1])),
+                              (CHD_ROOT + '/unreviewed.chd', chd)):
+            with self.subTest(path=path):
+                self.write_fixture(path, content)
+                self.assert_staged_policy(f'`{path}`')
+                self.git('rm', '-f', '--', path)
+
     def test_authored_bytes_are_read_from_index_not_working_tree(self):
         payload = (ROOT / AUTHORED_PATH).read_bytes()
         target = self.write_fixture()
@@ -673,6 +722,30 @@ public record Rules(int value) {
         for before, old, new in declarations:
             with self.subTest(before=before, new=new):
                 self.record_change(before, before.replace(old, new), 'candidate signature pin')
+
+    def test_host_preferences_can_append_engine_only_enum_constants(self):
+        before = ('import com.openggf.game.EngineOnly;\n'
+                  '@ModApi public enum Value { ONE, TWO, @EngineOnly INTERNAL; }')
+        after = before.replace('INTERNAL;', 'INTERNAL, /* host */ @EngineOnly OTHER;')
+        self.check_api_source_change(before, after, None)
+        self.record_change(before, after, None)
+
+    def test_engine_only_enum_tail_does_not_hide_api_changes(self):
+        before = ('import com.openggf.game.EngineOnly;\n'
+                  '@ModApi public enum Value { ONE, TWO, @EngineOnly INTERNAL; }')
+        path = 'src/main/java/example/Value.java'
+        self.write(path, before)
+        self.base = self.commit('existing candidate enum')
+        for after in (before.replace('TWO', 'TWO, NEW'),
+                      before.replace('TWO', '@EngineOnly TWO'),
+                      before.replace('@EngineOnly INTERNAL', 'INTERNAL'),
+                      before.replace('INTERNAL;', 'INTERNAL; public int value;'),
+                      before.replace('INTERNAL;', 'INTERNAL, @EngineOnly NEXT { };'),
+                      before.replace('INTERNAL;', 'INTERNAL, @EngineOnly NEXT; private @interface EngineOnly {}'),
+                      before.replace('com.openggf.game', 'other')):
+            with self.subTest(after=after):
+                self.write(path, after)
+                self.assert_api_commit_policy('candidate signature pin')
 
     def test_annotation_defaults_in_classes_and_annotation_types_still_require_pin(self):
         wrappers = [('@ModApi public @interface Value { ', ' }'),
@@ -919,22 +992,6 @@ public record Rules(int value) {
         after = '@ModApi\npublic class Api { static class A {} static class B { record Hidden(int frame) {} } }\n'
         self.assert_api_source_change(before, after, None)
 
-
-    def test_missing_powershell_reports_skips_after_shell_coverage(self):
-        # Exercise real SH policy while simulating only the missing prerequisite.
-        # Capture the nested result so the installed-platform suite itself remains
-        # fully exercised; missing-pwsh runs report these skips normally.
-        probe = SnapshotPolicyTests('test_package_private_nested_record_does_not_require_a_pin')
-        result = unittest.TestResult()
-        with patch.object(shutil, 'which', return_value=None):
-            probe.run(result)
-        self.assertEqual(1, result.testsRun)
-        self.assertEqual([], result.errors)
-        self.assertEqual([], result.failures)
-        self.assertEqual(2, len(result.skipped))  # commit-msg and ci-push coverage
-        for test, reason in result.skipped:
-            self.assertIn("implementation='pwsh'", str(test))
-            self.assertEqual('PowerShell policy coverage unavailable: pwsh is not installed', reason)
 
 
     def test_unexposed_nested_implementations_can_be_added_changed_and_removed(self):
@@ -1341,6 +1398,41 @@ public class Api {
                                                   None if update_pin else 'candidate signature pin',
                                                   update_pin=update_pin)
 
+
+    def test_first_api_publication_and_both_rollovers_pass_snapshot_policy(self):
+        descriptor = 'mod-api-release-policy.properties'
+        version = 'src/main/java/com/openggf/mods/ModApiVersion.java'
+        pin = 'src/test/resources/mods/mod-api-signatures-'
+
+        def declare(branch, current, status, published):
+            topology = ('masterLine=0.7\ndevelopLine=0.8\nnextLine=0.9\n' if current == '0.7.0'
+                        else 'masterLine=0.8\ndevelopLine=0.9\nnextLine=0.10\n')
+            self.write(descriptor, f'schemaVersion=1\ntargetBranch={branch}\n{topology}'
+                       f'currentApi={current}\ncurrentStatus={status}\npublishedBaselines={published}\n')
+            self.write(version, f'class ModApiVersion {{\n    static final String CURRENT = "{current}";\n}}\n')
+
+        trailers = '\n\n' + '\n'.join(key + ': n/a' for key in (
+            'Changelog', 'Guide', 'Known-Discrepancies', 'S3K-Known-Discrepancies',
+            'Agent-Docs', 'Configuration-Docs', 'Skills'))
+        declare('develop', '0.7.0', 'candidate', '')
+        self.write(pin + '0.7.txt', 'TYPE Example\n')
+        develop = self.commit('candidate before promotion' + trailers)
+        self.git('switch', '-c', 'promotion')
+        declare('master', '0.8.0', 'published', '0.8.0')
+        self.git('mv', pin + '0.7.txt', pin + '0.8.0.txt')
+        published = self.commit('publish first full-version baseline' + trailers)
+        self.assert_policy(self.base, self.base, published, 'master', None)
+
+        for destination in ('develop', 'next'):
+            self.git('switch', '-c', 'rollover-' + destination, published)
+            declare(destination, '0.9.0', 'candidate', '0.8.0')
+            self.write(pin + '0.9.txt', 'TYPE Example\n')
+            rollover = self.commit('start later candidate with retained baseline' + trailers)
+            self.assert_policy(self.base, develop, rollover, destination, None)
+
+        self.write(pin + '0.8.0.txt', 'TYPE Replacement\n')
+        changed = self.commit('rewrite published signatures' + trailers)
+        self.assert_policy(self.base, rollover, changed, 'next', 'signature pins are immutable')
 
     def test_published_release_can_promote_to_next_but_later_debt_is_rejected(self):
         self.write('released.txt', 'published master work')

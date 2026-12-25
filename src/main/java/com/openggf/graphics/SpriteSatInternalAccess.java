@@ -13,6 +13,53 @@ public final class SpriteSatInternalAccess {
         }
     }
 
+    /**
+     * One caller check for an engine renderer's lifetime instead of one stack walk per frame.
+     * The check only admits a fixed engine call site, so the handle carries that verdict.
+     * Hold it in engine-private state bound to its render host; never hand it to creator code.
+     */
+    public static Engine engine(GraphicsManager graphics) {
+        engineCaller();
+        return new Engine(java.util.Objects.requireNonNull(graphics, "graphics"));
+    }
+
+    /** Admitted SAT assembly for one render host; methods match the checked static bridges. */
+    public static final class Engine {
+        private final GraphicsManager graphics;
+        private Engine(GraphicsManager graphics) { this.graphics = graphics; }
+        public boolean boundTo(GraphicsManager graphics) { return this.graphics == graphics; }
+        public void beginCollection(SpriteSatMaskPostProcessor.Raster raster) {
+            graphics.beginSpriteSatCollection(raster);
+        }
+        public void beginLogicalCollection(SpriteSatMaskPostProcessor.LogicalViewport viewport) {
+            graphics.beginLogicalSpriteSatCollection(viewport);
+        }
+        public boolean highPriority() {
+            return graphics.getCurrentSpriteHighPriority();
+        }
+        public void submitMappedPiece(int x, int y, int width, int height, int pattern, int rawTileWord,
+                int palette, boolean hFlip, boolean vFlip, boolean piecePriority, boolean globalPriority,
+                SpriteMaskReplayRole role) {
+            graphics.submitMappedSpriteSatPiece(x, y, width, height, pattern, rawTileWord, palette,
+                    hFlip, vFlip, piecePriority, globalPriority, role);
+        }
+        public void submitGroups(List<SpriteSatEntry> geometry, Runnable producer) {
+            graphics.submitSpriteSatGroups(geometry, producer);
+        }
+        public void renderShadowTile(SpritePresentation.Tile tile, int cameraX, int cameraY, float[] quad,
+                                     float opacity) {
+            graphics.renderShadowTile(tile, cameraX, cameraY, quad, opacity);
+        }
+        public void replayNativePicture(SpritePresentation.Frame frame, TileSpan emitter) {
+            graphics.replayNativePicture(frame, emitter);
+        }
+    }
+
+    @FunctionalInterface
+    public interface TileSpan {
+        void draw(int first, int end, int step);
+    }
+
     public static void beginCollection(GraphicsManager graphics, SpriteSatMaskPostProcessor.Raster raster) {
         engineCaller();
         graphics.beginSpriteSatCollection(raster);
@@ -22,6 +69,16 @@ public final class SpriteSatInternalAccess {
     public static void bindLineLimitSource(GraphicsManager graphics, java.util.function.BooleanSupplier source) {
         engineCaller();
         graphics.bindSpriteScanlineLimitSource(source);
+    }
+
+    /**
+     * The render host owns framebuffer zero's stencil exclusively for native sprite coverage.
+     * Call after graphics initialization on the owning GL context. Named targets and
+     * independently initialized renderers still preserve their stencil contents.
+     */
+    public static void allowDefaultStencilReuse(GraphicsManager graphics) {
+        engineCaller();
+        graphics.nativeSpriteScratch().allowDefaultStencilReuse();
     }
 
     public static void beginLogicalCollection(GraphicsManager graphics, SpriteSatMaskPostProcessor.LogicalViewport viewport) {

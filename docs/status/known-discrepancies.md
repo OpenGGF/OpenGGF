@@ -1,14 +1,67 @@
 # Known Discrepancies from Original ROMs
 
-This document tracks **intentional deviations** from the original Sonic 1 / 2 / 3&K ROMs that apply engine-wide (cross-game) or to Sonic 1 / Sonic 2 specifically. Entries here are architectural choices we've made (cleaner code, added features, deliberate corrections of known ROM bugs) that we accept and do not plan to revert. Runtime gameplay behavior is preserved unless a rationale explicitly justifies a visible change (e.g., the multi-sidekick entry adds gameplay that the ROM never supported).
+Ordinary gameplay should match the shipped game. A difference in accuracy is
+a bug unless it arises from hardware OpenGGF leaves unemulated. Trace replay
+uses recorded lag to reproduce missed gameplay passes.
 
-**What does NOT belong here:**
-- Bugs, incomplete implementations, and parity gaps that we *intend to fix* → [known-bugs.md](known-bugs.md)
-- Sonic 3 & Knuckles-specific intentional discrepancies →
-  [S3K known discrepancies](../S3K_KNOWN_DISCREPANCIES.md)
-- Sonic 3 & Knuckles-specific bugs → [s3k-known-bugs.md](s3k-known-bugs.md)
+- **Hardware limit** — an accuracy limit caused by unemulated hardware, such
+  as CPU lag, lost V-INTs, VDP beam timing, or the Sega CD boot ROM.
+- **Engine feature** — opt-in or engine-added behavior that departs from the
+  original code, such as widescreen, rewind, or hosted Competition.
+- **Other** — entries such as safety bounds, implementation records, or
+  possible parity bugs. Fixes for bugs in the shipped game are candidate bugs
+  except for the S2 Sideways exception in [runtime invariant 7](../../AGENTS.md#runtime-invariants).
 
-Each entry describes what the ROM does, what we do, and why — focusing on *why* the divergence is acceptable.
+Each entry has a kind in the [table of contents](#table-of-contents). Some
+entries also record related limits or historical evidence. See also [known bugs](known-bugs.md), [S3K known bugs](s3k-known-bugs.md), and
+[S3K known discrepancies](../S3K_KNOWN_DISCREPANCIES.md).
+
+## Hosted Competition checkpoint reload and monitor OFF (2026-11-07)
+
+**Kind:** Engine feature
+
+`FAST_FROM_CHECKPOINT` omits the death reload's fades and initial title-card
+presentation. The ordinary native death decision still takes a life and selects
+GAME OVER or TIME OVER. The shared LevelManager reload owner preserves the banked
+star post, its act timer and the game's normal respawn consequences. Hosted attempt
+ordinals continue across this reload; they do not receive the star-post timer refund.
+
+S2 and S3K monitors under the hosted OFF rule delete their placement on initialization,
+without marking it remembered. This is a room rule rather than a ROM content value:
+content zero awards Robotnik/Eggman and cannot represent OFF. S1 is unchanged.
+See the [Competition design](../architecture/designs/2026-11-07-s3k-competition-time-attack-tracks-design.md#6-death-without-restarts).
+
+
+## Hosted S2 monitor draws and streamed Competition swaps (2026-11-07)
+
+**Kind:** Engine feature
+
+Hosted S2 RANDOMISED applies the shipped 2P `Obj2E_Init` content draw,
+`(Level_frame_counter & 7) + 1`, to a one-player act. The draw occurs on the
+contents object's first actual execution. The absent P2's Tails 1-up does not
+credit P1. It is the default for S2 Competition rooms. Rooms offer no other
+item set on S2 acts: the arena-only COMPETITION_ITEMS rule is S3K's own item
+monitor. Teleport requires the local timer to run and the attempt's frozen
+`swapEnabled` policy; otherwise its contents become invincibility before rising.
+When no other racer is still streaming (the ROM's "either player done" case),
+the swap command falls back to invincibility after the box breaks, not at the
+icon draw.
+
+The network swap engine reconstructs centre, velocity, collision path and draw
+priority from a server-relayed pose, then rebuilds local camera/object/ring
+windows. It clears rolling, object standing and movement latches so ordinary
+physics can rederive them. Unlike the ROM's full two-player RAM exchange,
+shield, invincibility, shoes, air timer, rings, lives and score remain local.
+The native 64-pass object freeze and VBlank white flash follow a successful S2
+application. A command is admitted by local bounds, standing-radius terrain
+probes and local alive/control/hurt state. Each client applies independently at
+its next executed step; applications are not atomic across clients. With no
+partner, invincibility is awarded at the delayed fallback command rather than
+at native contents selection. Dead or finished recipients receive no effect.
+These deliberate differences permit independent one-player simulations; host
+logging, recording binding and verifier authorization remain separate owners.
+See the [field and admission contract](../architecture/designs/2026-11-07-s3k-competition-time-attack-tracks-design.md#83-what-is-swapped-and-what-the-command-carries).
+
 
 **TAS mechanism verdicts (2026-10-26):** the
 [executed verdict record](../architecture/validation/2026-10-26-tas-trick-verdicts.md)
@@ -21,7 +74,131 @@ qualifies the accepted remaining semantic mechanisms, including the repaired
 pause clock, while preserving historical evidence and full-route limits. The
 authorized S2 sideways-platform exception remains unchanged.
 
+## Hosted S3K arena lap totals above five (2026-12-04)
+
+**Kind:** Engine feature
+
+A hosted S3K arena may run 1 to 9 laps (`ArenaOptions.laps`). The session holds
+the value as the `Competition_total_laps` byte, which `Obj_2PGoalMarker` init
+writes (`sonic3k.asm:74006`) and every reader reads: the lap counter
+`loc_37092 (sonic3k.asm:74360-74384)`, the finish and result-wait checks in
+`sub_371BE`, and `CGZ_BackgroundInit (s3.asm:69343-69357)`. Totals of 1 to 5
+follow the shipped code exactly. The native menu always writes 5.
+
+The ROM's per-lap time table holds five longs per player. Both `sub_36DFC`
+(`cmpi.b #5,d0`, `sonic3k.asm:74149-74150`) and the HUD timer `loc_37DB0`
+(`cmpi.w #5,d1`, `sonic3k.asm:74839-74843`) stop booking at that index, so
+with a larger byte the ROM would freeze the displayed time after lap five and
+never reach the 9'59"99 limit. OpenGGF extends the table to the configured
+total instead: laps six to nine are timed and summed like the first five, and
+the time limit still applies.
+
+BizHawk 2.11 runs of the native Desert Palace Time Attack route (2026-12-05),
+with `Competition_total_laps` (`$FFFEDA`) overwritten after the goal marker's
+init, confirm totals of 3 and 1. The race finishes on the crossing that lifts
+the lap counter to total + 1, the lap digit holds at the total, results follow
+`$78` frames later, and the results screen lists the run's laps with zero times
+in the unused slots. The ROM also saves that short race into the five-lap
+records table (`sub_37430`), which is why hosted runs keep their own bests.
+Totals of six to nine have no native capture.
+
+## Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)
+
+**Kind:** Engine feature
+
+**Location:** `game/sonic3k/events/Sonic3kSSZEvents.java` (`ghzBand`).
+
+**Feature divergence (hosted runway only):** In `loc_57686 (sonic3k.asm:116311-116335)`,
+the shipped ROM writes `Camera_min_X_pos = $160` and `Camera_max_X_pos = $19A0`
+before testing the lock, then requires an exact `cmpi.w #$160,(Camera_X_pos).w` /
+`bne.w` equality match for the right-to-left native approach into the Green Hill
+miniboss room. When arriving left-to-right from a hosted Boss Rush runway near the
+GHZ room (`runwayApproach` active and `signedNativeX < $160 + 320`), OpenGGF leaves
+`Camera_min_X_pos` open until the lock actually fires, caps `Camera_max_X_pos` at
+`$160`, and admits the lock at `Camera_X_pos >= $160` (writing `minX` and `maxX`
+together on lock) so the runner is neither pushed ahead by `Player_LevelBound` nor
+trapped by a premature left wall while airborne or framed past `$160`. Stock S3K
+gameplay (`runwayApproach == false`) and distant SSZ approaches (`SSZE`) are
+unchanged and keep the ROM's preliminary bounds writes and exact `== $160` gate.
+
+## Heroes mode team switching (2026-12-06)
+
+**Kind:** Engine feature
+
+Heroes mode (`HEROES_MODE`, off by default) lets the player hand control to
+another member of the sidekick team. No shipped game gives Player 1's role to
+the follower AI's body. The closest native operation, the S2 two-player
+teleport swap (`swap_players`, `s2.asm:26003-26190`), exchanges body state
+between fixed slots instead. OpenGGF keeps every body where it is and moves
+only control: the new leader takes the human input, camera focus, the touch
+response main role and the follow trail; the old leader joins the chain as a
+CPU follower. The setting is read once, when a game session starts, so changing
+it applies from the next game. With the setting off, switching, team Super and
+the gold shield never run; two shared fixes listed below also apply then.
+
+Character checks: objects that test the controlled character, such as
+Knuckles-only walls, test the body touching them or the controlled leader,
+not the session's `Player_mode`. With the setting off they read `Player_mode`
+as before, except the MGZ miniboss, which now tests the body through the
+character archetype as the ROM does (`Player_1+character_id`). This also
+matches a creator character declared as behaving like Knuckles, which the old
+character-code test did not. The HCZ end boss places its capsule by the body
+the session made Player 1 (`sonic3k.asm:141033-141034`), not by a switched
+leader, because the capsule must sit in the arena locked at the fight's start.
+Load-time choices (layout, palette, 1-up icon) follow the team chosen at level
+start; `Player_mode` never changes mid-level.
+
+Status: the elemental shield moves to the new leader; invincibility and speed
+shoes stay with their body. Super is a team state: when the controlled leader
+transforms, every member takes its own Super or Hyper form under that body's
+own emerald rules. A CPU follower's own triggers (jump, air ability, Super
+monitor) do not start a form. Super Tails joins from any team position. This is
+a feature divergence: the ROM allows Super Tails only when Tails plays alone
+(the `Player_mode` gate in `Tails_Test_For_Flight`, `sonic3k.asm:28669-28678`).
+The shared rings drain once per frame and the team reverts together. When
+switching becomes unavailable mid-Super (a recording, demo or playback starts,
+or a bonus stage), the team's grants end: members without a form lose the
+invincibility, followers leave the forms the team gave them, and the leader
+keeps its own form and drains the rings normally.
+
+Each form's palette cycle writes the palette its body renders through: the main
+character keeps line 0, and a sidekick with its own palette writes its own
+context. This applies with the setting off too. Before, a CPU sidekick that
+transformed (for example Knuckles in a Sonic, Tails and Knuckles team) wrote
+its Super colours to line 0 and recoloured Sonic.
+
+A member without a form (Tails with only the Chaos Emeralds, Sonic 2 Tails, a
+donor body without Super art) gets Super invincibility and a gold-tinted shield
+while the team is Super. No game draws this. The shield uses ROM art and ROM
+colours: in Sonic 3&K the Bubble Shield (`Obj_BubbleShield`,
+`sonic3k.asm:34917-34956`) with colours $C and $D taken from Super Sonic's
+palette-cycle frame 8 (`PalCycle_SuperSonic`, `sonic3k.asm:4874`); in Sonic 2
+the Obj38 shield (`s2.asm:42382-42410`, `Ani_obj38` `s2.asm:42682`) with colours
+2-5 from `CyclingPal_SSTransformation` frame 13 (`s2.asm:3240-3241`). It is drawn
+over the body and never changes the body's real shield state.
+
+The HUD life icon follows the controlled member where the ROM has that icon:
+Sonic, Tails and Knuckles in Sonic 3&K, and Sonic and Tails in Sonic 2
+(`PlrList_TailsLife`, `s2.asm:89488-89490`). Sonic 2 Knuckles and mod characters
+keep the starting character's icon. The 1-up monitor icon stays the load-time
+icon.
+
+The fixed air-countdown slots (S3K `Breathing_bubbles` and
+`Breathing_bubbles_P2`, the Sonic 2 pair, the Sonic 1 single slot) move their
+countdown state with their body when a switch reassigns the slots. A body that
+enters a slot from outside them starts a fresh countdown with full air, as a
+water entry does; this applies to Sonic 1's single slot and to the third member
+of a Sonic 2 or Sonic 3&K team, which has no native countdown.
+
+Switching is refused for trace replay and recording, demos, Competition, Time
+Attack and bonus or special stages. Presses are physical controls outside the
+recorded Genesis input rows; the rewind tape logs them by sprite frame so a
+replayed frame applies the same press. See the
+[player guide](../guide/playing/controls.md#heroes-mode).
+
 ## TAS hardware-level limits
+
+**Kind:** Hardware limit
 
 Exact jump-dependent halfpipe hardware lag (`s2-special-stage-lag:1`) remains
 unsupported. OpenGGF implements game algorithms and output rather than CPU-cycle
@@ -46,50 +223,301 @@ no discrepancy entry was added or reclassified by the cutover.
 
 ## Table of Contents
 
-1. [Gloop Sound Toggle](#gloop-sound-toggle)
-2. [Spindash Release Transpose Fix](#spindash-release-transpose-fix)
-3. [Pattern ID Ranges](#pattern-id-ranges-for-guiresults-screen)
-4. [HTZ Cloud Scroll Precision Fix](#htz-cloud-scroll-precision-fix)
-5. [MCZ Rotating Platforms Child Cleanup](#mcz-rotating-platforms-child-cleanup)
-6. [Multi-Sidekick Daisy Chain](#multi-sidekick-daisy-chain)
-7. [Sonic 1 Monitor Sidekick Guard](#sonic-1-monitor-sidekick-guard)
-8. [Bonus Stage Game Mode](#bonus-stage-game-mode)
-9. [HCZ Conveyor Belt Rolling State Clear (Resolved)](#hcz-conveyor-belt-rolling-state-clear-resolved)
-10. [Right-Wall Penetration Timer Heuristic](#right-wall-penetration-timer-heuristic)
-11. [S2 CPZ Visual Water Surface Oscillation](#s2-cpz-visual-water-surface-oscillation)
-12. [S2 Music Offsets Resolved from Hardcoded REV01 Table](#s2-music-offsets-resolved-from-hardcoded-rev01-table)
-13. [Right-Boundary Is Viewport-Independent (Level Edge)](#right-boundary-is-viewport-independent-level-edge)
-14. [Object Despawn and Visibility Windows](#object-despawn-and-visibility-windows)
-15. [Legacy Pre-Level Intro Prefix Trace Bootstrap Contract](#legacy-pre-level-intro-prefix-trace-bootstrap-contract)
-16. [S2 Tornado Ride-Start Trace Bootstrap Contract](#s2-tornado-ride-start-trace-bootstrap-contract)
-17. [S2 CNZ Slot-Machine Trace Bootstrap Contract](#s2-cnz-slot-machine-trace-bootstrap-contract)
-18. [Whole-Run Level-Restart Admission Row](#whole-run-level-restart-admission-row)
-19. [S3K Production Lifecycle and Structural Trace Replay Scheduling](#s3k-production-lifecycle-and-structural-trace-replay-scheduling)
-20. [Hardware-Timing Replay Input Exception](#hardware-timing-replay-input-exception)
-21. [S3K Complete-Run Segment Start-Position Bootstrap Debt](#s3k-complete-run-segment-start-position-bootstrap-debt)
-22. [Frame-0 Trace Bootstrap Snapshot Coverage Debt](#frame-0-trace-bootstrap-snapshot-coverage-debt)
-23. [Sonic 1 Embedded Runtime Data Ratchet](#sonic-1-embedded-runtime-data-ratchet)
-24. [Special-stage Live Rewind Scope](#special-stage-live-rewind-scope)
-25. [Mod Music Uses PCM Presentation Rather Than Mega Drive SMPS](#mod-music-uses-pcm-presentation-rather-than-mega-drive-smps)
-26. [S2 Native Debug Placement Capability Boundary](#s2-native-debug-placement-capability-boundary)
-27. [S2 Native Competition and Human-P2 Capability Unavailable](#s2-native-competition-and-human-p2-capability-unavailable)
-28. [S2 Whole-Run V-int Clock Cannot Be Made Exact](#s2-whole-run-v-int-clock-cannot-be-made-exact)
-29. [S2 Push-Release Animation Restart Fires Once Extra At A Contact-End Frame](#s2-push-release-animation-restart-fires-once-extra-at-a-contact-end-frame)
-30. [S2 CPZ Boss Truncates The Object Pass (`fixBugs = 0`)](#s2-cpz-boss-truncates-the-object-pass-fixbugs--0)
-31. [S2 Interactive Special-Stage Hardware Lag Is Approximated](#s2-interactive-special-stage-hardware-lag-is-approximated)
-32. [YM2612 Output Scale, Resting Level and DAC Presentation](#ym2612-output-scale-resting-level-and-dac-presentation)
-33. [PSG Tone-2-Linked Noise at Period 0/1 Follows the Reference Cores](#psg-tone-2-linked-noise-at-period-01-follows-the-reference-cores)
-34. [FM:PSG Mix Balance Is Pre-Rewrite Parity, Not a Hardware Calibration](#fmpsg-mix-balance-is-pre-rewrite-parity-not-a-hardware-calibration)
-35. [S2 Compressed-Music Load Timing Omits Sub-Frame Bus Contention](#s2-compressed-music-load-timing-omits-sub-frame-bus-contention)
-36. [S2 stopMusic Bypasses the Mailbox While a Compressed Load Blocks It](#s2-stopmusic-bypasses-the-mailbox-while-a-compressed-load-blocks-it)
-37. [Fast FM Register-Level Timing and Output](#fast-fm-register-level-timing-and-output)
-38. [Knuckles in Sonic 2 Runs Tier Two With the Lock-On Dump and Tier One Without It](#knuckles-in-sonic-2-runs-tier-two-with-the-lock-on-dump-and-tier-one-without-it)
-39. [Fixed Native Sprite Capacity in Wider Presentation](#fixed-native-sprite-capacity-in-wider-presentation)
-40. [S2 Sideways Platform Safe Admission and Owned-Child Retirement](#s2-sideways-platform-safe-admission-and-owned-child-retirement)
+1. [Pattern ID Ranges](#pattern-id-ranges) — Other
+2. [Multi-Sidekick Daisy Chain](#multi-sidekick-daisy-chain) — Engine feature
+3. [Sonic 1 Monitor Sidekick Guard](#sonic-1-monitor-sidekick-guard) — Engine feature
+4. [Bonus Stage Game Mode](#bonus-stage-game-mode) — Other
+5. [HCZ Conveyor Belt Rolling State Clear (Resolved)](#hcz-conveyor-belt-rolling-state-clear-resolved) — Other
+6. [S2 Music Offsets Resolved from Hardcoded REV01 Table](#s2-music-offsets-resolved-from-hardcoded-rev01-table) — Other
+7. [Right-Boundary Is Viewport-Independent (Level Edge)](#right-boundary-is-viewport-independent-level-edge) — Other
+8. [Object Despawn and Visibility Windows](#object-despawn-and-visibility-windows) — Engine feature
+9. [Legacy Pre-Level Intro Prefix Trace Bootstrap Contract](#legacy-pre-level-intro-prefix-trace-bootstrap-contract) — Other
+10. [S2 Tornado Ride-Start Trace Bootstrap Contract](#s2-tornado-ride-start-trace-bootstrap-contract) — Other
+11. [S2 CNZ Slot-Machine Trace Bootstrap Contract](#s2-cnz-slot-machine-trace-bootstrap-contract) — Other
+12. [S3K Production Lifecycle and Structural Trace Replay Scheduling](#s3k-production-lifecycle-and-structural-trace-replay-scheduling) — Other
+13. [Hardware-Timing Replay Input Exception](#hardware-timing-replay-input-exception) — Hardware limit
+14. [S3K Complete-Run Segment Start-Position Bootstrap Debt](#s3k-complete-run-segment-start-position-bootstrap-debt) — Other
+15. [Sonic 1 Embedded Runtime Data Ratchet](#sonic-1-embedded-runtime-data-ratchet) — Other
+16. [Special-stage Live Rewind Scope](#special-stage-live-rewind-scope) — Engine feature
+   - [Sonic CD stage-load live rewind](#sonic-cd-stage-load-live-rewind) — Engine feature
+17. [Mod Music Uses PCM Presentation Rather Than Mega Drive SMPS](#mod-music-uses-pcm-presentation-rather-than-mega-drive-smps) — Engine feature
+18. [S2 Native Debug Placement](#s2-native-debug-placement) — Engine feature
+19. [S2 Competition Split Screen, Native Lag and Rewind Scope](#s2-competition-split-screen-native-lag-and-rewind-scope) — Hardware limit
+20. [S2 replay limits at sub-frame load boundaries](#s2-replay-limits-at-sub-frame-load-boundaries) — Hardware limit
+21. [S2 CPZ Boss Truncates The Object Pass (`fixBugs = 0`)](#s2-cpz-boss-truncates-the-object-pass-fixbugs--0) — Other
+22. [S2 Interactive Special-Stage Hardware Lag Is Approximated](#s2-interactive-special-stage-hardware-lag-is-approximated) — Hardware limit
+23. [YM2612 Output Scale, Resting Level and DAC Presentation](#ym2612-output-scale-resting-level-and-dac-presentation) — Engine feature
+24. [PSG Tone-2-Linked Noise at Period 0/1 Follows the Reference Cores](#psg-tone-2-linked-noise-at-period-01-follows-the-reference-cores) — Other
+25. [FM:PSG Mix Balance Is Pre-Rewrite Parity, Not a Hardware Calibration](#fmpsg-mix-balance-is-pre-rewrite-parity-not-a-hardware-calibration) — Other
+26. [S2 Compressed-Music Load Timing Omits Sub-Frame Bus Contention](#s2-compressed-music-load-timing-omits-sub-frame-bus-contention) — Hardware limit
+27. [Fast FM Register-Level Timing and Output](#fast-fm-register-level-timing-and-output) — Engine feature
+28. [Knuckles in Sonic 2 Runs Tier Two With the Lock-On Dump and Tier One Without It](#knuckles-in-sonic-2-runs-tier-two-with-the-lock-on-dump-and-tier-one-without-it) — Engine feature
+29. [Fixed Native Sprite Capacity in Wider Presentation](#fixed-native-sprite-capacity-in-wider-presentation) — Engine feature
+30. [S2 Sideways Platform Safe Admission and Owned-Child Retirement](#s2-sideways-platform-safe-admission-and-owned-child-retirement) — Other
+31. [Knuckles Climbs Sonic 1 Edge Walls](#knuckles-climbs-sonic-1-edge-walls) — Engine feature
+32. [Sonic CD Hardware Timings Not Modelled](#sonic-cd-hardware-timings-not-modelled) — Hardware limit
+33. [Hosted Competition checkpoint reload and monitor OFF (2026-11-07)](#hosted-competition-checkpoint-reload-and-monitor-off-2026-11-07) — Engine feature
+34. [Hosted S2 monitor draws and streamed Competition swaps (2026-11-07)](#hosted-s2-monitor-draws-and-streamed-competition-swaps-2026-11-07) — Engine feature
+35. [TAS hardware-level limits](#tas-hardware-level-limits) — Hardware limit
+36. [Bonus Stage Rewind Scope (Within-Stage Only)](#bonus-stage-rewind-scope-within-stage-only) — Engine feature
+37. [Sonic 1 credits demo trace replay divergences (post-frame-0-hydration removal)](#sonic-1-credits-demo-trace-replay-divergences-post-frame-0-hydration-removal) — Other
+38. [Sonic 1/2 Native PLC Readiness](#sonic-12-native-plc-readiness) — Other
+39. [Dynamic-Art Row Stamps Are Not Compared In Unrepresented, Unclosed Spans](#dynamic-art-row-stamps-are-not-compared-in-unrepresented-unclosed-spans) — Other
+40. [Batch-2 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)](#batch-2-rewind-transient-cosmetic-children-not-rewound-re-emit-in-frame) — Engine feature
+41. [Batch-3 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)](#batch-3-rewind-transient-cosmetic-children-not-rewound-re-emit-in-frame) — Engine feature
+42. [Batch-4 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)](#batch-4-rewind-transient-cosmetic-children-not-rewound-re-emit-in-frame) — Engine feature
+43. [Batch-5 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)](#batch-5-rewind-transient-cosmetic-children-not-rewound-re-emit-in-frame) — Engine feature
+44. [Batch-6 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)](#batch-6-rewind-transient-cosmetic-children-not-rewound-re-emit-in-frame) — Engine feature
+45. [Batch-7 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)](#batch-7-rewind-transient-cosmetic-children-not-rewound-re-emit-in-frame) — Engine feature
+46. [Batch-inner1 Rewind: Inner-Class Children](#batch-inner1-rewind-inner-class-children) — Engine feature
+47. [Construction-Spawned Boss/Object Children: Adopted In Place At Exact State, No Codec](#construction-spawned-bossobject-children-adopted-in-place-at-exact-state-no-codec) — Engine feature
+48. [Remaining V-int Clock Limits Outside Native Start Pause](#remaining-v-int-clock-limits-outside-native-start-pause) — Other
+49. [28. S2 Run-Gap Art Submission Rows Are Sub-Frame CPU Position](#28-s2-run-gap-art-submission-rows-are-sub-frame-cpu-position) — Hardware limit
+50. [Object-slot occupancy is not compared, and diverges from ROM in all three games](#object-slot-occupancy-is-not-compared-and-diverges-from-rom-in-all-three-games) — Other
+51. [30. S3K standalone special stages choose their stage from carried state (resolved 2026-11-03)](#30-s3k-standalone-special-stages-choose-their-stage-from-carried-state-resolved-2026-11-03) — Other
+52. [S2 tornado (ObjB2): recorded single-instance SST rows are exact](#s2-tornado-objb2-recorded-single-instance-sst-rows-are-exact) — Other
+53. [S3K Music DAC Byte Stream Partition (Oracle Comparison)](#s3k-music-dac-byte-stream-partition-oracle-comparison) — Hardware limit
+54. [S2 Music DAC Byte Stream Partition (Oracle Comparison)](#s2-music-dac-byte-stream-partition-oracle-comparison) — Hardware limit
+55. [S2 Headless Oracle Capture Starts Mid-Run (Driver Variables Outside The Music Load's Clear)](#s2-headless-oracle-capture-starts-mid-run-driver-variables-outside-the-music-loads-clear) — Other
+56. [Audio Harness Startup and Compatibility Fade Boundaries](#audio-harness-startup-and-compatibility-fade-boundaries) — Other
+57. [Sonic CD dust SFX reads the Sega CD boot ROM through the Z80 bank window](#sonic-cd-dust-sfx-reads-the-sega-cd-boot-rom-through-the-z80-bank-window) — Hardware limit
+58. [Held NATIVE Widescreen Picture Draws the Background From Its Centred Camera](#held-native-widescreen-picture-draws-the-background-from-its-centred-camera) — Engine feature
+59. [Hosted S3K arena lap totals above five (2026-12-04)](#hosted-s3k-arena-lap-totals-above-five-2026-12-04) — Engine feature
+60. [Extended Object Slot Capacity](#extended-object-slot-capacity) — Engine feature
+61. [Heroes mode team switching (2026-12-06)](#heroes-mode-team-switching-2026-12-06) — Engine feature
+62. [Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)](#hosted-s3k-sky-sanctuary-ghz-room-runway-lock-2026-12-15) — Engine feature
+63. [Sonic 1 Japanese level select](#sonic-1-japanese-level-select) — Engine feature
+
+---
+
+## Sonic 1 Japanese level select
+
+**Engine feature**
+
+`Tit_ChkRegion` (sonic.asm:2088-2095) chooses one title code by console
+territory. On REV01, OpenGGF's standard title also accepts the Japanese
+three-Down sequence for [level select](../guide/playing/controls.md#level-select).
+The C-button cheats and scoring rules still follow the console territory.
+REV00 uses the short sequence in both tables, as in `LevSelCode_J` and
+`LevSelCode_US` (sonic.asm:2345-2354).
+
+## Sonic CD Hardware Timings Not Modelled
+
+**Kind:** Hardware limit
+
+**Location:** `game/soniccd/fmv/CdFmvStreamer.java`, `game/soniccd/audio/CdCddaPlayer.java`,
+`game/soniccd/CdLevelVIntCounter.java`,
+`game/soniccd/CdLoadTiming.java`;
+test-side sampling in `CdFixtureReplay.completedRow`; replay's lost-V-INT admission in
+`trace/replay/TraceVIntServiceCoordinator.java`.
+**Disc reference:** `docs/scddisasm` (USA build).
+
+Sonic CD is hosted under the same [reimplementation boundary](../architecture/engine-map.md#reimplementation-boundary)
+as the cartridge games. Live play omits exact 68000, VBlank service and
+disc-drive timing. The cases below describe how those limits affect play.
+
+- **Lag frames.** When a main-loop pass overruns its frame, `VInterrupt`
+  (Level/Main.asm:681-686) finds `vintRoutine` clear and takes `VInt_Lag`
+  (Level/Main.asm:738-766): no pad read, DMA or tile work that frame, then
+  `VInt_Finish` (Level/Main.asm:704-712) still runs the boredom and time-warp
+  timers and the V-INT counter. The engine runs one pass per frame and never
+  overruns. The V-INT work that is game logic is kept (Tidal Tempest's water,
+  the time-warp timer and the counter). Trace replay uses recorded lag to
+  select a V-INT-only pass. It compares the gameplay pass with the last native
+  row of the same level frame. The boredom timer's extra lag-frame ticks
+  depend on how many V-INTs the 68000 services during an overrun, so live play
+  omits those ticks.
+- **V-INTs taken by a stage load.** `LevelStart` clears `levelVIntCounter`
+  (`.ClearFlowers`, Level/Main.asm:178-184), then the load runs for 37 to 80
+  V-INTs before the first `Level_MainLoop` pass: the `.WaitPLC2` loop
+  (Level/Main.asm:253-259), the palette fade (:319, :325) and every V-INT that
+  arrives while the 68000 decompresses with interrupts on (from :239). The
+  engine's load is synchronous. Production always counts the initial `$0C`
+  graphics wait, further `$0C` waits for queued graphics, 22 `$12` palette-fade
+  services and the first `$08` gameplay service. With `gameplay.loadTimeSimulation`
+  set to `FAST` (the default) or `PROFILED`, the engine submits `CD_LEVEL_INIT`
+  work and estimates the routine-zero interrupts by subtracting the ordinary
+  pre-gameplay waits from the measured count for that stage file and entry
+  (`load-time-profiles/soniccd-v1.json`, `game/soniccd/CdLevelVIntCounter.java`).
+  The profile covers fresh entries of 70 stage programs, the R11A checkpoint
+  restart and the R11D time-warp arrival. Its key includes the pattern-load
+  list selected by the shipped stage program. The two non-fresh measurements
+  each come from a single sample. `NONE` and unmeasured entries start at the
+  ordinary pre-gameplay count of at least 23. The first object pass sees at
+  least 24 after `$08`. Queued graphics can raise both values. Loads between
+  programs (title, Time Attack, special stage, the warp cutscene) run without
+  pacing for CPU work or disc reads. A real disc's read timing varies.
+  Live play has no extra interrupt-only pass for a native lag frame. Omitting
+  those passes can leave the counter behind native. Two things
+  read the counter's low bits: a spilled ring tests the floor only when
+  `(levelVIntCounter + d7) & 3` is 0 (Level/_Objects/Ring/Main.asm:413-418),
+  and the HUD's RINGS label flips colour when its low nibble is 0 with no
+  rings (HUD and Points/Main.asm:120-131). Where the counter differs, a player
+  sees spilled rings settle on different frames than on the console (so a
+  re-collection can come out one ring different) and the RINGS flash on a
+  different phase. Standalone trace replay seeds the native count once before the load,
+  the hardware-relative initial base of the
+  [timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#4-hardware-relative-initial-base)
+  that the other games' replays also take. For each represented fresh stage
+  load in a continuous Sonic CD replay, the destination takes the recorded
+  routine-zero count at its first gameplay service. The destination counts
+  its own graphics waits, palette fade and first gameplay service. Earlier
+  host fade VBlanks belong to the outgoing stage. In Quartz Quadrant Act 2
+  Present (R52A), the native act-clear route's first object pass sees 47.
+  Its 23 recorded routine-zero interrupts add to 24 production-owned services.
+  The live measured profile gives 48.
+
+  **Palmtree Panic Act 2 Present (R12A).** USA disc observations in BizHawk
+  2.11 counted 44 V-INTs after the counter clear on the stage-select route
+  and 45 after either an act clear or a special stage. All three reached the
+  new stage with `levelRestart = 0`. `LevelStart` (Level/Main.asm:85-115)
+  handles the previous stage's advance before the new program starts.
+  In the new program, all three routes serviced one routine-zero V-INT during
+  the remaining RAM clear and four during the initial level draw.
+  `LoadLevelData` (Level/Palmtree Panic/Load Level Data.asm:11-27) calls
+  `NemDecToRAM` for the same block data on all three routes. The stage-select
+  run took 16 V-INTs in the decoder. Each return route took 17, all with
+  `vintRoutine = 0` and interrupted PCs inside the same Nemesis decoder loop.
+  Each route then serviced one `LevelStart .WaitPLC2` (Level/Main.asm:253-259)
+  V-INT with an empty PLC queue, followed by 22 fade V-INTs. The special-stage
+  return faded from white, and the other two faded from black. The title card
+  starts in the object pass after the first gameplay V-INT, which brings the
+  counter to 45 or 46. The load profiles use 44 pre-gameplay V-INTs for R12A.
+  Exact VBlank arrival during synchronous decompression accounts for the
+  one-V-INT difference.
+- **Lost V-INTs.** A V-INT handler still running when the next VBlank arrives
+  drops that VBlank: it produces no `VInterrupt` entry (Level/Main.asm:681),
+  so native counts one V-INT fewer than frames. This happens 9 times in
+  412,883 recorded rows, all on Quartz Quadrant's full-act recordings. Whether
+  a handler overruns is 68000 cycle time, so play never models it: the
+  engine services one V-INT every frame, and a player's counter, spilled-ring
+  floor checks and RINGS flash run one V-INT ahead of a console that dropped
+  one. Trace replay admits the drop under the timing contract's
+  [lost-V-INT extension](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#2026-11-13-approved-extension-unserviced-vblank-lost-v-int-admission).
+  On a row whose recording observed no interrupt entry, replay services no
+  V-INT, and the counter and ring count then equal native on every row.
+  Recordings made before the recorder observed entry carry no stream, and
+  replay services every row of them: 18 Quartz Quadrant recordings and control
+  traces were re-recorded, and the counter census shows no lost V-INT in the
+  other 140. The HUD's RINGS flash phase has no native row to check against.
+- **HUD TIME writes during active display.** The ordinary stage interrupt
+  draws the level and processes the graphics queue before calling
+  `UpdateHUD` (`VInt_Level`, Level/Main.asm:821-847).
+  `UpdateHUD` (Level/_Objects/HUD and Points/Main.asm:186) checks the timer flags
+  in its `.ChkTime` branch (Level/_Objects/HUD and Points/Main.asm:252-305) before writing digits.
+  When `DrawLevel` overruns VBlank, the digit writes can straddle the HUD
+  sprite's scanlines (24–39).
+  OpenGGF publishes the completed digits with the stage picture. The disc can
+  still show strokes from the previous digits in that picture.
+
+  BizHawk 2.11 GPGX replayed the USA R11A and R12A stage-select movies and
+  reproduced each of the pictures below pixel for pixel. Execute hooks
+  observed `UpdateHUD` at $20AE56 and $20AC7E respectively, and the per-row
+  writes from `HUD_DrawNum` (Level/_Objects/HUD and Points/Main.asm:686-717)
+  at $20B288–$20B2A6 and $20B0B0–$20B0CE. The probe read the core's VDP
+  scanline and checked VRAM after each write. All eight frames ran the
+  ordinary HUD path with debug, pause and control lock clear, the timer
+  enabled, and zero input lag. In the six late cases, `DrawLevel` began at
+  scanline 245 or 246 and finished during active display, on the same
+  scanline that `UpdateHUD` began. Level frame is the counter at HUD entry.
+  Probe frame identifies the hardware frame whose pixels were captured.
+
+  | Stage | Level frame | Probe frame | HUD entry scanline | VRAM $B2E0 write rows on scanlines | VRAM $B320 write rows on scanlines | Centiseconds drawn → resident |
+  | --- | ---: | ---: | ---: | ---: | ---: | --- |
+  | R11A | 320 | 2624 | 236 | 241–242 | 242–243 | 90 → 90 |
+  | R11A | 330 | 2634 | 14 | 26–30 | 30–33 | 05 with updated bottom rows → 06 |
+  | R11A | 370 | 2674 | 45 | 58–61 | 62–65 | 71 → 73 |
+  | R11A | 440 | 2744 | 42 | 55–58 | 59–62 | 88 → 90 |
+  | R12A | 320 | 2657 | 19 | 32–35 | 35–39 | 81 → 83 |
+  | R12A | 330 | 2667 | 236 | 241–242 | 242–243 | 00 → 00 |
+  | R12A | 370 | 2707 | 27 | 40–43 | 44–47 | 65 → 66 |
+  | R12A | 430 | 2767 | 20 | 32–36 | 36–39 | 65 → 66 |
+
+  For R11A level frame 330, the per-row writes preceded scanout of the last
+  glyph only from scanline 33 onward. The left edge of the final digit's
+  black outline changes at scanline 34, while the white strokes above keep
+  the shape of a 5. The PPZ picture test verifies the measured scanout on
+  native images and the resident digit art on engine images. It reads per-row
+  write scanlines and before/after VRAM from the user-local `timing.tsv`
+  recordings and checks every PPZ shot they cover.
+- **Disc drive seeks: the video reads estimated from emulator timing in `FAST`
+  and `PROFILED`, not in `NONE`.** The video player waits for the BIOS read that
+  `ReadFMVSectors` (CD System Program/SP.asm:720-746) starts; the seek before
+  the first sector is a drive time. In `FAST` and `PROFILED` the read is
+  submitted as `CD_READ_READY` work and its first sector arrives 16 V-ints
+  after the request, the emulator's measurement for all three streams, so the
+  first bank shows 75 V-ints after the request as natively. The engine issues
+  the request at the program's start; natively `FileEngine_LoadFMV` first
+  counts the file's sectors (`.GetSectors`, SP.asm:691-699), 2 frames for the
+  opening and 6 for the endings, CPU time that is not modelled, so from the
+  program's start the first bank shows that much earlier than native. With
+  `NONE` (or a stream with no measurement) the engine uses one constant,
+  `CdFmvStreamer.SEEK_VINTS` (20 V-ints). Any value from 12 to 46 leaves every
+  picture and PCM copy unchanged; only when the first bank shows moves with it.
+  A real disc's seek varies with the head's position and from read to read;
+  other disc reads are not paced. CD audio requested through `LoopCDDA`
+  (CD System Program/SPX.asm:1877-1881) starts 41 to 83 frames early in the
+  engine. Native latency grows with the track's distance on the disc.
+  The engine starts playback at the request without modelling the drive seek.
+- **The natural opening film ends three rows early in normal play.** With
+  OPEN_M entry and the first whole OPN.STM bank aligned, the modeled drive
+  delivers the final bank one physical BK2 row early. The main program
+  observes final file-engine and PCM peer completion two additional rows
+  early relative to that bank. Both runs execute 61 exit services and 16
+  fade services, and native acknowledgment and fade entry share one row
+  (`MainLoop`, `Exit`, and `FadeToBlack`, FMV/Main (Opening).asm:126–181,397–452).
+  BizHawk 2.11 exposes main-CPU execute hooks for this probe, so the two
+  sub-CPU rows cannot be separated between PCM buffer synchronization and
+  transfer scheduling (FMV/Sub (Opening).asm:39–98,110–124,220–235).
+  The opening-return replay keeps later bank delivery and peer completion
+  as provenance. [Timing contract](../architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md#sonic-cd-natural-opening-and-returning-title)
+- **Stamp hardware timing is outside scope.** The title clouds and special-stage
+  floor use the stamp operation's output pixels. The
+  [reimplementation boundary](../architecture/engine-map.md#reimplementation-boundary)
+  excludes hardware scheduling, Word RAM ownership, busy/IRQ ordering and
+  cycle costs.
+
+### Other Sonic CD differences
+
+**Chip edge cases without reference evidence.** The PCM chip is a translation
+of MAME's `rf5c68` and the stamp renderer of MAME's `megacd` (BSD-3-Clause).
+Native fixtures pin three differences. Negative channel products round down,
+a loop jump skips the address step in that sample, and stamp flip precedes
+rotation. The available recordings do not exercise
+PCM pan after reset, reads of unmapped PCM registers, stamp priority mode 3,
+or the limits of the stamp renderer's V cell, H dot and V dot counts.
+
+**Special-stage widescreen feature.** Wider views sample the same animated floor
+map at additional columns beside the native display buffer. Background
+planes extend to the edges. The original playfield, sprites and HUD stay
+centred at 256 pixels. The wider picture has no native reference.
+
+**Cartridge-donated character feature.** A cartridge sheet has no CD mini/3D/give-up
+art. Donation retains donor movement drawings, with CD's stage physics and
+semantic object animation writes. CD's give-up depends on specific native map
+frames to start its fall; it is disabled for donated sheets rather than treating
+unrelated donor frames as those triggers. Plain CD Sonic retains the native
+sequence. Donor life icons keep a separate donor palette bank, and the results
+name uses donor ROM lettering fitted to CD's native 72-pixel cell. This is
+creator-selected cross-game behavior, not a correction to shipped CD physics.
+
+**CD as a donor.** Sonic CD contributes its timed spin dash, super peel-out,
+and their FM sounds to cartridge hosts. Marble Garden's dash trigger arms on a
+timed spin dash with CD art. The stock S3K arming condition still reads animation
+$09 in `loc_25D9C` (sonic3k.asm:51533-51568). The existing Flying Battery aids for
+players without a spin dash stay inactive when the timed dash is available.
+Sonic CD as host keeps its peel-out with Sonic 1 art.
+
+**Shipped behavior.** Sonic CD targets the disc's assembled routines.
+The [dust effect's BIOS-dependent playback](#sonic-cd-dust-sfx-reads-the-sega-cd-boot-rom-through-the-z80-bank-window)
+includes a Z80 read from the banked 68000 address window. OpenGGF does not emulate
+that bus.
 
 ---
 
 ## S2 Sideways Platform Safe Admission and Owned-Child Retirement
+
+**Kind:** Other
 
 The user explicitly requested a safe engine repair without reproducing Obj7A's
 corruption. This named exception overrides `fixBugs = 0` only for Sideways failed
@@ -138,11 +566,32 @@ Focused execution and inherited route limits are recorded in the audit's
 
 ## Special-stage Live Rewind Scope
 
+**Kind:** Engine feature
+
 Held live rewind is supported only inside rewind-capable special-stage providers. It does not rewind across the LEVEL -> SPECIAL_STAGE or SPECIAL_STAGE -> results/LEVEL boundaries; those transitions intentionally start fresh rewind timelines.
+
+Within a Sonic 1 or Sonic 3 & Knuckles special stage, rewind restores the
+ring-award flags with the maze and the awarded lives and continues with
+session progress. Replaying a pickup after rewinding across it awards it again.
+
+### Sonic CD stage-load live rewind
+
+A Sonic CD time warp or act advance starts a fresh live rewind timeline.
+Held rewind stops at the first rewindable frame of the destination. The disc's
+`RunLevel` (scddisasm/src/CD Initial Program/IPX.asm:542-573) runs the warp
+program and loads the destination period's stage program.
+`ObjResults_NextLevel` (scddisasm/src/Level/_Objects/Results/Main.asm:278-300)
+requests the next act, and `RunR12` (scddisasm/src/CD Initial Program/IPX.asm:362-365)
+loads Palmtree Panic act 2 through the same stage-program loader. OpenGGF
+treats both loads as `LEVEL_LOAD` rewind boundaries. If a load seeds history
+during a callback-bearing fade, the first completed frame after the fade
+becomes the rewind floor.
 
 ---
 
 ## S2 Interactive Special-Stage Hardware Lag Is Approximated
+
+**Kind:** Hardware limit
 
 **Location:** `Sonic2SpecialStageProvider.java`, `GameLoop.java`
 **ROM Reference:** `docs/s2disasm/s2.asm` `V_Int`, `Vint_Lag`, `Vint_S2SS`, and `SS_MainLoop`
@@ -151,7 +600,7 @@ The shipped game takes `Vint_Lag` when the 68K main loop has not re-armed
 `Vint_routine` before the next VBlank. In a Sonic 2 special stage, that result
 depends on the variable cost of the complete `SS_MainLoop`, the substantial
 `Vint_S2SS` service path, DMA/DPLC work, and hardware contention. OpenGGF does
-not yet model those costs at cycle granularity. Ordinary interactive play
+not yet model those costs at cycle granularity. Ordinary and competitive interactive play
 therefore uses the existing stateless segment/speed approximation to retain the
 special stage's expected slowdown and speed simulation. Its ratios were fitted
 from one Stage 1 recording, not derived from the ROM routine, so it is an interim
@@ -162,7 +611,7 @@ it, and a recorded `lag_state.lagged` outcome admits the already-existing
 `VBlank_Lag` loop through the separate scheduling-only contract. That outcome
 supplies no gameplay value or work.
 
-Ordinary entry now spends the existing measured104-presentation NTSC load hold
+Ordinary and competitive entry spend the shared measured 104-presentation NTSC load hold
 after fade-to-white and before track/player work; recorded startup does not add
 it again. This closes the unwired live entry presentation, while its full CPU/
 device derivation and PAL duration remain unqualified. The recurring bucket
@@ -171,104 +620,9 @@ hardware pacing. See the [current source and validation record](../architecture/
 
 ---
 
-## Gloop Sound Toggle
-
-**Location:** `BlueBallsObjectInstance.java`
-**ROM Reference:** `s2.sounddriver.asm` lines 2142-2149
-
-### Original Implementation
-
-The ROM implements the Gloop sound toggle in the Z80 sound driver itself:
-
-```asm
-zPlaySound_CheckGloop:
-    cp    SndID_Gloop           ; Is this the gloop sound?
-    jr    nz,zPlaySound_CheckSpindash
-    ld    a,(zGloopFlag)
-    cpl                         ; Toggle the flag
-    ld    (zGloopFlag),a
-    or    a
-    ret   z                     ; Return WITHOUT playing if flag is 0
-    jp    zPlaySound            ; Only play every other call
-```
-
-This hardcodes a specific sound ID check into the driver, causing the Gloop sound to only play every other time it's requested.
-
-### Our Implementation
-
-We implement the toggle in `BlueBallsObjectInstance.playGloopSound()` instead:
-
-```java
-private static boolean gloopToggle = false;
-
-private void playGloopSound() {
-    if (!isOnScreen()) {
-        return;
-    }
-    // Toggle flag - only play every other call (ROM: zGloopFlag)
-    gloopToggle = !gloopToggle;
-    if (!gloopToggle) {
-        return;
-    }
-    AudioManager.getInstance().playSfx(SND_ID_GLOOP);
-}
-```
-
-### Rationale
-
-1. **Gloop is exclusively used by BlueBalls** - A search of the disassembly confirms `SndID_Gloop` (0xDA) is only referenced in `Obj1D` (BlueBalls). No other object uses this sound.
-
-2. **Keeps SMPS driver generic** - Hardcoding sound-specific behavior in the driver would make it less reusable and harder to maintain. The driver should ideally just play what it's told.
-
-3. **Encapsulates behavior** - The toggle is really a BlueBalls-specific feature to prevent sound spam when multiple balls are active. Keeping it in the object makes the relationship explicit.
-
-4. **Identical runtime behavior** - The end result is the same: Gloop plays every other call, preventing audio spam from staggered sibling balls.
-
-### Verification
-
-Both implementations result in the Gloop sound playing at 50% frequency, which prevents overwhelming audio when multiple BlueBalls objects are bouncing with staggered timers.
-
----
-
-## Spindash Release Transpose Fix
-
-**Location:** `Sonic2SfxData.java`
-**ROM Reference:** `docs/s2disasm/sound/sfx/BC - Spin Dash Release.asm`
-
-### Original Implementation
-
-The ROM SFX header for Spindash Release (0xBC) uses an invalid transpose value for FM5:
-
-```asm
-    smpsHeaderSFXChannel cFM5, Sound3C_SpindashRelease_FM5, $90, $00
-```
-
-This value is called out in the disasm as a bug. Some SMPS drivers interpret `$90` as a large negative transpose, which can underflow the note calculation and skip the initial FM burst.
-
-### Our Implementation
-
-We patch only this invalid FM transpose value when parsing SFX headers:
-
-```java
-int transpose = (byte) data[pos + 4];
-if ((channelId & 0x80) == 0 && transpose == (byte) 0x90) {
-    transpose = 0x10;
-}
-```
-
-### Rationale
-
-1. **Targets a known bad data value** - The disasm explicitly documents the `$90` transpose as invalid for this SFX.
-2. **Preserves other SFX behavior** - We do not mask or normalize all transposes, only this exact FM case.
-3. **Improves fidelity** - Restores the missing initial FM burst for 0xBC that is audible in hardware/driver-correct playback.
-
-### Verification
-
-Spindash Release now includes the initial FM5 hit before the delayed PSG noise, matching expected playback.
-
----
-
 ## Pattern ID Ranges
+
+**Kind:** Other
 
 **Location:** `LevelManager.java`, `ObjectRenderManager.java`, `PatternAtlas.java`
 **ROM Reference:** VDP VRAM tile management
@@ -287,7 +641,9 @@ move.w  #tiles_to_bytes(ArtTile_Title_Card),d0
 
 ### Our Implementation
 
-We use **extended pattern ID ranges** with fixed bases that don't overlap:
+The host atlas uses extended pattern IDs with fixed bases. It does not model
+physical VDP VRAM capacity or transfer contention. Stage code still selects its
+art and the order in which it changes. The atlas allocations are:
 
 | Range | `PatternAtlasRange` | Notes |
 |------|----------|-------|
@@ -357,104 +713,9 @@ The rendered output is identical to the original - the same graphics appear at t
 
 ---
 
-## HTZ Cloud Scroll Precision Fix
-
-**Location:** `SwScrlHtz.java`
-**ROM Reference:** `s2.asm` lines 15823-15831 (fixBugs path) vs line 15833 (original path)
-
-### Original Implementation
-
-The original ROM uses `asr.w #4,d1` to initialize the cloud layer scroll delta. This word-sized shift loses the fractional bits that were set up via `swap d1`, causing a visible 2-frame jerkiness in cloud scrolling as the fractional accumulator repeatedly underflows and corrects.
-
-```asm
-; Original (buggy) path:
-    asr.w   #4,d1          ; word shift discards upper 16 bits (fractional part)
-```
-
-### Our Implementation
-
-We use the `fixBugs` path from the disassembly, which preserves fractional precision:
-
-```asm
-; fixBugs path:
-    swap    d1
-    asr.l   #4,d1          ; long shift preserves fractional bits across the swap
-```
-
-This is implemented in `SwScrlHtz.java` using a 32-bit arithmetic shift after swapping the high/low words, matching the corrected assembly path.
-
-### Rationale
-
-1. **Known bug in original ROM** - The disassembly explicitly marks this as a bug with a `fixBugs` conditional path.
-2. **Smoother cloud animation** - The fractional bits produce smooth per-frame cloud movement instead of the original's periodic stutter.
-3. **Matches disassembly intent** - The `fixBugs` path represents what the original developers intended before the word/long shift mistake.
-
-### Verification
-
-Cloud layer scrolling in HTZ is smooth across all frames, without the 2-frame jitter visible in the original ROM.
-
----
-
-## MCZ Rotating Platforms Child Cleanup
-
-**Location:** `MCZRotPformsObjectInstance.java`
-**ROM Reference:** `s2.asm` lines 53707-53726 (child spawn), lines 53801-53803 / 53826-53828 (`MarkObjGone2` calls)
-
-### Original Implementation
-
-In the ROM, all three objects (parent + 2 children) live in the same flat object RAM table. Children are allocated via `AllocateObjectAfterCurrent` into adjacent SST slots. Each object independently calls `MarkObjGone2` using `objoff_32` (base X = the parent's original spawn X):
-
-```asm
-; routine 2 exit (MTZ path / parent):
-loc_27C5E:
-    move.w  objoff_32(a0),d0
-    jmpto   JmpTo3_MarkObjGone2
-
-; routine 4 exit (MCZ path / children):
-loc_27C9A:
-    move.w  objoff_32(a0),d0
-    jmpto   JmpTo3_MarkObjGone2
-```
-
-`Obj6A_InitSubObject` copies the parent's `x_pos` to each child's `objoff_32`:
-
-```asm
-    move.w  x_pos(a0),objoff_32(a1)
-```
-
-So all three share the same base X and self-destruct at the same camera threshold.
-
-### Our Implementation
-
-Our engine uses a two-tier object system: placement-windowed objects (`activeObjects`) and unwindowed dynamic objects (`dynamicObjects`). The parent is placement-managed, but children are dynamic and have no off-screen removal.
-
-Instead of independent self-cleanup, the parent's `onUnload()` explicitly destroys its children:
-
-```java
-@Override
-public void onUnload() {
-    for (MCZRotPformsObjectInstance child : children) {
-        child.setDestroyed(true);
-    }
-    children.clear();
-}
-```
-
-### Rationale
-
-1. **Architectural mismatch** - The ROM's flat object table lets every object run `MarkObjGone2` against a base X. Our dynamic objects have no equivalent windowing mechanism.
-
-2. **Parent-driven cleanup is idiomatic** - This matches the pattern used by other parent-child objects in the engine (`AizGiantRideVineObjectInstance`, `Sonic1CaterkillerBadnikInstance`, `SolBadnikInstance`).
-
-3. **Same trigger point** - The parent's Placement window check uses the same spawn X that the ROM's `MarkObjGone2` checks via `objoff_32`, so cleanup occurs at the same camera position.
-
-### Verification
-
-When the camera leaves the MCZ crate area, all three objects are removed. On return, the parent is re-spawned by Placement and creates fresh children — no accumulation.
-
----
-
 ## Multi-Sidekick Daisy Chain
+
+**Kind:** Engine feature
 
 **Location:** `Engine.java`, `SidekickCpuController.java`, `SpriteManager.java`, `LevelManager.java`
 **ROM Reference:** Sonic 2 supports exactly one CPU-controlled Tails at `$FFFFB040` (Sidekick). S3K adds Knuckles as a playable character but still has at most one CPU follower.
@@ -467,6 +728,13 @@ The ROM allocates a single fixed RAM slot for the sidekick character. `Tails_CPU
 
 The engine supports an arbitrary number of CPU-controlled sidekicks configured via comma-separated `SIDEKICK_CHARACTER_CODE` (e.g. `"tails,knuckles,sonic,sonic"`). Key divergences:
 
+**Art availability at launch.** Direct entry filters configured built-in
+followers against the host and active donor. In Sonic 2, a saved Knuckles
+alone becomes Tails when Knuckles is unavailable. A mixed list keeps the
+available followers in order. The setting survives for the next launch.
+Explicitly selected teams keep their existing selection, and creator
+character keys still go through the registry.
+
 **Daisy chain following.** Each sidekick follows the one in front of it rather than all following Sonic. The chain uses the same 17-frame history delay per link. A direct CPU leader already in NORMAL is used immediately; the settled-leader threshold is only for healing past broken or not-yet-normal links via `getEffectiveLeader()`.
 
 **Duplicate characters.** The same character can appear multiple times (e.g. five Sonics). Each duplicate gets a separate DPLC pattern bank in the virtual `0x38000+` range to prevent atlas corruption. The `PlayerSpriteRenderer` uses `renderPatternWithId()` to bypass the VDP's 11-bit pattern index limit.
@@ -478,9 +746,24 @@ The engine supports an arbitrary number of CPU-controlled sidekicks configured v
 - **Knuckles**: glides in from the screen edge opposite to the leader's movement direction
 - **Sonic**: walks or spindashes in from the nearest floor at the screen edge
 
+**Jump-in when there is no floor to walk in on.** The walk-in (Sonic, and any character without its own strategy, such as a walking mod character) needs terrain floor at the screen edge. Some places have none: the floor of the Sonic 3 & Knuckles final boss arena is made of objects, and a leader can stand over a pit. After three failed walk-in attempts in a row (the spawn wait retries every 64 frames, so at least 128 frames after the first) the sidekick jumps in instead. The jump sound plays; it rises from below the screen, 96 pixels behind the leader, in its rolling animation, on an arc that peaks 48 pixels above the leader; from the peak it falls under normal physics and takes up following when it lands on terrain or on a solid object. The rise is scripted and passes through terrain and objects. The sidekick takes no damage from the jump sound until it lands. If it falls back out of the screen it returns to the spawn wait and the count of failed attempts starts over, so the next jump is again at least 128 frames away. The original games have no walking CPU partner, so there is no ROM routine to compare with; recorded-run teams (Tails fly-in) never reach this code. The rise and fall phase is not part of rewind snapshots, like the Knuckles glide-in phase.
+
 **Parallel respawn.** When multiple sidekicks despawn simultaneously, they respawn in parallel using chain healing rather than cascading one-by-one.
 
-**P2 input routing.** Only the first sidekick in the chain receives Player 2 controller input, matching the ROM's single-sidekick model.
+**Object participation.** Each teammate can ride the Sonic 2 Casino Night-style
+conveyors, cross Sonic 2 and Sonic 3 & Knuckles path switches, and trigger and
+use Sky Sanctuary's retracting springs. Grounder considers all eligible
+teammates when it checks its detection range and chooses which way to face.
+Path switches retain each player's crossing latch and Sky Sanctuary's springs
+retain each rider's launch step and recoil timer across rewind. AutoSpin and
+Hydrocity's water skim and hand launcher already have separate extra-player
+state.
+
+**Native Player 2.** The first sidekick owns physical Controller 2 routing and
+the native P2 initialization, dust and air-countdown slots. ROM scripts that
+address one specific partner, such as the Player 2 half of Sky Sanctuary's
+teleporter arrival, use that role. Some other object interactions still use
+native participant limits.
 
 ### VRAM Bank Limits
 
@@ -517,6 +800,8 @@ Empty string disables sidekicks (default). Single value preserves ROM-accurate s
 
 ## Sonic 1 Monitor Sidekick Guard
 
+**Kind:** Engine feature
+
 **Location:** `Sonic1MonitorObjectInstance.java`
 **ROM Reference:** `docs/s1disasm/_incObj/26 Monitor.asm`
 
@@ -540,114 +825,210 @@ When cross-game sidekicks are donated into Sonic 1, `Sonic1MonitorObjectInstance
 
 ---
 
-## S2 Native Debug Placement Capability Boundary
+## Knuckles Climbs Sonic 1 Edge Walls
 
-**Location:** S2 level-session/debug ownership; `CPZSpinTubeObjectInstance.java`
-**ROM Reference:** `docs/s2disasm/s2.asm:36224-36230,88453-89079`
+**Kind:** Engine feature
+
+**Location:** `ClimbableWall.java`, `GlideWallGrabTerrain.java`, `Sonic1EdgeWallObjectInstance.java`
+**ROM Reference:** `docs/s1disasm/_incObj/44 GHZ Edge Walls.asm`; `Knuckles_Gliding_HitWall` and `Knuckles_Wall_Climb` in `docs/skdisasm/sonic3k.asm`
 
 ### Original Implementation
 
-S2 enters the ROM-global `Debug_placement_mode` from `Debug_mode_flag` plus B
-and can do so from the normal, hurt, or dead player routines. The native mode
-owns cursor movement, preview selection, first-free object allocation, player
-entry/exit state, camera/scroll behavior, and more than thirty compiled REV01
-behavioral gates. CPZ Obj1E's tube-entry check is one of those gates, not the
-owner of the capability.
+Neither game has this case. Sonic 1 builds Green Hill's cliff faces from edge-wall objects (object `$44`): a strip 16 pixels wide whose routine, `EdgeWall_SolidWall`, pushes the player out sideways (`d1 = 38/2`, `d2 = 80/2`). The terrain behind a wall need not be solid: behind the cliff at x 2112 in Green Hill 3 it is solid only below y 768, 88 pixels under the top. Sonic 1 has nobody who climbs. Sonic 3 & Knuckles' walls are all terrain, and Knuckles' glide collision, grab and climb read terrain alone (`FindWall` and `FindFloor`).
 
-The World REV01 ROM's `DebugObjectLists` table is at `$41D0C`. Its 17 zone
-slots expand to 340 rows; counting each shared list definition once gives 265
-rows and 117 unique object IDs. The current S2 registry has factories for 113.
-The four exceptions are `$25` Ring (owned by `RingManager`), `$46` OOZ Ball,
-`$73` Rotating Rings, and the parent-dependent `$D3` Bomb Prize.
+### Our Implementation
 
-### Engine Implementation
+With Knuckles donated to Sonic 1, his probes saw none of these walls. A face that is only an edge wall stopped his glide without a grab. Where terrain lay behind the lower part of one, he climbed to where the terrain ended, took that for the top, pulled up into the wall and fell back.
 
-OpenGGF does not expose that native level-wide placement mode. Its supported
-level debug capability is the engine free-fly mode toggled by `D`; CPZ's entry
-test now rejects a player in that mode, matching the shared touch/solid debug
-boundary. Normal tube gameplay remains ROM-driven; the existing engine
-free-fly mid-traversal reset is unchanged. `DebugModeProvider.hasLevelDebug()`
-therefore remains false.
+The engine adds a rule of its own. An object may declare itself a `ClimbableWall` and give a box of solid pixels. Every probe in `GlideWallGrabTerrain` (glide wall contact, grab alignment, the climb's wall, ceiling and floor checks) reports the nearer of the terrain and any such box, as if the box were full terrain blocks. `Sonic1EdgeWallObjectInstance` is the only implementer: the box is as wide as the wall is drawn (16 pixels, which is `d1` less the 11 pixels a Sonic 1 solid adds for the player) and as tall as its solid box (80 pixels). A display-only wall (subtype bit 4) has none.
 
-### Rationale and Verification
+While Knuckles is gliding, climbing or pulling up (`double_jump_flag` 1, 4 or 5), the wall's own solid routine leaves him alone. Otherwise it would stop a glide one pixel short of the contact a grab from the right needs, and push the first steps of a pull-up back off the ledge. Falling, sliding and every other state are pushed as before, as is every other character.
 
-Mapping free-fly movement to native placement would invent the missing mode
-owner. Factory count also is not placement readiness: debug previews use ROM
-mapping pointers plus VDP `art_tile` destinations, while the engine's virtual
-object atlas does not preserve that address relationship; dynamic stage-ring
-creation and three object lifecycle paths remain absent. A complete route also
-needs a distinct module-owned controller, every shipped global gate, rewind and
-session ownership, and dedicated native-debug BK2 evidence.
+### Rationale
 
-`TestSonic2DebugPlacementRomContract` pins the exact table, shipped
-`fixBugs = 0` rows, and registry gap. The CPZ and module-graph tests keep the
-supported boundary honest. The reviewed design and activation criteria are in
-`docs/architecture/designs/2026-08-09-s2-native-debug-placement.md`; current
-validation is in
-`docs/architecture/validation/2026-08-09-s2-native-debug-placement.md`.
-Native placement remains unavailable until the coherent production activation
-slice satisfies every criterion; no object-local or CPZ-only carve-out is
-accepted.
+1. **Donation creates the case.** The art shows a cliff, a glider hits it, and the grab belongs to that contact. Without the rule Knuckles cannot climb most of Green Hill.
+2. **No original behaviour changes.** No level of Sonic 2 or Sonic 3 & Knuckles holds a `ClimbableWall`, so their probes return what they returned before, and their Knuckles replays pin that. In Sonic 1 the wall's solidity changes only for a glide-capable player in those three states, which the game as shipped cannot produce.
+3. **It is an approximation.** The box is treated as flat full blocks, with no collision path or solidity bit. A glide whose centre passes above or below a wall's box while its body overlaps the corner is not stopped by that corner. Other Sonic 1 objects that look like walls are not covered.
+
+### Verification
+
+`TestKnucklesClimbsEdgeWalls`: in Green Hill 3 Knuckles grabs the cliff at x 2101 above where its terrain ends, climbs it and stands on top; a wall is grabbed from its right side (Green Hill 1, x 3080); two stacked walls are climbed as one face (Green Hill 1, x 6152); the wall stays solid to other characters and to Knuckles' other states; the box geometry and probe distances are checked directly.
 
 ---
 
-## S2 Native Competition and Human-P2 Capability Unavailable
+## S2 Native Debug Placement
 
-**Location:** S2 title, session, player state, camera/render, object lifetime,
-results, special-stage, and monitor owners
+**Kind:** Engine feature
 
-**ROM Reference:** `docs/s2disasm/s2.asm:4535-4571,10708-11210,14777-15180,32920-33535,85333-85343`
+The cartridge cheat enables B entry and exit, A/C selection and placement
+through the shared session. The ordered lists come from `DebugObjectLists`
+(s2.asm:88869-88887). Cursor movement uses the cartridge's tap, hold delay and
+acceleration. Placement uses existing object sprite sheets and runtime factories.
+Engine free-fly remains selectable in Settings. See [the controls](../guide/playing/controls.md#rom-item-placement)
+and the [remaining placement gaps](known-bugs.md#s2-debug-placement-object-and-gate-coverage).
+
+---
+
+## S2 Competition Split Screen, Native Lag and Rewind Scope
+
+**Kind:** Hardware limit
+
+**Activation:** the title offers 2 PLAYER for Emerald Hill, Mystic Cave and
+Casino Night (and the special stage) since 2026-11-08.
+
+**Location:** `game/sonic2/competition/` (`Sonic2CompetitionVisit`,
+`Sonic2NativeCompetitionHost`, `specialstage/Sonic2CompetitiveHalfpipe`) and
+`game/sonic2/competition/view/` (`Sonic2CompetitionViews`,
+`Sonic2CompetitionViewRegisters`, `Sonic2CompetitionSatBuilder`,
+`Sonic2CompetitionFieldPatterns`, `Sonic2CompetitionArtResidency`), rendered by
+the shared `NativeCompetitionRenderer`
+
+**ROM Reference:** `H_Int` (s2.asm:1181-1235), `Vint_Lag` / `Vint0_noWater`
+(s2.asm:529-640), interlace setup (s2.asm:4852-4854), `BuildSprites_2P` /
+`BuildSprites_P2` (s2.asm:30987-31143), `SSObjectMove` (s2.asm:69868-69890),
+`Touch_Monitor` (s2.asm:85439-85475)
 
 ### Original Implementation
 
-`Touch_Monitor` allows a monitor break from above for `MainCharacter`, or for a
-second player only when the ROM-global `Two_player_mode` is nonzero; the roll
-animation check follows at `s2.asm:85342-85343`. CPU Tails
-is therefore blocked from that branch in ordinary one-player gameplay, while a
-human P2 can use it in the native competition mode.
+Two-player mode runs the VDP in interlace mode 2: 8x16 cells and 448
+interlaced lines, shown as two alternating 224-line fields. An H-interrupt at
+line 108 switches the lower view to player 2's foreground table, V-scroll words
+and sprite table, and blanks the display while it DMAs that table. The
+shipped `fixBugs = 0` build has no sprite-table page flip: `BuildSprites_P2`
+busy-waits on `Hint_flag` (s2.asm:31140-31141), and on a lag frame either view
+can show a partly built table. A lag frame occurs whenever the main loop has
+not finished before the next V-blank; `Level_frame_counter` then repeats while
+the V-int counter advances. `Touch_Monitor`'s break branch accepts a second
+player only while `Two_player_mode` is set (s2.asm:85463-85470), so CPU Tails
+cannot break monitors in one-player play and human Tails can in Competition.
+
+### Pre-act physical timing
+
+The frozen tie movie's native capture has synchronous initialization spans
+outside the semantic fade and Obj34 loops. Counts below are observations of
+that movie, not runtime delays.
+
+| Span | Native physical frames | Frames | `V_int_run_count` |
+| --- | --- | ---: | --- |
+| Title-to-menu masked initialization | 974–993 | 20 | unchanged |
+| EHZ1 title asset initialization | 1174–1183 | 10 | unchanged |
+| EHZ1 post-arrival decode | 1240–1254 | 15 | advances |
+| EHZ1 post-upload assembly | 1263–1303 | 41 | advances |
+| EHZ2 title asset initialization | 10211–10220 | 10 | unchanged |
+| EHZ2 post-arrival decode | 10277–10291 | 15 | advances |
+| EHZ2 post-upload assembly | 10300–10338 | 39 | advances |
+
+Each act also has two single counted initialization interruptions outside its
+semantic loops. The exported movie therefore retains a witnessed inlet of
+68 physical frames before EHZ1 ordinary play and 66 before EHZ2, reduced from
+178 and 176 when the whole visible card phase was omitted. CNZ1's corresponding
+inlet is 69, reduced from 186. The separate 20-frame menu span stays in the
+cold-prefix witness. The engine does not simulate CPU/decompression timing.
+The ROM fade passes and title-card waits belong to the semantic engine
+timeline, with gameplay held and `Level_frame_counter` zero until title release.
+`Level_TtlCard` (s2.asm:4914-4949) and `Level_FromCheckpoint`
+(s2.asm:4980-5086) own those waits. No native state is supplied to gameplay.
+
+The global V-int clocks remain different. On the tie route, the base engine
+was 137 ticks ahead at EHZ1 ordinary play; representing the real semantic
+waits makes the surplus 168, rather than preserving the base's accidental
+cancellation between startup overcount and omitted title waits. At EHZ2
+ordinary play the surplus is 121 (base 59). Startup's approximated SEGA/title
+phases and masked native initialization are not a clock authority. Nine
+uncounted native result-initialization frames add another nine ticks of
+surplus between acts. No fitted counter reset or offset is applied. Objects
+that read the global V-int clock can consequently differ after otherwise
+matching movement; this lane does not establish ring-recollection parity.
 
 ### Engine Implementation
 
-S2 has no connected competition world or human-P2 playable slot. The generic
-`TitleActionRoute.TWO_PLAYER` token is not a capability owner: absent a native
-competition provider, the shared title router reinitializes the title and remains
-in `TITLE_SCREEN` without loading an ordinary level. Stock S2 exposes its ROM
-one-player and options rows while that capability remains unavailable. The
-options screen selects the exact campaign team in a fresh no-save world and
-retains emerald progress on its direct level exit. `GameplayTeamBootstrap`
-constructs every configured secondary as a CPU sidekick, controller-2 bindings
-feed that sidekick's manual-input path, and
-`ObjectPlayerQuery.nativeP2OrNull()` names the first sidekick rather than a
-human slot. Score/lives/rings/time, camera, viewport, object/ring placement,
-and results are still single-owner. `MonitorObjectInstance` therefore retains
-the ROM-faithful lead-player/CPU-sidekick behavior; no object-local human-P2
-branch is advertised or fabricated.
+S2 Competition is a native two-human product: Sonic on controller 1, Tails on
+controller 2, the ROM's EHZ/MCZ/CNZ/special-stage menu, per-player state,
+teleport, results and the competitive special stage. The monitor branch
+follows the ROM through the native participant slot; ordinary CPU Tails stays
+blocked. The presentation and timing differences are:
+
+| ID | Engine behaviour |
+| --- | --- |
+| U-1 | S2 renders both halves progressively into 320x448 logical pixels, preserving all sixteen rows of each ROM 8x16 cell. The window keeps the native picture aspect with half-height pixels. There is no alternating field clock or interlace combing; this supersedes the earlier single-field scope (user decision, 2026-11-08). S3K retains its 224-line presentation. |
+| U-2 | Each view shows its last completed sprite page, so the lag-frame torn table cannot occur. The `Hint_flag` busy-wait plays no part in timing. |
+| U-3, U-4 | The split is exact at progressive line 216 (field line 108): no blanked band and no sprite carry-over from the upper table. Native pictures differ from the engine on field rows 108-112 at the seam. |
+| U-5 | The art residency holds only patterns the game loads. Cell words that point at VDP table memory show loaded art or zeros, not table bytes; DMA source wrap is not modelled. |
+| U-7 | Sprite pieces past the 80th table entry are dropped instead of overwriting the RAM after the table. |
+| Lag | Level iterations still complete in their frames. The competitive special stage now shares the one-player segment/speed lag approximation and 104-frame white entry load hold, with real startup waits and the outgoing results fade to white. This remains an empirical approximation, not exact native CPU-overrun pacing. |
+| Rewind | Held live rewind is off in `COMPETITION_MENU`, `COMPETITION` and `COMPETITION_RESULTS`, as in S3K Competition. Registry capture and restore of the Competition owners work and are tested. |
+
+Modelled ROM quirks, so not differences: the title-card and fade interrupts
+leave the upper view on player 2's foreground table with player 1's V-scroll;
+the teleport flash spares colour 32; teleport does not swap the foreground
+tables; the title-card leave rows read the live cameras (`Camera_X_pos_P2` in
+`loc_15714`, s2.asm:29125-29149, and `Camera_X_pos` in `loc_15758`,
+s2.asm:29151-29168), while player 2's copied camera bank stays stale during
+title V-ints.
 
 ### Rationale and Verification
 
-The reviewed
-[native competition design](../architecture/designs/2026-08-09-s2-native-competition-human-p2-design.md)
-and [evidence plan](../architecture/plans/2026-08-09-s2-native-competition-human-p2-plan.md)
-narrow the missing product to local competition with forced Sonic P1/Tails P2,
-EHZ/MCZ/CNZ plus the native special-stage entry, two acts per normal zone,
-independent results/state, two views, and two-camera object lifetime. This is
-not shared-screen co-op or arbitrary character pairing.
+Field parity, the interrupt's blanking length, the line-buffered sprite carry,
+the sprite-table race and lag frames all depend on beam position or CPU cycle
+cost. The [reimplementation boundary](../architecture/engine-map.md#reimplementation-boundary)
+excludes CPU and VDP timing, so none is emulated or approximated. The native
+recordings measure how often lag occurs:
 
-The unsupported title token is now rejected on both direct host exits and
-provider callbacks, covered by
-`TestGameLoop#testDoExitTitleScreenRejectsUnsupportedTwoPlayerWithoutStartingLevel`.
-The next safe production work is to migrate ordinary live paths to explicit participant roles, slot-indexed
-state, and a one-view semantic registry before the complete S2 product is
-activated atomically. The monitor branch is a final consumer of active
-competition plus the P2/HUMAN role, never the first slice. Existing monitor
-sidekick tests prove the supported path; the REV01 boundary test pins the
-native `$008E52` order while the ordinary bootstrap test protects CPU Tails.
-Neither test claims the competition route is implemented, and no title default
-is treated as proof of mode absence.
+- EHZ: 15 lag frames in 9,752 act-1 frames on the finish recording (about 1.5
+  per 1,000), first at frame 2895 where `Vint_Lag` interrupts
+  `BuildSprites_2P`; 16 in 21,996 frames over both acts (0.73 per 1,000).
+- MCZ, CNZ and the other EHZ recordings: none in their recorded intervals.
+- Competitive special stage: 305 of 841 active frames (36%), rising to 39%
+  once rings and bombs appear, usually two frames apart. The first, at frame
+  1312, interrupts player 1's `SSObjectMove`.
+
+Comparisons with native recordings therefore stop before the first native lag
+frame and never re-align after it. Within those prefixes, both players'
+positions and velocities, both cameras, rings, lives, score and
+`Level_frame_counter` match native post-frame samples:
+
+- EHZ: from the first gameplay frame (1329) through 2894 on the finish, flow
+  and zone recordings, and to the end of the five shorter recordings (up to
+  frame 3151).
+- MCZ: 827 rows from 1324 through 2151, covering the initial traversal only.
+- CNZ: 4,559 rows through 5896 and 814 rows through 2151. A longer
+  planner-authored route matches through 1852; at 1853 native player 1 lands
+  on a horizontal flipper (Obj86) and the engine falls. That frontier is open.
+- Special stage: the players, track, speed, checkpoints and item slots match
+  from the observed load boundary (1288) through 1310; ring, checkpoint and
+  result progression is not yet certified.
+
+These are state-prefix checks, not complete act, results or pixel
+certification. The headless diagnostic enters at the Competition menu, so its
+raw V-int counter starts far below native (EHZ 80 against 1094); that origin
+is reported separately and never offset into gameplay. Production entry
+through the title counts V-ints from power-on, but it still cannot equal the
+console's count, because engine loads do not take the console's frame-exact
+frontend and decompression time (see
+[S2 replay limits at sub-frame load boundaries](#s2-replay-limits-at-sub-frame-load-boundaries)).
+Anything the ROM seeds from `V_int_run_count` can therefore differ from a
+native run: the CNZ slot machine's reels, rewards and payout timing differ
+from CNZ physical frame 2228 in the planner route, even though reaching the
+slot and spinning it match native.
+
+Pixel evidence is fixed-field-0 comparisons of engine views with BizHawk
+references: 1.1-1.4% normalised differences on four cold EHZ gameplay pairs,
+and the Obj34 title card: every part position from frame 1184 to 1385 and
+every opaque text pixel match in both views, and the full-card and early-leave
+pictures match outside the seam rows.
+`TestSonic2CompetitionViewRegisters` covers the per-interrupt latches,
+`TestSonic2CompetitionViewsPixels` and `TestSonic2CompetitionFieldPixels`
+the field-0 projection, and `TestSonic2CompetitionViewsRestore` registry
+restore. The [Competition parity plan](../architecture/plans/2026-11-07-s2-competition-parity.md)
+records the evidence, rejected approaches and open items; the
+[2026-08-09 design](../architecture/designs/2026-08-09-s2-native-competition-human-p2-design.md)
+is the original product contract.
 
 ---
 
 ## Bonus Stage Game Mode
+
+**Kind:** Other
 
 **Location:** `GameLoop.java`, `GameMode.java`
 **ROM Reference:** `sonic3k.asm` Level: routine (line 7504)
@@ -671,6 +1052,8 @@ None on gameplay. The level pipeline (rendering, physics, objects, collision) is
 ---
 
 ## Bonus Stage Rewind Scope (Within-Stage Only)
+
+**Kind:** Engine feature
 
 **Location:** `LiveRewindManager`, `GameLoop.isBonusStageRewindable()`, `BonusStageCoordinatorRewindAdapter`
 **ROM Reference:** n/a (engine-only feature; bonus stages have no ROM-native rewind concept)
@@ -698,6 +1081,8 @@ None on gameplay determinism or reward correctness (ring/item totals match what 
 ---
 
 ## HCZ Conveyor Belt Rolling State Clear (Resolved)
+
+**Kind:** Other
 
 **Location:** `HCZConveyorBeltObjectInstance.java` (`capturePlayer()`)
 **ROM Reference:** `sonic3k.asm` lines 66490-66511 (standing capture), 66528-66547 (hanging capture)
@@ -742,76 +1127,9 @@ Retained as a record of the removed divergence. `TestHCZConveyorBeltObjectInstan
 
 ---
 
-## Right-Wall Penetration Timer Heuristic
-
-**Location:** `AbstractPlayableSprite.rightWallPenetrationTimer`
-**ROM Reference:** `AnglePos`/right-wall sensor selection paths in the Sonic 1, Sonic 2, and Sonic 3K disassemblies.
-
-### Original Implementation
-
-The ROM resolves the active wall sensor and floor angle from the current frame's sensor probes. Odd/flagged angle values are snapped from the same frame's result; there is no cross-frame map of prior alternate-sensor angles and no grace timer for right-wall penetration.
-
-### Our Implementation
-
-The engine carries one narrow right-wall stability heuristic: `AbstractPlayableSprite.rightWallPenetrationTimer` gives a short grace period while resolving right-wall penetration and is captured in playable-sprite rewind snapshots.
-
-A second heuristic, `CollisionSystem.pendingOddSensorFallbackAngles` (a cross-frame cache of the alternate sensor angle applied when the selected sensor reported distance 0 with an odd angle), has been **removed**: ROM `Sonic_Angle` (`docs/s1disasm/_incObj/Sonic AnglePos.asm:186-208`) snaps an odd selected angle straight to `(angle+0x20)&0xC0` from the current frame, and the cache was resurrecting a stale angle one frame early on the S1 LZ3 and S3K CNZ right-wall paths (see the `CHANGELOG.0.6.md` entry "S1 right-wall odd-angle snap (LZ3/CNZ)").
-
-### Rationale
-
-The remaining timer prevents visible ground-mode oscillation at right-wall transitions in the Java collision model while the broader collision pipeline still differs structurally from the ROM's exact object RAM and terrain probe sequencing.
-
-### Verification
-
-`TestAbstractPlayableSpriteRewindCapture` covers the captured `rightWallPenetrationTimer` field.
-
----
-
-## S2 CPZ Visual Water Surface Oscillation
-
-**Location:** `Sonic2WaterDataProvider.getVisualWaterLevelOffset` (CPZ branch), `WaterSystem.getOscillatedWaterLevel`
-**ROM Reference:** `docs/s2disasm/s2.asm:5273-5282` (`MoveWater`)
-
-### Original Implementation
-
-For non-ARZ S2 water zones (CPZ Act 2, plus the unused HPZ), `MoveWater` reads the first word of `Oscillating_Data`, shifts it right by 1, and adds the result to `Water_Level_2` to produce the visible water surface position:
-
-```asm
-MoveWater:
-    clr.b   (Water_fullscreen_flag).w
-    moveq   #0,d0
-    cmpi.b  #aquatic_ruin_zone,(Current_Zone).w
-    beq.s   +
-    move.b  (Oscillating_Data).w,d0
-    lsr.w   #1,d0
-+
-    add.w   (Water_Level_2).w,d0
-    move.w  d0,(Water_Level_1).w
-```
-
-`Oscillating_Data` is the value-word of oscillator 0 (initial value `$0080`, limit `$10`), so the high byte read by `move.b` ranges 0..16 and the resulting `lsr.w #1` offset is 0..8 — a one-sided positive bob added on top of `Water_Level_2`.
-
-### Engine Implementation
-
-`Sonic2WaterDataProvider.getVisualWaterLevelOffset(ZONE_CPZ, 1)` returns `OscillationManager.getByte(0) - 8`, producing a signed offset in the range `-8..+7` centred around zero. `WaterSystem.getOscillatedWaterLevel` then adds this to the base water level. The shift-by-1 from the ROM is replaced by a subtract-by-8 recentring.
-
-### Rationale
-
-The engine uses this offset purely as a *visual* bob applied on top of the gameplay water level (`baseLevel`) returned by the water system. Centring around zero (`oscillation - 8` in place of the ROM's `oscillation >> 1`) keeps the absolute water gameplay surface anchored at the value owned by `WaterSystem` / the dynamic water handler, while the visible surface oscillates symmetrically `±8` pixels rather than only ever sitting 0..8 pixels *below* its nominal level. The original 0..+8 one-sided bob would otherwise need every base water level returned from `WaterDataProvider.getStartingWaterLevel` (and every dynamic target written by event managers) to be biased down by 4 pixels to hit the same visible mean — an invasive change for a purely cosmetic axis.
-
-The `-8` recentring has been the engine's behaviour since `WaterSystem` was first authored; the `dfbc610c9` test commit / `7cad4c068` provider refactor only moved the existing logic out of `WaterSystem` and onto the per-game `WaterDataProvider`. No commit on this branch introduced the divergence.
-
-### Verification
-
-`TestSonic2WaterDataProvider.testCpz2VisualOffsetAtResetIsMinusEight` pins the post-`OscillationManager.reset()` value at literal `-8`, and `testCpz2VisualOffsetTracksOscillatorAfterStepping` asserts the formula `getByte(0) - 8` after stepping the oscillator (with an explicit `byte0 != 0` precondition so the test would fail if the oscillator never advanced). Trace replay fixtures are unaffected because the comparator covers camera/player position only, not water-level pixel offsets.
-
-### Removal Condition
-
-Remove this entry if the engine is ever re-aligned to the ROM's `lsr.w #1` formula. That would require either biasing every base water level returned from `WaterDataProvider.getStartingWaterLevel` (and every `DynamicWaterHandler` target write) down by 4 pixels, or changing the visual contract so callers expect a one-sided 0..+8 bob layered on top of a slightly higher mean.
-
----
-
 ## S2 Music Offsets Resolved from Hardcoded REV01 Table
+
+**Kind:** Other
 
 **Location:** `Sonic2SmpsLoader.findMusicOffset` / `Sonic2SmpsLoader.musicMap`
 **ROM Reference:** `docs/s2disasm/sound/_smps2asm_inc.asm` (`zMasterPlaylist` flag table + per-bank `MusicPoint` pointer tables, inside the Saxman-compressed Z80 driver blob)
@@ -855,6 +1173,8 @@ Remove this entry once the S2 driver's `zMasterPlaylist` / `MusicPoint` tables a
 ---
 
 ## Sonic 1 credits demo trace replay divergences (post-frame-0-hydration removal)
+
+**Kind:** Other
 
 **Source:** Removed in commit following `6ea9554`. Prior commit `6ea9554` removed `TraceEvent.StateSnapshot` hydration from `AbstractCreditsDemoTraceReplayTest` so the replay tests now exercise the engine without per-frame trace correction. The follow-up commit additionally removed the trace-derived per-demo `STARTING_ANIMATION_ID` / `setDirection(RIGHT)` overrides from `Sonic1CreditsDemoBootstrap.applyStartingPose` (now deleted) and let the engine's natural `Sonic_Animate` pass and post-spawn defaults drive the frame-zero pose. Removing those overrides did not change which credits demos pass or fail.
 
@@ -950,6 +1270,8 @@ Remove this entry once each listed test has been diagnosed (root-cause identifie
 
 ## Right-Boundary Is Viewport-Independent (Level Edge)
 
+**Kind:** Other
+
 **Location:** `RightBoundary.java`, `PlayableSpriteMovement.doLevelBoundary()`
 **ROM Reference:** `sonic3k.asm:23218-23221` (`Player_Boundary_Sides`, strict path: `Camera_max_X_pos + $128`); `s2.asm:36907-36909` (normal path: `Camera_max_X_pos + $128 + $40`)
 
@@ -961,6 +1283,10 @@ The player's right level-boundary clamp is the level's design edge: `Camera_max_
 - **Normal path** (S1/S2/S3K non-strict ground/air): `Camera_max_X_pos + $128 + $40` (= `maxX + 320 - 24 + 64`)
 
 `camera.getMaxX()` holds the native ROM `Camera_Max_X_pos` (the level's right scroll limit, e.g. EHZ `0x2940`), so `maxX + 320` is the level's right wall. `RightBoundary.compute` is called with the fixed `LEVEL_DESIGN_WIDTH = 320`, so the clamp lands at the wall at **every** `DISPLAY_ASPECT` — fully reproducing the ROM `+$128` / `+$128 + $40` values. This is NOT a divergence: native and widescreen produce identical boundaries.
+
+Sonic CD uses the same native-width calculation with its own inset and extension.
+`ObjSonic_LevelBound` (Level/_Objects/Sonic/Main.asm:1686-1690) uses
+`rightBound + 304` during a boss fight and `rightBound + 360` otherwise.
 
 ### Why it must not widen
 
@@ -978,7 +1304,9 @@ A known cosmetic consequence at widescreen: when the camera is locked at `maxX`,
 
 ## Object Despawn and Visibility Windows
 
-**Location:** `AbstractObjectInstance.isInRange()`, `AbstractObjectInstance.isChkObjectVisible()`
+**Kind:** Engine feature
+
+**Location:** `ObjectRangeOps`, `AbstractObjectInstance.isInRangeAt()`, `AbstractObjectInstance.isChkObjectVisible()`, `ObjectManager.isOutOfRangeS1()`
 **ROM Reference:** `Macros.asm` (`out_of_range` macro: `cmpi.w #128+320+192,d0`); `docs/s1disasm/_incObj/sub ChkObjectVisible.asm`
 
 ### Original Implementation
@@ -991,7 +1319,7 @@ Both constants encode the native Mega Drive screen dimensions: 320 × 224 pixels
 
 ### Our Implementation
 
-Both limits are derived from the cached `cameraBounds` rectangle rather than hardcoded constants:
+The object-side range and visibility helpers use the cached `cameraBounds` rectangle. The shared unsigned calculation lives in `ObjectRangeOps`; its caller chooses the bound:
 
 ```java
 // isInRange — despawn window scales with viewport width
@@ -1005,7 +1333,18 @@ if (dx < 0 || dx >= viewportWidth)  return false;
 return dy >= 0 && dy < viewportHeight;
 ```
 
-`cameraBounds` is updated once per frame by `ObjectManager.updateCameraBounds()` from `camera.getX() / getY() / getWidth() / getHeight()`, so the window always matches the configured viewport.
+`cameraBounds` is updated once per frame by `ObjectManager.updateCameraBounds()` from `camera.getX() / getY() / getWidth() / getHeight()`, so these object-side helpers use the configured viewport.
+
+The manager's standard S1 counter-placement check keeps the native bound **640**
+even at widescreen. Its other legacy paths select the viewport-aware bound;
+injected per-game windowing strategies keep their own rules. An object's
+`isPersistent()` hook can veto manager range retirement. Buzz Bomber uses that
+hook with its live X and the viewport-aware helper: at width 528, the helper's
+bound is **848**, so coarse distance 768 is retained even when the manager's
+native bound rejects it. This is an existing caller-policy difference, not a
+second arithmetic implementation. A different reference X alone belongs in
+`getOutOfRangeReferenceX()`. Render-flag visibility and object-owned self-delete
+routines retain their separate semantics.
 
 Objects that run their own `Sprite_OnScreen_Test2`-style delete-touch check
 (FBZ screw doors, elevator cars, magnetic spike balls and pendulums, platform
@@ -1017,7 +1356,27 @@ same `$80 + viewportWidth + $C0` window (`$280` at native width). A bare
 them at 640 and 800 pixels. Objects with a ROM-specific range (the FBZ piston's
 travel-derived `$200 + travel`) keep their own constant.
 
-**Load-ahead window is capped (intentionally narrower than the despawn window).** The despawn/visibility windows above scale by the *full* viewport width so on-screen objects at the wider right edge are never culled. The *spawn load-ahead* window (`AbstractPlacementManager.loadAheadFor`), however, grows only by the minimum pre-load lead — `max(320 + extraAhead, viewportWidth + 128)` — NOT by `viewportWidth + extraAhead`. The object slot pool is a fixed ROM-sized table (`ObjectSlotLayout`: S1=96, S2=112, S3K=89); a window that grew by the full extra width overran the pool in dense areas, so `allocateSlot()` returned −1 and spawns were silently dropped (objects intermittently failing to load when scrolling right at widescreen, in all games). Capping the load-ahead keeps the live-object count close to native (≈+2% at ULTRA_21_9 vs +27% before) so the pool no longer overruns, while the wider despawn/visibility windows still prevent right-edge culling. This narrower load window is deliberate — do not widen it to match the despawn window. Native (320) is byte-identical (load-ahead = `0x280`).
+Sonic CD applies the same extension through `CdObjectWindowing`: native
+`SpawnObjects` edges remain coarse camera + `$280` / -`$80`, with the
+capped forward lead at wider widths. `CheckObjDespawn2` and its object-specific
+copies extend their native `$280` compare by the simulation-width delta.
+`DrawObject` retains its signed-word box and previous-pass camera semantics,
+but its right edge follows simulation width; the retained bit also gates
+native touch and solid checks. Objects without a native range check still
+remain live. Boss-start centring uses half that width; world-space boss
+coordinates and player level walls do not move. Screen-space title cards,
+results and game-over text centre in the native frame without changing their
+native animation or restart clocks. HUD objects, including period and time-warp
+icons, use the shared HUD anchor (centred or screen-left), with the NATIVE
+picture inset accounted for; world-space time posts do not move. The warp
+picture repeats its native 512-pixel plane across the display and centres its
+sprites, including palette fades. FMV/title/ending and the 256-pixel special
+stage keep their native pillarbox. This is an engine extension, not a native
+wide-screen parity claim. PPZ static background rows independently wrap at
+512 while moving rows retain their layout coordinates (disc-backed camera
+section table); widening the cache does not change their period.
+
+**Load-ahead window is capped (intentionally narrower than the despawn window).** The viewport-aware despawn/visibility helpers above scale by the *full* viewport width. The *spawn load-ahead* window (`AbstractPlacementManager.loadAheadFor`), however, grows only by the minimum pre-load lead — `max(320 + extraAhead, viewportWidth + 128)` — NOT by `viewportWidth + extraAhead`. The object slot pool is a fixed ROM-sized table (`ObjectSlotLayout`: S1=96, S2=112, S3K=89); a window that grew by the full extra width overran the pool in dense areas, so `allocateSlot()` returned −1 and spawns were silently dropped (objects intermittently failing to load when scrolling right at widescreen, in all games). Capping the load-ahead keeps the live-object count close to native (≈+2% at ULTRA_21_9 vs +27% before) so the pool no longer overruns, while viewport-aware lifetime and visibility callers retain their wider windows. This narrower load window is deliberate — do not widen it to match the despawn window. Native (320) is byte-identical (load-ahead = `0x280`).
 
 Stage rings in Sonic 2 and Sonic 3 & Knuckles use their separate raw-camera
 window: `[cameraX - 8, cameraX + viewportWidth + 8)`, with the existing left
@@ -1055,11 +1414,25 @@ At `DISPLAY_ASPECT = NATIVE_4_3` (viewport width 320, height 224):
 
 ### Rationale
 
-At widescreen viewport widths (e.g. `ULTRA_21_9` = 528 px) the ROM's hardcoded 640 despawn distance is smaller than the distance from the camera to the visible right edge of the widened viewport (~656 px), causing objects near the right edge to be incorrectly deleted mid-screen. Similarly, `ChkObjectVisible` with `dx >= 320` would report objects past the native right edge as invisible even though they are fully in view. Scaling both checks with `viewportWidth` is the correct design decision for the widescreen extension — an object genuinely in view on the wider screen must not be culled or despawned. Note this is the opposite of the [Right-Boundary Is Viewport-Independent (Level Edge)](#right-boundary-is-viewport-independent-level-edge) entry above: despawn/visibility track what is *on screen* (so they widen), whereas the right level boundary tracks the *level's wall* (so it stays native).
+Viewport-aware lifetime and visibility helpers allow their callers to keep
+objects across the wider screen. `ChkObjectVisible` with the native `dx >= 320`
+would otherwise reject positions visible at width 528. The lifetime extension
+preserves the ROM's chunk alignment and unsigned comparison while changing the
+selected bound from 640 to 848 at that width. S1 counter placement still uses its
+native bound; object-specific persistence decides whether a wider lifetime
+applies. Preserve that decision at each caller. The
+[Right-Boundary Is Viewport-Independent (Level Edge)](#right-boundary-is-viewport-independent-level-edge)
+entry describes the separate level-wall boundary, which remains native.
 
 ### Verification
 
 `TestObjectViewportWindowWidth` covers all four cases: native `isInRange` at 640 and just past, widescreen `isInRange` at 768 (in range) and 896 (out of range); native `isChkObjectVisible` at dx/dy just inside and at exclusive bounds; widescreen `isChkObjectVisible` at dx=321/400 (visible past old 320 limit) and dx=528 (invisible at exclusive widescreen bound).
+
+`TestBuzzBomberLifecycle` covers the production badnik's current-position and
+manager-retirement boundary, including survival between the native and widened
+bounds and retirement after movement beyond both. `TestObjectRangeHelpers` and
+`TestAbstractObjectInstanceRange` cover unsigned word wrap; anchored-object and
+Stageplay checks remain separate caller-policy coverage.
 
 ### Removal Condition
 
@@ -1067,6 +1440,8 @@ This entry should remain as long as widescreen `DISPLAY_ASPECT` presets are supp
 ---
 
 ## Legacy Pre-Level Intro Prefix Trace Bootstrap Contract
+
+**Kind:** Other
 
 **Location:** `TraceReplayBootstrap`, legacy `TraceMetadata` capability parsing
 **Scope:** S1/S2 fixture compatibility only; not live gameplay.
@@ -1095,6 +1470,8 @@ longer advertise it.
 ---
 
 ## S2 Tornado Ride-Start Trace Bootstrap Contract
+
+**Kind:** Other
 
 **Location:** `TraceReplayBootstrap.usesS2TornadoRideStartForTraceReplay`,
 `TraceReplaySessionBootstrap.applyS2TornadoRideStart`
@@ -1128,6 +1505,8 @@ knobs remain zero unless the live ObjB2 shape selects the object prelude.
 
 ## S2 CNZ Slot-Machine Trace Bootstrap Contract
 
+**Kind:** Other
+
 **Location:** `TraceReplayBootstrap.zoneFeatureTitleCardPreludeFramesForTraceReplay`
 **Scope:** Sonic 2 trace replay fixture compatibility only; not live gameplay.
 
@@ -1157,6 +1536,8 @@ feature-state phase metadata.
 ---
 
 ## S3K Production Lifecycle and Structural Trace Replay Scheduling
+
+**Kind:** Other
 
 **Location:** `TraceReplayBootstrap`, `TraceReplaySessionBootstrap`, and the
 S3K trace recorder.
@@ -1198,6 +1579,8 @@ runtime state.
 
 ## Sonic 1/2 Native PLC Readiness
 
+**Kind:** Other
+
 **Location:** Session-owned `Sonic1PlcService` / `Sonic2PlcService` and their
 game-owned frame lifecycle and producer owners.
 **Scope:** Sonic 1/2 Pattern Load Cue completion timing.
@@ -1205,9 +1588,12 @@ game-owned frame lifecycle and producer owners.
 S1 and S2 PLC readiness is deterministic ROM-derived production state. The
 engine submits each represented ROM cue to its native-shape FIFO, services it
 at the owning VBlank lifecycle boundary, and lets results, Final Zone, ARZ, and
-other implemented consumers poll that queue. Runtime rendering remains eager
+other implemented consumers poll that queue. S1 runtime rendering remains eager
 so a submitted cue's prepared art can be displayed without tying host decode
-cost to Mega Drive timing.
+cost to Mega Drive timing. S2 decodes ahead of service, then publishes each
+serviced pattern slice to the native slot views used by Wing Fortress Tornado
+art and shared animal and explosion art. Independently preloaded S2 sheets
+are tracked in the [open bug ledger](known-bugs.md#sonic-2-preloaded-object-art-outside-native-plc-slot-views).
 
 Skipped and visible initial title-card paths converge on the same idempotent
 production boundary. S1 drains its locked primary queue, publishes the
@@ -1225,13 +1611,17 @@ This storage support does not expand the kinds or ownership authorized below.
 The hardware-timing replay exception below does not apply to S2 DPLCs at
 all, and applies to S1 PLCs only at the `RunPLC` FIFO-head arming edge
 (`NEMESIS_PLC_QUEUE`). Physics and auxiliary trace data remain
-comparison-only for both games, no recorded edge may carry decoded art or any
-other payload, and no S2 capture can supply an edge of any kind. Everything
-this entry describes — the native service queue, its cadence, and every
-pattern it produces — stays natively owned in both games; the S1 exception
-moves only *when* an engine-submitted arm becomes visible. No committed S1 or
-S2 fixture carries a timing stream today, so in practice no recorded edge
-reaches either game's PLC service: see "Coverage" under that exception.
+comparison-only for these transfers. A recorded edge cannot carry decoded
+art or supply DMA readiness. The production queue owns service and tile
+publication. The S1 exception moves only *when* an engine-submitted arm
+becomes visible. The S1
+complete-emerald chain has 28 committed timing streams (`394ebb014f`) with
+recorded FIFO-head arm edges. S2 can hold a prepared level load at a
+verified initialization boundary. Its player tiles still wait for the
+ordinary production queue service. The [queue clear checks](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md#sonic-2-graphics-queue-clears)
+exercise the stock and lock-on runs, including the two halfpipe returns.
+They leave unrelated preloaded scene art outside their scope. See
+[fixture coverage](#coverage-implemented-and-exercised-by-s1-and-s3k-fixtures).
 Remove or amend this entry only if a future cycle-accuracy finding proves the
 modeled native service budget insufficient and the hardware-timing contract is
 deliberately expanded further.
@@ -1239,6 +1629,8 @@ deliberately expanded further.
 ---
 
 ## Dynamic-Art Row Stamps Are Not Compared In Unrepresented, Unclosed Spans
+
+**Kind:** Other
 
 **Location:** `TraceRunDynamicArtGapComparator` —
 `recordedCoverageLeavesSpanUnrepresentedAndUnclosed` and `putRowStamp`.
@@ -1295,6 +1687,8 @@ hard error in every span.
 
 ## Hardware-Timing Replay Input Exception
 
+**Kind:** Hardware limit
+
 **Location:** Dedicated hardware-timing fixture stream and the bounded
 hardware-timing replay port described by
 `docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md`.
@@ -1341,14 +1735,14 @@ scheduler live. A present empty file is an explicit v5 recorded stream with
 the complete registry and no edges. Legacy schema-1/schema-2 fixtures and
 their metadata selectors are not supported runtime inputs.
 
-### Coverage: implemented for S1 and S3K, fixtures S3K-only
+### Coverage: implemented and exercised by S1 and S3K fixtures
 
 Three separate questions; do not collapse them.
 
 **Contract scope is cross-game.** Recorded timing *may* delay S1 Nemesis PLC,
 S2 DPLC, and S3K Kosinski readiness.
 
-**Implementation covers S1 and S3K.** The live registry is
+**Recorded readiness covers S1 and S3K.** The recordable kinds are
 `KOS_MODULE_QUEUE`, `KOS_DECOMPRESSION_QUEUE`, and `NEMESIS_PLC_QUEUE`
 (`HardwareWorkKind`), pinned by
 `TestS1S2PlcComparisonOnlyGuard.timingKindRegistryIsClosedToUndeclaredWork`.
@@ -1362,20 +1756,30 @@ and `S1RunCaptureRunner`; `S1PlcHardwareTimingObserver` supplies the S1 edges,
 only when the capture observed an edge. **S2 is not implemented at either end**
 — no source under `game/sonic2/` references `HardwareWorkKind`, and no S2
 recorder constructs `HardwareTimingEventEngine`.
+Sonic CD's `SCD_STAGE_LOAD` and `CD_READ_READY` pace live loads from profiles.
+Its recorded lag and lost-V-INT admissions are separate from readiness
+streams. See the [Sonic CD hardware limits](#sonic-cd-hardware-timings-not-modelled).
 
-**Fixture coverage is S3K-only.** Every committed `hardware_timing.jsonl` under
-`src/test/resources/traces` is beneath `s3k/` (272, plus 2
-`hardware_timing_interstitial.jsonl`). No committed S1 or S2 fixture carries
-one.
+**Fixture coverage includes one S1 chain and S3K.** The S1 complete-emerald
+chain carries 28 native timing streams with 242 Nemesis arm edges. Its four
+held-head queue axes clear through matching prepared production work. Its
+ending/credits continuation also consumes the existing synchronous-initialization
+contract, plus terminal lag admission; the full-chain terminal art comparison
+now matches through actual native cuts and counted ROM waits. All 68 physics/aux
+payloads reproduce the prior native observations exactly; their existing
+compressed files remain byte-identical. The dedicated root initialization
+companion covers 18 loads and 45 phases. Recorder guards reject unreviewed
+initial callback states and reached LZ setup clock reads; ending initial-object
+interrupts remain unsupported. This is neither arbitrary callback scheduling
+nor an exact live-load timing claim. Other S1 fixtures without a stream
+retain live admission. S3K has 244 per-segment streams and four interstitial
+streams; no S2 fixture supplies readiness.
 
-So the S1 path is **implemented but dormant**, which is not the same as absent.
-Recorded admission is installed only by
-`GameplayModeContext.activateRecordedHardwareAdmission()`; with no stream every
-kind stays at `HardwareReadinessAdmissionPolicy.LIVE`,
-`isRecordedAuthority()` is false, and the arm is released by the boundary that
-prepared it — the pre-timing-port behaviour. An S1 trace divergence today must
-be reasoned about against the native service model, because no committed
-fixture can supply an edge.
+The native S1 observer now samples the accepted pattern-count write instead
+of predicting it from routine entry. The original head identity remains
+available there. Entry-time tests can be invalidated by an intervening
+interrupt, so they cannot establish the visible arm row. This changes no
+kind, readiness authority or gameplay comparison.
 
 "Re-record it with the hardware-timing stream" is now available for S1 and
 still unavailable for S2. It is not the first resort for S1 in any case: a
@@ -1400,6 +1804,8 @@ completion edges are no longer needed.
 ---
 
 ## S3K Complete-Run Segment Start-Position Bootstrap Debt
+
+**Kind:** Other
 
 **Location:** `TraceReplayBootstrap.isS3kCompleteRunSegment`,
 `TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap`
@@ -1470,39 +1876,9 @@ from the real preceding state without fixture-provided start coordinates.
 
 ---
 
-## Frame-0 Trace Bootstrap Snapshot Coverage Debt
-
-**Location:** `AbstractTraceReplayTest.captureEngineSnapshot`,
-`TraceBinder.compareBootstrapFrame0`
-**Scope:** Trace replay verification coverage only; not live gameplay.
-
-### Current Boundary
-
-The frame-0 bootstrap comparator is comparison-only: it never hydrates engine
-state from `player_history_snapshot`, `cpu_state_snapshot`, or
-`object_state_snapshot` events. However, the engine snapshot currently supplies
-player history only. Sidekick CPU views and per-slot SST snapshots are left
-empty because the needed live accessors are outside the release-review patch
-scope. When a trace records those views and the engine cannot provide them, the
-comparator emits bootstrap warnings rather than strict errors.
-
-### Release Meaning
-
-This is not a full sidekick/SST parity proof. A trace run with zero per-frame
-errors but bootstrap warnings proves only the currently compared fields. Release
-validation may treat warnings as blocking, but until engine-side sidekick CPU
-and object-slot snapshot extraction is implemented, warning-free frame-0
-sidekick/SST coverage is not guaranteed by this comparator.
-
-### Removal Condition
-
-Add native engine snapshot accessors for the sidekick CPU fields and cardinal
-per-slot object SST fields, wire them into `AbstractTraceReplayTest`, then make
-missing engine views for recorded native-prelude traces strict failures.
-
----
-
 ## Sonic 1 Embedded Runtime Data Ratchet
+
+**Kind:** Other
 
 **Location:** `Sonic1ObjectArtProvider`, `Sonic1BossMappings`
 **Scope:** Sonic 1 runtime data source debt.
@@ -1558,21 +1934,9 @@ Replace each embedded table with ROM-backed loaders or generated mappings
 through the normal user-supplied ROM pipeline, then reduce or remove the
 `sonic1EmbeddedRuntimeDataExceptionsStayDocumentedAndBounded` ratchet.
 
-## S1 Bomb conversion display queue
-
-Shipped `FixBugs=0` returns from `Bom_Shrapnel`'s `DisplaySprite` through
-`Bom_Fuse`'s `AnimateSprite`/`RememberState` tail, submitting the reused SST
-twice on the conversion tick. If the second path deletes it, the first queued
-pointer still exists. The engine's ordinary object render collection emits one
-part and suppresses destroyed objects, so this queue behavior remains unmodeled.
-Fresh child `Bom_Main` leaves frame 0 untouched until its first animation call;
-the engine now preserves that state and its animation phase, including restore.
-The separate zero-display-call initialization and duplicate/orphan queue behavior
-still require the coordinated native submission backend and Bomb consumer.
-Motion/fraction/status and allocator regressions do not certify those queue
-paths. See the [native source and route evidence](../architecture/audits/2026-10-22-s1-chain-gap-closure.md#native-sst-retirement-and-bomb-conversion).
-
 ## Batch-2 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)
+
+**Kind:** Engine feature
 
 `Sonic1MotobugSmokeInstance` is intentionally **not** captured/recreated across a
 held-rewind boundary (no rewind codec; its `#recreate` and `#finalScalar` keys stay in
@@ -1598,6 +1962,8 @@ below.
 
 ## Batch-3 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)
 
+**Kind:** Engine feature
+
 `Sonic1SplashObjectInstance` (LZ water splash, object `0x08`) is intentionally **not**
 captured/recreated across a held-rewind boundary (no rewind codec; its `#recreate` and
 `#finalScalar` keys stay in `src/test/resources/rewind/coverage-baseline.txt`). It is a
@@ -1622,6 +1988,8 @@ All other batch-3 S1 objects that were previously dropped now have rewind codecs
 
 ## Batch-4 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)
 
+**Kind:** Engine feature
+
 `CPZBossSmokePuff` (CPZ boss retreat smoke) is intentionally **not** captured/recreated
 across a held-rewind boundary (no rewind codec; its `#recreate` key stays in
 `src/test/resources/rewind/coverage-baseline.txt`). It is a purely cosmetic smoke effect
@@ -1639,6 +2007,8 @@ CPZ-boss components and hazards that were previously dropped now have rewind cod
 `OOZBurnerFlameObjectInstance`.
 
 ## Batch-5 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)
+
+**Kind:** Engine feature
 
 `Sonic1TryAgainEmeraldsObjectInstance` (S1 Object-8C "TRY AGAIN" chaos-emerald orbit
 display) is intentionally **not** captured/recreated across a held-rewind boundary (no
@@ -1659,6 +2029,8 @@ now have rewind codecs in `Sonic1ObjectRegistry` and are restored on a backward 
 `Sonic1GlassReflectionInstance`, and `Sonic1ResultsScreenObjectInstance`.
 
 ## Batch-6 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)
+
+**Kind:** Engine feature
 
 One batch-6 cosmetic transient child is intentionally **not** captured/recreated across
 a held-rewind boundary (no rewind codec; its `#recreate` key stays in
@@ -1688,6 +2060,8 @@ slot-machine ring prize), `SteamPuffObjectInstance` (MTZ steam puff), `SeesawBal
 boss+container relink).
 
 ## Batch-7 Rewind: Transient Cosmetic Children Not Rewound (Re-emit In-Frame)
+
+**Kind:** Engine feature
 
 Several batch-7 cosmetic objects are intentionally **not** captured/recreated across a held-rewind
 boundary (no rewind codec; their `#recreate` / `#finalScalar` keys stay in
@@ -1728,6 +2102,8 @@ recreate). S3K's signpost sparkle (`S3kSignpostSparkleChild`) is already codec'd
 
 ## Batch-inner1 Rewind: Inner-Class Children
 
+**Kind:** Engine feature
+
 Batch-inner1 S1 inner-class children now use generic recreate or parent-relink rewind coverage and
 are restored on a backward seek:
 `Sonic1JunctionObjectInstance$Sonic1JunctionChildInstance` (SBZ rotating-junction display child;
@@ -1740,6 +2116,8 @@ reflection-constructed, parent relinked).
 "Construction-Spawned Boss/Object Children" below.
 
 ## Construction-Spawned Boss/Object Children: Adopted In Place At Exact State, No Codec
+
+**Kind:** Engine feature
 
 When a boss or object is a **placed/active object** (in the level spawn list), rewind restore
 reconstructs it by calling `registry.create(spawn)` → constructor → `initializeBossState()`.
@@ -1832,6 +2210,8 @@ those construction children must never gain a codec.
 
 ## Mod Music Uses PCM Presentation Rather Than Mega Drive SMPS
 
+**Kind:** Engine feature
+
 When a user-enabled Phase 1 music pack overrides a stock music ID, OpenGGF
 presents the author-supplied WAV/OGG as decoded 16-bit PCM rather than
 synthesizing that track through the original SMPS/YM2612/PSG path. Speed-shoes
@@ -1847,9 +2227,11 @@ the stock ROM-backed SMPS path remains unchanged.
 
 ## Remaining V-int Clock Limits Outside Native Start Pause
 
+**Kind:** Other
+
 The engine's `ObjectManager.vblaCounter` models the ROM V-int run counter --
 `Vint_runcount` (`docs/s2disasm/s2.asm:508`), `v_vblank_count`
-(`docs/s1disasm/sonic.asm:682`) and `V_int_run_count`
+(`docs/s1disasm/sonic.asm:684-685`) and `V_int_run_count`
 (`docs/skdisasm/sonic3k.asm:559`) -- which the ROM increments once at V-int
 exit regardless of which V-int routine the mode jump table dispatched.
 
@@ -1862,479 +2244,104 @@ controls are recorded in the [pause qualification](../architecture/validation/20
 This is a repaired parity defect, not an intentional paused-clock exception.
 Those bounded checks do not establish every whole-run clock row.
 
-Remaining row-specific limits are unchanged:
+On a queued seamless reload, the rebuilt object manager inherits the source
+clock and advances it once before GameLoop closes the frame.
+`LevelFrameStep.serviceVBlankOnly` closes that row without another tick.
+In S3K's inline AIZ transition, the ordinary object pass spends the tick
+before the level event rebuilds the manager. The ROM's `LevelLoop`
+(`docs/skdisasm/sonic3k.asm:7916-7930`) services V-int before `ScreenEvents`,
+which runs the reload in `AIZ1BGE_Finish` (`docs/skdisasm/sonic3k.asm:104773-104808`).
 
-- **Seamless-boundary LAG rows** (deliberate). Some service
-  `LevelFrameStep.serviceVBlankOnly` without an explicit counter tick; the pause
-  repair changes only successful native pause claims.
-- **S1 and S2 title-card locked-phase rows** (deliberate, cross-game work
-  pending). `Level_TtlCard` runs its scroll-in loop with a `WaitForVint` on
-  every pass (`docs/s2disasm/s2.asm:4914-4916`; Sonic 1 has the identical
-  property), so each of those passes is a real serviced V-blank and the ROM
-  counter advances through the card. `Sonic2TitleCardManager` and
-  `Sonic1TitleCardManager` both leave
-  `shouldAdvanceVblankClockDuringLockedPhase()` at the `TitleCardProvider`
-  default of `false`, so the engine takes the camera-only branch and does not
-  tick. **`Sonic3kTitleCardManager` already returns `true`
-  (`Sonic3kTitleCardManager.java:827`), so S3K models this correctly and S1/S2
-  are the outliers** -- the correct end state is for all three to return `true`.
-  This was surfaced, not introduced, by `bugfix/ai-s2-seg15-r1`: before that
-  change S2 dispatched objects during the locked phase, which incidentally
-  advanced the clock, and freezing the objects to match `ObjectsManager`'s ROM
-  position at `s2.asm:5003` left the clock behaviour visible on its own. It is
-  not fixed there because S1 has the identical gap, making this a cross-game
-  change whose trace movement would be unattributable if folded into an
-  object-lifetime fix. It is a plausible cause of the current
-  `TestS2CompleteEmeraldRunChain` frontier at segment 15 frame 409.
-
-- **Special-stage results-screen presentation rows** (modelled around, not
-  fixed). A trace run's stage-exit presentation bridge plays every recorded row
-  of `SS_Finish`'s fade-out and the results screen, but no level loop runs on
-  any of them, so the production counter is frozen for the whole segment while
-  the ROM's keeps ticking. This one is **not** unobservable: measured on the
-  `s1-sonic-complete-withemeralds` route, the engine reached GHZ3 act 2 with a
-  1,587-tick deficit, which is 3 mod 8 and 19 mod 32 and so de-phased both the
-  prison capsule's `Pri_Animals` spawn gate and `Anml_ChkFloor`'s `btst #4`
-  escape-direction flip. `TraceRunVblankClock` now seeds the bridge from the
-  level that entered the stage and derives the bridge's own tail from
-  `TracePlaybackProfile.stageResultsEntryNonAdvancingMovieRows` (S1: the seven
-  V-ints `SS_Finish` builds the results screen through with interrupts
-  disabled, docs/s1disasm/sonic.asm:3369-3383), so every gameplay segment after
-  a bridge is back on the recorded clock. The bridge's own rows remain frozen;
-  nothing observes the counter there.
-
-The seamless-boundary and title-card gaps are separate from the reached pause
-consequences repaired above. Closing a remaining clock divergence is a phase
-change, not a refactor: the counter is the `vblaCounter` argument handed to every object instance each frame, so a one-tick
-shift moves spilled-ring floor-probe cadence in all three games, the S3K slot
-bonus-stage RNG seed, LBZ/MGZ/ICZ object phasing, and every rewind snapshot's
-stored scalar. Any such change needs affected ROM/trace phase and rewind checks
-of its own; the pause repair does not qualify these remaining owners.
+Whether independently serviced S2 special-stage rows omit a production
+V-int tick remains unmeasured.
 
 ---
 
-## S2 Whole-Run V-int Clock Cannot Be Made Exact
+## S2 replay limits at sub-frame load boundaries
 
-Current qualification (2026-10-08): delivered art, spring, Coconuts and CPZ
-tube corrections clear all compared physics/art surfaces through segment17
-(SS7). The round 3 private candidate's native seventh-emerald leave/return/wait
-sequence clears the results walk and reaches ARZ1/ARZ2. Its eight-case normal
-trace selection has one chain assertion failure and no errors/skips. ARZ1
-has 119 differences, first row4213 mapping frame `61/65`; ARZ2 remains
-incomplete with 47450 differences, first row2175 X fraction `8800/5800`,
-then loses ownership in TITLE_CARD at cursor110617. Twelve gap-clock axes
-remain, with the first ten retaining their earlier identities/values and
-first edge10308/10268. Root composed trace qualification retains those exact profiles (17 cases,
-four inherited/attributed failures, no errors/skips); ordinary/guard and
-actual-main qualification remain pending. Historical segment-11 and unreached-stage observations below describe
-their dated runs. See the
-[S2 audit](../architecture/audits/2026-10-07-s2-parity-gap-verification.md).
+**Kind:** Hardware limit
 
-`TestS2CompleteEmeraldRunChain`'s final physics axis is blocked on this, after eleven
-rounds of investigation. Recording it so the next attempt starts from the evidence
-rather than repeating the sequence.
+The S2 replay profile and native level-start ordering initially matched the compared
+EHZ1 → EHZ2 and EHZ2 → CPZ1 gap ledgers, including movie-row stamps.
+`TestS2CompleteEmeraldRunChain` then observed 23 gaps on develop `2a23b59c5b`.
+The replay profile started in `f8f338b1a7` and `029da13f72` restored the
+additional title wait and leave-step order.
 
-### Original Implementation
+The earlier one-row differences on four special-stage returns and
+CNZ2 → HTZ1 no longer reproduce. The full stock REV01 movie also
+passes the HTZ and ARZ gameplay checks and the HTZ2 load boundary.
+See the [run-gap art evidence](#28-s2-run-gap-art-submission-rows-are-sub-frame-cpu-position).
 
-`Vint_runcount` is free-running and absolute: `VintRet: addq.l #1,(Vint_runcount).w`
-(docs/s2disasm/s2.asm:508) is unconditional and every mode path reaches it. ROM objects
-gate on its parity and modulo — `Obj4B_ChkPlayers` `btst #0` (s2.asm:61104-61113,
-period 2, "target Sidekick on uneven frames"), `Obj2C_Leaf` `& $1F`
-(s2.asm:52200-52208, period 32), and `Obj28_Main` `btst #4` for animal bounce
-direction (s2.asm:24660-24665, verified against the recording on all 31 floor-contact
-events).
+Native `Level` masks interrupts during screen clear and title-art
+decompression (s2.asm:4768-4771). The number of movie rows spanned by
+that window depends on its opening phase. A counter delta alone cannot
+identify a lost interrupt. Live play still has no model of CPU phase
+within a video frame.
 
-A tick is lost only inside an interrupts-off window, and only when that window spans
-**two or more** V-blanks: `disable_ints` masks the CPU but not the VDP, which holds its
-interrupt asserted until acknowledged, so a single V-int raised inside a window is
-still taken the moment `enable_ints` runs.
-
-### Our Implementation
-
-**S2 applies no clock alignment at all.** `TracePlaybackProfile` defines exactly two
-constants (`TracePlaybackProfile.java:18-21`): `DISABLED` and `SONIC_1`. There is no
-`SONIC_2`, `Sonic2GameModule` does not override `getTracePlaybackProfile()`
-(`Sonic2GameModule.java:81`), and the `GameModule` default returns `DISABLED`
-(`GameModule.java:334-335`). The whole S2 package contains zero references to the type.
-S3K is in the same position.
-
-Every alignment path is gated on that profile and therefore never runs for S2:
-`alignsInterLevelVblank()` is `interLevelNonAdvancingMovieRows >= 0` → false, so
-`TraceRunVblankClock.levelDestinationTarget` returns empty and
-`AbstractRunChainTest.completeInterLevelVblankBudget` returns immediately;
-`alignsStageResultsPresentationVblank()` and `alignUncomparedInteriorReturnVblank` are
-likewise false; every `ifPresent(objects::initVblaCounter)` in `TraceSessionLauncher`
-receives an empty Optional. The S2 object clock is seeded once at bootstrap and
-free-runs — **no seam mask, no 9, no 11, no interior alignment.**
-
-The chain never drives uncompared special-stage interiors, so the engine advances its
-object-visible counter by a uniform **78 ticks** (measured live, all five interiors
-reached before the walk stops: `ss`, `ss_2`, `ss_3`, `ss_4`, `ss_5` — each exactly 78)
-across an interior the ROM spends 5,800–8,500 V-blanks in. S2 special-stage rows never
-tick the clock: `TraceRunSpecialStageRows.S2Rows.admission` hardcodes
-`advancePreservedVblankIfUnchanged = false` (`TraceRunSpecialStageRows.java:205-211`) and
-no level loop runs on those rows, so `advanceVblaCounter()` is never called. The 78 is
-entirely boundary choreography, and it is uniform because the choreography is. The deficit
-accumulates to roughly 33,500 by the run's final segment.
-
-### Rationale
-
-Two of the three inputs are derivable and were derived. The S2 special-stage return
-masks 11 rows (10 for the level-entry block at s2.asm:4766-4770, whose two Nemesis
-streams are 94 and 92 tiles by their 0x805E/0x805C headers; 1 for the results block at
-s2.asm:6751-6761, which carries no Nemesis stream). S1's interior return masks **0** —
-`GM_Special` has one interrupts-off block (s1disasm/sonic.asm:3231-3239) that runs
-`disable_display` before `ClearScreen`, about a quarter of a frame.
-
-Two are not.
-
-- **The ordinary level seam is not derivable, and the obvious alternative is refuted.**
-  Measured across the **19** `level_advance` boundaries of the complete-emerald run, it
-  masks 9 rows at 18 of them and 8 at **OOZ1→OOZ2**. (The halfpipe chain contributes no
-  `level_advance` boundaries at all — its four transitions are starpost_special and
-  stage_exit — so an earlier "21 of 22" in this entry was wrong.)
-
-  The tempting hypothesis was that an act advance within a zone takes a structurally
-  different ROM path from a full zone load, making "act-advance masks 8, full-load masks
-  9" a derivable code-path predicate rather than phase variance. **Measured and refuted:**
-  the run has 9 act advances and 10 full loads, and 8 of the 9 act advances mask 9 exactly
-  like every full load. The classes do not separate; the single deviation is *inside* the
-  act-advance class. Do not re-run this hypothesis.
-
-  Positive evidence for the phase reading: the recorded `vblank_counter` is not
-  one-per-row even *inside* segments — seg15_cnz2 and seg27_wfz1 both contain internal
-  row-to-row deltas of 0 and 2. The OOZ outlier is the counter gaining one extra tick
-  across a gap, the same shape as those mid-segment slips. A fixed ROM window whose
-  whole-V-blank count varies with its sub-frame opening phase cannot be modelled at
-  frame granularity.
-- **A 32-tick loss was recorded here against `ss_3`. It is not in the recording.**
-  Re-measured directly from the fixture, **all seven special-stage crossings reconcile at
-  exactly 11** — the derived value (10 for the level-entry block at `s2.asm:4766-4770`
-  plus 1 for the results block at `s2.asm:6751-6761`). There is no `ss_3` outlier and no
-  unattributed internal loss:
-
-  | interior | crossing | ss rows | movie rows | vbl delta | deficit |
-  |---|---|---|---|---|---|
-  | `ss`   | seg1_ehz1 → seg2_ehz1   | 5681 | 5856 | 5845 | 11 |
-  | `ss_2` | seg2_ehz1 → seg3_ehz1   | 6361 | 6536 | 6525 | 11 |
-  | `ss_3` | seg3_ehz1 → seg4_ehz1   | 7092 | 7267 | 7256 | 11 |
-  | `ss_4` | seg5_ehz2 → seg6_ehz2   | 7224 | 7398 | 7387 | 11 |
-  | `ss_5` | seg6_ehz2 → seg7_ehz2   | 6690 | 6864 | 6853 | 11 |
-  | `ss_6` | seg9_cpz2 → seg10_cpz2  | 8310 | 8510 | 8499 | 11 |
-  | `ss_7` | seg11_arz1 → seg12_arz1 | 8498 | 8672 | 8661 | 11 |
-
-  The interiors differ wildly on every event axis available — 5681 to 8498 rows, 41 to 60
-  segment changes, 55 to 140 rings-to-go transitions, 6 to 14 orientation changes — while
-  the deficit stays pinned at 11. The deficit is therefore **independent of every
-  measurable event axis**, which also disposes of the "does 32 factor as a per-event
-  constant times an event delta" hypothesis: there is no per-interior variation for an
-  event count to be proportional to. Do not re-run that test either.
-
-  If a 32-tick discrepancy is real it is **engine-side**, not a property of the ROM or the
-  recording, and this entry previously mis-attributed it. No prior note recording how the
-  32 was measured exists anywhere in `docs/` or `src/`. Whoever picks this up should start
-  by re-deriving it against the engine rather than trusting the number.
-
-### Retracted: there is no cancellation mechanism
-
-Earlier revisions of this entry described the baseline as surviving by "cancellation, not
-correctness" — an odd deficit at one special-stage crossing cancelling an odd deficit at
-an act seam, leaving whole-run parity correct by luck. **That mechanism is wrong and is
-retracted.** Three independent reasons, any one sufficient:
-
-1. It reasons about deficits relative to a uniform-9 *engine* seam model. S2 has no such
-   model — the profile is `DISABLED` and no seam-alignment code runs. The 9/8 split is a
-   property of the **recording only**; nothing in the S2 engine path consumes it.
-2. Its per-interior constant was 79. Measured, it is **78** — and the parity of that
-   constant was the entire argument. 78 is even, which inverts the odd/even split the
-   section described.
-3. Its prediction is empirically false. Engine clock at segment start against that
-   segment's recorded first-row `vblank_counter`:
-
-   | segment | engine | recorded | delta | parity |
-   |---|---|---|---|---|
-   | seg1_ehz1 | 553 | 554 | −1 | in phase |
-   | seg2_ehz1 | 4342 | 10108 | −5766 | **inverted** |
-   | seg3_ehz1 | 7797 | 20009 | −12212 | **inverted** |
-   | seg4_ehz1 | 11835 | 31224 | −19389 | in phase |
-   | seg5_ehz2 | 13200 | 32673 | −19473 | in phase |
-   | seg6_ehz2 | 19325 | 46105 | −26780 | **inverted** |
-   | seg7_ehz2 | 23197 | 56751 | −33554 | **inverted** |
-
-   Parity is inverted in **four of the seven** level segments reached, and it flips back
-   and forth rather than inverting once and cancelling once. Segments 2 and 3 are
-   parity-inverted **and compare clean**.
-
-**Parity inversion does not by itself produce compared divergence.** `Obj4B` is
-implemented and genuinely parity-gated — `BuzzerBadnikInstance.selectTargetPlayer`
-(`BuzzerBadnikInstance.java:166-172`) is a faithful port of the ROM's
-`btst #0,(Vint_runcount+3).w` (`s2.asm:60989-60998`; `+3` is the low byte of the
-longword, so this is the parity of the full counter). But `Obj4B` is the Buzzer, an EHZ
-badnik (`s2.asm:29991`, body at `:60850`), and its parity branch sits behind
-`Obj4B_shooting_flag` and a subsequent narrow x-window test. The gate is reached rarely
-and usually picks a player on the same side, so it is not a sensitive detector of clock
-phase.
-
-### Decision: `DISABLED` is retained deliberately
-
-Nobody chose `DISABLED` for S2 — it is an inherited default. It is retained, but the
-justification below is **narrower than an earlier revision of this entry claimed**:
-
-- **Parity (mod 2) phase is invisible.** Engine-vs-recorded parity inverts four times
-  across the seven level segments reached, and those segments compare clean. The only
-  implemented parity-gated object, `Obj4B`, is ported faithfully but is a poor detector
-  (shooting flag plus a narrow x-window).
-- **Mod-8 phase is NOT invisible — the tripwire below has fired.** An earlier revision
-  said "the comparison set does not consume clock phase." That is **wrong**. The Egg
-  Prison random-animal spawn gate (`loc_3F3A8`, `s2.asm:85097-85104`,
-  `move.b (Vint_runcount+3).w,d0 / andi.b #7,d0 / bne`) consumes mod-8 phase directly.
-  The engine's counter is 6 rows (−2 mod 8) early at segment entry, which fires one extra
-  random spawn, consumes an extra RNG draw pair, and shifts every later animal's position,
-  type and travel direction. That is the entire 287-error segment-11 divergence.
-
-**The fix is not a `SONIC_2` profile.** The mis-phase is *inherited at segment entry* from
-an under-replayed transition gap, with no drift within the segment. The engine is faithful
-everywhere it was checked — the deletion predicate already models the ROM BuildSprites box
-(commit `f9da6563e`), and per-animal lifetimes match the recording (engine 96–144 rows mean
-~119; ROM 95–144 mean ~119). What is wrong is how many movie rows the harness consumes
-crossing the gap; see the gap-accounting note below.
-
-Building a `SONIC_2` profile now would be speculative machinery validated against nothing
-— the shape of work the fitted-constant rule exists to prevent. S1's profile is
-legitimate because its alignment is derived from the ROM's own frame accounting.
-
-**Tripwire status: FIRED, and it resolved to gap accounting, not to a clock model.** The
-end-of-act PLC divergence turned out to be exactly the modulo-gated case this tripwire was
-written for — but the owner is the harness, not the engine. The engine's object clock is
-correct *given* the rows it was advanced; it was advanced too few.
-
-### Gap accounting — the actual defect
-
-The harness under-replays uncompared transition gaps, and this is now the dominant
-remaining cause across multiple independent axes:
-
-| boundary | recorded rows | engine rows |
-|---|---|---|
-| EHZ1→EHZ2 act seam | 172 | **78** |
-| special-stage interior | 5,845–8,661 | **78** |
-
-At the act seam every transfer id, edge ordinal, owner, submission origin, request set,
-`gap_edge_index` and **both** ledger fingerprints match the recording — only
-`movie_logical_frame` diverges. The art pipeline is faithful and emits correct edges
-stamped from a short cursor.
-
-**Seam length is data-driven and cannot be a constant.** Recorded `level_advance` seam
-lengths range 158–200 rows, with within-zone spread ≤3 across acts but between-zone spread
-up to 42, correlating with the destination zone's PLC1 entry count at Spearman 0.886. The
-ROM predicts exactly that act-independence: `LevelArtPointers` gives both acts of a zone
-the same PLC1 (`s2.asm:89135-89151`) and `Level:` selects it by `Current_Zone`, not by act
-(`s2.asm:4783-4795`). A single global constant would be off by up to 42 rows.
-
-Note the engine's *decompression* is correct — a live probe shows `remain` decrementing by
-exactly 6 per frame, matching `move.w #6,(Plc_FramePatternsLeft).w` (`s2.asm:2203`), and it
-processes the ROM's own `PlrList_Ehz1`+`PlrList_Std2` payload in 52 rows. `Level_TtlCard`
-(`s2.asm:4914-4924`) exits only when the slide has finished **and** `tst.l (Plc_Buffer).w`
-is empty, so seam length is `max(slide, backlog)`; for EHZ the backlog is 52 and the slide
-dominates. The missing rows are in slide/leave choreography, not the queue.
-
-**The defect is seam ORDER, not gap length.** Measured directly: the gap length is already
-correct — for the level→level `level_advance` gap the recording spans 171 rows and the
-engine drives 170, because `destinationReady`
-(`TraceRunPlaybackCoordinator.java:396-399`) refuses admission until the shared cursor
-reaches the destination's `bk2_frame_offset`. What differs is the composition:
-
-| | order inside the gap |
-|---|---|
-| **engine** | `TITLE_CARD` for 78 rows, then 92 rows idling in `LEVEL` |
-| **ROM** | fade → interrupts-off `ClearScreen`/`LoadTitleCard` → `Level_ClrRam` → level art decompression (**~93 rows of pre-card work**) → *then* `Level_TtlCard` |
-
-So the engine's title-card art edges land **93 rows early** — exactly the `delta=93` seen on
-every failing `run_gap.edge[N].movie_logical_frame`.
-
-**The 78 is not invented and must not be "fixed".** Both halves are already ROM-derived and
-cited in place: 52 rows of genuine PLC drain at `move.w #6,(Plc_FramePatternsLeft).w`
-(`s2.asm:2202-2213`) over `PlrList_Ehz1` + `PlrList_Std2` with the ROM's per-entry
-`ceil(patterns/6)` quantisation, and 26 rows of `LEAVE_*_PASSES` in
-`TitleCardManager.java:78-84`, each cited to the leave loop at `s2.asm:5060-5066`.
-
-**A retracted theory, recorded so it is not retried.** An earlier revision claimed the
-169–199 variance came from the results bonus tally counting down at a fixed rate. It cannot:
-the tally runs inside `Level_MainLoop` while `Game_Mode` is still `$0C`, and the capture
-finalises a segment at the first `$8C` frame (set by `Level:`'s first instruction) and
-re-arms at the first `$0C` (cleared at `Level_StartGame`, `s2.asm:5084`). The variance is
-payload-dependent **un-timed load cost** — the same class already documented for S1 at
-`TraceRunPlaybackCoordinator.java:382-395` (34–40 rows there).
-
-**Fixing it needs a frame-costed level load, which does not exist.** The engine runs all 20
-level-init steps synchronously in one loop (`LevelManager.java:385-394`) and `InitStep` is
-`record(String, String, Runnable)` with no frame-cost concept, so the title card necessarily
-begins at gap row 0. ROM ordering requires a suspendable cross-frame level load shared by all
-three games, every test, the editor and level select.
-
-That is deliberately **not built**. Full diagnosis, the ruled-out shortcuts, a smaller
-sidecar-based variant worth one feasibility pass, and the priority argument are in
-[docs/architecture/designs/2026-08-13-level-entry-seam-frame-costing.md](../architecture/designs/2026-08-13-level-entry-seam-frame-costing.md).
-Do not attempt a 22-row pre-card hold: the remaining ~70 rows are payload-dependent, so any
-fixed boundary offset is a fitted constant, and it would disturb S1's currently-green gap
-edges, which absorb 34–40 un-timed rows as padding
-(`TraceRunPlaybackCoordinator.java:382-395`).
-
-### The fingerprint is real; its explanation was not
-
-> **122,139 errors at segment 7, frame 524, field `sidekick_y` (rom=0x0271
-> engine=0x0272).**
-
-This has been produced **five times under four different descriptions** — boolean-only
-alignment, a `-1`-only budget, a `-1-11` budget, and the no-`-1` masked form. The "fix
-both seams or neither" advice attached to it in earlier revisions followed from the
-retracted mechanism and should be ignored.
-
-**Explained: it is the signature of a correct number applied by the wrong mechanism.**
-Every one of the five attempts ultimately bumped the V-int counter by the gap's true
-movie-row count. That makes the counter say ~190 frames passed while every other piece of
-engine state says 78 — ring timers, animation phases, and critically the sidekick's
-position-record buffer. The Tails CPU has counter-gated logic sitting immediately next to
-that buffer, so the object runs on **two different clocks at once**, which is a
-deterministic wreck rather than a random one. Same number, same mechanism, same failure —
-which is exactly why five differently-described attempts produced an identical error count
-and first-error location. The fingerprint was never mysterious; it is the machinery's
-signature.
-
-This also dissolves the apparent contradiction with the parity finding above. The counter
-value is inert **to what the clean segments happen to contain** — it was never a general
-claim. Segment 7's sidekick is counter-sensitive.
-
-**Do not "fix" this by enabling the budget machinery.**
-`TraceRunReplayWalker.interLevelVblankBudget` (`:731-746`) already computes the correct
-movie-row count, and every call site is gated on the profile that returns `DISABLED` for
-S2. Enabling it is a one-line change whose arithmetic is right and whose mechanism is the
-one described above. Being one already-tested line makes it more dangerous, not less.
-
-Consequences visible today: leaf particles are mis-phased in every S2 run (period 32
-against a deficit of 6 mod 32), and the emerald run's end-of-act PLC submission lands 28
-rows early because a differently-chosen animal survives last.
-
-**What the next agent should actually know:** S2 has no clock model, not a delicate one.
-Before treating any of this as a constraint, decide whether S2 *should* carry a
-`TracePlaybackProfile` at all — the S1 machinery exists and is inert here, which is a
-very different starting position from "the model is fitted and fragile".
-
-### Routes considered and rejected, so the wall is not re-derived
-
-- **Write down the measured deficit.** Excluded: a fitted model. It would go green here
-  and desync the first differently-timed recording — the failure this project's rule 3
-  exists to prevent.
-- **Model the level-entry window at 68000 cycle level** to predict the 9-or-8 split.
-  Rule-compliant and would also predict the art-volume spread seen elsewhere, but
-  frame-exactness needs plane draws, VDP wait states and V-blank interleaving — a
-  partial cycle emulator. Impractical, not forbidden.
-- **The rule-4 hardware-timing sidecar.** Does not apply: it may only delay readiness of
-  engine-submitted art jobs, and nothing here polls a queue.
-
-What would actually close it: per-row lag data for the undriven interiors, which is a
-recorder and fixture change rather than a trace fix.
-
-### Verification
-
-`TestS2EhzHalfpipeRoundTripChain` is fully green and unaffected. Emerald segments 0–10
-report zero errors and player physics matches the recording on every row of the run.
-Segment 11 carries 287 errors, all of them the Nemesis PLC queue, downstream of this.
+---
 
 ## 28. S2 Run-Gap Art Submission Rows Are Sub-Frame CPU Position
 
-**Status:** intentional limitation. Not closable at frame granularity by any rule-compliant
-route, including fixture regeneration.
+**Kind:** Hardware limit
+
+**Resolved for the recorded stock REV01 campaign on 2026-12-15.**
+The earlier conclusion that these comparisons required a cycle model
+was wrong. An interrupt can occur between two real stages of the load.
+The recorded return site tells replay which stage had reached that
+interrupt without supplying a transfer timestamp.
 
 ### Symptom
 
-`TestS2CompleteEmeraldRunChain` axis 4: `ss_4 -> seg6_ehz2` reports
-`run_gap.edge[0]`/`[1]`.`movie_logical_frame` expected 46347, actual 46348 — the engine one
-row late. Aligned by transfer id these are tids 28084/28085, the *submitted* pair; the
-matching *completed* pair at 46349 matches.
+After `ss_4`, the first two player-art submissions for the return to
+Emerald Hill appeared at movie row 46348 instead of 46347. Transfers
+28084 and 28085 completed on the expected row 46349. Selecting the
+last unadmitted row of the entire load put the submissions too late.
 
 ### Original Implementation
 
-The ROM submits the returning level's player art at the leading `jsr (RunObjects)`
-(`s2.asm:5007`), where Obj01/Obj02 display runs the DPLC. Between that call and the leave
-loop's first `bsr.w WaitForVint` (`:5060-5061`) it executes **only straight-line 68000 code**
-— `BuildSprites` (`:5008`), `AniArt_Load` (`:5009`), `SetLevelEndType` (`:5010`), demo-script
-setup (`:5011-5048`), `PalLoad_Water_ForFade` (`:5049-5054`), the leave-flag writes
-(`:5056-5058`) — with no `WaitForVint` and no polled readiness gate.
-
-**Re-verified 2026-08-14 against the recorder-fiction hypothesis, and it holds.** After a
-sibling frontier turned out to be recorder fiction — the ROM discarding queued work via an
-unguarded `clr.w (VDP_Command_Buffer).w` while the recorder's ledger reported it completed
-— this span was re-examined for the same pattern, since it was the model that framing came
-from. It is not the same:
-
-- **No ledger-invalidating write lies inside the span.** Every write that can zero
-  `VDP_Command_Buffer` is upstream of the submission: `:4857-4858` sits in Level init's VDP
-  setup ~150 lines *before* `:5007`; the annotated `SS_Shared_RAM` overshoot (`:6599`) and
-  the results-tail pair (`:6759-6760`) are both thousands of rows earlier; `:10766` and
-  `:11737` are not on this path. (`:6609` and `:10342` are inside `if fixBugs` and so never
-  execute at all — see the manifest's guard table.)
-- **The transfer is performed, not discarded.** In the fixture's own ledger, transfers
-  28084/28085 submit at row 46347 and complete at 46349, and the *next* two transfers
-  (28086, 28087) submit and complete on consecutive rows. A queue that drains next-row on
-  the following transfers is live, not stranded — the opposite of the results-tail
-  signature, where one transfer stayed outstanding across all 22 fade rows and was then
-  discarded. The recorded completion at `ProcessDMAQueue` is explained by the ROM's own
-  control flow: `Vint_TitleCard` calls it at `:1046`, raised by the very `WaitForVint` at
-  `:5061` that terminates this span.
-
-So the ±1 row is genuine elapsed 68000 time — how far before the span's end the submission
-falls is a pure cycle count with no frame-granularity observable. This entry stands as
-written. **Caveat recorded for whoever regenerates fixtures:** the recorder's
-`OnProcessDmaQueue` drains its ledger unconditionally and never reads `VDP_Command_Buffer`,
-so it *is* capable of manufacturing lifecycles at the four live reset sites. It simply is
-not doing so here, because the precondition — a zeroing write between submission and drain
-— is absent.
-
-The number of masked V-int frames between the DPLC write and the leave loop's first V-int is
-therefore a **pure 68000 cycle count**, dominated by `BuildSprites`/`AniArt_Load`, whose cost
-depends on the object set `ObjectsManager` loaded at the entry position (`:5000`).
+`Level_FromCheckpoint` (s2.asm:5007-5010) runs the objects, builds the
+sprite table and loads animated art. The first two slots can submit art
+before the table is built. An interrupt during `AniArt_Load` can see
+the completed sprite table even before the first leave-loop wait.
+The submissions survive to the drain. The unrelated clears of
+`VDP_Command_Buffer` do not fall between these writes and the drain.
 
 ### Our Implementation
 
-The harness releases held player art on `lastNonAdmittedRow(census)` — the end of the masked
-load-span run. Measured across **all 27 censused transitions** of the complete-emerald run,
-that anchor coincides with the ROM on 20, is one row late on 4 (`ss_4`, `ss_5`,
-`seg15_cnz2→seg16_htz1`, `seg27_wfz1→seg28_dez1`), and is 8–47 rows out on 6 more.
-
-**Nothing zone-, act-, route- or path-dependent distinguishes them.**
-`seg4_ehz1 → seg5_ehz2` and `ss_4 → seg6_ehz2` share a destination act and have opposite
-tails; so do `seg15_cnz2 → seg16_htz1` and `seg16_htz1 → seg17_htz2`.
-
-### Why it cannot be closed
-
-- **A tuned offset** is a fitted constant, forbidden by rule 3, and would be wrong on the
-  20 seams the anchor currently gets right.
-- **Recording the submission row** and consuming it round-trips the answer: the recorded
-  quantity would determine the very field the comparison checks, so the test would prove
-  nothing. This is why the authorised fixture regeneration cannot close it.
-- **Cycle-level modelling** of `BuildSprites`/`AniArt_Load` would close it and is
-  rule-compliant, but needs a partial 68000 cycle emulator — assessed as impractical.
+The native title program now owns this work. It runs the playable slots
+selected for the load and suspends only at a matching prepared phase.
+The fallback lag census cannot delay an art decision owned by the native
+title. Neither a fitted offset nor a recorded submission row is used.
+The [earlier design note](../architecture/designs/2026-08-13-level-entry-seam-frame-costing.md)
+records the limits of estimating the boundary from lag alone.
 
 ### Verification
 
-Axis 4 is left reported rather than excused. Excusing `movie_logical_frame` here would
-suppress the evidence that located the cause, and would mirror the S1 precedent
-(`TestS1GhzMazeRoundTripChain`:29-70) that this session found is probably papering over the
-same class of defect.
-
-### Related, and latent
-
-`ss_6` and `ss_7` are **not passing — they are unreached**: the chain aborts around segment 11
-and never compares them, hiding anchor errors of 8–47 rows.
-
-A ROM-derived anchor improvement exists and is **not landed**: the leave loop performs exactly
-one `WaitForVint` per pass (`:5060-5061`), so a lag run of length ≥ 2 cannot be inside it,
-making *"the last lag run of length ≥ 2"* a derived anchor rather than a fitted threshold. It
-would correct the 8–47-row cases but changes nothing at `ss_4` and nothing on any seam the
-test currently reaches, so it is unverifiable today. See
-[the design note](../architecture/designs/2026-08-13-level-entry-seam-frame-costing.md).
+`TestS2CompleteEmeraldRunChain` reaches Death Egg, including the sixth
+and seventh special stages. The gap comparator still checks the movie
+row, transfer ordering and completion. The [December five-game validation](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+records the 27 observed loads, independent review and unchanged
+comparison payloads. This validates the recorded movie. It does not
+predict the duration of an arbitrary load during live play.
 
 ## Object-slot occupancy is not compared, and diverges from ROM in all three games
+
+**Kind:** Other
+
+**S3K badnik score popup corrected 2026-11-22.** In the HCZ slice, slot 17 is
+now clear on row 417 and holds the score popup at `$021C/$05BE` on row 418,
+matching the native trace. The explosion in slot 9 hands the selector to the
+animal in slot 8. The scan has already passed slot 8, so the animal allocates
+the popup on the next pass, following `loc_1E5F6`
+(sonic3k.asm:42215-42222) and `loc_2C940` (sonic3k.asm:61097-61131).
+
+The residual includes pre-existing slot differences at other badniks. On HCZ
+row 5726, the ROM's explosion and animal are in slots 13 and 15, so the animal
+can allocate a popup in slot 18 on the same pass. The engine's explosion and
+animal are in slots 10 and 7 and the animal must wait for the next pass.
+The HCZ gameplay comparator still passes. The diagnostic presence probe
+still differs on 1,880 of 2,387 sampled rows in slots 4–92. The probe
+measures slot presence only on those sampled rows.
 
 **Retitled 2026-08-21.** This entry was headed *"S3K object-slot occupancy…"*. Arming
 `SlotOccupancyProbe` across the full `-Ptrace-replay` sweep shows the defect is **not
@@ -2433,35 +2440,9 @@ uninterpretable. With identity resolved the divergence is a near-even mixture of
 (23.3% of sampled instances) and population difference (23.8% short, 11.6% excess); the ROM's
 `AllocateObject` search order is modelled correctly and is **not** the cause.
 
-## HCZ complete-run is deliberately red: a slot-phase consequence of a ROM-correct fix
-
-**Since 2026-08-15.** `TestS3kHczCompleteRunTraceReplay` fails with exactly two errors —
-`rings` 1 vs 2 at frame 29095 and 0 vs 1 at 29262. This is **expected and documented**, not an
-unhandled regression, and the class carries the same marker in its own javadoc.
-
-Commit `b31069c3f` corrected two ROM-cited MegaChopper defects (the `Obj_WaitOffscreen` gate and
-the `EnemyDefeated` bounce the `Touch_Special` path owes the player). At frame 1481 the badnik
-then sits at x=**3840** where it previously sat at 3839 — and this run's own aux records
-`object_x 0x0F00` = 3840, so **the fix is the ROM-correct side and the previous behaviour was
-wrong.**
-
-That one pixel changes object-slot occupancy on 16,289 of 31,482 rows. 27,600 frames later the
-boss-hurt ring scatter places ring 0 in slot 4 rather than 38, and `Obj_Bouncing_Ring` gates its
-floor probe on its own SST slot (`move.b (V_int_run_count+3).w,d0 / add.b d7,d0 / andi.b #7,d0 /
-bne`, `sonic3k.asm:35669-35672`, `d7` being `Process_Sprites`' live slot countdown). Those slots
-are two apart in the `&7` cycle, so the ring bounces on different frames and is collected four
-frames early.
-
-**The previous green was accidental.** Occupancy diverges from ROM on 2387 of 2387 sampled frames
-on *both* trees, and this test compares no object identity, slot or position — so the old green
-was a slot-phase lottery that happened to land compatible phases, not a baseline that the fix
-broke.
-
-**Removal condition:** slot-occupancy parity. That is currently unmeasurable from the recorded
-stream — see the SST no-identity finding above — so it needs a different recording surface before
-it can be worked. **Do not close this by adjusting ring timing, slot allocation or the bounce.**
-
 ## 30. S3K standalone special stages choose their stage from carried state (resolved 2026-11-03)
+
+**Kind:** Other
 
 Until 2026-11-03 the standalone special-stage harness initialised every stage
 from the recorded `special_stage_index` with the **Chaos** layout set. It was
@@ -2503,72 +2484,9 @@ space remains landable without fixtures.
 
 ---
 
-## S2 Push-Release Animation Restart Fires Once Extra At A Contact-End Frame
-
-**Status:** open, deliberately not fixed. **Cost:** 58 comparator errors in the
-CPZ2 standalone segment, and one red class if the push-gate pair is landed.
-
-### Original Implementation
-
-`SolidObject_TestClearPush` gates its `move.w #(Walk<<8)|Run,anim(a1)` restart
-write on `btst d4,status(a0)` -- the object's own pushing bit
-(`docs/s2disasm/s2.asm:35462-35466`). `SolidObject_LeftRight` branches to
-`SolidObject_SideAir` **before** the `bset d4,status(a0)` (`:35413-35461`), so an
-object's pushing bit is only ever set for a grounded character, and the airborne
-side path returns through `Solid_NotPushing` without reaching the write.
-
-### Our Implementation
-
-The engine licenses that write on `sprite.getPushing()` -- the player's global
-flag -- and gates its player-side clear on a per-instance latch. Landing the
-ROM-faithful pair (ungated player clear plus object-bit gate) plus the MGZ
-spiked-platform site leaves exactly **one** extra Walk/Run write over the S2
-prefix chain, 10 against the ROM's 9, and `TestS2CompleteEmeraldRunPrefix` red on
-a shifted `dynamic_art` edge ordinal.
-
-### Rationale
-
-The cause has been **excluded from three places and localised to none**:
-
-- **Entry classification.** The engine reaches the same entries the ROM does:
-  all 224 object-bit sets fire grounded, and six monitors take the airborne
-  `SideAir` clear as the ROM does.
-- **The write-site predicate.** The ROM itself performs the write while airborne
-  (f377, f3408 in `seg5_ehz2`, out of box with the bit set), so an
-  airborne-at-the-write-site suppression would suppress the case the ROM
-  performs. Verified by reconstructing `SolidObject_cont`'s box arithmetic
-  (`:35344-35369`) from the object's own `d1`/`d2` and the recorded positions --
-  a reconstruction that validates itself, since `d0` is exactly `0` on every
-  pushing frame, which is `SolidObject_AtEdge`'s `sub.w d0,x_pos(a1)`.
-- **Object population.** The engine pushes exactly the same seven monitor
-  placements the ROM does, coordinate for coordinate, across the nine segments
-  the prefix chain replays. An earlier "three ROM slots against eleven engine
-  instances" was a counting error -- different denominator (one segment against
-  the chain) and different unit (ROM slots against Java identities, which the
-  chain re-creates per segment reload).
-
-What remains is a single contact-end frame where the engine reports no contact
-and the ROM reports a side collision. Every candidate fix lives in collision code
-shared by all three games, so the blast radius is every solid contact in Sonic 1,
-2 and 3&K -- against a 58-error win in one segment. Excluding is not localising,
-and acting on three exclusions rather than one localisation is how a narrow
-symptom acquires a wide fix.
-
-The push-gate pair is therefore **not landed**, and this entry exists so the next
-attempt starts from the three exclusions rather than repeating them.
-
-### Verification
-
-`(1)+(2)+MGZ site` measures 790/5 against a 790/4 control at the same base with
-`TestS2CompleteEmeraldRunPrefix` the only new red; the CPZ2 standalone segment
-improves 2491 -> 2433 and every `player_mapping_frame` divergence in it closes;
-the three complete-emerald chains are red in control and candidate alike with
-identical failure modes; and none of the ten regressions retired by the
-object-side port audit have returned.
-
----
-
 ## S2 CPZ Boss Truncates The Object Pass (`fixBugs = 0`)
+
+**Kind:** Other
 
 **Status:** reproduced (closed). Kept as the citation record for a `fixBugs` site.
 
@@ -2622,6 +2540,8 @@ logs `d7` per `RunObject` iteration; rows 5554-5564 show 123 iterations ending a
 
 ## S2 tornado (ObjB2): recorded single-instance SST rows are exact
 
+**Kind:** Other
+
 **Status:** all five divergence spans in rows where the comparator identifies one
 Tornado are resolved. Comparison landed at WARNING on 2026-08-21, the two SCZ
 spans resolved on 2026-08-23, and the three WFZ spans resolved on the 2026-08-25
@@ -2655,8 +2575,8 @@ reports zero errors and zero warnings.
   until its pending `ObjB2_Init` update installs the subtype-derived routine
   (`s2.asm:78777-78813`).
 - **`objoff_2f` at WFZ rows 13378-13440.** The WFZ-end snapshot now encodes the low byte of
-  the word incremented by `ObjB2_Wait_Leader_position`, then the jump countdown installed
-  by `ObjB2_Prepare_to_jump` (`s2.asm:78972-78979, 79157-79167`). The Java model already
+  the word incremented by `ObjB2_Wait_Leader_position` (`s2.asm:79088-79095`), then the
+  jump countdown installed by `ObjB2_Prepare_to_jump` (`s2.asm:79157-79167`). The Java model already
   owned those values as `leaderWaitCounter` and `jumpTimer`; no trace value supplies them.
 
 The resolved SCZ `x` span at row 7103 was caused by the engine treating an airborne,
@@ -2690,6 +2610,8 @@ Tornado-only warning helper to `Severity.ERROR`.
 
 ## S2 Compressed-Music Load Timing Omits Sub-Frame Bus Contention
 
+**Kind:** Hardware limit
+
 **Location:** `Sonic2SaxmanLoadReadiness`, `SmpsDriverSession`
 
 **ROM reference:** `docs/s2disasm/s2.sounddriver.asm` `zBGMLoad`,
@@ -2712,28 +2634,9 @@ become ready one presentation earlier or later than hardware.
 Remove this entry when the engine models the shared 68K/Z80/VDP/YM bus phase
 closely enough for compressed-load readiness to include those stalls directly.
 
-## S2 stopMusic Bypasses the Mailbox While a Compressed Load Blocks It
-
-**Location:** `AudioManager.playMusic`/`stopMusic`, `AudioPresentationProducer`,
-`Sonic2SoundRequestService`
-
-`AudioManager.playMusic` enters Sonic 2's real mailbox
-(`Sonic2SoundRequestService`, modelling `PlayMusic` at `s2.asm:1520-1528`), but
-`stopMusic` still enqueues directly into the plain presentation command queue.
-While a compressed load blocks mailbox consumption
-(`SmpsDriverSession#blocksForwardRequestConsumption`), the producer holds both
-queues shut and, on release, applies held plain commands before held mailbox
-requests — so a play and a stop issued in the same blocked span are not
-issue-ordered. A faithful fix routes the stop through the mailbox as the
-shipped `MusID_Stop` command (`CmdPtr_Stop` → `zStopSoundAndMusic`,
-`s2.sounddriver.asm:1598,2545`), but that command shares `Music1` with the
-`fixBugs = 0` slot-3 `VoiceTblPtr` alias bug (the unfixed four-iteration SFX
-scan reads `SoundQueue.SFX0+3`, which is `Music1`'s struct offset,
-`s2.asm:1270-1332`, `s2.constants.asm:1879-1885`) — on real hardware a second
-same-frame mailbox write can itself be silently lost this way, so the fix must
-accept that loss rather than paper over it. Deferred; not fixed by this entry.
-
 ## YM2612 Output Scale, Resting Level and DAC Presentation
+
+**Kind:** Engine feature
 
 `Ym2612Chip` is a facade over the Nuked-OPN2 port (`audio.synth.nuked`), which is
 clocked one internal cycle at a time and leaves time-multiplexed pin values on
@@ -2814,6 +2717,8 @@ shift is the single explicit adjustment the port contract permits.
 ---
 
 ## S3K Music DAC Byte Stream Partition (Oracle Comparison)
+
+**Kind:** Hardware limit
 
 The S3K driver oracle compares the music DAC byte stream over the whole capture
 window rather than per service window, and does not assert how far a DAC run
@@ -2913,6 +2818,8 @@ the partition derivable, and no fixture measurement may stand in for it.
 ---
 
 ## S2 Music DAC Byte Stream Partition (Oracle Comparison)
+
+**Kind:** Hardware limit
 
 The S2 driver-state oracle compares the music DAC byte stream over the whole
 capture window rather than per service window, and does not assert how far a
@@ -3036,6 +2943,8 @@ the partition derivable, and no fixture measurement may stand in for it.
 
 ## S2 Headless Oracle Capture Starts Mid-Run (Driver Variables Outside The Music Load's Clear)
 
+**Kind:** Other
+
 The S2 driver-state oracles drive the engine from a song load, not from
 power-on. Driver variables that a song load does not clear therefore enter the
 comparison with whatever the recording accumulated before the window, and the
@@ -3123,30 +3032,27 @@ window.
 
 ## Audio Harness Startup and Compatibility Fade Boundaries
 
+**Kind:** Other
+
 The September 5 [live-boundary audit](../architecture/audits/audio/2026-09-05-live-parity-boundary-audit.md)
 found coverage gaps beyond the corrected native S1/S3K fade commands:
 
-- S1 captures supply startup register writes that are not yet a verified
-  ownership-sensitive production song-load implementation. Comparator reports
-  explicitly exclude production startup from their coverage. Correct startup
-  must respect normal/special SFX ownership; an unconditional harness reset is
-  not a safe production replacement.
+- The audit's comparator reports exclude S1 production startup from their
+  coverage. `TestSmpsPhysicalPolicy` and
+  `TestSonic1UnifiedAudioPresentationRomIntegration` verify the load writes
+  separately at the physical session boundary.
 - A S3K donor song on an S1 host retains existing mixed source/host fade
   semantics, including a possible PSG halt without the source driver's silence
   burst. The terminal-stop capability check preserves existing donor key-off
   behavior; it does not certify donor fade parity.
-- The legacy direct-read adapter has no driver-level sample-clock service for
-  a songless fade. Forward presentation and service-based capture advance its
-  counters, but direct-read compatibility calls advance sequencers only.
 
-These are open implementation/coverage limitations, not permission to omit
-differences from an oracle. Closing them requires source-owned initialization
-and host/source command semantics, plus a shared cadence model for songless
-direct reads; no comparison-state hydration or fitted timing is permitted.
+These are open implementation/coverage limitations, not permission to omit differences from an oracle. Closing the donor fade issue requires host/source command semantics; no comparison-state hydration or fitted timing is permitted.
 
 ---
 
 ## PSG Tone-2-Linked Noise at Period 0/1 Follows the Reference Cores
+
+**Kind:** Other
 
 **Location:** `PsgChip.tickNoise()` / `PsgChip.linkedNoiseReload()`
 **Hardware Reference:** `docs/architecture/research/audio/2026-08-29-sn76489-clean-room-spec.md` §4.1, §10.5
@@ -3192,6 +3098,8 @@ identical transition counts, and cross-correlation 0.990–0.9999 at a constant 
 ---
 
 ## FM:PSG Mix Balance Is Pre-Rewrite Parity, Not a Hardware Calibration
+
+**Kind:** Other
 
 **Location:** `VirtualSynthesizer.PSG_PREAMP_PERCENT` (applied via `PsgChip.configure(38, 0xFF)`)
 **Reference:** `docs/architecture/validation/2026-08-29-audio-mix-calibration.md`
@@ -3244,13 +3152,16 @@ measured value and retire this entry.
 
 ## Fast FM Register-Level Timing and Output
 
+**Kind:** Engine feature
+
 The selectable `audio.fmCore=fast` core advances synthesis at one internal FM
 frame (144 input clocks), while retaining measured register and DAC output
 sampling boundaries within that frame. It does not emulate the full bus
 pipeline, busy flag, LSI test registers, or analogue ladder-effect output stage.
 Its facade preserves stereo panning and the mixer's nominal 6144 full-scale
 channel level, with writes paced and diagnostics timestamped at frame
-boundaries. These deliberate approximations reduce synthesis CPU cost.
+boundaries. The omitted bus and analogue output stages are hardware limits
+of the fast core.
 
 `audio.fmCore=accurate` retains the cycle-exact Nuked implementation and is
 required for physical reference captures. New configurations select fast;
@@ -3271,42 +3182,9 @@ high-FNUM checks cover global PM sampling across every channel and carrier.
 Final integrated verification and human listening sign-off remain separate
 release gates; this tolerance result does not establish full SMPS parity. See the [fast FM validation record](../architecture/validation/audio/2026-09-06-fast-fm-release.md).
 
-## S1/S2 Extra-Life SFX Block: Residual Flag Edges
-
-**Location:** `AudioVoiceRegistry` (`sfxBlocked`, `sfxBlockHeldThroughFadeIn`),
-`Sonic1StatefulCommandPolicy`, `Sonic2StatefulCommandPolicy`,
-`Sonic2SoundRequestPipeline`
-
-The engine now models the two flags that refuse SFX around a Sonic 1 / Sonic 2
-extra life: the 1-up flag from the jingle's load to `cfFadeInToPrevious`
-(`s1.sounddriver.asm:784, :2222`; `s2.sounddriver.asm:1712, :3155`) and the
-fade-in flag from there until the fade-in stepper's counter runs down
-(`s1:2220, :1650`; `s2:3151, :2740`), with `Sound_PlaySFX` /
-`zPlaySound_CheckRing` refusing while either is set (`s1:978-982`,
-`s2:2118-2120`). Three edges of the same mechanism are not modelled:
-
-- **The refused request's priority clear.** Both refusals also zero the SFX
-  priority latch (`.clear_sndprio`, `s1:1085-1086`; `zKillSFXPrio`,
-  `s2:2334-2336`). Sonic 2's mailbox model
-  (`Sonic2SoundRequestPipeline.onSfxSuppressedDuringOneUpOrFadeIn`) has the
-  operation but the presentation's refusal is not reported back to the request
-  service, so the latch keeps the value `zCycleQueue` stored for the refused
-  request. Sonic 1's presentation admission is permissive and carries no latch.
-  Audible only as a lower-priority effect being turned away just after the
-  fade in, in the shipped-bug case where `cfFadeInToPrevious` restores a
-  non-zero latch from the RAM copy (`s2:1714-1722`).
-- **A jingle over silence.** With no song to save, the ROM still raises the
-  fade-in flag at `cfFadeInToPrevious` and holds SFX for the `28h`-step fade of
-  nothing. The engine has no song to fade, so it releases when the jingle ends.
-- **Sonic 1 `StopAllSound` keeps `f_1up_playing`.** The global stop saves and
-  restores that byte across its RAM clear (`s1:1490, :1506`), so a fade-out
-  that completes during the jingle leaves SFX refused until the next song
-  loads. The engine releases the block on the global stop, as it does for the
-  other two games.
-
----
-
 ## Knuckles in Sonic 2 Runs Tier Two With the Lock-On Dump and Tier One Without It
+
+**Kind:** Engine feature
 
 **Status:** Open (tier two, 2026-09-14). Owner: `com.openggf.game.sonic2.kis2`;
 catalogue: [docs/kis2/BRANCH_DIFFS.md](../kis2/BRANCH_DIFFS.md).
@@ -3317,9 +3195,10 @@ S3K image and the Sonic 2 cart. The shipped Knuckles in Sonic 2 also runs
 code and data from a 256 KiB chip that only the user-supplied S&K + Sonic 2
 lock-on dump (3,407,872 bytes, MD5 `3E5E4B18D035775B916A06F2B3DC5031`)
 holds. With that dump present the patch runs **tier two** and reads the
-chip's in-level data; without it the patch runs **tier one** and this entry's
-tier-one list applies. Neither tier is the full presentation of Knuckles in
-Sonic 2 yet.
+chip data. Tier one is the engine's fallback when that optional input is
+unavailable. The hub lists the tier-one losses and explains how to supply
+the image. Players can hide this notice. Tier-two presentation gaps listed
+below remain open implementation work.
 
 ### Original Implementation
 
@@ -3362,7 +3241,11 @@ Tier one (no dump) instead:
   `$33F06E`/`$33F74C`), with one logged warning per act.
 - Uses the S&K `ArtNem_KnucklesLifeIcon` for the HUD and 1-up monitor face
   and keeps the stock signpost, monitor icons, shield/stars, continue icon
-  and underwater palettes.
+  and underwater palettes. The icon's head is S&K's drawing, converted
+  through `ArtConvTable`; its "K.T.E" name was drawn for S&K's palette
+  line 1 and is recoloured to the chip name's line-0 colours, which makes it
+  identical to the chip's name tiles (`KnucklesLifeIconConversion`,
+  `TestKis2LivesNameColours`).
 
 Known deviations from the shipped lock-on game in both tiers (each cites
 the owning KiS2 routine in the catalogue):
@@ -3384,8 +3267,11 @@ the owning KiS2 routine in the catalogue):
   rules; multi-sprite boss touch keeps $4D while normal duck touch uses $9C.
   Wall grabs now test both wall ends and the ROM ledge-fit range; glide floor
   angles include tile flips, and sliding retains the animation register. Wall grabs
-  store their native X anchor in `x_sub` and detach on displacement or object carry;
-  wall and ledge steps preserve the low position words. Ledge entries use the native
+  store their native X anchor in `x_sub` and detach on displacement or object carry.
+  The grab publishes mapping `$B7`, script duration `$7F` and cursor 0 while
+  preserving the animation ID (KiS2 `Knuckles_BeginClimb.success`, `c336fede`,
+  lines 38307–38311 of `s2.asm`). Wall and ledge steps preserve the low position
+  words. Ledge entries use the native
   six-slot animation holds and same-slot grounding, with bounded rewind checks.
   Vertical climb probes include the signed X radius after the caller's 8/9 offset,
   use powered one/two-pixel movement and the signed upper-bound clamp, undo the
@@ -3406,53 +3292,33 @@ the owning KiS2 routine in the catalogue):
 - **Presentation.** Chip-backed title animation, special-stage character/HUD,
   ring targets, results lettering, ending/continue player and CNZ Knuckles slot
   pictures are implemented. KiS2's directional title code opens level select
-  with A+Start; its Super sound-test sequence survives new-game initialization.
+  with A+Start. Its Super sound-test sequence writes the emerald count while
+  leaving the per-stage collected flags intact.
   Results headings move independently, including the all-emeralds Super message.
-  Attract demos still need a title-owned gameplay/input/return lifecycle; native
-  debug placement and its cheat remain absent. Level-select extra PLC work and
-  exact VDP sprite masking/debug sprite maps are not modeled. Special-stage
-  perfect-bonus progression and tally sound timing retain shared-owner gaps.
-  Results-mode rewind is absent; message-core snapshots alone do not supply it.
+  Chip-backed play reads its two-entry placement list and recognizes the
+  lock-on debug sound-test code. Tier one follows the stock level-select and
+  placement data. The wrapper inherits the native
+  placed-ring sprite-table rule, including rejecting a ring whose centre is
+  above the viewport (#464, `766cb71d7d`,
+  `TestKis2HeadlessBoot#kiS2PlacedRingDisappearsWhenItsCentreCrossesTheTopEdge`).
+  Exact per-scanline sprite masking depends on VDP timing outside the engine's
+  hardware model. Level-select extra PLC work remains open.
+  [Special-stage results rewind](known-bugs.md#s2-and-kis2-special-stage-results-rewind)
+  is tracked separately.
   The formerly listed ending walk cadence is not a KiS2 gap: its forced
   Ending_Routine=0 never takes that walk branch.
 - **Super Knuckles.** Chip palettes, sparse colour writes (2/3/5), 16-pass
   transform freeze, $800/$18/$C0 movement, unchanged $600/$300 jump, seeded ring
   drain, revert and controller rewind are implemented. KiS2 now accepts a fresh
-  second jump-button edge while another remains held. The ROM demo-mode gate
-  still lacks an engine attract-demo owner. Complete powered-form route and
-  gameplay rewind coverage remains open.
-- **Trace coverage.** The EHZ1 KiS2 fixture exists. The published 36-segment all-emeralds chain fixture
-  has converted-art and chip SS transfer observations; all 36 segments pass
-  v5 validation. The corrected patch launch and chip PLC queue let the first
-  3,180-row EHZ1 segment complete with 91 history-bootstrap differences and one
-  monitor ring-reward timing difference. The return title card now releases
-  after its final locked object pass, and synchronous reloads publish their
-  production load receipt. Native wall anchoring and ledge timing let
-  `seg3_ehz1` and `seg4_ehz1` complete all compared rows with zero errors. The
-  results-driven act advance retains its locked title card and retires the
-  source-loop admission flag before destination gameplay. `seg5_ehz2` now
-  completes all 3,561 rows with zero errors, including its act-entry art gap.
-  Native signed-width wall contact and the live solidity path make `seg6_ehz2`
-  (segment 9) zero-error across all 1,177 rows. Coconuts now retains its native
-  init-only pass; wall jumps preserve the center and restart animation from the
-  ROM's glide/previous-animation writes. `seg7_ehz2` (segment 11) first differs
-  at row 1590, X `$220A` versus `$2206`, with 1,889 comparison errors. The chain
-  crosses the sixth special-stage entry/return and reaches `seg8_ehz2`
-  (segment 13). Independent glide/slide attack admission and the active-glide
-  boss-hit exit now let all 3,222 rows complete: 1,068 remaining errors, first
-  at row 1963's dynamic-art edge. The chain advances into `seg9_cpz1`
-  (segment 14) and compares all 5,574 rows, with 57,715 errors beginning at
-  row 1112 (Y $01CA versus $01B5); the following level-load boundary is not
-  observed (LEVEL mode, BK2 cursor 65,856). This is 7,405 movie frames beyond
-  the previous ownership stop at 58,451. The first
-  three special-stage return gaps still publish art 39 movie frames early;
-  the next three returns publish 37/38/38 frames early, with additional art
-  ledger differences propagated from gameplay. All six exercised SS interior
-  art ledgers have zero errors. The first
-  returned EHZ1 segment completes with one ring-count difference. SS interiors do not
-  compare gameplay, so this does not establish special-stage physics parity.
-  Current evidence is tracked in [the frontier log](trace-frontier-log.md). There are no passing
-  end-to-end trace fixtures for these presentation or powered-form paths.
+  second jump-button edge while another remains held. Complete powered-form
+  route and gameplay rewind coverage remains open.
+- **Trace coverage.** The standalone Emerald Hill fixture and the
+  36-segment all-emeralds movie now pass. `TestKis2CompleteEmeraldRunChain`
+  crosses all seven special-stage returns and reaches Death Egg with
+  the art ledger checks enabled. The independent special-stage replays
+  check gameplay inside the stages. The [December five-game validation](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
+  records the exact coverage. Other presentation paths, character
+  combinations and powered-form routes still need their own evidence.
 
 The [completion plan and coverage matrix](../architecture/plans/2026-09-14-kis2-presentation-super.md)
 records exercised paths and inherited coverage gaps. The
@@ -3517,6 +3383,8 @@ See the [aggregate checkpoint](../architecture/plans/2026-10-22-native-gap-swarm
 
 ## Fixed Native Sprite Capacity in Wider Presentation
 
+**Kind:** Engine feature
+
 Gameplay SAT evaluation retains H40's native 20 pieces per scanline, 320 fetched
 pixels per scanline and 80 table entries at wider display aspects. Extra side
 pieces compete for the same capacity. Expanded coordinates do not wrap through
@@ -3531,3 +3399,66 @@ pieces. Reserved attracted rings submit at their actual object-slot phase, and
 ring visibility is filtered after admission. Explicit native FIFO entries precede
 the existing legacy SST suffix; this mixed bridge does not establish every
 object's native DisplaySprite topology. See the [design and source evidence](../architecture/designs/2026-10-22-native-sprite-scanline-budgets.md).
+
+## Held NATIVE Widescreen Picture Draws the Background From Its Centred Camera
+
+**Kind:** Engine feature
+
+Only `display.widescreenDrawMode: NATIVE` at a display wider than 320 pixels is
+affected. At 4:3 (320 pixels) and in `EDGE` mode nothing changes.
+
+The wider picture slides to stay inside the camera's bounds, so at the start and
+end of an act, and in a narrow arena, it holds still while the original 320-pixel
+screen moves inside it. While it is held, the background, and sprites that the
+original places at a background speed (Sonic 1 and Chemical Plant pylons, Angel
+Island foreground plants, Flying Battery and Sky Sanctuary clouds), are drawn for
+the camera the held picture is centred on, not the original camera. They hold
+still with the picture. Following the original camera would scroll them behind a
+still foreground. For example, at the start of Chemical Plant the background
+behind the original screen sits about 40 pixels of camera further along than at
+4:3, the centred inset of a 16:9 picture. It matches the original again once the
+picture is centred.
+
+This is presentation only. The background is resampled from the scroll handler's
+frozen phase, which never advances a handler or writes gameplay state, and the
+sprites read the centred camera only when drawing. Captures of act 1 of every
+Sonic 1, Sonic 2 and Sonic 3 & Knuckles zone kept `state.csv` identical with and
+without it. See D19 in the [NATIVE draw-mode design](../architecture/designs/2026-11-13-widescreen-native-draw-mode.md#decision-log).
+
+## Sonic CD dust SFX reads the Sega CD boot ROM through the Z80 bank window
+
+**Kind:** Hardware limit
+
+The disc-backed [dust fix](https://git.openggf.com/OpenGGF/OpenGGF/pulls/448)
+models FM1's replacement and preserves its key state at admission. The
+shipped driver then reads the second track from the Z80 bank window at
+$80E0. See `ParseNextTrackCmd` (Sound Drivers/FM/_Driver.asm:267-278).
+The USA Sound Test run mapped the first read to boot-ROM address $0000E0.
+
+Without a replacement request, the USA Model 1 v1.10 and Model 2 v2.21
+BIOS runs first consumed different durations at $00011B ($32 and $33).
+After reading three `$FF` bytes from boot-ROM addresses `$000214–$000216`
+on Model 1 and `$00021C–$00021E` on Model 2, the driver clears Z80 RAM
+`$1C09–$1D5F`, from `sndPlay` through the byte before `VariablesEnd`
+(`StopSound`, Sound Drivers/FM/_Driver.asm:945-951). The clear occurs 6,764
+frames after dust admission on Model 1 and 7,104 frames after admission on
+Model 2, at capture frames 9189 and 9529. It clears `sndPlay`, the queues,
+`rValue`, and all six track slots, stopping any other FM effects still
+playing. The driver then silences all six FM channels at 6,779 and 7,133
+frames after admission, at capture frames 9204 and 9558. The captures show
+writes of `$FF` to each channel's RR registers, `$7F` to its TL registers,
+and `$00` to its SSG-EG registers. `WriteYMTrk` (Sound Drivers/FM/_Driver.asm:670-677)
+and `WriteYM2Trk` (Sound Drivers/FM/_Driver.asm:703-707) select the part and
+add the channel offset. Key-offs write `0,1,2,4,5,6` to `$28`. OpenGGF has no boot-ROM
+stream and omits both BIOS-driven effects. The engine holds FM1 until
+another FM1 request replaces the track and leaves other FM effects playing.
+
+## Extended Object Slot Capacity
+
+Extended capacity admits objects to an overflow range after a native allocation
+fails. Overflow objects execute in address order after the native table. The
+collision response list admits entries beyond the ROM's 63-entry limit. Once
+either limit is exceeded, later object admission, contact and RNG draws can
+diverge from the ROM. The native slots
+keep their addresses and lost-ring probe phases. Trace replays and timed or
+Competition runs use ROM capacity. See [object slots](../../CONFIGURATION.md#object-slots).

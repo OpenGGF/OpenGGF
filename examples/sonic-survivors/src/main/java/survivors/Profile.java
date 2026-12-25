@@ -196,16 +196,16 @@ final class Profile {
     /** The per-level effect, shown beside each item. */
     static String shopEffect(int item) {
         return switch (item) {
-            case SHOP_POWER -> "+3% DAMAGE";
-            case SHOP_RINGS -> "+5 STARTING RINGS";
-            case SHOP_REROLL -> "+1 REROLL EACH ZONE";
-            case SHOP_MAGNET -> "+4PX RING PULL";
-            case SHOP_GROWTH -> "+3% XP";
-            case SHOP_REVIVAL -> "+1 REVIVE PER RUN";
-            case SHOP_ARMOR -> "HIT TOLL -2%";
-            case SHOP_TREASURE -> "+1 BOSS CHEST PRIZE";
-            case SHOP_HEAD_START -> "+1 LEVEL UP AT START";
-            default -> "4 CARDS PER LEVEL UP";
+            case SHOP_POWER -> "MORE DAMAGE";
+            case SHOP_RINGS -> "5 MORE RINGS";
+            case SHOP_REROLL -> "EXTRA REROLL";
+            case SHOP_MAGNET -> "WIDER PULL";
+            case SHOP_GROWTH -> "MORE XP";
+            case SHOP_REVIVAL -> "EXTRA REVIVE";
+            case SHOP_ARMOR -> "LIGHTER HITS";
+            case SHOP_TREASURE -> "EXTRA PRIZE";
+            case SHOP_HEAD_START -> "FREE LEVEL UP";
+            default -> "FOURTH CARD";
         };
     }
 
@@ -245,12 +245,12 @@ final class Profile {
     static String emeraldEffect(int index) {
         return switch (index) {
             case 0 -> "A FREE LEVEL UP AT THE START";
-            case 1 -> "+1 REROLL EACH ZONE";
-            case 2 -> "COMBO MULTIPLIER CAP +2X";
-            case 3 -> "+1 RING FROM EVERY BADNIK";
-            case 4 -> "HITS COST 15% FEWER RINGS";
+            case 1 -> "AN EXTRA REROLL EACH ZONE";
+            case 2 -> "A HIGHER COMBO CAP";
+            case 3 -> "AN EXTRA RING PER BADNIK";
+            case 4 -> "HITS COST FEWER RINGS";
             case 5 -> "A SHIELD AT EVERY ZONE START";
-            default -> "+1 REVIVE PER RUN";
+            default -> "AN EXTRA REVIVE EACH RUN";
         };
     }
 

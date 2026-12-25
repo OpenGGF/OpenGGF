@@ -1,12 +1,9 @@
 package typinghog.play;
 
-import com.openggf.game.GameServices;
-import com.openggf.game.sonic2.objects.TornadoObjectInstance;
-import com.openggf.game.sonic3k.objects.DdzFlightControllerObjectInstance;
+import com.openggf.game.mode.CourseControl;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.sprites.playable.SuperState;
 import typinghog.rails.SectionPlan;
 
 /** Preserves an established native flight actor; it never constructs ground or a substitute plane. */
@@ -16,22 +13,8 @@ final class SectionFlight {
     private final Direction facing;
     private final byte angle;
 
-    static boolean ready(SectionPlan plan, AbstractPlayableSprite player) {
-        if (player.getDead() || player.isHurt() || !player.getCode().equals("sonic")) return false;
-        var objects = GameServices.level().getObjectManager();
-        return switch (plan.mode()) {
-            case GROUND -> false;
-            case ESCORT -> plan.game().equals("s2") && plan.zone() == 8 && plan.act() == 0
-                    && !player.getAir() && objects.getRidingObject(player) instanceof TornadoObjectInstance tornado
-                    && !tornado.isDestroyed() && tornado.isSczRideStartPreludeObject()
-                    && objects.isRidingObject(player, tornado) && objects.hasObjectStandingBit(player, tornado);
-            case FINALE -> plan.game().equals("s3k") && plan.zone() == 12 && plan.act() == 0
-                    && player.isSuperSonic() && player.getSuperStateController() != null
-                    && player.getSuperStateController().getState() == SuperState.SUPER
-                    && player.isObjectControlAllowsCpu()
-                    && objects.getActiveObjects().stream().anyMatch(object ->
-                            object instanceof DdzFlightControllerObjectInstance && !object.isDestroyed());
-        };
+    static boolean ready(CourseControl course, SectionPlan plan) {
+        return course.isNativeFlightReady(plan.mode().name(), plan.game(), plan.zone(), plan.act());
     }
 
     SectionFlight(AbstractPlayableSprite player) {

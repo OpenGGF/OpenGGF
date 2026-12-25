@@ -1,0 +1,42 @@
+# Official rooms for the 0.8 launch: one room per game, each rotating short, stable acts.
+#
+# Template only. At cutover (racing/deploy/README.md "Cutover to the release build", step 3)
+# copy it to ops/official-rooms.yaml and replace every determinismFingerprint with what
+#   bin/racing-server fingerprint --version <release version> <verified ROM>
+# prints for that room's game. Until then each value contains spaces, so a copy that was
+# not regenerated stops the master at start instead of refusing every player.
+#
+# Rehearsed on Staging on 2026-12-18 with develop 99887ce015 (version
+# 0.8.prerelease-99887ce01). The part after the colon is the ROM checksum and stays the same
+# for the verified dumps: S1 afc7, S2 d951, S3K 98af.
+#
+# The S1 room comes first and starts on GHZ1: the `official` rehearsal expects that.
+# Every room holds 256 players, the relay maximum, because the 0.8 launch advertises races
+# of that size (owner, 2026-12-23). Players still NEW to this master can fill 80% of a room.
+- id: s1-rotation
+  name: Sonic 1 Act Rotation
+  game: s1
+  # Green Hill 1, Spring Yard 1, Star Light 1, Scrap Brain 1
+  tracks: ["s1:0:0", "s1:2:0", "s1:4:0", "s1:5:0"]
+  determinismFingerprint: "regenerate at cutover (S1, checksum afc7)"
+  maxPlayers: 256
+  windowMinutes: 5
+  nextTrack: ROTATION
+- id: s2-rotation
+  name: Sonic 2 Act Rotation
+  game: s2
+  # Emerald Hill 1, Chemical Plant 1, Aquatic Ruin 1
+  tracks: ["s2:0:0", "s2:1:0", "s2:2:0"]
+  determinismFingerprint: "regenerate at cutover (S2, checksum d951)"
+  maxPlayers: 256
+  windowMinutes: 5
+  nextTrack: ROTATION
+- id: s3k-rotation
+  name: Sonic 3 & Knuckles Act Rotation
+  game: s3k
+  # Angel Island 1, Angel Island 2, Hydrocity 1 (the stable AIZ to HCZ route)
+  tracks: ["s3k:0:0", "s3k:0:1", "s3k:1:0"]
+  determinismFingerprint: "regenerate at cutover (S3K, checksum 98af)"
+  maxPlayers: 256
+  windowMinutes: 5
+  nextTrack: ROTATION

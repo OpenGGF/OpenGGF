@@ -7,11 +7,12 @@ import com.openggf.audio.GameMusic;
 import com.openggf.data.Rom;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.TitleCardResetGates;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.sonic3k.S3kFullSaveGame;
+import com.openggf.game.sonic3k.S3kPlayerArt;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
-import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.AbstractResultsScreen;
 import com.openggf.game.sonic3k.Sonic3kObjectArt;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -19,6 +20,7 @@ import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager;
 import com.openggf.level.CarriedTitlePublicationTiming;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.events.S3kTransitionWriteSupport;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
 import com.openggf.data.compression.NemesisReader;
@@ -30,6 +32,7 @@ import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -125,9 +128,9 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     @com.openggf.game.rewind.RewindTransient(reason = "Derived renderer cache rebuilt from claimed ROM art after restore")
     private boolean artCached;
     private boolean resultsArtLoadPending;
-    private boolean initialResultsArtLoadDispatchDeferred;
     private boolean resultsArtLoadDispatchDeferred;
     private Sonic3kObjectArt.QueuedResultsArt queuedResultsArt;
+    private Sonic3kObjectArt.ClaimedResultsArt claimedResultsArt;
     private long resultsGeneralArtOrdinal = -1;
     private long resultsNumberArtOrdinal = -1;
     private long resultsCharacterArtOrdinal = -1;
@@ -165,7 +168,6 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     private int nativeTitleChildrenLeft;
     private int nativeTitleStagger;
     private boolean pendingRetainedReloadTitleHandoff;
-    private boolean postControlHandoffPending;
     private boolean postResultsEventHandoffPending;
 
     public S3kResultsScreenObjectInstance(PlayerCharacter character, int act) {
@@ -186,10 +188,9 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
 
     @Override
     protected boolean skipsSameFrameUpdateAfterSpawn() {
-        // The grounded short-tail owner is published by AllocateObject from an
-        // earlier SST and does not run Obj_LevelResultsInit until the next
-        // Process_Sprites pass (sonic3k.asm:62552-62571). Ordinary result
-        // owners retain their native same-pass dispatch.
+        // Process_Sprites (sonic3k.asm:36005-36034) reaches Obj_LevelResultsInit
+        // (sonic3k.asm:62557-62571) in the allocated slot. Only the existing
+        // grounded short-tail compensation defers an otherwise same-pass entry.
         return usesShortResultsChildRetireTail
                 && resultsChildTimingAdjustment
                 == S3kSignpostInstance.ResultsChildTimingAdjustment.UNSUPPORTED_GROUNDED_COMPENSATION;
@@ -246,20 +247,11 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
             return;
         }
 
-        // Calculate bonuses from current game state (ROM lines 62550-62578)
-        calculateBonuses();
-
-        // Fade out current music immediately (ROM line 62513)
-        fadeOutMusic();
-
         // Rewind restoration reconstructs a scalar shell, then rebinds the
         // captured hardware ordinals after GenericFieldCapturer restores them.
         if (!ObjectConstructionContext.isRewindActiveRestore()) {
             resultsArtLoadPending = true;
         }
-
-        LOG.fine(() -> String.format("S3K results init: character=%s act=%d timeBonus=%d ringBonus=%d",
-                character, act, timeBonus, ringBonus));
     }
 
     @Override
@@ -269,12 +261,36 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     }
 
     @Override
+    public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {
+        return super.captureRewindState(context).withObjectSubclassExtra(
+                claimedResultsArt == null ? null : new ClaimedArtSnapshot(claimedResultsArt));
+    }
+
+    @Override
+    public void restoreRewindState(PerObjectRewindSnapshot snapshot, RewindCaptureContext context) {
+        var restoredArt = snapshot.objectSubclassExtra() instanceof ClaimedArtSnapshot art
+                ? art.claimedResultsArt() : null;
+        if (claimedResultsArt != restoredArt) {
+            renderer = null;
+            spriteSheet = null;
+            combinedPatterns = null;
+            mappingFrames = null;
+        }
+        claimedResultsArt = restoredArt;
+        super.restoreRewindState(snapshot, context);
+    }
+
+    private record ClaimedArtSnapshot(Sonic3kObjectArt.ClaimedResultsArt claimedResultsArt)
+            implements PerObjectRewindSnapshot.ObjectSubclassRewindExtra { }
+
+    @Override
     protected void afterGenericRewindStateRestored(RewindCaptureContext context) {
         if (mappingFrames == null) {
             loadDerivedMappingsFromRom();
         }
         if (artLoaded && renderer == null) {
-            restoreClaimedArtRenderOwner();
+            combinedPatterns = claimedResultsArt.assemblePatterns();
+            rebuildArtRenderOwner();
         }
     }
 
@@ -297,63 +313,6 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     }
 
     /**
-     * Returns the mapping frame index for the character name.
-     * ROM: character-specific name art frames in Map_LevelResults.
-     */
-    private int getCharNameFrame() {
-        return switch (character) {
-            case TAILS_ALONE -> 0x13 + 2;
-            case KNUCKLES -> 0x13 + 3;
-            default -> 0x13;
-        };
-    }
-
-    private void enqueueResultsKosModules() {
-        Rom rom;
-        try {
-            rom = services().rom();
-        } catch (Exception e) {
-            LOG.fine("Results KosM queue unavailable in construction fixture: " + e.getMessage());
-            return;
-        }
-        if (rom == null) {
-            LOG.fine("Results KosM queue skipped because no ROM is attached");
-            return;
-        }
-
-        int zone = services().romZoneId();
-        int numberSource = act == 0 && zone != 0x16
-                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
-        int characterSource = switch (character) {
-            case KNUCKLES -> Sonic3kConstants.ART_KOSM_RESULTS_KNUCKLES_ADDR;
-            case TAILS_ALONE -> Sonic3kConstants.ART_KOSM_RESULTS_TAILS_ADDR;
-            default -> Sonic3kConstants.ART_KOSM_RESULTS_SONIC_ADDR;
-        };
-        int characterDestination = (act == 0
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2) * Pattern.PATTERN_SIZE_IN_ROM;
-
-        enqueueRequiredKosArchive(rom, Sonic3kConstants.ART_KOSM_RESULTS_GENERAL_ADDR,
-                Sonic3kConstants.VRAM_RESULTS_BASE * Pattern.PATTERN_SIZE_IN_ROM);
-        enqueueRequiredKosArchive(rom, numberSource,
-                Sonic3kConstants.VRAM_RESULTS_NUMBERS * Pattern.PATTERN_SIZE_IN_ROM);
-        enqueueRequiredKosArchive(rom, characterSource, characterDestination);
-    }
-
-    private void enqueueRequiredKosArchive(Rom rom, int sourceAddress, int destinationVramBytes) {
-        try {
-            if (!com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.queueGlobalPatternModule(
-                    services(), sourceAddress, destinationVramBytes)) {
-                throw new IllegalStateException("S3K KosM queue capacity exhausted while queuing results art");
-            }
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException(String.format(
-                    "Could not read results KosM header at $%06X", sourceAddress), e);
-        }
-    }
-
-    /**
      * ROM {@code Obj_LevelResultsCreate}: wait for {@code Kos_modules_left==0},
      * then allocate the 12 entries from {@code ObjArray_LevResults}. A failed
      * first AllocateObjectAfterCurrent leaves this routine active for a retry;
@@ -364,10 +323,11 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         if (services().objectManager() == null) {
             return false;
         }
+        var playerArt = S3kPlayerArt.forPlayer(character, services().configuration());
         for (int entryIndex = 0; entryIndex < S3kResultsElementObjectInstance.ENTRY_COUNT; entryIndex++) {
             int index = entryIndex;
             S3kResultsElementObjectInstance child = spawnAfterCurrentSibling(
-                    () -> new S3kResultsElementObjectInstance(this, index, character));
+                    () -> new S3kResultsElementObjectInstance(this, index, playerArt));
             if (child.isDestroyed() || child.getSlotIndex() < 0) {
                 if (entryIndex == 0) {
                     return false;
@@ -390,7 +350,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         var levelGamestate = services().levelGamestate();
         int elapsedSeconds = (levelGamestate != null) ? levelGamestate.getElapsedSeconds() : 0;
 
-        // Pause the timer (ROM line 62550)
+        // Obj_LevelResultsInit clears Update_HUD_timer before reading Timer.
         if (levelGamestate != null) {
             levelGamestate.pauseTimer();
         }
@@ -446,25 +406,13 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
             return;
         }
         this.frameCounter = vIntRunCount;
-        if (postControlHandoffPending) {
-            if (postControlHandoffDelayEntries > 0) {
-                postControlHandoffDelayEntries--;
-            }
-            if (postControlHandoffDelayEntries <= 0) {
-                postControlHandoffPending = false;
-                completePostResultsEventHandoff();
-                restoreNativeEndSignControlAtPublication();
+        if (postResultsEventHandoffPending && --postControlHandoffDelayEntries <= 0) {
+            postResultsEventHandoffPending = false;
+            if (S3kTransitionWriteSupport.completePostResultsHandoff(services())) {
+                services().gameState().setEndOfLevelFlag(true);
             }
         }
         if (resultsArtLoadPending) {
-            if (shouldDeferInitialResultsArtLoadDispatch()
-                    && !initialResultsArtLoadDispatchDeferred) {
-                // Keep the capsule's player/control handoff on its native
-                // dispatch while Obj_LevelResultsInit crosses the separate
-                // result-art service boundary before its three Kosinski jobs.
-                initialResultsArtLoadDispatchDeferred = true;
-                return;
-            }
             if (usesShortResultsChildRetireTail
                     && resultsChildTimingAdjustment
                     == S3kSignpostInstance.ResultsChildTimingAdjustment.UNSUPPORTED_GROUNDED_COMPENSATION
@@ -475,10 +423,13 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                 resultsArtLoadDispatchDeferred = true;
                 return;
             }
-            // Obj_LevelResultsInit runs on the first dispatch after the SST
-            // is allocated.  Keep the ROM's one-frame gap between the object
-            // publication and its three Kosinski submissions.
+            // Obj_LevelResultsInit (sonic3k.asm:62557-62630) runs when the
+            // allocated slot is reached. Stopping the timer at allocation
+            // would make SonicKnux_SuperHyper revert one player pass early
+            // when the results slot has already run (sonic3k.asm:23615-23622).
+            fadeOutMusic();
             loadArt();
+            calculateBonuses();
             resultsArtLoadPending = false;
         }
         if (!updateCreateGate()) {
@@ -545,10 +496,6 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         return false;
     }
 
-    static boolean romResultsCreateGateReady(int framesAfterDecrement) {
-        return framesAfterDecrement <= 0;
-    }
-
     /**
      * ROM: Obj_LevelResultsWait2 after 90-frame wait (sonic3k.asm lines 62726-62730).
      * Increments exit queue counter each frame. Children start sliding out when
@@ -613,14 +560,6 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     /** Additional owner dispatches after the dynamic result children retire. */
     protected int additionalChildRetireDispatches() {
         return 0;
-    }
-
-    /**
-     * Whether this result owner waits one dispatch before submitting its
-     * initial ROM-backed art jobs.
-     */
-    protected boolean shouldDeferInitialResultsArtLoadDispatch() {
-        return false;
     }
 
     /**
@@ -887,10 +826,9 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         boolean isAct2OrSpecial = (act != 0) || (zone == 0x0A) || (zone == 0x16);
 
         services().gameState().setEndOfLevelActive(false);
-        // Obj_EndSignControlAwaitStart is a separate retained owner that runs
-        // later in this object pass once _unkFAA8 clears. Route the handoff
-        // through the transition bridge so only an armed native event consumes
-        // it; no zone or trace identity is consulted here.
+        // loc_2DD06 (sonic3k.asm:62753-62765) clears _unkFAA8 here. A live
+        // Obj_EndSignControlAwaitStart observes the change on its own turn.
+        // The event bridge handles zones with a separate transition owner.
         boolean retainedTransitionFlagOwner = false;
         if (postControlHandoffDelayEntries > 0) {
             // A retained EndSignControl slot that precedes this results owner
@@ -956,7 +894,11 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                         && carriedTitleResetAdditionalDispatches
                                 == com.openggf.game.TitleCardResetGates.NATIVE_WAIT_GATE;
                 if (fbzCarriedTitleOwner || aizAct1MinibossTitleHandoff || nativeCarriedTitleWait) {
-                    nativeTitleChildrenOwned = aizAct1MinibossTitleHandoff || nativeCarriedTitleWait;
+                    // loc_2DD06 turns the retained results slot into Obj_TitleCard
+                    // in Flying Battery too. Its four children occupy real slots
+                    // while the next act's layout starts streaming
+                    // (sonic3k.asm:62753-62764,62209-62256).
+                    nativeTitleChildrenOwned = true;
                     // loc_2DD06 only replaces this SST's code pointer. The
                     // following Process_Sprites pass runs Obj_TitleCardInit.
                     carriedTitlePhase = CarriedTitlePhase.TITLE_CARD_INIT;
@@ -964,21 +906,16 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                 }
             }
 
-            // ROM: Timer and ring count reset on act transition. For zones with
-            // seamless transitions (HCZ), the level reload in executeActTransition
-            // creates a fresh LevelGamestate. For non-seamless S3K act transitions
-            // (where acts share level data), the results screen must reset the
-            // gamestate directly since no level reload occurs. AIZ's miniboss
-            // handoff carries its Timer/Ring_count reset through the title-card
-            // request above, where it becomes visible after the title children
-            // reach their display positions (sonic3k.asm:62748-62760,
-            // 62214-62235).
+            // The in-level title owner clears the HUD in Obj_TitleCardWait
+            // after its children stop moving (sonic3k.asm:62260-62281).
+            // AIZ's retained SST and IceCap's title manager own that gate.
             // loc_2DD06 deletes the results owner for Sandopolis 1 and Death Egg 1
             // without creating Obj_TitleCard, so nothing clears Timer/Ring_count
             // here; the later act title card's Obj_TitleCardWait owns that reset
             // (sonic3k.asm:62748-62770, 62260-62275).
             if (!hasSeamlessTransition && !retainedReloadState
-                    && !aizAct1MinibossTitleHandoff && !skipTitleCard) {
+                    && !aizAct1MinibossTitleHandoff && !isIceCapActOneTitleHandoff(zone)
+                    && !skipTitleCard) {
                 resetLevelGamestateForActTransition();
             }
         }
@@ -986,15 +923,6 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         if (!titleInitializationPending && !controlsReleasedAheadOfHandoff) {
             releasePlayerControlsForExit();
             controlsReleasedAheadOfHandoff = true;
-        }
-        if (postControlHandoffDelayEntries > 0) {
-            // Obj_EndSignControl's lower SST slot restores control on the
-            // following Process_Sprites pass. Keep the results publication
-            // (and its title-art submissions) on this pass, but defer the
-            // player-control writes until that owner pass.
-            postControlHandoffPending = true;
-        } else {
-            restoreNativeEndSignControlAtPublication();
         }
         if (!titleInitializationPending && !fbzCarriedTitleOwner) {
             ObjectLifetimeOps.deleteNoRespawn(this);
@@ -1022,6 +950,12 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         int zone = services().romZoneId();
         var titleCardProvider = services().titleCardProvider();
         titleCardProvider.initializeInLevel(zone, 1);
+        if (isIceCapActOneTitleHandoff(zone) && !pendingRetainedReloadTitleHandoff
+                && titleCardProvider instanceof Sonic3kTitleCardManager title) {
+            // loc_2DD06 (sonic3k.asm:62753-62765) changes the results owner;
+            // loc_2D810 (sonic3k.asm:62267-62281) clears live HUD state later.
+            title.requestLevelGamestateResetAfterCreateDispatches(TitleCardResetGates.NATIVE_WAIT_GATE);
+        }
         if (titleCardProvider instanceof Sonic3kTitleCardManager s3kTitleCard) {
             boolean retainedSstTitleOwner = carriedTitlePhase == CarriedTitlePhase.TITLE_CARD_INIT;
             if (retainedSstTitleOwner) {
@@ -1041,8 +975,12 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                 if (releaseDispatches < 0) {
                     s3kTitleCard.requestPreloadedActCameraReleaseOnComplete();
                 } else if (releaseDispatches > 0) {
+                    // Obj_TitleCardWait2 raises End_of_level_flag on its
+                    // own turn. A preceding Obj_EndSignControlDoStart has
+                    // already polled it and can dispatch Change_Act2Sizes
+                    // only next pass (sonic3k.asm:62310-62325,180484-180505).
                     s3kTitleCard.requestPreloadedActCameraReleaseOnComplete(
-                            releaseDispatches);
+                            releaseDispatches + (lowerSlotEndSignControlOwnsRestore() ? 1 : 0));
                 }
             }
             if (pendingAizTitleHandoff && !retainedSstTitleOwner) {
@@ -1084,60 +1022,25 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         pendingRetainedReloadTitleHandoff = false;
     }
 
-    /**
-     * Mirrors the later native EndSignControl slot when it follows this
-     * results owner in the same object pass. The owner is discovered by its
-     * live flow state; no zone or trace identity participates in the handoff.
-     */
-    private void restoreNativeEndSignControlAtPublication() {
+    private boolean isIceCapActOneTitleHandoff(int zone) {
+        return zone == Sonic3kZoneIds.ZONE_ICZ && act == 0;
+    }
+
+    private S3kBossDefeatSignpostFlow activeEndSignControl() {
         var objectManager = services().objectManager();
-        if (objectManager == null || playerRef == null) {
-            return;
-        }
-        for (S3kBossDefeatSignpostFlow flow :
-                objectManager.activeObjectsOfType(S3kBossDefeatSignpostFlow.class)) {
-            if (!flow.isDestroyed()) {
-                if (isRunBeforeThisResultsOwner(flow)) {
-                    return;
+        if (objectManager != null) {
+            for (var flow : objectManager.activeObjectsOfType(S3kBossDefeatSignpostFlow.class)) {
+                if (!flow.isDestroyed()) {
+                    return flow;
                 }
-                flow.restoreNativeControlAtResultsPublication(playerRef);
-                return;
             }
         }
+        return null;
     }
 
-    /**
-     * A live EndSignControl owner in a lower SST slot has already run in this
-     * Process_Sprites pass. Its Obj_EndSignControlAwaitStart poll observes the
-     * cleared _unkFAA8 and calls Restore_PlayerControl on the next pass
-     * (sonic3k.asm:180489-180494), so this results owner must not restore early.
-     */
     private boolean lowerSlotEndSignControlOwnsRestore() {
-        var objectManager = services().objectManager();
-        if (objectManager == null) {
-            return false;
-        }
-        for (S3kBossDefeatSignpostFlow flow :
-                objectManager.activeObjectsOfType(S3kBossDefeatSignpostFlow.class)) {
-            if (!flow.isDestroyed() && isRunBeforeThisResultsOwner(flow)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isRunBeforeThisResultsOwner(AbstractObjectInstance owner) {
-        return owner.getSlotIndex() >= 0 && getSlotIndex() >= 0 && owner.getSlotIndex() < getSlotIndex();
-    }
-
-    private void completePostResultsEventHandoff() {
-        if (!postResultsEventHandoffPending) {
-            return;
-        }
-        postResultsEventHandoffPending = false;
-        if (S3kTransitionWriteSupport.completePostResultsHandoff(services())) {
-            services().gameState().setEndOfLevelFlag(true);
-        }
+        var flow = activeEndSignControl();
+        return flow != null && flow.getSlotIndex() >= 0 && flow.getSlotIndex() < getSlotIndex();
     }
 
     static int mutatedTitleCardResetDispatches(boolean usesShortResultsChildRetireTail) {
@@ -1184,7 +1087,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         // player slot move/animate one dispatch before the boss restores it.
         boolean retainedAct2PostBossHandoff = act == 1 && (zone == 0x04 || zone == 0x06);
         if (!hasSeamlessTransition && !retainedAct2PostBossHandoff && shouldRestorePlayerControlsOnExit()
-                && !lowerSlotEndSignControlOwnsRestore()) {
+                && activeEndSignControl() == null) {
             for (PlayableEntity candidate : playerQuery()
                     .playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
                 if (candidate instanceof AbstractPlayableSprite sprite) {
@@ -1425,7 +1328,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
             Sonic3kObjectArt objectArt = new Sonic3kObjectArt(null, reader);
             queuedResultsArt = objectArt.queueResultsArt(
                     rom,
-                    character,
+                    S3kPlayerArt.forPlayer(character, services().configuration()),
                     act,
                     services().romZoneId(),
                     S3kRuntimeArtCoordinator.from(services()).moduleQueue());
@@ -1458,7 +1361,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         List<SpriteMappingFrame> rawMappings = objectArt.loadResultsMappings();
         mappingFrames = Sonic3kObjectArt.adjustTileIndices(
                 rawMappings, -Sonic3kConstants.VRAM_RESULTS_BASE);
-        if (act != 0) {
+        if (Sonic3kObjectArt.usesActTwoResultsArt(services().romZoneId(), act)) {
             int charNameTileOffset = Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
                     - Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1;
             adjustCharNameFrameTiles(charNameTileOffset);
@@ -1466,25 +1369,9 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     }
 
     private void finishQueuedArt() {
-        combinedPatterns = queuedResultsArt.claim();
+        claimedResultsArt = queuedResultsArt.claim();
         queuedResultsArt = null;
-        rebuildArtRenderOwner();
-    }
-
-    private void restoreClaimedArtRenderOwner() {
-        var timing = services().hardwareTiming();
-        combinedPatterns = Sonic3kObjectArt.assembleClaimedResultsArt(
-                List.of(
-                        timing.claimedPayload(
-                                HardwareWorkKind.KOS_MODULE_QUEUE,
-                                resultsGeneralArtOrdinal),
-                        timing.claimedPayload(
-                                HardwareWorkKind.KOS_MODULE_QUEUE,
-                                resultsNumberArtOrdinal),
-                        timing.claimedPayload(
-                                HardwareWorkKind.KOS_MODULE_QUEUE,
-                                resultsCharacterArtOrdinal)),
-                act);
+        combinedPatterns = claimedResultsArt.assemblePatterns();
         rebuildArtRenderOwner();
     }
 
@@ -1500,6 +1387,15 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         if (mappingFrames == null || mappingFrames.isEmpty()) {
             throw new IllegalStateException(
                     "Results-screen mapping table is empty");
+        }
+        try {
+            var custom = com.openggf.game.sonic3k.Sonic3kCharacterPresentation.results(
+                    rom, combinedPatterns, mappingFrames,
+                    com.openggf.game.sonic3k.Sonic3kCharacterPresentation.active(), 0);
+            combinedPatterns = custom.patterns();
+            mappingFrames = custom.mappings();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Unable to compose results character name", e);
         }
         spriteSheet = new ObjectSpriteSheet(combinedPatterns, mappingFrames, 0, 1);
         renderer = new PatternSpriteRenderer(spriteSheet);
@@ -1524,9 +1420,9 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                         HardwareWorkKind.KOS_MODULE_QUEUE,
                         resultsCharacterArtOrdinal)
                 .orElseThrow(() -> missingRestoredResultsJob(resultsCharacterArtOrdinal));
-        int charDestination = act == 0
-                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1
-                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2;
+        int charDestination = Sonic3kObjectArt.usesActTwoResultsArt(services().romZoneId(), act)
+                ? Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT2
+                : Sonic3kConstants.VRAM_RESULTS_CHAR_NAME_ACT1;
         queuedResultsArt = Sonic3kObjectArt.QueuedResultsArt.restore(
                 S3kRuntimeArtCoordinator.from(services()).moduleQueue(),
                 List.of(general, numbers, characterName),
@@ -1582,7 +1478,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
     /**
      * Adjusts tile indices for character name mapping frames to account for the
      * act-dependent VRAM destination. Character name frames are $13 (Sonic),
-     * $14 (Sonic & Tails label), $15 (Tails), $16 (Knuckles).
+     * $14 (Miles), $15 (Tails), $16 (Knuckles).
      *
      * <p>ROM: Character name child object art_tile = 0 (act 1) or $28 (act 2).
      * Since we use a single combined pattern array without per-element art_tile,
@@ -1638,7 +1534,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         if (camera == null) return;
 
         // xOffset() is (viewportWidth - 320) / 2; 0 at native 320 (byte-identical).
-        int baseX = camera.getX() + xOffset();
+        int baseX = pictureLeftWorldX(camera) + xOffset();
         int baseY = camera.getY();
 
         int worldX = baseX + element.currentScreenX();
@@ -1664,7 +1560,7 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         var pieces = spriteSheet.getFrame(frameIndex).pieces();
         for (int i = 0; i < pieces.size(); i++) {
             var piece = pieces.get(i);
-            int screenX = worldX - camera.getX() + piece.xOffset();
+            int screenX = worldX - pictureLeftWorldX(camera) + piece.xOffset();
             int screenY = worldY - camera.getY() + piece.yOffset();
             if (screenX > -32 && screenX < width && screenY > -32 && screenY < 224) {
                 renderer.drawFramePieceByIndex(frameIndex, i, worldX, worldY, false, false);

@@ -6,6 +6,7 @@ import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.data.RomChannel;
 
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.graphics.GraphicsManager;
@@ -18,7 +19,6 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.level.rings.RingSpriteSheet;
 
-import com.openggf.data.RomManager;
 import com.openggf.data.compression.NemesisReader;
 
 import java.io.IOException;
@@ -45,6 +45,27 @@ public class Sonic2Level extends AbstractLevel {
 
     /** Palette line 0 replacement supplied by a game patch, or null for stock loading. */
     private Palette characterPaletteOverride;
+
+    private enum TerrainState { COMPLETE, DEFERRED, DECODING, FAILED }
+
+    private TerrainState terrainState = TerrainState.COMPLETE;
+    private TerrainSource deferredTerrain;
+    private PatternSource deferredPatterns;
+    private Palette[] deferredZonePalettes;
+
+    private record PatternSource(RomByteReader rom, int baseAddress,
+                                 LevelResourcePlan plan, boolean publishGraphics) {
+        List<com.openggf.level.resources.LoadOp> operations() {
+            return plan != null ? plan.getPatternOps()
+                    : List.of(com.openggf.level.resources.LoadOp.kosinskiBase(baseAddress));
+        }
+    }
+
+    /** The continuation retains an immutable logical cartridge view. */
+    private record TerrainSource(RomByteReader rom, LevelResourcePlan plan,
+                                 int chunks, int blocks, int map, int collision, int alternateCollision,
+                                 int heights, int widths, int angles) { }
+
 
     /**
      * LoadZoneTiles' decompressed 8x8 art size in bytes (docs/s2disasm/s2.asm:6482).
@@ -81,6 +102,20 @@ public class Sonic2Level extends AbstractLevel {
             patternCount = required;
         }
         for (var script : scripts) script.primeInto(patterns);
+    }
+
+    Pattern[] prepareRunwayPatterns(Rom rom, List<com.openggf.level.animation.AniPlcScriptState> scripts) {
+        Pattern[] base = patterns;
+        int count = patternCount;
+        patterns = base.clone();
+        try {
+            extendHtzDynamicArt(rom);
+            primeDetachedAnimation(scripts);
+            return patterns;
+        } finally {
+            patterns = base;
+            patternCount = count;
+        }
     }
 
     public Sonic2Level(Rom rom,
@@ -157,14 +192,48 @@ public class Sonic2Level extends AbstractLevel {
             RingSpriteSheet ringSpriteSheet,
             int levelBoundariesAddr,
             Palette characterPaletteOverride, boolean publishGraphics) throws IOException {
+        this(rom, zoneIndex, characterPaletteAddr, levelPalettesAddr, levelPalettesSize,
+                patternsAddr, chunksAddr, blocksAddr, mapAddr, collisionsAddr, altCollisionsAddr,
+                solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr, objectSpawns,
+                ringSpawns, ringSpriteSheet, levelBoundariesAddr, characterPaletteOverride, publishGraphics, false);
+    }
+
+    Sonic2Level(Rom rom,
+            int zoneIndex,
+            int characterPaletteAddr,
+            int levelPalettesAddr,
+            int levelPalettesSize,
+            int patternsAddr,
+            int chunksAddr,
+            int blocksAddr,
+            int mapAddr,
+            int collisionsAddr,
+            int altCollisionsAddr,
+            int solidTileHeightsAddr,
+            int solidTileWidthsAddr,
+            int solidTilesAngleAddr,
+            List<ObjectSpawn> objectSpawns,
+            List<RingSpawn> ringSpawns,
+            RingSpriteSheet ringSpriteSheet,
+            int levelBoundariesAddr,
+            Palette characterPaletteOverride, boolean publishGraphics, boolean deferTerrain) throws IOException {
         super(zoneIndex);
         this.characterPaletteOverride = characterPaletteOverride;
-        loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize, publishGraphics);
-        loadPatterns(rom, patternsAddr, publishGraphics);
-        loadSolidTiles(rom, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr);
-        loadChunks(rom, chunksAddr, collisionsAddr, altCollisionsAddr);
-        loadBlocks(rom, blocksAddr);
-        loadMap(rom, mapAddr);
+        loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize, publishGraphics, deferTerrain);
+        if (deferTerrain) {
+            var source = RomByteReader.fromRom(rom);
+            deferredPatterns = new PatternSource(source, patternsAddr, null, publishGraphics);
+            patterns = new Pattern[0];
+            deferTerrain(new TerrainSource(source, null,
+                    chunksAddr, blocksAddr, mapAddr, collisionsAddr, altCollisionsAddr,
+                    solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr));
+        } else {
+            loadPatterns(rom, patternsAddr, publishGraphics);
+            loadSolidTiles(rom, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr);
+            loadChunks(rom, chunksAddr, collisionsAddr, altCollisionsAddr);
+            loadBlocks(rom, blocksAddr);
+            loadMap(rom, mapAddr);
+        }
         this.objects = List.copyOf(objectSpawns);
         this.rings = List.copyOf(ringSpawns);
         this.ringSpriteSheet = ringSpriteSheet;
@@ -324,27 +393,131 @@ public class Sonic2Level extends AbstractLevel {
             RingSpriteSheet ringSpriteSheet,
             int levelBoundariesAddr,
             Palette characterPaletteOverride) throws IOException {
+        this(rom, zoneIndex, characterPaletteAddr, levelPalettesAddr, levelPalettesSize,
+                resourcePlan, mapAddr, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr,
+                objectSpawns, ringSpawns, ringSpriteSheet, levelBoundariesAddr, characterPaletteOverride, true, false);
+    }
+
+    Sonic2Level(Rom rom,
+            int zoneIndex,
+            int characterPaletteAddr,
+            int levelPalettesAddr,
+            int levelPalettesSize,
+            LevelResourcePlan resourcePlan,
+            int mapAddr,
+            int solidTileHeightsAddr,
+            int solidTileWidthsAddr,
+            int solidTilesAngleAddr,
+            List<ObjectSpawn> objectSpawns,
+            List<RingSpawn> ringSpawns,
+            RingSpriteSheet ringSpriteSheet,
+            int levelBoundariesAddr,
+            Palette characterPaletteOverride, boolean publishGraphics, boolean deferTerrain) throws IOException {
         super(zoneIndex);
         this.characterPaletteOverride = characterPaletteOverride;
-        loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize);
-        loadPatternsWithPlan(rom, resourcePlan);
-        loadSolidTiles(rom, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr);
-        loadChunksWithPlan(rom, resourcePlan);
-        loadBlocksWithPlan(rom, resourcePlan);
-        loadMap(rom, mapAddr);
+        loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize, publishGraphics, deferTerrain);
+        if (deferTerrain) {
+            var source = RomByteReader.fromRom(rom);
+            deferredPatterns = new PatternSource(source, 0, resourcePlan, publishGraphics);
+            patterns = new Pattern[0];
+            deferTerrain(new TerrainSource(source, resourcePlan,
+                    0, 0, mapAddr, 0, 0, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr));
+        } else {
+            loadPatternsWithPlan(rom, resourcePlan, publishGraphics);
+            loadSolidTiles(rom, solidTileHeightsAddr, solidTileWidthsAddr, solidTilesAngleAddr);
+            loadChunksWithPlan(rom, resourcePlan);
+            loadBlocksWithPlan(rom, resourcePlan);
+            loadMap(rom, mapAddr);
+        }
         this.objects = List.copyOf(objectSpawns);
         this.rings = List.copyOf(ringSpawns);
         this.ringSpriteSheet = ringSpriteSheet;
         loadBoundaries(rom, levelBoundariesAddr);
     }
 
-    private void loadPalettes(Rom rom, int characterPaletteAddr, int levelPalettesAddr, int levelPalettesSize)
-            throws IOException {
-        loadPalettes(rom, characterPaletteAddr, levelPalettesAddr, levelPalettesSize, true);
+    List<com.openggf.level.resources.LoadOp> preparedTileDecodeOperations() {
+        if (deferredPatterns == null) throw new IllegalStateException("No prepared S2 tile decode");
+        return deferredPatterns.operations();
+    }
+
+    /** LoadZoneTiles (s2.asm:6471-6499) decodes tile patterns before its DMA waits. */
+    void materializeTitlePatterns() throws IOException {
+        var source = deferredPatterns;
+        if (source == null) throw new IllegalStateException("No prepared S2 tile decode");
+        try (var patternRom = Rom.fromReader(source.rom(), "S2 zone title patterns")) {
+            if (source.plan() == null) loadPatterns(patternRom, source.baseAddress(), source.publishGraphics());
+            else loadPatternsWithPlan(patternRom, source.plan(), source.publishGraphics());
+        } finally {
+            deferredPatterns = null;
+        }
+    }
+
+    private void deferTerrain(TerrainSource source) {
+        deferredTerrain = source;
+        terrainState = TerrainState.DEFERRED;
+        clearTerrain();
+    }
+
+    private void clearTerrain() {
+        chunks = new Chunk[0];
+        blocks = new Block[0];
+        solidTiles = new SolidTile[0];
+        chunkCount = 0;
+        blockCount = 0;
+        solidTileCount = 0;
+        map = null;
+    }
+
+    /** Level_TtlCard (s2.asm:4937-4945) loads maps and collision after LoadZoneTiles returns. */
+    void materializeTerrain() throws IOException {
+        if (terrainState == TerrainState.COMPLETE) return;
+        if (terrainState != TerrainState.DEFERRED) {
+            throw new IllegalStateException("Cannot resume S2 terrain in " + terrainState);
+        }
+        terrainState = TerrainState.DECODING;
+        var source = deferredTerrain;
+        try (Rom terrainRom = Rom.fromReader(source.rom(), "S2 level terrain")) {
+            loadSolidTiles(terrainRom, source.heights(), source.widths(), source.angles());
+            if (source.plan() != null) {
+                loadChunksWithPlan(terrainRom, source.plan());
+                loadBlocksWithPlan(terrainRom, source.plan());
+            } else {
+                loadChunks(terrainRom, source.chunks(), source.collision(), source.alternateCollision());
+                loadBlocks(terrainRom, source.blocks());
+            }
+            loadMap(terrainRom, source.map());
+            if (deferredZonePalettes != null) {
+                // loadZoneBlockMaps (s2.asm:20107-20116) installs the zone
+                // lines before the next interrupt can see DrawInitialBG.
+                palettes = deferredZonePalettes;
+                deferredZonePalettes = null;
+                publishPaletteCaches(GameServices.graphics());
+            }
+        } catch (IOException | RuntimeException | Error failure) {
+            clearTerrain();
+            terrainState = TerrainState.FAILED;
+            throw failure;
+        } finally {
+            deferredTerrain = null;
+        }
+        terrainState = TerrainState.COMPLETE;
+    }
+
+    void publishTitlePalette(Rom rom, int characterPaletteAddr, boolean separateMapLoad) throws IOException {
+        if (separateMapLoad) {
+            // Level_LoadPal (s2.asm:4879-4882) loads both lines of Pal_BGND
+            // (s2.asm:3909-3910). The two higher lines are still clear.
+            deferredZonePalettes = palettes;
+            var second = new Palette();
+            second.fromSegaFormat(rom.readBytes(characterPaletteAddr + Palette.PALETTE_SIZE_IN_ROM,
+                    Palette.PALETTE_SIZE_IN_ROM));
+            palettes = new Palette[]{palettes[0], second, new Palette(), new Palette()};
+        }
+        publishPaletteCaches(GameServices.graphics());
     }
 
     private void loadPalettes(Rom rom, int characterPaletteAddr, int levelPalettesAddr,
-                              int levelPalettesSize, boolean publishGraphics) throws IOException {
+                              int levelPalettesSize, boolean publishGraphics, boolean deferTerrain) throws IOException {
         byte[][] lines = new byte[PALETTE_COUNT][Palette.PALETTE_SIZE_IN_ROM];
         lines[0] = rom.readBytes(characterPaletteAddr, Palette.PALETTE_SIZE_IN_ROM);
         byte[] levelBytes = rom.readBytes(levelPalettesAddr, levelPalettesSize);
@@ -354,13 +527,15 @@ public class Sonic2Level extends AbstractLevel {
             lines[i + 1] = Arrays.copyOfRange(levelBytes,
                     i * Palette.PALETTE_SIZE_IN_ROM, (i + 1) * Palette.PALETTE_SIZE_IN_ROM);
         }
-        decodePaletteLines(lines, publishGraphics, publishGraphics);
+        decodePaletteLines(lines);
+        if (publishGraphics) {
+            applyCrossGamePalette();
+            if (!deferTerrain) publishPaletteCaches(GameServices.graphics());
+        }
     }
 
-    private void decodePaletteLines(byte[][] lines, boolean applyCrossGamePalette,
-                                    boolean cacheImmediately) {
+    private void decodePaletteLines(byte[][] lines) {
         palettes = new Palette[PALETTE_COUNT];
-        GraphicsManager graphicsMan = cacheImmediately ? GameServices.graphics() : null;
         for (int i = 0; i < PALETTE_COUNT; i++) {
             palettes[i] = new Palette();
             palettes[i].fromSegaFormat(lines[i]);
@@ -371,11 +546,15 @@ public class Sonic2Level extends AbstractLevel {
         // and S2's universal colours elsewhere (docs/kis2/BRANCH_DIFFS.md).
         if (characterPaletteOverride != null) {
             palettes[0] = characterPaletteOverride.deepCopy();
-        } else if (applyCrossGamePalette && com.openggf.game.CrossGameFeatureProvider.isActive()) {
-        // "Knuckles in Sonic 2" donation stand-in: replace palette line 0 with the
-        // S2-compatible Knuckles palette from the S3K ROM (0x060BEA).
-        // Only indices 2-5 differ (Knuckles' reds vs Sonic's blues);
-        // indices 0-1 and 6-15 are identical to S2's Pal_SonicTails.
+        }
+    }
+
+    private void applyCrossGamePalette() {
+        if (characterPaletteOverride == null && com.openggf.game.CrossGameFeatureProvider.isActive()) {
+            // "Knuckles in Sonic 2" donation stand-in: replace palette line 0 with the
+            // S2-compatible Knuckles palette from the S3K ROM (0x060BEA).
+            // Only indices 2-5 differ (Knuckles' reds vs Sonic's blues);
+            // indices 0-1 and 6-15 are identical to S2's Pal_SonicTails.
             String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
             Palette hostPal = GameServices.crossGameFeatures()
                     .loadHostCompatiblePalette(mainChar);
@@ -383,13 +562,14 @@ public class Sonic2Level extends AbstractLevel {
                 palettes[0] = hostPal;
             }
         }
+    }
 
-        if (graphicsMan != null && graphicsMan.isGlInitialized()) {
+    private void publishPaletteCaches(GraphicsManager graphicsMan) {
+        if (graphicsMan.isGlInitialized()) {
             for (int i = 0; i < palettes.length; i++) {
                 graphicsMan.cachePaletteTexture(palettes[i], i);
             }
         }
-
     }
 
     private void loadPatterns(Rom rom, int patternsAddr, boolean publishGraphics) throws IOException {
@@ -581,12 +761,8 @@ public class Sonic2Level extends AbstractLevel {
      * which are normally loaded by Dynamic_HTZ at runtime. We pre-fill these with
      * sky blue placeholder patterns to avoid garbled rendering.
      */
-    private void loadPatternsWithPlan(Rom rom, LevelResourcePlan plan) throws IOException {
-        loadPatternsWithPlan(new ResourceLoader(rom), plan, true);
-    }
-
-    private void loadPatternsWithPlan(ResourceLoader loader, LevelResourcePlan plan,
-                                      boolean stockHtzExtensions) throws IOException {
+    private void loadPatternsWithPlan(Rom rom, LevelResourcePlan plan, boolean publishGraphics) throws IOException {
+        ResourceLoader loader = new ResourceLoader(rom);
         // Use a large initial buffer - will be trimmed to actual size
         byte[] result = loader.loadWithOverlays(plan.getPatternOps(), 0x10000);
         // LoadZoneTiles' d3. For an overlay zone the ROM does not keep the base decode's
@@ -597,7 +773,7 @@ public class Sonic2Level extends AbstractLevel {
         // before the HTZ dynamic-art padding below, which LoadZoneTiles never uploads
         // (PatchHTZTiles owns those tiles).
         zoneTileArtByteSize = loader.lastOpEndBytes();
-        decodePatterns(result, stockHtzExtensions && zoneIndex == Sonic2Constants.ZONE_HTZ, true);
+        decodePatterns(result, publishGraphics && zoneIndex == Sonic2Constants.ZONE_HTZ, publishGraphics);
 
         if (plan.hasPatternOverlays()) {
             LOG.info("Pattern count: " + patternCount + " (" + result.length + " bytes) [with overlays]");
@@ -619,9 +795,8 @@ public class Sonic2Level extends AbstractLevel {
      * <p>Dynamic_HTZ then streams position-specific mountain/cloud art every
      * frame at runtime, overwriting these initial values.
      */
-    private void fillHtzDynamicArtPatterns(GraphicsManager graphicsMan, int startIndex) {
+    private void fillHtzDynamicArtPatterns(Rom rom, GraphicsManager graphicsMan, int startIndex) {
         try {
-            Rom rom = GameServices.rom().getRom();
             if (rom == null) {
                 fillEmptyPatterns(graphicsMan, startIndex);
                 return;
@@ -649,7 +824,7 @@ public class Sonic2Level extends AbstractLevel {
                 } else {
                     patterns[destTile].fromSegaFormat(new byte[Pattern.PATTERN_SIZE_IN_ROM]);
                 }
-                if (graphicsMan.isGlInitialized()) {
+                if (graphicsMan != null && graphicsMan.isGlInitialized()) {
                     graphicsMan.cachePatternTexture(patterns[destTile], destTile);
                 }
             }
@@ -671,7 +846,7 @@ public class Sonic2Level extends AbstractLevel {
                 } else {
                     patterns[destTile].fromSegaFormat(new byte[Pattern.PATTERN_SIZE_IN_ROM]);
                 }
-                if (graphicsMan.isGlInitialized()) {
+                if (graphicsMan != null && graphicsMan.isGlInitialized()) {
                     graphicsMan.cachePatternTexture(patterns[destTile], destTile);
                 }
             }
@@ -681,7 +856,7 @@ public class Sonic2Level extends AbstractLevel {
                 if (patterns[i] == null) {
                     patterns[i] = new Pattern();
                     patterns[i].fromSegaFormat(new byte[Pattern.PATTERN_SIZE_IN_ROM]);
-                    if (graphicsMan.isGlInitialized()) {
+                    if (graphicsMan != null && graphicsMan.isGlInitialized()) {
                         graphicsMan.cachePatternTexture(patterns[i], i);
                     }
                 }
@@ -691,7 +866,7 @@ public class Sonic2Level extends AbstractLevel {
                 if (patterns[i] == null) {
                     patterns[i] = new Pattern();
                     patterns[i].fromSegaFormat(new byte[Pattern.PATTERN_SIZE_IN_ROM]);
-                    if (graphicsMan.isGlInitialized()) {
+                    if (graphicsMan != null && graphicsMan.isGlInitialized()) {
                         graphicsMan.cachePatternTexture(patterns[i], i);
                     }
                 }
@@ -711,7 +886,7 @@ public class Sonic2Level extends AbstractLevel {
         for (int i = startIndex; i < patternCount; i++) {
             patterns[i] = new Pattern();
             patterns[i].fromSegaFormat(empty);
-            if (graphicsMan.isGlInitialized()) {
+            if (graphicsMan != null && graphicsMan.isGlInitialized()) {
                 graphicsMan.cachePatternTexture(patterns[i], i);
             }
         }
@@ -816,29 +991,54 @@ public class Sonic2Level extends AbstractLevel {
         patterns = new Pattern[patternCount];
         GraphicsManager graphicsMan = cacheImmediately || extendHtzDynamicArt
                 ? GameServices.graphics() : null;
-        for (int i = 0; i < loadedCount; i++) {
-            patterns[i] = new Pattern();
-            patterns[i].fromSegaFormat(Arrays.copyOfRange(data,
-                    i * Pattern.PATTERN_SIZE_IN_ROM, (i + 1) * Pattern.PATTERN_SIZE_IN_ROM));
-            if (graphicsMan != null && cacheImmediately && graphicsMan.isGlInitialized()) {
-                graphicsMan.cachePatternTexture(patterns[i], i);
-            }
+        // One atlas batch for the level's tiles: each page uploads once, not once per tile.
+        if (graphicsMan != null) {
+            graphicsMan.beginPatternAtlasBatch();
         }
-        if (extendHtzDynamicArt && patternCount > loadedCount) {
-            fillHtzDynamicArtPatterns(graphicsMan, loadedCount);
+        try {
+            for (int i = 0; i < loadedCount; i++) {
+                patterns[i] = new Pattern();
+                patterns[i].fromSegaFormat(Arrays.copyOfRange(data,
+                        i * Pattern.PATTERN_SIZE_IN_ROM, (i + 1) * Pattern.PATTERN_SIZE_IN_ROM));
+                if (graphicsMan != null && cacheImmediately && graphicsMan.isGlInitialized()) {
+                    graphicsMan.cachePatternTexture(patterns[i], i);
+                }
+            }
+            if (extendHtzDynamicArt && patternCount > loadedCount) {
+                fillHtzDynamicArtPatterns(GameServices.rom().getRom(), graphicsMan, loadedCount);
+            }
+        } finally {
+            if (graphicsMan != null) {
+                graphicsMan.endPatternAtlasBatch();
+            }
         }
     }
 
-    private void publishGraphicsCaches() {
+    private void extendHtzDynamicArt(Rom rom) {
+        if (zoneIndex == Sonic2Constants.ZONE_HTZ && patternCount < Sonic2Constants.HTZ_DYNAMIC_TILES_END) {
+            int loadedCount = patternCount;
+            patternCount = Sonic2Constants.HTZ_DYNAMIC_TILES_END;
+            patterns = Arrays.copyOf(patterns, patternCount);
+            fillHtzDynamicArtPatterns(rom, null, loadedCount);
+        }
+    }
+
+    void finishPreparedLoad(Rom rom) {
+        applyCrossGamePalette();
+        extendHtzDynamicArt(rom);
+
         GraphicsManager graphics = GameServices.graphics();
+        publishPaletteCaches(graphics);
         if (!graphics.isGlInitialized()) {
             return;
         }
-        for (int i = 0; i < patternCount; i++) {
-            graphics.cachePatternTexture(patterns[i], i);
-        }
-        for (int i = 0; i < palettes.length; i++) {
-            graphics.cachePaletteTexture(palettes[i], i);
+        graphics.beginPatternAtlasBatch();
+        try {
+            for (int i = 0; i < patternCount; i++) {
+                graphics.cachePatternTexture(patterns[i], i);
+            }
+        } finally {
+            graphics.endPatternAtlasBatch();
         }
     }
 

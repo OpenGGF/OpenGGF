@@ -1,5 +1,7 @@
 package com.openggf.mods.code;
 
+import com.openggf.game.session.EngineCallerInspectionBootstrap;
+import com.openggf.mods.BundledModSource;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModDependency;
 import com.openggf.mods.ModDescriptor;
@@ -7,7 +9,6 @@ import com.openggf.mods.validation.ModValidationReport;
 import com.openggf.mods.validation.ModValidator;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
-import com.openggf.io.PackedModAssetRoot;
 import com.openggf.io.SnapshotModAssetRoot;
 
 import java.io.IOException;
@@ -55,10 +56,18 @@ public final class ModClassLoaderFactory {
 
     public ModRuntime create(EffectiveModCatalog catalog, Set<String> trustedCodeOwners)
             throws IOException {
+        return create(catalog, trustedCodeOwners, BundledModSource.EMPTY);
+    }
+
+    /** Prelinked hosts admit code only from the build-verified source for this boot. */
+    public ModRuntime create(EffectiveModCatalog catalog, Set<String> trustedCodeOwners,
+                             BundledModSource bundled) throws IOException {
         Objects.requireNonNull(catalog, "catalog");
+        Objects.requireNonNull(bundled, "bundled");
+        boolean prelinked = !EngineCallerInspectionBootstrap.allowsExternalCode();
         Set<String> trusted = Set.copyOf(Objects.requireNonNull(trustedCodeOwners,
                 "trustedCodeOwners"));
-        Map<String, ModDependencyClassLoader> loaders = new LinkedHashMap<>();
+        Map<String, ModClasses> loaders = new LinkedHashMap<>();
         Map<String, SnapshotModAssetRoot> snapshots = new LinkedHashMap<>();
         Map<String, ModDescriptor> loadedDescriptors = new LinkedHashMap<>();
         Set<String> availableOwners = new java.util.LinkedHashSet<>();
@@ -68,6 +77,11 @@ public final class ModClassLoaderFactory {
             for (ModDescriptor descriptor : catalog.orderedEnabled()) {
                 String owner = descriptor.manifest().id();
                 if (descriptor.containsCode() && !trusted.contains(owner)) continue;
+                if (descriptor.containsCode() && prelinked && !bundled.owns(descriptor)) {
+                    rejections.put(owner, rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
+                            "Loading creator classes is unavailable on this platform"));
+                    continue;
+                }
                 String unavailableDependency = descriptor.manifest().dependencies().stream()
                         .map(ModDependency::id)
                         .filter(dependency -> !availableOwners.contains(dependency))
@@ -81,6 +95,7 @@ public final class ModClassLoaderFactory {
                         && descriptor.manifest().entrypoint() != null;
                 boolean retainData = !descriptor.manifest().artOverrides().isEmpty()
                         || descriptor.manifest().campaign() != null
+                        || descriptor.settings() != null
                         || descriptor.retainedSource()!=null;
                 if (!loadCode && !retainData) {
                     availableOwners.add(owner);
@@ -132,7 +147,11 @@ public final class ModClassLoaderFactory {
                     snapshots.remove(owner);
                     continue;
                 }
-                if (loadCode) {
+                if (loadCode && prelinked) {
+                    // The packager validated these exact bytes before linking the classes.
+                    // The shared app loader never receives a URL or a writable code path.
+                    loaders.put(owner, ModClasses.prelinked(engineParent, snapshot));
+                } else if (loadCode) {
                     DependencyResolution dependencyResolution = directDependencies(
                             descriptor, catalog, loaders, trusted);
                     if (dependencyResolution.rejection() != null) {
@@ -168,7 +187,7 @@ public final class ModClassLoaderFactory {
     }
 
     private static DependencyResolution directDependencies(ModDescriptor descriptor,
-            EffectiveModCatalog catalog, Map<String, ModDependencyClassLoader> loaders,
+            EffectiveModCatalog catalog, Map<String, ModClasses> loaders,
             Set<String> trusted) throws IOException {
         Map<String, ModDescriptor> descriptors = new LinkedHashMap<>();
         for (ModDescriptor candidate : catalog.orderedEnabled()) {
@@ -184,8 +203,7 @@ public final class ModClassLoaderFactory {
             if (!trusted.contains(dependency.id())) {
                 return dependencyRejected(dependency.id(), "compiled dependency is not trusted");
             }
-            ModDependencyClassLoader loader = loaders.get(dependency.id());
-            if (loader == null) {
+            if (!(loaders.get(dependency.id()) instanceof ModDependencyClassLoader loader)) {
                 return dependencyRejected(dependency.id(), "compiled dependency was rejected");
             }
             result.add(loader);
@@ -193,7 +211,7 @@ public final class ModClassLoaderFactory {
         return new DependencyResolution(List.copyOf(result), null);
     }
 
-    private static void closeAll(Map<String, ModDependencyClassLoader> loaders,
+    private static void closeAll(Map<String, ModClasses> loaders,
                                  Map<String, SnapshotModAssetRoot> snapshots,
                                  Map<String, ModRuntime.Rejection> rejections) {
         try {

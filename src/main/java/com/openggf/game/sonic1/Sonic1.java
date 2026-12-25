@@ -12,6 +12,11 @@ import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.level.Level;
 import com.openggf.level.LevelData;
+import com.openggf.level.LevelGraphicsPublisher;
+import com.openggf.level.resources.PreparableLevelLoader;
+import com.openggf.level.resources.PreparedLevelBuild;
+import com.openggf.level.resources.DeferredLevelResourceTracker;
+import com.openggf.game.GameServices;
 import com.openggf.level.Palette;
 import com.openggf.level.animation.AnimatedPaletteManager;
 import com.openggf.level.animation.AnimatedPaletteProvider;
@@ -31,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
+import java.util.concurrent.Callable;
 
 /**
  * Game implementation for Sonic the Hedgehog 1 (Mega Drive/Genesis).
@@ -41,7 +47,8 @@ import java.util.logging.Logger;
  * <p>Level indices for Sonic 1 start at 0x80 (see {@link LevelData}).
  * Zone = (levelIdx - 0x80) / 3, Act = (levelIdx - 0x80) % 3.
  */
-public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPatternProvider, AnimatedPaletteProvider {
+public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPatternProvider, AnimatedPaletteProvider,
+        PreparableLevelLoader {
     private static final Logger LOG = Logger.getLogger(Sonic1.class.getName());
 
     private static final int S1_LEVEL_INDEX_BASE = 0x80;
@@ -75,7 +82,7 @@ public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPat
 
     @Override
     public Rom getRom() {
-        return rom;
+        return com.openggf.data.RomBorrowedViewAccess.borrowedViewUnchecked(rom);
     }
 
     @Override
@@ -113,9 +120,66 @@ public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPat
         return buildLevel(levelIdx, true);
     }
 
+    @Override
+    public Callable<PreparedLevelBuild> prepareLevelBuildTask(int levelIndex, String mutationKey) {
+        // The stock decoder must never stand in for a patched placement or palette owner.
+        if (getClass() != Sonic1.class) return null;
+        final RomByteReader source;
+        try {
+            source = RomByteReader.fromRom(rom);
+        } catch (IOException failure) {
+            return () -> { throw failure; };
+        }
+        return () -> {
+            try (Rom worker = Rom.fromReader(source, "Sonic 1 prepared level")) {
+                Sonic1Level level = new Sonic1(worker).buildDetachedLevel(levelIndex);
+                return new Prepared(levelIndex, level, source);
+            }
+        };
+    }
+
+    @Override
+    public boolean isActTransitionBuildReadyOnly() {
+        return true;
+    }
+
+    @Override
+    public boolean transitionInputsStillMatch(PreparedLevelBuild build, DeferredLevelResourceTracker resources) {
+        if (!(build instanceof Prepared prepared) || resources.hasExplicitPolicy()) return false;
+        try {
+            return prepared.source() == RomByteReader.fromRom(rom);
+        } catch (IOException unavailable) {
+            return false;
+        }
+    }
+
+    @Override
+    public Level installPreparedLevel(PreparedLevelBuild build) {
+        if (!(build instanceof Prepared prepared)) throw new IllegalArgumentException("Expected a Sonic 1 build");
+        LevelGraphicsPublisher.publish(prepared.level(), GameServices.graphics());
+        return prepared.level();
+    }
+
+    private record Prepared(int levelIndex, Sonic1Level level, RomByteReader source) implements PreparedLevelBuild {
+        @Override public boolean hasPostMutationLayout() { return false; }
+    }
+
     /** ROM-only presentation copy: never publishes palettes or patterns to live graphics. */
     public Sonic1Level buildDetachedLevel(int levelIdx) throws IOException {
         return buildLevel(levelIdx, false);
+    }
+
+    /**
+     * A detached copy for zone pictures and scene level kits, with each AnimateLevelGfx script's
+     * first frame in its tile slots (_inc/AnimateLevelGfx.asm), as a normal load primes them before
+     * the first frame. Without it Marble Zone's lava surface and magma tiles, which only the
+     * animation writes, draw as empty or stale art.
+     */
+    public Sonic1Level buildDetachedPictureLevel(int levelIdx) throws IOException {
+        Sonic1Level level = buildLevel(levelIdx, false);
+        ensureHelpers();
+        Sonic1PatternAnimator.primeDetached(romReader, level, level.getZoneIndex());
+        return level;
     }
 
     private Sonic1Level buildLevel(int levelIdx, boolean publishGraphics) throws IOException {
@@ -225,6 +289,41 @@ public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPat
         // with the correct expanded ring positions when InitObjectManager runs.
         level.setRingSpawnMapping(ringResult.ringSpawnMapping());
         return level;
+    }
+
+    record EndingLoadSelection(com.openggf.game.internal.NativeLevelLoadInputs inputs) { }
+
+    /** Independently selected resources of GM_Ending's real synchronous setup. */
+    EndingLoadSelection selectEndingLoad(int levelIndex) throws IOException {
+        if (levelIndex != S1_LEVEL_INDEX_ENDING_FLOWERS
+                && levelIndex != S1_LEVEL_INDEX_ENDING_NO_EMERALDS) return null;
+        int act = levelIndex == S1_LEVEL_INDEX_ENDING_FLOWERS ? 0 : 1;
+        // End_LoadData (sonic.asm:3593-3607) uses QuickPLC Ending, the ending
+        // header/layout, GHZ collision and Kos_EndFlowers, before End_LoadSonic.
+        int zone = Sonic1Constants.ZONE_ENDZ;
+        int header = resolve(rom, Sonic1Constants.LEVEL_HEADERS_ADDR) + zone * 16;
+        int plcTable = resolve(rom, Sonic1Constants.ART_LOAD_CUES_ADDR);
+        int plcOffset = plcTable + S1_PLCID_ENDING * 2;
+        int plc = plcTable + rom.read16BitAddr(plcOffset);
+        int entries = PlcParser.parse(rom, plcTable, S1_PLCID_ENDING).entries().size();
+        int layoutEntry = resolve(rom, Sonic1Constants.LEVEL_INDEX_ADDR)
+                + (zone * ACT_SLOTS_PER_ZONE + act) * 6;
+        int[] layouts = getLayoutAddresses(zone, act);
+        var regions = List.of(
+                new com.openggf.game.internal.NativeLevelLoadInputs.RegionSelection(header, 16),
+                new com.openggf.game.internal.NativeLevelLoadInputs.RegionSelection(plcOffset, 2),
+                new com.openggf.game.internal.NativeLevelLoadInputs.RegionSelection(plc, 2 + entries * 6),
+                new com.openggf.game.internal.NativeLevelLoadInputs.RegionSelection(layoutEntry, 6),
+                new com.openggf.game.internal.NativeLevelLoadInputs.RegionSelection(
+                        resolve(rom, Sonic1Constants.OBJ_POS_INDEX_ADDR) + (zone * ACT_SLOTS_PER_ZONE + act) * 4, 4),
+                new com.openggf.game.internal.NativeLevelLoadInputs.RegionSelection(
+                        resolve(rom, Sonic1Constants.START_LOC_ARRAY_ADDR) + (zone * ACT_SLOTS_PER_ZONE + act) * 4, 4),
+                new com.openggf.game.internal.NativeLevelLoadInputs.RegionSelection(
+                        resolve(rom, Sonic1Constants.LEVEL_SIZE_ARRAY_ADDR) + (zone * ACT_SLOTS_PER_ZONE + act) * 12, 12));
+        var choices = List.of(layouts[0], layouts[1],
+                resolve(rom, Sonic1Constants.KOS_END_FLOWERS_ADDR), getCollisionIndexAddr(zone));
+        return new EndingLoadSelection(com.openggf.game.internal.NativeLevelLoadInputs.fromRom(
+                RomByteReader.fromRom(rom), regions, choices));
     }
 
     @Override

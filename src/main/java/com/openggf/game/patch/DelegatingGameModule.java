@@ -65,6 +65,9 @@ public class DelegatingGameModule implements GameModule {
         return base.createGame(rom);
     }
 
+    @Override public boolean supportsCrossGameHost() { return base.supportsCrossGameHost(); }
+    @Override public java.util.List<String> getStockRunCharacters() { return base.getStockRunCharacters(); }
+
     @Override public Game createGame(GameDataSource source) { return base.createGame(source); }
 
     @Override public void onNewGameFromTitle(GameStateManager gameState) {
@@ -77,9 +80,15 @@ public class DelegatingGameModule implements GameModule {
 
     @Override public double gameplayAudioPlaybackRate() { return base.gameplayAudioPlaybackRate(); }
     @Override public int gameplayStepsPerFrame() { return base.gameplayStepsPerFrame(); }
+    @Override public boolean requestsPresentationInterpolation() { return base.requestsPresentationInterpolation(); }
+    @Override public int presentationRemainderHundredths() { return base.presentationRemainderHundredths(); }
     @Override public com.openggf.game.mode.GameplayFrameController gameplayFrameController() {
         return base.gameplayFrameController();
     }
+    @Override public Optional<LevelStartPosition> freshLevelStartPosition(int zone, int act) {
+        return base.freshLevelStartPosition(zone, act);
+    }
+    @Override public boolean requiresNoSaveSession() { return base.requiresNoSaveSession(); }
     @Override public com.openggf.game.rewind.ScriptedRewind scriptedRewind() { return base.scriptedRewind(); }
     @Override public String requiredDisplayAspect() { return base.requiredDisplayAspect(); }
     @Override public boolean requiresSkippedActIntros() { return base.requiresSkippedActIntros(); }
@@ -228,6 +237,14 @@ public class DelegatingGameModule implements GameModule {
     }
 
     @Override
+    public com.openggf.level.objects.ObjectInstance createNativeSpring(
+            com.openggf.level.objects.ObjectSpawn spawn,
+            String name,
+            com.openggf.level.objects.mod.NativeSpringRecipe recipe) {
+        return base.createNativeSpring(spawn, name, recipe);
+    }
+
+    @Override
     public int[] getBackgroundScrollOverride(int levelIndex, int cameraX, int cameraY) {
         return base.getBackgroundScrollOverride(levelIndex, cameraX, cameraY);
     }
@@ -342,9 +359,10 @@ public class DelegatingGameModule implements GameModule {
         return base.getPhysicsProvider();
     }
 
+    /** Forwards the base module's gameplay and audio policy together. */
     @Override
-    public com.openggf.game.rules.GameRules getRules() {
-        return base.getRules();
+    public com.openggf.game.rules.GamePolicies getPolicies() {
+        return base.getPolicies();
     }
 
     @Override
@@ -491,5 +509,20 @@ public class DelegatingGameModule implements GameModule {
     @Override
     public java.util.function.BiFunction<Integer, Integer, AbstractObjectInstance> getWaterSplashFactory() {
         return base.getWaterSplashFactory();
+    }
+
+    @Override
+    public boolean isNativeFlightReady(String mode, int zone, int act,
+            AbstractPlayableSprite player, com.openggf.level.objects.ObjectManager objects) {
+        return base.isNativeFlightReady(mode, zone, act, player, objects);
+    }
+
+    @Override
+    public void resolveDetachedSectionSheets(com.openggf.level.Level level,
+            com.openggf.data.Rom rom, com.openggf.data.RomByteReader reader,
+            int zone, int act, java.util.Set<String> wanted,
+            java.util.Map<String, com.openggf.level.objects.ObjectSpriteSheet> sheets)
+            throws java.io.IOException {
+        base.resolveDetachedSectionSheets(level, rom, reader, zone, act, wanted, sheets);
     }
 }

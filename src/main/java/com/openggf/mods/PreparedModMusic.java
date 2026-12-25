@@ -1,5 +1,7 @@
 package com.openggf.mods;
 
+import com.openggf.catalog.StockGameCatalog;
+import com.openggf.game.ModKeySyntax;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -15,11 +17,16 @@ import java.util.Set;
  * Close this value only after every resolver using it has been retired.
  */
 public final class PreparedModMusic implements AutoCloseable {
+    /** Independent manifest bindings available to the launch's character music adapter. */
+    public enum CharacterSlot { TITLE, ALTERNATE_TITLE, SOUND_TEST }
+
     private final int outputRate;
     private PreparedAudioSession session;
     private Map<TrackKey, Integer> trackIndices;
     private Map<SfxKey, Integer> sfxIndices;
     private Map<String, Map<Integer, TrackKey>> overrides;
+    private record CharacterSong(String characterKey, CharacterSlot slot) {}
+    private Map<CharacterSong, TrackKey> characterSongs;
     private List<OverrideTarget> overrideReport;
     private final boolean permanentEmpty;
     private boolean closed;
@@ -28,6 +35,7 @@ public final class PreparedModMusic implements AutoCloseable {
                              Map<TrackKey, Integer> trackIndices,
                              Map<SfxKey, Integer> sfxIndices,
                              Map<String, Map<Integer, TrackKey>> overrides,
+                             Map<CharacterSong, TrackKey> characterSongs,
                              List<OverrideTarget> overrideReport,
                              boolean permanentEmpty) {
         this.outputRate = outputRate;
@@ -35,12 +43,13 @@ public final class PreparedModMusic implements AutoCloseable {
         this.trackIndices = trackIndices;
         this.sfxIndices = sfxIndices;
         this.overrides = overrides;
+        this.characterSongs = Map.copyOf(characterSongs);
         this.overrideReport = List.copyOf(overrideReport);
         this.permanentEmpty = permanentEmpty;
     }
 
     static PreparedModMusic permanentEmpty() {
-        return new PreparedModMusic(0, null, Map.of(), Map.of(), Map.of(), List.of(), true);
+        return new PreparedModMusic(0, null, Map.of(), Map.of(), Map.of(), Map.of(), List.of(), true);
     }
 
     /**
@@ -95,11 +104,24 @@ public final class PreparedModMusic implements AutoCloseable {
                     throw new IllegalArgumentException("Duplicate prepared track key: " + track.key());
                 }
             }
+            Map<CharacterSong, TrackKey> characterSongs = new LinkedHashMap<>();
             for (ModAudioTrack declaredTrack : registry.tracks()) {
                 String owner = declaredTrack.key().modId();
-                if (owners.contains(owner) && !session.failedOwners().contains(owner)
-                        && (exposedOwner == null || exposedOwner.equals(owner))
-                        && !localIndices.containsKey(declaredTrack.key())) {
+                if (!owners.contains(owner) || session.failedOwners().contains(owner)
+                        || (exposedOwner != null && !exposedOwner.equals(owner))) continue;
+                if (declaredTrack.isSmpsPackage()) {
+                    var song = session.smpsTracks().get(declaredTrack.key());
+                    if (song == null) continue;
+                    var title = song.alternateTitleOnly() ? CharacterSlot.ALTERNATE_TITLE : CharacterSlot.TITLE;
+                    for (String name : declaredTrack.titleFor()) {
+                        characterSongs.put(new CharacterSong(ModKeySyntax.requireOwnedKey(owner, name), title), song.key());
+                    }
+                    if (song.alternateTitleOnly()) continue;
+                    for (String name : declaredTrack.soundTestFor()) {
+                        characterSongs.put(new CharacterSong(ModKeySyntax.requireOwnedKey(owner, name),
+                                CharacterSlot.SOUND_TEST), song.key());
+                    }
+                } else if (!localIndices.containsKey(declaredTrack.key())) {
                     throw new IllegalArgumentException(
                             "Effective registry track was not prepared: " + declaredTrack.key());
                 }
@@ -132,7 +154,7 @@ public final class PreparedModMusic implements AutoCloseable {
 
             LinkedHashMap<String, LinkedHashMap<Integer, TrackKey>> mutableOverrides = new LinkedHashMap<>();
             Map<String, List<TrackKey>> successfulSources = new java.util.TreeMap<>();
-            for (String game : List.of("s1", "s2", "s3k")) mutableOverrides.put(game, new LinkedHashMap<>());
+            for (String game : StockGameCatalog.stockCodes()) mutableOverrides.put(game, new LinkedHashMap<>());
             for (ModDescriptor descriptor : descriptors) {
                 String owner = descriptor.manifest().id();
                 if (session.failedOwners().contains(owner)) continue;
@@ -153,7 +175,10 @@ public final class PreparedModMusic implements AutoCloseable {
                     if (!declaredTrack.key().modId().equals(owner)) {
                         throw new IllegalArgumentException("Override target owner differs from manifest owner");
                     }
-                    if (!localIndices.containsKey(target)) {
+                    if (declaredTrack.isSmpsPackage()) {
+                        var song = session.smpsTracks().get(target);
+                        if (song == null || song.alternateTitleOnly()) continue;
+                    } else if (!localIndices.containsKey(target)) {
                         throw new IllegalArgumentException("Override target was not prepared: " + target);
                     }
                     mutableOverrides.get(baseGame).put(musicId, target);
@@ -176,7 +201,7 @@ public final class PreparedModMusic implements AutoCloseable {
             }).toList();
             return new PreparedModMusic(outputRate, session, frozenIndices,
                     immutableLinkedMap(localSfxIndices),
-                    immutableLinkedMap(frozenOverrides), report, false);
+                    immutableLinkedMap(frozenOverrides), characterSongs, report, false);
         }
     }
 
@@ -213,8 +238,26 @@ public final class PreparedModMusic implements AutoCloseable {
         TrackKey key = byId == null ? null : byId.get(musicId);
         if (key == null) return null;
         PreparedTrack track = resolve(key);
-        if (track == null) throw new IllegalStateException("Override target index disappeared");
+        if (track == null) return null;
         return new ResolvedMusic(musicId, track);
+    }
+
+    public synchronized PreparedSmpsTrack resolveSmpsOverride(String gameCode, int musicId) {
+        requireOpen();
+        if (session == null) return null;
+        TrackKey key = overrides.getOrDefault(gameCode, Map.of()).get(musicId);
+        return key == null ? null : session.smpsTracks().get(key);
+    }
+
+    public synchronized TrackKey characterSong(String characterKey, CharacterSlot slot) {
+        requireOpen();
+        return characterSongs.get(new CharacterSong(characterKey, slot));
+    }
+
+    /** Only packages admitted for this launch are addressable by a presentation. */
+    public synchronized PreparedSmpsTrack resolveSmpsTrack(TrackKey key) {
+        requireOpen();
+        return session == null ? null : session.smpsTracks().get(key);
     }
 
     public synchronized java.util.Optional<PreparedSfx> resolveSfx(SfxKey key) {
@@ -247,6 +290,7 @@ public final class PreparedModMusic implements AutoCloseable {
         trackIndices = Map.of();
         sfxIndices = Map.of();
         overrides = Map.of();
+        characterSongs = Map.of();
         overrideReport = List.of();
         PreparedAudioSession owned = session;
         session = null;
@@ -279,8 +323,8 @@ public final class PreparedModMusic implements AutoCloseable {
     }
 
     private static String requireGameCode(String gameCode) {
-        if (!"s1".equals(gameCode) && !"s2".equals(gameCode) && !"s3k".equals(gameCode)) {
-            throw new IllegalArgumentException("Base game must be exactly s1, s2, or s3k");
+        if (!StockGameCatalog.isStockCode(gameCode)) {
+            throw new IllegalArgumentException("Base game must be one of " + String.join(", ", StockGameCatalog.stockCodes()));
         }
         return gameCode;
     }

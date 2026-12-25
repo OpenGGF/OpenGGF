@@ -24,6 +24,60 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestSolidExecutionRegistry {
 
     @Test
+    void frameSwapKeepsOnlyTheLastBatchForEachObject() {
+        var registry = new DefaultSolidExecutionRegistry();
+        var player = playableEntity("leader");
+        var partner = playableEntity("partner");
+        var players = List.of(player, partner);
+        var first = new RegistryTestObject();
+        var second = new RegistryTestObject();
+        var standing = new PlayerSolidContactResult(
+                ContactKind.TOP, true, false, false, false, null, null, 0);
+        var pushed = new PlayerSolidContactResult(
+                ContactKind.SIDE, false, false, true, false, null, null, 0);
+
+        registry.beginFrame(1, players);
+        registry.publishCheckpoint(new SolidCheckpointBatch(first, Map.of(player, pushed, partner, pushed)));
+        registry.publishNativeReceiver(new SolidCheckpointBatch(first, Map.of(player, standing)));
+        registry.publishNativeReceiver(new SolidCheckpointBatch(second, Map.of(partner, pushed)));
+        registry.publishCheckpoint(new SolidCheckpointBatch(second, Map.of(partner, standing)));
+        assertSame(PlayerStandingState.NONE, registry.previousStanding(first, player));
+        registry.finishFrame();
+
+        var previous = registry.previousStanding(first, player);
+        assertEquals(new PlayerStandingState(ContactKind.TOP, true, false), previous);
+        assertSame(previous, registry.previousStanding(second, partner));
+        assertSame(PlayerStandingState.NONE, registry.previousStanding(first, partner));
+
+        registry.beginFrame(2, players);
+        registry.publishCheckpoint(new SolidCheckpointBatch(first, Map.of(player, pushed)));
+        assertSame(previous, registry.previousStanding(first, player));
+        registry.finishFrame();
+
+        assertEquals(new PlayerStandingState(ContactKind.SIDE, false, true),
+                registry.previousStanding(first, player));
+        assertSame(PlayerStandingState.NONE, registry.previousStanding(second, partner));
+
+        registry.beginFrame(3, players);
+        registry.finishFrame();
+        assertSame(PlayerStandingState.NONE, registry.previousStanding(first, player));
+    }
+
+    @Test
+    void standingInterningPreservesEveryKindAndFlagCombination() {
+        for (ContactKind kind : ContactKind.values()) {
+            for (boolean standing : new boolean[] {false, true}) {
+                for (boolean pushing : new boolean[] {false, true}) {
+                    var state = PlayerStandingStates.intern(kind, standing, pushing);
+                    assertEquals(new PlayerStandingState(kind, standing, pushing), state);
+                    assertSame(state, PlayerStandingStates.intern(kind, standing, pushing));
+                }
+            }
+        }
+        assertSame(PlayerStandingState.NONE, PlayerStandingStates.intern(ContactKind.NONE, false, false));
+    }
+
+    @Test
     void noContactResultIsExplicitAndPromotedAcrossFrames() {
         DefaultSolidExecutionRegistry registry = new DefaultSolidExecutionRegistry();
         PlayableEntity player = playableEntity("player");

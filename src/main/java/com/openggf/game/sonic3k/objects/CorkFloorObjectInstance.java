@@ -455,7 +455,12 @@ public class CorkFloorObjectInstance extends AbstractObjectInstance
         // loc_2A5D8/loc_2A6BC fall through to loc_2A5F8 after the complete
         // allocation walk, so a0 moves exactly once in the breaking dispatch.
         advanceFragment();
-        markRemembered();
+        // Obj_CNZWaterLevelCorkFloor (sonic3k.asm:134087-134096) creates
+        // a separate child with no respawn_addr. Only a placed floor owns
+        // a load bit that Delete_Current_Sprite leaves set.
+        if (getRespawnStateIndex() >= 0) {
+            markRemembered();
+        }
 
         try {
             ObjectManager om = getObjectManager();

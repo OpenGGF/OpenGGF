@@ -1,10 +1,9 @@
 package com.openggf.audio;
 
 import com.openggf.audio.presentation.AudioPresentationProducer;
+import com.openggf.tests.SharedArchUnitClasses;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
-import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,9 +27,7 @@ class TestAudioPresentationBoundary {
      */
     @Test
     void audioManagerIsTheOnlyPresentationProducerEntryPoint() {
-        var production = new ClassFileImporter()
-                .withImportOption(new ImportOption.DoNotIncludeTests())
-                .importPackages("com.openggf");
+        var production = SharedArchUnitClasses.production();
 
         List<String> callers = production.stream()
                 .flatMap(owner -> owner.getMethodCallsFromSelf().stream())

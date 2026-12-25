@@ -166,7 +166,11 @@ public final class MhzSwingBarVerticalObjectInstance extends AbstractObjectInsta
     public void appendRenderCommands(List<GLCommand> commands) {
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_SWING_BAR_VERTICAL);
         if (renderer != null) {
-            renderer.drawFrameIndex(0, spawn.x(), spawn.y(), false, false);
+            // Obj_MHZSwingBarVertical only ORs bit 2 into render_flags (ori.b #4), so the flip bits the layout
+            // entry set stay and Draw_Sprite mirrors the bar by them. The bar's two ends differ: a
+            // flipped placement turns its cap to the open side.
+            renderer.drawFrameIndex(0, spawn.x(), spawn.y(),
+                    (spawn.renderFlags() & 1) != 0, (spawn.renderFlags() & 2) != 0);
         }
     }
 
@@ -274,7 +278,11 @@ public final class MhzSwingBarVerticalObjectInstance extends AbstractObjectInsta
         state.cooldown = 8;
         ObjectControlState.none().applyTo(player);
         player.setObjectMappingFrameControl(false);
+        // loc_3F1C8 (sonic3k.asm:83705-83710) writes a word to anim,
+        // clearing prev_anim too. A roll on the next pass restarts even
+        // if the player rolled into the bar. Jump release writes a byte.
         player.setAnimationId(Sonic3kAnimationIds.WALK);
+        player.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.WALK.id());
         // ROM loc_3F1C8 (sonic3k.asm:83710): move.w x_pos(a0),x_pos(a1) touches only the pixel word,
         // leaving x_sub untouched.
         NativePositionOps.writeXPosPreserveSubpixel(player, spawn.x());

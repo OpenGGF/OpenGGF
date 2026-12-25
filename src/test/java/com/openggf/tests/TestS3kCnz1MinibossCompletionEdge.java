@@ -1,15 +1,17 @@
 package com.openggf.tests;
 
 import com.openggf.audio.rewind.AudioCommand;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
 import com.openggf.debug.playback.Bk2FrameInput;
-import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.launch.LaunchProfile;
 import com.openggf.game.launch.LaunchProfileApplier;
+import com.openggf.game.rewind.CompositeSnapshot;
+import com.openggf.game.rewind.RewindDeterminismAuditor;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
@@ -29,6 +31,7 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -61,10 +64,11 @@ import static org.junit.jupiter.api.Assertions.fail;
  * checkpoint respawn, a cold act route or a seeded post state. Nothing after the
  * inlet writes position, camera, rings, lives, clock, checkpoint or boss state.
  *
- * <p>The three maintained input resources are fixed held-button streams. They
- * were recovered once from the already successful retained runs, without trying
- * alternatives during this recovery. Tests never steer from observed boss state.
- * Native Knuckles, other presets, donors and roster shapes remain separate gaps.
+ * <p>Each roster runs at all five display widths. Both Sonic rosters
+ * share a stream through the second hit. At 800 pixels solo Sonic uses
+ * a different finish. Solo Tails and Knuckles have separate inputs.
+ * The native camera gate starts the wait even when the displayed room is
+ * centred. Each replay uses fixed P1 input with no donor or P2 pad.
  * Full-world snapshots include registered players, objects/children, terrain,
  * events, art and audio. This fixture does not drive live GameLoop history and
  * does not claim a restore across the CNZ1-to-CNZ2 owner replacement.
@@ -79,6 +83,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * {@code CNZ1BGE_AfterBoss}/{@code CNZ1BGE_FGRefresh}/{@code CNZ1BGE_DoTransition},
  * {@code Obj_CNZMinibossEndGo} (end-sign control) and the results/title owners.
  */
+@Tag("exhaustive-audit")
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kCnz1MinibossCompletionEdge {
 
@@ -97,8 +102,6 @@ class TestS3kCnz1MinibossCompletionEdge {
     private static final int JUMP = AbstractPlayableSprite.INPUT_JUMP;
 
     private static final int ROUTINE_OPENING = 8;
-    private static final int ROUTINE_WAIT_HIT = 0x0A;
-    private static final int ROUTINE_CLOSING = 0x0C;
 
     record Row(String main, WidescreenAspect aspect, String followers) {
         @Override
@@ -108,59 +111,16 @@ class TestS3kCnz1MinibossCompletionEdge {
     }
 
     static Stream<Row> rows() {
-        return Stream.of(
-                new Row("sonic", WidescreenAspect.NATIVE_4_3, "tails"),
-                new Row("sonic", WidescreenAspect.NATIVE_4_3, ""),
-                new Row("sonic", WidescreenAspect.SUPER_32_9, "tails"),
-                new Row("sonic", WidescreenAspect.SUPER_32_9, ""),
-                new Row("knuckles", WidescreenAspect.SUPER_32_9, ""));
+        return Stream.of(WidescreenAspect.values()).flatMap(aspect -> Stream.of(
+                new Row("sonic", aspect, "tails"), new Row("sonic", aspect, ""),
+                new Row("knuckles", aspect, ""), new Row("tails", aspect, "")));
     }
 
     /** Milestones measured on the authored live pass. */
-    static final class Route {
-        final Row row;
-        final int[] inputs;
-        final List<String> prints;
-        final int spawn;
-        final int gate;
-        final int release;
-        final int firstTop;
-        final List<Integer> hits;
-        final List<Integer> openings;
-        final int kill;
-        final Map<Integer, Integer> bgFirst;
-        final int scrollControlGone;
-        final int sign;
-        final int results;
-        final int load;
-        final int apparent;
-        final int titleComplete;
-        final int control;
-
-        Route(Row row, int[] inputs, List<String> prints, Map<String, Object> m) {
-            this.row = row;
-            this.inputs = inputs;
-            this.prints = prints;
-            spawn = (int) m.get("spawn");
-            gate = (int) m.get("gate");
-            release = (int) m.get("release");
-            firstTop = (int) m.get("firstTop");
-            @SuppressWarnings("unchecked") List<Integer> h = (List<Integer>) m.get("hits");
-            hits = h;
-            @SuppressWarnings("unchecked") List<Integer> o = (List<Integer>) m.get("openings");
-            openings = o;
-            kill = (int) m.get("kill");
-            @SuppressWarnings("unchecked") Map<Integer, Integer> bg = (Map<Integer, Integer>) m.get("bgFirst");
-            bgFirst = bg;
-            scrollControlGone = (int) m.get("scrollControlGone");
-            sign = (int) m.get("sign");
-            results = (int) m.get("results");
-            load = (int) m.get("load");
-            apparent = (int) m.get("apparent");
-            titleComplete = (int) m.get("titleComplete");
-            control = (int) m.get("control");
-        }
-
+    private record Route(Row row, int[] inputs, List<String> prints, int spawn, int gate, int release, int firstTop,
+                         List<Integer> hits, List<Integer> openings, int kill, Map<Integer, Integer> bgFirst,
+                         int scrollControlGone, int sign, int results, int load, int apparent, int titleComplete,
+                         int control) {
         @Override
         public String toString() {
             return row + " spawn=" + spawn + " gate=" + gate + " release=" + release
@@ -178,7 +138,7 @@ class TestS3kCnz1MinibossCompletionEdge {
 
     @BeforeEach
     void saveConfiguration() {
-        config = SonicConfigurationService.getInstance();
+        config = GameServices.configuration();
         for (var key : SonicConfiguration.values()) {
             if (config.hasSessionOverride(key)) saved.put(key, config.getConfigValue(key));
         }
@@ -186,7 +146,7 @@ class TestS3kCnz1MinibossCompletionEdge {
 
     @AfterEach
     void restoreConfiguration() {
-        CrossGameFeatureProvider.getInstance().resetState();
+        GameServices.crossGameFeatures().resetState();
         config.clearSessionOverrides();
         saved.forEach(config::setSessionOverride);
         config.resolveDisplayAspect();
@@ -198,7 +158,6 @@ class TestS3kCnz1MinibossCompletionEdge {
     @MethodSource("rows")
     void placedMinibossOrdinaryHitsDriveDefeatResultsAndReleasedCnz2(Row row) {
         Route route = observedRoute(row);
-        System.out.println("CNZ1-EDGE " + route);
 
         // Arena: the gate arms on the first frame Camera_X_pos reaches $31E0 and
         // Obj_CNZMinibossGo runs after the ROM 2*60-frame Obj_Wait.
@@ -209,6 +168,19 @@ class TestS3kCnz1MinibossCompletionEdge {
 
         // Four real hits ($45), each after an ordinary player hit opened the coil.
         assertEquals(4, route.hits.size(), route + ": four top-on-open-coil hits");
+        if (row.aspect() == WidescreenAspect.NATIVE_4_3) {
+            // Slot 8 enters stun ($40) or defeat ($80) here. The later top slot
+            // made contact one pass earlier. CNZMiniboss_CheckTopHit
+            // (sonic3k.asm:145505-145536) decrements $45 on the base's own turn.
+            List<Integer> damageFrames = switch (row.main()) {
+                case "sonic" -> row.followers().isEmpty()
+                        ? List.of(1149, 1594, 1851, 1996) : List.of(1149, 1594, 1857, 1981);
+                case "tails" -> List.of(977, 1298, 1770, 2150);
+                case "knuckles" -> List.of(953, 1414, 1735, 2553);
+                default -> throw new IllegalArgumentException(row.toString());
+            };
+            assertEquals(damageFrames, route.hits, "cartridge damage frames from the positioned inlet");
+        }
         int previous = route.release;
         for (int hit : route.hits) {
             int opener = previous;
@@ -284,7 +256,7 @@ class TestS3kCnz1MinibossCompletionEdge {
                 for (int cycle = 0; cycle < 2; cycle++) {
                     registry.restore(before);
                     fixture.runner().primeInputState(prime(route, frame));
-                    TestS3kCanonicalEntryLifecycle.assertSameWorld(before, registry.capture(),
+                    assertSameWorld(before, registry.capture(),
                             context + " immediate restore " + cycle, window);
                     assertEquals(children, childSignature(),
                             context + " restore " + cycle + " recreates children exactly once");
@@ -293,7 +265,7 @@ class TestS3kCnz1MinibossCompletionEdge {
                         assertEquals(route.prints.get(frame + i), print(fixture),
                                 context + " replay " + cycle + " frame " + (frame + i));
                     }
-                    TestS3kCanonicalEntryLifecycle.assertSameWorld(after, registry.capture(),
+                    assertSameWorld(after, registry.capture(),
                             context + " replay " + cycle, window);
                 }
                 frame += window;
@@ -322,7 +294,7 @@ class TestS3kCnz1MinibossCompletionEdge {
         boolean observed = false;
         for (int frame = 0; frame < 260; frame++) {
             step(fixture, input[frame]);
-            assertTrue((fixture.camera().getX() & 0xFFFF) < ARENA_GATE_X);
+            assertTrue((NativeViewportFraming.nativeX(fixture.camera()) & 0xFFFF) < ARENA_GATE_X);
             var boss = find(CnzMinibossInstance.class);
             if (boss.isPresent()) {
                 observed = true;
@@ -347,7 +319,7 @@ class TestS3kCnz1MinibossCompletionEdge {
             find(CnzMinibossInstance.class).ifPresent(b -> assertEquals(0, b.getCurrentRoutine(),
                     "the placed boss stays dormant"));
         }
-        assertTrue((fixture.camera().getX() & 0xFFFF) < ARENA_GATE_X);
+        assertTrue((NativeViewportFraming.nativeX(fixture.camera()) & 0xFFFF) < ARENA_GATE_X);
     }
 
     /** A missing attack stream cannot create defeat or the outgoing edge. */
@@ -368,8 +340,51 @@ class TestS3kCnz1MinibossCompletionEdge {
         }
     }
 
+    @Test
+    void knucklesLeavesTheTopAndFallsAgainstTheLockedWall() {
+        var fixture = boot(new Row("knuckles", WidescreenAspect.NATIVE_4_3, ""));
+        int[] original = readInput("knuckles-wall-fall.txt");
+        assertEquals(2082, original.length);
+        var motion = new S3kMotionWindow("cnz-fall", -1, 2083, false,
+                "11da8e7817203a10cf257adeb3185a67e2210109a1796a601959f8345db100c6");
+        motion.observe(-1);
+        AbstractPlayableSprite player = fixture.sprite();
+        for (int f = 0; f < original.length; f++) {
+            step(fixture, original[f]);
+            motion.observe(f);
+            assertEquals(f == 2081, player.getDead(), "original Knuckles input " + f);
+            if (f == 861) {
+                assertTrue(player.isOnObject());
+            } else if (f == 862) {
+                assertFalse(player.isOnObject());
+                assertTrue(player.getAir());
+                assertEquals(13095, player.getCentreX());
+            } else if (f == 863) {
+                assertEquals(13097, player.getCentreX(), "fresh side ejection after leaving the top");
+                assertEquals(24, player.getXSpeed());
+                assertEquals(56, player.getYSpeed());
+            } else if (f == 1623) {
+                assertEquals(2, player.getDoubleJumpFlag(), "tunnel wall releases a glide");
+                assertEquals(736, player.getYSpeed());
+            }
+        }
+        motion.verify();
+        assertEquals(2, find(CnzMinibossInstance.class).orElseThrow().getRemainingHits());
+    }
+
     private static int[] readInput(Row row) {
-        String path = "/inputs/s3k/cnz1-miniboss/" + row.main() + "-" + row.aspect().pixelWidth() + ".txt";
+        String resource = switch (row.main()) {
+            case "sonic" -> row.aspect().pixelWidth() == 800 && row.followers().isEmpty()
+                    ? "sonic-wide-finish.txt" : "sonic-320.txt";
+            case "tails" -> "tails-native-gate.txt";
+            case "knuckles" -> "knuckles-native-gate.txt";
+            default -> throw new IllegalArgumentException("No CNZ1 input for " + row);
+        };
+        return readInput(resource);
+    }
+
+    private static int[] readInput(String resource) {
+        String path = "/inputs/s3k/cnz1-miniboss/" + resource;
         try (var in = TestS3kCnz1MinibossCompletionEdge.class.getResourceAsStream(path)) {
             assertNotNull(in, "maintained input " + path);
             List<Integer> frames = new ArrayList<>();
@@ -394,17 +409,37 @@ class TestS3kCnz1MinibossCompletionEdge {
         return route;
     }
 
+    private static S3kMotionWindow nativeApproach(Row row) {
+        if (row.aspect() != WidescreenAspect.NATIVE_4_3) return null;
+        // Observe from the inlet (-1) up to the first different movement word.
+        // Both non-Sonic streams match all the way into playable Act 2.
+        // Solo Sonic keeps the temporary carrier, so compare both actors there too.
+        return switch (row.main()) {
+            case "sonic" -> row.followers().isEmpty()
+                    ? new S3kMotionWindow("cnz", -1, 3974, true,
+                            "62041312c87f7a5ea96e1a3252fce2607f56dfca3de7aad4ccbacbaff7d7412a")
+                    : new S3kMotionWindow("cnz-team", -1, 2858, true,
+                            "6dd350c1d609ea50579bfdcc0060199cb19e74af34c0de8887a6da84e447f24a");
+            case "knuckles" -> new S3kMotionWindow("cnz-knuckles", -1, 4584, false,
+                    "791142417e34cdd9e8413055020b1b30f857ebbe629a8523c453ccfb423cd0f4");
+            case "tails" -> new S3kMotionWindow("cnz-tails", -1, 4094, false,
+                    "55c2115abd9813099aa09bf96f55d355f9d4c3b4b7d045eaea12a4af7a8d40e3");
+            default -> throw new IllegalArgumentException(row.toString());
+        };
+    }
+
     private Route observe(Row row, int[] fixedInput) {
         HeadlessTestFixture fixture = boot(row);
         assertCensus();
         AbstractPlayableSprite p = fixture.sprite();
         assertEquals(POST3_X, p.getCentreX() & 0xFFFF, "declared inlet x");
         assertSame(p, GameServices.camera().getFocusedSprite(), "current main owns focus at the inlet");
-        int lives = GameServices.gameState().getLives();
+        int initialLives = GameServices.gameState().getLives();
+        assertEquals(0, GameServices.gameState().getScore(), "fresh route score");
+        var motion = nativeApproach(row);
+        if (motion != null) motion.observe(-1);
         var startManager = GameServices.level().getObjectManager();
-        List<Integer> inputs = new ArrayList<>();
         List<String> prints = new ArrayList<>();
-        Map<String, Object> m = new LinkedHashMap<>();
         List<Integer> hits = new ArrayList<>();
         List<Integer> openings = new ArrayList<>();
         Map<Integer, Integer> bgFirst = new LinkedHashMap<>();
@@ -419,11 +454,22 @@ class TestS3kCnz1MinibossCompletionEdge {
         for (int f = 0; f < fixedInput.length; f++) {
             int mask = fixedInput[f];
             step(fixture, mask);
-            inputs.add(mask);
+            if (motion != null) motion.observe(f);
             prints.add(print(fixture));
+            if (f == 1561 && row.aspect() == WidescreenAspect.NATIVE_4_3
+                    && row.main().equals("sonic") && row.followers().isEmpty()) {
+                var carrier = GameServices.sprites().getSidekicks().getFirst();
+                assertEquals(13041, carrier.getCentreX(), "temporary Tails has also left the top");
+                assertEquals(24, carrier.getXSpeed());
+                assertEquals(56, carrier.getYSpeed());
+            }
             String where = row + " frame " + f;
             assertFalse(p.getDead(), where + ": P1 died " + prints.get(f));
-            assertEquals(lives, GameServices.gameState().getLives(), where + ": no hidden life change");
+            var progress = GameServices.gameState();
+            // These route tallies cross at most one threshold per call to
+            // HUD_AddToScore (sonic3k.asm:17681-17701).
+            assertEquals(initialLives + progress.getScore() / 50_000, progress.getLives(),
+                    where + ": only score life awards change the life count");
             assertSame(p, GameServices.sprites().getMainPlayable(), where + ": stable main");
             assertSame(p, GameServices.camera().getFocusedSprite(), where + ": main keeps focus");
             Sonic3kCNZEvents ev = load < 0 ? cnz() : null;
@@ -448,7 +494,7 @@ class TestS3kCnz1MinibossCompletionEdge {
             if (ev != null) {
                 if (gate < 0 && ev.isBossFlag()) {
                     gate = f;
-                    assertTrue((fixture.camera().getX() & 0xFFFF) >= ARENA_GATE_X, where + ": gate at $31E0");
+                    assertTrue((NativeViewportFraming.nativeX(fixture.camera()) & 0xFFFF) >= ARENA_GATE_X, where + ": gate at $31E0");
                     assertEquals(ARENA_GATE_X, fixture.camera().getMinX() & 0xFFFF, where + ": arena min X");
                     assertEquals(ARENA_GATE_X + 0x80, fixture.camera().getMaxX() & 0xFFFF, where + ": arena max X");
                 }
@@ -506,25 +552,12 @@ class TestS3kCnz1MinibossCompletionEdge {
                 assertEquals(1, GameServices.level().getApparentAct());
                 assertRoster(row, where);
             }
-            if (control >= 0 && f >= control + 60) {
+            if (control >= 0 && f >= control + 60 && f == fixedInput.length - 1) {
                 assertEquals(1, minibossMusic, row + ": mus_Miniboss starts exactly once");
-                m.put("spawn", spawn);
-                m.put("gate", gate);
-                m.put("release", release);
-                m.put("firstTop", firstTop);
-                m.put("hits", hits);
-                m.put("openings", openings);
-                m.put("kill", kill);
-                m.put("bgFirst", bgFirst);
-                m.put("scrollControlGone", scrollGone);
-                m.put("sign", sign);
-                m.put("results", results);
-                m.put("load", load);
-                m.put("apparent", apparent);
-                m.put("titleComplete", titleComplete);
-                m.put("control", control);
-                return new Route(row,
-                        inputs.stream().mapToInt(Integer::intValue).toArray(), prints, m);
+                if (motion != null) motion.verify();
+                return new Route(row, fixedInput, prints, spawn, gate,
+                        release, firstTop, hits, openings, kill, bgFirst, scrollGone, sign, results, load,
+                        apparent, titleComplete, control);
             }
         }
         fail(row + ": fixed input did not complete the edge: spawn=" + spawn + " gate=" + gate
@@ -547,7 +580,7 @@ class TestS3kCnz1MinibossCompletionEdge {
         config.resolveDisplayAspect();
         config.setSessionOverride(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, false);
         config.setSessionOverride(SonicConfiguration.LIVE_REWIND_ENABLED, true);
-        CrossGameFeatureProvider.getInstance().resetState();
+        GameServices.crossGameFeatures().resetState();
         SessionManager.clear();
         TestEnvironment.activeGameplayMode();
         HeadlessTestFixture fixture = HeadlessTestFixture.builder()
@@ -555,7 +588,9 @@ class TestS3kCnz1MinibossCompletionEdge {
                 .startPosition((short) POST3_X, (short) POST3_Y)
                 .startPositionIsCentre()
                 .build();
-        SozAcceptanceConfigurations.assertDisplay(row.aspect());
+        assertEquals(row.aspect().name(), config.getString(SonicConfiguration.DISPLAY_ASPECT));
+        assertEquals(row.aspect().pixelWidth(), config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
+        assertEquals(row.aspect().pixelWidth(), GameServices.camera().getWidth() & 0xFFFF);
         assertEquals(row.main(), config.getString(SonicConfiguration.MAIN_CHARACTER_CODE));
         return fixture;
     }
@@ -686,5 +721,12 @@ class TestS3kCnz1MinibossCompletionEdge {
                 .filter(type::isInstance)
                 .map(type::cast)
                 .toList();
+    }
+
+    static void assertSameWorld(CompositeSnapshot expected, CompositeSnapshot actual, String context, int replayFrames) {
+        var differences = new ArrayList<String>();
+        boolean divergent = new RewindDeterminismAuditor(differences::add)
+                .report(0, replayFrames, expected, actual);
+        assertFalse(divergent, () -> context + ": " + String.join("\n", differences));
     }
 }

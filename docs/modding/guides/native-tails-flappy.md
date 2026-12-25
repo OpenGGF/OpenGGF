@@ -1,11 +1,11 @@
-# Build-along: native Tails Flappy in Sonic 3 & Knuckles
+# Make Tails fly through a new Sonic 3 & Knuckles level
 
 *This is the native road of the [Flappy Tails tutorial](flappy-tails/README.md). Its
 [Path A page](flappy-tails/native.md) shows this sample running, suggests changes and explains
 where the native road ends; the tutorial's scene road builds the polished
 [Flappy Tails](../../../examples/flappy-tails/README.md).*
 
-This guide tours the maintained `sample-flappy` source: a Mod API 0.7 Sonic 3 &
+This guide tours the maintained `sample-flappy` source: a Sonic 3 &
 Knuckles patch that starts a fresh game in a short custom sky level, launches native
 Tails, and turns his normal flight into a fixed-position obstacle game. The mod does
 not hide or replace the player, borrow ROM art into an object, force-scroll a camera,
@@ -13,31 +13,30 @@ or maintain a wrapping world. Tails stays visible while six pipes move toward hi
 
 The executable source is
 [`src/test/resources/mods/sample-flappy-src`](../../../src/test/resources/mods/sample-flappy-src/README.md).
-The tests build that project and launch it through a real S3K module; when this tour
-and the source differ, the source is authoritative.
-
-You need a legally obtained combined Sonic 3 & Knuckles ROM (`s3k.gen`) to play the
-patch and run its ROM-gated integration test. The mod jar contains only its Java
+The package test builds this project. You need your own combined Sonic 3 &
+Knuckles ROM (`s3k.gen`) to play it. The mod jar contains only its Java
 classes and generated sky/pipe assets.
 
 ## 1. Project and manifest
 
-Creator builds use both release artifacts: the thin engine jar provides the public
+Creator builds use both release artifacts: the engine jar provides the public
 API and the `openggf-mod-sdk` classifier provides `ggfmod`, converters, and project
 templates. Build the engine first, then run the sample wrapper:
 
 ```powershell
-mvn package
-$out = Join-Path $env:TEMP ("sample-flappy-" + [guid]::NewGuid())
-& src/test/resources/mods/sample-flappy-src/build.ps1 `
-  -EngineJar (Resolve-Path target/OpenGGF-0.7.20261105.jar) `
-  -SdkJar (Resolve-Path target/OpenGGF-0.7.20261105-openggf-mod-sdk.jar) `
+python tools/testing/maven_queue.py -Dmse=off -DskipTests package
+[xml]$pom = Get-Content -Raw -LiteralPath .\pom.xml
+$version = $pom.project.version
+$out = Join-Path $PWD ("target/sample-flappy-" + [guid]::NewGuid())
+& .\src\test\resources\mods\sample-flappy-src\build.ps1 `
+  -EngineJar (Resolve-Path "target/OpenGGF-$version.jar") `
+  -SdkJar (Resolve-Path "target/OpenGGF-$version-openggf-mod-sdk.jar") `
   -OutputDirectory $out
 ```
 
 The result is `<output>/target/sample-flappy-mod.jar`. Copy that jar—not the SDK—
 to the engine's `mods/` directory. The manifest declares `type: patch`,
-`baseGame: s3k`, and `engineApiRange: ">=0.7.0 <0.8.0"`; the 0.7 contract includes
+`baseGame: s3k`, and `engineApiRange: ">=0.8.0 <0.9.0"`; the API includes
 the fresh-game destination, launch-team, input-filter, and HUD-policy contributions.
 
 ## 2. Anchorless game-start and scoped policies
@@ -178,9 +177,13 @@ pool idea without introducing a scroll framework or changing the level bounds.
 
 ## 8. Verification
 
-The maintained tests cover the strict level source, S3K/API registration, raw versus
-effective input, native Tails launch and flight refill, HUD rows, sparse palette
-composition, six-pipe fresh and rewind sessions, deterministic recycling/scoring,
-fatal bounds/contact, mod-classloader dynamic recreation, and packaging of the maintained
-gallery sources. The two ROM-gated integrations use assumptions when a ROM is absent;
-the release gate supplies both ROM paths and requires zero skips.
+`TestSampleModsPackage` builds and validates this sample in the engine
+checkout. Use your own Sonic 3 & Knuckles ROM to check the flight.
+
+1. Start a fresh game. Tails should stay visible while six pipes cycle past him.
+2. Tap to climb and let go to drop. Cross a gap and check that the score
+   increases once. Let a pipe recycle and check its new position.
+3. Rewind through that gap and repeat your input. Check the gap, score,
+   flight and HUD against the first attempt.
+4. Try the top and bottom boundaries and a pipe collision. Start again and
+   check that the old pipes and score have gone.

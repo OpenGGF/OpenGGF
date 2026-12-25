@@ -20,6 +20,7 @@ from build_inputs import ROOT, tool
 
 sys.path.insert(0, str(ROOT / "tools/native-image"))
 from toolchain import VERSION as GRAAL_VERSION, ASSETS, install
+from runtime_control import bootstrap_manifest, compile_bootstrap_control
 GRAAL_SHA256 = ASSETS[("Windows", "AMD64")][1]
 
 
@@ -163,21 +164,12 @@ def retention_inputs(mods, fixture, output):
 
 
 def bootstrap_control(work, engine):
-    # This shared regression source must never enter native image analysis.
-    classes = work / "bootstrap-control-classes"
-    classes.mkdir()
-    run([tool("javac"), "--release", "25", "-cp", engine, "-d", classes,
-         ROOT / "tools/modding/native-linux/BootstrapControl.java"], work)
-    manifest = classes / "META-INF/openggf-mod.yaml"
-    manifest.parent.mkdir()
-    manifest.write_text('formatVersion: 1\nid: native-bootstrap-control\nname: Native bootstrap control\n'
-        'version: 0.1.0\nauthors: [OpenGGF contributors]\ndescription: Runtime-loaded JDK bootstrap regression control.\nengineApiRange: ">=0.7.0 <0.8.0"\n'
-        'type: patch\nbaseGame: s2\nentrypoint: nativecontrol.BootstrapControl\n'
-        'dependencies: []\naudioOverrides: {}\nartOverrides: {}\n', encoding="utf-8")
+    classes = compile_bootstrap_control(work, tool("javac"), engine)
     fixture = work / "bootstrap-control.jar"
     sdk = next((ROOT / "target").glob("*-openggf-mod-sdk.jar"))
     run([tool("java"), "--enable-native-access=ALL-UNNAMED", "-cp", os.pathsep.join(map(str, (engine, sdk))),
          "com.openggf.tools.modsdk.GgfModCli", "package", "--input", classes, "--out", fixture], work)
+    return fixture
 
 
 def build(args):

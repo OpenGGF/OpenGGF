@@ -1,5 +1,9 @@
 package com.openggf.level.resources;
 
+import com.openggf.data.Rom;
+import com.openggf.data.RomBorrowedViewAccess;
+import com.openggf.data.RomByteReader;
+import com.openggf.game.LevelLoadContext;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -9,6 +13,80 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Pure queue/DMA tests: intentionally always-on and ROM-independent. */
 class TestKosinskiModuleQueueDmaJournal {
+    @Test
+    void twoProducersCanCloseTheirViewsBeforeDmaAndRestore() throws Exception {
+        // Two short archives, each with four literals and an end marker.
+        byte[] bytes = new byte[64];
+        byte[] header = {0, 4, 0x2f, 0, 1, 2, 3, 4, 0, (byte) 0xf0, 0};
+        System.arraycopy(header, 0, bytes, 0, header.length);
+        System.arraycopy(header, 0, bytes, 16, header.length);
+        bytes[20] = 9;
+        var reader = new RomByteReader(bytes);
+        try (Rom host = Rom.fromReader(reader, "fixture"); Rom other = Rom.fromReader(reader, "fixture")) {
+            var context = new LevelLoadContext();
+            context.setRom(host);
+            var queue = new KosinskiModuleQueue();
+            byte[] memory = new byte[128];
+            queue.bindDmaTarget(new MutableTarget(memory));
+            try (var first = context.getRom()) {
+                assertTrue(queue.enqueue(first, 0, 0));
+            }
+            var pending = queue.capture();
+            try (var second = context.getRom(); var nested = RomBorrowedViewAccess.borrowedView(second)) {
+                assertTrue(queue.enqueue(nested, 16, 64));
+            }
+            // Even two hosts wrapping the same reader must stay separate.
+            try (var foreign = RomBorrowedViewAccess.borrowedView(other)) {
+                assertThrows(IllegalArgumentException.class, () -> queue.enqueue(foreign, 16, 96));
+            }
+            assertEquals(2, queue.queuedArchives().size());
+            for (int i = 0; i < 4; i++) queue.processNativeFrame();
+            assertArrayEquals(new byte[]{1, 2, 3, 4}, Arrays.copyOf(memory, 4));
+            assertArrayEquals(new byte[]{9, 2, 3, 4}, Arrays.copyOfRange(memory, 64, 68));
+
+            queue.restore(pending);
+            assertThrows(IllegalArgumentException.class, () -> queue.enqueue(other, 16, 96));
+            assertTrue(queue.enqueue(host, 16, 32));
+            for (int i = 0; i < 4; i++) queue.processNativeFrame();
+            assertArrayEquals(new byte[]{9, 2, 3, 4}, Arrays.copyOfRange(memory, 32, 36));
+            assertEquals(KosinskiModuleQueue.Phase.IDLE, queue.phase());
+            assertTrue(host.isOpen());
+        }
+    }
+
+    @Test
+    void aClosedProducerCannotIssueMoreWorkOrStrandAnAcceptedArchive() throws Exception {
+        byte[] data = {0, 4, 0x2f, 0, 1, 2, 3, 4, 0, (byte) 0xf0, 0};
+        try (Rom host = Rom.fromReader(new RomByteReader(data), "closed producer")) {
+            var queue = new KosinskiModuleQueue();
+            byte[] memory = new byte[32];
+            queue.bindDmaTarget(new MutableTarget(memory));
+            Rom producer = RomBorrowedViewAccess.borrowedView(host);
+            assertTrue(queue.enqueue(producer, 0, 0));
+            producer.close();
+            assertThrows(java.io.IOException.class, () -> queue.enqueue(producer, 0, 8));
+            queue.processNativeFrame();
+            queue.processNativeFrame();
+            assertArrayEquals(new byte[]{1, 2, 3, 4}, Arrays.copyOf(memory, 4));
+            assertTrue(queue.queuedArchives().isEmpty());
+        }
+    }
+
+    @Test
+    void aBufferFailureDoesNotExposeTheHostToTheCreator() {
+        var failure = new java.io.IOException("unavailable ROM bytes");
+        try (Rom host = new Rom() {
+            @Override public boolean isOpen() { return true; }
+            @Override public byte[] readAllBytes() throws java.io.IOException { throw failure; }
+        }) {
+            var context = new LevelLoadContext();
+            context.setRom(host);
+            assertSame(failure, assertThrows(java.io.IOException.class,
+                    () -> RomBorrowedViewAccess.borrowedView(host)));
+            assertSame(failure, assertThrows(java.io.UncheckedIOException.class, context::getRom).getCause());
+        }
+    }
+
     @Test void unboundHeadlessQueueCompletesBookkeepingWithoutInventingPhysicalReconciliation() {
         byte[] payload={1,2,3,4};
         KosinskiModuleQueue.ArchiveState active=new KosinskiModuleQueue.ArchiveState(
@@ -243,6 +321,55 @@ class TestKosinskiModuleQueueDmaJournal {
         queue.applyImmediateDma(4, new byte[] {11, 12, 13, 14});
         queue.restore(snapshot);
         assertArrayEquals(expected, memory);
+    }
+
+    @Test void checkpointsShareUnchangedSpansAndOwnReusedTargetReadBuffers() {
+        byte[] memory = sequence(16);
+        var queue = new KosinskiModuleQueue();
+        queue.bindDmaTarget(new KosinskiModuleQueue.DmaTarget() {
+            private final byte[] readBuffer = new byte[2];
+
+            @Override public byte[] read(int destination, int length) {
+                assertEquals(readBuffer.length, length);
+                System.arraycopy(memory, destination, readBuffer, 0, length);
+                return readBuffer;
+            }
+
+            @Override public void apply(KosinskiModuleQueue.DmaChunk chunk) {
+                byte[] payload = chunk.data();
+                System.arraycopy(payload, 0, memory, chunk.destinationVramBytes(), payload.length);
+            }
+        });
+        queue.applyImmediateDma(2, new byte[] {1, 2});
+        queue.applyImmediateDma(8, new byte[] {3, 4});
+        var first = queue.capture();
+        var again = queue.capture();
+        assertSame(first.baselines(), again.baselines());
+        assertSame(first.appliedWrites(), again.appliedWrites());
+        memory[2] = 9;
+
+        var changed = queue.capture();
+        assertSame(first.baselines(), changed.baselines());
+        assertSame(first.appliedWrites().get(1), changed.appliedWrites().get(1));
+        assertArrayEquals(new byte[] {1, 2}, first.appliedWrites().getFirst().data());
+        assertArrayEquals(new byte[] {9, 2}, changed.appliedWrites().getFirst().data());
+        queue.restore(first);
+        assertArrayEquals(new byte[] {1, 2}, Arrays.copyOfRange(memory, 2, 4));
+        assertArrayEquals(new byte[] {3, 4}, Arrays.copyOfRange(memory, 8, 10));
+    }
+
+    @Test void restoringCallerBuiltSpansKeepsLastWriteAndCoalescesBridgedRanges() {
+        var queue = new KosinskiModuleQueue();
+        var writes = List.of(
+                new KosinskiModuleQueue.DmaWriteState(6, new byte[] {6, 7}),
+                new KosinskiModuleQueue.DmaWriteState(0, new byte[] {0, 1}),
+                new KosinskiModuleQueue.DmaWriteState(1, new byte[] {8, 2, 3, 4, 5, 9}));
+        queue.restore(new KosinskiModuleQueue.Snapshot(
+                List.of(), KosinskiModuleQueue.Phase.IDLE, null, writes, writes));
+        var merged = List.of(new KosinskiModuleQueue.DmaWriteState(0, new byte[] {0, 8, 2, 3, 4, 5, 9, 7}));
+        var snapshot = queue.capture();
+        assertEquals(merged, snapshot.baselines());
+        assertEquals(merged, snapshot.appliedWrites());
     }
 
     @Test void snapshotUsesReplacementLevelPatternMemoryWithoutReapplyingThePreviousActsArt() {

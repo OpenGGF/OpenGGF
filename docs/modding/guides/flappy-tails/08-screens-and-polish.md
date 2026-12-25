@@ -1,98 +1,70 @@
-# Part 8: screens and polish
+# Part 8, screens and polish
 
-*[Flappy Tails tutorial](README.md), scene path. Checkpoint: the finished game.*
+*[Flappy Tails tutorial](README.md), scene path. Checkpoint is the finished game at [`examples/flappy-tails`](../../../../examples/flappy-tails/README.md).*
 
-A game is more than its rules. This part adds the screens around a flight (title, results,
-records, pause) and the dressing that makes moments land: the score in the game's own digits,
-medals, sparkles, shakes, flashes, and the reward for clearing the tour, Super Tails.
+Solid mechanics make a prototype. Screens and feedback make a game feel finished. This part walks through the screens around a flight (title, results, records and pause) and the finishing touches that make every beat land, including S3K's own HUD digits, medals, sparkles, screen shakes and the reward for clearing all five zones, Super Tails.
 
-## The screens
+## Four screens in one scene
 
-`FlappyScene` owns four screens:
+[`FlappyScene`](../../../../examples/flappy-tails/src/main/java/flappytails/FlappyScene.java) manages four screens through one enum.
 
 ```java
 enum Screen { TITLE, PLAY, RESULTS, RECORDS }
 ```
 
-`update` and `draw` each switch on the screen, and `show(next)` resets the screen's own tick
-count so every screen can animate from zero. Transitions are drawn, never waited for: a panel
-rises over its first thirty ticks because `draw` computes its position from the screen's tick,
-while input is accepted the moment the screen allows it.
+Both `update` and `draw` switch on `screen`, and `show(next)` resets `screenTick` to zero so every screen animates smoothly from the moment it opens. Transitions are computed directly from `screenTick` instead of blocking input. A panel slides up over its first thirty ticks, while buttons respond immediately as soon as the screen permits.
 
-**The title** is a live attract mode. Behind the menu, a silent run is flown by the autopilot
-forever: real pillars, real rings, a real Tails. The logo is built from title-card pieces: the
-red banner drops in at the left as a card's does, FLAPPY TAILS (cut from the cards' lettering)
-and the card's own ZONE slide in from the right at 16 pixels a frame. Now and then Eggman, who
-put the pillars up, crosses the sky in his Egg Mobile: the ROM's ship, his head inside its
-dome, its exhaust flickering. The menu sits right of Tails' flight line, so the attract Tails
-never hides behind it, and takes keys, pad and mouse alike.
+- **The title screen** doubles as a live attract mode. Behind the menu, the autopilot flies a silent `Run` endlessly through real pillars and rings. The logo reuses real title-card elements, with the red banner dropping down on the left while `FLAPPY TAILS` (from `CardFont`) and the card's `ZONE` sprite slide in from the right at 16 pixels a frame. Occasionally Eggman cruises across the background in his Egg Mobile with flickering exhaust. The menu sits to the right of Tails' flight column so he never disappears behind it, and accepts keyboard, gamepad and mouse input.
+- **The flight screen** layers the scrolling world, the HUD, the active title card, `GET READY` with a tapping hand prompt, medal toasts and the pause overlay.
+- **The results screen** opens like S3K's Game Over, with `GAME` sliding in from the left and `OVER` from the right to meet in the middle. The panel rises, your score ticks up with a click every other step and a register chime at the end, any earned medal stamps down with `sfx_BigRing`, and a new best plays the 1-up jingle. Pressing a button during the count finishes it immediately, and the next press flies again.
+- **The records screen** shows your best score and medal for each mode, furthest zone reached and lifetime flights, gates and rings.
 
-**The flight** draws the world, the HUD, the zone's title card while it plays, GET READY in
-card lettering with a tapping hand, medal toasts and the pause overlay.
+**Check it in the game.** Launch the finished game and watch the title attract mode for a few seconds, then fly a short run and crash into a pillar to see the `GAME OVER` convergence, score tally and instant retry.
 
-**The results** come in the way S3K's game over does: GAME from the left and OVER from the
-right, meeting in the middle. A panel rises, the score counts up with a click every other step
-and the register sound at the end, the medal stamps down with `sfx_BigRing`, and a new best
-earns the 1-up jingle. A press during the count finishes it; the next press flies again.
+## Big score digits from the HUD
 
-## The score in HUD digits
-
-`ArtUnc_HUDDigits` holds the 8x16 digits the S3K HUD counts with: two tiles each, top tile
-first. `rom.tiles` decodes raw tiles that have no mappings:
+Unlike characters and badniks, S3K's HUD digits (`ArtUnc_HUDDigits`) are raw 8×16 tiles with no sprite mappings, stored as two stacked 8×8 tiles per digit. Calling `rom.tiles` decodes raw tile blocks directly.
 
 ```java
 digits = rom.tiles(HUD_DIGITS, RomSpriteRequest.Compression.UNCOMPRESSED, 0, 10, 2, true, palette);
 ```
 
-Ten tiles across, two down, column by column: one image with the ten digits side by side.
-Drawn twice size at the top of the screen, they are Flappy Bird's big score. Each gate pulses
-the score up half a size for eight ticks.
+That call decodes ten digits wide by two tiles tall in column-major order, yielding one strip with digits `0` through `9` side by side. [`Hud`](../../../../examples/flappy-tails/src/main/java/flappytails/Hud.java) draws them at double scale near the top of the screen for the classic arcade score, pulsing each digit up by half a scale for eight ticks whenever you pass a gate.
 
-## Medals
+## Medals from a tinted ring
 
-Each zone cleared is a medal: bronze, silver, gold, platinum and, at fifty, a rainbow SUPER.
-A medal is the ROM's ring three times its size, washed in the tier's colour with
-`SceneDraw.withFlash` (which mixes towards a colour and keeps the shading; `withTint`
-multiplies, and a yellow ring multiplied by silver is not silver), with a sparkle frame
-glinting at its rim.
+Every ten gates cleared earns a medal, **bronze** (10), **silver** (20), **gold** (30), **platinum** (40) and the rainbow **SUPER** medal (50). Each medal is the ROM's ring drawn at three times normal size, washed in the tier's colour with `SceneDraw.withFlash` and topped with a glinting sparkle frame at its rim.
 
-## Juice
+Notice why `withFlash` matters here instead of `withTint`. `withTint` multiplies colours together, and multiplying a yellow ring by silver turns it muddy olive rather than silver. `withFlash` blends towards the target colour while preserving the ring's shading.
 
-[`Effects`](../../../../examples/flappy-tails/src/main/java/flappytails/Effects.java) holds
-short-lived dressing, added when the run reports an event and advanced in `update`:
+## Visual feedback and deterministic shake
 
-| Event | Dressing |
+[`Effects`](../../../../examples/flappy-tails/src/main/java/flappytails/Effects.java) holds short-lived visual dressing spawned when `Run` reports an event and advanced each tick in `update`.
+
+| Run event | Visual and audio feedback |
 | --- | --- |
-| ring | the ROM ring's sparkle frames, drifting left with the course |
-| gate | the score pulses |
-| ten gates | a medal toast slides down |
-| new zone | a white flash, the zone's title card, its music |
-| hit with rings | a small shake, an orange flash, the rings scattering |
-| crash | a big shake, a white flash, the ROM's explosion, the music fading |
-| Super Tails | a gold flash, SUPER TAILS sliding across |
+| Ring collected | The ROM ring's sparkle animation drifting left with the course |
+| Gate passed | Score digits pulse up for eight ticks |
+| Ten gates cleared | A medal toast slides down from the top |
+| New zone entered | White flash, zone title card and zone music |
+| Hit with rings | Light screen shake, orange flash and scattering rings |
+| Crash | Heavy screen shake, white flash, ROM explosion and music fade |
+| Super Tails | Gold flash and `SUPER TAILS` sliding across the screen |
 
-The shake is deterministic (a sine of the tick count, settling as it ends), so a capture made
-twice is identical.
+Screen shake uses a deterministic sine wave of the tick count that decays as the timer ends, rather than random jitter, so capturing the same run twice produces identical frames.
 
 ## Super Tails
 
-Clear all five zones and Tails turns Super for twenty seconds, as fifty rings and the
-emeralds make him in the game: the transformation sound (`sfx_SuperTransform`), the
-invincibility theme, a golden glow, a trail of sparkles and four Flickies circling him, the
-ROM's blue Flicky washed gold as his Super Flickies are. Pillars and badniks he touches burst
-into explosions; the ground bounces him back up. His theme plays on through the next zone's
-card; when it ends, the zone's music returns.
+Clear all fifty gates of the five-zone tour and Tails turns **Super Tails** for twenty seconds, mirroring the game's fifty-ring Emerald transformation. He plays `sfx_SuperTransform`, switches to the invincibility theme, sheds sparkles and gains four circling Flickies.
 
-It is the moment the whole tour builds to, so it is staged rather than switched on: the
-transformation sound, the flash and the banner come on the same tick, and the autopilot (which
-normally threads gaps) deliberately aims into pillars while Super, so attract mode and the
-promo show it off.
+[`SuperTails`](../../../../examples/flappy-tails/src/main/java/flappytails/SuperTails.java) drives the colours straight from the ROM's own palette-cycle tables. Tails' fur cycles through `PalCycle_SuperTails` every 12 frames, while his Flickies (`ArtKosM_SuperTailsBirds`) fade from blue to gold through `PalCycle_SuperSonic` every 7 frames. Any pillar or badnik he hits bursts into an explosion, and touching the ground bounces him safely back up. His invincibility theme keeps playing through the next zone's title card, returning to the zone's normal music once the twenty seconds end.
 
-## Try it
+Because Super Tails is the payoff for the entire tour, everything lands on the exact same tick (sound, gold flash and banner), and the autopilot intentionally aims *into* pillars while Super so attract mode and captures show off the smashing.
 
-- Give the results screen a second line: "BEST IN HYDROCITY" for a run that ended there.
-- Swap the medal's ring for the special stage's Chaos Emerald art
-  (`ArtKosM_SStageChaosEmerald` and `Map_SStageChaosEmerald` in the listing).
-- Make Super Tails last until the next crash.
+## Try changing it
 
-**Next: [part 9, tests, autopilot and the promo](09-tests-and-promo.md).**
+- Add a second line to the results panel naming the zone where the flight ended (for example, `BEST IN HYDROCITY`).
+- Swap the medal's ring sprite for the special stage's Chaos Emerald (`ArtKosM_SStageChaosEmerald` and `Map_SStageChaosEmerald` in the disassembly listing).
+- Make Super Tails last until the next crash instead of counting down `SUPER_FRAMES`.
+
+Next up is **[Part 9, tests, autopilot and the promo](09-tests-and-promo.md)**, where you run the automated test suite, see how the autopilot plans ahead and film pixel-exact footage.

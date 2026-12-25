@@ -6,6 +6,10 @@ import com.openggf.data.RomGame;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomImageCatalogue;
 import com.openggf.data.RomManager;
+import com.openggf.game.GameDataSource;
+import com.openggf.game.GameModule;
+import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.tests.RomCatalogueFixture;
 import com.openggf.tests.RomTestUtils;
 import org.junit.jupiter.api.extension.AfterEachCallback;
@@ -27,6 +31,11 @@ public final class TraceReplayRomCatalogueExtension
 
     @Override
     public void beforeTestExecution(ExtensionContext context) throws Exception {
+        context.getStore(NAMESPACE).put(RomCatalogueFixture.class, bindCatalogue());
+    }
+
+    /** Bind verified cartridge paths for one replay scope after a fixture reset. */
+    public static RomCatalogueFixture bindCatalogue() throws IOException {
         // @RequiresRom resets configuration before each test. Bind afterwards:
         // the primary ROM's JVM property alone does not expose donor images to
         // RomManager's catalogue, especially in a worktree without ROM links.
@@ -35,9 +44,8 @@ public final class TraceReplayRomCatalogueExtension
         add(images, RomGame.S2, RomTestUtils.ensureSonic2RomAvailable());
         add(images, RomGame.S3K, RomTestUtils.ensureSonic3kRomAvailable());
         Path directory = explicitLockOnDirectory();
-        var fixture = RomCatalogueFixture.bind(SonicConfigurationService.getInstance(),
+        return RomCatalogueFixture.bind(SonicConfigurationService.getInstance(),
                 RomManager.getInstance(), images, directory);
-        context.getStore(NAMESPACE).put(RomCatalogueFixture.class, fixture);
     }
 
     @Override
@@ -45,6 +53,13 @@ public final class TraceReplayRomCatalogueExtension
         var fixture = context.getStore(NAMESPACE)
                 .remove(RomCatalogueFixture.class, RomCatalogueFixture.class);
         if (fixture != null) fixture.close();
+    }
+
+    /** Hosted sources have their own media catalogue and never enter RomManager. */
+    static GameDataSource openHostedMedia(GameModule host) throws IOException {
+        HostedGameMedia media = HostedGameMedia.of(host);
+        if (media == null) throw new IllegalArgumentException("No hosted media for " + host.getGameCode());
+        return media.openMedia(CdTestMedia.usaCue());
     }
 
     private static void add(Map<RomGame, Path> images, RomGame game, File image) {

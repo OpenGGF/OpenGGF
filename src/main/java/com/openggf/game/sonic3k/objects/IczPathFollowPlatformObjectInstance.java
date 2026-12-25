@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraMotionInternalAccess;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -11,7 +12,10 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.GravityDebrisChild;
+import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectRangeOps;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -21,10 +25,13 @@ import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.RawControllerInput;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +45,7 @@ import java.util.List;
  * floor follower, inert platform, or a stand-triggered sink/rebound platform.
  */
 public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SolidObjectListener, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     /**
      * Word 0 of this object's S3K SST holds its live ROM code pointer.
@@ -119,9 +126,11 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
     private int angle;
     private int waitTimer;
     private int pushCounter;
-    private boolean standingThisFrame;
+    private boolean p1Standing;
+    private boolean waitingForOnscreen = true;
+    private boolean placeholderRenderedOnscreen;
+    private boolean initialized;
     private boolean pushingThisFrame;
-    private int pushingPlayerX;
 
     public IczPathFollowPlatformObjectInstance(ObjectSpawn spawn) {
         super(spawn, "ICZPathFollowPlatform");
@@ -131,6 +140,21 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         this.y = spawn.y();
         this.hFlip = (spawn.renderFlags() & 0x01) != 0;
         this.phase = initialPhase(spawn.subtype());
+        updateDynamicSpawn(x, y);
+    }
+
+    @Override
+    public void prepareHeldPose() {
+        // A held mount has no object pass to finish Obj_WaitOffscreen.
+        // Show the intact deck and accept riders without starting its path.
+        waitingForOnscreen = false;
+        initialized = true;
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        x = centreX;
+        spawnX = centreX;
         updateDynamicSpawn(x, y);
     }
 
@@ -146,10 +170,24 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) {
+        // loc_1DC98 (sonic3k.asm:41075-41080) clears this rider's bit on
+        // an active miss. A skipped P2 pass never reaches this branch.
+        return true;
+    }
+
+    @Override
     public boolean usesInstanceSolidStateLatchKey() {
         // Dynamic spawn coordinates follow the moving platform, but native
         // standing/pushing bits remain owned by this one SST instance.
         return true;
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (waitingForOnscreen) {
+            placeholderRenderedOnscreen = isWithinRenderSpriteBounds(0x20, 0x20);
+        }
     }
 
     @Override
@@ -158,30 +196,48 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        boolean standing = standingThisFrame;
+        // Obj_WaitOffscreen first draws a placeholder. The next dispatch
+        // restores the saved routine and returns before loc_89F7E runs
+        // (sonic3k.asm:187452-187455,180362-180396).
+        if (waitingForOnscreen) {
+            waitingForOnscreen = !placeholderRenderedOnscreen;
+            return;
+        }
+
         boolean pushing = pushingThisFrame;
-        int pusherX = pushingPlayerX;
-        standingThisFrame = false;
+        p1Standing = false;
         pushingThisFrame = false;
+
+        // Only the first routine pair creates ChildObjDat_8A436. The signed
+        // offsets are independent of the platform flip (loc_89F7E,
+        // sonic3k.asm:187486-187499,188011-188014,177027-177039).
+        if (!initialized) {
+            initialized = true;
+            if ((spawn.subtype() & 0xFE) == 0) {
+                spawnChild(() -> new IceSupport(new ObjectSpawn(x - 16, y + 16,
+                        Sonic3kObjectIds.ICZ_PATH_FOLLOW_PLATFORM, 0, 0, false, y + 16), this));
+            }
+        }
 
         switch (phase) {
             case WAIT_STANDING -> {
-                if (standing) {
+                // loc_89FB6 (sonic3k.asm:187506-187515) tests only p1_standing_bit.
+                if (hasStandingRider(ObjectPlayerParticipationPolicy.MAIN_ONLY_NATIVE)) {
                     phase = Phase.JITTER_WAIT;
                     waitTimer = JITTER_TIMER;
                 }
             }
             case JITTER_WAIT -> updateJitterWait(vIntRunCount);
-            case WAIT_PUSH -> updateWaitPush(pushing, pusherX);
+            case WAIT_PUSH -> updateWaitPush(pushing, playerEntity);
             case FOLLOW_FLOOR -> updateFollowFloor(playerEntity);
             case FALLING -> updateFalling();
             case WAIT_STANDING_SINK -> {
-                if (standing) {
+                if (hasStandingRider(ObjectPlayerParticipationPolicy.NATIVE_P1_P2)) {
                     phase = Phase.SINKING;
                 }
             }
             case SINKING -> {
-                if (standing) {
+                if (hasStandingRider(ObjectPlayerParticipationPolicy.NATIVE_P1_P2)) {
                     y++;
                 } else {
                     phase = Phase.REBOUNDING;
@@ -194,6 +250,31 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         }
 
         updateDynamicSpawn(x, y);
+        // sub_8A3C4 (sonic3k.asm:187958-187971) overwrites the scroll flag
+        // in each platform slot. Clear it here and let the ensuing solid
+        // callback apply that slot's P1 standing test before camera follow.
+        ObjectServices services = tryServices();
+        Camera camera = services == null ? null : services.camera();
+        if (camera != null) {
+            CameraMotionInternalAccess.clearFastVerticalScrollRequest(camera);
+        }
+    }
+
+    // loc_8A178 and loc_8A192 (sonic3k.asm:187693-187717) read standing_mask
+    // before SolidObjectFull (sonic3k.asm:41045-41054). The offscreen P2 path
+    // keeps the bit without carrying the rider or sending another contact.
+    private boolean hasStandingRider(ObjectPlayerParticipationPolicy policy) {
+        var services = tryServices();
+        if (services == null || services.objectManager() == null) {
+            return false;
+        }
+        var objects = services.objectManager();
+        for (var player : services.playerQuery().playersFor(policy)) {
+            if (objects.hasObjectStandingBit(player, this)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Phase initialPhase(int subtype) {
@@ -217,8 +298,12 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         }
     }
 
-    private void updateWaitPush(boolean pushing, int pusherX) {
-        if (!pushing) {
+    private void updateWaitPush(boolean pushing, PlayableEntity player) {
+        // loc_89FF2 (sonic3k.asm:187535-187550) advances the counter only
+        // when P1 is pushing this platform and holding a horizontal input.
+        if (!pushing || !(player instanceof AbstractPlayableSprite main)
+                || !RawControllerInput.isHeld(main, AbstractPlayableSprite.INPUT_LEFT
+                        | AbstractPlayableSprite.INPUT_RIGHT)) {
             pushCounter = 0;
             return;
         }
@@ -229,7 +314,12 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         }
 
         phase = Phase.FOLLOW_FLOOR;
-        xVel = pusherX < x ? PUSH_SPEED : -PUSH_SPEED;
+        // Find_SonicTails (sonic3k.asm:178339-178370) resolves the
+        // nearest native player's side, with P1 winning equal distances.
+        var nearest = tryServices() == null ? null : services().playerQuery()
+                .nearestByRomX(ObjectPlayerParticipationPolicy.NATIVE_P1_P2, x);
+        PlayableEntity target = nearest != null && nearest.player() != null ? nearest.player() : main;
+        xVel = (short) (x - target.getCentreX()) >= 0 ? PUSH_SPEED : -PUSH_SPEED;
     }
 
     private void updateFollowFloor(PlayableEntity playerEntity) {
@@ -298,9 +388,10 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         moveSprite2();
         if (y <= spawnY) {
             phase = Phase.WAIT_STANDING_SINK;
+            // loc_8A1C6 (sonic3k.asm:187729-187732) restores only the high
+            // word. The fraction survives the next sink and loc_8A1A2
+            // clears velocity when that sink releases (sonic3k.asm:187714-187717).
             y = spawnY;
-            yVel = 0;
-            ySub = 0;
         }
     }
 
@@ -372,12 +463,12 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         playerEntity.setAir(true);
     }
 
-    private void requestFastVerticalScrollIfMoving() {
+    private void requestFastVerticalScrollIfMoving(PlayableEntity player) {
         if (xVel == 0 && yVel == 0) {
             return;
         }
         ObjectServices services = tryServices();
-        if (services == null) {
+        if (services == null || player == null || player != services.playerQuery().mainPlayerOrNull()) {
             return;
         }
         Camera camera = services.camera();
@@ -454,7 +545,7 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return !isDestroyed();
+        return initialized && !isDestroyed();
     }
 
     @Override
@@ -463,20 +554,24 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
             return;
         }
         if (contact.standing()) {
-            standingThisFrame = true;
+            if (player != null && player == services().playerQuery().mainPlayerOrNull()) {
+                p1Standing = true;
+            }
             // sub_8A3C4 runs after SolidObjectFull and sees a newly established
             // p1_standing_bit in this same object pass.
-            requestFastVerticalScrollIfMoving();
+            requestFastVerticalScrollIfMoving(player);
         }
         if (contact.pushing() && player != null) {
-            pushingThisFrame = true;
-            pushingPlayerX = player.getCentreX();
+            var main = tryServices() == null ? null : services().playerQuery().mainPlayerOrNull();
+            if (main == null || player == main) {
+                pushingThisFrame = true;
+            }
         }
     }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) {
+        if (!initialized || isDestroyed()) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(ART_KEY);
@@ -525,7 +620,7 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
                 angle & 0xFF,
                 waitTimer & 0xFF,
                 pushCounter & 0xFF,
-                standingThisFrame,
+                hasStandingRider(ObjectPlayerParticipationPolicy.NATIVE_P1_P2),
                 pushingThisFrame);
     }
 
@@ -570,6 +665,75 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
 
     private static int sign16(int value) {
         return (short) value;
+    }
+
+    /** loc_8A304 and loc_8A318 (sonic3k.asm:187849-187863). */
+    public static final class IceSupport extends GravityDebrisChild implements RewindRecreatable {
+        private final IczPathFollowPlatformObjectInstance parent;
+        private boolean initialized;
+        private boolean falling;
+
+        private IceSupport(ObjectSpawn spawn) {
+            this(spawn, null);
+        }
+
+        private IceSupport(ObjectSpawn spawn, IczPathFollowPlatformObjectInstance parent) {
+            super(spawn, "ICZIceSupport", 0, 0, 0x38);
+            this.parent = parent;
+        }
+
+        @Override
+        public IceSupport recreateForRewind(RewindRecreateContext ctx) {
+            return new IceSupport(ctx.spawn(), ctx.capturedParent(IczPathFollowPlatformObjectInstance.class));
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            if (falling) {
+                super.update(vIntRunCount, player);
+                return;
+            }
+            // The first dispatch only installs the graphics. Later passes
+            // sample the parent after SolidObjectFull, then install MoveChkDel
+            // for the *next* pass (sonic3k.asm:179795-179797,36072-36082).
+            if (!initialized) {
+                initialized = true;
+                super.update(vIntRunCount, player);
+            } else if (parent != null && !parent.isDestroyed() && parent.p1Standing) {
+                falling = true;
+            }
+            // Sprite_OnScreen_Test still owns the release pass (sonic3k.asm:37302-37316).
+            if (ObjectRangeOps.outOfRangeX(getX(), cameraLeft())) {
+                ObjectLifetimeOps.expireDynamic(this);
+            }
+        }
+
+        @Override
+        protected boolean usesDeferredRangeRetirement() {
+            return true;
+        }
+
+        @Override
+        public int getPriorityBucket() {
+            return 5;
+        }
+
+        @Override
+        public boolean isHighPriority() {
+            return false;
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            // ObjDat3_8A3FA (sonic3k.asm:187985-187989).
+            if (isDestroyed() || isPendingRangeRetirement()) {
+                return;
+            }
+            PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.ICZ_WALL_AND_COLUMN);
+            if (renderer != null) {
+                renderer.drawFrameIndex(8, getX(), getY(), false, false, 2);
+            }
+        }
     }
 
     /**
@@ -631,9 +795,14 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         }
 
         @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
+        protected void beforeDebrisMotion() {
             animateRaw();
-            super.update(vIntRunCount, player);
+        }
+
+        @Override
+        protected boolean usesDeferredRangeRetirement() {
+            // loc_8A1D4 (sonic3k.asm:187735-187745) installs AnimateRaw_MoveChkDel and tail-calls Set_IndexedVelocity.
+            return true;
         }
 
         private void animateRaw() {
@@ -661,6 +830,7 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
+            if (isPendingRangeRetirement()) return;
             PatternSpriteRenderer renderer = getRenderer(DEBRIS_ART_KEY);
             if (renderer != null) {
                 renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false, PALETTE_LINE);

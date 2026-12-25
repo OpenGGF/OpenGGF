@@ -23,8 +23,8 @@ import typinghog.save.LaunchIntent;
  */
 final class ResultsScreen implements Screen {
     private static final int SLIDE = 16;
-    private static final int LINE = 26;
-    private static final int LINES = 5;
+    private static final int LINE = 22;
+    private static final int LINES = 6;
 
     private ResultMerge.Outcome outcome;
     private Handoff.Rush rushNext;
@@ -81,7 +81,7 @@ final class ResultsScreen implements Screen {
         boolean fail = kind.equals("fail");
         ActResult r = new ActResult(LaunchIntent.Mode.STORY, game, zone, act, !fail, fail ? 8150 : 48620,
                 fail ? 31.4 : 58.7, fail ? 0.88 : 0.973, fail ? 6 : 23, fail ? 21 : 64, fail ? 4 : 1, 3, fail ? 0 : 27,
-                fail ? "D" : "A", fail ? 0 : 21700, !fail, "", "");
+                fail ? "D" : "A", fail ? 0 : 21700, !fail, "", "", fail ? 4 : 18, fail ? 8 : 28);
         outcome = new ResultMerge.Outcome(r, hub.profile.difficulty(), "sample", fail ? 0 : 1, 41200, !fail,
                 kind.equals("emerald") || kind.equals("sample"), 0);
         rushNext = null;
@@ -181,7 +181,7 @@ final class ResultsScreen implements Screen {
                 }
             }
         }
-        hub.refuse("NO OPEN STOP AFTER THIS ONE");
+        hub.refuse(hub.msg("results.refuse.no_next"));
     }
 
     private void carryOn(HubScene hub) {
@@ -217,59 +217,75 @@ final class ResultsScreen implements Screen {
         } else {
             hub.backdrop(c, 0.6f);
         }
-        // The panel takes up to 276 pixels on the right; Sonic waits in what is left.
-        int pw = Math.min(276, w - 84);
+        // The panel takes up to 276 pixels on the right (up to 296 for wider scripts); Sonic waits in what is left.
+        String head = hub.msg(switch (r.mode()) {
+            case ENDLESS -> "results.head.endless";
+            case BOSS_RUSH -> r.cleared() ? "results.head.boss_win" : "results.head.boss_lose";
+            default -> r.cleared() ? "results.head.clear" : "results.head.game_over";
+        });
+        String sub = hub.msg("common.act_diff_game", java.util.Map.of(
+                "act", r.act() + 1,
+                "difficulty", typinghog.ModText.difficulty(hub.messages(), outcome.difficulty()),
+                "game", HubScene.gameName(r.game())));
+        String[] labels = {hub.msg("results.label.score"), hub.msg("results.label.speed"),
+                hub.msg("results.label.accuracy"), hub.msg("results.label.best_chain"),
+                hub.msg("results.label.best_perfect"), hub.msg("results.label.badniks")};
+        boolean statsOwn = hub.font.coversAll(labels) && hub.font.coversAll(head, sub);
+        int pw = Math.min(296, w - 76);
         int home = w - pw - 8;
         Hero.sonic(c, hub.art, hub.game, HubArt.ANIM_WAIT, t, home / 2 + 4, 190, false, 1f);
         float slide = Math.min(1, age / (float) SLIDE);
         int px = home + (int) ((1 - slide) * (w - home + 16));
-        Gfx.panel(c, px, 10, pw, 196);
-        String head = switch (r.mode()) {
-            case ENDLESS -> "WAVES SURVIVED";
-            case BOSS_RUSH -> r.cleared() ? "BOSS DOWN!" : "THE BOSS GOT AWAY";
-            default -> r.cleared() ? "SONIC TYPED THROUGH" : "GAME OVER";
-        };
-        hub.font.shadow(c, head, px + 10, 18, r.cleared() || r.mode() == LaunchIntent.Mode.ENDLESS ? Gfx.GOLD : Gfx.RED, 1);
-        hub.font.outline(c, hub.stopTitle(r.game(), r.zone(), r.act()).toUpperCase(), px + 10, 30, Gfx.WHITE,
-                0xFF0A1440, 2);
-        hub.font.shadow(c, "ACT " + (r.act() + 1) + "   " + outcome.difficulty().name() + "   " + HubScene.gameName(r.game()),
-                px + 10, 52, Gfx.DIM, 1);
-        String[] labels = {"SCORE", "SPEED", "ACCURACY", "BEST CHAIN", "BADNIKS"};
+        int panelTop = 4;
+        int panelH = c.height() - 8;
+        Gfx.panel(c, px, panelTop, pw, panelH);
+        hub.font.drawText(c, hub.font.fitSingleLine(c, head, pw - 20, 1, statsOwn, hub.languageTag()),
+                px + 10, panelTop + (statsOwn ? 7 : 3),
+                r.cleared() || r.mode() == LaunchIntent.Mode.ENDLESS ? Gfx.GOLD : Gfx.RED, 1, statsOwn);
+        int headH = hub.font.height(c, head, 1, statsOwn);
+        String zoneTitle = hub.stopTitle(r.game(), r.zone(), r.act()).toUpperCase(java.util.Locale.ROOT);
+        int zoneY = panelTop + (statsOwn ? 18 : Math.max(16, headH + 1));
+        int zoneScale = statsOwn ? 2 : (headH > 15 ? 1 : 2);
+        hub.font.outline(c, zoneTitle, px + 10, zoneY, Gfx.WHITE, 0xFF0A1440, zoneScale);
+        int subY = zoneY + HubFont.H * zoneScale + (statsOwn ? 3 : 1);
+        hub.font.drawText(c, hub.font.fitSingleLine(c, sub, pw - 20, 1, statsOwn, hub.languageTag()),
+                px + 10, subY, statsOwn ? Gfx.DIM : 0xFFC0D0EA, 1, statsOwn);
+        int statsTop = subY + (statsOwn ? 13 : Math.max(12, hub.font.height(c, sub, 1, false) - 2));
+        int rowStep = statsOwn ? 13 : 15;
+        int valRight = px + pw - 68;
         for (int i = 0; i < LINES; i++) {
             long start = SLIDE + (long) i * LINE;
             if (age < start) break;
             float k = Math.min(1, (age - start) / (float) (LINE - 6));
-            int y = 68 + i * 16;
-            hub.font.shadow(c, labels[i], px + 10, y, Gfx.TEXT, 1);
+            int y = statsTop + i * rowStep;
             String value = switch (i) {
                 case 0 -> Long.toString(Math.round(r.score() * k));
-                case 1 -> Math.round(r.wpm() * k) + " WPM";
+                case 1 -> hub.msg("common.wpm", java.util.Map.of("wpm", Math.round(r.wpm() * k)));
                 case 2 -> String.format(java.util.Locale.ROOT, "%.1f%%", r.accuracy() * 100 * k);
                 case 3 -> Integer.toString(Math.round(r.bestChain() * k));
-                default -> Math.round(r.kills() * k) + (r.rescues() > 0 ? "  +" + r.rescues() + " RESCUED" : "");
+                case 4 -> Integer.toString(Math.round(r.bestPerfectCombo() * k));
+                default -> r.rescues() > 0
+                        ? hub.msg("results.badniks_rescued", java.util.Map.of("kills", Math.round(r.kills() * k), "rescues", r.rescues()))
+                        : Integer.toString(Math.round(r.kills() * k));
             };
-            hub.font.right(c, value, px + pw - 70, y, i == 0 ? Gfx.GOLD : Gfx.WHITE, i == 0 ? 1 : 1);
+            boolean rowOwn = statsOwn && hub.font.covers(value);
+            int valW = hub.font.measure(c, value, 1, rowOwn);
+            int maxLabelW = Math.max(40, valRight - (px + 10) - valW - 6);
+            hub.font.drawText(c, hub.font.fitSingleLine(c, labels[i], maxLabelW, 1, statsOwn, hub.languageTag()),
+                    px + 10, y, Gfx.TEXT, 1, statsOwn);
+            hub.font.drawRight(c, value, valRight, y, i == 0 ? Gfx.GOLD : Gfx.WHITE, 1, rowOwn);
         }
-        if (age >= rankTick()) rank(hub, c, r.grade(), px + pw - 38, 96, age - rankTick());
-        if (age >= rankTick() + 20) extras(hub, c, px + 10, 152, pw - 20, t);
+        int extrasY = statsTop + LINES * rowStep + 4;
+        if (age >= rankTick()) rank(hub, c, r.grade(), px + pw - 36, Math.max(96, statsTop + 30), age - rankTick());
+        if (age >= rankTick() + 20) extras(hub, c, px + 10, extrasY, pw - 20, t);
         if (finished(age)) {
-            String hint = rushNext != null ? "ENTER: NEXT BOSS" : r.mode() == LaunchIntent.Mode.STORY && r.cleared()
-                    ? "ENTER: MAP   NEXT: NEXT STOP   AGAIN: REPLAY" : "ENTER: CONTINUE   AGAIN: REPLAY";
+            String hint = hub.msg(rushNext != null ? "results.hint.next_boss"
+                    : r.mode() == LaunchIntent.Mode.STORY && r.cleared() ? "results.hint.story_clear"
+                    : "results.hint.continue");
             if ((t / 20) % 3 != 0) {
-                // Wrap between the hint's commands, never inside one.
-                var lines = new java.util.ArrayList<String>();
-                for (String part : hint.split(" {3}")) {
-                    if (!lines.isEmpty() && hub.font.width(lines.getLast() + "   " + part, 1) <= pw - 12) {
-                        lines.set(lines.size() - 1, lines.getLast() + "   " + part);
-                    } else {
-                        lines.add(part);
-                    }
-                }
-                int hy = 196 - (lines.size() - 1) * 10;
-                for (String line : lines) {
-                    hub.font.centred(c, line, px + pw / 2, hy, Gfx.WHITE, 1);
-                    hy += 10;
-                }
+                HubFont.Block hintBlock = hub.font.layout(c, hint, pw - 14, 1, hub.languageTag(), false, 10);
+                int hy = panelTop + panelH - 4 - hintBlock.height();
+                hub.font.drawBlockCentred(c, hintBlock, px + pw / 2, hy, Gfx.WHITE, 1);
             }
         }
     }
@@ -278,7 +294,9 @@ final class ResultsScreen implements Screen {
         float scale = age < 8 ? 6 + (8 - age) * 1.5f : 6;
         int s = Math.round(scale);
         int colour = Grades.colour(grade);
-        hub.font.centred(c, "RANK", cx, cy - 30, Gfx.DIM, 1);
+        String rankLabel = hub.msg("results.rank");
+        boolean rOwn = hub.font.covers(rankLabel);
+        hub.font.drawCentred(c, rankLabel, cx, cy - (rOwn ? 30 : 39), rOwn ? Gfx.DIM : 0xFFC0D0EA, 1, rOwn);
         int gw = hub.font.width(grade, s);
         int x = cx - gw / 2, y = cy - (HubFont.H * s) / 3;
         hub.font.draw(c, grade, x + s / 2 + 1, y + s / 2 + 1, 0xC0000000, s);
@@ -289,46 +307,52 @@ final class ResultsScreen implements Screen {
         if (age < 12) c.fill(0, 0, c.width(), c.height(), Gfx.alpha(0xFFFFFFFF, (12 - age) / 24f));
     }
 
+    private record Badge(String text, int colour, boolean emerald) { }
+
     private void extras(HubScene hub, SceneCanvas c, int x, int y, int w, long t) {
-        java.util.List<String> lines = new java.util.ArrayList<>();
-        java.util.List<Integer> colours = new java.util.ArrayList<>();
+        java.util.List<Badge> badges = new java.util.ArrayList<>();
         if (outcome.place() == 1 && outcome.result().score() > outcome.previousBest()) {
-            lines.add("NEW RECORD!");
-            colours.add((t / 8) % 2 == 0 ? Gfx.GOLD : Gfx.WHITE);
+            badges.add(new Badge(hub.msg("results.badge.new_record"), (t / 8) % 2 == 0 ? Gfx.GOLD : Gfx.WHITE, false));
         } else if (outcome.place() > 0) {
-            lines.add("TOP 10: #" + outcome.place());
-            colours.add(Gfx.GOLD);
+            badges.add(new Badge(hub.msg("results.badge.top_ten", java.util.Map.of("place", outcome.place())), Gfx.GOLD, false));
         }
         if (outcome.newEmerald()) {
-            lines.add("CHAOS EMERALD!");
-            colours.add(0xFF60FF70);
+            badges.add(new Badge(hub.msg("results.badge.emerald"), 0xFF60FF70, true));
         }
         if (outcome.firstClear()) {
-            lines.add("NEXT STOP OPEN");
-            colours.add(0xFF80D0FF);
+            badges.add(new Badge(hub.msg("results.badge.next_open"), 0xFF80D0FF, false));
         }
         if (outcome.result().mode() == LaunchIntent.Mode.BOSS_RUSH && outcome.stars() > 0) {
-            lines.add("STAR LEVEL " + outcome.stars());
-            colours.add(Gfx.GOLD);
+            badges.add(new Badge(hub.msg("results.badge.star_level", java.util.Map.of("stars", outcome.stars())), Gfx.GOLD, false));
         }
         if (rushNext != null) {
-            lines.add("RUSH: " + rushNext.won() + " DOWN, " + rushNext.remaining().size() + " TO GO");
-            colours.add(Gfx.WHITE);
+            badges.add(new Badge(hub.msg("results.badge.rush_progress",
+                    java.util.Map.of("won", rushNext.won(), "remaining", rushNext.remaining().size())), Gfx.WHITE, false));
         } else if (rushDone || rushOver) {
-            lines.add((rushDone ? "RUSH COMPLETE! " : "RUSH OVER  ") + rushScore + (rushPlace > 0 ? "  #" + rushPlace : ""));
-            colours.add(rushDone ? Gfx.GOLD : Gfx.RED);
+            String key = rushDone ? (rushPlace > 0 ? "results.badge.rush_complete_place" : "results.badge.rush_complete")
+                    : (rushPlace > 0 ? "results.badge.rush_over_place" : "results.badge.rush_over");
+            java.util.Map<String, Object> args = rushPlace > 0
+                    ? java.util.Map.of("score", rushScore, "place", rushPlace)
+                    : java.util.Map.of("score", rushScore);
+            badges.add(new Badge(hub.msg(key, args), rushDone ? Gfx.GOLD : Gfx.RED, false));
         }
+        if (badges.isEmpty()) return;
+        boolean own = true;
+        for (Badge b : badges) if (!hub.font.covers(b.text())) { own = false; break; }
+        int badgeH = own ? 13 : Math.max(14, hub.font.height(c, badges.getFirst().text(), 1, false) - 2);
         int lx = x;
-        for (int i = 0; i < lines.size(); i++) {
-            String line = lines.get(i);
-            int lw = hub.font.width(line, 1) + 10;
-            if (lx + lw > x + w) {
+        for (Badge badge : badges) {
+            String line = badge.text();
+            int lw = Math.min(w, hub.font.measure(c, line, 1, own) + 8);
+            int extraGem = badge.emerald() ? 14 : 0;
+            if (lx > x && lx + lw + extraGem > x + w) {
                 lx = x;
-                y += 15;
+                y += badgeH + 2;
             }
-            Gfx.panel(c, lx, y, lw, 13, 0xE0101830, colours.get(i));
-            hub.font.draw(c, line, lx + 5, y + 2, colours.get(i), 1);
-            if (line.startsWith("CHAOS")) {
+            Gfx.panel(c, lx, y, lw, badgeH, 0xE0101830, badge.colour());
+            int ty = own ? y + 2 : y + (badgeH - hub.font.height(c, line, 1, false)) / 2;
+            hub.font.drawPlain(c, line, lx + 4, ty, badge.colour(), 1, own);
+            if (badge.emerald()) {
                 SceneImage gem = hub.art.image("emerald");
                 if (gem != null) {
                     int index = Math.max(0, hub.profile.emeraldCount(outcome.result().game()) - 1);

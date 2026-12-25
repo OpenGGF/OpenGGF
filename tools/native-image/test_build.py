@@ -2,7 +2,8 @@
 import tempfile
 from pathlib import Path
 import unittest
-from build import check_toolchain, compile_prepared, native_dependencies, compiler_options, VERSION
+from zipfile import ZipFile
+from build import build, check_toolchain, compile_prepared, native_dependencies, compiler_options, write_engine_jar, VERSION
 from build import image_modules, reflection_metadata, verify_master_discovery, DNS_PROVIDER_MODULE, DNS_CONTEXT_FACTORY
 import json
 from unittest.mock import patch
@@ -10,6 +11,19 @@ import os
 from toolchain import ASSETS
 
 class NativeBuildTests(unittest.TestCase):
+    def test_image_input_keeps_only_packed_host_catalogs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            classes, engine = Path(temp) / 'classes', Path(temp) / 'engine.jar'
+            kept = {'i18n/openggf-host-catalog.list', 'other/source/example.arb', 'com/openggf/Engine.class'}
+            for name in kept | {'i18n/catalogs.list', 'i18n/source/ui.arb', 'i18n/locales/ja.arb'}:
+                (classes / name).parent.mkdir(parents=True, exist_ok=True)
+                (classes / name).write_bytes(b'test')
+            (classes / 'i18n/catalogs.json').write_bytes(b'{"packed":true}')
+            write_engine_jar(classes, engine)
+            with ZipFile(engine) as jar:
+                self.assertEqual(kept | {'i18n/catalogs.json'}, set(jar.namelist()))
+                self.assertEqual(b'{"packed":true}', jar.read('i18n/catalogs.json'))
+
     def test_platform_recipes_and_heap_override(self):
         for system in ('Darwin', 'Linux', 'Windows', 'FreeBSD'):
             with self.subTest(system=system), patch('build.platform.system', return_value=system):
@@ -17,7 +31,9 @@ class NativeBuildTests(unittest.TestCase):
                     options = compiler_options()
                 self.assertEqual(system == 'Darwin', '-Os' in options)
                 self.assertFalse(any(option.startswith('-O') and option != '-Os' for option in options))
-                self.assertIn('-J-Xmx5g' if system == 'Darwin' else '-J-Xmx8g', options)
+                self.assertEqual(system == 'Darwin', '-J-XX:+UseCompactObjectHeaders' in options)
+                self.assertEqual(['-J-Xmx5632m' if system == 'Darwin' else '-J-Xmx8g'],
+                                 [option for option in options if option.startswith('-J-Xmx')])
                 self.assertIn('-J-XX:+UseG1GC', options)
                 self.assertIn('-J-XX:ActiveProcessorCount=3', options)
                 self.assertIn('--parallelism=2', options)
@@ -31,13 +47,20 @@ class NativeBuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             graal, output = root / 'jdk', root / 'target'
-            graal.mkdir()
+            (graal / 'jmods').mkdir(parents=True)
+            with ZipFile(graal / 'jmods/org.graalvm.nativeimage.jmod', 'w') as module:
+                module.writestr('classes/Stub.class', b'test')
             (graal / 'release').write_text(f'IMPLEMENTOR="GraalVM Community"\nGRAALVM_VERSION="{VERSION.split("+")[0]}"\n')
             with self.assertRaisesRegex(ValueError, 'Prepare the native build'):
                 compile_prepared(graal, output)
             argfile = output / 'native-mods/native-image.args'
             argfile.parent.mkdir(parents=True)
             argfile.write_text('"prepared arguments"\n')
+            # An intervening Maven compile clears the packed catalog. A failed
+            # attempt to prepare again must leave the last recipe usable.
+            with self.assertRaisesRegex(ValueError, 'packed host catalogs'):
+                build(graal, root / 'classes', '', output, compile_image=False)
+            self.assertEqual('"prepared arguments"\n', argfile.read_text())
             with patch('build.run') as launch:
                 compile_prepared(graal, output)
                 executable = 'native-image.cmd' if os.name == 'nt' else 'native-image'
@@ -63,6 +86,12 @@ class NativeBuildTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'no closed-world fallback'): check_toolchain(root)
             (root / 'release').write_text(f'IMPLEMENTOR="GraalVM Community"\nGRAALVM_VERSION="{VERSION.split("+")[0]}"\n')
             check_toolchain(root)
+
+    def test_catalogue_recipe_includes_https_handler_and_ec_provider(self):
+        self.assertIn('jdk.crypto.ec', image_modules(set()))
+        entries = {entry['name']: entry for entry in json.loads(reflection_metadata())}
+        handler = entries['sun.net.www.protocol.https.Handler']
+        self.assertIn({'name': '<init>', 'parameterTypes': []}, handler['methods'])
 
     def test_master_discovery_provider_is_in_every_recipe(self):
         modules = image_modules({'java.net.http'})

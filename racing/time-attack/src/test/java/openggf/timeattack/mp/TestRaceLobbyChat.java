@@ -75,7 +75,7 @@ class TestRaceLobbyChat {
     }
 
     @Test
-    void unverifiedRoomsSaySharedStandingsAreUnavailable() {
+    void casualLobbyLabelsTimesAsUnverified() {
         var base = model(2, List.of(chat("Sid", "ready?")), 0);
         var unverified = new RaceLobbyScreen.Model(base.roomName(), base.track(), base.phase(),
                 base.phaseColour(), false, base.players(), base.maxPlayers(), base.playerPage(),
@@ -84,7 +84,7 @@ class TestRaceLobbyChat {
 
         var screen = RaceLobbyScreen.layout(unverified, 320, 224);
 
-        assertTrue(screen.plain().contains("NO SHARED TIMES"), screen.plain());
+        assertTrue(screen.plain().contains("SHARED TIMES  UNVERIFIED"), screen.plain());
     }
 
     @Test

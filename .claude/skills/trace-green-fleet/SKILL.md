@@ -13,8 +13,28 @@ rules in root `AGENTS.md`.
 
 Prefer a supplied failing list with test class, fixture/route, first-error
 frame/field, and known passing regressions. Otherwise discover the scoped replay
-inventory and run its appropriate Maven profile using the measurement procedure
-in `trace-replay-bug-fixing`. The ordinary suite is not a trace sweep.
+inventory (`python3 tools/testing/summarize_trace_torture.py --inventory`) and
+run its appropriate Maven profile through `tools/testing/maven_queue.py` using
+the measurement procedure in `trace-replay-bug-fixing`:
+
+- Canonical accuracy chains: `python3 tools/testing/maven_queue.py --suite trace --forks 2`
+- For an independent cartridge segment, use `TestTraceSegmentLocalizer` with e.g. `python3 tools/testing/maven_queue.py --suite segment s1/ghz1_completerun`.
+- Run both release profiles and check every installed fixture with `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing`.
+- Check the latest sweep with `python3 tools/testing/summarize_trace_torture.py --reports target/trace-reports --require-complete`. Add `--json <out.json>` for the attempts behind each result.
+
+For a scoped diagnostic use e.g.
+`python3 tools/testing/maven_queue.py --suite trace-torture --filter '^s1/' -Dtest=TestTraceFleetTorture`.
+The filter alone leaves other classes selected. This class excludes CD,
+run members and fixtures covered by dedicated classes. Use the owning chain
+for presentation bridges. A full sweep replays missing cartridge members
+independently. Each cartridge special stage in a run needs both a live
+gameplay comparison and a dedicated replay of the same window. Count that
+window once. A dynamic-art match alone cannot qualify a stage.
+An independent replay cannot clear a continuous failure. Check the Maven
+verdict and skips as well as fixture coverage. Report unique compared rows
+and presentation rows separately from the inventory's raw frame count.
+
+The ordinary suite is not a trace sweep.
 
 Respect explicit exclusions before discovery or execution. Build a concrete test
 allowlist for a scoped request; do not run a broad wildcard and filter afterward.
@@ -29,20 +49,18 @@ pressure workers to fit a green fixture.
 
 ## Ownership and parallel work
 
-Use T3 Orchestration when available, following its live instructions for
-provider/model discovery, delegation, child-task lifecycle, and result delivery.
-This skill supplies frontier ownership, verification, and integration guidance.
-
-Parallel agents are useful for independent frontiers or a bounded independent
-review. Use available capacity and inherit the session's model preferences;
-there is no fixed slot count, model ladder, or mandatory paired investigation.
-Continue locally when tasks are dependent or agent tools are unavailable.
+Delegate only when authorised, following the host's current instructions for
+agent selection, isolation and handoff. Keep fast mode off unless explicitly
+requested. Work locally when the frontiers depend on each other.
 
 For concurrent tests/edits, give each worker an isolated worktree branched from
-the current main-workspace branch. Follow repository worktree conventions, using
+the selected release destination's updated remote tip. Use cow worktrees and
+follow repository worktree conventions, using
 `.worktrees/trace-<game>-<route>` and `bugfix/ai-trace-<game>-<route>` when free.
-Each worktree owns its `target/`. Discover ROMs once and pass absolute paths
-(`sonic1.rom.path`, `sonic2.rom.path`, `s3k.rom.path`); never create ROM aliases.
+Each worktree owns its `target/`. `tools/testing/maven_queue.py` coordinates
+CPU/RAM through `agent-run`, guards `target/` per worktree, enables
+`surfaceless-egl` and discovers verified media. Check the selected revisions
+against the table in root `AGENTS.md`. Never create ROM aliases.
 
 A worker brief needs only:
 
@@ -73,13 +91,14 @@ coverage, including the S3K keep-green set in root guidance. Baseline failures
 can remain, but introduced regressions block integration. If a correct fix exposes
 a compensating defect, investigate it and report that relationship explicitly.
 
-Integrate under root `AGENTS.md`: updated baseline comparison, merge into the
-main-workspace branch, post-merge suite comparison, push only that branch, then
-verify and clean up fully merged worktrees/branches. Do not substitute a fixed
-`develop` target or add a new approval gate. Preserve unresolved work.
+Deliver under root `AGENTS.md`: select the targeted release branch (`develop`
+or `next`), use isolated cow worktrees, verify against the updated baseline,
+push the task branch and open its PR. Leave it open unless merging is authorized;
+retain needed worktrees/branches until merge and account for all changes before
+cleanup. Follow an explicitly requested alternative flow. Preserve unresolved work.
 
-Append required frontier evidence to
-[trace-frontier-log.md](../../../docs/status/trace-frontier-log.md); keep its
-historic prefix unchanged and avoid machine-local absolute paths. The final
+Add required frontier evidence to the recent entries of
+[trace-frontier-log.md](../../../docs/status/trace-frontier-log.md) and update its
+active-frontier row; avoid machine-local absolute paths. The final
 fleet report gives each frontier's outcome, significant root causes, remaining
-failures, verification evidence, and integrated/pushed commits.
+failures, verification evidence, and PRs and pushed commits.

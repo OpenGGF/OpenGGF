@@ -25,6 +25,16 @@ public final class Sonic3kPlcArtRegistry {
     private static final int[] SPRING_VERTICAL_FRAMES = {0, 1, 2};
     private static final int[] SPRING_HORIZONTAL_FRAMES = {3, 4, 5};
     private static final int[] SPRING_DIAGONAL_FRAMES = {7, 8, 9};
+    /**
+     * Map_Spring (sonic3k.asm:48449-48450) lists 11 frames and Map_Spring2's
+     * 11-frame offset table follows it directly (Map_Spring_ and Map_Spring2_,
+     * General/Sprites/Level Misc/Map - Spring.asm:1-25). Their first offset words
+     * ($2C, $3A) point past both tables, so a count taken from the first word reads
+     * the neighbouring table and frame bodies as offsets and decodes about 150,000
+     * garbage pieces per sheet on every level load. The selected frames (0-9) are
+     * the same either way.
+     */
+    private static final int SPRING_MAPPING_FRAME_COUNT = 11;
     private static final int[] HCZ_WATER_DROP_VISIBLE_FRAMES = {0, 1, 2, 3, 4, 5};
     private static final int[] DOOR_VERTICAL_HCZ_FRAMES = {0};
     private static final int[] DOOR_VERTICAL_CNZ_FRAMES = {1};
@@ -192,7 +202,9 @@ public final class Sonic3kPlcArtRegistry {
                     Sonic3kConstants.ARTTILE_SPIKES_SPRINGS + 0x10,
                     0,
                     null,
-                    SPRING_VERTICAL_FRAMES
+                    SPRING_VERTICAL_FRAMES,
+                    S3kSpriteDataLoader.MappingFormat.STANDARD,
+                    SPRING_MAPPING_FRAME_COUNT
             ),
             new LevelArtEntry(
                     Sonic3kObjectArtKeys.SPRING_VERTICAL_YELLOW,
@@ -200,7 +212,9 @@ public final class Sonic3kPlcArtRegistry {
                     Sonic3kConstants.ARTTILE_SPIKES_SPRINGS + 0x10,
                     0,
                     null,
-                    SPRING_VERTICAL_FRAMES
+                    SPRING_VERTICAL_FRAMES,
+                    S3kSpriteDataLoader.MappingFormat.STANDARD,
+                    SPRING_MAPPING_FRAME_COUNT
             ),
             new LevelArtEntry(
                     Sonic3kObjectArtKeys.SPRING_HORIZONTAL,
@@ -208,7 +222,9 @@ public final class Sonic3kPlcArtRegistry {
                     Sonic3kConstants.ARTTILE_SPIKES_SPRINGS + 0x20,
                     0,
                     null,
-                    SPRING_HORIZONTAL_FRAMES
+                    SPRING_HORIZONTAL_FRAMES,
+                    S3kSpriteDataLoader.MappingFormat.STANDARD,
+                    SPRING_MAPPING_FRAME_COUNT
             ),
             new LevelArtEntry(
                     Sonic3kObjectArtKeys.SPRING_HORIZONTAL_YELLOW,
@@ -216,7 +232,9 @@ public final class Sonic3kPlcArtRegistry {
                     Sonic3kConstants.ARTTILE_SPIKES_SPRINGS + 0x20,
                     0,
                     null,
-                    SPRING_HORIZONTAL_FRAMES
+                    SPRING_HORIZONTAL_FRAMES,
+                    S3kSpriteDataLoader.MappingFormat.STANDARD,
+                    SPRING_MAPPING_FRAME_COUNT
             ),
             new LevelArtEntry(
                     Sonic3kObjectArtKeys.SPRING_DIAGONAL,
@@ -224,7 +242,9 @@ public final class Sonic3kPlcArtRegistry {
                     Sonic3kConstants.ARTTILE_DIAGONAL_SPRING,
                     0,
                     null,
-                    SPRING_DIAGONAL_FRAMES
+                    SPRING_DIAGONAL_FRAMES,
+                    S3kSpriteDataLoader.MappingFormat.STANDARD,
+                    SPRING_MAPPING_FRAME_COUNT
             ),
             new LevelArtEntry(
                     Sonic3kObjectArtKeys.SPRING_DIAGONAL_YELLOW,
@@ -232,7 +252,9 @@ public final class Sonic3kPlcArtRegistry {
                     Sonic3kConstants.ARTTILE_DIAGONAL_SPRING,
                     0,
                     null,
-                    SPRING_DIAGONAL_FRAMES
+                    SPRING_DIAGONAL_FRAMES,
+                    S3kSpriteDataLoader.MappingFormat.STANDARD,
+                    SPRING_MAPPING_FRAME_COUNT
             )
     );
 
@@ -303,7 +325,16 @@ public final class Sonic3kPlcArtRegistry {
             )
     );
 
+    // Obj_SuperSonicKnux_Stars (sonic3k.asm:34353-34366) and loc_8242A
+    // (sonic3k.asm:174601-174609) DMA the same $1A0 raw words into ArtTile_Shield ($79C).
+    // Map_SuperSonic_Stars supplies six mappings, with palette 0 and no PLC/DPLC indirection.
+    // Retain the existing stock art key so Doomsday overrides keep working.
+    private static final StandaloneArtEntry SUPER_STARS_ART = new StandaloneArtEntry(
+            Sonic3kObjectArtKeys.DDZ_SUPER_STARS,
+            0x18BD44, CompressionType.UNCOMPRESSED, 0x340, 0x192DE, 0, -1, 6);
+
     private static final List<StandaloneArtEntry> POWERED_FORM_ART = List.of(
+            SUPER_STARS_ART,
             new StandaloneArtEntry(
                     Sonic3kObjectArtKeys.HYPER_SONIC_STARS,
                     Sonic3kConstants.ART_KOSM_HYPER_SONIC_STARS_ADDR,
@@ -480,7 +511,8 @@ public final class Sonic3kPlcArtRegistry {
                 0,
                 Sonic3kConstants.MAP_SPRING_ADDR,
                 0,
-                -1
+                -1,
+                SPRING_MAPPING_FRAME_COUNT
         ));
     }
 
@@ -1168,12 +1200,14 @@ public final class Sonic3kPlcArtRegistry {
         levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.SPRING_DIAGONAL,
                 Sonic3kConstants.MAP_SPRING_ADDR,
                 Sonic3kConstants.ARTTILE_MGZ_MHZ_DIAGONAL_SPRING,
-                0, null, SPRING_DIAGONAL_FRAMES));
+                0, null, SPRING_DIAGONAL_FRAMES,
+                S3kSpriteDataLoader.MappingFormat.STANDARD, SPRING_MAPPING_FRAME_COUNT));
         levelArt.removeIf(e -> e.key().equals(Sonic3kObjectArtKeys.SPRING_DIAGONAL_YELLOW));
         levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.SPRING_DIAGONAL_YELLOW,
                 Sonic3kConstants.MAP_SPRING2_ADDR,
                 Sonic3kConstants.ARTTILE_MGZ_MHZ_DIAGONAL_SPRING,
-                0, null, SPRING_DIAGONAL_FRAMES));
+                0, null, SPRING_DIAGONAL_FRAMES,
+                S3kSpriteDataLoader.MappingFormat.STANDARD, SPRING_MAPPING_FRAME_COUNT));
 
         // Breakable Wall: art_tile = $001, palette 2
         levelArt.add(new LevelArtEntry(
@@ -2262,12 +2296,14 @@ public final class Sonic3kPlcArtRegistry {
         levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.SPRING_DIAGONAL,
                 Sonic3kConstants.MAP_SPRING_ADDR,
                 Sonic3kConstants.ARTTILE_MGZ_MHZ_DIAGONAL_SPRING,
-                0, null, SPRING_DIAGONAL_FRAMES));
+                0, null, SPRING_DIAGONAL_FRAMES,
+                S3kSpriteDataLoader.MappingFormat.STANDARD, SPRING_MAPPING_FRAME_COUNT));
         levelArt.removeIf(e -> e.key().equals(Sonic3kObjectArtKeys.SPRING_DIAGONAL_YELLOW));
         levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.SPRING_DIAGONAL_YELLOW,
                 Sonic3kConstants.MAP_SPRING2_ADDR,
                 Sonic3kConstants.ARTTILE_MGZ_MHZ_DIAGONAL_SPRING,
-                0, null, SPRING_DIAGONAL_FRAMES));
+                0, null, SPRING_DIAGONAL_FRAMES,
+                S3kSpriteDataLoader.MappingFormat.STANDARD, SPRING_MAPPING_FRAME_COUNT));
 
         // Breakable Wall: art_tile = ArtTile_MHZMisc + $4 = $034B, palette 2
         levelArt.add(new LevelArtEntry(
@@ -2280,6 +2316,9 @@ public final class Sonic3kPlcArtRegistry {
     }
 
     private static void addMhzCommonLevelArt(List<LevelArtEntry> levelArt) {
+        levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_LEAVES,
+                Sonic3kConstants.MAP_MHZ_KNUX_LEAVES_ADDR,
+                Sonic3kConstants.ARTTILE_MHZ_MISC + 0x21, 3, null));
         levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.MHZ_PULLEY_LIFT,
                 Sonic3kConstants.MAP_MHZ_PULLEY_LIFT_ADDR,
                 Sonic3kConstants.ARTTILE_MHZ_MISC + 0xDD, 0, null));
@@ -2416,10 +2455,6 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ART_KOSM_MHZ_KNUX_SWITCH_ADDR,
                 CompressionType.KOSINSKI_MODULED, 0,
                 Sonic3kConstants.MAP_MHZ_KNUX_SWITCH_ADDR, 1, -1));
-
-        levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.MHZ2_CUTSCENE_KNUCKLES_LEAVES,
-                Sonic3kConstants.MAP_MHZ_KNUX_LEAVES_ADDR,
-                Sonic3kConstants.ARTTILE_MHZ_MISC + 0x21, 3, null));
     }
 
     /**
@@ -3028,6 +3063,10 @@ public final class Sonic3kPlcArtRegistry {
                 0,
                 -1
         ));
+        // ObjDat3_9199A (sonic3k.asm:198961-198965): Map_ScaledArt, palette 1.
+        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.SSZ_EGG_ROBO_FLY_BY,
+                Sonic3kConstants.ART_SCALED_EGG_ROBO_FLY_ADDR, CompressionType.UNCOMPRESSED,
+                Sonic3kConstants.ART_SCALED_EGG_ROBO_FLY_SIZE, Sonic3kConstants.MAP_SCALED_ART_ADDR, 1, -1));
         // Obj_57C1E's arrival beam and the SSZ branch of Obj_SSZHPZTeleporter render
         // Map_SSZHPZTeleporter from the level's own tiles: PLC_32_33_34_35 loads
         // ArtNem_SSZMisc at ArtTile_SSZMisc, and the beam uses
@@ -3452,10 +3491,7 @@ public final class Sonic3kPlcArtRegistry {
                 0,
                 -1
         ));
-        // loc_8242A: ArtUnc_SuperSonic_Stars, $1A0 DMA words ($340 bytes) at ArtTile_Shield.
-        // Map_SuperSonic_Stars has six frames; the adjacent four belong to Stars2.
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.DDZ_SUPER_STARS,
-                0x18BD44, CompressionType.UNCOMPRESSED, 0x340, 0x192DE, 0, -1, 6));
+        standalone.add(SUPER_STARS_ART);
         // loc_819CE queues ArtKosM_BossMasterEmerald for the phase-2 Master Emerald (palette 3).
         standalone.add(new StandaloneArtEntry(
                 Sonic3kObjectArtKeys.DDZ_MASTER_EMERALD,
@@ -3656,6 +3692,13 @@ public final class Sonic3kPlcArtRegistry {
     private static void addAizEntries(int actIndex,
                                       List<StandaloneArtEntry> standalone,
                                       List<LevelArtEntry> levelArt) {
+        if (actIndex == 1) {
+            // Obj_RobotnikHeadInit shares the HCZ2 head's resident art bank.
+            levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.EGG_ROBO_HEAD,
+                    Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR,
+                    Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP, 0, null, 4));
+        }
+
         // Badniks (both acts)
         standalone.add(new StandaloneArtEntry(
                 Sonic3kObjectArtKeys.BLOOMINATOR,

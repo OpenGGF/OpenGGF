@@ -4,6 +4,7 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.rules.GameRules;
@@ -14,11 +15,13 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.game.sonic2.constants.Sonic2AudioConstants;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.objects.SuperSonicStarsObjectInstance;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Palette;
 import com.openggf.sprites.animation.SpriteAnimationSet;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.sprites.playable.SuperState;
 import com.openggf.sprites.playable.SuperStateController;
 import com.openggf.sprites.playable.SuperStateInternalAccess;
 
@@ -63,6 +66,8 @@ public class Sonic2SuperStateController extends SuperStateController
      * Frames 6-15 (offsets 0x30-0x78): cycling animation loop.
      */
     private byte[] paletteData;
+    private long savedNormalPalette = -1L;
+    private RomByteReader paletteReader;
 
     /** Super Sonic animation set (loaded from ROM). */
     private SpriteAnimationSet superAnimSet;
@@ -97,16 +102,25 @@ public class Sonic2SuperStateController extends SuperStateController
     }
 
     @Override
+    public boolean allowsTransformationWhileHudTimerStopped() {
+        // Sonic_CheckGoSuper (s2.asm:37456-37466): stock REV00 and REV01 check
+        // Super_Sonic_flag, exactly seven emeralds and at least 50 rings.
+        // gameRevision >= 2 adds the Update_HUD_timer gate.
+        return true;
+    }
+
+    @Override
     public boolean preserveExistingInvincibilityStars() {
         // Obj35_Layer0Update (s2.asm:42494-42503), FixBugs=0: only the
         // secondary invincibility bit gates deletion. The fixed branch would
         // delete on Super_Sonic_flag; the shipped ROM keeps existing stars.
-        return player.isSuperSonic();
+        Boolean raw = PlayableSpriteInternalAccess.nativeSecondaryInvincibility(player);
+        return raw != null ? raw : player.isSuperSonic();
     }
 
     @Override
     public void updateNativeGlobalPaletteAfterObjects() {
-        // Level_MainLoop calls PalCycle_Load AFTER RunObjects (s2.asm:5095-5106).
+        // Level_MainLoop (s2.asm:5088-5106) calls PalCycle_Load after RunObjects.
         // Hurt/death omit Sonic_Super, but neither suppresses this global owner.
         // The final fade therefore leaves this tick's Sonic_Animate transformed
         // and releases obj_control only after every object has executed.
@@ -124,11 +138,12 @@ public class Sonic2SuperStateController extends SuperStateController
         paletteFrame = 0;
         paletteTimer = 0;
         normalAnimSet = null;
+        savedNormalPalette = -1L;
     }
 
     @Override
     public RewindState captureRewindState() {
-        return createRewindState(paletteState, paletteFrame, paletteTimer, 0);
+        return createRewindState(paletteState, paletteFrame, paletteTimer, 0, -1, savedNormalPalette, -1L);
     }
 
     @Override
@@ -141,14 +156,15 @@ public class Sonic2SuperStateController extends SuperStateController
         paletteState = snapshot.paletteState();
         paletteFrame = snapshot.paletteFrame();
         paletteTimer = snapshot.paletteTimer();
-        boolean active = snapshot.state() == com.openggf.sprites.playable.SuperState.SUPER;
+        savedNormalPalette = snapshot.savedNormalPalette();
+        boolean active = snapshot.state() == SuperState.SUPER;
         reconcileRewindPhysicsAndAnimationProfile(active);
-        if (snapshot.state() == com.openggf.sprites.playable.SuperState.TRANSFORMING) {
+        if (snapshot.state() == SuperState.TRANSFORMING) {
             // Sonic_CheckGoSuper installs Super physics before the palette ends;
             // the run threshold and animation scripts switch only on activation.
             PlayableSpriteInternalAccess.installSuperPhysicsProfile(player, this, getSuperProfile());
         }
-        SpriteAnimationSet scripts = active ? superAnimSet : normalAnimSet;
+        SpriteAnimationSet scripts = active ? effectiveSuperAnimSet() : normalAnimSet;
         if (scripts != null) player.setAnimationSet(scripts);
         // Palette cells and Obj7E are restored by their registered world owners.
         // Never replay music, ring writes or object allocation during restore.
@@ -164,6 +180,7 @@ public class Sonic2SuperStateController extends SuperStateController
             return;
         }
         paletteData = reader.slice(addr, len);
+        paletteReader = reader;
         LOGGER.fine("Loaded Super Sonic palette data: " + len + " bytes from ROM 0x"
                 + Integer.toHexString(addr));
 
@@ -194,13 +211,26 @@ public class Sonic2SuperStateController extends SuperStateController
     protected PhysicsProfile getNormalProfile() {
         // Obj02_Init (loc_1B8D8) retains Tails' $0F standing radius;
         // normal-state rewind must not install Sonic's $13 body/balance profile.
-        return player instanceof com.openggf.sprites.playable.Tails
+        return com.openggf.sprites.playable.PlayableArchetype.isTails(player)
                 ? PhysicsProfile.SONIC_2_TAILS : PhysicsProfile.SONIC_2_SONIC;
     }
 
     @Override
     protected void onTransformationStarted() {
         normalAnimSet = player.getAnimationSet();
+        // Frame zero of the S2 fade restores S2 blues. With another sheet, retain
+        // the selected character's four colours (also across a rewind mid-fade).
+        if (paletteState == 0 && CrossGameFeatureInternalAccess.separateMoveArt(player)) {
+            var target = resolvePaletteTarget(SONIC_PALETTE_INDEX);
+            if (target != null) {
+                savedNormalPalette = 0;
+                for (int i = 0; i < COLORS_PER_FRAME; i++) {
+                    var colour = target.palette().getColor(FIRST_COLOR_INDEX + i);
+                    int word = com.openggf.game.palette.PaletteWriteSupport.segaWordFromColor(colour);
+                    savedNormalPalette |= (long) word << (16 * i);
+                }
+            }
+        }
         paletteState = 1;
         // ROM Sonic_CheckGoSuper (s2.asm:37476-37477) writes Super_Sonic_palette and
         // Palette_timer but deliberately does NOT write Palette_frame; the same holds
@@ -222,36 +252,44 @@ public class Sonic2SuperStateController extends SuperStateController
         // branch retains that bank (s2.asm:37481-37483,36379-36382).
         PlayableSpriteInternalAccess.publishNativeSpeedConstantsWaterState(player, false);
         PlayableSpriteInternalAccess.publishNativeSpeedWords(player, 0xA00, 0x30, 0x100);
-        // REV01 $1AB84 clears invincibility_time; $1AB8A sets secondary bit1.
-        // The already-published Super flag supplies inherent protection in the
-        // playable's native damage gate, independently of the cleared timer.
+        // Sonic_CheckGoSuper (s2.asm:37480-37487): timer zero and raw bit one are independent.
         player.setInvincibleFrames(0);
-        // Play transformation SFX
-        try {
-            if (CrossGameFeatureProvider.isActive()) {
-                GameServices.audio().playDonorSfx(
-                        GameServices.crossGameFeatures().getDonorGameId(),
-                        Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
-            } else {
-                GameServices.audio().playSfx(Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
-            }
-        } catch (Exception e) {
-            LOGGER.fine("Could not play transformation SFX: " + e.getMessage());
+        PlayableSpriteInternalAccess.writeNativeSecondaryInvincibility(player, true);
+        var moves = CrossGameFeatureInternalAccess.movesFor(player);
+        if (moves != null) {
+            startDonatedTransformationAudio(moves);
+            return;
         }
+        CrossGameFeatureInternalAccess.playTransformationSound(player, null, Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
         // This request follows PlaySound on the SAME Sonic_CheckGoSuper call,
         // not PalCycle_SuperSonic's later control release ($1AB90-$1ABA3).
         // Native $96 and the engine playlist ID are different namespaces:
         // GameMusic.SUPER resolves the loader's legacy Super key, not raw $96.
-        try {
-            if (CrossGameFeatureProvider.isActive()) {
-                GameServices.audio().playDonorMusic(
-                        GameServices.crossGameFeatures().getDonorGameId(), GameMusic.SUPER);
-            } else {
-                GameServices.audio().playMusic(GameMusic.SUPER);
-            }
-        } catch (Exception e) {
-            LOGGER.fine("Could not play Super Sonic music: " + e.getMessage());
-        }
+        GameServices.audio().playMusic(GameMusic.SUPER);
+    }
+
+    /**
+     * Donated form of Sonic_CheckGoSuper's two requests, in the order the Sonic 2
+     * driver services them rather than the order the 68K writes them.
+     *
+     * <p>Natively PlaySound (s2.asm:1535-1539) writes $DF to SFX0 and PlayMusic
+     * (s2.asm:1520-1528) then fills Music0. sndDriverInput (s2.asm:1270-1332)
+     * hands the music to QueueToPlay and the sound to the Z80 queue; zCycleQueue
+     * (s2.sounddriver.asm:1496-1550) leaves that queue alone while QueueToPlay is
+     * occupied, so the song loads first and the sound is admitted on the
+     * following driver pass, after the music load. The sound therefore survives
+     * and plays over the song.
+     *
+     * <p>A donor has no mailbox on the host: both requests reach the presentation
+     * at once, in call order, and the donor's ordinary music load stops all SFX
+     * (GameAudioProfile.OrdinaryMusicSfxPolicy.STOP_ALL). Requesting the sound
+     * first, as the 68K does, silenced it on the same frame. The driver's
+     * one-pass delay of the sound is not reproduced.
+     */
+    private void startDonatedTransformationAudio(CrossGameFeatureProvider moves) {
+        com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
+        GameServices.audio().playDonorMusic(moves.getDonorGameId(), GameMusic.SUPER);
+        CrossGameFeatureInternalAccess.playTransformationSound(player, moves, Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
     }
 
     @Override
@@ -279,8 +317,9 @@ public class Sonic2SuperStateController extends SuperStateController
         // state=-1/obj_control=0 (s2.asm:3129-3139). Keep that timer: the first
         // normal-cycle entry follows four ticks later; only that entry reloads 7.
         // Swap to Super Sonic animation set
-        if (superAnimSet != null) {
-            player.setAnimationSet(superAnimSet);
+        SpriteAnimationSet effectiveSuper = effectiveSuperAnimSet();
+        if (effectiveSuper != null) {
+            player.setAnimationSet(effectiveSuper);
         }
         // Hide shield - Super Sonic doesn't display shields
         player.setShieldVisible(false);
@@ -355,11 +394,36 @@ public class Sonic2SuperStateController extends SuperStateController
     }
 
     @Override
+    protected int getTransformationAnimationId() {
+        // The transformation pose belongs to the S2 sheet. Keep the current pose on a foreign sheet.
+        return CrossGameFeatureInternalAccess.separateMoveArt(player)
+                ? player.getAnimationId() : super.getTransformationAnimationId();
+    }
+
+    private SpriteAnimationSet effectiveSuperAnimSet() {
+        // S2 changes scripts in place. The powered scripts index S2 mappings and cannot be
+        // installed over another game's art. The palette cycle and powered physics still apply.
+        if (CrossGameFeatureInternalAccess.separateMoveArt(player)) return normalAnimSet;
+        if (superAnimSet == null) {
+            return null;
+        }
+        if (!CrossGameFeatureInternalAccess.donatedArt(player)) {
+            return superAnimSet;
+        }
+        if (normalAnimSet == null && player != null && getState() != SuperState.SUPER) {
+            normalAnimSet = player.getAnimationSet();
+        }
+        return CrossGameFeatureInternalAccess.adaptSuperAnimationSet(
+                player != null ? player.currentCrossGameFeatures() : GameServices.crossGameFeatures(),
+                superAnimSet, normalAnimSet);
+    }
+
+    @Override
     protected void onRevertStarted() {
         paletteState = 2;
         // ROM: move.w #$28,(Palette_frame).w on revert
         paletteFrame = 0x28;
-        paletteTimer = 3;
+        // Sonic_RevertToNormal (s2.asm:37529-37535) leaves Palette_timer live.
         // Sonic_RevertToNormal writes prev_anim=Run before Sonic_Animate
         // (s2.asm:37529-37535; REV01 $1AC04: 117C 0001 001D). Preserve the
         // exact sentinel: Roll must restart, while an already selected Run
@@ -374,6 +438,8 @@ public class Sonic2SuperStateController extends SuperStateController
         // period, this is how Sonic_RevertToNormal restores the zone music: it
         // plays none itself and lets Obj01_ChkInvin re-issue Level_Music when
         // the timer expires on the next tick.
+        // Sonic_RevertToNormal (s2.asm:37535-37542) never sets status_secondary.invincible.
+        // If teleport moved that bit away, this WORD remains one until another native producer sets the bit.
         player.setInvincibleFrames(1);
         // Sonic_RevertToNormal (s2.asm:37535-37542) writes after invincibility_time=1; shoes are ignored.
         PlayableSpriteInternalAccess.publishNativeSpeedWords(player, player.isInWater() ? 0x300 : 0x600,
@@ -493,14 +559,46 @@ public class Sonic2SuperStateController extends SuperStateController
         // ROM: move.l (a0,d0.w),(a1)+ / move.l 4(a0,d0.w),(a1)
         // Each color is 2 bytes in Mega Drive format (0BBB0GGG0RRR0)
         for (int i = 0; i < COLORS_PER_FRAME; i++) {
-            palette.getColor(FIRST_COLOR_INDEX + i)
-                    .fromSegaFormat(paletteData, frameOffset + i * 2);
+            var colour = palette.getColor(FIRST_COLOR_INDEX + i);
+            if (paletteState == 0 && savedNormalPalette != -1L) {
+                colour.fromSegaFormat((int) (savedNormalPalette >>> (16 * i)));
+            } else {
+                colour.fromSegaFormat(paletteData, frameOffset + i * 2);
+            }
         }
+        applyTeamWaterFrame(frameOffset);
 
         // Mark palette dirty for GPU re-upload
         GraphicsManager gfx = GameServices.graphics();
         if (gfx.isGlInitialized()) {
             gfx.cachePaletteTexture(palette, target.gpuLine());
+        }
+    }
+
+    private void applyTeamWaterFrame(int frameOffset) {
+        var row = SuperStateInternalAccess.teamWater(this);
+        if (row == null) return;
+        if (paletteState == 0) {
+            for (int i = 0; i < COLORS_PER_FRAME; i++) row.restore(FIRST_COLOR_INDEX + i);
+            return;
+        }
+        int base = 0;
+        if (CrossGameFeatureInternalAccess.movesFor(player) == null) {
+            // PalCycle_SuperSonic (s2.asm:3119-3232), fixBugs = 0 omits the
+            // underwater fade-in. The fixed version mirrors it as well.
+            if (getState() == SuperState.TRANSFORMING) return;
+            base = switch (GameServices.level().getFeatureZoneId()) {
+                case Sonic2ZoneConstants.ROM_ZONE_CPZ -> Sonic2Constants.CYCLING_PAL_CPZ_UW_SS_TRANSFORMATION_ADDR;
+                case Sonic2ZoneConstants.ROM_ZONE_ARZ -> Sonic2Constants.CYCLING_PAL_ARZ_UW_SS_TRANSFORMATION_ADDR;
+                default -> 0;
+            };
+            if (base != 0) base = address(paletteReader, base);
+        }
+        for (int i = 0; i < COLORS_PER_FRAME; i++) {
+            var colour = row.current().getColor(FIRST_COLOR_INDEX + i);
+            int offset = frameOffset + i * 2;
+            if (base == 0) colour.fromSegaFormat(paletteData, offset);
+            else colour.fromSegaFormat(paletteReader.readU16BE(base + offset));
         }
     }
 

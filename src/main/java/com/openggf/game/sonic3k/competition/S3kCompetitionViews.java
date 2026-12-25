@@ -13,11 +13,10 @@ import com.openggf.level.NativeCompetitionRenderer;
 import com.openggf.level.render.SpritePieceRenderer;
 import com.openggf.level.render.SpritePresentationRenderer;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /** GPU consumer of the domain's retained planes, physical SAT pages, and native split registers. */
 public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views,
@@ -54,11 +53,7 @@ public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views
             S3kCompetitionSpritePages.Pair pair) {
         var host = nativeHost(context);
         bind(context, host.scroll());
-        var p1 = scrollOwner.view(0);
-        var p2 = scrollOwner.view(1);
-        registers.publish(phase, p1.foregroundVScroll(), p1.backgroundVScroll(),
-                p2.foregroundVScroll(), p2.backgroundVScroll(),
-                Arrays.stream(scrollOwner.horizontalScrollBuffer()).boxed().toList());
+        registers.publish(phase, scrollOwner);
         // The VInt boundary reads the current native CRAM bank before the next object/AnPal pass.
         // loc_60DE installs VDP register $8720 for all five race arenas.
         backdropWord = host.palettes().readCurrentColor(2, 0);
@@ -79,7 +74,7 @@ public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views
         var p1 = prepareFrame(graphics, art, pair.player1(), 0, 108);
         var p2 = prepareFrame(graphics, art, pair.player2(), 108, 116);
         var state = registers.capture();
-        int[] horizontal = state.horizontalScroll().stream().mapToInt(Integer::intValue).toArray();
+        int[] horizontal = S3kCompetitionScrollWords.copyScrollWordArray(state.horizontalScroll());
         int period = planes.widthTiles() * 8;
         arena.draw(context, List.of(
                 new NativeCompetitionRenderer.View(roster.camera(0).capture(), 0, 108,
@@ -91,8 +86,17 @@ public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views
     /** The DTO already contains native mapping addition, positions, flips, palette, and priority. */
     static SpritePresentation.Frame prepareFrame(GraphicsManager graphics, S3kCompetitionArtProvider art,
             S3kCompetitionSpritePages.Frame frame, int rasterStart, int rasterHeight) {
+        return prepareFrame(graphics,art,frame,rasterStart,rasterHeight,bucket -> {});
+    }
+
+    static SpritePresentation.Frame prepareFrame(GraphicsManager graphics, S3kCompetitionArtProvider art,
+            S3kCompetitionSpritePages.Frame frame, int rasterStart, int rasterHeight,
+            java.util.function.IntConsumer ghosts) {
         return NativeCompetitionRenderer.prepareSprites(graphics, rasterStart, rasterHeight, () -> {
+            for (int bucket=0;bucket<8;bucket++) {
+            ghosts.accept(bucket);
             for (var piece : frame.pieces()) {
+                if (piece.bucket()!=bucket) continue;
                 var mapping = piece.mapping();
                 if (piece.maskPrefix()) {
                     // These raw offscreen SAT entries still consume table capacity and own native X masking.
@@ -112,7 +116,8 @@ public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views
                     SpritePresentation.bindPatternVersion(graphics, base + tile,
                             SpritePresentationRenderer.version(sheet.getPatterns()[tile]));
                 SpritePieceRenderer.preparePiece(mapping, piece.screenX(), piece.screenY(), base,
-                        -1, false, false, false, graphics::submitSpriteSatPiece);
+                        art.paletteLine(piece.artKey()), false, false, false, graphics::submitSpriteSatPiece);
+            }
             }
         });
     }
@@ -123,8 +128,7 @@ public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views
         if (context == next && scrollOwner == scroll) return;
         context = next;
         scrollOwner = scroll;
-        var p2 = scroll.view(1);
-        registers.initialize(p2.foregroundVScroll(), p2.backgroundVScroll());
+        registers.initialize(scroll.foregroundVScroll(1), scroll.backgroundVScroll(1));
         backdropWord = 0;
         var registry = next.getRewindRegistry();
         registry.deregister(key());

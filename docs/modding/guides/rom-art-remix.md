@@ -10,14 +10,15 @@ launches.
 Build OpenGGF before the sample so both artifacts expected by the scripts exist:
 
 ```powershell
-mvn package
-src/test/resources/mods/sample-rom-art-remix-src/build.ps1 `
-  target/OpenGGF-0.7.20261105.jar `
-  target/OpenGGF-0.7.20261105-openggf-mod-sdk.jar `
-  target/sample-rom-art-remix-build
+python tools/testing/maven_queue.py -Dmse=off -DskipTests package
+$out = Join-Path $PWD ("target/sample-remix-" + [guid]::NewGuid())
+& .\src\test\resources\mods\sample-rom-art-remix-src\build.ps1 `
+  (Resolve-Path "target/OpenGGF-0.8.20261225.jar") `
+  (Resolve-Path "target/OpenGGF-0.8.20261225-openggf-mod-sdk.jar") `
+  $out
 ```
 
-The project targets the current Mod API candidate range `>=0.7.0 <0.8.0`, whose
+The project targets the Mod API range `>=0.8.0 <0.9.0`, whose
 surface includes ROM-art intake. Start from the checked-in source rather than copying a built jar;
 its registration, object, level source, build scripts, and package checks are all
 part of the maintained example.
@@ -102,16 +103,14 @@ creator level is decoded; creator-owned lines 1 through 3 remain unchanged. This
 keeps the shared Sonic/Tails colors accurate without making palette bytes part of
 the mod.
 
-## 6. Probe decoded patterns, not a framebuffer
+## 6. Check the decoded pictures
 
-Headless tests do not capture OpenGL output. The integration test therefore checks
-the decoded representation that drives rendering: frames 94 and 95 each have at
-least one `SpriteMappingPiece`, each first piece selects palette index 0, and each
-referenced pattern span contains a non-zero decoded pixel. The integration then
-steps five real frames and verifies that the live object visibly advances from
-frame 94 to frame 95. This catches wrong addresses, mapping/DPLC misalignment,
-blank materialization, and disconnected animation without inventing a framebuffer
-test seam.
+If Tails is blank, inspect frames 94 and 95. Both need at least one
+`SpriteMappingPiece`. The first piece in each should select palette 0.
+Check that every mapped set of tiles has at least one non-zero pixel.
+Blank tiles can point to a wrong address or to mappings and DPLCs that
+don't match. Once the tiles look right, watch the object in play to check
+it switches between the two poses.
 
 ## 7. Keep object animation rewind-safe
 
@@ -120,30 +119,24 @@ increments it modulo eight and chooses frame `94 + animTick / 4`, yielding four
 ticks per flight pose. The object implements `ModRewindRecreatable`, so recreation
 uses the same mod classloader and object identity path as the live instance.
 
-The generic rewind machinery captures the non-final scalar. The real-ROM
-integration steps five frames to displayed frame 95, seeks back to frame zero, and
-confirms the stable object reference identity, frame 94, and initial tick before
-replay. Do not make gameplay scalars `static` or `final`: either form would fall
-outside this ordinary per-instance capture contract.
+The engine captures `animTick` during rewind. In a test, start at tick 0
+on frame 94, advance five updates and look for frame 95. Rewind to the start.
+Check the object's reference, frame 94 and tick 0, then replay. Keep `animTick`
+as a mutable field on each object so that it can be restored.
 
 ## 8. Inspect the redistributable package
 
 After building, inspect the jar itself rather than trusting the source tree:
 
 ```powershell
-jar tf target/sample-rom-art-remix-build/target/sample-rom-art-remix-mod.jar
+jar tf (Join-Path $out "target/sample-rom-art-remix-mod.jar")
 ```
 
 The listing may contain the mod manifest, classes, and baked level binaries. It
 must not contain a `.gen` ROM or an `art/tails-flight.ggfs` baked copy of the
-borrowed sheet. The maintained package test enforces the same rule, and the
-ROM-gated integration can be run explicitly with:
-
-```powershell
-mvn "-Dsonic2.rom.path=s2.gen" `
-  "-Dtest=com.openggf.mods.code.TestSampleRomArtRemixIntegration" test
-```
-
-That integration is allowed to skip when no valid ROM is supplied during ordinary
-development. Release verification supplies the explicit property and requires its
-Surefire report to contain zero skipped tests.
+borrowed sheet. `TestSampleModsPackage` builds and validates the sample.
+To check more than the package, play Sonic 2 with your own World REV01 ROM.
+Finish Emerald Hill Act 2. In the new zone, check that the object alternates
+the two Tails frames. Rewind, release and check the same frames again.
+If a picture is missing, compare the tile requests with
+[the ROM window](#3-request-the-bounded-rom-window) before changing the palette.

@@ -1,5 +1,7 @@
 package com.openggf.audio.rewind;
 
+import com.openggf.audio.AudioManager;
+import com.openggf.audio.StreamedMusicPort.TrackRef;
 import com.openggf.audio.presentation.AudioPresentationForwardService;
 
 import java.util.List;
@@ -16,7 +18,7 @@ public final class AudioTimelineInternalAccess {
      * forward service's immutable committed snapshot for held-rewind staging.
      */
     public record Event(int cursor, long frame, int publicEntryIndex,
-                        AudioCommand command, Boolean nativePause,
+                        AudioCommand command, TrackRef packageTrack, Boolean nativePause,
                         AudioPresentationForwardService.Snapshot forwardSnapshot) { }
 
     /** Prepared ownership remains local to the forward transaction until commit. */
@@ -43,6 +45,12 @@ public final class AudioTimelineInternalAccess {
 
     public static int firstRetainedCursor(AudioCommandTimeline timeline) {
         return Objects.requireNonNull(timeline, "timeline").firstRetainedEventCursor();
+    }
+
+    /** Resume the game at its capture point. Only rewind seeks replay the subsequent events. */
+    public static void resumeSuspendedGame(AudioManager audio, AudioLogicalSnapshot snapshot) {
+        audio.restoreLogicalSnapshot(snapshot);
+        audio.commandTimeline().discardShelfEvents(snapshot);
     }
 
     public static PreparedNativePause prepareNativePause(

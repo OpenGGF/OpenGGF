@@ -1,5 +1,6 @@
 package com.openggf.mods.scene.host;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
@@ -39,12 +40,13 @@ import java.util.function.Supplier;
  * {@link SceneRomArt} for the running stock game: reads the user's ROM, decompresses art,
  * loads mappings in the game's own format and rasterises frames on demand. Engine-internal.
  */
-final class RomSceneArt implements SceneRomArt {
+final class RomSceneArt implements SceneRomArt, com.openggf.game.internal.NativeLetteringHost {
     private final Rom rom;
     private final GameId game;
     private final Supplier<PlayerSpriteArtProvider> players;
     private final Supplier<SpriteArtSet> tailsTails;
     private final ZonePictureSource zones;
+    private final com.openggf.game.internal.NativeLetteringSource lettering;
     private RomByteReader reader;
     private final Map<String, SceneSpriteSet> characterCache = new HashMap<>();
     private final Map<String, SpriteArtSet> playerArtCache = new HashMap<>();
@@ -67,11 +69,27 @@ final class RomSceneArt implements SceneRomArt {
 
     RomSceneArt(Rom rom, GameId game, Supplier<PlayerSpriteArtProvider> players, Supplier<SpriteArtSet> tailsTails,
             ZonePictureSource zones) {
+        this(rom, game, players, tailsTails, zones, null);
+    }
+
+    RomSceneArt(Rom rom, GameId game, Supplier<PlayerSpriteArtProvider> players, Supplier<SpriteArtSet> tailsTails,
+            ZonePictureSource zones, com.openggf.game.internal.NativeLetteringSource lettering) {
         this.rom = rom;
         this.game = game;
         this.players = players;
         this.tailsTails = tailsTails;
         this.zones = zones;
+        this.lettering = lettering;
+    }
+
+    @Override
+    public com.openggf.game.internal.NativeLetteringSource letteringSource() {
+        return lettering;
+    }
+
+    @Override
+    public Rom letteringRom() {
+        return rom;
     }
 
     private RomByteReader reader() {
@@ -105,7 +123,7 @@ final class RomSceneArt implements SceneRomArt {
                     digest.update(chunk, 0, count);
                     offset += count;
                 }
-                romSha1 = java.util.HexFormat.of().formatHex(digest.digest());
+                romSha1 = HexBytes.format(digest.digest());
             } catch (java.security.NoSuchAlgorithmException impossible) {
                 throw new IllegalStateException("SHA-1 unavailable", impossible);
             }
@@ -476,13 +494,13 @@ final class RomSceneArt implements SceneRomArt {
         int count = request.mappingFrameCount();
         if (count == 0) {
             return switch (game) {
-                case S1 -> S1SpriteDataLoader.loadMappingFrames(reader(), address);
+                case S1, SCD -> S1SpriteDataLoader.loadMappingFrames(reader(), address);
                 case S2 -> S2SpriteDataLoader.loadMappingFrames(reader(), address);
                 default -> S3kSpriteDataLoader.loadMappingFrames(reader(), address);
             };
         }
         return switch (game) {
-            case S1 -> S1SpriteDataLoader.loadMappingFrames(reader(), address, count);
+            case S1, SCD -> S1SpriteDataLoader.loadMappingFrames(reader(), address, count);
             case S2 -> S2SpriteDataLoader.loadMappingFrames(reader(), address, count);
             default -> S3kSpriteDataLoader.loadMappingFrames(reader(), address, count);
         };
@@ -492,6 +510,7 @@ final class RomSceneArt implements SceneRomArt {
         int address = request.dplcAddress();
         return switch (game) {
             case S1 -> S1SpriteDataLoader.loadDplcFrames(reader(), address);
+            case SCD -> com.openggf.game.soniccd.CdPlayerArt.loadWordCountDplcs(reader(), address);
             case S2 -> S2SpriteDataLoader.loadDplcFrames(reader(), address);
             default -> request.dplcLayout() == RomSpriteRequest.DplcLayout.PLAYER
                     ? S3kSpriteDataLoader.loadDplcFrames(reader(), address)

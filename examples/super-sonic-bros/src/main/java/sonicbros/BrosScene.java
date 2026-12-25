@@ -16,6 +16,7 @@ import sonicbros.ui.SelectScreen;
 import sonicbros.ui.Slot;
 import sonicbros.ui.StageScreen;
 import sonicbros.ui.TitleScreen;
+import sonicbros.ui.VoiceClips;
 
 /**
  * The whole game in one mod scene: it owns a {@link Game} (input, art, rules, slots) and
@@ -28,14 +29,26 @@ import sonicbros.ui.TitleScreen;
  *   <li>{@code battle:<stage>:<fighter>[/c<level>],...[:<rule>...]}: start a battle at once on
  *       stage index {@code stage} with the listed fighters (roster ids; {@code /c5} makes a level
  *       5 CPU, otherwise a human on the next logical pad). Rules: {@code stock3}, {@code time2},
- *       {@code stamina150}, {@code items0..3}, {@code teams}.</li>
+ *       {@code stamina150}, {@code items0..3}, {@code teams}, {@code super} (everyone starts
+ *       Super), {@code seed<n>} (a fixed match seed, so a capture can be repeated) and {@code log}
+ *       (write the match's KOs, monitors and damage to {@code matchlog.txt}).</li>
  * </ul>
  */
 public final class BrosScene implements ModScene, DebuggableScene {
+    private final VoiceClips clips;
     private Game game;
 
+    public BrosScene() {
+        this(VoiceClips.none());
+    }
+
+    /** @param clips the voice clips' lengths, measured when the mod registered */
+    public BrosScene(VoiceClips clips) {
+        this.clips = clips;
+    }
+
     @Override public void enter(SceneContext ctx) {
-        game = new Game(ctx);
+        game = new Game(ctx, clips);
         game.jump(new TitleScreen(game));
     }
 
@@ -78,9 +91,15 @@ public final class BrosScene implements ModScene, DebuggableScene {
         }
         if (command.startsWith("moves:")) {
             String[] p = command.split(":");
-            int f = game.roster.indexOf(p[1]);
+            int f = p.length > 1 ? game.roster.indexOf(p[1]) : -1;
             if (f < 0) return false;
-            game.jump(new sonicbros.ui.MovesScreen(game, f, p.length > 2 ? Integer.parseInt(p[2]) : 0));
+            int row;
+            try {
+                row = p.length > 2 ? Integer.parseInt(p[2]) : 0;
+            } catch (NumberFormatException bad) {
+                return false;
+            }
+            game.jump(new sonicbros.ui.MovesScreen(game, f, row));
             return true;
         }
         if (!command.startsWith("battle:")) return false;
@@ -121,6 +140,8 @@ public final class BrosScene implements ModScene, DebuggableScene {
             else if (r.startsWith("items")) game.rules.itemFrequency = Integer.parseInt(r.substring(5));
             else if (r.equals("teams")) game.rules.teams = true;
             else if (r.equals("super")) game.debugSuper = true;
+            else if (r.startsWith("seed")) game.seed = Long.parseLong(r.substring(4));
+            else if (r.equals("log")) game.debugLog = true;
         }
         game.jump(new BattleScreen(game, stage));
         return true;

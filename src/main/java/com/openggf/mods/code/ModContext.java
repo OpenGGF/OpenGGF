@@ -4,6 +4,7 @@ import com.openggf.game.patch.GamePatch;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.game.ModKeySyntax;
 import com.openggf.game.GameModuleRouting;
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.level.objects.ObjectFactory;
 
 import java.util.ArrayList;
@@ -23,10 +24,9 @@ import java.util.Objects;
 public final class ModContext {
     private final String owner;
     private final String baseGame;
-    private static final java.util.Set<String> STOCK_GAMES = java.util.Set.of("s1", "s2", "s3k");
-    static final String ANY_GAME_RULE = "baseGame any needs a startup scene, title entry, per-game patch or typed mutator catalogue; "
+    static final String ANY_GAME_RULE = "baseGame any needs a startup scene, title entry, per-game patch, playable characters or typed mutator catalogue; "
             + "objects, object art, previews and service bundles require a scene, title entry or patch; "
-            + "zones, characters, ROM art intake, launch teams, input/HUD policies and decoded level patches "
+            + "zones, ROM art intake, launch teams, input/HUD policies and decoded level patches "
             + "need a single base game";
     private final boolean standalone;
     private final ModAssetRoot assets;
@@ -36,12 +36,14 @@ public final class ModContext {
 
     private final Map<String, ObjectFactory> objects = new LinkedHashMap<>();
     private final Map<String, BakedSheetRef> art = new LinkedHashMap<>();
+    private final Map<com.openggf.game.PlayableArtOverrideKey, BakedSheetRef> playableArt = new LinkedHashMap<>();
     private final Map<String, RomArtRequest> romArt = new LinkedHashMap<>();
     private final Map<String, String> objectPreviewArtKeys = new LinkedHashMap<>();
     private final List<GamePatch> patches = new ArrayList<>();
     private final Map<String, java.util.function.Supplier<com.openggf.game.GameServiceBundle>> serviceBundles = new LinkedHashMap<>();
     private final Map<String, com.openggf.level.LevelPatch> decodedLevelPatches = new LinkedHashMap<>();
     private com.openggf.mods.ModStorage storage;
+    private com.openggf.mods.ModMessageCatalog messages;
     private final List<ModZoneContribution> zones = new ArrayList<>();
     private final java.util.Set<String> zoneKeys = new java.util.HashSet<>();
     private final Map<com.openggf.game.ZoneKey.Mod, com.openggf.game.GameplayLaunchTeam> launchTeams
@@ -54,6 +56,7 @@ public final class ModContext {
     private final java.util.Set<String> patchIds = new java.util.HashSet<>();
     private final Map<com.openggf.game.CharacterKey, com.openggf.game.CharacterDefinition> characters
             = new LinkedHashMap<>();
+    private final Map<Integer, com.openggf.level.LevelPlacementPlan> levelPlacements = new LinkedHashMap<>();
     private boolean frozen;
     private int successfulRegistrations;
     private int declaredActs;
@@ -101,6 +104,26 @@ public final class ModContext {
     public synchronized com.openggf.mods.ModStorage storage() {
         if (storage == null) storage = com.openggf.mods.scene.host.ModStorageFactory.forOwner(storageRoot, owner);
         return storage;
+    }
+
+    /**
+     * This mod's translatable text from its {@code i18n/} catalog, following the player's language.
+     * The handle may be retained by objects, patches and scenes; a mod without a catalog gets IDs back.
+     */
+    public synchronized com.openggf.mods.ModMessages messages() {
+        return messageCatalog();
+    }
+
+    /** Engine-internal: the runtime installs the owner's validated catalog before {@code register}. */
+    synchronized void installMessages(com.openggf.mods.ModMessageCatalog catalog) {
+        Objects.requireNonNull(catalog, "catalog");
+        if (!catalog.ownerModId().equals(owner)) throw new IllegalArgumentException("Catalog belongs to another mod");
+        messages = catalog;
+    }
+
+    synchronized com.openggf.mods.ModMessageCatalog messageCatalog() {
+        if (messages == null) messages = com.openggf.mods.ModMessageCatalog.none(owner);
+        return messages;
     }
 
     /** Creates one shared service/rewind graph for each module application, inside this owner's fault boundary. */
@@ -161,7 +184,7 @@ public final class ModContext {
     /**
      * Stages a game patch. A single-game mod's patches must name its {@code baseGame}; a
      * {@code baseGame: any} mod may register one or more patches per stock game ({@code s1},
-     * {@code s2}, {@code s3k}), and each applies only when its game launches and the player's
+     * {@code s2}, {@code s3k}, {@code scd}), and each applies only when its game launches and the player's
      * ROM for it is present. Objects, object art and service bundles of an {@code any} mod are
      * available in every game.
      */
@@ -169,7 +192,7 @@ public final class ModContext {
         mutate(() -> {
             if (standalone) throw failure("Standalone manifests cannot register game patches");
             Objects.requireNonNull(patch, "patch");
-            if ("any".equals(baseGame) ? !STOCK_GAMES.contains(patch.baseGameId())
+            if ("any".equals(baseGame) ? !StockGameCatalog.isStockCode(patch.baseGameId())
                     : !baseGame.equals(patch.baseGameId())) {
                 throw failure("Patch targets " + patch.baseGameId() + " instead of " + baseGame);
             }
@@ -178,6 +201,25 @@ public final class ModContext {
                 throw failure("Duplicate or reserved patch id: " + id);
             }
             patches.add(new NamespacedPatch(id, patch));
+        });
+    }
+
+    /**
+     * Stages a bounded transform for one native level index of this manifest's base game.
+     * Only stock Sonic 2/Sonic 3 & Knuckles placement lists are supported. Additions
+     * must name factories registered in this same transaction; all validation is atomic.
+     */
+    public void registerLevelPlacementPlan(int levelIndex, com.openggf.level.LevelPlacementPlan plan) {
+        mutate(() -> {
+            if (standalone || !("s2".equals(baseGame) || "s3k".equals(baseGame))) {
+                throw failure("Placement plans require a stock S2/S3K patch base game");
+            }
+            if (levelIndex < 0 || levelIndex > 255 || levelPlacements.size() >= 8) {
+                throw failure("Invalid stock level index or more than eight placement plans");
+            }
+            if (levelPlacements.putIfAbsent(levelIndex, Objects.requireNonNull(plan, "plan")) != null) {
+                throw failure("Duplicate placement plan for stock level " + levelIndex);
+            }
         });
     }
 
@@ -250,6 +292,23 @@ public final class ModContext {
             if (art.containsKey(owned) || romArt.putIfAbsent(owned, sourced) != null) {
                 throw failure("Duplicate object art key: " + owned);
             }
+        });
+    }
+
+    /** Stages byte-count S1-format object mappings from a named file on the host's stock medium.
+     * Addresses are file-relative. Native ISO names are checked by the media owner at launch. */
+    public void registerProgramObjectArt(String key, String nativeFile, RomArtRequest request) {
+        mutate(() -> {
+            if (standalone || "any".equals(baseGame)) throw failure("Program art requires one stock host");
+            Objects.requireNonNull(nativeFile, "nativeFile");
+            Objects.requireNonNull(request, "request");
+            var staged = new RomArtRequest(request.artAddress(), request.compression(), request.uncompressedByteSize(),
+                    request.mappingAddress(), 0, request.paletteLine(), request.bankSize(),
+                    com.openggf.game.patch.LogicalRom.S1, nativeFile);
+            if (request.hasDplc()) throw failure("Program object art uses direct mappings; DPLC is not supported");
+            String owned = ModKeySyntax.requireOwnedKey(owner, key);
+            if (art.containsKey(owned) || romArt.putIfAbsent(owned, staged) != null)
+                throw failure("Duplicate object art key: " + owned);
         });
     }
 
@@ -380,7 +439,7 @@ public final class ModContext {
                 throw failure("Mutators require a stock-game patch owner");
             }
             com.openggf.mods.mutators.OwnedMutator owned =
-                    new com.openggf.mods.mutators.OwnedMutator(owner, definition);
+                    new com.openggf.mods.mutators.OwnedMutator(owner, definition, messageCatalog());
             if (mutators.size() >= 32 || mutators.putIfAbsent(owned.key(), owned) != null) {
                 throw failure("Too many mutators or duplicate mutator key: " + owned.key());
             }
@@ -420,7 +479,19 @@ public final class ModContext {
     void registerManifestArtOverride(String stockKey, BakedSheetRef sheet) {
         mutate(() -> {
             String key = com.openggf.mods.ModManifest.requireArtOverrideKey(stockKey);
-            if (art.putIfAbsent(key, Objects.requireNonNull(sheet, "sheet")) != null) {
+            Objects.requireNonNull(sheet, "sheet");
+            if (com.openggf.game.PlayableArtOverrideKey.isPlayableKey(key)) {
+                if (standalone) {
+                    throw failure("Standalone manifests cannot register playable skin overrides");
+                }
+                com.openggf.game.PlayableArtOverrideKey parsed =
+                        com.openggf.game.PlayableSkinValidation.validateKey(baseGame, key);
+                if (playableArt.putIfAbsent(parsed, sheet) != null) {
+                    throw failure("Duplicate playable-skin key: " + parsed.canonicalKey());
+                }
+                return;
+            }
+            if (art.putIfAbsent(key, sheet) != null) {
                 throw failure("Duplicate object-art key: " + key);
             }
         });
@@ -435,12 +506,18 @@ public final class ModContext {
             boolean codeRole = startupScene != null || titleEntry != null || !patches.isEmpty();
             boolean sharedRuntimeContent = !objects.isEmpty() || !art.isEmpty()
                     || !objectPreviewArtKeys.isEmpty() || !serviceBundles.isEmpty();
-            if ("any".equals(baseGame) && ((!codeRole && mutators.isEmpty())
-                    || (sharedRuntimeContent && !codeRole) || !zones.isEmpty()
-                    || !characters.isEmpty() || !romArt.isEmpty() || !launchTeams.isEmpty()
+            if ("any".equals(baseGame) && ((!codeRole && mutators.isEmpty() && characters.isEmpty())
+                    || (sharedRuntimeContent && !codeRole) || !zones.isEmpty() || !playableArt.isEmpty()
+                    || !romArt.isEmpty() || !launchTeams.isEmpty()
                     || !inputFilters.isEmpty() || !hudProfiles.isEmpty() || !decodedLevelPatches.isEmpty())) {
                 throw failure(ANY_GAME_RULE);
             }
+            levelPlacements.values().forEach(placement -> {
+                for (var addition : placement.additions()) {
+                    String key = ModKeySyntax.requireOwnedKey(owner, addition.localKey());
+                    if (!objects.containsKey(key)) throw failure("Placement names unknown local object factory: " + key);
+                }
+            });
             objectPreviewArtKeys.forEach((objectKey,artKey)-> {
                 if(!objects.containsKey(objectKey))throw failure("Preview maps unknown object key: "+objectKey);
                 if(!art.containsKey(artKey))throw failure("Preview maps unknown art key: "+artKey);
@@ -464,7 +541,8 @@ public final class ModContext {
             return new ModRegistrationPlan(owner, baseGame, objects, art, Map.of(), patches,
                     zones, prepared,objectPreviewArtKeys,characters,gameModule,romArt,
                     launchTeams, inputFilters, hudProfiles, startupScene, requiredDisplayAspect,
-                    serviceBundles, decodedLevelPatches, assets.limits().maxCollectionEntries(), mutators);
+                    serviceBundles, decodedLevelPatches, assets.limits().maxCollectionEntries(), mutators,
+                    levelPlacements, playableArt, Map.of());
         } catch (java.io.IOException | RuntimeException rejected) {
             if (rejected instanceof ModRegistrationException registration) poison = registration;
             else poison = new ModRegistrationException(owner, "MOD_LEVEL_ASSET_INVALID",

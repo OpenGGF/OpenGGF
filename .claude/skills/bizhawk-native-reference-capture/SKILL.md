@@ -10,6 +10,11 @@ in Linux BizHawk 2.11/GPGX. Read the [host guide](../../../tools/bizhawk/README.
 for the current flags and Lua environment. This host runs an explicit exporter
 and plan; it does not select a zone, supply a route, or infer checkpoint offsets.
 
+For [OpenGGF pixel comparisons](../headless-rendering/SKILL.md#compare-pixels-with-bizhawk),
+use `RAW_RGB`, `LIMITED` and native scanline limits in an isolated engine
+configuration. Restore caller preferences afterwards. These settings do not
+affect physics or auxiliary state.
+
 ## Choose the observation
 
 Start from the owning disassembly routine and the question the capture should
@@ -24,8 +29,8 @@ screenshots or video. Native reference output does not replace either contract.
 ## Launch
 
 Use an existing official BizHawk **2.11** installation with Mono, `monodis` and
-working display access. Verify the supplied ROM against the repository identity
-table; do not merely copy its observed hash into the expected-hash argument.
+an isolated display, never the shared desktop. Verify the supplied ROM against
+the repository identity table before setting the expected hash.
 Use absolute input paths and a new output directory under an external task root.
 
 ```bash

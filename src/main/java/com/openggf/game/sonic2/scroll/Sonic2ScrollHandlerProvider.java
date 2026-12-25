@@ -6,9 +6,12 @@ import com.openggf.game.GameServices;
 import com.openggf.game.ScrollHandlerProvider;
 import com.openggf.game.sonic2.DynamicHtz;
 import com.openggf.level.Level;
+import com.openggf.level.Pattern;
+import com.openggf.level.render.PreparedRunwayBackground;
 import com.openggf.level.scroll.ZoneScrollHandler;
 
 import java.io.IOException;
+import java.util.function.IntConsumer;
 import java.util.logging.Logger;
 
 /**
@@ -20,17 +23,43 @@ import java.util.logging.Logger;
  * ParallaxManager delegates to this provider without any game-specific
  * knowledge.
  */
-public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
+public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider, PreparedRunwayBackground.ArrivalScroll {
+    /** Link the handlers load() constructs without touching its ROM or resetting any live scroll. */
+    public static void linkHostedEntryTypes() {
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                SwScrlArz.class, SwScrlCnz.class, SwScrlCpz.class, SwScrlDez.class, SwScrlEhz.class,
+                SwScrlHtz.class, SwScrlMcz.class, SwScrlMtz.class, SwScrlOoz.class, SwScrlScz.class,
+                SwScrlWfz.class);
+    }
+
     private static final Logger LOGGER = Logger.getLogger(Sonic2ScrollHandlerProvider.class.getName());
 
     private final boolean writesFinalTwoEhzLines;
+    private final boolean detached;
+    private final Sonic2Ripple ripple;
 
     public Sonic2ScrollHandlerProvider() {
         this(false);
     }
 
     public Sonic2ScrollHandlerProvider(boolean writesFinalTwoEhzLines) {
+        this(writesFinalTwoEhzLines, Sonic2Ripple.live());
+    }
+
+    public Sonic2ScrollHandlerProvider(boolean writesFinalTwoEhzLines, Sonic2Ripple ripple) {
+        this(writesFinalTwoEhzLines, false, ripple);
+    }
+
+    private Sonic2ScrollHandlerProvider(boolean writesFinalTwoEhzLines, boolean detached, Sonic2Ripple ripple) {
+        this.ripple = ripple;
         this.writesFinalTwoEhzLines = writesFinalTwoEhzLines;
+        this.detached = detached;
+    }
+
+    public static Sonic2ScrollHandlerProvider detached(Rom rom) throws IOException {
+        var provider = new Sonic2ScrollHandlerProvider(false, true, new Sonic2Ripple());
+        provider.load(rom);
+        return provider;
     }
 
     private ParallaxTables tables;
@@ -59,27 +88,30 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
 
     @Override
     public void load(Rom rom) throws IOException {
-        if (loaded) {
-            return;
-        }
+        // Each ParallaxManager loads once. A new owner can reuse the same module.
+        loaded = false;
+        currentZone = -1;
+        currentAct = -1;
         try {
             tables = new ParallaxTables(rom);
             bgCamera = new BackgroundCamera();
 
-            arzHandler = new SwScrlArz(tables);
+            arzHandler = detached ? new SwScrlArz(tables, () -> false) : new SwScrlArz(tables);
             cnzHandler = new SwScrlCnz(tables);
-            cpzHandler = new SwScrlCpz(tables);
+            cpzHandler = new SwScrlCpz(tables, ripple);
             dezHandler = new SwScrlDez(tables, bgCamera);
-            ehzHandler = new SwScrlEhz(tables, writesFinalTwoEhzLines);
-            htzHandler = new SwScrlHtz(tables, bgCamera);
-            mczHandler = new SwScrlMcz(tables);
+            ehzHandler = new SwScrlEhz(tables, writesFinalTwoEhzLines, ripple);
+            htzHandler = new SwScrlHtz(tables, bgCamera, detached);
+            mczHandler = detached ? new SwScrlMcz(tables, () -> false) : new SwScrlMcz(tables);
             mtzHandler = new SwScrlMtz(bgCamera);
-            oozHandler = new SwScrlOoz(tables);
+            oozHandler = new SwScrlOoz(tables, detached);
             sczHandler = new SwScrlScz();
             wfzHandler = new SwScrlWfz(tables, bgCamera);
 
-            dynamicHtz = new DynamicHtz();
-            dynamicHtz.init();
+            if (!detached) {
+                dynamicHtz = new DynamicHtz();
+                dynamicHtz.init();
+            }
 
             loaded = true;
             LOGGER.info("Sonic 2 scroll handlers loaded.");
@@ -160,7 +192,7 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
                 }
                 // SCZ camera is driven by Tornado velocity, not player following.
                 // Freeze camera to prevent normal updatePosition() from overriding.
-                GameServices.camera().setFrozen(true);
+                if (!detached) GameServices.camera().setFrozen(true);
             }
             default -> {
                 // Other zones only need the bgCamera init (already done above)
@@ -174,6 +206,27 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider {
                 && dynamicHtz != null && level != null && htzHandler != null) {
             dynamicHtz.update(level, cameraX, htzHandler);
         }
+    }
+
+    @Override
+    public void prepareArrival(int zone, ScrollHandlerProvider source) {
+        if (!detached) throw new IllegalStateException("Arrival projection requires a detached scroll provider");
+        // InitCam_CPZ preserves the outgoing phase. Project the upcoming
+        // service from a copy, even if the worker prepared the art much earlier.
+        if (zone == Sonic2ZoneConstants.ZONE_CPZ && source instanceof Sonic2ScrollHandlerProvider live) {
+            ripple.restore(live.ripple.capture());
+        } else {
+            ripple.clear();
+        }
+    }
+
+    /** A preview owns its ROM art stream alongside its private scroll handler, if the zone streams tiles. */
+    public IntConsumer prepareDetachedDynamicArt(Rom rom, int romZone, Pattern[] patterns)
+            throws IOException {
+        if (!detached) throw new IllegalStateException("Background preview requires a detached scroll provider");
+        if (romZone != Sonic2ZoneConstants.ROM_ZONE_HTZ) return null;
+        var art = DynamicHtz.fromRom(rom);
+        return cameraX -> art.updateDetached(patterns, cameraX, htzHandler);
     }
 
     @Override

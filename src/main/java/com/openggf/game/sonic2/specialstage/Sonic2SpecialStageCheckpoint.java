@@ -18,10 +18,8 @@ import static com.openggf.game.sonic2.specialstage.Sonic2SpecialStageSlotPool.Ki
  * 3. Winged hand + "COOL!" message displays if rings >= requirement
  * 4. "NOT ENOUGH RINGS..." displays if rings < requirement, stage fails
  *
- * At the final checkpoint (checkpoint 3), the stage ends and the emerald is awarded
- * if the player met all ring requirements.
- *
- * Based on Obj5A implementation in s2.asm (lines 70839-71689).
+ * The final gate uses Obj59 ($FD). It shares Obj5A's failure text but owns
+ * its own exit timer (loc_36160, s2.asm:72576-72580).
  */
 public class Sonic2SpecialStageCheckpoint {
     private static final Logger LOGGER = Logger.getLogger(Sonic2SpecialStageCheckpoint.class.getName());
@@ -308,10 +306,10 @@ public class Sonic2SpecialStageCheckpoint {
     /**
      * Creates the message letters for the current checkpoint result.
      */
-    private void createCheckpointMessage() {
+    private void createCheckpointMessage(Result result) {
         messageLetters.clear();
 
-        if (lastResult == Result.FAILED) {
+        if (result == Result.FAILED) {
             // "NOT ENOUGH RINGS..." - multi-line
             // Line 1: "NOT ENOUGH" at y=$68
             createWordLetters("NOT", 0x5E, 0x68);
@@ -481,7 +479,7 @@ public class Sonic2SpecialStageCheckpoint {
         handTargetY = CHECKPOINT_HANDSHAKE_Y;
 
         // Create the appropriate message
-        createCheckpointMessage();
+        createCheckpointMessage(lastResult);
 
         if (onCheckpointResolved != null) {
             onCheckpointResolved.onCheckpointResolved(lastResult, currentCheckpoint,
@@ -628,7 +626,8 @@ public class Sonic2SpecialStageCheckpoint {
                     letter.flyoutAngle = TrigLookupTable.calcAngle(
                             (short) (letter.x - 0x80), (short) (letter.y - 0x70));
                     nativeSlotPool.setRoutine(letter.nativeHandle, 8);
-                    if (phase != MessagePhase.FADE_OUT) {
+                    // Obj59 can also own these letters without a checkpoint.
+                    if (phase == MessagePhase.MESSAGE_DISPLAY) {
                         phase = MessagePhase.MESSAGE_FLYOUT;
                     }
                 }
@@ -697,7 +696,23 @@ public class Sonic2SpecialStageCheckpoint {
             }
         }
         showCheckpointHand = nativeHand != null;
-        createCheckpointMessage();
+        allocateNativePhrase(source, lastResult);
+        if (onCheckpointResolved != null) {
+            onCheckpointResolved.onCheckpointResolved(lastResult, currentCheckpoint,
+                    ringRequirement, ringsCollected, pendingFinalCheckpoint);
+        }
+    }
+
+    // loc_36142 (s2.asm:72567-72573) calls the phrase routine directly.
+    // loc_35D6E (s2.asm:72314-72336) bypasses the wings, hand and checkpoint callback.
+    void showEmeraldFailure(Sonic2SpecialStageSlotPool.Handle source) {
+        if (nativeSlotPool != null && nativeSlotPool.isLive(source)) {
+            allocateNativePhrase(source, Result.FAILED);
+        }
+    }
+
+    private void allocateNativePhrase(Sonic2SpecialStageSlotPool.Handle source, Result result) {
+        createCheckpointMessage(result);
         for (int i = 0; i < messageLetters.size(); i++) {
             MessageLetter letter = messageLetters.get(i);
             letter.nativeHandle = nativeSlotPool.allocateAfterCurrent(
@@ -708,21 +723,16 @@ public class Sonic2SpecialStageCheckpoint {
             }
         }
         messageLetters.removeIf(letter -> letter.nativeHandle == null);
-        if (onCheckpointResolved != null) {
-            onCheckpointResolved.onCheckpointResolved(lastResult, currentCheckpoint,
-                    ringRequirement, ringsCollected, pendingFinalCheckpoint);
-        }
     }
 
     private void executeNativeHand() {
         if (nativeHandRoutine == 0xC) {
             if (--nativeHandTimer == 0) {
-                // Obj5A_RingCheckTrigger -> SSClearObjs (s2.asm:72615-72622,
-                // 72619-72650) clears fixed owners and persistent hidden UI too.
+                // Obj5A_RingCheckTrigger (s2.asm:71986-71993) clears the slots now.
+                // SpecialStage (s2.asm:6720-6725) reads SS_Check_Rings_flag after RunObjects.
+                // Keep FADE_OUT active until update() reports the failure on this pass.
                 nativeSlotPool.clear();
                 nativeHandCompleted = true;
-                phase = MessagePhase.COMPLETE;
-                showCheckpointHand = false;
             }
             return;
         }

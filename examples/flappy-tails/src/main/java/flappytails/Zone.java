@@ -14,16 +14,18 @@ import java.util.List;
  * @param speed       how far the course scrolls each frame, in 1/256 pixel
  * @param gap         the opening between each pair of pillars, in pixels
  * @param badniks     whether this stretch sends badniks through the gaps
- * @param ground      which of the act's floor stages to cut the ground strip from, and which
- *                    columns of it: chosen by eye to leave out waterfalls and machinery
+ * @param pillar      where to cut the pillar, or null for the act's flattest floor. Angel Island's
+ *                    flattest floors run inside hollow trees, whose dark walls would come along
+ *                    above the grass, so its two acts name a stretch with open sky behind it
+ * @param ground      where to cut the ground strip: chosen by eye to leave out waterfalls and machinery
  */
 record Zone(int zone, int act, String name, int music, int backdropTop, int speed, int gap, boolean badniks,
-            Ground ground) {
+            Cut pillar, Cut ground) {
     /**
-     * A ground strip's source: stage {@code stage} of {@code SceneRomArt.levelStages(zone, act,
-     * 400, 96, 8)}, columns {@code from} to {@code to} of it.
+     * A piece of the act's floor: stage {@code stage} of {@code SceneRomArt.levelStages(zone, act,
+     * length, 96, 8)}, columns {@code from} to {@code to} of it.
      */
-    record Ground(int stage, int from, int to) { }
+    record Cut(int length, int stage, int from, int to) { }
 
     /** Gates per zone: passing ten pillars takes you to the next zone. */
     static final int GATES = 10;
@@ -36,11 +38,13 @@ record Zone(int zone, int act, String name, int music, int backdropTop, int spee
      */
     static List<Zone> tour() {
         return List.of(
-                new Zone(0, 0, "ANGEL ISLAND", 0x01, 220, 0x200, 100, false, new Ground(0, 150, 400)),
-                new Zone(0, 1, "ANGEL ISLAND", 0x02, 320, 0x220, 96, false, new Ground(1, 0, 400)),
-                new Zone(1, 0, "HYDROCITY", 0x03, 64, 0x240, 92, true, new Ground(5, 0, 360)),
-                new Zone(6, 0, "LAUNCH BASE", 0x0D, 8, 0x260, 88, true, new Ground(1, 0, 400)),
-                new Zone(10, 0, "SKY SANCTUARY", 0x15, 520, 0x280, 84, true, new Ground(4, 0, 380)));
+                new Zone(0, 0, "ANGEL ISLAND", 0x01, 220, 0x200, 100, false,
+                        new Cut(128, 18, 64, 112), new Cut(128, 21, 0, 128)),
+                new Zone(0, 1, "ANGEL ISLAND", 0x02, 320, 0x220, 96, false,
+                        new Cut(128, 9, 64, 112), new Cut(400, 1, 0, 400)),
+                new Zone(1, 0, "HYDROCITY", 0x03, 64, 0x240, 92, true, null, new Cut(400, 5, 0, 360)),
+                new Zone(6, 0, "LAUNCH BASE", 0x0D, 8, 0x260, 88, true, null, new Cut(400, 1, 0, 400)),
+                new Zone(10, 0, "SKY SANCTUARY", 0x15, 520, 0x280, 84, true, null, new Cut(400, 4, 0, 380)));
     }
 
     /** Immutable definitions owned by one scene/run, including every distinct later-lap variant. */
@@ -83,7 +87,7 @@ record Zone(int zone, int act, String name, int music, int backdropTop, int spee
     Zone forLap(int lap) {
         if (lap <= 0) return this;
         return new Zone(zone, act, name, music, backdropTop, speed + 0x20 * Math.min(lap, 4),
-                Math.max(72, gap - 4 * lap), badniks, ground);
+                Math.max(72, gap - 4 * lap), badniks, pillar, ground);
     }
 
     String act1Or2() { return act == 0 ? "1" : "2"; }

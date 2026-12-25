@@ -15,6 +15,25 @@ public final class GraphicsProjectionAccess {
             throw new SecurityException("Rendering projection installation belongs to the engine host");
     }
 
+    /** Saves the nullable local override without freezing the host's current projection. */
+    public static float[] matrixOverride(GraphicsManager graphics) {
+        engineProjection(null);
+        return graphics.rawProjectionMatrixBuffer();
+    }
+
+    /** Check the engine caller once for a renderer bound to one graphics host. */
+    public static Engine engine(GraphicsManager graphics) {
+        engineProjection(null);
+        return new Engine(Objects.requireNonNull(graphics, "graphics"));
+    }
+
+    /** Keep this handle private to the renderer. The nullable override remains live. */
+    public static final class Engine {
+        private final GraphicsManager graphics;
+        private Engine(GraphicsManager graphics) { this.graphics = graphics; }
+        public float[] matrixOverride() { return graphics.rawProjectionMatrixBuffer(); }
+    }
+
     public static void install(GraphicsManager graphics, RenderProjection projection) {
         engineProjection(projection);
         Objects.requireNonNull(graphics,"graphics").setProjectionSource(projection);

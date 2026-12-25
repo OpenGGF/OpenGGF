@@ -1,6 +1,7 @@
 package com.openggf.mods.code;
 
 import com.openggf.game.GameModule;
+import com.openggf.game.session.EngineCallerInspectionBootstrap;
 import com.openggf.game.patch.GamePatch;
 import com.openggf.game.GameServices;
 import com.openggf.game.patch.GameplayLaunchRequest;
@@ -49,6 +50,9 @@ public final class DevelopmentPatchLoader {
         }
         if (manifest.entrypoint() == null && manifest.campaign() == null)
             throw new IOException(absolute + " has no code entrypoint or data-only campaign");
+        if (manifest.entrypoint() != null && !EngineCallerInspectionBootstrap.allowsExternalCode()) {
+            throw new IOException("Loading creator classes is unavailable on this platform");
+        }
         var loader = new URLClassLoader(new java.net.URL[]{absolute.toUri().toURL()},
                 DevelopmentPatchLoader.class.getClassLoader());
         if (manifest.entrypoint() == null) return new PreparedDecorator(absolute, manifest, loader, null);
@@ -70,6 +74,7 @@ public final class DevelopmentPatchLoader {
         private final Class<? extends GgfMod> entrypoint;
         private volatile boolean closed;
         private volatile boolean accepted;
+        private volatile boolean disabled;
 
         private PreparedDecorator(Path jar, ModManifest manifest, URLClassLoader loader,
                                   Class<? extends GgfMod> entrypoint) {
@@ -107,6 +112,7 @@ public final class DevelopmentPatchLoader {
 
         public GameModule apply(GameModule base, GameplayLaunchRequest request) {
             if (closed) throw new IllegalStateException("Development mod loader is closed");
+            if (disabled) throw new IllegalStateException("Development mod is pending-disabled: " + manifest.id());
             java.util.Objects.requireNonNull(request, "request");
             ModRegistrationPlan frozen;
             try (var assets = ModAssetRoot.jar(jar.getParent(), jar, ModInputLimits.production())) {
@@ -121,7 +127,7 @@ public final class DevelopmentPatchLoader {
             }
             // Every launch receives a distinct callback quarantine as well as fresh registration objects.
             var boundary = new ModFaultBoundary(java.util.Map.of(), new com.openggf.mods.ModRuntimeFindingStore(),
-                    disabled -> new com.openggf.mods.ModStateSaveResult.Saved(), disabled -> { });
+                    owners -> new com.openggf.mods.ModStateSaveResult.Saved(), owners -> disabled = true);
             String game = base.getGameId().code();
             ModRegistrationPlan nativePlan = frozen.stockScenePlans().stream()
                     .filter(candidate -> game.equals(candidate.baseGameId()))

@@ -5,12 +5,14 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.ModApi;
+import com.openggf.game.internal.CameraMinimumYPolicy;
 import com.openggf.game.rules.CameraRules;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.snapshot.CameraSnapshot;
 import com.openggf.sprites.Sprite;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
 
 @ModApi
 public class Camera implements RewindSnapshottable<CameraSnapshot> {
@@ -58,7 +60,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	private short maxYTarget;
 
 	// ROM uses 2 pixels per frame for boundary easing
-	private static final short BOUNDARY_EASE_STEP = 2;
+	static final short BOUNDARY_EASE_STEP = 2;
 
 	// Flag indicating boundary is actively changing (ROM: Camera_Max_Y_Pos_Changing)
 	// When true, normal vertical scroll rules may be modified
@@ -99,11 +101,21 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	private static final int VERTICAL_WRAP_BG_MASK = 0x3FF; // AND mask for BG Y
 	// Tracks whether a wrap occurred this frame, and the delta applied
 	private boolean lastFrameWrapped = false;
+	/**
+	 * The vertical wrap triggers when the scroll reaches row 0 at or above the top boundary, adding
+	 * the range to the camera and the player, instead of at -$100 (set by the level through
+	 * {@link CameraMotionInternalAccess#setVerticalWrapAtTopBoundary}).
+	 */
+	boolean verticalWrapAtTopBoundary = false;
 	private short wrapDeltaY = 0;
 
 	private AbstractPlayableSprite focusedSprite;
 
 	private short width;
+	// Display width the renderer draws. Equals width except in NATIVE widescreen
+	// draw mode, where width is the native 320 simulation window and the display
+	// adds a presentation-only inset on each side.
+	private short presentationWidth;
 	private short height;
 	private DeadzoneMode deadzoneMode = DeadzoneMode.PROPORTIONAL;
 
@@ -150,6 +162,18 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	// false for them. Set per-game from CameraRules.uncappedLeftwardHorizontalScroll.
 	private boolean uncappedLeftwardHorizontalScroll = false;
 
+	// ROM (Sonic CD): camXCenter - 160. LevelSizeLoad writes camXCenter = 160
+	// (scddisasm src/Level/Palmtree Panic/Scroll (Act 1 Present).asm:34) and
+	// ObjSonic_ExtCamera pans it by 2px per frame inside [96, 224]
+	// (src/Level/_Objects/Sonic/Main.asm:231-283). Zero for every game whose
+	// CameraRules.playerSpeedPansHorizontalFocus is false.
+	private short horizontalFocusOffset = 0;
+	private static final int EXTENDED_PAN_SPEED = 0x600;
+	private static final int EXTENDED_PAN_STEP = 2;
+	/** {@code 320/2}: camXCenter at rest (offset 0). */
+	private static final int EXTENDED_PAN_CENTRE = 160;
+	private static final int EXTENDED_PAN_LIMIT = 64;
+
 	// ROM: Fast_V_scroll_flag. Moving solids request this for the current frame
 	// when the player is standing on them, so grounded vertical follow uses the
 	// fast cap even if the player's own ground speed is low.
@@ -169,7 +193,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	}
 
 	public Camera(SonicConfigurationService configService) {
-		width = configService.getShort(SonicConfiguration.SCREEN_WIDTH_PIXELS);
+		applyViewportWidths(configService);
 		height = configService.getShort(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
 		deadzoneMode = DeadzoneMode.parse(
 				configService.getString(SonicConfiguration.WIDESCREEN_DEADZONE_MODE));
@@ -177,7 +201,9 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 
     /** Applies a module-selected viewport before loading its destination course. */
     public void refreshViewportDimensions(SonicConfigurationService config) {
-        width = config.getShort(SonicConfiguration.SCREEN_WIDTH_PIXELS);
+        int previousWidth = width;
+        applyViewportWidths(config);
+        if (previousWidth != width) NativeViewportFraming.leaveArena(this);
         height = config.getShort(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
         deadzoneMode = DeadzoneMode.parse(config.getString(SonicConfiguration.WIDESCREEN_DEADZONE_MODE));
     }
@@ -219,7 +245,9 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 			x = clampAxisWithWrap(x, (short) (minX - nativeArenaInset()),
 					(short) (maxX - nativeArenaInset()));
 			var horizontalLock = widescreenHorizontalArenaLock();
+			var arena = NativeViewportFraming.arena(this);
 			if (horizontalLock.isPresent()) x = (short) horizontalLock.getAsInt();
+			else if (arena != null) x = arena.project(this, x, true, true);
 			x = (short) Math.min(x, viewportMaxX);
 			y = clampAxisWithWrap(y, minY, maxY);
 			fastVerticalScrollRequested = false;
@@ -258,7 +286,18 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// updated by ground collision across the wrap boundary between frames).
 		short focusedSpriteRealY;
 		int focusCentreY = currentFocusCentreY();
-		if (verticalWrapEnabled && !beforeLevelSetup) {
+		CameraRules verticalRules = cameraRulesFor(focusedSprite);
+		if (verticalWrapEnabled && !beforeLevelSetup && minY == (short) -0x100
+				&& verticalRules != null && verticalRules.playerControlAppliesVerticalWrapMask()) {
+			// S2 ScrollVerti (s2.asm:18144-18150) and S3K MoveCameraY
+			// (sonic3k.asm:38480-38486) mask the local y_pos - Camera_Y_pos word
+			// with $7FF / Screen_Y_wrap_value only while Camera_min_Y_pos is -$100
+			// (the same gate as applyScreenYWrapValue). The
+			// result is unsigned: a player above the camera top reads as a large
+			// positive distance, and the airborne window then scrolls DOWN at the
+			// cap (loc_1C146 -> loc_1C1B0, sonic3k.asm:38499-38510,38552-38559).
+			focusedSpriteRealY = (short) ((focusCentreY - y) & verticalWrapMask);
+		} else if (verticalWrapEnabled && !beforeLevelSetup) {
 			int diff = focusCentreY - (int) y;
 			diff = ((diff % verticalWrapRange) + verticalWrapRange) % verticalWrapRange;
 			if (diff > verticalWrapRange / 2) {
@@ -367,7 +406,9 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// When wrapping is active, coordinate masking replaces normal Y clamping.
 		lastFrameWrapped = false;
 		wrapDeltaY = 0;
-		if (verticalWrapEnabled && !beforeLevelSetup) {
+		if (verticalWrapEnabled && !beforeLevelSetup && verticalWrapAtTopBoundary) {
+			wrapAtTopBoundary(yBeforeVerticalScroll);
+		} else if (verticalWrapEnabled && !beforeLevelSetup) {
 			// Upward wrap: camera Y at or below -256 (0xFF00 signed)
 			// ROM: cmpi.w #-$100,d1 / bgt.s .noupwrap — wraps when d1 <= -$100
 			if (y <= -0x100) {
@@ -477,6 +518,32 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		return forcedScrollRequested ? forcedScrollY : focusedSprite.getCentreY();
 	}
 
+	/**
+	 * Sonic CD Tidal Tempest acts 2 and 3 {@code ScrollFgY} (r4/scroll_3c.asm:497-535; scroll_2a.asm:521-530):
+	 * scrolling up to a position at or above the top boundary that is also at or above row 0
+	 * ({@code cmp.w top_bound,d1; bgt; cmpi.w #0,d1; bgt}) adds $800 to the position, the player's Y and
+	 * the camera; scrolling down to the bottom boundary at or past $800 subtracts it and masks the
+	 * player's Y with $7FF, as Sonic 1's {@code ScrollVertical} does. Neither runs when the scroll did not move.
+	 */
+	private void wrapAtTopBoundary(short yBeforeVerticalScroll) {
+		short oldY = y;
+		if (y < yBeforeVerticalScroll && y <= minY && y <= 0) {
+			y = (short) (y + verticalWrapRange);
+			if (focusedSprite != null) {
+				focusedSprite.setCentreYPreserveSubpixel((short) (focusedSprite.getCentreY() + verticalWrapRange));
+			}
+		} else if ((y > yBeforeVerticalScroll || maxYChanging) && y >= maxY && y >= verticalWrapRange) {
+			y = (short) (y - verticalWrapRange);
+			if (focusedSprite != null) {
+				focusedSprite.setCentreYPreserveSubpixel((short) (focusedSprite.getCentreY() & verticalWrapMask));
+			}
+		} else {
+			return;
+		}
+		lastFrameWrapped = true;
+		wrapDeltaY = (short) (y - oldY);
+	}
+
 	private void wrapFocusedSpriteYPositionWord() {
 		if (focusedSprite == null) {
 			return;
@@ -515,7 +582,10 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// must still follow the player (e.g. DEZ2's gravity-reversing arena).
 		var horizontalLock = widescreenHorizontalArenaLock();
 		if (horizontalLock.isPresent()) return (short) horizontalLock.getAsInt();
-		short nextX = x;
+		var arena = NativeViewportFraming.arena(this);
+		// Move the native picture first. Fitting a whole room into a wide view
+		// must not feed its display offset back into the next scroll step.
+		short nextX = (short) (x + (arena == null ? 0 : arena.offset()));
 		short focusedSpriteRealX;
 		if (horizScrollDelayFrames > 0) {
 			// ROM: MoveCameraX stores the delay count in the high byte of
@@ -560,8 +630,18 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// and the second test only runs once the first proved the value non-negative,
 		// so the "horizontal wrap" the fix targets is unreachable at S1 level extents.
 		// No behavioural choice is being made here.
-		int deadzoneLeft = DeadzoneGeometry.leftEdge(width, deadzoneMode);
-		int deadzoneRight = DeadzoneGeometry.rightEdge(width);
+		// Sonic CD's MoveScreenHoriz has no sweet spot: it subtracts camXCenter and
+		// scrolls on any non-zero difference, returning with no scroll and no
+		// boundary clamp only when the difference is exactly zero (.AtDest), and it
+		// caps both directions at 16 (scddisasm src/Level/Palmtree Panic/
+		// Scroll (Act 1 Present).asm:565-608). Its first test is bcs on the
+		// unsigned difference; as for S1 above, every reachable value agrees with
+		// the signed compare below.
+		CameraRules rules = cameraRulesFor(focusedSprite);
+		boolean pointFocus = rules != null && rules.horizontalFocusWithoutDeadzone();
+		int deadzoneRight = DeadzoneGeometry.rightEdge(width) + horizontalFocusOffset;
+		int deadzoneLeft = pointFocus ? deadzoneRight
+				: DeadzoneGeometry.leftEdge(width, deadzoneMode) + horizontalFocusOffset;
 		if (focusedSpriteRealX < deadzoneLeft) {
 			short difference = (short) (focusedSpriteRealX - deadzoneLeft);
 			// ROM S1 leaves the leftward move uncapped (FixBugs=0); S2/S3K cap it.
@@ -574,7 +654,8 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 			if (applyBoundaryClamp) {
 				nextX = clampLeftBoundary(nextX);
 			}
-		} else if (focusedSpriteRealX >= deadzoneRight) {
+		} else if (pointFocus ? focusedSpriteRealX > deadzoneRight
+				: focusedSpriteRealX >= deadzoneRight) {
 			short difference = (short) (focusedSpriteRealX - deadzoneRight);
 			if (difference > cameraStepCap) {
 				nextX += cameraStepCap;
@@ -588,16 +669,17 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		}
 		// else: ROM sweet spot - no scroll, no boundary clamp.
 
-		return nextX;
+		return arena == null ? nextX : arena.project(this, nextX, consumeDelayState, false);
 	}
 
 	/**
 	 * A zone may project its native camera window into the viewport without
 	 * rewriting minX/maxX: those ROM words also define player movement walls.
 	 * Ordinary cameras and 320px views retain the original clamp unchanged.
-	 * The owning zone captures its opt-in, avoiding a second rewind owner here.
+	 * Arena gates retain their projection with the camera transition.
 	 */
 	private int nativeArenaInset() {
+		if (NativeViewportFraming.arena(this) != null) return NativeViewportFraming.inset(width);
 		var framing = com.openggf.game.internal.NativeArenaCameraFraming.current();
 		return framing != null && framing.centerNativeArenaCamera() ? NativeViewportFraming.inset(width) : 0;
 	}
@@ -816,7 +898,11 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 				// DynamicLevelEvents running after ScrollVertical), y here is the
 				// POST-scroll camera, exactly as ROM reads v_screenposy. The +8 step
 				// therefore reaches next frame's camera clamp, not this frame's.
-				if (focusedSprite != null && (y + 8) >= maxY && focusedSprite.getAir()) {
+				// A hosted boost can carry a grounded roll down a chute faster than
+				// the ordinary limit opens. Use the same fast descent for that roll.
+				// The target and the player's live death-plane check stay native.
+				if (focusedSprite != null && (y + 8) >= maxY
+						&& (focusedSprite.getAir() || HostedPlayerBoost.fastCameraDescent(focusedSprite))) {
 					step = (short) (BOUNDARY_EASE_STEP * 4); // 8 pixels/frame
 				}
 				maxY += step;
@@ -837,7 +923,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		}
 
 		// Ease minY toward target (simple 2px/frame, no acceleration)
-		if (minY != minYTarget) {
+		if (minY != minYTarget && easesMinimumYBoundary()) {
 			short diff = (short) (minYTarget - minY);
 			if (diff > 0) {
 				minY += Math.min(diff, BOUNDARY_EASE_STEP);
@@ -868,6 +954,14 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 				minX += Math.max(diff, -BOUNDARY_EASE_STEP);
 			}
 		}
+	}
+
+	/**
+	 * A level-event tail that moves the bottom boundary itself before this frame's scroll
+	 * marks it as shifting for that scroll's clamp ({@link CameraMotionInternalAccess}).
+	 */
+	void markBottomBoundaryShifting() {
+		maxYChanging = true;
 	}
 
 	/** Installs an optional observer used by lifecycle diagnostics and tests. */
@@ -926,7 +1020,8 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 *       with {@code sprite_top_boundary=$80}, {@code screen_height=224}. This is
 	 *       algebraically {@code ((relY + 32) & $7FF) < screen_height + 64}. The mask
 	 *       is the literal VDP {@code $7FF}, independent of the level's vertical
-	 *       wrap range. S1 uses the same routine/margin.</li>
+	 *       wrap range. S1 BuildSprites (_inc/BuildSprites.asm:47-75) uses
+	 *       the same margin with a signed comparison.</li>
 	 *   <li>S3K {@code Render_Sprites} (sonic3k.asm:36396-36404):
 	 *       {@code d1 = ((y_pos - Camera_Y_pos_copy) + height_pixels) & Screen_Y_wrap_value};
 	 *       off-screen iff {@code d1 >= 2*height_pixels + 224}. That is
@@ -954,16 +1049,21 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		CameraRules rules = cameraRulesFor(sprite);
 		boolean useS3kMargin = rules != null && rules.useScreenYWrapValueForVisibility();
 		int yMargin = useS3kMargin ? widthPixels : 32;
+		// Render_Sprites (sonic3k.asm:36396-36404) adds 224 to twice
+		// height_pixels. Extra output lines must not extend this gameplay
+		// flag. Obj_MGZ2_BossTransition (sonic3k.asm:30240-30302) holds
+		// Sonic at +$100 until loc_16384 sees the flag clear for rescue.
+		int flagHeight = Math.min(height, CameraRules.NATIVE_SPRITE_WINDOW_HEIGHT);
 		if (verticalWrapEnabled) {
 			// ROM-accurate wrap window: bias by the low margin BEFORE masking, then
-			// one unsigned-range compare. S2/S1 BuildSprites masks with the literal
+			// one unsigned-range compare. S2 BuildSprites masks with the literal
 			// VDP $7FF (s2.asm:30601); S3K masks with Screen_Y_wrap_value
 			// (sonic3k.asm:36400, modelled by verticalWrapMask).
 			int mask = useS3kMargin ? verticalWrapMask : 0x7FF;
 			int wrapped = (relY + yMargin) & mask;
-			return wrapped < height + 2 * yMargin;
+			return wrapped < flagHeight + 2 * yMargin;
 		}
-		return relY >= -yMargin && relY < height + yMargin;
+		return relY >= -yMargin && relY < flagHeight + yMargin;
 	}
 
 	public void setFocusedSprite(AbstractPlayableSprite sprite) {
@@ -1094,8 +1194,102 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		return (short) (renderCopyY + shakeOffsetY);
 	}
 
+	/** Simulation viewport width: the window gameplay, placement and on-screen tests use. */
 	public short getWidth() {
 		return width;
+	}
+
+	/** NATIVE widescreen draw mode: the picture is wider than the simulation window. */
+	boolean hasPresentationMargin() {
+		return presentationWidth > width;
+	}
+
+	/** Display width the renderer draws; at least {@link #getWidth()}. */
+	short getPresentationWidth() {
+		return presentationWidth;
+	}
+
+	/**
+	 * Presentation-only pixels drawn left of the simulation window (0 unless NATIVE
+	 * widescreen). The picture is centred on the native window, then slid so it stays
+	 * inside the world the ROM camera bounds can show, {@code [minX, maxX + width)}; a
+	 * range narrower than the picture (a locked arena) centres on that range instead.
+	 * The native window always stays inside the picture.
+	 */
+	int getPresentationInset() {
+		return getPresentationInset(x);
+	}
+
+	int getPresentationInset(int cameraX) {
+		int extra = presentationWidth - width;
+		if (extra <= 0) return 0;
+		int left = cameraX - extra / 2;
+		if (minX <= maxX) {
+			int lowest = minX, highest = maxX + width - presentationWidth;
+			left = lowest <= highest ? Math.clamp(left, lowest, highest)
+					: NativeViewportFraming.centeredNativeLeft(minX, maxX) - extra / 2;
+		}
+		return cameraX - Math.clamp(left, cameraX - extra, cameraX);
+	}
+
+	/**
+	 * Presentation-only pixels to move a wide picture left while the focused player runs
+	 * off the right of the ROM screen, given {@code rightMargin} picture pixels drawn right
+	 * of the 320-pixel window. Sonic_LevelBound stops the player at
+	 * {@code v_limitright2 + $128} under a screen lock and {@code + $128 + $40} otherwise,
+	 * Sonic_LevelBound (_incObj/01 Sonic.asm:1057-1079; s2.asm:37233-37251):
+	 * the extra $40 puts the player wholly off a 320-pixel screen, which is how the S1/S2
+	 * act-end run-off leaves the picture. A wider picture still shows that spot, so it
+	 * gives up its right margin across those $40 pixels and its right edge ends on the ROM
+	 * screen's. Gameplay is not touched; it is zero unless the camera is at its right limit.
+	 * Used by recorded-run capture, which draws its wider picture from the camera's left
+	 * edge; {@link #getPresentationInset()} does not apply it.
+	 */
+	int rightWallRunOffSlide(int rightMargin) {
+		if (rightMargin <= 0 || focusedSprite == null || x != maxX) return 0;
+		int pastLockedWall = focusedSprite.getCentreX() - (maxX + LOCKED_RIGHT_WALL);
+		return Math.clamp(pastLockedWall, 0, RIGHT_WALL_RUN_OFF) * rightMargin / RIGHT_WALL_RUN_OFF;
+	}
+
+	/** Sonic_LevelBound's right wall past {@code v_limitright2}: $128 locked, $40 more otherwise. */
+	private static final int LOCKED_RIGHT_WALL = 0x128, RIGHT_WALL_RUN_OFF = 0x40;
+
+	/** Left edge of the drawn picture, including shake. */
+	short getPresentationXWithShake() {
+		return (short) (getXWithShake() - getPresentationInset());
+	}
+
+	/**
+	 * A detached copy whose simulation window is the drawn picture: its X is the
+	 * presentation left edge and its width the display width. Renderers draw through
+	 * it; it is never used for gameplay and has no presentation inset of its own.
+	 */
+	Camera presentationProjection() {
+		Camera projection = new Camera(presentationWidth, height);
+		projection.width = presentationWidth;
+		projection.presentationWidth = presentationWidth;
+		projection.height = height;
+		projection.deadzoneMode = deadzoneMode;
+		projection.restoreValues(capture());
+		projection.focusedSprite = focusedSprite;
+		int inset = getPresentationInset();
+		projection.x = (short) (x - inset);
+		projection.renderCopyX = (short) (renderCopyX - inset);
+		return projection;
+	}
+
+	private void applyViewportWidths(SonicConfigurationService config) {
+		presentationWidth = config.getShort(SonicConfiguration.SCREEN_WIDTH_PIXELS);
+		width = (short) com.openggf.configuration.SimulationViewport.width(presentationWidth,
+				com.openggf.configuration.WidescreenDrawMode.parse(
+						config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE)));
+		if (presentationWidth < width) presentationWidth = width;
+	}
+
+	private Camera(short width, short height) {
+		this.width = width;
+		this.presentationWidth = width;
+		this.height = height;
 	}
 
 	public short getHeight() {
@@ -1111,7 +1305,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * Use setMinXTarget() for smooth easing.
 	 */
 	public void setMinX(short minX) {
-		boundaryDestination.resetForMissingSnapshot();
+		boundaryDestination.clearDestination();
 		this.minX = minX;
 		this.minXTarget = minX;
 	}
@@ -1126,7 +1320,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * Current minX will ease toward this value at 2px/frame.
 	 */
 	public void setMinXTarget(short minXTarget) {
-		boundaryDestination.resetForMissingSnapshot();
+		boundaryDestination.clearDestination();
 		this.minXTarget = minXTarget;
 	}
 
@@ -1214,6 +1408,12 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		return true;
 	}
 
+	private boolean easesMinimumYBoundary() {
+		var module = focusedSprite == null ? null : focusedSprite.currentGameModule();
+		return module == null || !(module.getLevelEventProvider() instanceof CameraMinimumYPolicy policy)
+				|| policy.easesMinimumYBoundary();
+	}
+
 	private static CameraRules cameraRulesFor(AbstractPlayableSprite sprite) {
 		if (sprite == null) {
 			return null;
@@ -1255,7 +1455,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * Use setMaxXTarget() for smooth easing.
 	 */
 	public void setMaxX(short maxX) {
-		boundaryDestination.resetForMissingSnapshot();
+		boundaryDestination.clearDestination();
 		this.maxX = maxX;
 		this.maxXTarget = maxX;
 		this.maxXBeforeBoundaryEasing = maxX;
@@ -1277,7 +1477,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * Current maxX will ease toward this value at 2px/frame.
 	 */
 	public void setMaxXTarget(short maxXTarget) {
-		boundaryDestination.resetForMissingSnapshot();
+		boundaryDestination.clearDestination();
 		this.maxXTarget = maxXTarget;
 	}
 
@@ -1340,6 +1540,60 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 */
 	public void setYPosBias(short yPosBias) {
 		this.yPosBias = yPosBias;
+	}
+
+	/**
+	 * Sonic CD's {@code ObjSonic_ExtCamera} (scddisasm
+	 * src/Level/_Objects/Sonic/Main.asm:231-283), run by the player's main routine
+	 * before its movement mode, so it reads the ground speed the previous frame
+	 * left. At {@code |ground speed| >= $600} the focus column moves 2px per frame
+	 * away from the direction of travel, to at most 64px either side of the screen
+	 * centre; below that it returns to the centre 2px per frame. No-op for games
+	 * whose rules do not pan the focus.
+	 *
+	 * <p>The ROM's first branch also resets the pan while the Palmtree Panic 3D
+	 * ramp flag is set left of x=$1B00 (Main.asm:240-244). The 3D ramp is not
+	 * hosted; when it is, that condition is the caller's {@code resetOnly}.
+	 */
+	public void updateHorizontalFocusPan(AbstractPlayableSprite player, boolean resetOnly) {
+		CameraRules rules = cameraRulesFor(player);
+		if (rules == null || !rules.playerSpeedPansHorizontalFocus()) {
+			return;
+		}
+		short groundSpeed = player.getGSpeed();
+		int speed = Math.abs((int) groundSpeed);
+		// The ROM steps the word camXCenter and caps only on the side it moves toward (unsigned
+		// bcs/bcc, src/Level/_Objects/Sonic/Main.asm:252-263, reset :265-275), so a centre an
+		// object wrote outside [96, 224] (sub_20C97C, objects/r7/boss.asm:1268-1286) stays there
+		// on the other side.
+		int centre = (horizontalFocusOffset + EXTENDED_PAN_CENTRE) & 0xFFFF;
+		if (!resetOnly && speed >= EXTENDED_PAN_SPEED) {
+			if (groundSpeed >= 0) {
+				centre = (centre - EXTENDED_PAN_STEP) & 0xFFFF;
+				if (centre < EXTENDED_PAN_CENTRE - EXTENDED_PAN_LIMIT) centre = EXTENDED_PAN_CENTRE - EXTENDED_PAN_LIMIT;
+			} else {
+				centre = (centre + EXTENDED_PAN_STEP) & 0xFFFF;
+				if (centre >= EXTENDED_PAN_CENTRE + EXTENDED_PAN_LIMIT) centre = EXTENDED_PAN_CENTRE + EXTENDED_PAN_LIMIT;
+			}
+		} else if (centre != EXTENDED_PAN_CENTRE) {
+			centre = (centre + (centre > EXTENDED_PAN_CENTRE ? -EXTENDED_PAN_STEP : EXTENDED_PAN_STEP)) & 0xFFFF;
+		}
+		horizontalFocusOffset = (short) (centre - EXTENDED_PAN_CENTRE);
+	}
+
+	/** Focus column offset from the screen centre (ROM camXCenter - 160). */
+	public short getHorizontalFocusOffset() {
+		return horizontalFocusOffset;
+	}
+
+	/** An object's write of the focus column ({@code move.w d0,camXCenter}): offset from the screen centre. */
+	void setHorizontalFocusOffset(short offset) {
+		horizontalFocusOffset = offset;
+	}
+
+	/** LevelSizeLoad: {@code move.w #320/2,camXCenter.w}. */
+	public void resetHorizontalFocusOffset() {
+		horizontalFocusOffset = 0;
 	}
 
 	/**
@@ -1529,6 +1783,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		levelStarted = true;
 		focusedSprite = null;
 		yPosBias = DEFAULT_Y_BIAS;
+		horizontalFocusOffset = 0;
 		fastScrollCap = DEFAULT_FAST_SCROLL_CAP;
 		fastVerticalScrollRequested = false;
 		forcedScrollRequested = false;
@@ -1537,6 +1792,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		verticalWrapEnabled = false;
 		verticalWrapRange = VERTICAL_WRAP_RANGE;
 		verticalWrapMask = VERTICAL_WRAP_RANGE - 1;
+		verticalWrapAtTopBoundary = false;
 		lastFrameWrapped = false;
 		wrapDeltaY = 0;
 	}
@@ -1575,6 +1831,11 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		fastVerticalScrollRequested = true;
 	}
 
+	/** Clears the pending request when a later object slot overwrites it. */
+	void clearFastVerticalScrollRequest() {
+		fastVerticalScrollRequested = false;
+	}
+
 	/**
 	 * Requests ROM {@code Scroll_force_positions} behavior for the next camera
 	 * update. Instead of tracking the focused sprite, the camera-position math
@@ -1610,7 +1871,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 				levelStarted,
 				verticalWrapEnabled, verticalWrapRange, verticalWrapMask,
 				lastFrameWrapped, wrapDeltaY, yPosBias, fastScrollCap,
-				customMaxXBoundaryEasingClaimed, viewportMaxX);
+				customMaxXBoundaryEasingClaimed, viewportMaxX, horizontalFocusOffset);
 	}
 
 	@Override
@@ -1662,6 +1923,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		yPosBias = snapshot.yPosBias();
 		fastScrollCap = snapshot.fastScrollCap();
 		customMaxXBoundaryEasingClaimed = snapshot.customMaxXBoundaryEasingClaimed();
+		horizontalFocusOffset = snapshot.horizontalFocusOffset();
 	}
 
 	/**
@@ -1679,7 +1941,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		if (mainCode == null || mainCode.isBlank()) {
 			mainCode = "sonic";
 		}
-		Sprite candidate = sm.getSprite(mainCode);
+		Sprite candidate = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(sm, mainCode);
 		if (candidate instanceof AbstractPlayableSprite aps) {
 			focusedSprite = aps;
 		}

@@ -1,5 +1,7 @@
 package com.openggf.mods.ui;
 
+import com.openggf.platform.EngineThreads;
+
 import com.openggf.graphics.text.BitmapFontTables;
 import com.openggf.graphics.text.BitmapFontTables.Glyph;
 
@@ -7,6 +9,7 @@ import java.io.UncheckedIOException;
 import java.text.BreakIterator;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Unicode bitmap text for player-chosen strings such as display names. Glyphs come from the
@@ -26,12 +29,16 @@ public final class NameFont {
     /** Baseline distance from the top of the line box. */
     public static final int BASELINE = 10;
     private static final String ELLIPSIS = "…";
+    private static final Set<Character.UnicodeScript> UNSHAPED = Set.of(Character.UnicodeScript.COMMON,
+            Character.UnicodeScript.LATIN, Character.UnicodeScript.GREEK, Character.UnicodeScript.CYRILLIC,
+            Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA,
+            Character.UnicodeScript.HANGUL, Character.UnicodeScript.BOPOMOFO);
 
     private NameFont() { }
 
     /** Starts loading the glyph tables in the background so the first draw does not wait. */
     public static void preload() {
-        Thread.ofVirtual().name("openggf-name-font").start(Tables::get);
+        EngineThreads.start("openggf-name-font", Tables::get);
     }
 
     /** Advance width in pixels. */
@@ -128,6 +135,22 @@ public final class NameFont {
     public static boolean covers(int codePoint) {
         Tables tables = Tables.get();
         return tables.fusion.containsKey(codePoint) || tables.unifont.containsKey(codePoint);
+    }
+
+    /**
+     * Whether {@code text} looks as it should in this face: every character has a visible glyph
+     * inside the line box, and nothing needs joining, reordering or right-to-left layout.
+     */
+    static boolean suits(String text) {
+        Tables tables = Tables.get();
+        boolean simple = text.codePoints().allMatch(c -> c == ' ' || !Character.isWhitespace(c)
+                && !Character.isISOControl(c) && Character.getType(c) != Character.FORMAT
+                && Character.getType(c) != Character.NON_SPACING_MARK && Character.getType(c) != Character.COMBINING_SPACING_MARK
+                && UNSHAPED.contains(Character.UnicodeScript.of(c))
+                && (tables.fusion.containsKey(c) || tables.unifont.containsKey(c)));
+        if (!simple) return false;
+        int[] rows = extent(text);
+        return rows[0] == 0 && rows[1] == LINE_HEIGHT - 1;
     }
 
     private static final class Tables {

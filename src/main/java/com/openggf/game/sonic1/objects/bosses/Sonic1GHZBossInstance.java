@@ -24,7 +24,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  *  10: ASCENT       — Multi-stage upward movement, play zone music at timer = 0x30
  *  12: ESCAPE       — X vel 0x400, Y vel -0x40, extend camera right, delete when off-screen
  *
- * Face and flame are rendered as overlays on the ship (not separate object instances).
+ * Face and flame are independently dispatched objects that copy the ship position.
  */
 public class Sonic1GHZBossInstance extends AbstractS1EggmanBossInstance implements RewindRecreatable {
 
@@ -111,28 +111,6 @@ public class Sonic1GHZBossInstance extends AbstractS1EggmanBossInstance implemen
     }
 
     @Override
-    protected boolean defeatDeferralAppliesToThisBoss() {
-        // ROM: the killing hit sets obStatus bit 7; the boss only acts on it when its
-        // own routine reaches BGHZ_ShipUpdate, where BGHZ_Defeated does
-        //   move.b #8,ob2ndRout(a0)   ; select BGHZ_Explode
-        //   move.w #$B3,BGHZ_BossGenericTimer(a0)
-        //   rts
-        // (docs/s1disasm/_incObj/3D, 48 Boss - GHZ Main and Wrecking Ball.asm:140-145).
-        // BGHZ_Defeated returns WITHOUT falling through to BGHZ_Explode, so the newly
-        // selected secondary routine — and its first `subq.w #1,BGHZ_BossGenericTimer`
-        // (asm:224) — is not dispatched until the next frame (BGHZ_ShipMain re-reads
-        // ob2ndRout at the top, asm:67-69). The engine selects the defeat routine during
-        // the touch-response pass that runs before this object's own update(), so without
-        // this one-frame deferral updateDefeatWait() decrements the $B3 timer on the same
-        // frame the routine changed. ROM holds the timer at $B3 for exactly one frame
-        // (trace f8295 off3c hi=$B3, first decrement f8296 -> $B2) before the explode
-        // countdown begins. The deferral restores that settle frame, which propagates
-        // through ascent (BGHZ_Recover) to BGHZ_Escape so the `addq.w #2,(v_limitright2)`
-        // camera scroll starts on the correct frame (trace f8570, not f8569).
-        return true;
-    }
-
-    @Override
     protected void onHitTaken(int remainingHits) {
         // ROM: sfx_HitBoss is played by BossHitHandler
         // Face shows hit animation
@@ -141,11 +119,9 @@ public class Sonic1GHZBossInstance extends AbstractS1EggmanBossInstance implemen
 
     @Override
     protected void onDefeatStarted() {
-        // ROM: ReactToItem sets obStatus bit 7; GBall components read it independently.
+        // ReactToItem marks the ship immediately. BGHZ_ShipUpdate (99-110)
+        // reads that mark after the current combat routine has moved the ship.
         state.renderFlags |= 0x80;
-        // ROM: loc_1784C — boss defeated, transition to state 8
-        state.routineSecondary = STATE_DEFEAT_WAIT;
-        timer = DEFEAT_TIMER; // $B3 = 179 frames
     }
 
     @Override
@@ -155,14 +131,23 @@ public class Sonic1GHZBossInstance extends AbstractS1EggmanBossInstance implemen
             case STATE_APPROACH -> updateApproach();
             case STATE_HOLD -> updateHold();
             case STATE_SWEEP -> updateSweep();
-            case STATE_DEFEAT_WAIT -> updateDefeatWait(vIntRunCount);
+            case STATE_DEFEAT_WAIT -> {
+                // BGHZ_Explode (224-243) leaves obX, obY and the sine phase
+                // untouched, including the pass that selects BGHZ_Recover.
+                updateDefeatWait(vIntRunCount);
+                return;
+            }
             case STATE_ASCENT -> updateAscent();
             case STATE_ESCAPE -> updateEscape();
         }
 
-        // Apply sine Y oscillation and update display position (loc_177E6)
+        if (isDestroyed()) return;
         updateSineOscillation();
-
+        if (state.routineSecondary < STATE_DEFEAT_WAIT && state.defeated) {
+            // BGHZ_Defeated (140-145) selects the next dispatch and returns.
+            state.routineSecondary = STATE_DEFEAT_WAIT;
+            timer = DEFEAT_TIMER;
+        }
     }
 
     // === State 0: DESCENT ===

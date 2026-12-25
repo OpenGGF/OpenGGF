@@ -531,6 +531,109 @@ class Sonic2SpecialStageBootstrapCadenceTest {
     }
 
     @Test
+    void rejectedEmeraldOwnsFailureLettersUntilTheStageClears() {
+        var emerald = playToEmerald(false);
+        assertEquals(Sonic2SpecialStageEmerald.EmeraldPhase.FAILED, emerald.getPhase());
+        var checkpoint = manager.getCheckpoint();
+        var letters = checkpoint.nativeRenderStates();
+        assertEquals(17, letters.size(), "Obj59 requests just NOT ENOUGH RINGS... without wings or hand");
+        assertTrue(letters.stream().allMatch(letter -> letter.visible()
+                && letter.identity().parent().equals(emerald.getNativeHandle())));
+        assertTrue(checkpoint.captureRewindSnapshot().messageLetters().stream()
+                .allMatch(letter -> letter.nativeTimer() == 0x45), "later slots run on creation");
+        assertEquals(6, emerald.getAnimIndex());
+        assertEquals(3, drawnEmerald().mappingFrame());
+        assertEquals(12, manager.getTrackAnimator().getSpeedFactor());
+
+        var decision = manager.captureRewindSnapshot();
+        manager.update();
+        assertEquals(0, manager.getTrackAnimator().getSpeedFactor());
+        manager.restoreRewindSnapshot(decision);
+        assertEquals(letters, checkpoint.nativeRenderStates());
+        for (int pass = 1; pass <= 0x4F; pass++) {
+            manager.update();
+            assertFalse(manager.isFinished());
+        }
+        assertFalse(checkpoint.isActive(), "flying letters must not start a new checkpoint");
+        assertEquals(14, checkpoint.nativeRenderStates().getFirst().x());
+        assertEquals(84, checkpoint.nativeRenderStates().getFirst().y());
+        assertEquals(3, drawnEmerald().mappingFrame());
+        manager.update();
+        assertTrue(manager.isFinished());
+        assertFalse(manager.hasEmeraldCollected());
+        assertTrue(manager.getNativeSlotTopology().isEmpty());
+    }
+
+    @Test
+    void earnedEmeraldKeepsItsDrawingFrameAndBobsAboveTheTrack() {
+        var emerald = playToEmerald(true);
+        assertEquals(Sonic2SpecialStageEmerald.EmeraldPhase.COLLECTED, emerald.getPhase());
+        assertTrue(manager.getCheckpoint().nativeRenderStates().isEmpty());
+        assertEquals(9, emerald.getAnimIndex());
+        var award = drawnEmerald();
+        assertEquals(7, award.mappingFrame());
+        manager.update();
+        assertEquals(award.y() - 1, drawnEmerald().y());
+        assertEquals(7, drawnEmerald().mappingFrame());
+    }
+
+    private Sonic2SpecialStageSlotPool.RenderState drawnEmerald() {
+        return manager.getNativeRenderStates().stream()
+                .filter(state -> state.identity().kind() == Sonic2SpecialStageSlotPool.Kind.EMERALD)
+                .findFirst().orElseThrow();
+    }
+
+    private Sonic2SpecialStageEmerald playToEmerald(boolean collectFinalRows) {
+        advanceToGameplay();
+        for (int i = 0; i < 500 && manager.getRingsCollected() < 8; i++) manager.update();
+        assertEquals(8, manager.getRingsCollected());
+        // Stage one, Sonic and Tails. Steer between the rows after the opening cluster.
+        int left = 4, right = 8;
+        steerAfter(40, right, 14);
+        steerAfter(66, left, 11);
+        steerAfter(69, right, 11);
+        steerAfter(69, left, 3);
+        steerAfter(132, left, 12);
+        steerAfter(328, right, 4);
+        steerAfter(91, left, 12);
+        steerAfter(108, left, 15);
+        steerAfter(65, right, 3);
+        if (collectFinalRows) {
+            steerAfter(762, left, 11);
+            steerAfter(69, left, 14);
+            steerAfter(26, right, 8);
+        }
+        manager.handleInput(0, 0);
+        boolean approaching = false;
+        for (int i = 0; i < 2_000 && !manager.isFinished(); i++) {
+            manager.update();
+            var emerald = manager.getObjectManager().getActiveEmerald();
+            if (emerald == null) continue;
+            if (!approaching && emerald.getPhase() == Sonic2SpecialStageEmerald.EmeraldPhase.APPROACHING) {
+                approaching = true;
+                assertEquals(53, emerald.getDepth());
+                var first = drawnEmerald();
+                assertTrue(first.visible());
+                assertEquals(113, first.y());
+                assertEquals(118, emerald.getNativeShadowScreenY());
+            }
+            if (emerald.getPhase() == Sonic2SpecialStageEmerald.EmeraldPhase.FAILED
+                    || emerald.getPhase() == Sonic2SpecialStageEmerald.EmeraldPhase.COLLECTED) {
+                assertTrue(approaching);
+                return emerald;
+            }
+        }
+        throw new AssertionError("Stage one did not reach the emerald decision");
+    }
+
+    private void steerAfter(int neutral, int direction, int held) {
+        manager.handleInput(0, 0);
+        for (int i = 0; i < neutral; i++) manager.update();
+        manager.handleInput(direction, direction);
+        for (int i = 0; i < held; i++) manager.update();
+    }
+
+    @Test
     void emeraldInitMasksPendingLogicalControlsToStartOnly() throws Exception {
         advanceToGameplay();
         assertTrue(manager.captureRewindSnapshot().recurringMainPassPending);

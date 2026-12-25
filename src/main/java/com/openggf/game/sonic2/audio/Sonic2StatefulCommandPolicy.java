@@ -1,11 +1,16 @@
 package com.openggf.game.sonic2.audio;
 
 import com.openggf.audio.session.SmpsStatefulCommandPolicy;
+import com.openggf.audio.smps.SmpsSequencerHost.RestoreFadeRules;
 
 /** Command side effects owned by the Sonic 2 Z80 sound driver. */
 public final class Sonic2StatefulCommandPolicy implements SmpsStatefulCommandPolicy {
     public static final Sonic2StatefulCommandPolicy INSTANCE = new Sonic2StatefulCommandPolicy();
     private static final Identity IDENTITY = new Identity("sonic2-commands-v2-native-pause");
+    // zUpdateEverything (s2.sounddriver.asm:411-429) runs the fade before
+    // dispatch. zUpdateFadeIn (s2.sounddriver.asm:2725-2780) consumes even
+    // the last wait and uses the PSG track volume without its envelope.
+    private static final RestoreFadeRules RESTORE_FADE = new RestoreFadeRules(true, true, true);
 
     private Sonic2StatefulCommandPolicy() { }
 
@@ -34,6 +39,18 @@ public final class Sonic2StatefulCommandPolicy implements SmpsStatefulCommandPol
         // and zUpdateFadeIn clears it only once FadeInCounter is zero
         // (:2736-2740).
         return false;
+    }
+
+    @Override
+    public RestoreFadeRules restoreFadeRules() {
+        return RESTORE_FADE;
+    }
+
+    @Override
+    public boolean stopsSfxInChannelOrder() {
+        // zStopSoundEffects (s2.sounddriver.asm:2344-2377, 2413-2418)
+        // walks the six physical SFX tracks, restoring music after each.
+        return true;
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.openggf.io;
 
+import com.openggf.platform.HexBytes;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -62,6 +64,12 @@ public sealed interface ModAssetRoot extends AutoCloseable
 
     static ModAssetRoot forTests(String description) {
         return forTests(description, ModInputLimits.production());
+    }
+
+    /** Files a mod made while running, under the same limits as packaged ones. The map must not change afterwards. */
+    @com.openggf.game.EngineOnly
+    static ModAssetRoot inMemory(String description, java.util.Map<String, byte[]> entries, ModInputLimits limits) {
+        return new InMemoryModAssetRoot(description, entries, limits);
     }
 
     /** Non-owning creator view; closing it cannot close the runtime-owned snapshot. */
@@ -578,7 +586,7 @@ final class DirectoryModAssetRoot extends AbstractModAssetRoot implements Snapsh
                     }
                 }
             }
-            return java.util.HexFormat.of().formatHex(digest.digest());
+            return HexBytes.format(digest.digest());
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
         }
@@ -615,17 +623,25 @@ final class DirectoryModAssetRoot extends AbstractModAssetRoot implements Snapsh
 @com.openggf.game.ModApi
 final class InMemoryModAssetRoot extends AbstractModAssetRoot {
     private final String description;
+    private final java.util.Map<String, byte[]> entries;
 
     InMemoryModAssetRoot(String description, ModInputLimits limits) {
+        this(description, java.util.Map.of(), limits);
+    }
+
+    @com.openggf.game.EngineOnly
+    InMemoryModAssetRoot(String description, java.util.Map<String, byte[]> entries, ModInputLimits limits) {
         super(limits);
         this.description = Objects.requireNonNull(description, "description");
+        this.entries = Objects.requireNonNull(entries, "entries");
     }
 
     @Override
     public byte[] readBounded(String normalizedEntry, long maxBytes) throws IOException {
-        checkedCap(maxBytes);
-        ModAssetRoot.requireNormalizedEntry(normalizedEntry);
-        throw new IOException("No in-memory asset registered: " + normalizedEntry);
+        long cap = checkedCap(maxBytes);
+        byte[] bytes = entries.get(ModAssetRoot.requireNormalizedEntry(normalizedEntry));
+        if (bytes == null) throw new IOException("No in-memory asset registered: " + normalizedEntry);
+        return readFullyBounded(new java.io.ByteArrayInputStream(bytes), bytes.length, cap);
     }
 
     @Override

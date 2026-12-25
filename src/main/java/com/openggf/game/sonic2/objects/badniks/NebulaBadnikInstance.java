@@ -5,6 +5,7 @@ import com.openggf.camera.Camera;
 import com.openggf.level.objects.AbstractBadnikInstance;
 
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -202,9 +203,12 @@ public class NebulaBadnikInstance extends AbstractBadnikInstance implements Rewi
     private void dropBomb() {
         bombDropped = true;
 
-        spawnFreeChild(() -> {
+        // loc_37850 (s2.asm:74948-74962) allocates after the bomber, so
+        // Obj98_Init can publish its collision flags in the same object pass.
+        spawnChild(() -> {
             BadnikProjectileInstance bomb = new BadnikProjectileInstance(
-                    spawn,
+                    new ObjectSpawn(currentX, currentY + BOMB_Y_OFFSET, Sonic2ObjectIds.PROJECTILE,
+                            0x14, 0, false, 0),
                     BadnikProjectileInstance.ProjectileType.NEBULA_BOMB,
                     currentX,
                     currentY + BOMB_Y_OFFSET,
@@ -227,25 +231,14 @@ public class NebulaBadnikInstance extends AbstractBadnikInstance implements Rewi
 
     @Override
     protected int getCollisionSizeIndex() {
+        // Obj99_SubObjData2 (s2.asm:74965-74966) sets flags even at the top edge.
+        // Touch_CheckHeight (s2.asm:85250-85267) resolves the word overlap.
         return COLLISION_SIZE_INDEX;
     }
 
     @Override
     public TouchResponseProfile getTouchResponseProfile() {
         return TouchResponseProfile.standardEnemy();
-    }
-
-    @Override
-    public int getCollisionFlags() {
-        if (currentY < 0x10) {
-            // SCZ trace parity: ROM Obj99 can be physically present above the
-            // top of the viewport without participating in TouchResponse. The
-            // first level-select Nebula remains alive at y=$0008 while Sonic's
-            // lower edge exactly reaches its collision box; lower on-screen
-            // Nebulas still collide normally (s2.asm:74264-74329, 84502-84890).
-            return 0;
-        }
-        return super.getCollisionFlags();
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
@@ -49,7 +50,14 @@ import java.io.IOException;
  * attraction curve is the exact {@code dword_6EC7E} table.
  */
 public final class CnzEndBossInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget {
+        implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_6E6E4 (sonic3k.asm:146084-146099) starts the capsule after the debris.
+    @Override
+    public boolean playingDefeat() {
+        return routine == Routine.DEFEATED && !defeatHandoffComplete;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The native target/turn routine owns facingRight independently of the selected mapping frame.
         return facingRight ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
@@ -185,11 +193,12 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
             hitInvulnerabilityTimer--;
             if (hitInvulnerabilityTimer == 0) installBossPalette();
         }
-        if (!defeatHandoffComplete) {
+        if (defeatHandoffComplete) {
+            updatePostDefeatSequence(player);
+        } else {
             updateNativeBoss(player);
+            updateDefeatWait();
         }
-        updateDefeatWait();
-        updatePostDefeatSequence(vIntRunCount, player);
     }
 
     private void updateNativeBoss(PlayableEntity player) {
@@ -218,7 +227,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
 
     private void updateCameraGate() {
         if (services().camera() == null) return;
-        int cameraX = services().camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
         int cameraY = services().camera().getY() & 0xFFFF;
         if (cameraX < START_CAMERA_X_MIN || cameraX > START_CAMERA_X_MAX
                 || cameraY < 0 || cameraY > 0x300) return;
@@ -228,7 +237,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         savedCameraMinY = services().camera().getMinY() & 0xFFFF;
         savedCameraMaxY = services().camera().getMaxY() & 0xFFFF;
         setStoredCameraBounds(savedCameraMinX, savedCameraMaxX, savedCameraMinY, savedCameraMaxY);
-        cameraGate.begin(
+        cameraGate.beginArena(
                 services().camera(),
                 new S3kSharedBossCameraGate.LockBounds(0x0240, 0x0240, 0x4760, 0x47E0),
                 2 * 60);
@@ -240,7 +249,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
     }
 
     private void updateCameraLock() {
-        boolean cameraReady = cameraGate.update(
+        boolean cameraReady = cameraGate.updateArena(
                 services().camera(),
                 () -> {
                     services().gameState().setCurrentBossId(Sonic3kObjectIds.CNZ_END_BOSS);
@@ -261,11 +270,11 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         xVelocity = -TRACK_SPEED;
         swingVelocity = SWING_MAX;
         swingDown = false;
-        spawnNativeChildren();
+        spawnNativeChildren(false);
     }
 
     private Sonic3kObjectArtProvider cnzArtProvider() {
-        if (services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+        if (Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             return provider;
         }
         throw new IllegalStateException("CNZ end boss requires the S3K object-art provider");
@@ -281,7 +290,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         }
     }
 
-    private CnzEndBossRobotnikShipChild spawnNativeChildren() {
+    private CnzEndBossRobotnikShipChild spawnNativeChildren(boolean recreateFields) {
         CnzEndBossRobotnikShipChild ship =
                 spawnChild(() -> new CnzEndBossRobotnikShipChild(this));
         magnetChild = spawnChild(() -> new CnzEndBossMagnetChild(this));
@@ -289,7 +298,11 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         // loc_6E994 receives subtypes 0,2,4,6 and derives quarter-turn phases.
         for (int childIndex = 0; childIndex < 4; childIndex++) {
             int phase = childIndex << 6;
-            spawnChild(() -> new CnzEndBossArmChild(this, phase));
+            CnzEndBossArmChild arm = spawnChild(() -> new CnzEndBossArmChild(this, phase));
+            if (recreateFields && arm != null) {
+                arm.setServices(services());
+                arm.recreateFieldForRewind();
+            }
         }
         return ship;
     }
@@ -299,14 +312,12 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         // loc_6E4F2 creates this fixed six-slot graph on the first native
         // routine dispatch. Rebuild candidates so restore can adopt the exact
         // captured ship/magnet/arm identities and their scalar state.
-        CnzEndBossRobotnikShipChild ship = spawnNativeChildren();
+        CnzEndBossRobotnikShipChild ship = spawnNativeChildren(true);
 
-        // Routine-created CNZ graph members do not have standalone probe
-        // constructors: they require this exact restored boss/ship identity.
-        // Offer every fixed phase role as a reconstruction candidate; the
-        // ObjectManager adopts only captured entries and drops unmatched roles.
-        spawnChild(() -> new CnzEndBossExplosionControllerChild(ship, 4));
-        spawnChild(() -> new CnzEndBossRobotnikFlameChild(ship));
+        // Offer fixed phase roles under their live spawning owners. Scratch ship
+        // candidates are not published/bound by the lifecycle yet.
+        ship.setServices(services());
+        ship.recreateDefeatChildrenForRewind();
         spawnChild(() -> new CnzEndBossFieldChild(this, -0x0C));
         spawnChild(() -> new CnzEndBossFieldChild(this, 0x0C));
         spawnChild(() -> CnzEndBossBoundaryController.increaseMaxX(
@@ -407,10 +418,14 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
             if (!waitExpired()) return;
             magneticFieldActive = true;
             routineTimer = MAGNET_ACTIVE_WAIT;
-            spawnChild(() -> new CnzEndBossFieldChild(this, -0x0C));
-            spawnChild(() -> new CnzEndBossFieldChild(this, 0x0C));
-            // The freshly allocated field children execute later in the same
-            // native object pass, so their first pull is visible immediately.
+            // ChildObjDat_6EDE4 (sonic3k.asm:146774-146779) stops on
+            // allocation failure; each arm allocates its own lobe later.
+            CnzEndBossFieldChild left = spawnChild(() -> new CnzEndBossFieldChild(this, -0x0C));
+            if (left.getSlotIndex() >= 0) {
+                spawnChild(() -> new CnzEndBossFieldChild(this, 0x0C));
+            }
+            // sub_6EC3A (sonic3k.asm:146584-146594) reads the new boss bit
+            // on this pass, independently of the children's collision setup.
             applyMagnetPull();
             return;
         }
@@ -576,21 +591,27 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         if (!isBossModeAlreadyOwnedExternally()) {
             return;
         }
+        // loc_6ECF6 (sonic3k.asm:146672-146675) changes the boss dispatch
+        // without clearing the charge bit. Active arms still own their lobes.
         routine = Routine.DEFEATED;
-        magneticFieldActive = false;
         hitInvulnerabilityTimer = 0;
         defeatWaitTimer = 0x3F;
         defeatWaitJustStarted = true;
+        // loc_6ECF6 (sonic3k.asm:146672-146675) confirms the defeat before the scatter.
+        services().gameState().setBossDefeatConfirmedThisStep(true);
         services().gameState().addScore(1000);
-        if (services().levelGamestate() != null) {
-            services().levelGamestate().pauseTimer();
-        }
     }
 
     private void updateDefeatWait() {
         if (routine != Routine.DEFEATED || defeatHandoffComplete) return;
         if (defeatWaitJustStarted) {
             defeatWaitJustStarted = false;
+            // BossDefeated_StopTimer (sonic3k.asm:180905-180907) runs in
+            // this slot, after the attacking player's control pass.
+            var levelState = services().levelGamestate();
+            if (levelState != null) {
+                levelState.pauseTimer();
+            }
             return;
         }
         if (defeatWaitTimer-- > 0) return;
@@ -618,39 +639,48 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
 
         storedBoundBase = STORED_BOUND_BASE;
         setStoredMaxX(CAPSULE_BOUND_MAX_X);
-        spawnChild(() -> CnzEndBossBoundaryController.increaseMaxX(
-                centreX, centreY, CAPSULE_BOUND_MAX_X));
 
-        spawnChild(() -> new CnzEggCapsuleInstance(
+        // loc_6E6E4 (sonic3k.asm:146084-146099) allocates the capsule in the
+        // lowest free slot before creating the after-current camera child.
+        spawnFreeChild(() -> new CnzEggCapsuleInstance(
                 new ObjectSpawn(CAPSULE_X, CAPSULE_Y, Sonic3kObjectIds.EGG_CAPSULE, 0, 0, false, 0),
                 CnzEggCapsuleInstance.CompletionContinuation.CNZ_END_BOSS_SEQUENCE));
+        spawnChild(() -> CnzEndBossBoundaryController.increaseMaxX(
+                centreX, centreY, CAPSULE_BOUND_MAX_X));
     }
 
-    private void updatePostDefeatSequence(int vIntRunCount, PlayableEntity player) {
-        if (!defeatHandoffComplete || transitionRequested) {
+    private void updatePostDefeatSequence(PlayableEntity player) {
+        if (transitionRequested) {
             return;
         }
-        if (!capsuleResultsComplete && services().gameState().isEndOfLevelFlag()) {
-            // loc_6E724 reads _unkFAA8 itself after the lower-slot
-            // Obj_LevelResults clears it; Obj_EggCapsule is not an
-            // intermediate notification owner (sonic3k.asm:146152-146168).
-            capsuleResultsComplete = true;
+        if (!postCapsuleReleaseComplete) {
+            // loc_6E724 (sonic3k.asm:146102-146118) pins the live minimum on
+            // every wait pass, including the dispatch that releases both players.
+            var camera = services().camera();
+            camera.setMinXCurrent(NativeViewportFraming.ratchetX(camera));
+            if (capsuleResultsComplete || services().gameState().isEndOfLevelFlag()) {
+                capsuleResultsComplete = true;
+                // CNZ2_Resize (sonic3k.asm:39454-39458) leaves the last
+                // pin in place. Stop easing toward the old arena minimum.
+                camera.setMinX(camera.getMinX());
+                releasePostCapsuleState();
+            }
+            return;
         }
-        if (capsuleResultsComplete && !cannonSpawned) {
-            releasePostCapsuleStateOnce();
+        if (!cannonSpawned) {
             if (player instanceof AbstractPlayableSprite sprite
                     && (sprite.getCentreX() & 0xFFFF) >= CANNON_TRIGGER_X) {
                 spawnEndCannon();
             }
             return;
         }
-        if (!cannonSpawned || !(player instanceof AbstractPlayableSprite sprite)) {
+        if (!(player instanceof AbstractPlayableSprite sprite)) {
             return;
         }
         // loc_6E7B6 resumes pinning the left boundary once loc_6E778 has
         // allocated the end cannon. The intervening walk-to-cannon routine
         // does not write Camera_min_X_pos.
-        services().camera().setMinX(services().camera().getX());
+        services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
         if (!cannonArmed && endCannon != null && endCannon.hasCapturedPlayerForEndSequence()) {
             cannonArmed = true;
             cannonLaunchTimer = CANNON_LAUNCH_WAIT;
@@ -738,10 +768,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         }
     }
 
-    private void releasePostCapsuleStateOnce() {
-        if (postCapsuleReleaseComplete) {
-            return;
-        }
+    private void releasePostCapsuleState() {
         restorePlayerControl();
         restoreLevelMusic();
         setStoredMinY(0x0200);
@@ -856,10 +883,6 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
 
     boolean hurtStatusActive() {
         return hitInvulnerabilityTimer > 0;
-    }
-
-    boolean shipEscapeSignalled() {
-        return defeatHandoffComplete;
     }
 
     void clearBossFlagFromEscapingShip() {

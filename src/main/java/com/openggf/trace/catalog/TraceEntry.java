@@ -1,6 +1,7 @@
 package com.openggf.trace.catalog;
 
 import com.openggf.game.save.SelectedTeam;
+import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
 
@@ -27,7 +28,8 @@ public record TraceEntry(
         Path bk2Path,
         TraceMetadata metadata,
         Path runDir,
-        TraceRunManifest runManifest) {
+        TraceRunManifest runManifest,
+        CdStagePayload cdPayload) {
 
     /**
      * Legacy constructor for ordinary (single-segment) trace entries. Leaves
@@ -45,7 +47,14 @@ public record TraceEntry(
             Path bk2Path,
             TraceMetadata metadata) {
         this(dir, gameId, zone, act, frameCount, bk2StartOffset, preTraceOscFrames,
-                team, bk2Path, metadata, null, null);
+                team, bk2Path, metadata, null, null, null);
+    }
+
+    public TraceEntry(Path dir, String gameId, int zone, int act, int frameCount,
+                      int bk2StartOffset, int preTraceOscFrames, SelectedTeam team,
+                      Path bk2Path, TraceMetadata metadata, Path runDir, TraceRunManifest runManifest) {
+        this(dir, gameId, zone, act, frameCount, bk2StartOffset, preTraceOscFrames,
+                team, bk2Path, metadata, runDir, runManifest, null);
     }
 
     /**
@@ -112,6 +121,9 @@ public record TraceEntry(
     public String displayLabel() {
         if (isRun()) {
             return "RUN " + runManifest.runId() + " (" + runManifest.segments().size() + " segments)";
+        }
+        if (cdPayload != null) {
+            return cdPayload.name();
         }
         OptionalInt specialStage = specialStageNumber();
         if (specialStage.isPresent()) {

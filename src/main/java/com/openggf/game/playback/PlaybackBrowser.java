@@ -215,7 +215,7 @@ public final class PlaybackBrowser {
         if (pointer == null || !pointer.click()) return false;
         for (MenuChrome.FooterTarget target : footerTargets) {
             if (!target.contains(pointer)) continue;
-            int direction = pointer.x() < target.x() + MenuChrome.keyCapWidth(target.hint().key()) / 2 ? -1 : 1;
+            int direction = pointer.x() < target.directionSplit() ? -1 : 1;
             switch (footerActions.get(target.index())) {
                 case MOVE -> { move(direction); MenuFeedback.emit(NAVIGATE); }
                 case OPEN -> openSelected();
@@ -239,6 +239,7 @@ public final class PlaybackBrowser {
         footerTargets = MenuChrome.footerLayout(W, null, hints, ticks).targets();
         footerActions = List.copyOf(actions);
         MenuChrome.footer(font, W, null, hints, MenuChrome.controller(input), ticks);
+        com.openggf.game.TouchMenuFooter.pointerOwned();
     }
 
     private void changeFilter(int direction) {

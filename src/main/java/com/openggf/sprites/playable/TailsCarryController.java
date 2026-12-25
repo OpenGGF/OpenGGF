@@ -41,7 +41,7 @@ public final class TailsCarryController {
     public boolean isCarryingMainCharacter() { return carrying; }
     /** The native carry owner resolves its target through the carrier's bound world roster. */
     public boolean isCarrying(AbstractPlayableSprite target) { return carrying && target != null && resolveMain() == target; }
-    public CarryContext getContext() { return context; }
+    public CarryContext getContext() { return carrying ? context : CarryContext.NONE; }
 
     public boolean tryGrabMainCharacter() {
         AbstractPlayableSprite main = resolveMain();
@@ -86,7 +86,8 @@ public final class TailsCarryController {
         NativePositionOps.writeYPosPreserveSubpixel(main, carrier.getCentreY() + yOffset);
         publishCarriedOrientation(main);
         var sprites = carrier.currentSpriteManagerOrNull();
-        if (sprites != null && main.currentLevelManagerIfAvailable() != null && main.getSpriteRenderer() != null)
+        if (main.characterKey().isBuiltin() && sprites != null && main.currentLevelManagerIfAvailable() != null
+                && main.getSpriteRenderer() != null && hostOwnsCarriedFrames(main))
             com.openggf.sprites.managers.SpriteManagerInternalAccess.borrowNativePlayerArt(sprites, main);
         int carriedAnimationId = main.resolveAnimationId(CanonicalAnimation.TAILS_CARRIED);
         // Tails_Carry_Sonic writes the carried id to both anim and prev_anim,
@@ -126,6 +127,9 @@ public final class TailsCarryController {
     public void updateAfterTailsCollision(int mainHeldInput) {
         AbstractPlayableSprite main = resolveMain();
         if (!carrying) {
+            if (context == CarryContext.CNZ && (!carrier.getAir() || carrier.getDoubleJumpFlag() == 0)) {
+                context = CarryContext.NONE;
+            }
             if (cooldown > 0) cooldown--;
             if (cooldown == 0) tryGrabMainCharacter();
             return;
@@ -162,6 +166,17 @@ public final class TailsCarryController {
             return;
         }
         followAndCollide(main);
+    }
+
+    /**
+     * AniRaw_Tails_Carry indexes the mappings of the game that owns the carry. A host without Tails'
+     * flight receives the routine with its donor, and the carried player already wears that donor's
+     * mappings: the host's own art has no such frames to lend.
+     */
+    private static boolean hostOwnsCarriedFrames(AbstractPlayableSprite main) {
+        var module = main.currentGameModule();
+        var host = module == null ? null : module.getDonorCapabilities();
+        return host == null || host.hasTailsFlight();
     }
 
     private void publishCarriedOrientation(AbstractPlayableSprite main) {
@@ -216,6 +231,18 @@ public final class TailsCarryController {
             return;
         }
 
+        // Native loc_144BA / AniRaw_Tails_Carry (sonic3k.asm:27342-27375)
+        // owns Sonic's literal mapping bytes. Creator sheets own their bound
+        // TAILS_CARRIED family instead; those indices belong to their renderer.
+        if (!main.characterKey().isBuiltin()) {
+            var script = main.getAnimationSet().getScript(main.resolveAnimationId(CanonicalAnimation.TAILS_CARRIED));
+            int index = main.getAnimationFrameIndex();
+            if (index < 0 || index >= script.frames().size()) index = 0;
+            main.setAnimationTick(script.delay());
+            main.setMappingFrame(script.frames().get(index));
+            main.setAnimationFrameIndex((index + 1) % script.frames().size());
+            return;
+        }
         main.setAnimationTick(CARRIED_FRAME_DELAY);
         int frameIndex = main.getAnimationFrameIndex();
         if (frameIndex < 0 || frameIndex >= CARRIED_MAPPING_FRAMES.length) {
@@ -294,6 +321,16 @@ public final class TailsCarryController {
         release(releaseCooldown);
     }
 
+    void retainIntroFlightAfterRelease() {
+        // Retain the scripted flight owner in the captured carry state until
+        // Tails lands. The regrab cooldown runs on its own clock.
+        context = CarryContext.CNZ;
+    }
+
+    boolean isFlyingAfterIntroRelease() {
+        return !carrying && context == CarryContext.CNZ;
+    }
+
     private void release(int releaseCooldown) {
         AbstractPlayableSprite main = resolveMain();
         if (main != null && main != carrier) {
@@ -308,7 +345,7 @@ public final class TailsCarryController {
             // temporarily re-apply the forced carried id over the Walk byte
             // written by Player_TouchFloor. Native object-slot order leaves
             // the landing write intact, so restore it as the carry owner exits.
-            if (!main.getAir() && context == CarryContext.CNZ) {
+            if (!main.getAir() && carrying && context == CarryContext.CNZ) {
                 int walkAnimationId = main.resolveAnimationId(CanonicalAnimation.WALK);
                 if (walkAnimationId >= 0) {
                     main.setAnimationId(walkAnimationId);

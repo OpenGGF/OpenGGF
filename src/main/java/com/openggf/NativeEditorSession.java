@@ -10,6 +10,7 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
 import com.openggf.level.Level;
+import com.openggf.level.LevelEditorViewPreparation;
 import com.openggf.level.MutableLevel;
 
 import java.io.IOException;
@@ -37,7 +38,7 @@ final class NativeEditorSession {
         // Even an already mutable gameplay level belongs to the retired runtime.
         // Snapshot its data while retaining native collision delegation and bounds.
         var prepared = EditorNativeLevelView.prepare(loaded, module.getObjectArtProvider());
-        level = prepared == loaded ? MutableLevel.snapshot(prepared) : prepared;
+        level = prepared == loaded ? LevelEditorViewPreparation.detach(prepared) : prepared;
     }
 
     MutableLevel level() { return level; }

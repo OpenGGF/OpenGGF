@@ -1,16 +1,20 @@
 # Sonic 2 Object Implementation — ROM Behavioural Pitfalls
 
-Source-cited examples accumulated from trace fixes. Search headings and symptoms,
-then read entries relevant to the object or divergence being investigated:
+Source-cited examples from trace fixes. Some entries share a number.
+Search by heading, routine or symptom and cite the heading with its number
+so readers can identify the right entry.
 
 ```bash
-rg -n '^##|timer|standing|touch|child|slot|camera' <skill-dir>/rom-pitfalls.md
+rg -n '^##|timer|standing|touch|child|slot|camera' .agents/skills/s2-implement-object/rom-pitfalls.md
 ```
 
-Entries describe historical fixes, not universal implementation requirements.
-Verify the current code and the target game's ROM routine before applying a
-cross-game analogy. Preserve useful citations when adding or correcting an entry;
-read-only investigation does not require expanding this catalog.
+These entries record past investigations. Test names, APIs and measured
+frontiers may have changed. Check current owners and the pinned ROM routine
+before applying a fix. For a retired segment test, use the
+[replay guide](../trace-replay-bug-fixing/SKILL.md) to select the current
+fixture and queued check. Preserve source citations when correcting an entry.
+Commit `60fa8b63b3` removed several component tests cited here. Use the
+historical names to find the original assertions in Git.
 
 ---
 
@@ -34,14 +38,12 @@ per-game id into `ObjectSpawn.objectId()` (S2 Boss Explosion Obj58; S1
 Explosion Obj3F) and return after init when the ROM init path does not execute
 main logic until the next frame.
 
-**ROM citation.** S2 defines `ObjID_BossExplosion` as Obj58, and
-`Boss_LoadExplosion` writes that id into the allocated slot before copying boss
-position and random offsets. Obj58 init sets mapping/art/timer state and plays
-SFX, while Obj58 main decrements the frame timer on later passes
-(`docs/s2disasm/s2.constants.asm:690`,
-`docs/s2disasm/s2.asm:61193-61218,61413-61433`). S1 boss defeat helpers load
-Obj3F explosions (`docs/s1disasm/_inc/Object Pointers.asm:78`,
-`docs/s1disasm/_incObj/sub BossDefeated & BossMove.asm:9-14`).
+**ROM citations.** The `ObjID_BossExplosion` equate in `s2.constants.asm`
+selects `ObjPtr_BossExplosion` (s2.asm:30004). `Boss_LoadExplosion` (s2.asm:61534-61554)
+writes that ID before positioning the effect. `Obj58_Init` (s2.asm:61314-61328)
+sets art and timer state and plays the sound. `Obj58_Main` (s2.asm:61331-61340)
+decrements the timer on later passes. S1 `BossDefeated` (_incObj/sub BossDefeated & BossMove.asm:6-16)
+uses `id_Explosion` (_inc/Object Pointers.asm:79).
 
 **Originating commit.** `fix(s2): preserve boss explosion object identity`.
 
@@ -67,10 +69,10 @@ branches on that byte later in the same frame, notify the parent or otherwise
 make the shared state visible immediately instead of waiting for the parent's
 next frame.
 
-**ROM citation.** CNZ ObjDC decrements ObjD6's active-prize counter through
-`objoff_2A(a0)` before `CollectRing`; ObjD6 checks `objoff_2C` and releases via
-`loc_2BE2E` with `y_vel=$400`
-(`docs/s2disasm/s2.asm:25470-25494,59151-59188,59215-59224`).
+**ROM citations.** `ObjDC_Main` (s2.asm:25490-25494) decrements the prize
+counter before collecting a ring. `loc_2BC86` (s2.asm:59258-59265) supplies
+the pointer and checks the count. `loc_2BE2E` (s2.asm:59336-59343) releases
+the player with `y_vel=$400`.
 
 **Originating commit.** `fix(s2): advance CNZ2 point pokey prize release`.
 
@@ -101,9 +103,10 @@ calls the child's `update` inline for ROM order, add focused coverage proving
 both the allocated slot and whether same-frame ObjectManager execution is
 suppressed.
 
-**ROM citation.** `docs/s2disasm/s2.asm:72978-72986` (`LoadChildObject` uses
-`AllocateObjectAfterCurrent`); DEZ Death Egg Robot sensor call site and report
-handoff at `docs/s2disasm/s2.asm:82785-82786,82792-82808,83478-83559`.
+**ROM citations.** `LoadChildObject` (s2.asm:73128-73136) allocates after
+the current slot. DEZ `loc_3D744` (s2.asm:82946-82949) creates the targeting
+sensor. `loc_3DE62` (s2.asm:83717-83720) reports its position back to the
+parent, read by `loc_3D784` (s2.asm:82953-82969).
 
 **Originating commit.** `fix(s2): advance DEZ robot sensor slot/order trace
 frontier`.
@@ -129,10 +132,15 @@ object clusters. If a child is structurally tied to its parent, expire it from
 `onUnload()` as well as player destruction paths, and add a focused slot-order
 test for any downstream object handoff that depends on parent/child ordering.
 
-**ROM citation.** Obj48 captures/moves players in SST order
-(`docs/s2disasm/s2.asm:51224-51357`). Obj50 creates a wing child and the wing
-validates its parent slot before display/delete
-(`docs/s2disasm/s2.asm:60567-60616,60637-60652`).
+**ROM citations.** `Obj48` (s2.asm:51230-51363) captures and moves players
+in slot order. `Obj50_Init` (s2.asm:60688-60737) creates the wing child.
+`Obj50_Wing` (s2.asm:60758-60773) validates its parent before display or deletion.
+
+Once both slots match, let the ball's own dispatch read the current
+player position. An early Obj3D slot can feed a same-pass capture. A
+later slot can move the player into range for the next ball dispatch.
+Qualify both orders before retiring a compensation. Compare
+`Obj3D_MoveCharacter` (s2.asm:51182-51196) and `loc_252F0` (s2.asm:51309-51321).
 
 **Originating commit.** `fix(s2): advance OOZ1 launcher-ball slot order`.
 
@@ -157,9 +165,9 @@ entry. Preserve those child slots even when rendering or collision remains
 centralized in the parent, and add occupancy coverage around dense object
 windows.
 
-**ROM citation.** ARZ Obj83 allocates a chain multisprite child and two
-platform subobjects after the parent before later object allocation scans run
-(`docs/s2disasm/s2.asm:57437-57466,57472-57484,57612-57622`).
+**ROM citations.** ARZ `Obj83_Init` (s2.asm:57532-57586) allocates a
+chain sprite and calls `Obj83_LoadSubObject` (s2.asm:57593-57606) twice.
+Each successful allocation after the parent affects subsequent slot searches.
 
 **Originating commit.** `fix(s2): advance ARZ2 Obj83 slot pressure`.
 
@@ -194,11 +202,11 @@ top of the object file and the `Touch_*` routine entry. List every gate the
 ROM applies; reproduce *only* those. Do not add directional guards "for
 safety".
 
-**ROM citation.** `docs/s2disasm/s2.asm:84807-84890` (`Touch_Enemy` /
-`Touch_KillEnemy`). Object touchbox via `subObjData ..., w, h, flags`
-(e.g. `s2.asm:76603` for Grabber).
+**ROM citations.** See `Touch_Enemy` (s2.asm:85479-85513),
+`Touch_KillEnemy` (s2.asm:85514-85562) and the Grabber collision byte in
+`ObjA7_SubObjData` (s2.asm:77245-77246).
 
-**Originating commit.** `c2d998751 fix(s2): CPZ Grabber badnik rolling-kill
+**Originating commit.** `2ee4b975f4 fix(s2): CPZ Grabber badnik rolling-kill
 independent of vertical position`.
 
 ---
@@ -222,16 +230,18 @@ routine's case 0. If they live in separate frames in ROM (each ends in
 `rts` from a dispatcher), preserve the frame count in the engine — don't
 pre-resolve the inner init in the constructor.
 
-**What to check (cont).** For trace replay paths that rely on the
-pre-gameplay prelude (S2 v9.2-s2 native-prelude mode), expose a
-`compensateForCollapsedInit()` hook that the trace replay bootstrap can
-call to add the missing frame's worth of state changes. Gate it by zone /
-condition so it doesn't fire in normal play.
+**Check the countdown branch too.** Wing Fortress's Tornado executes both
+initialization passes and still moves when its decremented counter reaches
+zero. `ObjB2_Main_WFZ_Start_main` (s2.asm:79018-79037) uses `bmi` to enter
+the shot-down routine on a negative value. Stopping at zero creates the same
+one-pass timing error as collapsed initialization. Exercise both edges in
+normal dispatch and let the title's object passes advance the countdown.
 
-**ROM citation.** `docs/s2disasm/s2.asm:78271-78284` (`ObjB2_Init` outer
-dispatch) + `s2.asm:78368-78372` (`ObjB2_Main_WFZ_Start_init` inner case 0).
+**ROM citation.** `ObjB2_Init` (s2.asm:78914-78928) selects the outer routine.
+`ObjB2_Main_WFZ_Start_init` (s2.asm:79011-79015) sets the countdown on the
+following dispatch.
 
-**Originating commit.** `44d7939e1 fix(s2): WFZ Tornado collapsed two-frame
+**Originating commit.** `684ae91d76 fix(s2): WFZ Tornado collapsed two-frame
 init compensation`.
 
 ---
@@ -254,10 +264,10 @@ or any per-player pair, the engine state must be a per-sprite map
 global field. The originating Flipper case had a launch cooldown that
 mattered to both players independently.
 
-**ROM citation.** `docs/s2disasm/s2.asm:57870-57879` (Flipper per-player
-state bytes); analogous pairs exist for springs, bumpers, monitors.
+**ROM citation.** `loc_2B1B6` (s2.asm:58464-58473) selects adjacent flipper
+state bytes for the two players. Check other objects individually.
 
-**Originating commit.** `3cb72b6af fix(s2): CNZ Flipper per-player launch
+**Originating commit.** `6c5ceae002 fix(s2): CNZ Flipper per-player launch
 cooldown + ROM-accurate y_pos`.
 
 ---
@@ -279,10 +289,10 @@ character-aware helper "because Tails is shorter". Reserve raw
 `setCentreYPreserveSubpixel(...)` calls for lower-level sprite internals or
 non-playable/object-local state.
 
-**ROM citation.** `docs/s2disasm/s2.asm:58042` (Flipper rolling entry:
-`addq.w #5, y_pos(a1)`).
+**ROM citation.** `loc_2B392` (s2.asm:58628-58636) adds five pixels to
+the player's Y only when the rolling bit was previously clear.
 
-**Originating commit.** `3cb72b6af fix(s2): CNZ Flipper per-player launch
+**Originating commit.** `6c5ceae002 fix(s2): CNZ Flipper per-player launch
 cooldown + ROM-accurate y_pos` (secondary bug).
 
 ---
@@ -306,10 +316,10 @@ existence on screen*, not internal state-machine routine. Look at the
 ROM's exit condition (usually an off-screen check inside the FALL handler
 that performs the warp) and only return false after that warp has fired.
 
-**ROM citation.** `docs/s2disasm/s2.asm:47381-47466` (`Obj16_Main` dispatch
-order + `Obj16_Fall`).
+**ROM citations.** Check dispatch order in `Obj16_Main` (s2.asm:47833-47895)
+and the falling branch in `Obj16_Fall` (s2.asm:47896-47918).
 
-**Originating commit.** `719c4034e fix(s2): HTZ Lift solid-while-falling +
+**Originating commit.** `cc643e044d fix(s2): HTZ Lift solid-while-falling +
 ROM-order gravity/move`.
 
 ---
@@ -331,10 +341,10 @@ integer rolls over one frame later in ROM.
 `ObjectMove` / `MoveSprite` call and the gravity `addi.w`; the call comes
 *before* the addi.
 
-**ROM citation.** `docs/s2disasm/s2.asm:47444-47466` (`Obj16_Fall`),
-`s2.asm:29967-29981` (`ObjectMoveAndFall` reference impl).
+**ROM citations.** Compare `Obj16_Fall` (s2.asm:47896-47918)
+and `ObjectMoveAndFall` (s2.asm:30164-30178).
 
-**Originating commit.** `719c4034e fix(s2): HTZ Lift solid-while-falling +
+**Originating commit.** `cc643e044d fix(s2): HTZ Lift solid-while-falling +
 ROM-order gravity/move` (secondary bug).
 
 ---
@@ -353,11 +363,11 @@ triggers (or any check the object's collision drives) must compare against
 `getCentreY()` not `getY()`. Same for X-axis side boundaries:
 `getCentreX()` not `getX()`.
 
-**ROM citation.** `docs/s2disasm/s2.asm:39929-39940` (`Tails_LevelBound`
-bottom check), `s2.asm:36936-36960` (`Sonic_LevelBound`),
-`s2.asm:84999-85019` (`KillCharacter` follow-up).
+**ROM citations.** See `Tails_Boundary_CheckBottom` (s2.asm:40280-40305),
+`Sonic_Boundary_CheckBottom` (s2.asm:37254-37278)
+and `KillCharacter` (s2.asm:85671-85691).
 
-**Originating commit.** `4361de0e8 fix(s2): sidekick level-bound bottom
+**Originating commit.** `e9a7d4e6c1 fix(s2): sidekick level-bound bottom
 kill uses centre Y to match ROM`.
 
 ---
@@ -380,13 +390,13 @@ each game's ROM equivalent separately. If they diverge, route the behavior
 through the smallest accurate owner from `docs/architecture/per-game-rule-placement.md`
 and branch on that semantic rule/profile/provider value — never on `gameId`.
 
-**ROM citation.** `docs/s2disasm/s2.asm:40736-40759` (`Obj02_Dead` +
-`Obj02_CheckGameOver` deferred-fall), `docs/s2disasm/s2.asm:29967-29981`
-(`ObjectMoveAndFall`), `docs/s2disasm/s2.asm:39043-39052`
-(`TailsCPU_Despawn` final warp). S3K immediate-warp baseline at
-`docs/skdisasm/sonic3k.asm:26840-26849` (`sub_13ECA`).
+**ROM citations.** `Obj02_Dead` (s2.asm:41131-41137) checks game over
+before falling. `Obj02_CheckGameOver` (s2.asm:41142-41154) tests the lower
+limit and branches to `TailsCPU_Despawn` (s2.asm:39397-39406) for the CPU warp.
+See `ObjectMoveAndFall` (s2.asm:30164-30178) for the motion and gravity order.
+Compare S3K's immediate warp in `sub_13ECA` (sonic3k.asm:26840-26849).
 
-**Originating commit.** `a4aca7d6f fix(s2): sidekick death uses
+**Originating commit.** `613789ba43 fix(s2): sidekick death uses
 deferred-despawn flow to match S2 Obj02_Dead`.
 
 ---
@@ -395,14 +405,13 @@ deferred-despawn flow to match S2 Obj02_Dead`.
 
 ### Shared flight-timeout status is a literal byte write
 
-Unlike the death-flow difference above, S2 TailsCPU_Flying
-(s2.asm:39142–39155) and S3K Tails_FlySwim_Unknown
-(sonic3k.asm:26574–26588) both reset the entire status to02 at the
-offscreen300-update timeout. Preserve radii and water physics while clearing
-status flags; setting Air alone leaks the preceding legitimate LEFT facing.
-See the cross-game [literal-status pitfall](../s3k-implement-object/rom-pitfalls.md#literal-cpu-status-writes-preserve-independent-body-and-physics-fields).
-HCZ R44's independent natural-steering old-red and R46's bounded156green
-cover both game rules; they do not establish an actual route caller.
+Both S2 `TailsCPU_Flying` (s2.asm:39142-39155) and
+S3K `Tails_FlySwim_Unknown` (sonic3k.asm:26574-26588) replace the
+entire status byte with `$02` after 300 offscreen updates. Preserve
+radii and water physics. Setting only the air bit can leave the previous
+left-facing flag set. See the [literal-status pitfall](../s3k-implement-object/rom-pitfalls.md#literal-cpu-status-writes-preserve-independent-body-and-physics-fields).
+HCZ rounds 44 and 46 covered both game rules in isolation. Neither proves
+that a particular route reached this call.
 
 ## P9 — Integer math drops y_sub carry in 16:16 position updates
 
@@ -411,8 +420,8 @@ high) relative to ROM. The error appears only when the pre-event
 `y_sub_pos + (y_vel & 0xFF00)` overflows the 16-bit subpixel boundary.
 HTZ trace F538: ROM 0x0008 vs engine 0x0007 (-1px).
 
-**Root cause.** ROM `ObjectMoveAndFall`
-(`docs/s2disasm/s2.asm:29967-29981`) treats `y_pos:y_sub` as a single
+**Root cause.** `ObjectMoveAndFall` (s2.asm:30164-30178) treats
+`y_pos:y_sub` as a single
 32-bit long and executes `add.l d0,d3` where `d0 = y_vel<<8` (sign
 extended). Subpixel overflow carries into `y_pos`. Java code that does
 `y_pos += (y_vel >> 8)` after a `setCentreYPreserveSubpixel(...)` warp
@@ -429,14 +438,13 @@ must use `AbstractSprite.move(xSpeed, ySpeed)` — which mirrors ROM's
 `centreY += (ySpeed >> 8)` arithmetic. The same applies any time you
 need to add `y_vel` to position and ROM stores the full position as a long.
 
-**ROM citation.** `docs/s2disasm/s2.asm:29967-29981`
-(`ObjectMoveAndFall`); same convention in S1 / S3K
-(`docs/s1disasm/_incObj/sub ObjectFall & SpeedToPos.asm`,
-`docs/skdisasm/sonic3k.asm` `ObjectMoveAndFall` / `MoveSprite`).
+**ROM citations.** Compare `ObjectMoveAndFall` (s2.asm:30164-30178),
+`ObjectFall` (_incObj/sub ObjectFall & SpeedToPos.asm:8-24)
+and `MoveSprite` (sonic3k.asm:36072-36082).
 Engine equivalent: `AbstractSprite.move` in
 `src/main/java/com/openggf/sprites/AbstractSprite.java`.
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter
+**Originating commit.** `18638267b2` (trace frontier advancement loop iter
 1: HTZ F538 + MCZ F443 deferred-despawn sub-pixel & solid-contact gating).
 
 ---
@@ -449,9 +457,8 @@ ROM would have him fall past it. Engine's `tails_y` freezes at the
 platform top and `tails_y_speed` drops to 0, while ROM keeps Tails falling
 through the platform.
 
-**Root cause.** ROM `SolidObject_ChkBounds`
-(`docs/s2disasm/s2.asm:35178-35182`) gates the full bounding-box check
-with:
+**Root cause.** `SolidObject_ChkBounds` (s2.asm:35375-35381)
+checks player control and routine before proceeding.
 
 ```
 SolidObject_ChkBounds:
@@ -479,13 +486,11 @@ For Sonic / Tails / Knuckles main-player code paths, ROM routine = 6 is
 the same death state and the engine should similarly skip solid contacts
 based on its `dead` / death-state flag.
 
-**ROM citation.** `docs/s2disasm/s2.asm:35178-35182`
-(`SolidObject_ChkBounds`). Same convention in S1 and S3K with their
-respective ROM offsets. Engine equivalent: `ObjectManager.SolidContacts.
-blocksSolidContacts` in `src/main/java/com/openggf/level/objects/
-ObjectManager.java`.
+Compare `SolidObject_ChkBounds` (s2.asm:35375-35381) with
+`ObjectSolidContactController.blocksSolidContacts`. Verify each game's
+routine thresholds and control bits before sharing a rule.
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter
+**Originating commit.** `18638267b2` (trace frontier advancement loop iter
 1: HTZ F538 + MCZ F443 deferred-despawn sub-pixel & solid-contact gating).
 
 ---
@@ -537,13 +542,13 @@ launch / monitor-pop / arrow-trigger:
    state, key it on the player instance (IdentityHashMap) or read it
    inside the contact callback.
 
-**ROM citation.** `docs/s2disasm/s2.asm:48889-48959` (Obj32 / BreakableBlock):
-- 48891-48892 cache MainCharacter.anim / Sidekick.anim per-player
-- 48899-48901 run SolidObject, then `andi.b #standing_mask, d0`
-- 48911-48913 check each standing player's anim against `AniIDSonAni_Roll`
-- 48940-48950 `Obj32_BouncePlayer` sets rolling + in_air + `y_vel = -$300`
+**ROM citations.** `Obj32_Main` (s2.asm:49354-49366) caches both animations
+before `SolidObject` and masks the standing bits afterwards.
+`Obj32_SupportingSomeone` (s2.asm:49373-49403) and
+`Obj32_SupportingSidekick` (s2.asm:49418-49424) test the relevant animation.
+`Obj32_BouncePlayer` (s2.asm:49405-49413) sets rolling, air and `y_vel = -$300`.
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter
+**Originating commit.** `34fb5b8c9f` (trace frontier advancement loop iter
 3: HTZ F979 BreakableBlock leaked main-player rolling state into Tails'
 side-contact callback, knocking Tails airborne with the wrong character
 as victim).
@@ -560,8 +565,8 @@ because it skips ROM attacks. Trace shows ROM badnik moving with periodic
 stationary attack pauses; engine badnik continuously oscillates with no
 pauses.
 
-**Root cause.** ROM uses `Obj_GetOrientationToPlayer`
-(`docs/s2disasm/s2.asm:72320-72346`) which picks the *closest* player
+**Root cause.** `Obj_GetOrientationToPlayer` (s2.asm:72962-72988)
+picks the *closest* player
 (MainCharacter vs Sidekick) by absolute horizontal x distance, then
 returns `d2 = obj.x - closest_player.x` (signed word). The badnik's
 attack-trigger condition is typically:
@@ -608,13 +613,12 @@ MainCharacter, ignoring the Sidekick selection ROM does.
 7. Position at spawn for the projectile is `x_pos/y_pos` (no -8 or other
    offset) unless the ROM explicitly adds one.
 
-**ROM citation.** `docs/s2disasm/s2.asm:75923-75976` (ObjA5 / Spiny
-patrol-detection-attack flow), `docs/s2disasm/s2.asm:72320-72346`
-(`Obj_GetOrientationToPlayer` closest-player selection +
-`d2 = obj.x - player.x`), `docs/s2disasm/s2.asm:76050-76070`
-(`loc_38C22` spike spawn uses MainCharacter for direction).
+**ROM citations.** Follow Spiny from `ObjA5_Init` (s2.asm:76566-76619)
+to `Obj_GetOrientationToPlayer` (s2.asm:72962-72988) for the signed
+horizontal delta from the nearest player. The spike spawn at
+`loc_38C22` (s2.asm:76693-76713) uses MainCharacter for direction.
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter
+**Originating commit.** `e2fb978ff9` (trace frontier advancement loop iter
 4: CPZ F844 Spiny detection ported with `dx <= 0x80 && dy <= 0x40 &&
 playerIsLeft == facingLeft` bounding-box + facing guard; replaced with
 ROM horizontal-only closest-player gate. Reduced CPZ trace errors
@@ -625,11 +629,11 @@ applies to every patrolling-shooter badnik that uses the angle-based
 attack gate. ObjA4/Asteron, ObjA6/SpinyOnWall, and at least three S3K
 analogues share the same idiom.)
 
-**Additional example.** `<pending>`: MCZ Crawlton (`Obj9E`) used only
+**Additional example.** `a870394643`: MCZ Crawlton (`Obj9E`) used only
 MainCharacter for its `Obj_GetOrientationToPlayer` gate. Routing its detection
 through `ObjectPlayerQuery.nearestByRomX(NATIVE_P1_P2, ...)` matched the helper's
-native Sonic/Tails closest-X selection (`docs/s2disasm/s2.asm:75229-75243`,
-`docs/s2disasm/s2.asm:72755-72796`) and cleared `s2_mcz1`.
+native Sonic/Tails closest-X selection in `loc_37E42` (s2.asm:75443-75454)
+and `Obj_GetOrientationToPlayer` (s2.asm:72962-72988) and cleared `s2_mcz1`.
 
 ---
 
@@ -655,7 +659,7 @@ baseY       = anchorY - slopeOffset
 relY        = playerCenterY - baseY + 4 + playerYRadius
 ```
 
-ROM `SlopedPlatform_cont` (s2.asm:35787-35793) reads the slope sample
+In `SlopedPlatform_cont`, `loc_19EB6` (s2.asm:36073-36079) reads the slope sample
 directly: `move.b (a2,d0.w),d3 / ext.w d3 / move.w y_pos(a0),d0 /
 sub.w d3,d0`.  There is no baseline subtraction; the slope table value
 IS the offset from object_y to the surface.  S2's slope tables (e.g.
@@ -663,45 +667,26 @@ IS the offset from object_y to the surface.  S2's slope tables (e.g.
 `getSlopeBaseline()` must return `0` for any S2 slope object whose
 data is sampled directly by SlopedPlatform / SlopedPlatform_cont.
 
-The `COLLISION_HEIGHT` baseline pattern came from S1's GHZ bridge /
-SLZ seesaw slope tables, which encode the surface offset relative to
-the object's bottom edge (so the table needs to be shifted up by
-COLLISION_HEIGHT to land on the object center).  S2 slope data
-does NOT follow that convention -- positive values lift the surface
-above object_y, negative values drop below.
+**What to check.**
 
-**What to check.** When porting any S2/S3K SlopedSolidProvider:
+1. Follow the slope reader. For `loc_19EB6` (s2.asm:36073-36079),
+   apply the flip first, then halve the X index and sign-extend the byte.
+   The surface is `anchorY - rawSlopeSample`. A baseline of zero reproduces
+   this subtraction. See `SeesawObjectInstance.getSlopeBaseline()`.
+2. For a new landing through `PlatformObject_ChkYRange` (s2.asm:35968-35984),
+   compute `overlap = playerCentreY + yRadius + 4 - surface`. The pair of
+   unsigned branches accepts 1 through 16 pixels. Test 0, 1, 16 and 17.
+   Trace the actual helper before applying that window to another object.
+3. Compare the raw sample and `baseY` on the first missed frame. A baseline
+   equal to the half-height shifts the surface down by that amount.
+   Check continued riding separately.
 
-1. Find the ROM routine that calls `SlopedPlatform` / `SlopedPlatform_cont`
-   (or the S3K equivalent SolidObjCheckSloped2 / loc_19EB6).
-2. Look at the slope data values relative to ROM `y_pos(a0) - d3`:
-   - If slope[mid] ~= 0 and the surface visually sits at object_y,
-     the table encodes absolute offsets -> `getSlopeBaseline()` returns 0.
-   - If slope[mid] ~= halfHeight and the surface visually sits at
-     `object_y - halfHeight`, the table is relative to object bottom
-     -> `getSlopeBaseline()` returns halfHeight (rare; S1 only).
-3. Check `Sonic2/S3k BridgeObjectInstance.getSlopeBaseline()` and
-   `AizFlippingBridgeObjectInstance.getSlopeBaseline()`: both return
-   0 with the comment "Height table values are absolute offsets from
-   obj_y".  That is the S2/S3K-standard pattern; objects that copy
-   the S1 `COLLISION_HEIGHT` baseline without checking will fail
-   the same way.
-4. Confirm via trace replay: compute `surfaceTop = anchorY - rawSlopeSample`
-   and `playerBottom = playerY + yRadius + 4`. ROM lands when
-   `surfaceTop - playerBottom` is in `(-16, 0]`. The engine's `relY`
-   must equal `-(surfaceTop - playerBottom) = playerBottom - surfaceTop`
-   for `relY` to land in `[0, 16)`. If `slopeBase != 0` shifts the
-   apparent surface by halfHeight, the landing window shifts the
-   same amount and the player misses.
+**ROM citations.** `loc_19EB6` (s2.asm:36073-36079) subtracts the slope
+sample directly. See the caller `Obj14_UpdateMappingAndCollision` (s2.asm:47555-47567).
+Check `SlopedSolidProvider.getSlopeBaseline()` and
+`ObjectSolidContactController.resolveSlopedContact` (`baseY = anchorY - slopeOffset`).
 
-**ROM citation.** `docs/s2disasm/s2.asm:35787-35793` (SlopedPlatform_cont
-slope sample -> surface Y, direct subtraction, no baseline);
-`s2.asm:47103-47115` (Obj14_UpdateMappingAndCollision setup before
-calling SlopedPlatform).  Engine equivalent:
-`SlopedSolidProvider.getSlopeBaseline()`, `ObjectManager.
-resolveSlopedContact` (`baseY = anchorY - slopeOffset`).
-
-**Originating commit.** `<pending>` (trace frontier advancement loop iter
+**Originating commit.** `0a529ccc11` (trace frontier advancement loop iter
 5: HTZ F988 Sonic missed Seesaw landing because SeesawObjectInstance
 returned `COLLISION_HEIGHT` from `getSlopeBaseline()`, shifting the
 effective surface 8 px below ROM's, so `relY` went negative and the
@@ -730,9 +715,8 @@ saw `AniIDSonAni_Spindash`, ran Touch_KillEnemy and set
 `y_vel = -$100`. Engine had Sonic in the badnik's overlap from a
 previous frame so the touch callback was edge-suppressed.
 
-**Root cause.** The engine's ReactToItem-equivalent loop in
-`ObjectManager.TouchResponses.processCollisionLoop` historically
-edge-triggered ENEMY (and SPECIAL) touch callbacks via:
+**Root cause.** The engine's original equivalent of `ReactToItem`
+used an entry check for ENEMY and SPECIAL touch callbacks.
 ```
 boolean shouldTrigger = category == BOSS
         || category == HURT
@@ -779,18 +763,17 @@ set.
    engine must too. If it doesn't, check whether your badnik has
    custom logic that depends on a one-shot trigger flag.
 
-**ROM citation.** `docs/s2disasm/s2.asm:84502-84548` (`TouchResponse`
-/ `Touch_Loop` — iterates every frame, no overlap memory),
-`s2.asm:84807-84890` (`Touch_Enemy` / `Touch_KillEnemy` — reads
-`status_secondary(a0)` / `anim(a0)` per call; the same routine handles
-both hurt and kill outcomes based on current state).  Same per-frame
+**ROM citations.** `TouchResponse` (s2.asm:85174-85220) iterates every
+frame without remembering overlaps. `Touch_Enemy` (s2.asm:85479-85513)
+reads current player state before deciding between hurt and
+`Touch_KillEnemy` (s2.asm:85514-85562). The same per-frame
 loop in S1 (`docs/s1disasm/_incObj/Sonic ReactToItem.asm`) and S3K
 (`docs/skdisasm/sonic3k.asm` `Collision_response_list` dispatcher).
-Engine equivalent: `ObjectManager.TouchResponses.processCollisionLoop`
+Engine equivalent: `ObjectTouchResponseController.processCollisionLoop`
 (`shouldTrigger` decision around the `!overlappingSet.contains`
 edge gate).
 
-**Originating commit.** `<pending>` (trace frontier advancement loop
+**Originating commit.** `82be15592e` (trace frontier advancement loop
 iter 6: MCZ F825 Sonic standing in Crawlton overlap was edge-trigger-
 suppressed from the per-frame Touch_Enemy re-check; once continuous
 polling was restored for ENEMY, Spindash entry on f825 fired
@@ -798,6 +781,23 @@ Touch_KillEnemy correctly and produced y_vel = -0x100, advancing the
 MCZ frontier from 825 to 862 (619 errors -> 618 errors; same touch
 loop also unmasks any future "transition-into-attack-during-overlap"
 pattern in S1/S2/S3K badnik implementations).
+
+---
+
+## Keep a boss's stored hit timer separate from collision enable (2026-12-02)
+
+`Obj55_Init` (s2.asm:68371-68387) publishes the collision byte and selects the
+main vehicle for the next dispatch. `Obj55_Main_Init` (s2.asm:68408-68433)
+reopens the hitbox while retaining a nonzero timer from an earlier phase.
+`Touch_Enemy` (s2.asm:85479-85501) subtracts HP and clears collision. The main
+vehicle tail calls `Boss_HandleHits` (s2.asm:61363-61389), which starts the
+timer and plays the hit sound only at zero. The tail then checks the updated
+timer to select the hit status.
+
+Use the frame-start touch snapshot of the last completed object pass for
+moving boss bodies. `Touch_Boss_CheckCollision` (s2.asm:85368-85416) reads
+the position left in the slot. Sampling an older pre-execution position can
+hide a missing initializer pass and move a rebound when dispatch is fixed.
 
 ---
 
@@ -884,9 +884,9 @@ relative to the SolidObject / SlopedPlatform / PlatformObject call:
    try to "buffer" the previous-frame slope -- match ROM order and
    the divergence disappears.
 
-**ROM citation.** `docs/s2disasm/s2.asm:47037-47115` (Obj14_Main +
-Obj14_UpdateMappingAndCollision: target compute -> Obj14_SetMapping
--> SlopedPlatform).  Same idiom in S1 Obj48 / Obj49 (S1 seesaw) and
+**ROM citations.** `Obj14_Main` (s2.asm:47489-47554) calculates the target.
+`Obj14_UpdateMappingAndCollision` (s2.asm:47555-47567) updates the mapping
+before the sloped platform check. The same order occurs in S1 Obj48 / Obj49 (seesaw) and
 in S3K AIZ flipping bridge and Tension bridge -- they all update
 the slope-relevant state byte before calling the slope-collision
 routine.  Engine equivalent: any solid object's
@@ -894,7 +894,7 @@ routine.  Engine equivalent: any solid object's
 `services().solidExecution().resolveSolidNowAll()` should perform
 slope-shape state updates BEFORE that call, mirroring ROM order.
 
-**Originating commit.** `<pending>` (trace frontier advancement loop
+**Originating commit.** `a5b6ca3a14` (trace frontier advancement loop
 iter 7: HTZ f1017 Sonic running across HTZ Seesaw during
 mapping_frame=2 -> mapping_frame=1 transition.  Engine resolved
 SlopedPlatform contact with stale mapping_frame=2, sampling
@@ -976,15 +976,15 @@ SolidObject family, not a custom side-handler):
    `SolidObjectFull2_1P` (sonic3k.asm `loc_1E06E` notes: "ROM loc_1E06E
    sets Status_Push for any grounded side contact") use the same rule.
 
-**ROM citation.** `docs/s2disasm/s2.asm:35241-35253` (`SolidObject_AtEdge`),
-`s2.asm:25502-25515` (`Obj26_Break` consumes the bits), `s2.asm:25448-25467`
-(`SolidObject_Monitor_Sonic` returns early for rolling, preserving bits).
-Engine equivalent: `ObjectManager.resolveMonitorContact` push gate
-(`src/main/java/com/openggf/level/objects/ObjectManager.java`) and any
+**ROM citations.** `SolidObject_AtEdge` (s2.asm:35438-35450) sets the push bits.
+`Obj26_Break` (s2.asm:25675-25688) consumes them. For a rolling player who is
+not already standing on the monitor, `SolidObject_Monitor_Sonic` (s2.asm:25617-25622)
+returns without clearing the bits. Check the push gate in
+`ObjectSolidContactController.resolveMonitorContact` and any
 listener consuming the accumulated push/standing state in
 `onSolidContact` (`MonitorObjectInstance`, etc.).
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter
+**Originating commit.** `49b35ccd6f` (trace frontier advancement loop iter
 8: MCZ f862 Sonic spindash-rolled into a Monitor at the exact same Y, ROM
 fired Obj26_Break with the monitor's p1_pushing bit still set from a prior
 edge-rest frame and put Sonic airborne (y_vel=0, air=1) while the engine's
@@ -1022,7 +1022,7 @@ share the same camera-relative chunk reference and unload together.
 A naive engine port adds the child via `addDynamicObjectAfterCurrent(child)` and
 lets it fall back to the default `getOutOfRangeReferenceX()` which returns
 `getX()` (the child's current position). The default
-`ObjectManager.isOutOfRangeS1` formula rounds X to the nearest 128-byte chunk
+`ObjectManager.isOutOfRangeS1` formula rounds X down to a 128-pixel boundary
 (`objX & 0xFF80`) and compares against `(cameraX - 128) & 0xFF80`. For a
 flipped seesaw whose parent is at `0x1520` and child at `0x1520 - 0x28 = 0x14F8`:
 - Parent chunk: `0x1520 & 0xFF80 = 0x1500`
@@ -1064,15 +1064,13 @@ For S3K, the same rule applies whenever the disasm shows
 `move.w x_pos(a0),objoff_30(a0)` immediately followed by `addi.w` /
 `subi.w` on `x_pos(a0)` inside the child's init routine.
 
-**ROM citation.** `docs/s2disasm/s2.asm:47151` (`Obj14_Ball_Init` saves seesaw_x
-in objoff_30 before applying the ball offset), `s2.asm:46996`
-(`Obj14` dispatcher's `move.w objoff_30(a0),d0 / jmpto JmpTo_MarkObjGone2`),
-`s2.asm:30040-30057` (`MarkObjGone2` uses d0 = objoff_30 for the chunk-rounded
-out_of_range comparison). Engine equivalent: any `AbstractObjectInstance`
-subclass spawned as a positional offset from a parent should override
-`getOutOfRangeReferenceX()` to return the parent's centre X.
+**ROM citations.** `Obj14_Ball_Init` (s2.asm:47594-47606) saves the seesaw
+centre before offsetting the ball. `Obj14` (s2.asm:47443-47449) passes the
+saved X to `MarkObjGone2` (s2.asm:30237-30254) for the range comparison.
+`SeesawBallObjectInstance.getOutOfRangeReferenceX()` returns that centre.
+For other children, check which coordinate their own caller supplies.
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter 9:
+**Originating commit.** `7600168d11` (trace frontier advancement loop iter 9:
 HTZ f4305 Sonic and Tails landed on the second (flipped) HTZ seesaw, but the
 seesaw's ball had been unloaded the instant the camera entered chunk 0x1500
 because the ball at 0x14F8 lived in chunk 0x1480. The seesaw's `ball` field
@@ -1106,11 +1104,11 @@ writes. Preserve any velocity or inertia field the branch does not write:
 initialize from the live player value, mutate only the written component, and
 avoid clearing `gSpeed` unless the disassembly writes `inertia(a1)`.
 
-**ROM citation.** `docs/s2disasm/s2.asm:59403-59454`
-(`ObjD7_BouncePlayerOff`: left/right write only `x_vel`; up/down adjust
-existing `x_vel` and write `y_vel`; bounce end does not clear inertia).
+**ROM citations.** In `ObjD7_BouncePlayerOff` (s2.asm:59997-60041),
+left and right write only `x_vel`. Up and down adjust `x_vel` and write
+`y_vel`. `ObjD7_BounceEnd` (s2.asm:60042-60048) leaves inertia intact.
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter 10:
+**Originating commit.** `4cced48254` (trace frontier advancement loop iter 10:
 CNZ ObjD7 Hex Bumper velocity preservation and TouchResponse timing advanced
 the CNZ frontier from f202 to f507).
 
@@ -1133,12 +1131,13 @@ changing the base routine. If all games match, keep it shared and cite all
 three. If one differs, gate the behaviour at the owning abstraction instead
 of changing every game implicitly.
 
-**ROM citation.** S2 `docs/s2disasm/s2.asm:25618-25631`; S1
-`docs/s1disasm/_incObj/26, 2E Monitors and Power-Ups.asm:35-43`; S3K
-`docs/skdisasm/sonic3k.asm:40763-40793` and S3-side
-`docs/skdisasm/s3.asm:33447-33476`.
+**ROM citations.** The sign check precedes the rise step in
+S1 `Pow_Move` (_incObj/26, 2E Monitors and Power-Ups.asm:248-256),
+S2 `Obj2E_Raise` (s2.asm:25785-25805),
+S3K `sub_1D820` (sonic3k.asm:40759-40777) and
+S3 `sub_1B65C` (s3.asm:33445-33453).
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter 11:
+**Originating commit.** `4cced48254` (trace frontier advancement loop iter 11:
 CNZ speed-shoes monitor reward timing advanced the CNZ frontier from f976 to
 f1146).
 
@@ -1163,11 +1162,10 @@ engine hook. Keep the ordering fix at the smallest owning scope. For CNZ this
 means the slot-machine tick belongs in the S2 CNZ pre-physics/level-event
 phase, while CNZ bumpers remain in the normal zone-feature update phase.
 
-**ROM citation.** `docs/s2disasm/s2.asm:21494-21500`
-(`LevEvents_CNZ` calls `SlotMachine`) and `docs/s2disasm/s2.asm:59408-59421`
-(`SlotMachine` routine dispatch).
+**ROM citations.** `LevEvents_CNZ` (s2.asm:21511-21518) calls
+`SlotMachine` (s2.asm:59421-59436) to dispatch the current routine.
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter 12:
+**Originating commit.** `a249625f49` (trace frontier advancement loop iter 12:
 CNZ Point Pokey / slot-machine ordering advanced the CNZ frontier from f1691
 to f3830).
 
@@ -1191,11 +1189,11 @@ count or phase against the ROM, not just its current coordinates. Keep the
 vertical-filter bypass scoped to S2 placement; S3K and other games may still
 need their own spawn-window rules.
 
-**ROM citation.** `docs/s2disasm/s2.asm:32870-32950`
-(`ObjectsManager_GoingBackward` / `ObjectsManager_GoingForward` call
-`ChkLoadObj` from the X-window scan).
+**ROM citations.** Follow the X-window scans to `ChkLoadObj` in
+`ObjectsManager_Main` (s2.asm:33032-33078) and
+`ObjectsManager_GoingForward` (s2.asm:33101-33127).
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter 13:
+**Originating commit.** `eaefe97f85` (trace frontier advancement loop iter 13:
 S2 exec-then-load placement bypassed the vertical spawn filter and advanced the
 CNZ frontier from f3830 to f3906).
 
@@ -1225,11 +1223,11 @@ hitbox semantics, gate it with the ROM-visible status history, not only the
 current engine flag. Keep the hook object-local; do not change shared
 SolidObject behavior for one object's capture quirk.
 
-**ROM citation.** `docs/s2disasm/s2.asm:57520-57540`
-(`Obj85_Up`/`loc_2AD26` captures after `SolidObject_Always_SingleCharacter`
-sets the standing bit, then writes rolling/y_radius/x_radius).
+**ROM citation.** `loc_2AD2A` (s2.asm:58129-58146) calls
+`SolidObject_Always_SingleCharacter`, checks the standing bit, then
+writes rolling and both radii.
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter 14:
+**Originating commit.** `7f6257349b` (trace frontier advancement loop iter 14:
 S2 Obj85 Tails recapture used previous-frame rolling status and advanced the
 CNZ frontier from f3906 to f3957).
 
@@ -1262,12 +1260,12 @@ caller and needs the live-radius path.
    contact, then the engine applies a sideways push/zero while ROM reports no
    contact and preserves air-control acceleration.
 
-**ROM citation.** `docs/s2disasm/s2.asm:58348-58356` (ObjD4 passes
-`d1=$2B,d2=$20,d3=$21` to `SolidObject`), `s2.asm:35135-35166`
-(`SolidObject_cont` adds live `y_radius(a1)` to `d2`, doubles it, and rejects
-when `d3 >= d4`).
+**ROM citations.** `ObjD4_Main` (s2.asm:58937-58950) passes
+`d1=$2B,d2=$20,d3=$21`. `SolidObject_cont` (s2.asm:35361-35373)
+adds the live `y_radius(a1)` to `d2`, doubles that distance in `d4`,
+then rejects `d3 >= d4`.
 
-**Originating commit.** `<pending>` (trace frontier advancement loop iter 15:
+**Originating commit.** `47f3969e5f` (trace frontier advancement loop iter 15:
 CNZ ObjD4 Big Block lower-half overlap used standing-radius height in the
 engine and falsely side-pushed Sonic at f4074. Overriding
 `fullSolidBottomOverlapUsesCurrentYRadiusOnly` advanced the CNZ frontier from
@@ -1303,16 +1301,23 @@ playable code, read the reset routine for each game and character:
    or narrower object hook instead of assuming all games consume the same
    landing radii.
 
-**ROM citation.** `docs/s2disasm/s2.asm:40629-40636`
-(`Tails_ResetOnFloor_Part2` branches past radius restore when rolling is
-clear), `docs/s2disasm/s2.asm:37781-37786` (S2 Sonic fixed rolling lift), and
-`docs/skdisasm/sonic3k.asm:24381-24403` (S3K Player_TouchFloor restores
-defaults and applies radius delta).
+**ROM citations.** `Tails_ResetOnFloor_Part2` (s2.asm:41024-41031)
+skips the radius restore if rolling is clear. Compare S2 Sonic's fixed
+rolling lift in `Sonic_ResetOnFloor_Part2` (s2.asm:38128-38140) with S3K's
+default radii and radius delta in `Player_TouchFloor` (sonic3k.asm:24375-24403).
 
-**Originating commit.** `<pending>` (S2 CNZ frame 5328 Tails Y mismatch was
+**Originating commit.** `97f869bef7` (S2 CNZ frame 5328 Tails Y mismatch was
 caused by the shared non-rolling radius restore; gating it behind the S3K
 radius-delta feature advanced the CNZ frontier from f5328 / 221 errors to
 f5336 / 219 errors).
+
+**Top-platform landing.** `PlatformObject_ChkYRange` (s2.asm:35968-35985)
+uses the live radius in the relative Y snap.
+`RideObject_SetRide` (s2.asm:35989-36038) then calls the floor-reset tail for an airborne rider.
+`Sonic_ResetOnFloor_Part2` (s2.asm:38128-38144) subtracts five when the roll
+bit is set, including when the live radius was already standing-height.
+Preserve the resulting position when the helper has already used the
+object's true landing height.
 
 ---
 
@@ -1343,19 +1348,19 @@ remain available so `Tails_Jump` can set `y_vel=-$680` and rolling air state.
 4. If another object needs similar handling, add a named object-owned marker
    rather than broadening the Obj85 gate.
 
-**ROM citation.** `docs/s2disasm/s2.asm:38939-38946` (Tails CPU copies the
-delayed `Ctrl_1_Logical` sample), `docs/s2disasm/s2.asm:57611-57625` (Obj85
-vertical release path), and `docs/s2disasm/s2.asm:36996-37070`
-(`Sonic_Jump`/`Tails_Jump` setup, including the `-$680` jump velocity).
+**ROM citations.** `TailsCPU_Normal_SonicOK` (s2.asm:39285-39300)
+reads the delayed input record. Compare the vertical release in
+`loc_2AE0C` (s2.asm:58205-58219) with the normal jump magnitude of `$680`
+in `Sonic_Jump` (s2.asm:37345-37365) and `Tails_Jump` (s2.asm:40371-40391).
 
-**Originating commit.** `<pending>` (S2 CNZ frame 5336 Tails failed to enter
+**Originating commit.** `fff0a49ee6` (S2 CNZ frame 5336 Tails failed to enter
 air+rolling because preserved-roll filtering cleared a fresh delayed jump
 press. Suppressing only grounded stale held jump advanced the CNZ frontier from
 f5336 / 219 errors to f5399 / 215 errors).
 
 ---
 
-## P26 -- Riding solids can own stale logical horizontal input windows
+## P26 — Check player and object order before attributing a delay to riding
 
 **Symptom.** A player accelerates one or more frames before ROM while standing
 on a moving/scripted solid, even though the trace CSV/BK2 input column already
@@ -1366,38 +1371,25 @@ input was already visible at f12146 while riding Obj65 subtype 5 near platform
 X `$28AE`, but ROM kept inertia zero for the first three input frames and then
 consumed the later right edge near X `$28FC` immediately.
 
-**Root cause.** Some solid-helper/object phase combinations expose BK2-aligned
-input before the player movement routine consumes the corresponding logical
-horizontal value for the sampled physics row. Treating that as a game-wide
-input offset breaks nearby jump/input edges. The timing belongs to the current
-riding object/helper, not to all S2 movement.
+**What to check.** `RunObjects` (s2.asm:29805-29846) executes the player
+slots before later objects. `Sonic_Move` (s2.asm:36551-36566) reads
+`Ctrl_1_Held_Logical` directly. Check the input read, movement gates and
+contact order at the same sampling boundary. Never suppress a new direction
+for a fitted frame count or position range.
 
-**What to check.**
-1. When a trace shows early acceleration while the player is riding a concrete
-   solid, inspect the object's exact helper (`PlatformObject`, `PlatformObjectD5`,
-   direct `SolidObject`, or bespoke checkpoint) before changing shared input
-   handling.
-2. Prefer the `SolidObjectProvider.staleHorizontalLogicalInputFramesWhileRiding`
-   hook with a default of zero. Override it only on the object whose helper
-   proves the stale window.
-3. Keep existing object-specific windows on the owning object. SCZ Tornado,
-   CNZ ObjD5, and MTZ Obj65 use the hook; shared movement should not branch on
-   game id or object id directly.
+- `ObjD5_Main` (s2.asm:59026-59038) runs the state routine before calling
+  `PlatformObjectD5` (s2.asm:35860-35901). Check continued riding and the
+  existing-platform guard. `MvSonicOnPtfm` (s2.asm:35641-35662) writes the
+  rider's position.
+- For MTZ Obj65, `off_26C7E` (s2.asm:52964-52971) selects subtype 5.
+  `loc_26E4A` (s2.asm:53165-53178) moves the platform and checks the MTZ3
+  stops. Those checks do not establish an input delay.
 
-**ROM citation.** `docs/s2disasm/s2.asm:58435-58443` (ObjD5 calls
-`PlatformObjectD5` after its state routine), `docs/s2disasm/s2.asm:35837-35877`
-(`PlatformObjectD5` continued-riding/skip-existing-platform helper), and
-`docs/s2disasm/s2.asm:35402-35420` (`MvSonicOnPtfm` writes rider position).
-For MTZ Obj65, see `docs/s2disasm/s2.asm:53159-53220` (subtype 5 conveyor and
-MTZ3 stop checks) plus `docs/s2disasm/s2.asm:36552-36567`
-(`Sonic_Move` logical horizontal consumption).
-
-**Originating commit.** `<pending>` (S2 CNZ frame 5997 Sonic accelerated three
-frames before ROM while riding ObjD5. Moving stale horizontal suppression to a
-per-solid hook and opting in ObjD5 advanced the CNZ frontier from f5997 / 197
-errors to f6018 / 289 errors while S1 GHZ and S2 EHZ stayed green). `<pending>`
-S2 MTZ3 Obj65 second-stop stale logical window advances the MTZ3 frontier from
-f12146 / 650 to f12592 / 497.
+**Superseded approach.** `17a1c2b713` and `b7bce5659d` added riding input
+suppression. Moving the first CNZ error from f5997 to f6018 increased the
+total from 197 to 289. `c6f80dd7fe` removed the hook after all five MTZ/CNZ
+level-select traces passed without it. See the
+[solid-contact audit](../../../docs/architecture/audits/2026-10-31-rom-owned-solid-contact.md).
 
 ---
 
@@ -1425,12 +1417,10 @@ contact ROM still resolves.
    for all S2 solids, because the regular `SolidObject` P2 path still gates on
    sidekick render state.
 
-**ROM citation.** `docs/s2disasm/s2.asm:34863-34873`
-(`SolidObject_Always` / `SolidObject_Always_SingleCharacter`) and
-`docs/s2disasm/s2.asm:46152-46161` (`Obj74_Main` calls
-`SolidObject_Always` after deriving subtype dimensions).
+**ROM citations.** `Obj74_Main` (s2.asm:46604-46613) derives the dimensions
+from the subtype and calls `SolidObject_Always` (s2.asm:35061-35070).
 
-**Originating commit.** `<pending>` (S2 CNZ frame 6018 Tails missed Obj74's
+**Originating commit.** `0861c0fe01` (S2 CNZ frame 6018 Tails missed Obj74's
 left-edge side stop because the engine applied the offscreen sidekick full-solid
 gate to a `SolidObject_Always` caller).
 
@@ -1460,12 +1450,11 @@ clears roll-jump/pushing/jumping, but does not clear `inertia`.
 3. Do not assume all object rebounds clear `inertia`. Check for an explicit
    `clr.w inertia(a1)` in the object routine before calling `setGSpeed(0)`.
 
-**ROM citation.** `docs/s2disasm/s2.asm:59570` (ObjD8
-`collision_flags=$D7`), `docs/s2disasm/s2.asm:84623` (`Touch_Sizes[$17] =
-8,8`), and `docs/s2disasm/s2.asm:59687-59692` (ObjD8 bounce tail does not
-clear `inertia`).
+**ROM citations.** `ObjD8_Init` (s2.asm:60164) sets `collision_flags=$D7`.
+Entry `$17` in `Touch_Sizes` (s2.asm:85295) is 8 by 8. The bounce tail in
+`loc_2C806` (s2.asm:60281-60286) leaves inertia intact.
 
-**Originating commit.** `<pending>` (S2 CNZ frame 6276 early ObjD8 bounce and
+**Originating commit.** `cf1de5a169` (S2 CNZ frame 6276 early ObjD8 bounce and
 frame 6281 inertia mismatch; fixing ObjD8 touch radii and preserving inertia
 advanced the CNZ frontier to frame 6815).
 
@@ -1493,11 +1482,11 @@ generic delete check can remove it too early.
 3. Keep stationary subtypes on the shared path unless the stationary ROM
    routine also bypasses the standard macro.
 
-**ROM citation.** `docs/s2disasm/s2.asm:59489-59510` (moving ObjD7 tests
-`objoff_30` and `objoff_32`, displaying if either bound remains in range and
-deleting only after both fail the range check).
+**ROM citations.** Moving ObjD7 checks both `objoff_30` and `objoff_32`
+at `loc_2C5C4` (s2.asm:60083-60094). It displays if either is in range
+and reaches `loc_2C5F8` (s2.asm:60097-60104) only when both checks fail.
 
-**Originating commit.** `<pending>` (S2 CNZ frame 8082 missing moving ObjD7;
+**Originating commit.** `36199b0190` (S2 CNZ frame 8082 missing moving ObjD7;
 keeping ObjD7 alive by its ROM movement bounds advanced the CNZ frontier to
 frame 8419).
 
@@ -1526,11 +1515,11 @@ branch instruction: `bmi` fires at -1, `beq` fires at 0, `bne` fires as long as
 the value is non-zero. Do not use `<= 0` as a default "timer expired" check —
 read the actual branch opcode in the disassembly.
 
-**ROM citation.** `docs/s2disasm/s2.asm:59958-59967` (Octus `ObjA2_DelayBeforeRise`:
-`subq.w #1, d1 / bmi.s ObjA2_Rise` — fires when d1 wraps to -1). The same pattern
-appears in virtually every S2/S3K object's wait/delay phase.
+**ROM citation.** Octus `Obj4A_DelayBeforeMoveUp` (s2.asm:60554-60563)
+subtracts one from the word at `objoff_2C`. The `bmi` branch starts the rise
+when the countdown crosses from zero to −1.
 
-**Originating commit.** `31567cb35 Fix S2 Octus collision size and rise-state
+**Originating commit.** `56661e85d1 Fix S2 Octus collision size and rise-state
 transition timing`.
 
 ---
@@ -1572,11 +1561,11 @@ trace the byte offset `d0` at the `lea` and at every subsequent `move.w`. Each
 derived value (frame index, dimension, speed) is the byte offset divided by the
 field size. Don't collapse them to a single Java `index = d0 / totalStride`.
 
-**ROM citation.** `docs/s2disasm/s2.asm:52366-52376` (`Obj65_Properties` table,
-2 words per entry), `s2.asm:52386-52394` (`Obj65_Init`: `mulu.w #4,d0 /
-lea Obj65_Properties(pc,d0.w),a1 / move.w (a1)+,d1 / move.w (a1),d2`).
+**ROM citations.** `Obj65_Properties` (s2.asm:52844-52854) has two words
+per entry. `Obj65_Init` (s2.asm:52864-52872) multiplies the index by four
+and reads the two words in sequence.
 
-**Originating commit.** `a574826b6 Fix S2 MTZ SteamSpring timing and
+**Originating commit.** `656dc0a55e Fix S2 MTZ SteamSpring timing and
 MTZLongPlatform props-lookup`.
 
 ---
@@ -1599,7 +1588,7 @@ then ran `checkpointAll()`, so players saw the post-move surface and the spring
 fire was delayed by one frame.
 
 ```
-; ROM order (s2.asm:52030-52049):
+; ROM order in loc_26688 (s2.asm:52508-52527)
 loc_26688:
     bsr SolidObject_Always_SingleCharacter   ; contact on PRE-move y
     bsr Obj42_StateMachine                   ; NOW update y_pos
@@ -1621,12 +1610,12 @@ before the movement code, put `checkpointAll()` / `resolveSolidNowAll()` at the
 top of `update()` before any position mutation. See also P15 (slope state update
 order) for the complementary rule on sloped solids.
 
-**ROM citation.** `docs/s2disasm/s2.asm:52030-52049` (`loc_26688`:
-`SolidObject_Always_SingleCharacter` called BEFORE the `Obj42` state-machine
-dispatch). `s2.asm:52121-52124` (`loc_2678E`: spring fire inside the standing
-player loop, also pre-move).
+**ROM citations.** `loc_26688` (s2.asm:52508-52527) calls
+`SolidObject_Always_SingleCharacter` before dispatching Obj42's state
+machine. `loc_2678E` (s2.asm:52599-52602) also fires the spring in the
+standing player loop before movement.
 
-**Originating commit.** `a574826b6 Fix S2 MTZ SteamSpring timing and
+**Originating commit.** `656dc0a55e Fix S2 MTZ SteamSpring timing and
 MTZLongPlatform props-lookup`.
 
 ---
@@ -1660,13 +1649,11 @@ newly-gated branch, so the error is silent until the trace replay runs.
    wrong value silently in place.
 5. Run the relevant trace replay for all three games after the change.
 
-**ROM citation.** `docs/s2disasm/s2.asm:37770-37771` (`Sonic_ResetOnFloor` S2:
-`bclr #status.player.in_pinball_mode,status(a1)` is absent — pinball mode is
-NOT cleared on landing), `s2.asm:40625-40626` (S2 `Tails_ResetOnFloor_Part2`:
-same omission). Compare S1 which does NOT have pinball mode at all, and S3K
-which has its own `Player_TouchFloor`.
+**ROM citations.** S2 `Sonic_ResetOnFloor` (s2.asm:38123-38144)
+and `Tails_ResetOnFloor` (s2.asm:41019-41033) do not clear pinball mode
+on landing. S1 lacks this mode. Check `Player_TouchFloor` separately in S3K.
 
-**Originating commit.** `7eaa19993 Preserve S2 pinball_mode mirror across
+**Originating commit.** `98f6db2a17 Preserve S2 pinball_mode mirror across
 landing to restore CNZ2 frontier`.
 
 ---
@@ -1697,7 +1684,7 @@ other button-gated state transition in object code.
 **ROM citation.** `Obj7F_Action` (`s2.asm:56664-56687`):
 `move.w (Ctrl_1).w,d0 / andi.b #button_B_mask|button_C_mask|button_A_mask,d0`.
 
-**Originating commit.** `d14450c48 Fix S2 MCZ VineSwitch (0x7F) release input
+**Originating commit.** `3def47efa4 Fix S2 MCZ VineSwitch (0x7F) release input
 and Tails grab`.
 
 ---
@@ -1725,48 +1712,43 @@ stubs in production code; they silently break two-player trace parity.
 `lea (MainCharacter).w,a1 / move.w (Ctrl_1).w,d0 / bsr.s Obj7F_Action` then
 `lea (Sidekick).w,a1 / move.w (Ctrl_2).w,d0 / bsr.s Obj7F_Action`.
 
-**Originating commit.** `d14450c48 Fix S2 MCZ VineSwitch (0x7F) release input
+**Originating commit.** `3def47efa4 Fix S2 MCZ VineSwitch (0x7F) release input
 and Tails grab`.
 
 ---
 
 ## P36 — `move.b #2,routine(a1)` clears the Hurt routine; engine must call `setHurt(false)`
 
-**Symptom.** After a state-changing object interaction (spring launch, vine
-release, conveyor exit, teleporter, etc.) the engine player's airborne gravity
-stays at +$30 instead of +$38, and `Sonic_UpVelCap` (-$FC0) is skipped.
-Trace-replay y_speed diverges by exactly the cap delta (0x40) plus an extra
-0x08-per-frame gravity-step shortfall when the player launched from a hurt
-state.
+**Symptom.** A vertical or diagonal spring launches a hurt player. Airborne
+gravity stays at `+$30` and the upward speed cap is skipped. A launch at
+`-$1000` can differ by `$40` at the cap and another `$08` per tick from
+the gravity difference.
 
 **Root cause.** ROM dispatches the player's outer state through
 `Obj01_Index` / `Obj02_Index`: `0=Init, 2=Control, 4=Hurt, 6=Dead, 8=Gone`.
-The Hurt routine (`Obj01_Hurt loc_1B12C`) runs its own physics tick with
-`addi.w #$30,y_vel(a0)` and no upward velocity cap. ROM objects that "wake"
-the player into normal play write `move.b #2,routine(a1)` directly,
-unconditionally clearing the Hurt routine. The next player tick then dispatches
-to `Obj01_Control` -> `Obj01_MdAir`, which uses +$38 gravity and the
-`Sonic_UpVelCap` cap (`s2.asm:37437`).
+`Obj01_Hurt_Normal` (s2.asm:38174-38182) moves the player and adds `$30`
+to vertical velocity without an upward speed cap. A write of 2 to the
+player's routine restores Control. In normal airborne play,
+`Obj01_MdAir` (s2.asm:36494-36505) checks jump height and applies `+$38`
+gravity before the underwater adjustment. `Sonic_UpVelCap` (s2.asm:37437-37442)
+limits upward speed to `-$FC0` outside pinball mode.
 
 The engine encodes Hurt as a boolean `hurt` field on the sprite, and the
 trace test maps `isHurt() -> rtn=04` for comparison.
-`PlayableSpriteMovement.airbornePhysics()` short-circuits `doJumpHeight()`
-(and therefore the velocity cap) when `hurt=true`;
-`AbstractPlayableSprite.getGravity()` returns 0x30 instead of 0x38 when hurt.
-Without an explicit `setHurt(false)` in the engine object code, the
-spring/vine/launcher launches Sonic but leaves him in the hurt physics
-regime.
+`PlayableSpriteMovement.modeAirborne()` skips `doJumpHeight()` when hurt.
+`AbstractPlayableSprite.getGravity()` then returns `0x30`. If an object
+restores routine 2, clear hurt so the next player tick takes the normal path.
 
-**What to check.** For every object that writes `move.b #2,routine(a1)` in
-ROM:
-- The Vertical/Diagonal Spring branches (`Obj41_Up`, `Obj41_Down`,
-  `Obj41_DiagonallyUp`, `Obj41_DiagonallyDown` — `s2.asm:33735, 34326,
-  34090, 34173`) all clear the routine. Note that `Obj41_Horizontal`
-  does NOT, because horizontal springs keep the player grounded.
-- `Touch_ChkValue` post-hurt recovery branches.
-- Object-control exits (e.g., `loc_298E6` in `Obj7F` for vine grab).
-- Teleporters, launchers, and tubes that take over the player and then
-  release it back into Control.
+**What to check.** Look for writes to `routine(a1)` on the path taken.
+- The launches in `Obj41_Up` (s2.asm:33898-33932),
+  `Obj41_Down` (s2.asm:34150-34220), `Obj41_DiagonallyUp` (s2.asm:34225-34287)
+  and `Obj41_DiagonallyDown` (s2.asm:34324-34370) write routine 2.
+  `Obj41_Horizontal` leaves the routine alone.
+- `Touch_ChkValue` (s2.asm:85413-85420) dispatches contact types.
+  Follow the selected handler before inferring a player state change.
+- The vine grab at `loc_29890` (s2.asm:56703-56743) rejects players at
+  routine 4 or higher. Its release at `Obj7F_Action` (s2.asm:56677-56700)
+  clears object control without writing the player's routine.
 
 Mirror the ROM by calling `player.setHurt(false)` alongside the velocity /
 position assignment that ROM does under the `move.b #2,routine(a1)` line.
@@ -1847,11 +1829,11 @@ the spawn, and the placement does not re-enter the spawn into
    their own per-child layout offset. The engine constructor must accept an
    explicit `baseX/baseY` distinct from the child's spawn position.
 
-**ROM citation.** S2 Obj6C `loc_28112`/`Obj6C_LoadSubObject`
-(`docs/s2disasm/s2.asm:54269-54301`): `movea.l a0,a1` sets the first child
-target to the parent's own slot; the `dbf` loop then `JmpTo8_AllocateObject`s
-remaining children. After the loop `addq.l #4,sp; rts` unwinds the
-intermediate stack frame and returns to `Obj6C`'s post-jsr instruction.
+**ROM citations.** `loc_28112` (s2.asm:54863-54874) directs the first
+child to the parent's slot. `Obj6C_SubObjectsLoop` (s2.asm:54875-54895)
+allocates the remaining children with `JmpTo8_AllocateObject`.
+After the loop `addq.l #4,sp` followed by `rts` unwinds the intermediate
+call and returns to the Obj6C dispatcher.
 
 **Originating commit.** Fix S2 MTZ2 Conveyor (Obj6C) parent factory re-spawn
 loop — engine now returns the first child from the factory instead of `null`,
@@ -1882,12 +1864,10 @@ the ROM saved one explicitly. Also check S2 `SolidObject_cont` lower-Y bounds:
 it doubles the live `y_radius(a1)`, so rolling underside contact can differ
 from ports that reuse a standing/default radius.
 
-**ROM citation.** S2 Obj36 upside-down spike path
-(`docs/s2disasm/s2.asm:29260-29283`) calls `SolidObject` before
-`Touch_ChkHurt2`; `Touch_ChkHurt2` subtracts current `y_vel<<8`
-(`docs/s2disasm/s2.asm:29297-29312`). S2 `SolidObject_cont` doubles live
-`y_radius(a1)` for its lower-Y reject bound
-(`docs/s2disasm/s2.asm:35156-35169`).
+**ROM citations.** `Obj36_Upsidedown` (s2.asm:29457-29480) resolves
+solidity before `Touch_ChkHurt2` (s2.asm:29494-29509) subtracts the current
+`y_vel << 8`. `SolidObject_cont` (s2.asm:35361-35373) includes the live
+player radius in the doubled lower bound.
 
 **Originating commit.** Fix S2 MTZ3 Obj36 spike contact/hurt ordering -- MTZ3
 frontier advances from frame 3603 to frame 3617.
@@ -1913,10 +1893,10 @@ sure each branch has an engine mode. For sine/cosine helpers, also preserve the
 ROM return register: `CalcSine` returns sine in `d0` and cosine in `d1`; a path
 that multiplies `d1` must use cosine, not sine.
 
-**ROM citation.** S2 Obj06 init/cylinder path (`docs/s2disasm/s2.asm:47010-47101`,
-`s2.asm:46853-46931`): negative subtype branches to `Obj06_Cylinder`; the
-active rider path calls `CalcSine` and multiplies `d1` by `$2800` for the
-vertical offset.
+**ROM citations.** A negative subtype takes `Obj06_Init` (s2.asm:47122-47128)
+to `Obj06_Cylinder` (s2.asm:47333-47343). For an active rider,
+`loc_218E0` (s2.asm:47408-47419) calls `CalcSine` and multiplies `d1`
+by `$2800` for the vertical offset.
 
 **Originating commit.** Fix S2 MTZ3 Obj06 cylinder mode -- MTZ3 frontier
 advances from frame 4280 to frame 4656.
@@ -1950,8 +1930,8 @@ waits until the next object pass. Do not disable same-frame execution globally;
 ordinary children still need ROM slot-order execution when their Java update
 models the same routine the ROM reaches.
 
-**ROM citation.** `docs/s2disasm/s2.asm:75496-75520` (`ObjA1_LoadPincers`) and
-`docs/s2disasm/s2.asm:75451-75475` (`ObjA2_Main`).
+**ROM citations.** Compare `ObjA1_LoadPincers` (s2.asm:76139-76163)
+with `ObjA2_Main` (s2.asm:76094-76118).
 
 **Originating commit.** `fix(s2): defer constructor-initialized child main ticks`.
 
@@ -1972,10 +1952,9 @@ higher-level coordinate and can clear or recompute the subpixel state.
 add helpers. Reserve raw centre setters for code paths where ROM also resets the
 subpixel half or where the target is an object-local/non-playable coordinate.
 
-**ROM citation.** S2 Obj69 Nut align and screw modes
-(`docs/s2disasm/s2.asm:53566-53568`, `s2.asm:53579-53582`,
-`s2.asm:53626-53629`) write `move.w x_pos(a0),x_pos(a1)` while leaving
-`x_sub(a1)` intact.
+**ROM citations.** The Obj69 Nut alignment and screw paths
+`loc_2794C` (s2.asm:54053-54063), `loc_2796E` (s2.asm:54069-54074)
+and `loc_279D4` (s2.asm:54108-54110) copy the X word, preserving `x_sub(a1)`.
 
 **Originating commit.** Fix S2 MTZ3 Obj69 nut x_pos snap preserves player
 x_sub -- MTZ3 frontier advances from frame 4793 to frame 5143.
@@ -2024,8 +2003,8 @@ fall-through (the spawn frame), so deletion lands `lifespan` game frames after
 that first update. See also P30 (`bmi`/`bpl` countdowns fire at -1).
 
 **ROM citation.** S2 `Obj27_Init`/`Obj27_Main` `docs/s2disasm/s2.asm:46725-46737`
-(init `#3`, reload `#7`, delete at mapping_frame 5); S3K `loc_1E626`/`loc_1E66E`
-`docs/skdisasm/sonic3k.asm:42235-42245` (init `#3`); S1 `ExItem_Main`/
+(init `#3`, reload `#7`, delete at mapping_frame 5).
+S3K `loc_1E626` (sonic3k.asm:42229-42245) starts at `#3`. S1 `ExItem_Main`/
 `ExItem_Animate` `docs/s1disasm/_incObj/27, 3F Explosions.asm` (init `#7`).
 Points popup Obj29 (`docs/s2disasm/s2.asm` `Obj29_Main`) is the velocity-driven
 variant: delete when `y_vel >= 0`, 32 frames after spawn.
@@ -2040,13 +2019,13 @@ ROM-exact self-delete + `GameModule.explosionInitialAnimDuration()`; enables the
 
 **Pattern.** An object the player rides (platform, moving block, cog tooth,
 elevator) collides via the ROM `SolidObject` / `SolidObjectFull` helper. Those
-helpers test the player's standing bit on the object FIRST (`btst d6,status(a0)`,
-`docs/s2disasm/s2.asm:35021-35022`). When the bit is set and the player is now
+helpers check the standing bit on the object before a fresh contact
+(`SolidObject`, s2.asm:35028-35033). When the bit is set and the player is now
 airborne (jumped off, got hurt, sprang away), the helper takes the standing-branch
 air-unseat (`loc_1975A`, s2.asm:35041-35046): it clears `Status_OnObj`/`d6`, sets
 `Status_InAir`, and returns `d4=0` WITHOUT falling into `SolidObject_cont`. So on
-the release frame the platform carry (`MvSonicOnPtfm`, s2.asm:35635-35659) and the
-side push (`SolidObject_AtEdge`, s2.asm:35432-35444) are BOTH skipped — the rider
+the release frame the platform carry (`MvSonicOnPtfm`, s2.asm:35641-35662) and the
+side push (`SolidObject_AtEdge`, s2.asm:35438-35450) are both skipped. The rider
 keeps last frame's x_pos and moves only by his own velocity next frame.
 
 **Engine symptom.** The engine clears its ride/standing state before the inline
@@ -2064,13 +2043,11 @@ helper (NOT a bespoke object-local capture path like CNZ cylinders), override
 sets air, returns no contact — no carry, no side push. Keep it opt-in; objects
 that manage the rider through `obj_control`/held-capture must NOT enable it.
 
-**ROM citation.** `SolidObject` standing branch + air-unseat
-`docs/s2disasm/s2.asm:35021-35044`; carry `MvSonicOnPtfm` s2.asm:35635-35659;
-side push `SolidObject_AtEdge` s2.asm:35432-35444. Obj70 cog routes through the
-shared helper via `JmpTo16_SolidObject` (s2.asm:55132). S3K analogue:
-`SolidObjectFull_1P` `loc_1DC98` (docs/skdisasm/sonic3k.asm:41057-41075).
+**ROM citations.** Obj70 `loc_286CA` (s2.asm:55300-55310) calls
+`SolidObject` (s2.asm:35014-35046). Compare the S3K release at
+`loc_1DC98` (sonic3k.asm:41075-41080).
 
-**Originating commit.** `<pending>` MTZ3 giant-cog ride-release:
+**Originating commit.** `18fe6d9e4c` MTZ3 giant-cog ride-release:
 `CogObjectInstance.airborneStaleStandingBitReturnsNoContact()` = true; MTZ3
 frontier f2047 -> f2638, no green/frontier regression.
 
@@ -2101,13 +2078,13 @@ collision. Also check whether a state bit is read before a shared helper writes
 current-frame standing bits; if so, latch previous-frame contact rather than
 consuming the engine's current contact result.
 
-**ROM citation.** `Obj1F_Main` standing-bit read before `PlatformObject`
-`docs/s2disasm/s2.asm:23815-23827`; `Obj1F_CreateFragments` and
-`Obj1F_FragmentFall` child slot/mappings/delete flow
-`docs/s2disasm/s2.asm:23860-23864,23880-23906`. Aquis wing slots are a related
-slot-pressure case through `JmpTo12_AllocateObject` in `Obj50_Movement`.
+**ROM citations.** `Obj1F_Main` (s2.asm:23806-23827) reads standing before
+calling `PlatformObject`. For fragment allocation and retirement, compare
+`Obj1F_CreateFragments` (s2.asm:23867-23906) and
+`Obj1F_FragmentFall` (s2.asm:23860-23864). Aquis also allocates a wing slot
+in `Obj50_Init` (s2.asm:60721-60737).
 
-**Originating commit.** `<pending>` S2 Obj1F/Aquis slot-pressure sweep:
+**Originating commit.** `ad7a9e0b24` S2 Obj1F/Aquis slot-pressure sweep:
 `CollapsingPlatformObjectInstance` previous-frame contact latch and fragment
 native-position/render-offset split; `AquisBadnikInstance` wing child slot and
 bullet offset/range-unload parity.
@@ -2139,19 +2116,24 @@ or differs from the shared default, override `getBalanceWidthPixels()` using the
 ROM value. Keep this separate from collision half-widths when the object uses
 different data for `SolidObject` bounds versus player balance checks.
 
-**ROM citation.** S2 Sonic/Tails balance reads `width_pixels(a1)` in
-`docs/s2disasm/s2.asm:36287-36296` and `docs/s2disasm/s2.asm:39361-39368`;
-Tails' single-facing balance edge branch is `docs/s2disasm/s2.asm:39733-39743`.
-Obj16 HTZ lift initializes `width_pixels=$20` at
-`docs/s2disasm/s2.asm:47763-47771`; Obj14 HTZ seesaw initializes
-`width_pixels=$30` at `docs/s2disasm/s2.asm:47402-47409`. S3K Tails uses the
-same single-facing balance convention at `docs/skdisasm/sonic3k.asm:27882-27899`.
+Obj81_Init (s2.asm:57063-57071) sets `status.npc.no_balancing` on the solid
+drawbridge parent. Obj01_NotRight (s2.asm:36573-36589) selects Wait, then
+tests that flag before reading the width. Expose the flag through
+`suppressesObjectEdgeBalance()` so a stopped rider reaches the lookup
+logic without entering an edge-balance animation.
 
-**Originating commit.** `<pending>` S2 Tails object-edge balance width sweep:
+**ROM citations.** S2 `Obj01_NotRight` (s2.asm:36573-36589) and
+`Obj02_NotRight` (s2.asm:39707-39726) read `width_pixels(a1)`.
+Check Tails' facing branches at `Tails_Balance` (s2.asm:39727-39746)
+and S3K `loc_14A16` (sonic3k.asm:27847-27899).
+`Obj16_Init` (s2.asm:47815-47823) sets the HTZ lift width to `$20` and
+`Obj14_Init` (s2.asm:47461-47470) sets the seesaw width to `$30`.
+
+**Originating commit.** `e7728b957a` S2 Tails object-edge balance width sweep:
 `ARZPlatformObjectInstance.getBalanceWidthPixels()` returns subtype width,
 `HTZLiftObjectInstance.getBalanceWidthPixels()` returns `$20`, and
 `PhysicsProfile.singleFacingBalance()` gates Tails' single-facing balance path.
-Follow-up: `<pending>` `SeesawObjectInstance.getBalanceWidthPixels()` returns
+Follow-up: `fc15bed30d` `SeesawObjectInstance.getBalanceWidthPixels()` returns
 Obj14's `$30` width byte.
 
 ---
@@ -2178,18 +2160,18 @@ lowest-free-slot calls. Use `spawnChild` for `AllocateObjectAfterCurrent` calls
 so the child is allocated after the parent slot and may execute later in the
 same slot pass when the ROM would reach it.
 
-**ROM citation.** S2 allocator definitions:
-`docs/s2disasm/s2.asm:33674-33711`. HTZ Obj16 scenery child:
-`docs/s2disasm/s2.asm:47827-47833`.
+**ROM citations.** Compare `AllocateObject` (s2.asm:33681-33696) with
+`AllocateObjectAfterCurrent` (s2.asm:33705-33717). The HTZ scenery child
+in `Obj16_Slide` (s2.asm:47886-47893) uses the latter.
 
-**Originating commit.** `<pending>` S2 HTZ object slot parity:
+**Originating commit.** `02b58e57a1` S2 HTZ object slot parity:
 `Sonic2LayerSwitcherObjectInstance` invisible Obj03 slot occupant,
 S2 initial preload vertical-bypass parity, and
 `HTZLiftObjectInstance.spawnScenery()` using `spawnChild()`.
 
 **Cross-game back-ref.** Same "each multi-piece part is a real OST slot, never an
 internal `linkX[]`/`linkY[]` array; count = `dbf`+1" rule — S1 swinging-platform
-chain links `9f47f557f` (`docs/s1disasm/_incObj/15 Swinging Platforms.asm:67-105`,
+chain links `9f47f557f` (`Swing_CreateLinks`, _incObj/15 Swinging Platforms.asm:67-105,
 render-only children spawned as real slots). See `s1-implement-object/rom-pitfalls.md`
 P8.
 
@@ -2199,9 +2181,8 @@ Using after-current child allocation let same-frame Obj0A mouth bubbles take
 the wrong SST slot before the wall pieces in ARZ2. Keep Grounder children on
 `spawnFreeChild`.
 
-**Additional ROM citation.** `docs/s2disasm/s2.asm:73497-73516`
-(`loc_36C2C` Obj90 rocks) and `docs/s2disasm/s2.asm:73588-73601`
-(`loc_36C64` Obj8F walls).
+**Additional ROM citations.** Obj90 rocks at `loc_36C2C` (s2.asm:73647-73658)
+and Obj8F walls at `loc_36C64` (s2.asm:73670-73681) use `AllocateObject`.
 
 ---
 
@@ -2223,11 +2204,9 @@ priority-forcing renderer path rather than the default `drawFrameIndex` call.
 Check child/projectile `SubObjData2` rows separately; they may have different
 priority from the parent.
 
-**ROM citation.** Asteron parent `ObjA4_SubObjData` uses
-`make_art_tile(ArtTile_ArtNem_MtzSupernova,0,1)` at
-`docs/s2disasm/s2.asm:76325-76326`; Asteron spike/projectile
-`ObjA4_SubObjData2` uses the same priority bit at
-`docs/s2disasm/s2.asm:74656-74657`.
+**ROM citations.** Both Asteron's `ObjA4_SubObjData` (s2.asm:76532-76533)
+and the projectile's `ObjA4_SubObjData2` (s2.asm:74863-74864) use
+`make_art_tile(ArtTile_ArtNem_MtzSupernova,0,1)`.
 
 **Originating commit.** `fix(s2/ui): restore ROM prompt and Asteron priority`
 restores high-priority render commands for `AsteronBadnikInstance` and
@@ -2263,14 +2242,13 @@ code:
    logical input refresh and object-control movement suppression are separate
    branches.
 
-**ROM citation.** `docs/s2disasm/s2.asm:36227-36235` (`Obj01_Control`:
-global `Control_Locked` gates logical input refresh, then `obj_control` bit 0
-suppresses movement separately); `docs/s2disasm/s2.asm:59005-59021` (ObjD6 /
-Point Pokey writes `#$81` to player `obj_control`); `docs/s2disasm/s2.asm:58746-58756`
-(ObjD6 release path clears object-control state without touching global
-`Control_Locked`).
+**ROM citations.** `Obj01_Control` (s2.asm:36232-36242) checks global
+`Control_Locked` before refreshing logical input, then tests bit 0 of
+`obj_control` for movement. Point Pokey `loc_2BC0C` (s2.asm:59190-59199)
+writes `$81` to `obj_control`. `loc_2BE2E` (s2.asm:59336-59346) clears that
+player byte via `objoff_2A(a1)` without changing the global lock.
 
-**Originating commits.** `<pending>` S2 CNZ1 Point Pokey capture no longer
+**Originating commits.** `12c3a4d46e` S2 CNZ1 Point Pokey capture no longer
 maps player `obj_control` to global control lock; CNZ1 frontier advances from
 frame 1637 to frame 3675 after the preceding Tails live-push fix. `8e946a794`
 applies the same rule to Obj86 flippers: per-player `obj_control=1` suppresses
@@ -2302,17 +2280,16 @@ cleared the push bit and advanced the Tails CPU state down the wrong path.
 3. Add a unit test at `object.x + halfWidth`/`relX == d1*2` so future
    refactors preserve the exact-edge push/contact behavior.
 
-**ROM citation.** S2 Obj42 passes `d1=$1B` before calling
-`SolidObject_Always_SingleCharacter` (`docs/s2disasm/s2.asm:52445-52451` in the
-current checkout); `SolidObject_cont` rejects only with `cmp.w d3,d0 / bhi`
-(`docs/s2disasm/s2.asm:35149-35152`).
+**ROM citations.** Obj42 `loc_26688` (s2.asm:52508-52524) passes `d1=$1B`
+to `SolidObject_Always_SingleCharacter`. `SolidObject_cont` (s2.asm:35344-35354)
+rejects a value strictly above the doubled width, so equality stays in range.
 
-**Originating commit.** `<pending>` S2 MTZ SteamSpring inclusive right-edge
+**Originating commit.** `ffc58d92ad` S2 MTZ SteamSpring inclusive right-edge
 solid contact; `TestS2MtzLevelSelectTraceReplay` advances from frame 1006
 `tails_status_byte` to frame 1169 `tails_cpu_interact`.
 
 **Cross-game back-ref.** Same `bhi`-inclusive-right-edge rule confirmed in S1
-`SolidObject` (`docs/s1disasm/_incObj/sub SolidObject.asm:167-168`), commit
+`Solid_SkipRenderChk` (`docs/s1disasm/_incObj/sub SolidObject.asm:157-166`), commit
 `caf70abb7` (FZ boss exact-edge roll-bounce, f837 -> f1724). See
 `s1-implement-object/rom-pitfalls.md` P14.
 
@@ -2336,9 +2313,11 @@ routines per object.
 
 **ROM citation.** S2/S3K objects dispatch through `Obj_routine` index tables
 (e.g. `docs/s2disasm/s2.asm` per-object `*_Index` tables); a delete/cancel
-subroutine belongs only in the routines that `bsr` it. S1 origin:
-`docs/s1disasm/_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:162-194,220-249`
-(`Msl_ChkCancel` `bsr`'d from `Msl_Main`/`Msl_Animate`, NOT active `Msl_FromBuzz`).
+subroutine belongs only in the routines that call it. S1
+`Msl_Main` (_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:162-164)
+and `Msl_Animate` (_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:182-194)
+reach `Msl_ChkCancel`. Check the separate active path in
+`Msl_FromBuzz` (_incObj/22, 23 Badnik - Buzz Bomber and Missile.asm:220-249).
 
 **Originating commit (S1 origin).** `53da8c24a` (S1 Buzz Bomber Missile cancels
 only in flare phase, not active — missile was deleted ~840 frames early). See
@@ -2348,9 +2327,8 @@ only in flare phase, not active — missile was deleted ~840 frames early). See
 
 ## P51 — Dormant / consumed objects must report zero `collision_flags` so `Touch_Loop` skips them
 
-**Pattern.** S2 `Touch_Loop` reads `collision_flags(a1)` and only checks the
-object when non-zero (`docs/s2disasm/s2.asm:85048-85049`,
-`move.b collision_flags(a1),d0 / bne Touch_CheckCollision`). S3K only
+**Pattern.** `Touch_Loop` (s2.asm:85209-85215) loads `collision_flags(a1)`
+and branches to `Touch_CheckCollision` only for a nonzero byte. S3K only
 touch-checks objects added to `Collision_response_list`. So an object that is
 (a) waiting before activation, or (b) in a broken/consumed terminal state, must
 report zero collision until it activates / not re-add itself once consumed —
@@ -2363,10 +2341,10 @@ broken/consumed terminal state: trace where the ROM first writes / clears
 engine's `getCollisionFlags()` to return `0` outside the active window. Derive
 the gate from the (monotonic) activation routine — no new rewind field.
 
-**ROM citation.** S2 `Touch_Loop` zero-gate `docs/s2disasm/s2.asm:85210-85211`;
-S3K `Collision_response_list` opt-in (`docs/skdisasm/sonic3k.asm`, response-list
-build during ExecuteObjects). S1 origin: `Sonic ReactToItem.asm:52-53`
-(`tst.b obColType / bne`).
+**ROM citations.** Compare S3K's explicit list registration in
+`Add_SpriteToCollisionResponseList` (sonic3k.asm:21236-21246)
+with S1 `React_LoopObjects` (_incObj/Sonic ReactToItem.asm:47-53),
+which skips a zero `obColType`.
 
 **Originating commits (S1 origin).** `466f408a8` (S1 broken monitor clears col
 type so it stops preempting ReactToItem — *consumed* case) and the SYZ Roller
@@ -2389,10 +2367,10 @@ engine's ROM-render-box helper keyed on the object's `width_pixels`, not a raw
 pixel margin. See also S2 P29 (objects with bespoke multi-endpoint delete
 bounds) and P17 (child uses own X vs parent anchor).
 
-**ROM citation.** S2 `MarkObjGone` chunk-rounded camera-X bound
-(`docs/s2disasm/s2.asm`, `MarkObjGone`). S1 origin:
-`docs/s1disasm/_incObj/5F Badnik - Walking Bomb.asm:218-219` +
-`docs/s1disasm/_inc/BuildSprites.asm:47-58`.
+**ROM citations.** Compare the chunk-rounded X bound in
+`MarkObjGone` (s2.asm:30215-30225) with S1's previous render flag check in
+`Bom_Shrapnel` (_incObj/5F Badnik - Walking Bomb.asm:218-219) and the
+display width check in `BuildSprites` (_inc/BuildSprites.asm:47-58).
 
 **Follow-up example.** S2 Grounder Obj8F wall debris and Obj90 rock projectiles
 delete from the previous `render_flags.on_screen` bit, but their sub-object data
@@ -2400,8 +2378,9 @@ does not set `render_flags.explicit_height`. That means the render bit comes
 from `BuildSprites_ApproxYCheck`'s fixed +/-32px Y band, not an object's default
 16px half-height. Using the narrower engine default cleared the ARZ2 Obj8F wall
 slot `0x28` before ROM and caused f1760 / 916 (`obj_s28_type` missing); matching
-the approximate BuildSprites band advances the trace to f1820 / 912
-(`docs/s2disasm/s2.asm:30569-30588,73489-73494`).
+the approximate BuildSprites band advanced the trace to f1820 / 912.
+See `BuildSprites_ApproxYCheck` (s2.asm:30603-30611),
+`Obj90_Move` (s2.asm:73639-73644) and `Obj90_SubObjData` (s2.asm:73715-73719).
 
 **Originating commit (S1 origin).** `0a15683b9` (S1 Walking Bomb shrapnel deletes
 via ROM obRender render bound, not raw isOnScreenX — lingered 24 vs ROM 16
@@ -2459,10 +2438,10 @@ the player still received the final frame of logical input.
 4. Keep the compensation local to the object routine that writes the logical
    controller bytes. Do not add zone, route, frame-number, or trace-name gates.
 
-**ROM citation.** S2 WFZ Tornado ObjB2 prepare/jump script
-(`docs/s2disasm/s2.asm:79007-79023`): `ObjB2_Prepare_to_jump` writes
-`Ctrl_1_Logical` and seeds `objoff_2E=$38`; `ObjB2_Jump_to_plane` clears then
-rewrites `Ctrl_1_Logical` around the countdown edge.
+**ROM citations.** WFZ `ObjB2_Prepare_to_jump` (s2.asm:79157-79164)
+writes `Ctrl_1_Logical` and sets `objoff_2E=$38`.
+`ObjB2_Jump_to_plane` (s2.asm:79173-79178) clears then rewrites the
+logical input around the countdown edge.
 
 **Originating commit.** `d114fae44` S2 WFZ Tornado scripted-input ordering:
 `TestS2WfzLevelSelectTraceReplay` advances f13978 -> f14038.
@@ -2492,11 +2471,11 @@ riders from the previous solid-state baseline. Do not key the behavior on a
 zone, route, or trace frame; key it on the object's actual per-player routine
 ordering and standing state.
 
-**ROM citation.** Obj45 OOZ horizontal spring:
-`docs/s2disasm/s2.asm:50393-50420` (`Obj45_Horizontal` Sonic pass, restore,
-Sidekick pass), `s2.asm:50465-50510` (horizontal compression moves object and
-player), and `s2.asm:35193-35234` (`SolidObject45` continued-rider carry from
-`d4`).
+**ROM citations.** `Obj45_Horizontal` (s2.asm:50399-50426) saves the
+pre-move X, checks Sonic, then restores the arguments for Tails.
+`loc_2433C` (s2.asm:50471-50519) handles compression and displacement.
+A continuing rider goes through `SolidObject_Always_SingleCharacter` (s2.asm:35070-35095),
+which carries from `d4` via `MvSonicOnPtfm`.
 
 **Originating commit.** `fix: advance S2 OOZ2 Obj45 ordered carry`
 (`TestS2Ooz2LevelSelectTraceReplay` advances f1601 -> f1603).
@@ -2524,10 +2503,10 @@ cycle and hurt Sonic at f1751 while the ROM was still in normal airborne motion.
 4. Keep signed position offsets (`move.w` table entries like parent/child
    offsets) separate from unsigned span/count bytes in engine records.
 
-**ROM citation.** Obj43 loads `originXOffset` with `moveq #0,d1` /
-`move.b (a2)+,d1`, then computes `objoff_32/objoff_34` from that unsigned span
-(`docs/s2disasm/s2.asm:49972-50003`). The table rows use `-$18` and `-$58`
-(`docs/s2disasm/s2.asm:49958-49961`), which become `$E8` and `$A8`.
+**ROM citations.** `Obj43_Properties` (s2.asm:49963-49966) stores offsets
+`-$18` and `-$58`. `loc_23ED4` (s2.asm:50003-50012) clears `d1` before the
+byte read, so the spans used to calculate `objoff_32` and `objoff_34` are
+`$E8` and `$A8`.
 
 **Originating commit.** `5b5c3ec30` S2 OOZ2 Obj43 unsigned travel span:
 `SlidingSpikeObjectInstance` separates unsigned `originSpan` from signed
@@ -2555,10 +2534,9 @@ code allocates child C, spawn C from B's first update rather than from A's
 factory or destruction helper. Preserve the ROM scratch fields copied between
 objects so child B can perform its own allocation without hydrating trace data.
 
-**ROM citation.** `Obj27_InitWithAnimal` allocates Obj28 and copies
-`objoff_3E` (`docs/s2disasm/s2.asm:46707-46715`). `Obj28_InitRandom` allocates
-Obj29 and derives `mapping_frame` from the copied scratch value
-(`docs/s2disasm/s2.asm:24596-24636`).
+**ROM citations.** `Obj27_InitWithAnimal` (s2.asm:46714-46719) allocates
+Obj28 and copies `objoff_3E`. `Obj28_InitRandom` (s2.asm:24626-24635)
+allocates Obj29 and derives `mapping_frame` from that saved word.
 
 **Originating commit.** `fix: advance S2 ARZ2 bubble and animal slot cadence`
 (`TestS2Arz2LevelSelectTraceReplay` advances f669 -> f687).
@@ -2581,11 +2559,12 @@ ground speed and is one pixel beyond the object's side. In the originating MTZ1
 case, Tails at f4835 should have stopped on Obj26 at `x=$16D6`, but the engine
 remained at `$16D7` until the next frame.
 
-**Root cause.** S2 Obj26 monitor `Obj26_Main` calls `SolidObject_Monitor` for
-Sonic and then Sidekick from the object pass (`docs/s2disasm/s2.asm:25579-25605`).
-`SolidObject_Monitor_Sonic` and `SolidObject_Monitor_Tails` branch directly to
-`SolidObject_cont` (`docs/s2disasm/s2.asm:25617-25636`), so a generic off-screen
-solid gate in the engine can skip a ROM-live side contact. Because the ROM
+**Root cause.** `Obj26_Main` (s2.asm:25579-25605) uses
+`SolidObject_Monitor` to check Sonic and then the sidekick in the object pass.
+`SolidObject_Monitor_Sonic` (s2.asm:25617-25622) and
+`SolidObject_Monitor_Tails` (s2.asm:25629-25637) can branch directly to
+`SolidObject_cont`. A generic off-screen solid gate in the engine can
+skip a ROM-live side contact. Because the ROM
 object routine sees the already-updated player X, an engine pass that evaluates
 object contacts before flat-ground player movement may also miss the first
 side-entry frame.
@@ -2604,10 +2583,9 @@ SolidObject" but shows a one-pixel side-stop delay:
 4. Preserve the player's subpixel when the projected side contact stops them;
    ROM `SolidObject_cont` writes the pixel word and leaves `x_sub` intact.
 
-**ROM citation.** Obj26 main/wrapper:
-`docs/s2disasm/s2.asm:25579-25605` and
-`docs/s2disasm/s2.asm:25617-25636`. Shared side stop/push:
-`docs/s2disasm/s2.asm:35424-35456`.
+**ROM citations.** Compare `SolidObject_Monitor_Sonic` (s2.asm:25617-25628)
+and `SolidObject_Monitor_Tails` (s2.asm:25629-25636) with the shared
+`SolidObject_AtEdge` (s2.asm:35438-35456) push path.
 
 **Originating commit.** `fix: advance S2 MTZ1 monitor side-entry solid timing`
 (`TestS2MtzLevelSelectTraceReplay` advances f4835 -> f5602).
@@ -2638,11 +2616,12 @@ the fixed sidecar executes after dynamic SST slots, a child allocated into a
 lower dynamic slot should run its first Obj0A dynamic pass on the next
 `RunObjects` scan without an extra engine-only first-update skip.
 
-**ROM citation.** Water-entry installs:
-`docs/s2disasm/s2.asm:36385-36387` and `39552-39554`; fixed object RAM slots:
-`docs/s2disasm/s2.constants.asm:1149-1157`; main loop / `RunObjects` order:
-`docs/s2disasm/s2.asm:5094-5095`; Obj0A countdown and visible bubble
-allocation: `docs/s2disasm/s2.asm:42088-42214`.
+**ROM citations.** `Obj01_InWater` (s2.asm:36384-36386) and
+`Obj02_InWater` (s2.asm:39552-39554) install the fixed
+`Sonic_BreathingBubbles` (s2.constants.asm:1154-1155) and
+`Tails_BreathingBubbles` (s2.constants.asm:1156-1157) slots.
+See `Level_MainLoop` (s2.asm:5094-5095), `Obj0A_Countdown` (s2.asm:42088-42112)
+and `Obj0A_MakeBubbleNow` (s2.asm:42206-42225) for ordering and allocation.
 
 **Originating commit.** `fix: advance S2 ARZ2 Grounder bubble cadence`
 (`TestS2Arz2LevelSelectTraceReplay` advances f687 -> f694).
@@ -2674,11 +2653,10 @@ starts by testing `status(a0) & pushing_mask` or `bclr #pN_pushing_bit,status(a0
 3. Keep the state object-local and per-player. Do not patch by zone, route,
    frame, or trace name.
 
-**ROM citation.** Obj45 OOZ horizontal spring release/launch:
-`docs/s2disasm/s2.asm:50435-50538`; current pushing bits are cleared by
-`SolidObject_TestClearPush` / `Solid_NotPushing`
-(`docs/s2disasm/s2.asm:35443-35462`) and set by side collision
-(`docs/s2disasm/s2.asm:35276-35299`).
+**ROM citations.** `Obj45_LaunchCharacterHorizontal` (s2.asm:50534-50546)
+tests and clears the player's pushing bit. `SolidObject_AtEdge` (s2.asm:35438-35445)
+sets the bits. `SolidObject_TestClearPush` (s2.asm:35462-35479) can reach
+`Solid_NotPushing` (s2.asm:35483-35487) to clear them.
 
 **Originating commit.** `5bf720281` S2 OOZ2 Obj45 current-push launch gate:
 `TestS2Ooz2LevelSelectTraceReplay` advances f1873 -> f2176.
@@ -2712,16 +2690,16 @@ the first visible X was already `$0724` rather than the shooter X `$0720`.
 
 The same dispatch distinction applies to `$FD` animation changes. Retain both
 `anim` and `prev_anim`: `TAnim_End_FD` (s2.asm:41327-41333) writes the new
-animation and returns without reading its first frame. `Tails_Animate_Part2`
-(s2.asm:41271-41282) observes the mismatch on the following dispatch. A snapshot
+animation and returns without reading its first frame.
+`Tails_Animate_Part2` (s2.asm:41271-41282) sees the mismatch on the next dispatch. A snapshot
 that stores only the current animation loses this one-dispatch boundary; keep a
 literal transition capture/restore control. Origin: S2 fixed-tail storage task,
 `TestS2FixedTailStoragePrerequisite` (also applicable to other native `$FD` readers).
 
-**ROM citation.** Generic `$FC` handling:
-`docs/s2disasm/s2.asm:30481-30487`. Obj22 shoot routine and arrow init/move:
-`docs/s2disasm/s2.asm:51570-51607`. Obj22 firing script:
-`docs/s2disasm/s2.asm:51630-51638`.
+**ROM citations.** Check `Anim_End_FC` (s2.asm:30482-30488) and
+`byte_257FB` (s2.asm:51644) for the command and firing script.
+Compare `Obj22_ShootArrow` (s2.asm:51576-51593) with the child’s
+`Obj22_Arrow_Init` (s2.asm:51596-51611) and `Obj22_Arrow` (s2.asm:51612-51632).
 
 **Originating commit.** `fix: advance S2 ARZ2 arrow shooter routine timing`
 (`TestS2Arz2LevelSelectTraceReplay` advances f694 -> f723).
@@ -2749,11 +2727,11 @@ MainCharacter and Sidekick input branches:
 3. Keep the distinction object-local unless the ROM routine is a shared player
    control routine. Do not patch by zone, route, frame, or trace name.
 
-**ROM citation.** Obj86 upward flipper input selection:
-`docs/s2disasm/s2.asm:58345-58350`; low-byte A/B/C press mask:
-`docs/s2disasm/s2.asm:58390`.
+**ROM citations.** Obj86 selects the controller word per player in
+`loc_2B1B6` (s2.asm:58464-58473). `loc_2B23C` (s2.asm:58510-58511)
+masks the low-byte A, B and C presses.
 
-**Originating commit.** `<pending>` S2 CNZ2 Obj86 raw-P2 launch gate:
+**Originating commit.** `c9ddcab0d8` S2 CNZ2 Obj86 raw-P2 launch gate:
 `TestS2Cnz2LevelSelectTraceReplay` advances f4644 -> f4730.
 
 ---
@@ -2782,12 +2760,11 @@ shifted Sonic's `x_pos`, cleared `x_vel`, and wrote inertia `0x0040`.
 3. Keep the distinction object-local and per-player. Do not replace it with a
    zone, route, frame, or trace-name exception.
 
-**ROM citation.** Obj45 horizontal spring:
-`docs/s2disasm/s2.asm:50393-50432` (`Obj45_Horizontal` checks the
-`SolidObject_Always_SingleCharacter` side return), `s2.asm:50465-50524`
-(`loc_2433C` compresses, moves `x_pos(a0/a1)`, clears `x_vel`, writes inertia),
-and `s2.asm:50529-50540` (`Obj45_LaunchCharacterHorizontal` gates release
-launch on live pushing bits).
+**ROM citations.** `Obj45_Horizontal` (s2.asm:50399-50439) checks the
+side return from `SolidObject_Always_SingleCharacter`. `loc_2433C` (s2.asm:50471-50528)
+compresses the spring, shifts the player, clears X velocity and writes inertia.
+`Obj45_LaunchCharacterHorizontal` (s2.asm:50534-50546) gates release on
+the live pushing bits.
 
 **Originating commit.** `d01490049` S2 OOZ2 Obj45 airborne side compression:
 `TestS2Ooz2LevelSelectTraceReplay` advances f2484 -> f2623.
@@ -2819,11 +2796,10 @@ the cage with the wrong `y_pos` and velocity.
    ROM release tail for the captured player and preserve any post-release
    cooldown before clearing the per-player state.
 
-**ROM citation.** ObjD6 calls Sonic then Sidekick with separate state words and
-captures on `tst.w d4 / bpl` after `SolidObject_Always_SingleCharacter`
-(`docs/s2disasm/s2.asm:59030-59046`). Its occupied routine releases through
-`loc_2BE2E` and clears the state in `loc_2BE9C`
-(`docs/s2disasm/s2.asm:59188-59256`).
+**ROM citations.** `ObjD6_Main` (s2.asm:59151-59165) checks Sonic then
+the sidekick using separate state words. `loc_2BC0C` (s2.asm:59190-59199)
+captures on negative `d4`. `loc_2BE2E` (s2.asm:59336-59346) releases and
+starts the cooldown. `loc_2BE9C` (s2.asm:59368-59374) clears the state.
 
 **Originating commit.** `82e595b5b` S2 CNZ2 ObjD6 bottom-capture/sidekick
 ownership fix: `TestS2Cnz2LevelSelectTraceReplay` advances f4730 -> f4892.
@@ -2853,11 +2829,10 @@ its solid helper:
    replace this order dependency with a zone, route, frame, or trace-name
    exception.
 
-**ROM citation.** Obj18 `Obj18_TopSolid` and `Obj18_FullSolid` read
-`status(a0)&standing_mask`, run `Obj18_Move`/`Obj18_Nudge`, then call
-`PlatformObject`/`SolidObject` (`docs/s2disasm/s2.asm:23219-23243,
-23273-23301`). `Obj18_Nudge` computes `y_pos` from `obj18_y_offset`
-(`docs/s2disasm/s2.asm:23311-23320`).
+**ROM citations.** `Obj18_TopSolid` (s2.asm:23219-23243) and
+`Obj18_FullSolid` (s2.asm:23273-23301) read the standing mask before movement
+and nudge, then call the platform or solid helper. `Obj18_Nudge` (s2.asm:23311-23320)
+uses `obj18_y_offset` to compute `y_pos`.
 
 **Originating commit.** `38ffa3bb5` S2 ARZ2 Obj18 platform standing-latch
 nudge: `TestS2Arz2LevelSelectTraceReplay` advances f888 -> f1028.
@@ -2888,10 +2863,10 @@ negative on the immediately following frame.
 3. Keep the fix object-local and keyed on the ROM timer/routine state, not on a
    route or trace frame.
 
-**ROM citation.** Obj57 `BossCollision_MCZ` clears and conditionally re-sets
-`boss_hurt_sonic` (`docs/s2disasm/s2.asm:85732-85763,85769-85788`);
-`Obj57_Main_Sub6` only consumes it after `Boss_Countdown` goes negative
-(`docs/s2disasm/s2.asm:65987-65996`).
+**ROM citations.** `BossCollision_MCZ` (s2.asm:85893-85924) clears and can
+set `boss_hurt_sonic`. See also `BossCollision_MCZ2` (s2.asm:85930-85949).
+`Obj57_Main_Sub6` (s2.asm:66136-66145) consumes it only after `Boss_Countdown`
+becomes negative.
 
 **Originating commit.** `9e8c0ca84` S2 MCZ2 Obj57 boss_hurt_sonic latch
 lifetime: `TestS2Mcz2LevelSelectTraceReplay` advances f9662 -> f10111.
@@ -2924,13 +2899,22 @@ missed. The false hurt at f7108 cascaded into Tails/player/camera drift.
    a touch bug by changing `getX()` / `getY()` if rendering, culling, or
    balance/out-of-range logic depends on top-left semantics.
 
-**ROM citation.** S2 `TouchResponse` reads `x_pos(a1)` and `y_pos(a1)` for the
-overlap test (`docs/s2disasm/s2.asm:85075,85092`), after loading the size from
-`collision_flags(a1)` (`docs/s2disasm/s2.asm:85048-85063`). Obj14 writes the
-ball's `collision_flags=$8B` during init (`docs/s2disasm/s2.asm:47596`).
+**ROM citations.** `Touch_Loop` (s2.asm:85209-85215) reads `collision_flags`.
+`Touch_CheckCollision` (s2.asm:85225-85247) and `Touch_CheckHeight` (s2.asm:85250-85264)
+use the object's centre coordinates. `Obj14_Ball_Init` (s2.asm:47594-47601)
+sets `collision_flags=$8B`.
 
 **Originating commit.** `63753cbc` S2 HTZ1 Obj14 seesaw ball touch center:
 `TestS2HtzLevelSelectTraceReplay` advances f7108 -> f7805.
+
+**Word boundaries.** `Touch_CheckCollision` (s2.asm:85225-85266) subtracts
+the player's edge from the object's near edge as unsigned words. Borrow
+selects the diameter-addition branch, where overlap depends on carry. The
+signed distance can select the wrong branch when only one hitbox edge
+wraps. For example, Sonic's top edge `$FFFE` and a Nebula top at `$000B`
+produce a borrow and no carry when adding the diameter `$20`, so the
+cartridge misses. S1 `React_CheckHitboxOverlap` (_incObj/Sonic ReactToItem.asm:136-176)
+and S3K `Touch_Width` (sonic3k.asm:20710-20747) use the same word operations.
 
 ---
 
@@ -2961,10 +2945,11 @@ object's `standing_mask`:
 4. Gate the behavior by the object's live ROM state. Do not add zone, route,
    frame, or trace-specific branches.
 
-**ROM citation.** Obj2F's break path sets rolling/airborne state and clears
-`status.player.on_object` (`docs/s2disasm/s2.asm:49239-49249`), then clears the
-object standing mask before `BreakObjectToPieces`; Obj2F fragments only move,
-apply gravity, delete offscreen, and display (`docs/s2disasm/s2.asm:49272-49294`).
+**ROM citations.** `loc_23444` (s2.asm:49244-49252) sets rolling and air
+and clears `status.player.on_object`. `loc_234A4` (s2.asm:49277-49291)
+clears standing before calling `BreakObjectToPieces`.
+`Obj2F_Fragment` (s2.asm:49294-49299) only handles movement, gravity,
+offscreen deletion and display.
 
 **Originating commit.** `31dd2631` S2 HTZ1 Obj2F smashable-ground support
 release: `TestS2HtzLevelSelectTraceReplay` advances f7805 -> green.
@@ -2995,15 +2980,24 @@ f4548.
 3. Keep the fix object-local and routine-driven. Do not branch on zone, route,
    trace frame, or a known failing trace.
 
-**ROM citation.** Obj1D dispatches through its routine table
-(`docs/s2disasm/s2.asm:48317-48329`). `Obj1D_Init` initializes parent and
-children, then returns (`docs/s2disasm/s2.asm:48341-48390`); the child loop
-uses after-current allocation (`docs/s2disasm/s2.asm:48359-48365`).
-`Obj1D_Wait` and `Obj1D_MoveArc` are separate later routines
-(`docs/s2disasm/s2.asm:48393-48421`).
+**ROM citations.** `Obj1D` (s2.asm:48322-48329) dispatches by routine.
+`Obj1D_Init` (s2.asm:48346-48395) initialises the parent and children,
+using `Obj1D_LoadBall` (s2.asm:48364-48367) for after-current allocation.
+It returns before `Obj1D_Wait` (s2.asm:48398-48407) and
+`Obj1D_MoveArc` (s2.asm:48410-48421) run on later passes.
 
 **Originating commit.** `0cba2f7e` S2 CPZ1 BlueBalls init cadence:
 `TestS2CpzLevelSelectTraceReplay` advances f4547 -> green.
+
+**Placed objects that fall through.** `Obj64_Init` enters its movement
+routine on the first slot dispatch after placement. Leave its Y at the
+layout position when the loader materializes it. Test the first dispatch
+and a later cycle independently. At the bottom, the timer expiry starts
+extension in that pass. At the top, the timer expiry changes phase and
+retraction begins on the next pass. The two checks catch separate placement
+and repeated-cycle errors.
+`Obj64_Init` (s2.asm:52705-52735) and `loc_26A0C` (s2.asm:52781-52805)
+own these transitions.
 
 ---
 
@@ -3035,13 +3029,11 @@ instead of landing with `g_speed=$01F9`.
 5. Keep collision toggles exact when the ROM uses equality tests; do not replace
    them with overlap heuristics unless the disassembly does.
 
-**ROM citation.** Obj7A allocates children after the current object and fills
-their id/routine/position/linkage fields (`docs/s2disasm/s2.asm:56192-56230`).
-The parent owns pair deletion from range endpoints
-(`docs/s2disasm/s2.asm:56239-56266`), while the child routine only moves,
-checks collision, and displays (`docs/s2disasm/s2.asm:56269-56272`). The child
-toggles both directions only on exact edge equality
-(`docs/s2disasm/s2.asm:56307-56317`).
+**ROM citations.** `Obj7A_SubObjectLoop` (s2.asm:56313-56351) allocates
+after the current slot and fills the child's fields. `Obj7A_Main` (s2.asm:56353-56387)
+owns the endpoint range tests and pair deletion. Compare the child's
+`Obj7A_SubObject` (s2.asm:56390-56393) and the exact edge equality test at
+`loc_2953E` (s2.asm:56428-56439), which toggles both directions.
 
 **Originating commit.** `fca42ed8d` S2 CPZ2 Obj7A after-current child and pair
 lifetime: `TestS2Cpz2LevelSelectTraceReplay` advances f5689 -> f7035.
@@ -3074,14 +3066,12 @@ badnik bounce missed Sonic.
    actually consuming the solid-contact gate. The solid-contact half-height may
    be narrower than the render flag used by object AI.
 
-**ROM citation.** Aquis Obj50 tests the flag in `Obj50_CheckIfOnScreen`
-(`docs/s2disasm/s2.asm:60662-60671`). Obj50 init sets `width_pixels=$10` and
-does not set `render_flags.explicit_height`
-(`docs/s2disasm/s2.asm:60567-60574`). S2 `BuildSprites` uses `width_pixels` for
-X and the approximate 32px Y band when `explicit_height` is clear
-(`docs/s2disasm/s2.asm:30566-30611`).
+**ROM citations.** `Obj50_CheckIfOnScreen` (s2.asm:60785-60791) tests the flag.
+`Obj50_Init` (s2.asm:60688-60695) sets width `$10` without setting explicit
+height. `BuildSprites_ObjLoop` (s2.asm:30566-30581) checks width and selects
+`BuildSprites_ApproxYCheck` (s2.asm:30603-30611) for the 32-pixel Y band.
 
-**Originating commit.** `<pending>` S2 OOZ2 Aquis render-flag gate:
+**Originating commit.** `944e9c63c7` S2 OOZ2 Aquis render-flag gate:
 `TestS2Ooz2LevelSelectTraceReplay` advances f5737 -> f5762.
 
 ---
@@ -3109,11 +3099,10 @@ test, accelerated down for one frame, and reached f1225 one pixel below the ROM.
    rule. Keep the fix object-local and helper-driven; do not branch on zone,
    route, trace frame, or a known failing trace.
 
-**ROM citation.** `Obj_GetOrientationToPlayer` leaves d0/d1 at index 0 on
-equality via `tst.w d2; bpl.s` for X and `sub.w y_pos(a1),d3; bhs.s` for Y
-(`docs/s2disasm/s2.asm:72812-72848`). Obj8C then indexes
-`Obj8C_MovementDeltas` before `ObjectMove`
-(`docs/s2disasm/s2.asm:73231-73249,30191-30204`).
+**ROM citations.** `Obj_GetOrientationToPlayer` (s2.asm:72962-72988)
+leaves `d0` and `d1` at index zero on equality. Check the signed `bpl` for X
+and the unsigned `bhs` for Y. `loc_369C2` (s2.asm:73390-73398) indexes
+`Obj8C_MovementDeltas` before `ObjectMove` (s2.asm:30191-30204).
 
 **Originating commit.** `8d114451a` S2 ARZ2 Obj8C Whisp orientation equality:
 `TestS2Arz2LevelSelectTraceReplay` advances f1225 -> f1294.
@@ -3146,11 +3135,10 @@ touch box at f9183 even though ROM slot `$1B` was still just outside it.
    playable-sprite movement do preserve real subpixel state and should keep
    using the longword position path.
 
-**ROM citation.** Obj51 `loc_31FF8` rebuilds local longword temporaries from
-`x_pos/y_pos`, adds `x_vel/y_vel << 8`, increments `y_vel` by `$38`, and writes
-only the high word back (`docs/s2disasm/s2.asm:67059-67079`). Obj51 split
-allocation copies the object after setting split velocities
-(`docs/s2disasm/s2.asm:67082-67108`).
+**ROM citations.** Obj51 `loc_31FF8` (s2.asm:67209-67228) rebuilds local
+longwords from the integer X and Y, adds the velocities shifted by eight,
+increments `y_vel` by `$38` and stores only the high words.
+`loc_32030` (s2.asm:67232-67256) sets split velocities before copying the object.
 
 **Originating commit.** `ac491987d` S2 CNZ2 Obj51 high-word movement temporary:
 `TestS2Cnz2LevelSelectTraceReplay` advances f9183 -> f9487.
@@ -3180,14 +3168,13 @@ to `$1BC2`, and kept the players on the advancing platform.
    may still use `currentAct()` / `Apparent_act` when the ROM routine reads
    those values instead of `Current_Zone`.
 
-**ROM citation.** S2 declares `metropolis_zone = $04` and
-`metropolis_zone_2 = $05`, and defines `metropolis_zone_act_3` as
-`(metropolis_zone_2<<8)|$00`
-(`docs/s2disasm/s2.constants.asm:384-421`). Obj65 `loc_26E4A` compares
-`Current_Zone` directly against `metropolis_zone_2`; `$1BC0` is a reverse point
-only on the not-MTZ3 branch (`docs/s2disasm/s2.asm:53159-53177`).
+**ROM citations.** In `s2.constants.asm`, `metropolis_zone` is `$04`
+and `metropolis_zone_2` is `$05`. `metropolis_zone_act_3` uses act byte
+zero of the second ID. `loc_26E4A` (s2.asm:53165-53174) checks `Current_Zone`
+directly. Only other zones reach `loc_26E74` (s2.asm:53181-53185)
+and its `$1BC0` reverse point.
 
-**Originating commit.** `<pending>` S2 MTZ3 Obj65 MTZ3 ROM-zone conveyor branch:
+**Originating commit.** `3e0cc60bc1` S2 MTZ3 Obj65 MTZ3 ROM-zone conveyor branch:
 `TestS2Mtz3LevelSelectTraceReplay` advances f9035 -> f9134.
 
 ---
@@ -3222,17 +3209,27 @@ skid-dust frontier once fixed.
 4. Keep the fix object-local and routine-driven. Do not branch on zone, route,
    trace frame, or a known failing trace.
 
-**ROM citation.** Obj0A init seeds `render_flags.on_screen|level_fg`, and
-Obj0A_ChkWater later tests the render flag (`docs/s2disasm/s2.asm:41888,41951`).
-Obj28 Walk/Fly flow reaches `Obj28_ChkDel` after movement
-(`docs/s2disasm/s2.asm:24670-24688,24715-24727`). Obj8F/Obj90 Move tests the
-previous render bit before `ObjectMoveAndFall`, then jumps to MarkObjGone after
-movement; Grounder spawns the Obj8F/Obj90 children through that path
-(`docs/s2disasm/s2.asm:73490-73494,73510-73516`).
+**ROM citations.** `Obj0A_Init` (s2.asm:41878-41888) seeds the on-screen
+and foreground flags. `Obj0A_Wobble` (s2.asm:41927-41952) later tests visibility.
+`Obj28_Walk` (s2.asm:24670-24688) and `Obj28_Fly` (s2.asm:24690-24719)
+reach `Obj28_ChkDel` (s2.asm:24720-24727) after movement.
+Grounder's `loc_36C2C` (s2.asm:73647-73660) and `loc_36C64` (s2.asm:73670-73683)
+allocate rocks and wall pieces. Their shared
+`Obj8F_Move` / `Obj90_Move` (s2.asm:73639-73644) checks the last render bit before `ObjectMoveAndFall`,
+then jumps to `MarkObjGone`.
 
 **Originating commit.** `910c7e6c6` S2 ARZ2 Obj0A/Obj28/Obj8F/Obj90 prior
 render-flag cleanup: `TestS2Arz2LevelSelectTraceReplay` advances f1648 ->
 f1698.
+
+**Projectile example.** `loc_37AF2` (s2.asm:75175-75187) starts a Turtloid
+shot from the body centre, offset by `-$14,+$0A`.
+`Obj98_Init` (s2.asm:74790-74791) loads the preset on-screen bit and four-pixel
+width from `Obj9A_SubObjData2` (s2.asm:74857-74858) without displaying the
+shot. The first `Obj98_Main` (s2.asm:74794-74799) consumes that init bit.
+Later passes consume the bit from the prior display. A padded viewport
+test after movement can retain an off-screen shot long enough to hit the
+player even when the spawn position is correct.
 
 ---
 
@@ -3261,49 +3258,35 @@ touch box because its spawn-frame routine only ran the pair initializer.
 4. Keep the fix keyed to the object routine/slot cadence. Do not compensate by
    tuning velocity constants or branching on zone, route, or trace frame.
 
-**ROM citation.** Obj52 parent `Obj52_CreateLavaBall` allocates one subtype-6
-child (`docs/s2disasm/s2.asm:64306-64323`). The child initializer at
-`loc_2FF78` reuses the current slot for ball 0, writes `collision_flags=$8B`,
-velocity, radius, and animation fields, then calls `AllocateObject` for ball 1
-before returning (`docs/s2disasm/s2.asm:64429-64469`). Movement is separate in
-`Obj52_LavaBall_Move` (`docs/s2disasm/s2.asm:64619-64639`).
+**ROM citations.** `Obj52_CreateLavaBall` (s2.asm:64425-64434) allocates a
+subtype-6 child. `loc_2FF78` (s2.asm:64549-64593) reuses its slot for ball 0,
+writes `collision_flags=$8B`, velocity, radius and animation, then allocates
+ball 1 before returning. Movement is separate in `Obj52_LavaBall_Move` (s2.asm:64625-64639).
 
 **Originating commit.** `a751be064` S2 HTZ2 Obj52 lava-ball pair init cadence:
 `TestS2Htz2LevelSelectTraceReplay` advances f8530 -> f9150.
 
 ---
 
-## P77 -- Pre-decrement countdown seeds may need Java off-by-one adjustment
+## P77 -- Preserve position fractions before diagnosing a timer offset
 
-**Pattern.** Some S2 object states write a timer literal, then a later routine
-uses `subq.w #1,timer` / `bmi.s` to transition. The literal includes the state
-entry frame and the pre-decrement sample, not just the number of later Java
-updates that should remain in the state.
+Obj4A_Init calls ObjectMoveAndFall, then corrects only the integer word of
+`y_pos`. The fractional byte influences the first visible displacement
+later, even though the integer landing position is correct.
 
-**Engine symptom.** Moving object position is correct in broad terms but
-reaches a pixel or touch overlap one object pass late. In OOZ1, Obj4A Octus
-descended one frame late, so Sonic's rolling hit at f6639 missed the enemy and
-the bounce arrived after the ROM frame.
+When a collision is one object pass early or late, compare the position
+before the player touch scan and follow the full fixed-point movement from
+its last floor correction. Count the timer entry and expiry dispatches
+separately. Obj4A seeds 60 at the apex, then its negative-expiry countdown
+takes 61 later hover dispatches. Its rise begins 33 dispatches after its
+inclusive $80 horizontal detection. Both behaviors are visible in stock
+OOZ1. The older 59 seed (introduced by `cf2608003`) compensated for losing
+the floor fraction in one stock bounce.
 
-**What to check / fix.**
-1. Count the state-entry frame and first decrement frame before copying a ROM
-   timer literal into a Java state constant.
-2. If the Java state machine stores the literal after the entry frame has
-   already returned and decrements only on later updates, seed `literal - 1` or
-   otherwise model the ROM pre-decrement transition so movement starts on the
-   same object pass.
-3. Keep the fix object-local and routine-driven. Do not compensate with a
-   trace frame, route, or zone exception.
-
-**ROM citation.** Obj4A writes `#60` to `objoff_2C`, `Obj4A_Hover`
-pre-decrements and branches on negative, then `Obj4A_MoveDown` starts descent
-with `addi.w #$10,y_vel` before `ObjectMove`
-(`docs/s2disasm/s2.asm:60456-60480`). `TouchResponse` then reads object
-`x_pos`, `y_pos`, and `collision_flags` in the player slot
-(`docs/s2disasm/s2.asm:85036-85096`).
-
-**Originating commit.** `cf2608003` S2 OOZ1 Octus hover countdown:
-`TestS2OozLevelSelectTraceReplay` advances f6639 -> f7467.
+`Obj4A_Init` (s2.asm:60497-60519), `ObjectMoveAndFall` (s2.asm:30164-30177)
+and `Obj4A_WaitForCharacter` through `Obj4A_Hover` (s2.asm:60540-60586).
+See the
+[stock and lock-on comparisons](../../../docs/status/trace-frontier-log.md#2026-12-01--oil-ocean-octus-floor-fraction-and-rise-timing).
 
 ---
 
@@ -3337,19 +3320,23 @@ and Obj52 at its pre-flee y position.
    out-of-range culler stand in for `MarkObjGone` unless the ROM routine really
    tails into that helper.
 
-**ROM citation.** HTZ2 routine 9 tests `Boss_defeated_flag` before changing
-camera bounds (`docs/s2disasm/s2.asm:21293-21308`). Obj52 defeat seeds
-`Boss_Countdown=$B3` and selects `boss_routine=8`, and
-`Obj52_Mobile_Flee` latches `Boss_defeated_flag`, moves `y_pos`, and extends
-`Camera_Max_X_pos` at the `$-3C` countdown threshold
-(`docs/s2disasm/s2.asm:64553-64605`). The same flee routine continues
-extending `Camera_Max_X_pos` until `$3160` and deletes from its own branch
-instead of tail-calling `MarkObjGone` (`docs/s2disasm/s2.asm:64592-64628`).
+**ROM citations.** `LevEvents_HTZ2_Routine9` (s2.asm:21293-21308) tests
+`Boss_defeated_flag` before changing camera bounds. `Obj52_Defeat` (s2.asm:64674-64678)
+sets `Boss_Countdown=$B3` and `boss_routine=8`. When the countdown reaches
+`-$3C`, `Obj52_Mobile_Flee` (s2.asm:64713-64727) latches the flag, moves
+the boss down and extends the right bound. `loc_301AA` (s2.asm:64748-64750)
+sets the bound to `$3160` and deletes the boss directly.
 
 **Originating commit.** `5e81c96a9` S2 HTZ2 Obj52 defeated-flag handoff:
 `TestS2Htz2LevelSelectTraceReplay` advances f9150 -> f9361.
 Follow-up `455acd880`: keeping Obj52 persistent through its ROM flee/delete
 branch advances f9361 -> f9405.
+
+**EHZ2 follow-up.** `loc_2F3A2` (s2.asm:63660-63684) sets the flag when
+the propeller starts. The terminal routine
+`LevEvents_EHZ2_Routine4` (s2.asm:20470-20477) copies current camera X into Camera_Min_X_pos and
+Tails_Min_X_pos and syncs Tails_Max_X_pos each pass. The writes continue
+through the end of the act, beyond the boss object's lifetime.
 
 ---
 
@@ -3375,11 +3362,11 @@ the Grounder Obj8F/Obj90 debris cluster.
    `AllocateObjectAfterCurrent` for its post-owner remainder and must keep that
    behavior.
 
-**ROM citation.** S2 `HurtCharacter` preallocates the first Obj37 owner with
-`AllocateObject` (`docs/s2disasm/s2.asm:85444-85461`). S2 `Obj37_Init` starts
-with `movea.l a0,a1` for ring 0 and then calls plain `AllocateObject` in the
-loop (`docs/s2disasm/s2.asm:25125-25146`). S3K analog:
-`docs/skdisasm/sonic3k.asm:21101-21124,35589-35631`.
+**ROM citations.** S2 `HurtCharacter` (s2.asm:85604-85621) allocates the
+first lost-ring object. `Obj37_Init` (s2.asm:25125-25146) reuses that slot
+for ring 0 and calls `AllocateObject` for later rings.
+S3K `HurtCharacter` (sonic3k.asm:21101-21120) also allocates the first slot.
+`loc_1A6AE` (sonic3k.asm:35614-35618) uses `AllocateObjectAfterCurrent` for later rings.
 
 **Originating commit.** `d27307e27` S2 ARZ2 Obj37 allocation split:
 `TestS2Arz2LevelSelectTraceReplay` stays at f1717 but improves 1420 -> 980
@@ -3412,11 +3399,10 @@ the routine-2 body alive and continued riding at `$240-$18-$13 = $215`.
    physically, transition the body state in place; do not spawn a replacement
    solid unless the ROM actually allocates a new body slot.
 
-**ROM citation.** S2 Obj3E body routine calls `SolidObject` every body pass
-with `d1=$2B,d2=$18,d3=$18` (`docs/s2disasm/s2.asm:84833-84845`). The
-routine-$A end-checker scans for released animals, calls `Load_EndOfAct`, then
-deletes that checker slot (`docs/s2disasm/s2.asm:84967-84978`); it does not
-delete the routine-2 body slot.
+**ROM citations.** The Obj3E body calls `SolidObject` every pass at
+`loc_3F278` (s2.asm:84994-85003) with `d1=$2B,d2=$18,d3=$18`.
+The separate routine-$A checker `loc_3F406` (s2.asm:85128-85139) scans for
+animals, calls `Load_EndOfAct` and deletes only its own slot.
 
 **Originating commit.** `90011d815` S2 OOZ2 Obj3E capsule body lifetime:
 `TestS2Ooz2LevelSelectTraceReplay` advances f12861 -> green.
@@ -3445,12 +3431,11 @@ reseats hurt Tails one pixel lower on the next support pass.
 3. Keep the fix keyed to the object-local ROM state and shipped build path. Do
    not compensate by route, zone, trace frame, or a known failing trace.
 
-**ROM citation.** Obj89 arrow calls `PlatformObject` while
-`obj89_arrow_timer` is zero. The P2-standing timer write appears only inside
-the disabled `fixBugs` block, while the active P1-standing branch writes
-`#$1F` and immediately decays it (`docs/s2disasm/s2.asm:65658-65683`).
-`PlatformObject` processes P1 then P2, and continued support moves the rider
-through `MvSonicOnPtfm` (`docs/s2disasm/s2.asm:35728-35739,35641-35660`).
+**ROM citations.** `Obj89_Arrow_Platform` (s2.asm:65779-65830) calls
+`PlatformObject` when the timer is zero. Only the disabled `fixBugs`
+branch tests P2 standing. The shipped P1 standing branch loads `$1F` and
+immediately decrements it. `PlatformObject` (s2.asm:35728-35739) processes
+P1 then P2. Continued support uses `MvSonicOnPtfm` (s2.asm:35641-35662).
 
 **Originating commit.** `dd03abfa9` S2 ARZ2 Obj89 arrow CPU Tails timer gate:
 `TestS2Arz2LevelSelectTraceReplay` advances f5929 -> f5968.
@@ -3471,17 +3456,17 @@ position. If Java also tracks the graph, retain the captured parent list as the
 authority and use only a deferred inverse owner link for defensive detach and
 post-restore relinking; do not hide the authoritative edge as transient.
 
-**ROM citation.** MCZ Obj6A allocates its two after-current children and shifts
-their live positions (`docs/s2disasm/s2.asm:54184-54204`), while
-`Obj6A_InitSubObject` copies the unshifted parent position into each child's
-`objoff_32/30` first (`s2.asm:54207-54213`). Both movement routines feed
-`objoff_32` to `MarkObjGone2` (`s2.asm:54278-54280,54303-54305`).
+**ROM citations.** `Obj6A_Init` (s2.asm:54190-54204) allocates two
+after-current children and shifts their live positions. Before the shifts,
+`Obj6A_InitSubObject` (s2.asm:54213-54218) records the parent's unshifted
+position in `objoff_32/30`. Both `loc_27C5E` (s2.asm:54284-54286) and
+`loc_27C9A` (s2.asm:54309-54311) pass `objoff_32` to `MarkObjGone2`.
 
 **Originating commit.** `0b7c59be9` (`fix(rewind): detach unloaded MCZ rotating platform`).
 
 ---
 
-+## P84 -- Objects that read global oscillators must not advance them
+## P84 — Objects that read global oscillators must not advance them
 
 **Symptom.** Every oscillating platform or hazard in the level changes phase
 while one particular object is active. The target object can look locally
@@ -3499,12 +3484,12 @@ read and local position calculation. Keep the single global update under the
 level loop's owner. Add a test that snapshots the complete oscillator table,
 executes the object once, and proves the table is unchanged.
 
-**ROM citation.** S2's level loop calls `OscillateNumDo` after
-`ExecuteObjects` (`docs/s2disasm/s2.asm:5091-5104`). S3K's concrete
-origin is `Obj_MGZMovingSpikePlatform`
-(`docs/skdisasm/sonic3k.asm:7941,71069-71112`).
+**ROM citations.** `Level_MainLoop` (s2.asm:5091-5108) calls `RunObjects`
+before `OscillateNumDo`. In S3K compare the shared update at
+`Level_NotLRZ` (sonic3k.asm:7937-7941) with the MGZ spike platform read
+in `loc_34764` (sonic3k.asm:71111-71115).
 
-**Originating commit (S3K).** `<pending: MGZ moving-spike oscillator ownership milestone>`.
+**Originating commit (S3K).** `905eb4e29c` (MGZ moving-spike oscillator ownership milestone).
 
 ---
 
@@ -3531,13 +3516,12 @@ zeroing under their existing movement-direction gates; only the grounded push
 publication is unconditional. Test a lower-half overlap within $10 pixels
 while moving away.
 
-**ROM citation.** S3K `SolidObjectFull` escapes the lower-half squash at
-`docs/skdisasm/sonic3k.asm:41604-41608` and publishes grounded push through
-`loc_1E06E` at lines 41473-41495. S2 follows the corresponding
-`SolidObject_Squash -> SolidObject_LeftRight` path at
-`docs/s2disasm/s2.asm:35336-35402`.
+**ROM citations.** S3K `loc_1E126` (sonic3k.asm:41630-41639) escapes
+the lower-half squash. `loc_1E06E` (sonic3k.asm:41533-41543) publishes
+the grounded push. S2 `SolidObject_Squash` (s2.asm:35557-35570) can branch
+to `SolidObject_LeftRight` (s2.asm:35413-35445).
 
-**Originating commit.** `<pending: shared spike squash-edge push milestone>`.
+**Originating commit.** `1349c8947b` (shared spike squash-edge push milestone).
 
 ## P85 -- Only the horizontal spring locks the player's grounded controls
 
@@ -3547,9 +3531,12 @@ frames ignore held left/right. The trace shows both sides landing with the same
 engine holds the landing value for several frames before catching up. The drift
 is small at first and compounds for the rest of the act.
 
-**Root cause.** `move_lock` is the ROM's only grounded-input lock, and in the
-spring family only the horizontal spring `loc_18AEE` (`loc_18B1C`, `move.w #$F,move_lock(a1)`) writes it. The up (`loc_189ca`, s2.asm:34030-34072), down (`loc_18cc6`, :34177-34196) and diagonal launches, the springboard `obj40` (:52262) and the cpz pipe-exit spring `obj7b` (:56341) write no lock
-of any kind. An engine "springing"/"recently launched" marker used by objects
+**Root cause.** Within Obj41 the horizontal spring sets `move_lock` to 15.
+Compare `Obj41_Up` (s2.asm:33898-33932), `Obj41_Down` (s2.asm:34150-34220),
+`Obj41_DiagonallyUp` (s2.asm:34225-34287) and `Obj41_DiagonallyDown` (s2.asm:34324-34370).
+The springboard at `loc_26480` (s2.asm:52381-52392) and the CPZ pipe-exit
+spring at `loc_296C2` (s2.asm:56572-56584) also launch without setting a lock.
+An engine "springing" or "recently launched" marker used by objects
 for their own re-contact and carry tests must not also gate horizontal input --
 doing so invents a control lock the ROM has nowhere. It is easy to miss because
 `move_lock` is decremented only in the grounded slope-repel step, so an invented
@@ -3560,9 +3547,9 @@ landing frame, several hundred rows from the object that set it.
 alone. A spring that really does set `move_lock` should call the engine's
 move-lock setter; keep any launch marker free of input semantics.
 
-**ROM citation.** docs/s2disasm/s2.asm:34031.
+**ROM citation.** `loc_18B1C` (s2.asm:34030-34031) writes the lock.
 
-**Originating commit.** `<pending: spring grounded control lock milestone>`.
+**Originating commit.** `5795ff48f6` (spring grounded control lock milestone).
 
 ## P86 -- Shared sound counters follow their writer, not the consuming impacts
 
@@ -3580,11 +3567,12 @@ its unsigned 16-bit state session-owned and rewindable. ObjD3 consumes it
 with `cmpi.w #5` / `blo` / `clr.w`, and submits `SndID_HurtBySpikes` through
 `PlaySound2` (the secondary mailbox), not `PlaySound`.
 
-**ROM citation.** `docs/s2disasm/s2.asm`: ObjD3 / `loc_2BC86` / `loc_2BD48`
-(58716-58742, 59104-59153 in the current reference).
+**ROM citation.** `ObjD3` (s2.asm:58832-58857) consumes the counter.
+`loc_2BC86` (s2.asm:59221-59265) routes waits and failed allocations to
+the increment at `loc_2BD48` (s2.asm:59267-59269).
 
-**Regression.** `TestPointPokeyObjectInstance` covers payout updates without
-spawns, terminal impacts, secondary requests, wrapping, and rewind.
+**Regression.** The retired `TestPointPokeyObjectInstance` covered payout
+updates without spawns, terminal impacts, secondary requests, wrapping and rewind.
 
 ## P87 -- Tube waypoint duration is a word whose high byte may be zero
 
@@ -3606,15 +3594,17 @@ is exact for ordinary waypoint distances, so the zero-duration clamp, rather
 than cross-axis quantization, caused the measured replay frontier. No
 out-of-path Motorola division-overflow emulation is implied.
 
-**ROM citation.** `docs/s2disasm/s2.asm`: `loc_22902`, `loc_22952`,
-`loc_2271A`, `loc_227FE` (48820-48874, 48636-48640, 48714-48718).
-`misc/obj1E_a.asm:131-138` (`word_22B40`) has `$D4/$6C -> $DB/$68`:
+**ROM citations.** Compare `loc_22902` (s2.asm:48820-48856),
+`loc_22952` (s2.asm:48857-48874), `loc_2271A` (s2.asm:48636-48640)
+and `loc_227FE` (s2.asm:48714-48718).
+`word_22B40` (misc/obj1E_a.asm:131-138) has `$D4/$6C -> $DB/$68`:
 at speed `$800`, the seven-pixel dominant distance yields duration `$00E0`,
 whose high byte is zero.
 
-**Regression and origin.** `TestCPZSpinTubeObjectInstance` and the CPZ1/CPZ2
-complete-emerald slices; 2026-10-07 S2 parity follow-up from `8dba700f3`,
-recorded in `docs/architecture/audits/2026-10-07-s2-parity-gap-verification.md`.
+**Regression and origin.** The 2026-10-07 S2 parity follow-up from
+`8dba700f3` used the retired `TestCPZSpinTubeObjectInstance` and the CPZ1
+and CPZ2 complete-emerald slices. See
+`docs/architecture/audits/2026-10-07-s2-parity-gap-verification.md`.
 
 ## P88 -- Native goal comparisons use unsigned pixel words
 
@@ -3651,10 +3641,11 @@ WFZ use genuinely independent secondary timers and must keep them independent.
 
 **Check.** Find the native timer's branch and every write it gates before
 exposing a timer mutation. Preserve cycle frame counters and snapshot every
-mutable replica. `TestSonic2PaletteCycleAliases` checks direct-ROM cadence,
-primary holds and forward replay; `TestSonic2NativeEndingEntry` checks the
-production boss-to-palette-manager boundary. Origin: the 2026-10-22 S2
-presentation audit lane, based on `94c40570a15a`.
+mutable replica. The 2026-10-22 S2 presentation audit over `94c40570a15a`
+used two tests that have since been retired. `TestSonic2PaletteCycleAliases`
+checked ROM cadence, primary holds and forward replay.
+`TestSonic2NativeEndingEntry` checked the production handoff from the
+boss to the palette manager.
 
 ## P90 -- Effective speed words retain their native last writer
 
@@ -3688,22 +3679,6 @@ replay must distinguish actual RAM writes from getter-derived values.
 **Originating work.** Native competition selective-transfer source audit,
 2026-10-22; implementation and activation remain pending the explicit owner.
 
-## How to add a new entry
-
-When a trace-replay-bug-fixing iteration commits an object fix whose root
-cause is a class of bug (not a one-off):
-
-1. Identify which pitfall pattern category fits, or pick the next P-number
-   if none fit.
-2. Append a new entry following the template above.
-3. Reference the originating commit hash so future readers can see the full
-   diff and test cases.
-4. Mirror to the other skill tree's copy of `s2-implement-object/rom-pitfalls.md` in the
-   same commit. Use the commit trailer `Skills: updated`.
-5. If the pattern is cross-game (S2 + S3K share it), copy the entry into
-   the `s3k-implement-object` skill's `rom-pitfalls.md` with the analogous
-   S3K disasm citation.
-
 ## Rewind current effect owners and matching controller RAM (2026-10-14)
 
 A controller-side Java reference is not a live object after world restoration.
@@ -3724,31 +3699,32 @@ See the dated S3K completion record's matching-controller qualification.
 
 ## Native powered-form writes precede animation and survive fluid status (2026-10-22)
 
-Sonic_Super runs after movement/display and before history, water and animation
-(Obj01_Control, s2.asm:36248-36264). A signpost can pause Update_HUD_timer and
+`Obj01_Control` (s2.asm:36248-36264) runs `Sonic_Super` after movement
+and display and before history, water and animation. A signpost can pause `Update_HUD_timer` and
 trigger reversion before ring drain, even while many rings remain. Reversion
 writes prev_anim=Run, not a generic invalid sentinel: Roll restarts its script,
 whereas an already selected Run retains its phase. Its newly written
 invincibility_time=1 expires on the NEXT Sonic_Display, not the same status tail.
 
-Do not move the entire Super controller with Sonic_Super: PalCycle_Load calls
-PalCycle_SuperSonic globally after RunObjects (s2.asm:5095-5106,2689-2690).
+Keep palette cycling separate from `Sonic_Super`. `Level_MainLoop` (s2.asm:5095-5106)
+runs objects before `PalCycle_Load` (s2.asm:2689-2690), which calls `PalCycle_SuperSonic` globally.
 Its fade/cycle continues during Hurt/Dead, which omit Sonic_Super. The final
 fade releases obj_control after Sonic_Animate and keeps its timer reload of 3;
 only the next normal cycle reloads 7. Separate control/ring/revert from global
 palette/completion, and never advance the latter during rewind output refresh.
 
 Obj35's retail lifetime tests secondary invincibility, not invincibility_time;
-the optional Super deletion is FixBugs=1 (s2.asm:42494-42503). Transform start
+the optional Super deletion in `Obj35_Layer0Update` (s2.asm:42493-42503)
+requires `fixBugs=1`. Transform start
 clears the timer while keeping existing normal stars. Destructive rewind first
 queues their captured player-bound entry, so a live-only search loses them and
 a blind spawner call can invent an absent owner. Match the exact captured stock
 class and player identity, preserving its slot/scalars/identity through the
 existing pending-entry path; missing or unsupported ownership must not mint one.
 
-Sonic_CheckGoSuper unconditionally writes dry speed constants even when already
-underwater (s2.asm:37481-37483). Sonic_Water's already-underwater return
-(s2.asm:36379-36382) leaves those words intact. Keep their last-writer latch
+`Sonic_CheckGoSuper` (s2.asm:37481-37485) writes dry speed constants
+even underwater. The early return in `Obj01_InWater` (s2.asm:36379-36382)
+leaves those words intact. Keep their last-writer latch
 separate from in-water status/gravity; real entry/exit and reversion select the
 next native bank. The existing captured speed-bank latch can represent this
 without another rewind field. Evidence and rejected broad-delay approach are in
@@ -3759,6 +3735,9 @@ without another rewind field. Evidence and rejected broad-delay approach are in
 `SSObjectsManager` probes its shared dynamic object RAM before reading the next
 stream byte and commits the stream pointer only at a marker. A full pool can
 therefore leave a created prefix without advancing the committed pointer.
+The allocators stop before `$CFC0`, giving 119 dynamic records. Giving the
+stream probe an additional slot can let it consume the marker and skip the
+retry that would have streamed the prefix in the following segment.
 Hidden UI, independent flyout letters, shadows and spilled rings share that RAM;
 creation ordinals and visible-only reservations cannot reproduce hole reuse.
 Execute the current live slot in address order and retain parent/child handles
@@ -3768,13 +3747,27 @@ Source: `SSObjectsManager` (s2.asm:6935-7001), `SSAllocateObject` /
 `SSAllocateObjectAfterCurrent` (s2.asm:9450-9483). See
 `docs/architecture/designs/2026-10-22-s2-special-stage-slot-topology.md`.
 
+The checkpoint marker waits for the draw **after** Straight4.
+`SSTrack_Draw` (s2.asm:7034-7053) saves the previous mapping on slice
+zero. `Obj5A_Init` (s2.asm:71524-71534) tests that copy, even across
+segments. Using the animation cursor starts the first rainbow early
+and can miss the last Straight4 of a segment at the second gate.
+
+Clearing the slots can itself signal the end of the stage. After `RunObjects`,
+`SpecialStage` (s2.asm:6720-6725) still reads `SS_Check_Rings_flag`. Keep
+the result available to that pass even when the last hand has gone.
+`Obj5A_RingCheckTrigger` (s2.asm:71986-71993) exits when its timer reaches
+zero. The emerald prints the same failure text without a hand and exits
+when its own timer goes negative. See `loc_36142` and `loc_36160` (s2.asm:72567-72580).
+Only a win advances the stage at `loc_36172` (s2.asm:72583-72594).
+
 Obj87 digits are also owned by the executing slot. Fixed slot 4 copies both
 players' cached digit bytes before dynamic collection; the total counter copies
 them at its own later slot and can observe an intervening collection or spill.
 Capture each owner's ordered digit frames/centers there and rewind that payload.
 Rebuilding both groups from draw-time ring counts erases their distinct reads.
-Source: `loc_7480` / `loc_74EA` (s2.asm:9851-9929), `loc_753E`
-(s2.asm:9933-10017). This is a counter-publication boundary, not another gameplay pass.
+Compare `loc_7480` / `loc_74EA` (s2.asm:9851-9929) with `loc_753E` (s2.asm:9933-10017).
+Publish the counter without running an extra gameplay pass.
 
 
 ## ARZ bubble children own deletion; generator range is a tail (2026-10-22)
@@ -3796,8 +3789,8 @@ An eager construction supplier cannot model this failure branch. Reserve the
 existing native slot before those child writes and keep the generator's ROM
 animation on its own executed turns rather than indexing it from VInt.
 
-Source: `loc_1F988` / `loc_1F99E` (s2.asm:45263-45285), `loc_1F9C0`
-(s2.asm:45297-45305), `loc_1FA2A` / `loc_1FAA6` (s2.asm:45329-45369),
+See `loc_1F988` / `loc_1F99E` (s2.asm:45263-45285),
+`loc_1F9C0` (s2.asm:45297-45305), `loc_1FA2A` / `loc_1FAA6` (s2.asm:45329-45369),
 `loc_1FACE` (s2.asm:45375-45384), `Ani_obj24` (s2.asm:45479-45499).
 Evidence and independent checks belong to
 `docs/architecture/research/2026-10-22-s2-chain-pacing.md`.
@@ -3856,3 +3849,148 @@ cached object visibility. It does not undo an object's earlier clock reads in
 locked passes. The inherited Cog `$F` gate can still see the advancing
 LevelManager counter there; retain this limitation instead of claiming complete
 title-clock parity. Test release separately from actual locked object scans.
+
+
+## Special contact must hand ordinary enemy hits back to Touch_KillEnemy (2026-11-06)
+
+Crawl's `loc_3D2D4` (s2.asm:82520-82584) handles shield/direction behavior after
+`Touch_Special` publishes contact. The shield rebound requires the player's
+current animation to be Roll. Knuckles can still have `jumping` set during
+a glide and takes the shield hit in that state. `loc_3D36C` (s2.asm:82573-82581)
+selects ordinary enemy flags for an invincible actor, including Super Sonic with no
+timed power-up. Once `Touch_Enemy` accepts that ordinary attack,
+`Touch_KillEnemy` (s2.asm:85514-85561) owns retirement and the single rebound.
+Repeating the special shield/rolling checks in the ordinary attack callback
+can silently reject an uncurled invincible attack or bounce a rolling actor
+without killing the enemy. Keep callbacks faithful to their selected category.
+
+Read every routine's proximity call: `loc_3D2A6` (s2.asm:82505-82517) runs
+`loc_3D416` during each nonnegative pause countdown pass, including zero.
+Sharing the walking proximity helper preserves its saved prior routine;
+turning at zero or omitting the paused check changes the later touch category.
+`ObjC8_Init` (s2.asm:82476-82487) returns before the walking pass. Taking one
+leftward `$20` step early can leave a whole-pixel error after Crawl stops to
+raise its shield. That changes whether the player reaches the collision box
+on the same pass.
+Validate both phases and compare the already-clean trace prefix, not only the
+later successful kill. See the [handoff audit](../../../docs/architecture/audits/2026-11-06-s2-crawl-enemy-handoff.md).
+
+## Capture both riders before an aggregate release decision (2026-11-07)
+
+`Obj85_Diagonal` (s2.asm:58224-58285) interleaves both players' solid and
+capture checks before testing held inputs or decompressing an empty spring.
+`AUTO_AFTER_UPDATE` captures too late. It can reduce the
+launch force before a fresh P2 lands, miss P2's same-pass release, or launch P1
+despite a newly captured P2 holding jump. Use the existing participant-scoped
+manual checkpoint at the native call site with the current head as `d4`;
+return after fresh capture in `loc_2AF06` / `loc_2AF2E` (s2.asm:58286-58321)
+without running held compression immediately. Test both the fresh-rider release and
+held-input veto through the real solid pipeline. A one-frame flag or a second
+release check in a later compatibility callback does not reproduce the two-player
+decision. See the [executed ordering audit](../../../docs/architecture/audits/2026-11-07-s2-diagonal-launcher-capture.md).
+
+When replacing an automatic tail, separate capture admission from solid
+resolution: an inherited capture cooldown must not make the object intangible.
+Retire the object's native standing bit and OnObject on its release branch,
+using the existing owner-scoped ride-release operation. The removed tail
+at `loc_2AF7A` (s2.asm:58326-58334) can no longer supply that cleanup. Exercise a real
+cooldown landing and offscreen release, not only ordinary capture and launch.
+
+## Read indexed ROM data from the executing program's bank (2026-12-01)
+
+At the inclusive right edge of a mirrored slope, `SlopedSolid_cont`
+complements and adds 16-bit words before shifting the result to `$7FFF`.
+This is a real ROM read beyond the nominal table length. Compare the
+table operand in each supported program. Obj86's stock and KiS2 slope
+tables agree within bounds while their `$7FFF` bytes differ. The
+lock-on module selects the table bank so the flipper's ordinary
+sample logic can preserve the original arithmetic.
+The optional KiS2 disassembly has its own revision, separate from the S2
+submodule pin. In `c336fed` see `Obj86_UpwardsType`
+([KiS2 lines 61633–61648](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L61633-L61648))
+and `SlopedSolid_cont`
+([KiS2 lines 36917–36945](https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L36917-L36945)).
+
+## Check the final Emerald separately from a checkpoint
+
+`loc_3603C` (s2.asm:72465-72484) walks the perspective data past the
+normal depth count. The first Emerald draw is already visible at depth
+53. Keep ordinary object culling intact. The animation index also leads
+the displayed frame until `loc_3539E` (s2.asm:71303-71341) reloads the
+timer. Check both values on the decision pass.
+
+A failed run goes directly from `loc_36142` (s2.asm:72567-72573) to
+`loc_35D6E` (s2.asm:72314-72336). The phrase uses slots after the
+Emerald, so each new letter can move on that same object pass.
+`Sonic2SpecialStageBootstrapCadenceTest` covers failure and success.
+
+## Sample moving projectile hitboxes at the player-slot boundary (2026-12-01)
+
+TouchResponse reads the object coordinates from the last completed
+object pass before the projectile moves again. If a snapshot is taken
+at that boundary, sample the current coordinates. Reusing the previous
+pre-update snapshot puts the hitbox one motion step behind the sprite.
+For Obj55, keep the fractional word of `Boss_Y_pos` across integer
+phase writes, and track the spike orbit's sprite position separately.
+Check both stock and lock-on replays when a phase shift exposes an
+existing projectile-order error.
+`Touch_CheckCollision` (s2.asm:85222-85252),
+`Obj55_Laser_Main` (s2.asm:69004-69012), and
+`Obj55_Main_Init` (s2.asm:68408-68421).
+
+## Check which work a setup interrupt can see
+
+Stock `Level_TtlCard` (s2.asm:4938-4945) loads the block maps before
+the animated blocks. Later, `Level_FromCheckpoint` (s2.asm:5007-5009) runs
+objects, builds the sprite table and calls `AniArt_Load` in that order.
+A dry Vint0 during the last call can publish the new table. Combining
+the two calls can leave all the player coordinates correct and still
+lose the first art transfer. Check which table the interrupt saw, then
+compare the two playable dispatches in slot order.
+`InitPlayers_Alone` (s2.asm:5201-5214) can put Obj02 in the first slot. Resolve the roster
+before choosing the call sites for the two dispatches. Check lock-on's
+own sequence separately.
+
+## Preserve the last tile when the game clears the queue
+
+In Sonic 2 a requested mapping can change without a tile transfer.
+The shipped `SpecialStage` (s2.asm:6590-6611) clears four bytes beyond
+shared RAM. This zeros the queue head even though the pointer reset belongs
+to the disabled fix. The results load in `SpecialStage` (s2.asm:6759-6761)
+also clears the queue. An intervening fade leaves the last tile
+visible. Never publish a pending frame from the draw call.
+
+For rewind, identify the bank by runtime player slot and art owner.
+A replacement renderer must receive the resident tiles immediately
+and the pending tiles only at service. Check two players using the same
+art and a rewind across player recreation. A comparison of transfer IDs
+alone cannot catch a write to a retired renderer.
+
+## Main sprite and child overlap in a launcher (16 December 2026)
+
+`BuildSprites_MultiDraw` (s2.asm:30664-30752) submits the main picture
+before walking the child records. The first sprite wins a shared pixel
+at equal priority. On object `$85`, draw the moving head first and keep
+the coil anchored. `Obj85_Up` (s2.asm:58070-58078) and
+`Obj85_Diagonal` (s2.asm:58224-58237) change the child frame at `$10`
+compression. The two diagonal frames use identical pieces on REV01.
+
+Compare the composite against each part alone and the same background
+without either part. Count pixels only where both parts contribute
+distinct colours. Assert at least one such pixel during compression and
+again during release. A frame index or a correct launch trajectory
+cannot prove the overlap.
+
+## How to add a new entry
+
+1. Search by symptom and routine. Extend a matching entry or add a
+   descriptive heading. If numbering it, choose an unused number.
+2. Describe the symptom, the cause and a check that distinguishes the
+   behaviours. Cite the owning label and line range at the pinned revision.
+   Reference the fix commit if available. For a fix in the same commit,
+   name the production owner and regression test.
+3. For a shared failure, verify the other game's routine before adding a
+   corresponding entry with its own citation.
+4. Edit the canonical catalogue in `.agents/skills/`. Follow the
+   [mirror instructions](../../../AGENTS.md) and commit both trees
+   with `Skills: updated`.

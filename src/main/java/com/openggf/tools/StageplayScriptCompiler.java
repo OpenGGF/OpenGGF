@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -8,11 +10,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.stageplay.StageplayDocument;
+import com.openggf.stageplay.StageplayGestures;
 import com.openggf.stageplay.StageplayStore;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -20,12 +25,14 @@ import java.util.Set;
  * Compiles shot-local directing recipes into the portable Stageplay contract. No ROM or UI needed.
  */
 public final class StageplayScriptCompiler {
-    public static final int VERSION = 7;
+    public static final int VERSION = 8;
+    /** The 0.7 screenplay format: identical except that actor keys cannot switch a Live player's mode. */
+    public static final int PREVIOUS_VERSION = 7;
     /** Shared authoring default for new editor and screenplay dialogue lines. */
     public static final int DEFAULT_DIALOGUE_Y = 12;
     public static final int MAX_BYTES = 32 * 1024 * 1024;
     private static final ObjectMapper JSON =
-            new ObjectMapper(
+            EngineMappers.json(
                     JsonFactory.builder()
                             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                             .streamReadConstraints(
@@ -42,6 +49,15 @@ public final class StageplayScriptCompiler {
     private StageplayScriptCompiler() {}
 
     public static StageplayDocument compile(byte[] source) throws IOException {
+        return StageplayStore.decode(compileBytes(source));
+    }
+
+    /** Compiles a screenplay with its picture props and holds. */
+    public static com.openggf.stageplay.StageplayScene compileScene(byte[] source) throws IOException {
+        return StageplayStore.decodeScene(compileBytes(source));
+    }
+
+    private static byte[] compileBytes(byte[] source) throws IOException {
         if (source.length == 0 || source.length > MAX_BYTES)
             throw new IOException("Screenplay must contain 1 byte to 32 MiB");
         try {
@@ -67,10 +83,12 @@ public final class StageplayScriptCompiler {
                             "voices",
                             "objectCast",
                             "inputTracks",
+                            "props",
                             "order");
             int version = integer(script, "version", -1);
-            if (version != VERSION)
+            if (version != VERSION && version != PREVIOUS_VERSION)
                 throw new IOException("Unsupported screenplay version: " + version);
+            boolean modeSwitches = version == VERSION;
             ArrayNode cast = array(script, "cast"), shots = array(script, "shots");
             if (cast.size() > 32 || shots.isEmpty() || shots.size() > 129)
                 throw new IOException("Screenplay needs 1..129 shots and at most 32 cast members");
@@ -99,6 +117,8 @@ public final class StageplayScriptCompiler {
             Map<String, ObjectNode> roles = new LinkedHashMap<>();
             Map<String, ObjectNode> lastPoses = new LinkedHashMap<>();
             Map<String, ArrayNode> commands = new LinkedHashMap<>();
+            Map<String, PlayerModes> modes = new LinkedHashMap<>();
+            Map<String, Presentation> presentations = new LinkedHashMap<>();
             for (JsonNode item : cast) {
                 ObjectNode role =
                         object(
@@ -111,7 +131,8 @@ public final class StageplayScriptCompiler {
                                                     "character",
                                                     "puppet",
                                                     "snapToFloor",
-                                                    "collisionPath"
+                                                    "collisionPath",
+                                                    "idle"
                                                 })
                                 .deepCopy();
                 String id = text(role, "id");
@@ -123,11 +144,13 @@ public final class StageplayScriptCompiler {
                                     .put("snapToFloor", bool(role, "snapToFloor", true))
                                     .put("collisionPath", integer(role, "collisionPath", 0));
                     commands.put(id, track.putArray("commands"));
-                } else if (role.has("snapToFloor") || role.has("collisionPath")) {
+                    modes.put(id, new PlayerModes(track.putArray("modes"), modeSwitches));
+                    presentations.put(id, new Presentation(role, (ArrayNode) track.get("modes"), bool(role, "idle", true)));
+                } else if (role.has("snapToFloor") || role.has("collisionPath") || role.has("idle")) {
                     throw new IOException(
-                            "Floor snapping and collision paths require a puppet: " + id);
+                            "Floor snapping, collision paths and idle require a Live cast member (puppet: true): " + id);
                 }
-                role.remove(java.util.List.of("puppet", "snapToFloor", "collisionPath"));
+                role.remove(java.util.List.of("puppet", "snapToFloor", "collisionPath", "idle"));
                 role.putArray("keys");
                 actors.add(role);
             }
@@ -170,7 +193,25 @@ public final class StageplayScriptCompiler {
                     objects.add(role);
                 }
             }
+            // Picture props: declared once, keyed per shot in absolute scene frames.
+            Map<String, ObjectNode> props = new LinkedHashMap<>();
+            ArrayNode propList = JSON.createArrayNode(), holdList = JSON.createArrayNode();
+            for (JsonNode item : optionalArray(script, "props")) {
+                if (item.has("keys")) throw new IOException("Prop keys belong in each shot's props, not in the prop declaration");
+                var header = com.openggf.stageplay.StageplayStagingJson.propHeader(
+                        com.openggf.stageplay.StageplayStagingJson.readProp(item, java.util.List.of(
+                                new com.openggf.stageplay.StageplayStaging.PropKey(0, 0, 0,
+                                        StageplayDocument.Facing.RIGHT, true, -1, StageplayDocument.Interpolation.LINEAR))));
+                String id = header.path("id").textValue();
+                if (roles.containsKey(id) || objectRoles.containsKey(id) || props.put(id, header) != null)
+                    throw new IOException("Duplicate cast id: " + id);
+                header.putArray("keys");
+                propList.add(header);
+            }
             Set<String> shotIds = new HashSet<>();
+            // Scene frame of each shot's first frame, so staging errors name the shot and its frame.
+            java.util.TreeMap<Integer, String> shotStarts = new java.util.TreeMap<>();
+            Set<String> heldFrames = new HashSet<>();
             int offset = 0;
             for (JsonNode item : shots) {
                 ObjectNode shot =
@@ -190,13 +231,16 @@ public final class StageplayScriptCompiler {
                                 "actions",
                                 "objects",
                                 "objectActions",
-                                "worldCommands");
+                                "worldCommands",
+                                "props",
+                                "holds");
                 String id = text(shot, "id");
                 if (!id.matches("[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}") || !shotIds.add(id))
                     throw new IOException("Invalid or duplicate shot id: " + id);
                 int duration = integer(shot, "durationFrames", -1);
                 if (duration < 1 || duration > StageplayDocument.MAX_DURATION_FRAMES - offset)
                     throw new IOException("Invalid duration for shot " + id);
+                shotStarts.put(offset, id);
                 ObjectNode set =
                         object(
                                         required(shot, "set"),
@@ -241,7 +285,7 @@ public final class StageplayScriptCompiler {
                         || integer(object(localCamera.get(0), "camera key"), "frame", -1) != 0)
                     throw new IOException(
                             "Every shot needs a camera key at local frame zero: " + id);
-                appendKeys(camera, localCamera, offset, duration, false, false);
+                appendKeys(camera, localCamera, offset, duration, false, null);
                 ObjectNode tracks =
                         shot.has("actors")
                                 ? object(shot.get("actors"), "actor tracks")
@@ -263,8 +307,7 @@ public final class StageplayScriptCompiler {
                                             + id
                                             + "/"
                                             + roleId);
-                        appendKeys(
-                                keys, track, offset, duration, true, commands.containsKey(roleId));
+                        appendKeys(keys, track, offset, duration, true, modes.get(roleId));
                         lastPoses.put(roleId, ((ObjectNode) keys.get(keys.size() - 1)).deepCopy());
                     } else {
                         ObjectNode hidden =
@@ -272,11 +315,12 @@ public final class StageplayScriptCompiler {
                                         ? lastPoses.get(roleId).deepCopy()
                                         : JSON.createObjectNode();
                         hidden.put("frame", offset).put("visible", false);
-                        actorDefaults(hidden, commands.containsKey(roleId));
+                        hidden.remove("mode");
+                        actorDefaults(hidden, modes.containsKey(roleId) && modes.get(roleId).live());
                         keys.add(hidden);
                     }
                 }
-                appendActions(shot, commands, id, offset, duration);
+                appendActions(shot, commands, presentations, id, offset, duration);
                 {
                     appendObjectTracks(shot, objectRoles, lastObjectPoses, id, offset, duration);
                     appendObjectActions(shot, objectCommands, id, offset, duration);
@@ -287,6 +331,7 @@ public final class StageplayScriptCompiler {
                             offset,
                             duration);
                 }
+                appendProps(shot, props, holdList, id, offset, duration, roles.keySet(), objectRoles.keySet(), heldFrames);
                 appendEvents(
                         captions,
                         optionalArray(shot, "captions"),
@@ -326,6 +371,7 @@ public final class StageplayScriptCompiler {
                 offset += duration;
             }
             document.put("durationFrames", offset);
+            for (var presentation : presentations.values()) presentation.mark(offset);
             // Frozen physical input tracks use absolute scene frames and pass through unchanged.
             document.set("inputTracks", script.has("inputTracks") ? array(script, "inputTracks").deepCopy()
                     : JSON.createArrayNode());
@@ -340,10 +386,87 @@ public final class StageplayScriptCompiler {
                                 "audio",
                                 "cameraEffects",
                                 "dialogue"));
-            return StageplayStore.decode(JSON.writeValueAsBytes(document));
+            for (var prop : props.values()) {
+                var keys = prop.withArray("keys");
+                if (keys.isEmpty() || keys.get(0).path("frame").intValue() != 0)
+                    throw new IOException("Prop " + prop.path("id").textValue() + " needs a key at frame 0 of the first shot ("
+                            + shotStarts.firstEntry().getValue() + "), in that shot's props");
+            }
+            if (!propList.isEmpty()) document.set("props", propList);
+            if (!holdList.isEmpty()) document.set("holds", holdList);
+            if (!propList.isEmpty() || !holdList.isEmpty()) {
+                // Check holds against the finished document here, where frames can be named by shot.
+                var withoutStaging = document.deepCopy();
+                var staging = com.openggf.stageplay.StageplayStagingJson.take(withoutStaging);
+                var compiled = StageplayStore.decode(JSON.writeValueAsBytes(withoutStaging));
+                staging.validate(compiled, frame -> {
+                    var shot = shotStarts.floorEntry(frame);
+                    return "Shot " + shot.getValue() + " frame " + (frame - shot.getKey());
+                });
+            }
+            return JSON.writeValueAsBytes(document);
         } catch (IllegalArgumentException failure) {
             throw new IOException("Invalid screenplay: " + failure.getMessage(), failure);
         }
+    }
+
+    /** Shot-local prop keys and holds, rebased to scene frames; ids of holds default to SHOT.holdN. */
+    private static void appendProps(ObjectNode shot, Map<String, ObjectNode> props, ArrayNode holds,
+                                    String shotId, int offset, int duration, Set<String> players,
+                                    Set<String> objectRoles, Set<String> heldFrames) throws IOException {
+        if (shot.has("props")) {
+            ObjectNode tracks = object(shot.get("props"), "prop tracks");
+            var names = tracks.fieldNames();
+            while (names.hasNext()) {
+                String id = names.next();
+                ObjectNode prop = props.get(id);
+                if (prop == null) throw new IOException("Shot " + shotId + " props: " + id
+                        + " is not declared in the screenplay's top-level props");
+                java.util.List<com.openggf.stageplay.StageplayStaging.PropKey> keys;
+                try {
+                    keys = com.openggf.stageplay.StageplayStagingJson.readKeys(tracks.get(id), offset);
+                } catch (IOException | IllegalArgumentException invalid) {
+                    throw new IOException("Shot " + shotId + " props " + id + ": " + invalid.getMessage(), invalid);
+                }
+                var existing = prop.withArray("keys");
+                int previous = existing.isEmpty() ? -1 : existing.get(existing.size() - 1).path("frame").intValue();
+                for (var key : keys) {
+                    if (key.frame() >= offset + duration)
+                        throw new IOException("Shot " + shotId + " frame " + (key.frame() - offset) + ": prop " + id
+                                + " key lies after the shot ends (" + duration + " frames)");
+                    if (key.frame() <= previous)
+                        throw new IOException("Shot " + shotId + " frame " + (key.frame() - offset) + ": prop " + id
+                                + " keys must rise strictly by frame");
+                    previous = key.frame();
+                    existing.add(com.openggf.stageplay.StageplayStagingJson.key(key, key.frame()));
+                }
+            }
+        }
+        int index = 0;
+        var shotHolds = new java.util.ArrayList<com.openggf.stageplay.StageplayStaging.Hold>();
+        for (JsonNode item : optionalArray(shot, "holds")) {
+            String entry = "Shot " + shotId + " holds[" + index + "]"
+                    + (item.path("frame").isInt() ? " (frame " + item.path("frame").intValue() + ")" : "");
+            com.openggf.stageplay.StageplayStaging.Hold hold;
+            try {
+                hold = com.openggf.stageplay.StageplayStagingJson.readHold(item, offset, shotId + ".hold" + index++);
+            } catch (IOException | IllegalArgumentException invalid) {
+                throw new IOException(entry + ": " + invalid.getMessage(), invalid);
+            }
+            String at = "Shot " + shotId + " frame " + (hold.frame() - offset);
+            if (hold.frame() >= offset + duration)
+                throw new IOException(at + ": hold of " + hold.item() + " lies after the shot ends (" + duration + " frames)");
+            if (!props.containsKey(hold.item()) && !objectRoles.contains(hold.item()))
+                throw new IOException(at + ": hold item " + hold.item() + " is not a declared prop or object role");
+            if (!hold.holder().isEmpty() && !players.contains(hold.holder()) && !objectRoles.contains(hold.holder()))
+                throw new IOException(at + ": holder " + hold.holder() + " is not a cast member or object role");
+            if (!heldFrames.add(hold.item() + "@" + hold.frame()))
+                throw new IOException(at + ": " + hold.item() + " already has a hold on this frame; keep one");
+            shotHolds.add(hold);
+        }
+        // Authors may list a shot's holds in any order; the scene keeps them in frame order.
+        shotHolds.sort(java.util.Comparator.comparingInt(com.openggf.stageplay.StageplayStaging.Hold::frame));
+        for (var hold : shotHolds) holds.add(com.openggf.stageplay.StageplayStagingJson.hold(hold, hold.frame()));
     }
 
     private static void appendObjectTracks(
@@ -519,6 +642,7 @@ public final class StageplayScriptCompiler {
     private static void appendActions(
             ObjectNode shot,
             Map<String, ArrayNode> tracks,
+            Map<String, Presentation> presentations,
             String shotId,
             int offset,
             int duration)
@@ -530,7 +654,7 @@ public final class StageplayScriptCompiler {
             String actor = fields.next();
             ArrayNode out = tracks.get(actor);
             if (out == null)
-                throw new IOException("Actions require a physical cast member: " + actor);
+                throw new IOException("Actions require a Live cast member (puppet: true): " + actor);
             int index = 0, previous = -1;
             for (JsonNode item : array(actions, actor)) {
                 var command =
@@ -546,13 +670,26 @@ public final class StageplayScriptCompiler {
                                         "holdFrames",
                                         "target",
                                         "condition",
-                                        "timeoutFrames", "motion")
+                                        "timeoutFrames", "motion", "gesture")
                                 .deepCopy();
                 int frame = integer(command, "frame", -1);
                 if (frame < previous || frame < 0 || frame >= duration)
-                    throw new IOException("Puppet actions must ascend within their shot");
+                    throw new IOException("Live actions must ascend within their shot");
                 previous = frame;
                 String kind = text(command, "kind");
+                if (kind.equals("GESTURE")) {
+                    // A gesture is presentation, not a command: it marks the Live keys it covers.
+                    var unexpected = command.deepCopy();
+                    unexpected.remove(java.util.List.of("frame", "kind", "gesture", "holdFrames"));
+                    if (!unexpected.isEmpty())
+                        throw new IOException("A GESTURE takes only frame, gesture and holdFrames: " + actor);
+                    int hold = integer(command, "holdFrames", -1);
+                    if (hold < 1) throw new IOException("A GESTURE needs holdFrames of at least 1: " + actor);
+                    if (hold > duration - frame) throw new IOException("Gesture hold crosses a shot boundary");
+                    presentations.get(actor).gesture(text(command, "gesture"), offset + frame, offset + frame + hold);
+                    continue;
+                }
+                if (command.has("gesture")) throw new IOException("Only a GESTURE action names a gesture");
                 if (kind.equals("MOVE_TO") || kind.equals("FLY_TO") || kind.equals("GLIDE_TO") || kind.equals("SPINDASH")) {
                     required(command, "x");
                     required(command, "y");
@@ -628,7 +765,8 @@ public final class StageplayScriptCompiler {
                                     "padding",
                                     "decorationAsset",
                                     "decorationBorder",
-                                    "pointer")
+                                    "pointer",
+                                    "font")
                             .deepCopy();
             defaults(skin, "textArgb", 0xFFF6F0DC);
             defaults(skin, "nameArgb", 0xFFFFD45C);
@@ -701,8 +839,119 @@ public final class StageplayScriptCompiler {
         }
     }
 
+    /**
+     * A Live player's mode as the shots are read in order. A key's optional {@code mode} (LIVE or
+     * POSED) switches it at that key; omitted, the key keeps the mode in force.
+     */
+    /**
+     * A Live player's presentation markers: cast {@code idle: false} and GESTURE actions become the
+     * {@code animation}/{@code pose} pair of the Live keys they cover ({@link StageplayGestures}),
+     * with keys inserted at a gesture's start and end that repeat the key in force.
+     */
+    private static final class Presentation {
+        private record Span(StageplayGestures.Gesture gesture, int start, int end) { }
+
+        private final ObjectNode role;
+        private final ArrayNode switches;
+        private final boolean idle;
+        private final List<Span> gestures = new ArrayList<>();
+
+        Presentation(ObjectNode role, ArrayNode switches, boolean idle) {
+            this.role = role;
+            this.switches = switches;
+            this.idle = idle;
+        }
+
+        void gesture(String name, int start, int end) throws IOException {
+            String game = text(role, "gameId"), character = text(role, "character");
+            var gesture = StageplayGestures.find(game, character, name)
+                    .orElseThrow(() -> new IOException("Unknown gesture for " + game + " "
+                            + character + ": " + name + " (see catalog --character)"));
+            if (!gestures.isEmpty()) {
+                Span last = gestures.getLast();
+                if (start < last.end()) throw new IOException("Gestures cannot overlap: " + text(role, "id"));
+                if (start == last.end() && last.gesture().equals(gesture))
+                    throw new IOException("Repeat a gesture after a gap, or lengthen its hold: " + text(role, "id"));
+            }
+            gestures.add(new Span(gesture, start, end));
+        }
+
+        private boolean live(int frame) {
+            boolean live = true;
+            for (JsonNode change : switches)
+                if (change.path("frame").intValue() <= frame) live = change.path("mode").asText().equals("LIVE");
+            return live;
+        }
+
+        void mark(int durationFrames) throws IOException {
+            if (idle && gestures.isEmpty()) return;
+            ArrayNode keys = (ArrayNode) role.get("keys");
+            for (Span span : gestures) {
+                for (JsonNode change : switches) {
+                    int frame = change.path("frame").intValue();
+                    if (frame > span.start() && frame < span.end())
+                        throw new IOException("A gesture cannot continue into a Posed interval: " + text(role, "id"));
+                }
+                if (!live(span.start())) throw new IOException("A gesture needs a Live interval: " + text(role, "id"));
+                ensureKey(keys, span.start());
+                if (span.end() < durationFrames) ensureKey(keys, span.end());
+            }
+            for (JsonNode item : keys) {
+                ObjectNode key = (ObjectNode) item;
+                int frame = key.path("frame").intValue();
+                if (!live(frame)) continue;
+                if (key.path("animation").intValue() != 0 || key.path("pose").intValue() != -1)
+                    throw new IOException("Live keys use idle and GESTURE, not animation or pose: " + text(role, "id"));
+                int animation = idle ? 0 : StageplayGestures.IDLE_HOLD_ANIMATION;
+                int pose = idle ? -1 : StageplayGestures.IDLE_HOLD_POSE;
+                for (Span span : gestures)
+                    if (frame >= span.start() && frame < span.end()) {
+                        animation = span.gesture().animation();
+                        pose = span.gesture().first();
+                    }
+                key.put("animation", animation).put("pose", pose);
+            }
+        }
+
+        private static void ensureKey(ArrayNode keys, int frame) {
+            int index = 0;
+            while (index < keys.size() && keys.get(index).path("frame").intValue() < frame) index++;
+            if (index < keys.size() && keys.get(index).path("frame").intValue() == frame) return;
+            ObjectNode copy = ((ObjectNode) keys.get(index - 1)).deepCopy();
+            copy.put("frame", frame);
+            keys.insert(index, copy);
+        }
+    }
+
+    private static final class PlayerModes {
+        private final ArrayNode switches;
+        private final boolean allowed;
+        private boolean live = true;
+
+        PlayerModes(ArrayNode switches, boolean allowed) {
+            this.switches = switches;
+            this.allowed = allowed;
+        }
+
+        boolean live() {
+            return live;
+        }
+
+        void key(ObjectNode key, int frame) throws IOException {
+            if (!key.has("mode")) return;
+            if (!allowed) throw new IOException("Actor key mode requires screenplay version " + VERSION);
+            String mode = text(key, "mode");
+            key.remove("mode");
+            if (!mode.equals("LIVE") && !mode.equals("POSED"))
+                throw new IOException("Actor key mode must be LIVE or POSED");
+            if (mode.equals("LIVE") == live) return;
+            live = mode.equals("LIVE");
+            switches.addObject().put("frame", frame).put("mode", mode);
+        }
+    }
+
     private static void appendKeys(
-            ArrayNode out, ArrayNode input, int offset, int duration, boolean actor, boolean puppet)
+            ArrayNode out, ArrayNode input, int offset, int duration, boolean actor, PlayerModes modes)
             throws IOException {
         int previous = -1;
         for (JsonNode item : input) {
@@ -720,7 +969,8 @@ public final class StageplayScriptCompiler {
                                                 "facing",
                                                 "visible",
                                                 "scale",
-                                                "interpolation"
+                                                "interpolation",
+                                                "mode"
                                             }
                                             : new String[] {
                                                 "frame", "x", "y", "zoom", "interpolation", "follow"
@@ -731,7 +981,10 @@ public final class StageplayScriptCompiler {
                 throw new IOException("Keys must ascend within the shot");
             previous = frame;
             key.put("frame", offset + frame);
-            if (actor) actorDefaults(key, puppet);
+            if (actor && key.has("mode") && modes == null)
+                throw new IOException("Only a Live cast member (puppet: true) can switch mode at a key");
+            if (modes != null) modes.key(key, offset + frame);
+            if (actor) actorDefaults(key, modes != null && modes.live());
             else {
                 defaults(key, "zoom", 1);
                 defaults(key, "follow", StageplayDocument.CameraFollow.none());
@@ -741,7 +994,7 @@ public final class StageplayScriptCompiler {
         }
     }
 
-    private static void actorDefaults(ObjectNode key, boolean puppet) {
+    private static void actorDefaults(ObjectNode key, boolean live) {
         defaults(key, "x", 0);
         defaults(key, "y", 0);
         defaults(key, "animation", 0);
@@ -749,7 +1002,7 @@ public final class StageplayScriptCompiler {
         defaults(key, "facing", "RIGHT");
         defaults(key, "visible", true);
         defaults(key, "scale", 1);
-        defaults(key, "interpolation", puppet ? "HOLD" : "LINEAR");
+        defaults(key, "interpolation", live ? "HOLD" : "LINEAR");
     }
 
     private static void appendEvents(

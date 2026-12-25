@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.jar.JarFile;
+import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Every scope must be authorable from embedded SDK resources, including authored binaries. */
@@ -117,6 +118,22 @@ class TestPurposeStarters {
     @Test void everyPurposeHasCompleteCompilableSourcesAndRepeatedBuildConfiguration() throws Exception {
         for (String kind : List.of("music", "reskin", "object", "character", "zone", "scene", "standalone")) {
             Path project = new ProjectScaffolder().scaffold(temp.resolve(kind), "my-" + kind, "example." + kind, kind);
+            var manifest = new com.openggf.mods.ModManifestParser().parse(Files.readAllBytes(
+                    project.resolve("src/main/resources/META-INF/openggf-mod.yaml")));
+            assertEquals(com.openggf.mods.VersionRange.parse(ProjectScaffolder.starterApiRange()),
+                    manifest.engineApiRange(), kind);
+            assertTrue(manifest.engineApiRange().contains(com.openggf.mods.ModApiVersion.CURRENT), kind);
+            Path catalog = project.resolve("src/main/resources/i18n/source/mod.arb");
+            var text = com.openggf.mods.ModMessageCatalog.fromDocuments(manifest.id(),
+                    java.util.Map.of("source/mod.arb", Files.readString(catalog)), com.openggf.io.ModInputLimits.production());
+            assertTrue(text.findings().isEmpty(), () -> kind + ": " + text.findings());
+            assertEquals(manifest.name(), text.textOr("mod.name", "?"), kind);
+            String readme = Files.readString(project.resolve("README.md"));
+            assertFalse(readme.contains("{{"), kind);
+            assertEquals(kind.equals("standalone"), readme.contains("needs no ROM"), kind);
+            var lesson = Pattern.compile("`handbook/((?:quickstarts|guides)/[^`]+\\.md)`").matcher(readme);
+            assertTrue(lesson.find(), () -> kind + " starter is missing its walkthrough");
+            assertTrue(Files.isRegularFile(Path.of("docs/modding").resolve(lesson.group(1))), lesson.group(1));
             String pom = Files.readString(project.resolve("pom.xml"));
             assertTrue(pom.contains("<version>3.14.0</version>"), kind);
             assertTrue(pom.contains("<phase>initialize</phase>"), kind);

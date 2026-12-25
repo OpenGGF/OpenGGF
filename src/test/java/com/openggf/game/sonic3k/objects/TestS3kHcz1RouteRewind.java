@@ -1,8 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.GameServices;
-import com.openggf.tests.route.InputProgram;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Tag;
@@ -10,12 +9,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Each case reaches its own live production spot; later route failures cannot hide early checks. */
+/** Reach every milestone independently with ordinary pad inputs before saving the world. */
 @RequiresRom(SonicGame.SONIC_3K)
 @Tag("slow-suite")
 class TestS3kHcz1RouteRewind {
@@ -27,66 +23,31 @@ class TestS3kHcz1RouteRewind {
     @ParameterizedTest(name = "HCZ1 native rewind {0}")
     @EnumSource(Spot.class)
     void liveSpotRestoresAndReplaysTwice(Spot spot) throws Exception {
-        Hcz1Route.withConfiguration(320, "off", route -> {
+        Act1Route.hcz(320, route -> {
             while (!atSpot(spot, route)) {
                 assertEquals(0, GameServices.level().getCurrentAct(), "missed " + spot);
                 route.step();
             }
-            replayTwice(route, 30, spot.name());
+            route.replayTwice(30, spot.name());
         });
     }
 
     @ParameterizedTest(name = "HCZ1 horizontal admission rewind width={0}")
-    @ValueSource(ints = {320, 400, 512, 640, 800})
+    @ValueSource(ints = {320, 352, 400, 528, 800})
     void horizontalArenaAdmissionRestoresAndReplaysTwice(int width) throws Exception {
-        Hcz1Route.withConfiguration(width, "off", route -> {
+        Act1Route.hcz(width, route -> {
             var camera = route.fixture.camera();
             while (route.boss() == null || route.boss().getState().routine != 2
-                    || camera.getX() + (width - 320) / 2 < 0x3680 - 48) {
+                    || NativeViewportFraming.nativeX(camera) < 0x3680 - 48) {
                 assertEquals(0, GameServices.level().getCurrentAct(), "missed arena approach");
                 assertNotEquals(0x3680, camera.getMaxX() & 0xffff, "missed horizontal admission");
                 route.step();
             }
             assertNotEquals(0x3680, camera.getMaxX() & 0xffff, "capture must precede the lock");
-            replayTwice(route, 30, "HORIZONTAL_ADMISSION_WIDTH_" + width);
+            route.replayTwice(30, "HORIZONTAL_ADMISSION_WIDTH_" + width);
             assertEquals(0x3680, camera.getMinX() & 0xffff, "replay must cross horizontal admission");
             assertEquals(0x3680, camera.getMaxX() & 0xffff);
         });
-    }
-
-    static void replayTwice(Hcz1Route route, int count, String context) {
-        replayTwice(route, count, context, () -> { });
-    }
-
-    /** Additional owner assertions whose references are deliberately absent from the snapshot. */
-    static void replayTwice(Hcz1Route route, int count, String context, Runnable assertOwners) {
-        var fixture = route.fixture;
-        int captureFrame = route.frames;
-        int previousMask = route.previousMask;
-        var registry = fixture.gameplayMode().getRewindRegistry();
-        var before = registry.capture();
-        List<Integer> masks = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            masks.add(route.step());
-            assertEquals(0, GameServices.level().getCurrentAct(), "rewind window crossed reload: " + context);
-        }
-        var expected = registry.capture();
-        for (int cycle = 0; cycle < 2; cycle++) {
-            registry.restore(before);
-            fixture.runner().primeInputState(new Bk2FrameInput(0, previousMask,
-                    (previousMask & 16) == 0 ? 0 : 1, false, ""));
-            TestS3kAiz1RouteRewind.assertSnapshotsMatch(before, registry.capture(),
-                    context + " restore cycle=" + cycle, captureFrame, count);
-            assertOwners.run();
-            for (int mask : masks) {
-                InputProgram.step(fixture, mask);
-                assertFalse(fixture.sprite().getDead() || fixture.sprite().isDrowningDeath());
-            }
-            TestS3kAiz1RouteRewind.assertSnapshotsMatch(expected, registry.capture(),
-                    context + " replay cycle=" + cycle, captureFrame, count);
-            assertOwners.run();
-        }
-        System.out.printf("HCZREWIND spot=%s frame=%d replay=%d cycles=2%n", context, captureFrame, count);
     }
 
     private static boolean atSpot(Spot spot, Hcz1Route route) {

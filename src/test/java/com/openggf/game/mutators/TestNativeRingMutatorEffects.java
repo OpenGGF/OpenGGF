@@ -66,6 +66,27 @@ class TestNativeRingMutatorEffects {
         assertEquals(1, services.sounds);
     }
 
+    @Test void cdMonitorItemDeniesRingGrantAndSoundUnderNoRings() {
+        var services = new CountingServices(new com.openggf.game.soniccd.SonicCdGameModule());
+        services.state.setRings(90);
+        services.policy(NO_RINGS);
+        int lives = services.gameState.getLives();
+        var item = BoundMutatorObjectTestAccess.construct(services,
+                () -> new com.openggf.game.soniccd.objects.common.CdMonitorItem(0, 0, 1, 0));
+        for (int frame = 0; frame < 40; frame++) item.update(frame, null);
+        assertEquals(90, services.state.getRings());
+        assertEquals(lives, services.gameState.getLives());
+        assertEquals(0, services.sounds);
+    }
+
+    @Test void cdPlacementClassifierSeparatesMonitorsFromTimePosts() {
+        var registry = new com.openggf.game.soniccd.objects.SonicCdObjectRegistry();
+        assertEquals(MonitorContent.RINGS, registry.monitorContent(new ObjectSpawn(0, 0, 0x19, 1, 0, false, 0)));
+        assertNull(registry.monitorContent(new ObjectSpawn(0, 0, 0x19, 5, 0, false, 0)));
+        assertNull(registry.monitorContent(new ObjectSpawn(0, 0, 0x19, 8, 0, false, 0)));
+        assertTrue(registry.isRingPlacement(new ObjectSpawn(0, 0, 0x10, 0, 0, false, 0)));
+    }
+
     @Test void ringTableKeepsSourceAndRewindIndicesWithoutCollectionSoundOrAttractionSlots() {
         var services = new CountingServices(new Sonic3kGameModule());
         services.policy(NO_RINGS);

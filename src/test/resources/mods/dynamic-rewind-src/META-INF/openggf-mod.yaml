@@ -5,9 +5,9 @@ version: 1.0.0
 authors:
   - OpenGGF Tests
 description: Test-only mod-owned dynamic rewind fixture.
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: "@current-api@"
 type: patch
-baseGame: s2
+baseGame: s3k
 entrypoint: example.dynamicrewind.DynamicProbe
 dependencies: []
 audioOverrides: {}

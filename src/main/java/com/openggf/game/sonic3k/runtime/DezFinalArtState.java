@@ -19,7 +19,19 @@ import java.util.List;
 public final class DezFinalArtState {
     private final List<Long> pending=new ArrayList<>();
 
+    /** Entry objects can submit during loc_6468 (sonic3k.asm:7880-7887).
+     * Only that dispatch crosses into the new LevelLoop with an open job. */
+    public void queueEntryModule(ObjectServices services, int source, int tile) {
+        queueModule(services, source, tile,
+                com.openggf.level.objects.ObjectManagerInternalAccess.isInitialObjectDispatchActive(
+                        services.objectManager()));
+    }
+
     public void queueModule(ObjectServices services,int source,int tile) {
+        queueModule(services, source, tile, false);
+    }
+
+    private void queueModule(ObjectServices services, int source, int tile, boolean entryHandoff) {
         try {
             var rom=services.rom(); var physical=services.kosinskiModuleQueue();
             if(physical!=null) {
@@ -27,8 +39,10 @@ public final class DezFinalArtState {
                 physical.enqueue(rom,source,tile*32);
             }
             try {
-                pending.add(S3kRuntimeArtCoordinator.bindPatternModule(services,
-                        S3kRuntimeArtCoordinator.from(services).moduleQueue().queue(rom,source,tile)).ordinal());
+                var queue = S3kRuntimeArtCoordinator.from(services).moduleQueue();
+                var handle = entryHandoff ? queue.queueForLevelHandoff(rom, source, tile)
+                        : queue.queue(rom, source, tile);
+                pending.add(S3kRuntimeArtCoordinator.bindPatternModule(services, handle).ordinal());
             } catch(IllegalStateException unavailable) {
                 // Bare object fixtures may lack timing; production owns both queues.
                 if(!"runtime-art coordination is unavailable in these object services".equals(unavailable.getMessage())) throw unavailable;

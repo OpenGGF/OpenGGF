@@ -25,7 +25,7 @@ final class EndingReturnTransition {
         }
         spriteManager.setInputSuppressed(false);
         levelManager.setForceHudSuppressed(false);
-        if (spriteManager.getSprite(mainCode) instanceof AbstractPlayableSprite player) {
+        if (com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, mainCode) instanceof AbstractPlayableSprite player) {
             player.setControlLocked(false);
             player.clearForcedInputMask();
         }

@@ -40,9 +40,11 @@ import static org.lwjgl.glfw.GLFW.*;
 public final class StageplayWorkspace {
     public interface Host {
         StageplayDocument initialDocument();
-        default Path initialAssetRoot() { return Path.of("projects").toAbsolutePath().normalize(); }
+        default Path initialAssetRoot() { return com.openggf.platform.PlatformRuntime.storage().projects().toAbsolutePath().normalize(); }
         default void finishPendingEdits() { }
         default void refreshResources() { }
+        /** The edited scene's props and holds, sent before each preview, playback or ground query. */
+        default void useStaging(com.openggf.stageplay.StageplayStaging staging) { }
         default void validate(StageplayDocument document, Path assetRoot) throws IOException { }
         default void play(StageplayDocument document, Path assetRoot, int frame) throws IOException { }
         default void present(StageplayDocument document, int frame) { }
@@ -84,7 +86,7 @@ public final class StageplayWorkspace {
         EXPORT_SCREENPLAY("editor.stageplay_workspace.export_screenplay_1ukin3g"), SAVE("editor.stageplay_workspace.save_1j2ql"), SAVE_AS("editor.stageplay_workspace.save_as_1mi2x05"),
         SCENE("editor.stageplay_workspace.scene_set_1wx4xml"), ADD_ACTOR("editor.stageplay_workspace.add_actor_8pm4k6"), EDIT_ACTOR("editor.stageplay_workspace.actor_properties_1777ala"),
         DELETE_ACTOR("editor.stageplay_workspace.remove_actor_z6u1yx"), SET_KEY("editor.stageplay_workspace.direct_actor_set_key_izib72"), DELETE_KEY("editor.stageplay_workspace.remove_actor_key_action_9ry3hr"),
-        PUPPET_ACTIONS("editor.stageplay_workspace.puppet_actions_qleqlt"), ROUTE_HELPER("editor.stageplay_workspace.plan_route_fkwmnm"), PLACE_ON_FLOOR("editor.stageplay_workspace.place_on_floor_182owpw"), OBJECTS("editor.stageplay_workspace.rom_object_cast_clear_1yomnf0"),
+        PUPPET_ACTIONS("editor.stageplay_workspace.puppet_actions_qleqlt"), ROUTE_HELPER("editor.stageplay_workspace.plan_route_fkwmnm"), PLACE_ON_FLOOR("editor.stageplay_workspace.place_on_floor_182owpw"), OBJECTS("editor.stageplay_workspace.rom_object_cast_clear_1yomnf0"), PROPS("editor.stageplay_props.action"),
         CAMERA_MODE("editor.menu.stageplay_action.camera_mode"), SET_CAMERA_KEY("editor.menu.stageplay_action.set_camera_key"), CAMERA_KEY("editor.stageplay_workspace.camera_keys_1oo6ju7"),
         RECORD_CAMERA("editor.menu.stageplay_action.record_camera"), CAMERA_EFFECTS("editor.stageplay_workspace.camera_shake_quake_1kx3ox"),
         SCENE_CHANGES("editor.stageplay_workspace.scene_changes_transitions_12bmha4"), FILM_FORMAT("editor.stageplay_workspace.film_format_presets_3yt45j"), CAPTION("editor.stageplay_workspace.captions_8nvjh"), DIALOGUE("editor.stageplay_workspace.dialogue_lines_1el2v2v"),
@@ -206,7 +208,7 @@ public final class StageplayWorkspace {
         controller.document().objectActors().forEach(a->objects.put(a.id(),a.name()));
         var choices=Map.of("Interpolation",enumNames(Interpolation.values()),"Transition",enumNames(Transition.values()),
                 "WaitCondition",enumNames(WaitCondition.values()),"ObjectSourceKind",enumNames(ObjectSourceKind.values()),
-                "ObjectMode",enumNames(ObjectMode.values()),"AudioKind",enumNames(AudioKind.values()),
+                "ObjectMode",List.of("LIVE","HELD","POSED"),"AudioKind",enumNames(AudioKind.values()),
                 "WorldCommandKind",enumNames(WorldCommandKind.values()),"ObjectCommandKind",enumNames(ObjectCommandKind.values()));
         return new StageplayMenuPresentation.Context(players,objects,choices,StageplayObjectAuthoring::objectChoices);
     }
@@ -218,7 +220,16 @@ public final class StageplayWorkspace {
     public boolean recording() { return takeBefore != null; }
     public boolean recordingCamera() { return takeCameraKeys != null; }
     public boolean recordingPuppet() { return takeCommands != null; }
-    public boolean selectedActorIsPuppet() { return puppet(controller.document(), controller.selectedActorId()) != null; }
+    /** True while the selected player is Live at the playhead, so actions direct native physics. */
+    public boolean selectedActorIsPuppet() {
+        var track = puppet(controller.document(), controller.selectedActorId());
+        return track != null && track.modeAt(controller.frame()) == PlayerMode.LIVE;
+    }
+    /** True while a Live-cast player is Posed at the playhead; its keys are hand-placed until a hand-back. */
+    public boolean selectedActorIsPosedLive() {
+        var track = puppet(controller.document(), controller.selectedActorId());
+        return track != null && track.modeAt(controller.frame()) == PlayerMode.POSED;
+    }
     public boolean cameraMode() { return cameraMode; }
     /** Frontends suspend held camera controls while a palette or text widget owns input. */
     public void setCameraInputEnabled(boolean enabled) { cameraInputEnabled = enabled; if (!enabled) resetZoomRepeat(); }
@@ -306,13 +317,14 @@ public final class StageplayWorkspace {
                 case ADD_ACTOR -> actorForm(null);
                 case EDIT_ACTOR -> actorForm(selectedActor());
                 case DELETE_ACTOR -> deleteActor();
-                case SET_KEY -> { if (selectedActorIsPuppet()) puppetMenu(); else keyForm(); }
+                case SET_KEY -> { if (selectedActorIsPuppet()) puppetMenu(); else if (selectedActorIsPosedLive()) posedMenu(); else keyForm(); }
                 case DELETE_KEY -> deleteKey();
                 case PUPPET_ACTIONS -> puppetMenu();
                 case ROUTE_HELPER -> routeMenu();
                 case PLACE_ON_FLOOR -> groundForm();
                 case OBJECTS -> new StageplayObjectAuthoring(menu, controller, this::edit, this::previewFrame,
                         () -> { previewFrame(); return host.objectInspection(); }).show();
+                case PROPS -> new StageplayPropAuthoring(menu, controller, this::editScene, () -> assetRoot).show();
                 case CAMERA_MODE -> {
                     cameraMode = !cameraMode; cameraDraft = null;
                     status = (!cameraMode ? UiMessages.text("editor.stageplay_workspace.actor_direction_dgp984") : UiMessages.text("editor.stageplay_workspace.camera_wasd_arrows_pan_q_e_step_integer_zoom_k_capture_f40820"));
@@ -366,7 +378,7 @@ public final class StageplayWorkspace {
                             input.isKeyDown(GLFW_KEY_S), input.isKeyDown(GLFW_KEY_W));
             } else if (startedThisTick) startedThisTick = false;
             else if (controller.playing()) {
-                if (controller.advance()) host.present(controller.document(), controller.frame());
+                if (controller.advance()) { host.useStaging(controller.staging()); host.present(controller.document(), controller.frame()); }
             } else if (previewSoundActive) stop();
             else if (cameraMode && cameraInputEnabled && !input.isKeyDown(GLFW_KEY_LEFT_CONTROL) && !input.isKeyDown(GLFW_KEY_RIGHT_CONTROL)
                     && !input.isKeyDown(GLFW_KEY_LEFT_SUPER) && !input.isKeyDown(GLFW_KEY_RIGHT_SUPER)) {
@@ -400,7 +412,7 @@ public final class StageplayWorkspace {
         io(() -> {
             host.validate(controller.document(), assetRoot);
             controller.play();
-            try { host.play(controller.document(), assetRoot, controller.frame()); }
+            try { host.useStaging(controller.staging()); host.play(controller.document(), assetRoot, controller.frame()); }
             catch (IOException | RuntimeException failure) { controller.pause(); host.stop(); throw failure; }
             startedThisTick = true;
             previewSoundActive = true;
@@ -413,6 +425,8 @@ public final class StageplayWorkspace {
         var actor = selectedActor();
         cameraMode = false; cameraDraft = null;
         var track = puppet(controller.document(), actor.id());
+        // A Live player that is Posed here records hand-placed keys until its next hand-back.
+        if (track != null && track.modeAt(controller.frame()) == PlayerMode.POSED) track = null;
         if (track != null) requireResolvedActor(controller.document(), actor.id());
         takeBefore = controller.document(); takeActor = actor.id(); takeDraft = takeBefore; takeStartFrame=controller.frame();
         if (track == null) takeKeys = new ArrayList<>(actor.keys());
@@ -440,7 +454,10 @@ public final class StageplayWorkspace {
         var candidate = takeDocument(keys);
         takeKeys = keys;
         takeDraft = candidate;
-        if (frame == controller.document().durationFrames() - 1) stop(); else controller.seek(frame + 1);
+        var live = puppet(takeBefore, takeActor);
+        int takeEnd = live == null ? controller.document().durationFrames()
+                : live.nextSwitch(frame, controller.document().durationFrames());
+        if (frame >= takeEnd - 1) stop(); else controller.seek(frame + 1);
     }
 
     /** Current draft is shown without polluting undo with one command per captured frame. */
@@ -454,7 +471,7 @@ public final class StageplayWorkspace {
             var cursorView=picker.camera();
             var view=new StageplayTimeline.CameraPose(cursorView.x(),cursorView.y(),cursorView.zoom());
             var draft=new StageplayTimeline.Frame(frame.frame(),frame.actors(),view,frame.captions(),frame.set(),frame.transition(),view,frame.dialogue(),frame.puppets(),frame.world());
-            try { var resolved=host.resolvePreview(document,assetRoot,draft);picker.resolvedCamera(new StageplayPositionPicker.View(resolved.camera().x(),resolved.camera().y(),resolved.camera().zoom()));return resolved; }
+            try { host.useStaging(controller.staging()); var resolved=host.resolvePreview(document,assetRoot,draft);picker.resolvedCamera(new StageplayPositionPicker.View(resolved.camera().x(),resolved.camera().y(),resolved.camera().zoom()));return resolved; }
             catch(IOException failure){report(failure);return frame;}
         }
         if (cameraDraft == null || controller.playing()) return frame;
@@ -464,19 +481,21 @@ public final class StageplayWorkspace {
         var shaken = new StageplayTimeline.CameraPose(cameraDraft.x()+authored.camera().x()-authored.baseCamera().x(),
                 cameraDraft.y()+authored.camera().y()-authored.baseCamera().y(),cameraDraft.zoom());
         var draft = new StageplayTimeline.Frame(frame.frame(),frame.actors(),shaken,frame.captions(),frame.set(),frame.transition(),cameraDraft,frame.dialogue(),frame.puppets(),frame.world());
-        try { return Objects.requireNonNull(host.resolvePreview(document, assetRoot, draft), "preview draft"); }
+        try { host.useStaging(controller.staging()); return Objects.requireNonNull(host.resolvePreview(document, assetRoot, draft), "preview draft"); }
         catch (IOException | RuntimeException failure) {
             previewFailure(failure); cameraDraft = null;
             return frame;
         }
     }
 
-    private void invalidatePreview() { previewSource=null; resolvedPreview=null; previewError=null; previewAt=-1; }
+    private com.openggf.stageplay.StageplayStaging previewStaging;
+    private void invalidatePreview() { previewSource=null; previewStaging=null; resolvedPreview=null; previewError=null; previewAt=-1; }
 
     private StageplayTimeline.Frame resolvePreview(StageplayDocument document,int frame) {
-        if (resolvedPreview != null && frame==previewAt && assetRoot.equals(previewRoot) && document.equals(previewSource)) return resolvedPreview;
-        previewSource=document; previewRoot=assetRoot; previewAt=frame; previewError=null;
-        try { resolvedPreview=Objects.requireNonNull(host.resolvePreview(document,assetRoot,frame),"preview frame"); }
+        if (resolvedPreview != null && frame==previewAt && assetRoot.equals(previewRoot) && document.equals(previewSource)
+                && controller.staging().equals(previewStaging)) return resolvedPreview;
+        previewSource=document; previewStaging=controller.staging(); previewRoot=assetRoot; previewAt=frame; previewError=null;
+        try { host.useStaging(controller.staging()); resolvedPreview=Objects.requireNonNull(host.resolvePreview(document,assetRoot,frame),"preview frame"); }
         catch (IOException | RuntimeException failure) {
             previewFailure(failure);
             // Keep authoring available without claiming the unresolved placement is a simulated result.
@@ -560,7 +579,7 @@ public final class StageplayWorkspace {
         }
         commands.sort(Comparator.comparingInt(PuppetCommand::frame));
         var track=puppet(takeBefore,takeActor);
-        var candidate=replacePuppet(takeBefore,new PuppetTrack(takeActor,track.snapToFloor(),track.collisionPath(),commands));
+        var candidate=replacePuppet(takeBefore,track.withCommands(commands));
         // Resolve before publishing: a failed step retains the last valid take and playhead.
         requireResolvedActor(candidate,takeActor);
         takeCommands=commands; takeDraft=candidate; takeDirection=direction; takeJumpHeld=jump;
@@ -568,7 +587,7 @@ public final class StageplayWorkspace {
     }
 
     private String nextCommandId(List<PuppetCommand> commands) {
-        var used=allIds(takeBefore); commands.forEach(c -> used.add(c.id()));
+        var used=allIds(takeBefore,controller.staging()); commands.forEach(c -> used.add(c.id()));
         int i=1; while(used.contains("action"+i)) i++; return "action"+i;
     }
 
@@ -713,7 +732,7 @@ public final class StageplayWorkspace {
 
     public void open(Path source) throws IOException {
         Path absolute = source.toAbsolutePath().normalize();
-        StageplayDocument candidate = StageplayStore.read(absolute);
+        var candidate = StageplayStore.readScene(absolute);
         // Parse first. Missing ROMs still permit repairing the document in either editor.
         cancelRoute(); appliedOverlay=null; stop(); controller.replace(candidate); path = absolute; assetRoot = absolute.getParent();
         cameraDraft = null; cameraMode = false;
@@ -734,9 +753,9 @@ public final class StageplayWorkspace {
         if (!Files.isRegularFile(absolute, java.nio.file.LinkOption.NOFOLLOW_LINKS)
                 || Files.size(absolute) > StageplayScriptCompiler.MAX_BYTES)
             throw new IOException(UiMessages.text("editor.stageplay_workspace.screenplay_input_must_be_a_regular_file_no_larger_than_1rttyb9"));
-        StageplayDocument candidate;
+        com.openggf.stageplay.StageplayScene candidate;
         try (var input = Files.newInputStream(absolute, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-            candidate = StageplayScriptCompiler.compile(input.readNBytes(StageplayScriptCompiler.MAX_BYTES + 1));
+            candidate = StageplayScriptCompiler.compileScene(input.readNBytes(StageplayScriptCompiler.MAX_BYTES + 1));
         }
         host.finishPendingEdits();
         stop(); // A pending take becomes an ordinary protected edit before asking to replace it.
@@ -761,8 +780,10 @@ public final class StageplayWorkspace {
     public void exportScreenplay(Path destination) throws IOException {
         Path target = destination.toAbsolutePath().normalize();
         if (target.getParent() == null) throw new IOException(UiMessages.text("editor.stageplay_workspace.screenplay_destination_directory_is_missing_yhhnp1"));
+        requireStagingBeside(target.getParent());
         StageplayDocument candidate = rebase(recordingDocument(), assetRoot, target.getParent());
-        byte[] bytes = StageplayScriptDecompiler.decompile(candidate);
+        byte[] bytes = StageplayScriptDecompiler.decompile(new com.openggf.stageplay.StageplayScene(candidate,
+                controller.staging().reconciledWith(candidate)));
         Files.createDirectories(target.getParent());
         Path staged = Files.createTempFile(target.getParent(), ".stageplay-screenplay-", ".tmp");
         try {
@@ -786,7 +807,7 @@ public final class StageplayWorkspace {
             Path destination = target;
             Runnable write = () -> io(() -> { saveTo(destination); if (next != null) next.run(); });
             if (Files.exists(target) && !target.equals(path)) menu.showActions(UiMessages.text("editor.stageplay_workspace.replace_existing_scene_f4v4d8"), List.of(
-                    new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_workspace.replace_10l95tb", Map.of("value0", target.getFileName())), UiMessages.text("editor.menu.stageplay_workspace.overwrites_the_existing_file"), write), action(UiMessages.text("editor.stageplay_workspace.cancel_x9d2fu"), () -> { })));
+                    new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_workspace.replace_10l95tb", Map.of("value0", target.getFileName().toString())), UiMessages.text("editor.menu.stageplay_workspace.overwrites_the_existing_file"), write), action(UiMessages.text("editor.stageplay_workspace.cancel_x9d2fu"), () -> { })));
             else write.run();
         });
     }
@@ -794,14 +815,22 @@ public final class StageplayWorkspace {
     public void saveTo(Path destination) throws IOException {
         stop();
         Path target = destination.toAbsolutePath().normalize();
-        if (!assetRoot.equals(target.getParent()) && controller.anyRevision(StageplayWorkspace::hasRelativeAssets))
+        if (!assetRoot.equals(target.getParent()) && (controller.anyRevision(StageplayWorkspace::hasRelativeAssets)
+                || controller.anySceneRevision(scene -> !scene.staging().picturePaths().isEmpty())))
             throw new IOException(UiMessages.text("editor.stageplay_workspace.this_scene_s_undo_history_uses_relative_assets_save_bes_jqbu6q"));
         StageplayDocument candidate = rebase(controller.document(), assetRoot, target.getParent());
         Files.createDirectories(target.getParent());
-        StageplayStore.write(target, candidate);
+        StageplayStore.write(target, new com.openggf.stageplay.StageplayScene(candidate,
+                controller.staging().reconciledWith(candidate)));
         // Rebasing is a document edit, preserving existing undo history and meaningful dirty state.
         controller.edit(ignored -> candidate); controller.markSaved();
         path = target; assetRoot = target.getParent(); status = UiMessages.text("editor.stageplay_workspace.saved_1lyob3w", Map.of("value0", String.valueOf(target)));
+    }
+
+    /** Prop pictures are always relative to the scene, so they cannot move with a rebased copy. */
+    private void requireStagingBeside(Path newRoot) throws IOException {
+        if (!assetRoot.equals(newRoot) && !controller.staging().picturePaths().isEmpty())
+            throw new IOException(UiMessages.text("editor.stageplay_workspace.save_beside_the_existing_scene_assets_to_move_the_proje_1lt44zq"));
     }
 
     private static StageplayDocument rebase(StageplayDocument doc, Path oldRoot, Path newRoot) throws IOException {
@@ -847,7 +876,7 @@ public final class StageplayWorkspace {
         var fields=new ArrayList<>(List.of(text("name",UiMessages.text("editor.stageplay_workspace.name_1fvl7"),add?"Sonic":actor.name()),
                 text("game",UiMessages.text("editor.stageplay_workspace.rom_s1_s2_s3k_8yu1ee"),add?controller.document().set().gameId():actor.gameId()),
                 text("character",UiMessages.text("editor.stageplay_workspace.character_1n0e4nd"),add?"sonic":actor.character()),
-                text("mode",UiMessages.text("editor.stageplay_workspace.performance_puppet_poser_1l04nsq"),add || oldTrack!=null?"PUPPET":"POSER"),
+                text("mode",UiMessages.text("editor.stageplay_workspace.performance_puppet_poser_1l04nsq"),add || oldTrack!=null?"LIVE":"POSED"),
                 text("snap",UiMessages.text("editor.stageplay_workspace.start_on_floor_true_false_kz0hnz"),Boolean.toString(oldTrack==null || oldTrack.snapToFloor())),
                 number("collision",UiMessages.text("editor.stageplay_workspace.terrain_collision_path_0_1_fqb2an"),oldTrack==null?0:oldTrack.collisionPath())));
         if (add) {
@@ -856,10 +885,8 @@ public final class StageplayWorkspace {
             fields.add(number("y",UiMessages.text("editor.stageplay_workspace.initial_world_centre_y_near_floor_e8m3lb"),camera.y()+controller.document().height()/2.0));
         }
         menu.showForm(add ? EditorProjectMenu.PresentationKind.ADD_ACTOR : EditorProjectMenu.PresentationKind.ACTOR_PROPERTIES, (add ? UiMessages.text("editor.stageplay_workspace.add_actor_8pm4k6") : UiMessages.text("editor.stageplay_workspace.actor_properties_1777ala")),fields,UiMessages.text("editor.stageplay_workspace.apply_actor_17b2boj"),v -> {
-            String mode=v.get("mode").toUpperCase(java.util.Locale.ROOT);
-            if (!mode.equals("PUPPET") && !mode.equals("POSER")) throw new IllegalArgumentException(UiMessages.text("editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2"));
-            boolean physical=mode.equals("PUPPET");
-            String id=add?nextId("actor",controller.document()):actor.id();
+            boolean physical=StageplayModeNames.playerMode(v.get("mode"))==PlayerMode.LIVE;
+            String id=add?nextId("actor",controller.document(),controller.staging()):actor.id();
             var keys=new ArrayList<ActorKey>();
             if (add) {
                 var frames=new ArrayList<Integer>(); frames.add(0); controller.document().sceneChanges().forEach(c -> frames.add(c.frame()));
@@ -871,13 +898,13 @@ public final class StageplayWorkspace {
                 }
             } else keys.addAll(actor.keys());
             var value=new Actor(id,v.get("name"),v.get("game"),v.get("character"),keys);
-            if (physical) value=physicalKeys(value,controller.document().sceneChanges());
+            if (physical) value=physicalKeys(value,controller.document().sceneChanges(),oldTrack);
             Actor replacement=value;
             Runnable apply=() -> {
                 edit(d -> {
                     var actors=new ArrayList<>(d.actors()); actors.removeIf(a -> a.id().equals(id)); actors.add(replacement);
                     var tracks=new ArrayList<>(d.puppets()); tracks.removeIf(t -> t.actorId().equals(id));
-                    if (physical) tracks.add(new PuppetTrack(id,bool(v,"snap"),integer(v,"collision"),oldTrack==null?List.of():oldTrack.commands()));
+                    if (physical) tracks.add(new PuppetTrack(id,bool(v,"snap"),integer(v,"collision"),oldTrack==null?List.of():oldTrack.commands(),oldTrack==null?List.of():oldTrack.modes()));
                     return withCast(d,actors,tracks);
                 });
                 controller.selectActor(id);
@@ -895,15 +922,19 @@ public final class StageplayWorkspace {
     private static StageplayDocument withCast(StageplayDocument d,List<Actor> actors,List<PuppetTrack> puppets) {
         return new StageplayDocument(d.version(),d.name(),d.durationFrames(),d.width(),d.height(),d.set(),actors,d.camera(),
                 d.captions(),d.audio(),d.cameraEffects(),d.sceneChanges(),d.dialogueTypers(),d.dialogueSkins(),d.dialogue(),puppets,
-                d.objectActors(),d.worldCommands(),d.voices());
+                d.objectActors(),d.worldCommands(),d.voices(),d.inputTracks());
     }
 
-    /** Native physics owns motion, scale and animation; authored keys retain shot placement and visibility. */
-    private static Actor physicalKeys(Actor actor,List<SceneChange> changes) {
+    /**
+     * Native physics owns a Live interval's motion, scale and animation; its keys retain shot placement,
+     * hand-back placement and visibility. Posed intervals keep their hand-keyed values.
+     */
+    private static Actor physicalKeys(Actor actor,List<SceneChange> changes,PuppetTrack track) {
         var boundaries=new java.util.HashSet<Integer>(); boundaries.add(0); changes.forEach(c -> boundaries.add(c.frame()));
         var keys=new ArrayList<ActorKey>(); ActorKey anchor=actor.keys().getFirst();
         for (var key:actor.keys()) {
-            if (boundaries.contains(key.frame())) anchor=key;
+            if (track!=null && track.modeAt(key.frame())==PlayerMode.POSED) { keys.add(key); continue; }
+            if (boundaries.contains(key.frame()) || track!=null && track.handsBackAt(key.frame())) anchor=key;
             keys.add(new ActorKey(key.frame(),anchor.x(),anchor.y(),0,-1, anchor.facing(),key.visible(),1,Interpolation.HOLD));
         }
         return new Actor(actor.id(),actor.name(),actor.gameId(),actor.character(),keys);
@@ -934,14 +965,68 @@ public final class StageplayWorkspace {
                 var editAction=action(UiMessages.text("editor.stageplay_workspace.edit_1a6ui"),() -> puppetCommandForm(actor,command,command.kind()));
                 var deleteAction=action(UiMessages.text("editor.stageplay_workspace.delete_xskn2j"),() -> edit(d -> {
                     var current=puppet(d,actor.id());
-                    return replacePuppet(d,new PuppetTrack(actor.id(),current.snapToFloor(),current.collisionPath(),
-                            current.commands().stream().filter(c -> !c.id().equals(command.id())).toList()));
+                    return replacePuppet(d,current.withCommands(current.commands().stream().filter(c -> !c.id().equals(command.id())).toList()));
                 }));
                 menu.showActions(UiMessages.text("editor.stageplay_workspace.actor_action_3t7c9t"),List.of(editAction,deleteAction));
             }));
         }
+        actions.add(action(UiMessages.text("editor.stageplay_workspace.switch_to_posed_here"),() -> switchToPosed(actor)));
+        if (StageplayModeNames.switchesAt(track,controller.frame()))
+            actions.add(action(UiMessages.text("editor.stageplay_workspace.remove_mode_switch_here"),() -> removeModeSwitch(actor)));
         menu.showActions(EditorProjectMenu.PresentationKind.DIRECT_ACTOR, UiMessages.text("editor.stageplay_workspace.direct_11g05p6", Map.of("value0", String.valueOf(actor.name()))),actions);
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.goals_are_attempts_not_teleports_jump_clears_obstacles_31a40b", Map.of("value0", String.valueOf(selectedActorStatus()))));
+    }
+
+    /** Key menu for a Live-cast player that is Posed at the playhead. */
+    private void posedMenu() {
+        var actor=selectedActor(); var track=puppet(controller.document(),actor.id());
+        var actions=new ArrayList<EditorProjectMenu.Action>();
+        actions.add(action(UiMessages.text("editor.stageplay_workspace.edit_posed_key"),this::keyForm));
+        actions.add(action(UiMessages.text("editor.stageplay_workspace.hand_back_to_live_here"),() -> handBackToLive(actor)));
+        if (StageplayModeNames.switchesAt(track,controller.frame()))
+            actions.add(action(UiMessages.text("editor.stageplay_workspace.remove_mode_switch_here"),() -> removeModeSwitch(actor)));
+        menu.showActions(UiMessages.text("editor.stageplay_workspace.mode_switch_title"),actions);
+        menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.mode_switch_subtitle"));
+    }
+
+    /** Stops simulation here; the posed key starts from the resolved native sprite so nothing jumps. */
+    private void switchToPosed(Actor actor) {
+        int frame=controller.frame();
+        var pose=requireResolvedActor(controller.document(),actor.id());
+        var held=actor.keys().stream().filter(k -> k.frame()<=frame).reduce((a,b)->b).orElseThrow();
+        var key=new ActorKey(frame,pose.x(),pose.y(),pose.animation(),pose.pose(),pose.flipX()?Facing.LEFT:Facing.RIGHT,
+                held.visible(),1,Interpolation.HOLD);
+        edit(d -> withPlayerMode(d,actor.id(),StageplayModeNames.switchToPosed(puppet(d,actor.id()),frame),key));
+        status=UiMessages.text("editor.stageplay_workspace.mode_switch_subtitle");
+    }
+
+    /** Native physics resumes from the posed key's position with zero speed. */
+    private void handBackToLive(Actor actor) {
+        int frame=controller.frame();
+        var pose=StageplayTimeline.sample(controller.document(),frame).actors().stream()
+                .filter(a -> a.actorId().equals(actor.id())).findFirst().orElseThrow();
+        var held=actor.keys().stream().filter(k -> k.frame()<=frame).reduce((a,b)->b).orElseThrow();
+        var key=StageplayModeNames.handBackKey(frame,pose.x(),pose.y(),held.facing(),held.visible());
+        edit(d -> withPlayerMode(d,actor.id(),StageplayModeNames.handBack(puppet(d,actor.id()),frame),key));
+        status=UiMessages.text("editor.stageplay_workspace.mode_switch_subtitle");
+    }
+
+    private void removeModeSwitch(Actor actor) {
+        int frame=controller.frame();
+        edit(d -> withPlayerMode(d,actor.id(),StageplayModeNames.removeSwitch(puppet(d,actor.id()),frame),null));
+    }
+
+    /** One undoable change: new switches, the key at the switch, and Live keys normalized to native placement. */
+    static StageplayDocument withPlayerMode(StageplayDocument d,String id,PuppetTrack track,ActorKey key) {
+        var actor=d.actors().stream().filter(a -> a.id().equals(id)).findFirst().orElseThrow();
+        var keys=key==null?actor.keys():withKey(actor.keys(),key);
+        var normalized=physicalKeys(new Actor(actor.id(),actor.name(),actor.gameId(),actor.character(),keys),d.sceneChanges(),track);
+        var tracks=new ArrayList<>(d.puppets()); tracks.replaceAll(t -> t.actorId().equals(id)?track:t);
+        // Keys and switches change together; frozen input tracks are kept and revalidated against the new modes.
+        return new StageplayDocument(d.version(),d.name(),d.durationFrames(),d.width(),d.height(),d.set(),
+                d.actors().stream().map(a -> a.id().equals(id)?normalized:a).toList(),d.camera(),d.captions(),d.audio(),
+                d.cameraEffects(),d.sceneChanges(),d.dialogueTypers(),d.dialogueSkins(),d.dialogue(),tracks,
+                d.objectActors(),d.worldCommands(),d.voices(),d.inputTracks());
     }
 
     private void puppetCommandForm(Actor actor,PuppetCommand command,PuppetCommandKind kind) {
@@ -973,14 +1058,14 @@ public final class StageplayWorkspace {
         }
         menu.showForm(StageplayMenuPresentation.nativeIntentPresentation(kind), (kind == PuppetCommandKind.MOVE_TO ? ((UiMessages.text("editor.stageplay_workspace.move_to_destination_1ra2wag"))) : (kind == PuppetCommandKind.JUMP ? ((((UiMessages.text("editor.stageplay_workspace.native_jump_1jkrxiv"))))) : (kind == PuppetCommandKind.STOP ? ((((((UiMessages.text("editor.stageplay_workspace.stop_brake_1cgd0xo"))))))) : String.valueOf((String.valueOf((UiMessages.text("editor.stageplay_workspace.native_intent_1t9s372", Map.of("value0", String.valueOf(kind)))))))))),fields,UiMessages.text("editor.stageplay_workspace.apply_action_1ryyy4o"),v -> edit(d -> {
             var track=puppet(d,actor.id()); var commands=new ArrayList<>(track.commands());
-            String id=command==null?nextId("action",d):command.id(); commands.removeIf(c -> c.id().equals(id));
+            String id=command==null?nextId("action",d,controller.staging()):command.id(); commands.removeIf(c -> c.id().equals(id));
             commands.add(new PuppetCommand(id,integer(v,"frame"),kind,move?decimal(v,"x"):0,move?decimal(v,"y"):0,
                     move?decimal(v,"urgency"):0,kind==PuppetCommandKind.SPINDASH?StageplayRouteSteering.CHARGE_FRAMES:hold?integer(v,"hold"):0,
                     target?new ObjectTarget(integer(v,"layout"),integer(v,"object"),integer(v,"subtype"),decimal(v,"offsetX"),decimal(v,"offsetY")):ObjectTarget.none(),
                     kind==PuppetCommandKind.WAIT?WaitCondition.valueOf(v.get("condition").toUpperCase(java.util.Locale.ROOT)):WaitCondition.NONE,
                     integer(v,"timeout"),command==null?RouteMotion.NATIVE:command.motion()));
             commands.sort(Comparator.comparingInt(PuppetCommand::frame));
-            return replacePuppet(d,new PuppetTrack(actor.id(),track.snapToFloor(),track.collisionPath(),commands));
+            return replacePuppet(d,track.withCommands(commands));
         }));
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.native_buttons_own_movement_and_abilities_wait_gates_la_hy5p72"));
     }
@@ -992,7 +1077,7 @@ public final class StageplayWorkspace {
                 new EditorProjectMenu.Field("facing",UiMessages.text("editor.stageplay_workspace.facing_yob1fe"),display(key.facing()),List.of("Left","Right"))),UiMessages.text("editor.stageplay_workspace.apply_placement_13fxtw3"),v -> edit(d -> {
             var replacement=new ActorKey(frame,decimal(v,"x"),decimal(v,"y"),0,-1, Facing.valueOf(v.get("facing").toUpperCase(java.util.Locale.ROOT)),key.visible(),1,Interpolation.HOLD);
             var candidate=new Actor(actor.id(),actor.name(),actor.gameId(),actor.character(),withKey(actor.keys(),replacement));
-            var normalized=physicalKeys(candidate,d.sceneChanges());
+            var normalized=physicalKeys(candidate,d.sceneChanges(),puppet(d,actor.id()));
             return d.withActors(d.actors().stream().map(a -> a.id().equals(actor.id())?normalized:a).toList());
         }));
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.placement_resets_the_actor_at_the_start_of_this_shot_fl_3z5kbx"));
@@ -1030,8 +1115,7 @@ public final class StageplayWorkspace {
         if (track!=null) {
             var actions=new ArrayList<EditorProjectMenu.Action>();
             for (var command:track.commands()) if (command.frame()==frame) actions.add(action(UiMessages.text("editor.stageplay_workspace.remove_koj3xb", Map.of("value0", String.valueOf(command.kind()))),() -> edit(d -> {
-                var current=puppet(d,actor.id()); return replacePuppet(d,new PuppetTrack(actor.id(),current.snapToFloor(),current.collisionPath(),
-                        current.commands().stream().filter(c -> !c.id().equals(command.id())).toList()));
+                var current=puppet(d,actor.id()); return replacePuppet(d,current.withCommands(current.commands().stream().filter(c -> !c.id().equals(command.id())).toList()));
             })));
             if (frame!=0 && !isSceneBoundary(frame) && actor.keys().stream().anyMatch(k -> k.frame()==frame))
                 actions.add(action(UiMessages.text("editor.stageplay_workspace.remove_visibility_key_1gnl07h"),() -> edit(d -> replaceActor(d,actor,actor.keys().stream().filter(k -> k.frame()!=frame).toList()))));
@@ -1131,7 +1215,7 @@ public final class StageplayWorkspace {
                 number("y", UiMessages.text("editor.stageplay_workspace.vertical_amplitude_pixels_116t22j"), effect == null ? 5 : effect.amplitudeY()),
                 number("frequency", UiMessages.text("editor.stageplay_workspace.frequency_hz_0_30_14wpths"), effect == null ? 8 : effect.frequency()),
                 number("seed", UiMessages.text("editor.stageplay_workspace.deterministic_seed_eiwwdb"), effect == null ? 1 : effect.seed())), UiMessages.text("editor.stageplay_workspace.apply_effect_1twjsf7"), v -> edit(d -> {
-            String id = effect == null ? nextId("shake", d) : effect.id();
+            String id = effect == null ? nextId("shake",d,controller.staging()) : effect.id();
             var values = new ArrayList<>(d.cameraEffects()); values.removeIf(e -> e.id().equals(id));
             values.add(new CameraEffect(id, integer(v,"start"), integer(v,"end"), decimal(v,"x"), decimal(v,"y"),
                     decimal(v,"frequency"), integer(v,"seed")));
@@ -1161,7 +1245,7 @@ public final class StageplayWorkspace {
                 text("game", UiMessages.text("editor.stageplay_workspace.incoming_set_s1_s2_s3k_qby5z2"), set.gameId()), number("zone", UiMessages.text("editor.stageplay_workspace.zone_zero_based_161fw8q"), set.zone()),
                 number("act", UiMessages.text("editor.stageplay_workspace.act_zero_based_5bbbpw"), set.act()), text("rom", UiMessages.text("editor.stageplay_workspace.optional_rom_sha_1_rz5an4"), set.romSha1()),
                 text("project", UiMessages.text("editor.stageplay_workspace.relative_ogfproject_optional_1hbpjrw"), set.levelProject())), UiMessages.text("editor.stageplay_workspace.apply_scene_change_1io2ic6"), v -> edit(d -> {
-            String id = change == null ? nextId("scene", d) : change.id();
+            String id = change == null ? nextId("scene",d,controller.staging()) : change.id();
             var values = new ArrayList<>(d.sceneChanges()); values.removeIf(c -> c.id().equals(id));
             values.add(new SceneChange(id, integer(v,"frame"), new SetSource(v.get("game"), integer(v,"zone"),
                     integer(v,"act"), v.get("rom"), v.get("project")),
@@ -1192,7 +1276,7 @@ public final class StageplayWorkspace {
             }
         }
         camera.sort(Comparator.comparingInt(CameraKey::frame));
-        for (int i=0;i<actors.size();i++) if (puppet(doc,actors.get(i).id())!=null) actors.set(i,physicalKeys(actors.get(i),changes));
+        for (int i=0;i<actors.size();i++) if (puppet(doc,actors.get(i).id())!=null) actors.set(i,physicalKeys(actors.get(i),changes,puppet(doc,actors.get(i).id())));
         var objects = new ArrayList<ObjectActor>();
         for (var object : doc.objectActors()) {
             var keys = new ArrayList<>(object.keys());
@@ -1217,7 +1301,7 @@ public final class StageplayWorkspace {
         }
         return new StageplayDocument(doc.version(),doc.name(),doc.durationFrames(),doc.width(),doc.height(),doc.set(),
                 actors,camera,doc.captions(),doc.audio(),doc.cameraEffects(),changes,doc.dialogueTypers(),doc.dialogueSkins(),doc.dialogue(),doc.puppets(),
-                objects,doc.worldCommands(),doc.voices());
+                objects,doc.worldCommands(),doc.voices(),doc.inputTracks());
     }
 
 
@@ -1334,7 +1418,7 @@ public final class StageplayWorkspace {
         var d = controller.document();
         int margin = Math.min(12,Math.max(0,(d.width()-80)/2));
         int height = Math.min(72,d.height());
-        return new DialogueCue(nextId("dialogue",d),controller.frame(),Math.min(controller.frame()+180,d.durationFrames()),
+        return new DialogueCue(nextId("dialogue",d,controller.staging()),controller.frame(),Math.min(controller.frame()+180,d.durationFrames()),
                 actor,name,"Hello.","","",margin,com.openggf.tools.StageplayScriptCompiler.DEFAULT_DIALOGUE_Y,d.width()-margin*2,height,"",List.of());
     }
 
@@ -1443,11 +1527,20 @@ public final class StageplayWorkspace {
         menu.showForm((skin == null ? ((UiMessages.text("editor.stageplay_workspace.add_dialogue_decoration_hyd595"))) : String.valueOf((String.valueOf((UiMessages.text("editor.stageplay_workspace.decoration_ypis9l", Map.of("value0", String.valueOf(id)))))))),fields,UiMessages.text("editor.stageplay_workspace.apply_decoration_5zgk3m"),v -> edit(d -> {
             String profile=skin==null?v.get("id"):id;
             if (skin==null && d.dialogueSkins().stream().anyMatch(s -> s.id().equals(profile))) throw new IllegalArgumentException(UiMessages.text("editor.stageplay_workspace.that_decoration_name_already_exists_32xrvm"));
-            var values=new ArrayList<>(d.dialogueSkins()); values.removeIf(s -> s.id().equals(profile));
-            values.add(new DialogueSkin(profile,color(v,"text"),color(v,"name"),color(v,"panel"),color(v,"border"),integer(v,"padding"),v.get("asset"),integer(v,"slice"),bool(v,"pointer")));
+            var values = new ArrayList<>(d.dialogueSkins());
+            // Undo can change the font while the decoration form is open.
+            if (skin == null) values.add(skinFromForm(profile, v, DialogueFont.SCENE.id()));
+            else values.replaceAll(existing -> existing.id().equals(profile)
+                    ? skinFromForm(profile, v, existing.font()) : existing);
             return d.withDialogueSkins(values);
         }));
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.an_optional_png_stretches_its_centre_and_edges_while_ke_1h1sbjm"));
+    }
+
+    private static DialogueSkin skinFromForm(String id, Map<String, String> v, String font) {
+        return new DialogueSkin(id, color(v, "text"), color(v, "name"), color(v, "panel"),
+                color(v, "border"), integer(v, "padding"), v.get("asset"), integer(v, "slice"),
+                bool(v, "pointer"), font);
     }
 
     private static StageplayDocument replaceDialogue(StageplayDocument doc,DialogueCue cue) {
@@ -1484,7 +1577,7 @@ public final class StageplayWorkspace {
                 number("end",UiMessages.text("editor.stageplay_workspace.end_frame_exclusive_9xyviz"),caption==null?Math.min(frame+120,controller.document().durationFrames()):caption.endFrame()),
                 number("x",UiMessages.text("editor.stageplay_workspace.screen_x_1tajef8"),caption==null?16:caption.x()),number("y",UiMessages.text("editor.stageplay_workspace.screen_y_1tajef9"),caption==null?controller.document().height()-28:caption.y()),
                 text("color",UiMessages.text("editor.stageplay_workspace.argb_hex_1lddyo7"),caption==null?"FFFFFFFF":String.format("%08X",caption.argb()))),UiMessages.text("editor.stageplay_workspace.apply_caption_mlmwic"),v -> edit(d -> {
-            String id=caption==null?nextId("caption",d):caption.id();
+            String id=caption==null?nextId("caption",d,controller.staging()):caption.id();
             var values=new ArrayList<>(d.captions()); values.removeIf(c->c.id().equals(id));
             values.add(new Caption(id,integer(v,"start"),integer(v,"end"),unescapeCaption(v.get("text")),integer(v,"x"),integer(v,"y"),(int)Long.parseLong(v.get("color"),16)));
             return d.withCaptions(values);
@@ -1506,7 +1599,7 @@ public final class StageplayWorkspace {
                 text("game",UiMessages.text("editor.stageplay_workspace.rom_s1_s2_s3k_8yu1ee"),cue==null?controller.document().set().gameId():cue.gameId()),
                 number("sound",UiMessages.text("editor.stageplay_workspace.rom_sound_id_decimal_1w0oq4c"),initialSound),
                 text("asset",UiMessages.text("editor.stageplay_workspace.relative_wav_ogg_file_5fn7c6"),cue==null?"":cue.asset()),number("gain",UiMessages.text("editor.stageplay_workspace.gain_0_1_dtuu0x"),cue==null?1:cue.gain())),UiMessages.text("editor.stageplay_workspace.apply_audio_17bdhfo"),v -> edit(d -> {
-            String id=cue==null?nextId("audio",d):cue.id();
+            String id=cue==null?nextId("audio",d,controller.staging()):cue.id();
             var values=new ArrayList<>(d.audio()); values.removeIf(c->c.id().equals(id));
             AudioKind kind = AudioKind.valueOf(v.get("kind").toUpperCase(java.util.Locale.ROOT));
             int sound = integer(v,"sound");
@@ -1640,8 +1733,10 @@ public final class StageplayWorkspace {
         edit(document -> {
             var actor = document.actors().stream().filter(a -> a.id().equals(context.actor())).findFirst();
             if (actor.isPresent()) {
-                int end = StageplayRouteContract.shotEnd(document, context.frame());
-                // Every visibility key holds the shot-entry centre; moving only the boundary is invalid.
+                var track = puppet(document, context.actor());
+                int shot = StageplayRouteContract.shotEnd(document, context.frame());
+                int end = track == null ? shot : track.nextSwitch(context.frame(), shot);
+                // Every visibility key holds the shot-entry or hand-back centre; moving only the entry is invalid.
                 var keys = actor.get().keys().stream().map(key -> key.frame() < context.frame() || key.frame() >= end ? key
                         : new ActorKey(key.frame(), placement.x(), placement.y(), key.animation(), key.pose(), key.facing(), key.visible(), key.scale(), key.interpolation())).toList();
                 return replaceActor(document, actor.get(), keys);
@@ -1668,7 +1763,8 @@ public final class StageplayWorkspace {
         var actor = document.actors().stream().filter(a -> a.id().equals(id)).findFirst();
         if (actor.isPresent()) {
             StageplayGround.performerOf(document, id, null);
-            if (frame != 0 && document.sceneChanges().stream().noneMatch(c -> c.frame() == frame))
+            var track = puppet(document, id);
+            if (!StageplayModeNames.liveEntry(track, document.sceneChanges(), frame))
                 throw new IllegalArgumentException(UiMessages.text("editor.stageplay_workspace.place_physical_players_only_at_a_shot_boundary_use_move_1crcya9"));
             return;
         }
@@ -1782,13 +1878,18 @@ public final class StageplayWorkspace {
     private void routeForm() {
         int frame = controller.frame();
         var document = controller.document();
-        boolean entry = frame == 0 || document.sceneChanges().stream().anyMatch(c -> c.frame()==frame);
+        boolean shotEntry = frame == 0 || document.sceneChanges().stream().anyMatch(c -> c.frame()==frame);
+        // A Posed player handed back to Live starts a new native interval: routes may start there too.
+        var handBacks = document.puppets().stream().filter(t -> t.handsBackAt(frame)).map(PuppetTrack::actorId).toList();
+        boolean entry = shotEntry || !handBacks.isEmpty();
         var objectEntry = document.objectActors().stream().filter(actor -> actor.keys().stream().anyMatch(key ->
                 key.frame()==frame && key.visible() && key.mode()==ObjectMode.PUPPET)).findFirst();
         if (!entry && objectEntry.isEmpty())
             throw new IllegalArgumentException(UiMessages.text("editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw"));
         String actor = controller.selectedActorId();
         if (!entry) actor = objectEntry.orElseThrow().id();
+        else if (!shotEntry && !handBacks.contains(actor)
+                && (objectEntry.isEmpty() || !objectEntry.get().id().equals(actor))) actor = handBacks.getFirst();
         else if (actor.isEmpty()) actor = document.puppets().isEmpty()
                 ? document.objectActors().stream().findFirst().map(ObjectActor::id).orElse("") : document.puppets().getFirst().actorId();
         var view = StageplayTimeline.sample(document,frame);
@@ -1892,7 +1993,7 @@ public final class StageplayWorkspace {
     private void exportForm() {
         save(() -> menu.showForm(UiMessages.text("editor.stageplay_workspace.export_stageplay_film_16sk7mm"),List.of(file("out",UiMessages.text("editor.stageplay_workspace.new_mkv_file_zhuldw"),assetRoot.resolve(slug(controller.document().name())+".mkv").toString())),UiMessages.text("editor.stageplay_workspace.export_yk542c"),v->io(()->{
             host.validate(controller.document(),assetRoot);
-            host.export(controller.document(),path,Path.of(v.get("out")).toAbsolutePath().normalize());
+            host.useStaging(controller.staging()); host.export(controller.document(),path,Path.of(v.get("out")).toAbsolutePath().normalize());
             status=UiMessages.text("editor.stageplay_workspace.film_export_started_in_a_separate_process_see_the_expor_t4an3i");
         })));
     }
@@ -1932,14 +2033,17 @@ public final class StageplayWorkspace {
         io(() -> host.editInputRows(rows));
     }
 
+    private void editScene(UnaryOperator<com.openggf.stageplay.StageplayScene> operation) { controller.editScene(operation); cameraDraft = null; status=UiMessages.text("editor.stageplay_workspace.scene_edited_w7itst"); }
     private void edit(UnaryOperator<StageplayDocument> operation) { controller.edit(operation); cameraDraft = null; status=UiMessages.text("editor.stageplay_workspace.scene_edited_w7itst"); }
     public void report(Throwable failure) { status=failure.getMessage()==null?failure.toString():failure.getMessage(); menu.report(failure); }
     public void setStatus(String value) { status=Objects.requireNonNull(value); }
-    static String nextId(String prefix,StageplayDocument doc) {
-        var used=allIds(doc); int i=1; while(used.contains(prefix+i)) i++; return prefix+i;
+    /** A fresh id across the document and its props and holds, which share one namespace. */
+    static String nextId(String prefix,StageplayDocument doc,com.openggf.stageplay.StageplayStaging staging) {
+        var used=allIds(doc,staging); int i=1; while(used.contains(prefix+i)) i++; return prefix+i;
     }
-    private static java.util.Set<String> allIds(StageplayDocument doc) {
+    private static java.util.Set<String> allIds(StageplayDocument doc,com.openggf.stageplay.StageplayStaging staging) {
         var used = new java.util.HashSet<String>();
+        staging.props().forEach(p -> used.add(p.id())); staging.holds().forEach(h -> used.add(h.id()));
         doc.actors().forEach(a -> used.add(a.id())); doc.captions().forEach(c -> used.add(c.id())); doc.audio().forEach(c -> used.add(c.id()));
         doc.cameraEffects().forEach(e -> used.add(e.id())); doc.sceneChanges().forEach(c -> used.add(c.id()));
         doc.dialogue().forEach(c -> used.add(c.id()));

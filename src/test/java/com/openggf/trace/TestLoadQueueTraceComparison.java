@@ -342,6 +342,77 @@ class TestLoadQueueTraceComparison {
         assertFalse(queueState(projection.expected(), "s3k_kos_direct").prepared());
     }
 
+    @Test
+    void comparesTheLastSlotBetweenCursorWritesAndCountDecrement(@TempDir Path temp)
+            throws Exception {
+        TraceMetadata metadata = s3kQueueMetadata(temp, 3);
+        var idle = QueueDiagnosticSnapshot.idle(QueueDiagnosticSnapshot.Kind.S3K_KOS_DIRECT, List.of());
+        var job = directJobTiming(true, 0, "child");
+        for (boolean beforeSignClear : List.of(true, false)) {
+            var retiring = retiringSlot(beforeSignClear, 0x37015A, 0xFFFFD800);
+            var trace = retirementTrace(metadata, retiring, directCompletionSchedule(1));
+            var projection = LoadQueueComparisonProjection.project(
+                    trace, 1, trace.loadQueueStatesForComparisonFrame(1), List.of(idle), job);
+
+            assertEquals(List.of(retiring, moduleQueue(1)), trace.loadQueueStatesForComparisonFrame(1));
+            assertEquals(List.of(retiringSlot(false, 0x37015A, 0xFFFFD800), moduleQueue(1)),
+                    projection.expected());
+            assertEquals(List.of(new QueueDiagnosticSnapshot(QueueDiagnosticSnapshot.Kind.S3K_KOS_DIRECT,
+                    true, false, 0x37015A, 0xFFFFD800, -1, -1, List.of(), List.of())), projection.actual());
+        }
+        assertFalse(idle.busy());
+        assertTrue(job.jobs().getFirst().ready());
+    }
+
+    @Test
+    void requiresBothCursorsAndTheSameRetiredJobOnThisRow(@TempDir Path temp)
+            throws Exception {
+        TraceMetadata metadata = s3kQueueMetadata(temp, 3);
+        var idle = List.of(QueueDiagnosticSnapshot.idle(QueueDiagnosticSnapshot.Kind.S3K_KOS_DIRECT, List.of()));
+        var job = directJobTiming(true, 0, "child");
+        var sample = retiringSlot(false, 0x37015A, 0xFFFFD800);
+        var edge = directCompletionSchedule(1);
+        for (var mismatched : List.of(
+                retiringSlot(false, 0x370159, 0xFFFFD800),
+                retiringSlot(false, 0x37015A, 0xFFFFD801),
+                retiringSlot(true, 0x37005A, 0xFFFFD000),
+                retiringSlot(true, 0x37015A, 0xFFFFD7FF),
+                new TraceEvent.LoadQueueState(1, "s3k_kos_direct", true, false,
+                        0x37015A, 0xFFFFD800, -1, -1, List.of("waiting"), List.of()))) {
+            var trace = retirementTrace(metadata, mismatched, edge);
+            assertEquals(idle, LoadQueueComparisonProjection.project(
+                    trace, 1, trace.loadQueueStatesForComparisonFrame(1), idle, job).actual());
+        }
+        for (var wrong : List.of(HardwareTimingSchedule.recordedEmpty(),
+                directCompletionSchedule(0), directCompletionSchedule(2))) {
+            var trace = retirementTrace(metadata, sample, wrong);
+            assertEquals(idle, LoadQueueComparisonProjection.project(
+                    trace, 1, trace.loadQueueStatesForComparisonFrame(1), idle, job).actual());
+        }
+        var trace = retirementTrace(metadata, sample, edge);
+        for (var wrong : List.of(directJobTiming(false, 0, "child"),
+                directJobTiming(true, 1, "child"), directJobTiming(true, 0, "other"))) {
+            assertEquals(idle, LoadQueueComparisonProjection.project(
+                    trace, 1, trace.loadQueueStatesForComparisonFrame(1), idle, wrong).actual());
+        }
+    }
+
+    private static TraceEvent.LoadQueueState retiringSlot(boolean prepared, int source, int destination) {
+        return new TraceEvent.LoadQueueState(1, "s3k_kos_direct", true, prepared,
+                source, destination, -1, -1, List.of(), List.of());
+    }
+
+    private static TraceData retirementTrace(TraceMetadata metadata, TraceEvent.LoadQueueState sample,
+                                             HardwareTimingSchedule schedule) {
+        return new TraceData(metadata, List.of(
+                TraceFrame.executionTestFrame(0, 100, 9, 0),
+                TraceFrame.executionTestFrame(1, 101, 10, 0),
+                TraceFrame.executionTestFrame(2, 102, 11, 0)),
+                Map.of(0, List.of(directChild(0), moduleQueue(0)),
+                        1, List.of(sample, moduleQueue(1)),
+                        2, List.of(directIdle(2), moduleQueue(2))), schedule);
+    }
+
     private static LoadQueueComparisonProjection projectDirect(
             Path temp, boolean expectedPrepared, boolean actualPrepared,
             int completionFrame) throws Exception {
@@ -365,17 +436,17 @@ class TestLoadQueueTraceComparison {
 
         return LoadQueueComparisonProjection.project(
                 trace, 1, trace.loadQueueStatesForComparisonFrame(1),
-                List.of(actualDirect), pendingDirectJobTiming());
+                List.of(actualDirect), directJobTiming(false, 0, "child"));
     }
 
-    private static HardwareTimingSnapshot pendingDirectJobTiming() {
+    private static HardwareTimingSnapshot directJobTiming(boolean retired, long ordinal, String fingerprint) {
         HardwareWorkHandle handle = new HardwareWorkHandle(
-                HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, 0, "child");
+                HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, ordinal, fingerprint);
         HardwareTimingJob.Snapshot job = new HardwareTimingJob.Snapshot(
                 HardwareWorkKind.KOS_DECOMPRESSION_QUEUE,
                 0x37005A, 0x100, 0xFFFFD000, 0x800, "kosinski", 1, false,
-                HardwareWorkFeatures.EMPTY, handle, () -> null, null,
-                false, false, false, false, 1, 1,
+                HardwareWorkFeatures.EMPTY, handle, () -> null, retired ? new byte[0x800] : null,
+                retired, false, false, retired, 1, retired ? 0 : 1,
                 Set.of(HardwareServiceBoundary.PRE_MAIN_LOOP),
                 LoadTimeDecisionSource.MEASURED, "recorded");
         return new HardwareTimingSnapshot(
@@ -383,13 +454,24 @@ class TestLoadQueueTraceComparison {
                         HardwareWorkKind.KOS_MODULE_QUEUE, 0L,
                         HardwareWorkKind.NEMESIS_PLC_QUEUE, 0L),
                 List.of(job),
-                Map.of(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE,
-                        HardwareReadinessAdmissionPolicy.RECORDED,
-                        HardwareWorkKind.KOS_MODULE_QUEUE,
-                        HardwareReadinessAdmissionPolicy.RECORDED,
-                        HardwareWorkKind.NEMESIS_PLC_QUEUE,
-                        HardwareReadinessAdmissionPolicy.RECORDED),
+                recordedCartridgeQueuePolicies(),
                 true, true, HardwareServiceBoundary.PRE_MAIN_LOOP);
+    }
+
+    /**
+     * The three cartridge queues admitted from the recording; every other kind (the disc game's load kinds, which a
+     * trace can neither record nor admit) stays live. The snapshot requires a policy for every kind.
+     */
+    private static Map<HardwareWorkKind, HardwareReadinessAdmissionPolicy> recordedCartridgeQueuePolicies() {
+        Map<HardwareWorkKind, HardwareReadinessAdmissionPolicy> policies =
+                new java.util.EnumMap<>(HardwareWorkKind.class);
+        for (HardwareWorkKind kind : HardwareWorkKind.values()) {
+            policies.put(kind, HardwareReadinessAdmissionPolicy.LIVE);
+        }
+        policies.put(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, HardwareReadinessAdmissionPolicy.RECORDED);
+        policies.put(HardwareWorkKind.KOS_MODULE_QUEUE, HardwareReadinessAdmissionPolicy.RECORDED);
+        policies.put(HardwareWorkKind.NEMESIS_PLC_QUEUE, HardwareReadinessAdmissionPolicy.RECORDED);
+        return policies;
     }
 
     private static TraceMetadata s3kQueueMetadata(Path temp, int frameCount)

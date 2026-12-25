@@ -21,6 +21,9 @@ a disassembly gains comments or labels. This tool:
   lines are reported, never guessed. Run it in the same commit that moves a
   submodule pin, so citations follow the content.
 
+Archived documents under ``docs/archive/`` are excluded from every mode, like
+the disassembly trees themselves.
+
 Inputs: the superproject (cwd or --repo); disassembly history is read from git
 objects, so a linked worktree whose submodules are not initialised still works
 (the main checkout's submodule repositories are used).
@@ -39,7 +42,11 @@ import time
 from pathlib import Path
 
 DEFAULT_SCAN = ('src/main/java', 'src/test/java', 'docs', '.agents', '.claude', 'tools')
-SKIP_PREFIXES = ('docs/s1disasm/', 'docs/s2disasm/', 'docs/skdisasm/', 'docs/kis2disasm/', 'docs/scddisasm/')
+DISASM_PREFIXES = ('docs/s1disasm/', 'docs/s2disasm/', 'docs/skdisasm/', 'docs/kis2disasm/', 'docs/scddisasm/')
+# Archived plans and audits are historical records: their citations describe the pin they were
+# written against, so check, remap, repair and the commit hook all leave them alone.
+ARCHIVE_PREFIXES = ('docs/archive/',)
+SKIP_PREFIXES = DISASM_PREFIXES + ARCHIVE_PREFIXES
 SCAN_SUFFIXES = ('.java', '.md', '.py', '.lua', '.ps1', '.sh', '.json')
 LINE_COMMENT = {'.py': '#', '.sh': '#', '.ps1': '#', '.lua': '--'}
 
@@ -94,7 +101,16 @@ class Superproject:
     def pinned(self, path, rev='HEAD'):
         p = run(['git', 'ls-tree', rev, path], cwd=self.root, check=False)
         parts = p.stdout.split()
-        return parts[2] if len(parts) >= 3 and parts[1] == 'commit' else None
+        if len(parts) >= 3 and parts[1] == 'commit':
+            return parts[2]
+        # A submodule added by the commit being made (or a merge in progress)
+        # has no HEAD gitlink yet; its pin is the staged one.
+        if rev == 'HEAD':
+            p = run(['git', 'ls-files', '-s', '--', path], cwd=self.root, check=False)
+            parts = p.stdout.split()
+            if len(parts) >= 2 and parts[0] == '160000':
+                return parts[1]
+        return None
 
     def tracked(self, scan):
         p = run(['git', 'ls-files', '-z', '--', *scan], cwd=self.root)

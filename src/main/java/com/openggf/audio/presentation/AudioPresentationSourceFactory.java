@@ -7,6 +7,7 @@ import com.openggf.audio.AudioDiagnosticObserverException;
 import com.openggf.audio.SmpsSfxPlaybackPolicy;
 import com.openggf.audio.MusicRestoreSink;
 import com.openggf.audio.StreamedMusicPort;
+import com.openggf.audio.NativeMusicOverridePort;
 import com.openggf.audio.driver.SfxContentionObserver;
 import com.openggf.audio.driver.SmpsDriver;
 import com.openggf.audio.driver.SmpsDriverServiceObserver;
@@ -654,6 +655,21 @@ public final class AudioPresentationSourceFactory
         return registeredPlayback(entry);
     }
 
+    public SmpsAssetKey registerPackageMusic(String gameId, int musicId, long generation,
+                                            SmpsSequencerConfig config) {
+        return registerPackageMusic(gameId, musicId, generation, config, null);
+    }
+
+    public SmpsAssetKey registerPackageMusic(String gameId, int musicId, long generation,
+                                            SmpsSequencerConfig config, StreamedMusicPort.TrackRef packageTrack) {
+        var song = NativeMusicOverridePort.find(streamedSession.port(), musicId, packageTrack);
+        if (song == null) return null;
+        var key = new SmpsAssetKey(gameId, SmpsAssetKey.Route.PACKAGE_MUSIC, musicId,
+                song.track().owner() + ":" + song.track().name());
+        registerSmpsMusicAsset(key, generation, song.data(), song.dac(), config);
+        return key;
+    }
+
     public SmpsAssetCatalog.ProgramEntry registerSmpsMusicAsset(
             SmpsAssetKey key,
             long dependencyGeneration,
@@ -792,6 +808,14 @@ public final class AudioPresentationSourceFactory
             int continuousSfxId,
             int trackCount,
             int maxStereoFrames) {
+        return resolveSmpsSfx(standaloneVoiceId, assetKey, dependencyGeneration,
+                pitchQ16, priority, continuousSfxId, trackCount, maxStereoFrames, 0);
+    }
+
+    ResolvedSmpsSfxSource resolveSmpsSfx(
+            long standaloneVoiceId, SmpsAssetKey assetKey, long dependencyGeneration,
+            int pitchQ16, int priority, int continuousSfxId, int trackCount,
+            int maxStereoFrames, int headerTranspose) {
         if (pitchQ16 <= 0) {
             throw new IllegalArgumentException("pitchQ16 must be positive");
         }
@@ -804,7 +828,7 @@ public final class AudioPresentationSourceFactory
                 pitchQ16, priority,
                 continuousSfxId, trackCount, maxStereoFrames,
                 cached != null ? cached.assetId() : assetKey.sfxId(),
-                cached != null && cached.specialSfx());
+                cached != null && cached.specialSfx(), headerTranspose);
     }
 
     @Override
@@ -817,10 +841,7 @@ public final class AudioPresentationSourceFactory
         SmpsDriver owner = Objects.requireNonNull(
                 currentOwner, "currentOwner");
         SmpsSequencer sequencer = newSequencer(cached, owner);
-        sequencer.setSfxMode(true);
-        sequencer.setPitch(source.pitchQ16() / 65_536.0f);
-        sequencer.setSfxPriority(source.priority());
-        sequencer.setSpecialSfx(cached.specialSfx());
+        configureSfx(sequencer, source, cached);
         SmpsSequencer music = owner.firstMusicSequencer();
         if (music != null) {
             sequencer.setFallbackVoiceData(music.getSmpsData());
@@ -835,13 +856,21 @@ public final class AudioPresentationSourceFactory
         cacheLookupCount.incrementAndGet();
         SmpsAssetCatalog.ProgramEntry cached = requireCached(source);
         SmpsSequencer sequencer = detachedSequencer(cached);
+        configureSfx(sequencer, source, cached);
+        return new PreparedSmpsSfxProgram(
+                sequencerEntry(sequencer, true, cached, null),
+                source.continuousSfxId(), source.trackCount());
+    }
+
+    private static void configureSfx(SmpsSequencer sequencer, ResolvedSmpsSfxSource source,
+                                     SmpsAssetCatalog.ProgramEntry cached) {
         sequencer.setSfxMode(true);
         sequencer.setPitch(source.pitchQ16() / 65_536.0f);
         sequencer.setSfxPriority(source.priority());
         sequencer.setSpecialSfx(cached.specialSfx());
-        return new PreparedSmpsSfxProgram(
-                sequencerEntry(sequencer, true, cached, null),
-                source.continuousSfxId(), source.trackCount());
+        if (source.headerTranspose() != 0) {
+            sequencer.transposeSfxHeader(source.headerTranspose());
+        }
     }
 
     @Override
@@ -949,6 +978,14 @@ public final class AudioPresentationSourceFactory
     /** Retires every logical streamed cursor before the manager closes the port. */
     public void retireStreamedMusicPort() {
         streamedSession.detach();
+        assetCatalog.retirePackageMusic();
+        sourcesByDescriptor.keySet().removeIf(source -> source.kind() == SmpsSourceDescriptor.Kind.PACKAGE_MUSIC);
+    }
+
+    /** Forgets a donor's songs registered before the given generation. */
+    public void retireDonorMusic(String gameId, long before) {
+        assetCatalog.retireDonorMusic(gameId, before);
+        sourcesByDescriptor.keySet().removeIf(source -> SmpsAssetCatalog.isDonorMusic(source, gameId, before));
     }
 
     public StreamedMusicPort streamedMusicPort() {
@@ -1492,7 +1529,7 @@ public final class AudioPresentationSourceFactory
                             "named SMPS route requires a name");
                 }
             }
-            case BASE_MUSIC, DONOR_MUSIC ->
+            case BASE_MUSIC, DONOR_MUSIC, PACKAGE_MUSIC ->
                     throw new IllegalArgumentException(
                             "music route cannot register an SFX asset");
         }
@@ -1500,6 +1537,11 @@ public final class AudioPresentationSourceFactory
 
     private static void validateMusicKey(SmpsAssetKey key) {
         switch (key.route()) {
+            case PACKAGE_MUSIC -> {
+                if (key.assetId() < 0 || key.assetName() == null || key.assetName().isBlank()) {
+                    throw new IllegalArgumentException("Package music requires a stock id and track key");
+                }
+            }
             case BASE_MUSIC, DONOR_MUSIC -> {
                 if (key.assetId() < 0 || key.assetName() != null) {
                     throw new IllegalArgumentException(

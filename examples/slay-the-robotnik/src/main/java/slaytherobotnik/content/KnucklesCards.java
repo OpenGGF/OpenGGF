@@ -18,9 +18,11 @@ import slaytherobotnik.core.DamageType;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.IntentKind;
 import slaytherobotnik.core.Keyword;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.Play;
 import slaytherobotnik.core.Power;
 import slaytherobotnik.core.Powers;
+import slaytherobotnik.core.TextKeys;
 
 /**
  * Knuckles' card pool (red). Knuckles hits hard and builds <b>Strength</b>: few cards, big
@@ -52,7 +54,7 @@ public final class KnucklesCards {
         rares(c);
     }
 
-    private static CardDef.Builder card(String id, String name, String type, String rarity) {
+    private static CardDef.Builder card(String id, String name, CardType type, String rarity) {
         return CardDef.builder(id, name, COLOR, type, rarity);
     }
 
@@ -134,7 +136,7 @@ public final class KnucklesCards {
                 .condition((combat, card) -> {
                     for (Card other : combat.player().hand()) {
                         if (!other.type().equals(CardType.ATTACK)) {
-                            return "Every card in your hand must be an Attack.";
+                            return Msg.of("combat.error.all_attacks");
                         }
                     }
                     return null;
@@ -206,7 +208,7 @@ public final class KnucklesCards {
                             p.combat().upgradeForCombat(card);
                         }
                     } else {
-                        p.combat().requestChoice(new ChoiceRequest("Choose a card to upgrade.",
+                        p.combat().requestChoice(new ChoiceRequest(Msg.of("choice.upgrade", "count", 1),
                                 () -> upgradable(p.player().hand()), 1, 1, true,
                                 chosen -> chosen.forEach(p.combat()::upgradeForCombat)));
                     }
@@ -218,7 +220,7 @@ public final class KnucklesCards {
                 .text("Gain {B} Block. Put a card from your discard pile on top of your draw pile.")
                 .effect(p -> {
                     p.gainBlock();
-                    p.combat().chooseFrom("Choose a card to put on top of your draw pile.", () -> {
+                    p.combat().chooseFrom(Msg.of("choice.top_of_draw"), () -> {
                         List<Card> list = new ArrayList<>(p.player().discardPile());
                         list.remove(p.card());
                         return list;
@@ -236,7 +238,7 @@ public final class KnucklesCards {
                 .cost(1).upgradedCost(0).target(CardTarget.SELF)
                 .keywords(Keyword.EXHAUST)
                 .text("Put a card from your draw pile into your hand.")
-                .effect(p -> p.combat().chooseFrom("Choose a card to put into your hand.", () -> {
+                .effect(p -> p.combat().chooseFrom(Msg.of("choice.draw_to_hand"), () -> {
                     // Sorted, so the choice does not reveal the draw order.
                     List<Card> list = new ArrayList<>(p.player().drawPile());
                     list.sort(Comparator.comparing(Card::name));
@@ -524,6 +526,11 @@ public final class KnucklesCards {
             public String description() {
                 return "Whenever you are attacked this turn, deal " + amount() + " damage back.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -539,6 +546,11 @@ public final class KnucklesCards {
             @Override
             public String description() {
                 return "Whenever you lose HP during your turn, gain " + amount() + " Strength.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }
@@ -557,6 +569,11 @@ public final class KnucklesCards {
             public String description() {
                 return "At the end of your turn, lose 1 HP and deal " + amount() + " damage to ALL enemies.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -571,6 +588,11 @@ public final class KnucklesCards {
             public String description() {
                 return "At the start of each turn, gain " + amount() + " Strength.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -584,6 +606,11 @@ public final class KnucklesCards {
             @Override
             public String description() {
                 return "At the start of your turn, gain " + amount() + " Energy.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }

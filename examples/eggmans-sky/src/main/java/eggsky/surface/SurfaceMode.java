@@ -27,6 +27,7 @@ import eggsky.world.Terrain;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Exploring a planet's surface in the Egg Mobile: hover over remixed zone terrain, mine with the
@@ -44,6 +45,8 @@ public final class SurfaceMode implements Mode {
 
     private static final float BEAM_RANGE = 130;
     private static final int LAUNCH_HOLD = 70;
+    /** The climb from lift-off to orbit: through the sky until it turns black. */
+    private static final int LAUNCH_TICKS = 150;
 
     public Game game;
     public final Planet planet;
@@ -108,12 +111,29 @@ public final class SurfaceMode implements Mode {
     private int tutorialShown = -1;
     private int noFuelToast;
     private float descentTargetY;
+    private final Sea sea;
+    private final Colossus colossus = new Colossus();
+    private final FarWorm farWorm = new FarWorm();
+    /** Background row the distant worm burrows along, and the dune layer's scroll when it started. */
+    private int farWormRow;
+    private double farWormScroll0;
+    /** Screen y of the backdrop's top in the last drawn frame. */
+    private int lastBgY;
+    // Staged camera (debug "cam"): 0 follows the pod, 1 holds still, 2 pans.
+    private int camMode;
+    private float panFromX;
+    private float panFromY;
+    private float panDx;
+    private float panDy;
+    private int panTicks;
+    private int panLength;
 
     public SurfaceMode(Planet planet, int arrive) {
         this.planet = planet;
         this.terrain = planet.terrain;
         this.arrive = arrive;
         this.rng = new Rng(Rng.hash(planet.spec.seed, 0x53555246L));
+        this.sea = new Sea(planet);
     }
 
     @Override
@@ -143,7 +163,8 @@ public final class SurfaceMode implements Mode {
             int floor = terrain.topFloor(startX);
             descentTargetY = (floor < 0 ? 200 : floor) - 40;
             ship.x = startX;
-            ship.y = Math.min(descentTargetY - 360, -120);
+            // From high in the sky, so the descent passes from dark upper air into daylight.
+            ship.y = Math.min(descentTargetY - 640, -420);
             ship.vy = 5;
             phase = DESCEND;
             phaseTicks = 0;
@@ -175,15 +196,59 @@ public final class SurfaceMode implements Mode {
         if (p.beaconPlanet == planet.spec.index && p.systemId == planet.system.id && p.beaconX > 0 && arrive == ARRIVE_RESUME) {
             return p.beaconX;
         }
-        // A clear patch of top floor with open sky above.
-        for (int attempt = 0; attempt < 40; attempt++) {
+        // A clear patch of top floor with open sky above: of sixty candidates, the one whose
+        // surroundings (a screen either way) are the most level and nearest the planet's usual
+        // ground, so the descent ends in the open rather than in a pit between walls.
+        float best = terrain.width() / 2f;
+        int bestScore = Integer.MAX_VALUE;
+        for (int attempt = 0; attempt < 60; attempt++) {
             float x = rng.range(0f, terrain.width());
             int floor = terrain.topFloor(x);
-            if (floor > 60) {
-                return x;
+            if (floor <= 60) {
+                continue;
+            }
+            int lo = floor;
+            int hi = floor;
+            for (int k = -12; k <= 12; k++) {
+                int f = terrain.topFloor(terrain.wrapX(x + k * 16f));
+                if (f < 0) {
+                    continue;
+                }
+                lo = Math.min(lo, f);
+                hi = Math.max(hi, f);
+            }
+            // Open sky above the landing: zones like the ruins wall whole screens with opaque art.
+            int score = hi - lo + Math.abs(floor - planet.groundLevel) / 2 + cover(x, floor) * 6;
+            if (score < bestScore) {
+                bestScore = score;
+                best = x;
             }
         }
-        return terrain.width() / 2f;
+        return best;
+    }
+
+    /** Opaque terrain art samples in the screen above a floor at {@code x}, out of 200. */
+    private int cover(float x, int floor) {
+        int size = terrain.blockSize();
+        int opaque = 0;
+        for (int sy = 0; sy < 10; sy++) {
+            int y = floor - 40 - sy * 16;
+            if (y < 0) {
+                break;
+            }
+            for (int sx = -10; sx < 10; sx++) {
+                // Two neighbouring pixels: dithered art (waterfalls) is opaque only on every other column.
+                for (int d = 0; d < 2; d++) {
+                    int wx = terrain.wrapX(Math.round(x) + sx * 16 + d);
+                    SceneImage img = terrain.image(Math.floorDiv(wx, size), y / size);
+                    if (img != null && (img.pixel(Math.floorMod(wx, size), y % size) >>> 24) != 0) {
+                        opaque++;
+                        break;
+                    }
+                }
+            }
+        }
+        return opaque;
     }
 
     private void placeOnSurface(float x) {
@@ -314,6 +379,11 @@ public final class SurfaceMode implements Mode {
                     particles.add(ship.x + rng.range(-8f, 8f), ship.y + ship.bottom, rng.range(-0.5f, 0.5f), 1.5f, 0,
                             3, 0xFFFFA030, 18, true);
                 }
+                if (ship.y < -60 && phaseTicks % 2 == 0) {
+                    // Re-entry: the heat shell sheds sparks upward.
+                    particles.add(ship.x + rng.range(-14f, 14f), ship.y - 22, rng.range(-0.6f, 0.6f), -rng.range(1.5f, 3f),
+                            0, 3, rng.chance(0.5) ? 0xFFFFE080 : 0xFFFF7020, 16, true);
+                }
                 if (remaining < 4 || phaseTicks > 400) {
                     phase = PLAY;
                     phaseTicks = 0;
@@ -336,7 +406,7 @@ public final class SurfaceMode implements Mode {
                             rng.range(2f, 4f), 0, 4, i == 0 ? 0xFFFFFFA0 : 0xFFFF8020, 22, true);
                 }
                 g.shake = Math.max(g.shake, 2);
-                if (phaseTicks > 110) {
+                if (phaseTicks > LAUNCH_TICKS) {
                     g.launch();
                     return;
                 }
@@ -393,6 +463,14 @@ public final class SurfaceMode implements Mode {
             particles.add(ship.x - ship.facing * (ship.halfWidth + 8), ship.y + 2, -ship.facing * 1.5f + ship.vx * 0.3f,
                     rng.range(-0.3f, 0.3f), 0, 2.5f, 0xFFFFC060, 12, true);
         }
+        sea.update(this, g, ship, rng);
+        colossus.update(this, g, ship);
+        farWorm.update();
+        if (phase == PLAY && !colossus.active() && planet.spec.biome.flora() == eggsky.world.Biome.FLORA_DESERT
+                && Colossus.wakes(rng, ship, terrain)) {
+            int dir = rng.chance(0.5) ? 1 : -1;
+            colossus.start(g, terrain, ship.x - dir * 150, dir);
+        }
         updateCamera(g);
     }
 
@@ -403,12 +481,13 @@ public final class SurfaceMode implements Mode {
             pendingPlanetBanner = false;
             String name = g.displayName(planet.spec);
             if (planetBannerRepeat) {
-                g.banner(name.toUpperCase(), planet.spec.summary(), 0xFF80C0FF);
+                g.banner(name, planet.spec.summary(g.messages()), 0xFF80C0FF);
             } else {
                 int reward = 150 + 50 * planet.spec.index;
                 p.rings += reward;
                 p.statRingsEarned += reward;
-                g.banner(VoiceLine.PLANET_DISCOVERED, "PLANET DISCOVERED", name + "  +" + reward + " RINGS", 0xFF60FF90);
+                g.banner(VoiceLine.PLANET_DISCOVERED, g.t("surface.discovered.title"),
+                        g.t("surface.discovered.sub", Map.of("planet", name, "rings", reward)), 0xFF60FF90);
                 g.sound.sfx(Sound.SIGNPOST);
             }
             if (planet.spec.biome.hazardous()) {
@@ -418,10 +497,12 @@ public final class SurfaceMode implements Mode {
                     case eggsky.world.Biome.CLIMATE_TOXIC -> VoiceLine.TOXIN;
                     default -> VoiceLine.RADIATION;
                 });
-                g.toast("HAZARD: " + eggsky.world.Biome.hazardName(planet.spec.biome.climate()), 0xFFFF9040);
+                g.toast(g.t("surface.hazard_toast",
+                        Map.of("hazard", eggsky.world.Biome.hazardName(g.messages(), planet.spec.biome.climate()))),
+                        0xFFFF9040);
             }
             if (planet.spec.sentinels >= 2) {
-                g.toast(planet.spec.sentinelName().toUpperCase(), 0xFFFF6060);
+                g.toast(planet.spec.sentinelName(g.messages()), 0xFFFF6060);
             }
         }
         g.save();
@@ -433,8 +514,10 @@ public final class SurfaceMode implements Mode {
             ship.launchHold++;
             if (p.launchFuel < 25) {
                 if (noFuelToast <= 0) {
-                    g.toast(VoiceLine.LAUNCH_EMPTY, "LAUNCH THRUSTERS NEED FUEL", 0xFFFF6040);
-                    g.toast("Recharge with Di-hydrogen or Egg Fuel", 0xFFFFC080);
+                    g.toast(VoiceLine.LAUNCH_EMPTY, g.t("surface.launch_need_fuel"), 0xFFFF6040);
+                    g.toast(g.t("surface.launch_recharge_hint", Map.of(
+                            "dihydrogen", g.catalog.name(g.messages(), Catalog.DIHYDROGEN),
+                            "fuel", g.catalog.name(g.messages(), Catalog.EGG_FUEL))), 0xFFFFC080);
                     noFuelToast = 180;
                     g.sound.sfx(Sound.ERROR, 30);
                 }
@@ -442,6 +525,7 @@ public final class SurfaceMode implements Mode {
             } else if (ship.launchHold == 1) {
                 g.sound.sfx(Sound.LAUNCH_READY, 20);
             } else if (ship.launchHold >= LAUNCH_HOLD) {
+                g.voice.leftSurface();
                 g.voice.say(VoiceLine.LAUNCHING);
                 p.launchFuel -= 25;
                 phase = LAUNCH;
@@ -486,7 +570,7 @@ public final class SurfaceMode implements Mode {
         if (heat >= 100) {
             heat = 100;
             overheated = true;
-            g.toast(VoiceLine.LASER_HOT, "LASER OVERHEATED", 0xFFFF5030);
+            g.toast(VoiceLine.LASER_HOT, g.t("surface.laser_overheated"), 0xFFFF5030);
             g.sound.sfx(Sound.FIRE_SHIELD, 30);
             for (int i = 0; i < 10; i++) {
                 particles.add(ship.gunX(), ship.gunY(), rng.range(-1f, 1f), rng.range(-2f, -0.5f), 0.02f, 3,
@@ -698,7 +782,7 @@ public final class SurfaceMode implements Mode {
                 gain(g, Catalog.BADNIK_SCRAP, t.yieldCount, t.x, t.y - 20);
                 gain(g, Catalog.BADNIK_CORE, 1, t.x, t.y - 20);
                 scatterShards(t.x, t.y - 30, 40 + rng.nextInt(40));
-                g.toast(VoiceLine.SALVAGE, "SALVAGED A BADNIK WRECK", 0xFFFFD050);
+                g.toast(VoiceLine.SALVAGE, g.t("surface.salvaged_wreck"), 0xFFFFD050);
             }
             default -> {
                 g.sound.sfx(t.kind == Planet.P_FLORA || t.kind == Planet.P_OXYGEN || t.kind == Planet.P_SODIUM
@@ -732,7 +816,7 @@ public final class SurfaceMode implements Mode {
             // Animals are never killed: they flee off the screen in a puff of smoke.
             particles.burst(c.x, c.centreY(), 12, 2, 0xFFFFFFFF, 0xFFC0C0C0, 0, 20, Rng.mix(c.id.hashCode()));
             addWanted(g, 0.8f);
-            g.toast(VoiceLine.WILDLIFE_HARMED, "YOU HARMED WILDLIFE!", 0xFFFF5050);
+            g.toast(VoiceLine.WILDLIFE_HARMED, g.t("surface.wildlife_harmed"), 0xFFFF5050);
             g.sound.sfx(Sound.ALARM, 30);
             return;
         }
@@ -885,7 +969,8 @@ public final class SurfaceMode implements Mode {
         p.shards += shards;
         ship.laughTicks = 60;
         g.sound.sfx(Sound.REGISTER);
-        g.banner(VoiceLine.DISCOVERY, "NEW DISCOVERY", s.name + "   +" + reward + " RINGS  +" + shards + " SHARDS", 0xFF60FFB0);
+        g.banner(VoiceLine.DISCOVERY, g.t("surface.species_discovered.title"),
+                g.t("surface.species_discovered.sub", Map.of("name", s.name, "rings", reward, "shards", shards)), 0xFF60FFB0);
         // Every species on the planet: a completion bonus.
         boolean all = true;
         for (Species other : planet.allSpecies()) {
@@ -898,7 +983,8 @@ public final class SurfaceMode implements Mode {
             p.shards += 120;
             p.rings += 1500;
             p.statRingsEarned += 1500;
-            g.banner(VoiceLine.SURVEY_COMPLETE, "PLANET 100% DISCOVERED", "+1500 RINGS  +120 SHARDS", 0xFFFFD040);
+            g.banner(VoiceLine.SURVEY_COMPLETE, g.t("surface.survey_complete.title"),
+                    g.t("surface.survey_complete.sub", Map.of("rings", 1500, "shards", 120)), 0xFFFFD040);
             g.sound.sfx(Sound.PERFECT);
         }
     }
@@ -931,32 +1017,38 @@ public final class SurfaceMode implements Mode {
         }
         if (p.level(Catalog.T_AUTO) > 0) {
             if (p.life < p.maxLife() * 0.25f && Vitals.canRecharge(p, Vitals.LIFE)) {
-                g.toast(VoiceLine.AUTO_RECHARGE, "AUTO: " + Vitals.recharge(p, Vitals.LIFE), 0xFF80FFFF);
+                Vitals.RechargeResult r = Vitals.recharge(p, Vitals.LIFE);
+                if (r != null) {
+                    g.toast(VoiceLine.AUTO_RECHARGE, Vitals.formatAutoRecharge(g.messages(), g.catalog, r), 0xFF80FFFF);
+                }
             }
             if (p.hazard < p.maxHazard() * 0.25f && Vitals.canRecharge(p, Vitals.HAZARD)) {
-                g.toast(VoiceLine.AUTO_RECHARGE, "AUTO: " + Vitals.recharge(p, Vitals.HAZARD), 0xFF80FFFF);
+                Vitals.RechargeResult r = Vitals.recharge(p, Vitals.HAZARD);
+                if (r != null) {
+                    g.toast(VoiceLine.AUTO_RECHARGE, Vitals.formatAutoRecharge(g.messages(), g.catalog, r), 0xFF80FFFF);
+                }
             }
         }
         if (p.life <= 0) {
             p.life = 0;
             hurtHull(g, 0.05f);
             if (g.ticks % 120 == 0) {
-                g.toast(VoiceLine.LIFE_EMPTY, "LIFE SUPPORT DEPLETED!", 0xFFFF4040);
+                g.toast(VoiceLine.LIFE_EMPTY, g.t("surface.life_depleted"), 0xFFFF4040);
                 g.sound.sfx(Sound.AIR_DING);
             }
         } else if (p.life < p.maxLife() * 0.2f && g.ticks % 300 == 0) {
-            g.toast(VoiceLine.LIFE_LOW, "LIFE SUPPORT LOW - PRESS 1", 0xFFFFA040);
+            g.toast(VoiceLine.LIFE_LOW, g.t("surface.life_low"), 0xFFFFA040);
             g.sound.sfx(Sound.AIR_DING);
         }
         if (p.hazard <= 0) {
             p.hazard = 0;
             hurtHull(g, 0.06f);
             if (g.ticks % 120 == 0) {
-                g.toast(VoiceLine.HAZARD_EMPTY, "HAZARD PROTECTION FAILED!", 0xFFFF4040);
+                g.toast(VoiceLine.HAZARD_EMPTY, g.t("surface.hazard_failed"), 0xFFFF4040);
                 g.sound.sfx(Sound.AIR_DING);
             }
         } else if (p.hazard < 25 && hazardDrain > 0 && g.ticks % 300 == 0) {
-            g.toast(VoiceLine.HAZARD_LOW, "HAZARD PROTECTION LOW - PRESS 2", 0xFFFFA040);
+            g.toast(VoiceLine.HAZARD_LOW, g.t("surface.hazard_low"), 0xFFFFA040);
         }
         if (shieldDelay > 0) {
             shieldDelay--;
@@ -1072,7 +1164,7 @@ public final class SurfaceMode implements Mode {
         ship.invulnerable = 120;
         g.sound.resetMusic();
         g.sound.music(planet.spec.biome.music());
-        g.banner(VoiceLine.MOBILE_REBUILT, "EGG MOBILE REBUILT", "Your cargo waits in the wreck", 0xFFFF8060);
+        g.banner(VoiceLine.MOBILE_REBUILT, g.t("surface.rebuilt.title"), g.t("surface.rebuilt.sub"), 0xFFFF8060);
         g.save();
     }
 
@@ -1092,9 +1184,9 @@ public final class SurfaceMode implements Mode {
             wantedFlash = 90;
             unseenTicks = 0;
             g.sound.sfx(Sound.SIREN, 40);
-            g.toast(wantedVoice((int) wanted), "WANTED LEVEL " + (int) wanted, 0xFFFF4040);
+            g.toast(wantedVoice((int) wanted), g.t("surface.wanted_level", Map.of("level", (int) wanted)), 0xFFFF4040);
             if ((int) wanted >= 3 && before < 3) {
-                g.banner(VoiceLine.SONIC_APPROACHING, "SONIC IS COMING!", "Repel the heroes or escape", 0xFF4080FF);
+                g.banner(VoiceLine.SONIC_APPROACHING, g.t("surface.sonic_coming.title"), g.t("surface.sonic_coming.sub"), 0xFF4080FF);
             }
         }
     }
@@ -1119,13 +1211,13 @@ public final class SurfaceMode implements Mode {
             wanted -= 0.008f;
             if ((int) wanted < level) {
                 if ((int) wanted == 0) {
-                    g.toast(VoiceLine.WANTED_CLEAR, "WANTED LEVEL CLEARED", 0xFF60FF60);
+                    g.toast(VoiceLine.WANTED_CLEAR, g.t("surface.wanted_cleared"), 0xFF60FF60);
                     for (Hero h : heroes) {
                         h.hp = 0;
                     }
                     g.sound.music(planet.spec.biome.music());
                 } else {
-                    g.toast(wantedVoice((int) wanted), "WANTED LEVEL " + (int) wanted, 0xFFFFC040);
+                    g.toast(wantedVoice((int) wanted), g.t("surface.wanted_level", Map.of("level", (int) wanted)), 0xFFFFC040);
                 }
             }
         }
@@ -1235,7 +1327,7 @@ public final class SurfaceMode implements Mode {
                 pickups.add(pk);
             }
             ship.laughTicks = 100;
-            g.toast(h.name().toUpperCase() + " REPELLED!", 0xFF80FF80);
+            g.toast(g.t("surface.hero_repelled", Map.of("hero", h.name())), 0xFF80FF80);
         } else {
             explosion(h.x, h.centreY(), false);
             freeAnimal(h.x, h.centreY());
@@ -1329,13 +1421,13 @@ public final class SurfaceMode implements Mode {
                 int left = p.cargo.add(pk.item, pk.amount);
                 int got = pk.amount - left;
                 if (got > 0) {
-                    g.toasts.pickup(pk.item, got, g.catalog.name(pk.item), g.catalog.item(pk.item).colour());
+                    g.toasts.pickup(pk.item, got, g.catalog.name(g.messages(), pk.item), g.catalog.item(pk.item).colour());
                     g.sound.sfx(Sound.PLINK, 4);
                 }
                 if (left > 0) {
                     pk.amount = left;
                     if (g.ticks % 90 == 0) {
-                        g.toast(VoiceLine.CARGO_FULL, "CARGO FULL", 0xFFFF5050);
+                        g.toast(VoiceLine.CARGO_FULL, g.t("surface.cargo_full"), 0xFFFF5050);
                     }
                     pk.vx = -pk.vx;
                     pk.age = 0;
@@ -1466,7 +1558,7 @@ public final class SurfaceMode implements Mode {
                 pl.graveSystem = Long.MIN_VALUE;
                 things.remove(t);
                 graveThing = null;
-                g.toast(VoiceLine.CARGO_RECOVERED, "CARGO RECOVERED (" + recovered + ")", 0xFF80FF80);
+                g.toast(VoiceLine.CARGO_RECOVERED, g.t("surface.cargo_recovered", Map.of("count", recovered)), 0xFF80FF80);
                 g.sound.sfx(Sound.GRAB);
                 return;
             }
@@ -1500,7 +1592,7 @@ public final class SurfaceMode implements Mode {
                         p.beaconY = t.y;
                         p.life = Math.min(p.maxLife(), p.life + 25);
                         g.sound.sfx(Sound.STARPOST);
-                        if (g.save()) g.toast(VoiceLine.SAVE_COMPLETE, "PROGRESS SAVED", 0xFF60C0FF);
+                        if (g.save()) g.toast(VoiceLine.SAVE_COMPLETE, g.t("surface.progress_saved"), 0xFF60C0FF);
                     }
                 }
                 case Planet.P_CAPSULE -> {
@@ -1543,28 +1635,28 @@ public final class SurfaceMode implements Mode {
                 for (int i = 0; i < 10; i++) {
                     pickups.add(new Pickup(Pickup.RINGS, 0, 10, t.x, t.y - 16, rng.range(-2f, 2f), rng.range(-4f, -1.5f)));
                 }
-                g.toast(VoiceLine.RINGS_RECEIVED, "SUPER RING!", 0xFFFFE040);
+                g.toast(VoiceLine.RINGS_RECEIVED, g.t("surface.monitor.super_ring"), 0xFFFFE040);
             }
             case 1, 2 -> {
                 p.shield = Math.max(p.shield, Math.max(p.maxShield(), 40));
                 g.sound.sfx(t.variant == 1 ? Sound.FIRE_SHIELD : Sound.LIGHTNING_SHIELD);
                 g.toast(t.variant == 1 ? VoiceLine.BARRIER_FIRE : VoiceLine.BARRIER_THUNDER,
-                        t.variant == 1 ? "FIRE BARRIER!" : "THUNDER BARRIER!", 0xFF80E0FF);
+                        g.t(t.variant == 1 ? "surface.monitor.fire_barrier" : "surface.monitor.thunder_barrier"), 0xFF80E0FF);
             }
             case 3 -> {
                 invincible = 60 * 15;
                 g.sound.music(Sound.M_INVINCIBLE);
-                g.toast(VoiceLine.INVINCIBLE, "INVINCIBLE!", 0xFFFFFFFF);
+                g.toast(VoiceLine.INVINCIBLE, g.t("surface.monitor.invincible"), 0xFFFFFFFF);
             }
             case 4 -> {
-                g.toast(VoiceLine.TRAP, "IT'S A TRAP!", 0xFF4080FF);
+                g.toast(VoiceLine.TRAP, g.t("surface.monitor.trap"), 0xFF4080FF);
                 addWanted(g, Math.max(0, 3.05f - wanted) / Math.max(0.3f, planet.spec.sentinels == 0 ? 0.35f : 1f));
                 heroWave = 0;
             }
             default -> {
                 scatterShards(t.x, t.y - 16, 30 + rng.nextInt(40));
                 ship.laughTicks = 80;
-                g.toast(VoiceLine.SHARDS_RECEIVED, "EGGMAN MONITOR! CHAOS SHARDS!", 0xFFFF8080);
+                g.toast(VoiceLine.SHARDS_RECEIVED, g.t("surface.monitor.eggman"), 0xFFFF8080);
             }
         }
     }
@@ -1581,10 +1673,12 @@ public final class SurfaceMode implements Mode {
         if (p.bonusSlots < Player.MAX_BONUS_SLOTS) {
             p.bonusSlots++;
             p.cargo.resize(p.slots());
-            g.banner(VoiceLine.CARGO_EXPANDED, "CARGO POD EXPANDED", "Egg Mobile cargo: " + p.slots() + " slots", 0xFFFFC040);
+            g.banner(VoiceLine.CARGO_EXPANDED, g.t("surface.capsule.expanded.title"),
+                    g.t("surface.capsule.expanded.sub", Map.of("slots", p.slots())), 0xFFFFC040);
         } else {
             p.shards += 100;
-            g.banner(VoiceLine.CAPSULE_SALVAGED, "CAPSULE SALVAGED", "+100 CHAOS SHARDS", 0xFFFFC040);
+            g.banner(VoiceLine.CAPSULE_SALVAGED, g.t("surface.capsule.salvaged.title"),
+                    g.t("surface.capsule.salvaged.sub", Map.of("shards", 100)), 0xFFFFC040);
         }
         ship.laughTicks = 90;
     }
@@ -1596,37 +1690,24 @@ public final class SurfaceMode implements Mode {
         p.looted.add(t.id);
         g.sound.sfx(Sound.GHOST_APPEAR);
         Rng r = new Rng(t.seed);
-        String lore = pickLore(r);
-        List<String> lines = new ArrayList<>(eggsky.ui.Ui.wrap(lore, 50));
+        String lore = g.t("surface.ruins.lore." + r.nextInt(8));
+        List<String> lines = new ArrayList<>(eggsky.ui.Ui.wrap(g.font, lore, 296, g.langTag()));
         lines.add("");
         if (p.emeraldCount() < 7 && (p.shrineSystem == Long.MIN_VALUE || r.chance(0.0))) {
             StarSystem target = revealShrine(g, r);
             g.voice.say(VoiceLine.EMERALD_SIGNAL);
-            lines.add("THE GLYPHS PULSE GREEN: A CHAOS EMERALD SIGNAL!");
-            lines.add("Signal: " + target.name + ", planet " + (p.shrinePlanet + 1));
+            lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.ruins.signal_heading"), 296, g.langTag()));
+            lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.ruins.signal_where",
+                    Map.of("system", target.displayName(g.messages()), "planet", p.shrinePlanet + 1)), 296, g.langTag()));
             g.sound.sfx(Sound.SUPER_EMERALD);
         } else if (r.chance(0.5)) {
             gain(g, Catalog.ECHIDNA_RELIC, 1, t.x, t.y - 40);
-            lines.add("A relic falls loose from the stone.");
+            lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.ruins.relic"), 296, g.langTag()));
         } else {
             scatterShards(t.x, t.y - 40, 40 + r.nextInt(30));
-            lines.add("Chaos energy spills from the carvings.");
+            lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.ruins.shards"), 296, g.langTag()));
         }
-        openDialog("ECHIDNA RUINS", lines, new String[] {"CONTINUE"}, new Runnable[] {() -> { }});
-    }
-
-    private static String pickLore(Rng r) {
-        String[] lore = {
-                "The ancients wrote of seven stones that bind the stars. Where the galaxy turns, their master waits.",
-                "Here the guardians sealed the Emeralds away from a man with a magnificent moustache. It did not work.",
-                "Beware the blue wind. It moves faster than thought and hates machines.",
-                "The heart of the galaxy hungers for seven lights. Bring them, and the stars will kneel.",
-                "Our people flew between these worlds on rings of gold. The rings remember the way to the centre.",
-                "Chaos is power, power enriched by the heart. The servers are the seven Chaos.",
-                "A tablet of tallies: 7 emeralds, 1 master, 0 hedgehogs welcome.",
-                "Those who dig too greedily will hear the drums of the guardians.",
-        };
-        return lore[r.nextInt(lore.length)];
+        openDialog(g.t("surface.ruins.title"), lines, new String[] {g.t("surface.ruins.continue")}, new Runnable[] {() -> { }});
     }
 
     /** Picks the next emerald shrine: a system toward the core, within reach. */
@@ -1653,9 +1734,13 @@ public final class SurfaceMode implements Mode {
 
     private void giantRing(Game g, Thing t) {
         g.sound.sfx(Sound.BIG_RING);
-        openDialog("GIANT RING", List.of("The ring hums with stolen chaos energy.", "",
-                        "Ride it toward the galactic core?", "(A free jump, further than any hyperdrive.)"),
-                new String[] {"ENTER THE RING", "NOT YET"},
+        List<String> lines = new ArrayList<>();
+        lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.giant_ring.line1"), 296, g.langTag()));
+        lines.add("");
+        lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.giant_ring.line2"), 296, g.langTag()));
+        lines.addAll(eggsky.ui.Ui.wrap(g.font, g.t("surface.giant_ring.line3"), 296, g.langTag()));
+        openDialog(g.t("surface.giant_ring.title"), lines,
+                new String[] {g.t("surface.giant_ring.enter"), g.t("surface.giant_ring.cancel")},
                 new Runnable[] {() -> {
                     t.spent = true;
                     g.player.looted.add(t.id);
@@ -1690,10 +1775,11 @@ public final class SurfaceMode implements Mode {
         g.flash(0xFFFFFFFF, 12);
         ship.laughTicks = 200;
         if (p.emeraldCount() >= 7) {
-            g.banner(VoiceLine.EMERALDS_COMPLETE, "ALL SEVEN CHAOS EMERALDS!", "The galactic core is open to you", emeraldColour(n));
+            g.banner(VoiceLine.EMERALDS_COMPLETE, g.t("surface.emerald.all.title"),
+                    g.t("surface.emerald.all.sub"), emeraldColour(n));
         } else {
-            g.banner(VoiceLine.EMERALD_FOUND, "CHAOS EMERALD " + (n + 1) + " OF 7", "Find more echidna ruins for the next signal",
-                    emeraldColour(n));
+            g.banner(VoiceLine.EMERALD_FOUND, g.t("surface.emerald.found.title", Map.of("count", n + 1)),
+                    g.t("surface.emerald.found.sub"), emeraldColour(n));
         }
         g.save();
     }
@@ -1757,13 +1843,14 @@ public final class SurfaceMode implements Mode {
         int[] which = {Vitals.LIFE, Vitals.HAZARD, Vitals.LAUNCH, Vitals.HULL};
         for (int i = 0; i < keys.length; i++) {
             if (g.ctx.keyPressed(keys[i])) {
-                String msg = Vitals.recharge(p, which[i]);
-                if (msg != null) {
-                    g.toast(Vitals.name(which[i]).toUpperCase() + " " + msg, 0xFF80FFFF);
+                Vitals.RechargeResult res = Vitals.recharge(p, which[i]);
+                if (res != null) {
+                    g.toast(Vitals.formatRecharge(g.messages(), g.catalog, which[i], res), 0xFF80FFFF);
                     g.voice.recharged(g.player, which[i]);
                     g.sound.sfx(Sound.SHIELD, 5);
                 } else {
-                    g.toast(VoiceLine.RECHARGE_UNAVAILABLE, "NOTHING TO RECHARGE " + Vitals.name(which[i]).toUpperCase(), 0xFFFF8080);
+                    g.toast(VoiceLine.RECHARGE_UNAVAILABLE,
+                            g.t("vitals.nothing_for", Map.of("system", Vitals.name(g.messages(), which[i]))), 0xFFFF8080);
                     g.sound.sfx(Sound.ERROR, 10);
                 }
             }
@@ -1808,14 +1895,17 @@ public final class SurfaceMode implements Mode {
 
     /** The objective text for the HUD, or null. */
     public String objective() {
+        var m = game.messages();
         return switch (game.player.tutorial) {
-            case 0 -> "Mine FERRITE from rocks: hold SPACE / Z  (30)";
-            case 1 -> "Laser the blue DI-HYDROGEN crystals  (40)";
-            case 2 -> "ENTER: menu > REFINE Di-hydrogen and Ferrite";
-            case 3 -> "Menu > CRAFT: build EGG FUEL";
-            case 4 -> "Press 3 to fuel thrusters, hold UP + C to launch";
+            case 0 -> game.t("surface.objective.0", Map.of("ferrite", game.catalog.name(m, Catalog.FERRITE)));
+            case 1 -> game.t("surface.objective.1", Map.of("dihydrogen", game.catalog.name(m, Catalog.DIHYDROGEN)));
+            case 2 -> game.t("surface.objective.2", Map.of(
+                    "dihydrogen", game.catalog.name(m, Catalog.DIHYDROGEN),
+                    "ferrite", game.catalog.name(m, Catalog.FERRITE)));
+            case 3 -> game.t("surface.objective.3", Map.of("fuel", game.catalog.name(m, Catalog.EGG_FUEL)));
+            case 4 -> game.t("surface.objective.4");
             default -> game.player.emeraldCount() < 7 && game.player.shrineSystem != Long.MIN_VALUE
-                    ? "Chaos Emerald signal: " + shrineName() : null;
+                    ? game.t("surface.objective.shrine", Map.of("where", shrineName())) : null;
         };
     }
 
@@ -1825,12 +1915,212 @@ public final class SurfaceMode implements Mode {
             return "?";
         }
         boolean here = s.id == planet.system.id;
-        return here ? "planet " + (game.player.shrinePlanet + 1) + " of this system" : s.name;
+        return here ? game.t("surface.objective.shrine_here", Map.of("planet", game.player.shrinePlanet + 1))
+                : s.displayName(game.messages());
+    }
+
+    // ---------------------------------------------------------------- staging (debug)
+
+    /**
+     * Film staging for capture tools: {@code cam:follow|hold}, {@code cam:ship:dx:dy} (centre on
+     * the pod plus an offset and hold), {@code cam:pan:dx:dy:ticks} (ease by an offset),
+     * {@code ship:dx:dy} (place the pod relative to the view centre),
+     * {@code spawn:fauna:count:scale:dx:dy[:vx]} (creatures of a ROM body near the view centre;
+     * flyers keep that height, {@code vx} sets a steady course) and {@code worm[:dx[:dir]]}
+     * (wake the desert colossus). Positions are pixels from the centre of the view.
+     */
+    @Override
+    public boolean debug(Game g, String[] p) {
+        switch (p[0]) {
+            case "cam" -> {
+                String how = p.length > 1 ? p[1] : "follow";
+                switch (how) {
+                    case "follow" -> camMode = 0;
+                    case "hold" -> camMode = 1;
+                    case "ship" -> {
+                        float nx = terrain.wrapX(ship.x + arg(p, 2, 0));
+                        skyScrollX += terrain.dx(camX, nx);
+                        camX = nx;
+                        camY = ship.y + arg(p, 3, 0) - g.height / 2f;
+                        lastCamX = camX;
+                        lastCamY = camY;
+                        camMode = 1;
+                    }
+                    case "sea" -> {
+                        // Frame the ocean: the surface {@code dy} pixels below the top of the view.
+                        if (!sea.present()) {
+                            return false;
+                        }
+                        float nx = terrain.wrapX(ship.x + arg(p, 2, 0));
+                        skyScrollX += terrain.dx(camX, nx);
+                        camX = nx;
+                        camY = planet.seaLevel - arg(p, 3, 40);
+                        lastCamX = camX;
+                        lastCamY = camY;
+                        camMode = 1;
+                    }
+                    case "pan" -> {
+                        panFromX = camX;
+                        panFromY = camY;
+                        panDx = arg(p, 2, 0);
+                        panDy = arg(p, 3, 0);
+                        panLength = Math.max(1, (int) arg(p, 4, 60));
+                        panTicks = 0;
+                        camMode = 2;
+                    }
+                    default -> {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            case "ship" -> {
+                if (p.length > 1 && p[1].equals("flat")) {
+                    // The widest level stretch of open ground: a stage for a wide shot.
+                    boolean underSea = p.length > 3 && p[3].equals("sea") && sea.present();
+                    float x = flattestGround(underSea ? g.width / 2 : g.width, underSea);
+                    ship.x = x;
+                    ship.y = terrain.topFloor(x) - ship.bottom - 12 - arg(p, 2, 0);
+                    ship.vx = 0;
+                    ship.vy = 0;
+                    phase = PLAY;
+                    phaseTicks = 0;
+                    camX = x;
+                    camY = ship.y - g.height * 0.52f;
+                    lastCamX = camX;
+                    lastCamY = camY;
+                    return true;
+                }
+                ship.x = terrain.wrapX(camX + arg(p, 1, 0));
+                ship.y = camY + g.height / 2f + arg(p, 2, 0);
+                ship.vx = 0;
+                ship.vy = 0;
+                if (phase == DESCEND) {
+                    phase = PLAY;
+                    phaseTicks = 0;
+                }
+                return true;
+            }
+            case "spawn" -> {
+                eggsky.art.FaunaDef body = p.length > 1 ? g.art.fauna.byKey(p[1]) : null;
+                if (body == null || g.art.rom(body.game()) == null) {
+                    return false;
+                }
+                int count = (int) arg(p, 2, 1);
+                Species species = new Species(planet.key + ":stage:" + body.key(), Species.FAUNA, body.name(),
+                        Rng.hash(planet.spec.seed, body.key().hashCode()));
+                species.body = body;
+                species.recolor = new eggsky.core.Recolor(planet.spec.ground.hueShift(), 1, 1, 0, 0);
+                species.scale = arg(p, 3, 1);
+                species.temperament = body.animal() ? Species.SKITTISH : Species.PASSIVE;
+                species.health = Math.round(6 * species.scale);
+                species.speed = 1;
+                float x = camX + arg(p, 4, 0);
+                float y = camY + g.height / 2f + arg(p, 5, 0);
+                float vx = arg(p, 6, 0);
+                for (int i = 0; i < count; i++) {
+                    float cxw = terrain.wrapX(x + i * 26 * species.scale * (vx < 0 ? 1 : -1) + rng.range(-6f, 6f));
+                    Creature cr = new Creature(species, "stage." + body.key() + "." + i, cxw, y + rng.range(-10f, 10f),
+                            Rng.hash(planet.spec.seed, i, body.key().hashCode()));
+                    if (cr.flies()) {
+                        cr.holdY = cr.y;
+                    } else {
+                        int floor = terrain.topFloor(cxw);
+                        if (floor >= 0) {
+                            cr.y = floor;
+                        }
+                    }
+                    cr.driveVx = vx;
+                    creatures.add(cr);
+                }
+                return true;
+            }
+            case "farworm" -> {
+                // farworm:sx:dir:scale:row - a distant worm burrowing along background row {@code row}.
+                farWormRow = (int) arg(p, 4, 262);
+                farWormScroll0 = bandScroll(g, farWormRow);
+                farWorm.start(arg(p, 1, 0), (int) arg(p, 2, 1), arg(p, 3, 1.4f));
+                return true;
+            }
+            case "worm" -> {
+                int dir = (int) arg(p, 2, 1);
+                float x = p.length > 1 ? camX + arg(p, 1, 0) : ship.x - dir * 150;
+                colossus.start(g, terrain, terrain.wrapX(x), dir);
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
+    /**
+     * The levellest open stretch near the planet's natural ground line. Under the sea the floor must
+     * lie a shallow dive below the surface, so a shot can hold the seabed and the waterline together.
+     */
+    private float flattestGround(int span, boolean underSea) {
+        float best = terrain.width() / 2f;
+        int bestScore = Integer.MAX_VALUE;
+        int samples = span / 16;
+        for (int x = 0; x < terrain.width(); x += 16) {
+            int lo = Integer.MAX_VALUE;
+            int hi = Integer.MIN_VALUE;
+            int sum = 0;
+            for (int k = 0; k < samples; k++) {
+                int floor = terrain.topFloor(terrain.wrapX(x + k * 16f));
+                if (floor < 60) {
+                    hi = Integer.MAX_VALUE / 2;
+                    break;
+                }
+                lo = Math.min(lo, floor);
+                hi = Math.max(hi, floor);
+                sum += floor;
+            }
+            if (hi >= Integer.MAX_VALUE / 2) {
+                continue;
+            }
+            int score;
+            if (underSea) {
+                int depthLo = lo - planet.seaLevel;
+                int depthHi = hi - planet.seaLevel;
+                if (depthLo < 100 || depthHi > 170) {
+                    continue;
+                }
+                score = hi - lo;
+            } else {
+                score = hi - lo + Math.abs(sum / samples - planet.groundLevel) / 4;
+            }
+            if (score < bestScore) {
+                bestScore = score;
+                best = terrain.wrapX(x + span / 2f);
+            }
+        }
+        if (underSea && bestScore == Integer.MAX_VALUE) {
+            return flattestGround(span, false);
+        }
+        return best;
+    }
+
+    private static float arg(String[] p, int i, float fallback) {
+        return p.length > i ? Float.parseFloat(p[i]) : fallback;
     }
 
     // ---------------------------------------------------------------- camera
 
     private void updateCamera(Game g) {
+        if (camMode == 1) {
+            return;
+        }
+        if (camMode == 2) {
+            panTicks = Math.min(panLength, panTicks + 1);
+            float u = panTicks / (float) panLength;
+            float e = u * u * (3 - 2 * u);
+            float nx = terrain.wrapX(panFromX + panDx * e);
+            skyScrollX += terrain.dx(camX, nx);
+            camX = nx;
+            camY = panFromY + panDy * e;
+            return;
+        }
         float lead = ship.vx * 22;
         float targetX = ship.x + lead;
         float dx = terrain.dx(camX, targetX);
@@ -1839,7 +2129,9 @@ public final class SurfaceMode implements Mode {
         camX = terrain.wrapX(camX + travel);
         float targetY = ship.y - g.height * 0.52f + ship.vy * 6;
         camY += (targetY - camY) * (phase == LAUNCH || phase == DESCEND ? 0.3f : 0.1f);
-        camY = Math.max(-420, Math.min(terrain.height() - g.height + 40, camY));
+        // The climb to orbit and the fall from it leave the usual ceiling behind.
+        float ceiling = phase == LAUNCH || phase == DESCEND ? -1800 : -420;
+        camY = Math.max(ceiling, Math.min(terrain.height() - g.height + 40, camY));
     }
 
     // ---------------------------------------------------------------- creature art
@@ -1847,14 +2139,24 @@ public final class SurfaceMode implements Mode {
     public SceneSpriteSet creatureArt(Species s) {
         String key = planet.generationKey + ":" + s.body.key();
         if (creatureSets.get(key) == null) {
-            int[] palette = s.body.game().equals(planet.spec.biome.game()) ? planet.palette : null;
-            if (palette == null) {
-                palette = new int[64];
-            }
+            int[] palette = s.body.game().equals(planet.spec.biome.game()) ? planet.palette : homePalette(s.body);
             SceneSpriteSet set = game.art.creature(s.body, palette, key);
             if (set != null) creatureSets.put(key, set);
         }
         return creatureSets.get(key);
+    }
+
+    /**
+     * Colours for a body from another game than this planet's (only the {@code spawn} staging command puts one here:
+     * generated planets draw fauna from their own game). The body's art indexes its home zone's palette, so it takes
+     * that zone's level palette; the planet's palette would recolour it with unrelated lines, and the old all-zero
+     * fallback made every pixel transparent, so a staged Pointdexter or Jawz on a Labyrinth world was invisible.
+     */
+    private int[] homePalette(eggsky.art.FaunaDef body) {
+        int zone = Long.numberOfTrailingZeros(body.zones());
+        com.openggf.mods.scene.SceneLevelKit home = zone < 64 ? game.art.levelKit(body.game(), zone, 0) : null;
+        int[] palette = home == null ? null : home.palette();
+        return palette != null && palette.length > 0 ? palette : new int[64];
     }
 
     public SceneSprite creatureFrame(Species s, int frame) {
@@ -1889,6 +2191,9 @@ public final class SurfaceMode implements Mode {
         float cx = camX - shakeX;
         float cy = camY - shakeY;
         drawSky(g, c, tint, cx, cy);
+        farWorm.draw(g, colossus.sprites(g), c, lastBgY + farWormRow, (float) (bandScroll(g, farWormRow) - farWormScroll0),
+                planet.skyBottom, tint);
+        sea.drawDepths(c, g, cy, skyScrollX + terrain.dx(camX, cx), tint);
         drawTerrain(g, c, tint, cx, cy);
         int entityTint = tint;
         for (Thing t : things) {
@@ -1913,8 +2218,9 @@ public final class SurfaceMode implements Mode {
             if (t.kind == Planet.P_WRECK && !t.alive) {
                 continue;
             }
-            t.draw(this, c, sx, sy, g.ticks, entityTint);
+            t.draw(this, c, sx, sy, g.ticks, sea.under(t.y) ? Sea.submerged(entityTint) : entityTint);
         }
+        colossus.draw(this, g, c, cx, cy, entityTint);
         for (Creature cr : creatures) {
             if (!cr.alive) {
                 continue;
@@ -1924,7 +2230,7 @@ public final class SurfaceMode implements Mode {
             if (sx < -60 || sx > g.width + 60 || sy < -60 || sy > g.height + 60) {
                 continue;
             }
-            cr.draw(this, c, sx, sy, g.ticks, entityTint);
+            cr.draw(this, c, sx, sy, g.ticks, sea.under(cr.centreY()) ? Sea.submerged(entityTint) : entityTint);
         }
         for (Pickup pk : pickups) {
             float sx = g.width / 2f + terrain.dx(cx, pk.x);
@@ -1954,6 +2260,9 @@ public final class SurfaceMode implements Mode {
         if (beamOn && phase == PLAY) {
             drawBeam(g, c, shipSx, shipSy, cx, cy);
         }
+        if (phase == DESCEND && ship.y < -60) {
+            drawHeatShell(c, shipSx, shipSy, Math.min(1, (-60 - ship.y) / 260f), g.ticks);
+        }
         if (phase != DEAD || phaseTicks < 60) {
             ship.draw(g, c, shipSx, shipSy, phase == DESCEND || phase == LAUNCH || g.in.up && phase == PLAY,
                     phase == DEAD ? Art.SHIP_HEAD_HURT : -1);
@@ -1981,26 +2290,70 @@ public final class SurfaceMode implements Mode {
             }
         }
         particles.draw(c, cx, cy, terrain.width(), g.width, g.height);
+        sea.draw(c, g, cy);
+        if (phase == LAUNCH) {
+            drawClimb(g, c);
+        }
         if (pulse >= 0) {
             drawPulse(g, c, shipSx, shipSy);
         }
         weather.drawOverlay(c, g, terrain.dx(lastCamX, camX), camY - lastCamY, sheltered);
         lastCamX = camX;
         lastCamY = camY;
+        if (g.cinema) {
+            drawLaunchFade(g, c);
+            return;
+        }
         drawScanMarkers(g, c, cx, cy);
         if (visor) {
             SurfaceHud.drawVisor(this, g, c, cx, cy);
         }
-        if (phase == LAUNCH) {
-            float t = Math.min(1, phaseTicks / 110f);
-            c.fill(0, 0, g.width, g.height, Colour.alpha(0xFF000010, Math.round(t * t * 255)));
-        }
+        drawLaunchFade(g, c);
         if (phase == DEAD && phaseTicks > 90) {
             c.fill(0, 0, g.width, g.height, Colour.alpha(0xFF000000, Math.min(255, (phaseTicks - 90) * 6)));
         }
         SurfaceHud.draw(this, g, c);
         if (dialogTitle != null) {
             SurfaceHud.drawDialog(g, c, dialogTitle, dialogLines, dialogOptions, dialogChoice);
+        }
+    }
+
+    /** The last moments of the climb fade into the black of orbit. */
+    private void drawLaunchFade(Game g, SceneCanvas c) {
+        if (phase == LAUNCH && phaseTicks > LAUNCH_TICKS - 30) {
+            float t = (phaseTicks - (LAUNCH_TICKS - 30)) / 30f;
+            c.fill(0, 0, g.width, g.height, Colour.alpha(0xFF000010, Math.round(Math.min(1, t) * 255)));
+        }
+    }
+
+    /** Air rushing past during the climb, thinning out with altitude. */
+    private void drawClimb(Game g, SceneCanvas c) {
+        float air = Math.max(0, Math.min(1, 1 + camY / 900f));
+        if (air <= 0) {
+            return;
+        }
+        for (int i = 0; i < 30; i++) {
+            long h = Rng.mix(i * 0x2545F491L);
+            int x = (int) ((h & 0x3FF) % g.width);
+            int len = 10 + (int) ((h >>> 12) & 15);
+            int y = (int) Math.floorMod((long) ((h >>> 20) % 400 + phaseTicks * (9 + (h >>> 40 & 3))), (long) (g.height + len)) - len;
+            c.fill(x, y, 1, len, Colour.alpha(0xFFFFFFFF, Math.round(air * 110)));
+        }
+    }
+
+    /** A plasma shell around the pod while it falls through the upper atmosphere. */
+    private void drawHeatShell(SceneCanvas c, float sx, float sy, float heat, long ticks) {
+        int flicker = (int) (ticks % 3);
+        int r = 30 + flicker;
+        for (int k = 0; k < 3; k++) {
+            int rr = r + 6 - k * 6;
+            int colour = k == 0 ? 0xFFFF5010 : k == 1 ? 0xFFFFA030 : 0xFFFFF0B0;
+            int alpha = Math.round(heat * (k == 2 ? 120 : 90));
+            for (int y = -rr; y <= rr / 3; y += 2) {
+                // A bow shock: wide below the pod, trailing up past it.
+                int half = (int) Math.round(Math.sqrt(Math.max(0, rr * rr - y * y)) * (y > 0 ? 1.0 : 0.7));
+                c.fill((int) sx - half, (int) sy + y - 6, half * 2, 2, Colour.alpha(colour, alpha));
+            }
         }
     }
 
@@ -2012,7 +2365,29 @@ public final class SurfaceMode implements Mode {
         // Higher means darker: the edge of space above the act.
         float space = Math.max(0, Math.min(1, -cy / 420f));
         top = Colour.lerp(top, 0xFF000010, space);
-        c.clear(top & 0xFFFFFF);
+        SceneImage bg = backdropImage;
+        int bgH = planet.contentHeight;
+        // The scenery's bottom sits at the screen's bottom when the camera is at the planet's usual
+        // ground level, and drifts slowly with altitude.
+        int bgY = Math.round(g.height - bgH + (planet.groundLevel - g.height * 0.62f - cy) * 0.12f);
+        lastBgY = bgY;
+        int skyRows = planet.skyRows;
+        if (skyRows > 0) {
+            // Grade the open sky from the zenith to a paler horizon where the scenery starts.
+            int horizon = Math.min(g.height, bgY + skyRows);
+            int zenith = Colour.lerp(top, 0xFF000010, 0.45f);
+            int haze = Colour.lerp(top, 0xFFFFFFFF, 0.28f * (1 - space));
+            c.clear(zenith & 0xFFFFFF);
+            for (int y = 0; y < horizon; y += 2) {
+                float t = horizon <= 0 ? 1 : (float) y / horizon;
+                c.fill(0, y, g.width, 2, Colour.lerp(zenith, haze, t * t));
+            }
+            if (horizon < g.height) {
+                c.fill(0, horizon, g.width, g.height - horizon, haze);
+            }
+        } else {
+            c.clear(top & 0xFFFFFF);
+        }
         weather.drawStars(c, g, cx);
         if (space > 0.1f) {
             for (int i = 0; i < 40; i++) {
@@ -2020,19 +2395,17 @@ public final class SurfaceMode implements Mode {
                 c.fill((int) (h & 511) % g.width, (int) ((h >>> 9) % g.height), 1, 1, Colour.alpha(0xFFFFFFFF, Math.round(space * 200)));
             }
         }
-        SceneImage bg = backdropImage;
-        int bgH = planet.contentHeight;
-        // The scenery's bottom sits at the screen's bottom when the camera is at the planet's usual
-        // ground level, and drifts slowly with altitude.
-        int bgY = Math.round(g.height - bgH + (planet.groundLevel - g.height * 0.62f - cy) * 0.12f);
-        SceneDraw style = SceneDraw.plain().withTint(tint);
+        // The scenery dims as the pod climbs toward space.
+        int dim = Colour.lerp(tint, 0xFF101020, space * 0.85f);
+        SceneDraw style = SceneDraw.plain().withTint(dim);
         int w = bg.width();
         for (SceneBackdrop.Band band : planet.bands) {
-            if (band.top() >= bgH) {
+            int bandTop = Math.max(band.top(), skyRows);
+            if (bandTop >= bgH || bandTop >= band.top() + band.height()) {
                 continue;
             }
-            int y0 = bgY + band.top();
-            int bandHeight = Math.min(band.height(), bgH - band.top());
+            int y0 = bgY + bandTop;
+            int bandHeight = Math.min(band.top() + band.height(), bgH) - bandTop;
             if (y0 > g.height || y0 + bandHeight < 0) {
                 continue;
             }
@@ -2041,15 +2414,25 @@ public final class SurfaceMode implements Mode {
             int done = 0;
             while (done < g.width) {
                 int run = Math.min(w - col, g.width - done);
-                c.drawRegion(bg, col, band.top(), run, bandHeight, done, y0, run, bandHeight, style);
+                c.drawRegion(bg, col, bandTop, run, bandHeight, done, y0, run, bandHeight, style);
                 done += run;
                 col = 0;
             }
         }
         float below = bgY + bgH;
         if (below < g.height) {
-            c.fill(0, (int) below, g.width, g.height - (int) below + 1, bottom);
+            c.fill(0, (int) below, g.width, g.height - (int) below + 1, Colour.lerp(bottom, 0xFF101020, space * 0.85f));
         }
+    }
+
+    /** Horizontal scroll of the background band holding row {@code row}, in that band's pixels. */
+    private double bandScroll(Game g, int row) {
+        for (SceneBackdrop.Band band : planet.bands) {
+            if (row >= band.top() && row < band.top() + band.height()) {
+                return skyScrollX * band.speed() + band.drift() * g.ticks;
+            }
+        }
+        return 0;
     }
 
     private void drawTerrain(Game g, SceneCanvas c, int tint, float cx, float cy) {
@@ -2060,15 +2443,26 @@ public final class SurfaceMode implements Mode {
         int r0 = Math.max(0, (int) Math.floor(cy / size));
         int r1 = Math.min(terrain.rows() - 1, (int) Math.floor((cy + g.height) / size));
         SceneDraw style = SceneDraw.plain().withTint(tint);
+        SceneDraw wet = SceneDraw.plain().withTint(Sea.submerged(tint));
+        int seaY = sea.present() ? Math.round(planet.seaLevel - cy) : Integer.MAX_VALUE;
         for (int row = r0; row <= r1; row++) {
             for (int col = c0; col <= c1; col++) {
                 SceneImage img = terrain.image(col, row);
                 if (img == null) {
                     continue;
                 }
-                float sx = col * size - left;
-                float sy = row * size - cy;
-                c.draw(img, Math.round(sx), Math.round(sy), style);
+                int sx = Math.round(col * size - left);
+                int sy = Math.round(row * size - cy);
+                if (seaY >= sy + size) {
+                    c.draw(img, sx, sy, style);
+                } else if (seaY <= sy) {
+                    c.draw(img, sx, sy, wet);
+                } else {
+                    // The waterline crosses this block: dry above, submerged below.
+                    int cut = seaY - sy;
+                    c.drawRegion(img, 0, 0, size, cut, sx, sy, size, cut, style);
+                    c.drawRegion(img, 0, cut, size, size - cut, sx, seaY, size, size - cut, wet);
+                }
             }
         }
         float bottom = terrain.height() - cy;
@@ -2165,27 +2559,27 @@ public final class SurfaceMode implements Mode {
                     colour = 0xFFFFFFFF;
                 }
                 case Planet.P_CAPSULE -> {
-                    label = "POD";
+                    label = g.t("surface.scan.pod");
                     colour = 0xFFFFC040;
                 }
                 case Planet.P_RUINS -> {
-                    label = "RUIN";
+                    label = g.t("surface.scan.ruin");
                     colour = 0xFF40E0FF;
                 }
                 case Planet.P_STARPOST -> {
-                    label = "SAVE";
+                    label = g.t("surface.scan.save");
                     colour = 0xFF60A0FF;
                 }
                 case Planet.P_GIANT_RING -> {
-                    label = "RING";
+                    label = g.t("surface.scan.ring");
                     colour = 0xFFFFE040;
                 }
                 case Planet.P_SHRINE -> {
-                    label = "EMERALD";
+                    label = g.t("surface.scan.emerald");
                     colour = 0xFF60FF80;
                 }
                 case Planet.P_WRECK -> {
-                    label = "WRECK";
+                    label = g.t("surface.scan.wreck");
                     colour = 0xFFFF8040;
                 }
                 case Planet.P_RINGS -> {
@@ -2200,7 +2594,7 @@ public final class SurfaceMode implements Mode {
                     colour = eggsky.game.ShoppingList.wanted(g.player, t.yield) ? 0xFFFFE060 : item.colour();
                 }
             }
-            int w = eggsky.ui.Font.width(label) + 6;
+            int w = g.font.width(label) + 6;
             c.fill(Math.round(sx) - w / 2, Math.round(sy) - 5, w, 10, 0xA0000018);
             c.fill(Math.round(sx) - 1, Math.round(sy) + 5, 2, 4, colour);
             g.font.centre(c, label, Math.round(sx), Math.round(sy) - 3, colour);
@@ -2220,6 +2614,21 @@ public final class SurfaceMode implements Mode {
     @Override
     public boolean live() {
         return phase == PLAY;
+    }
+
+    /**
+     * Banners and warnings use the column beside the vitals panel, under the planet's name, rather than covering
+     * the vitals or the Egg Mobile; only a banner title too wide for that column drops below the vitals panel.
+     * All notifications wait while the analysis visor's catalogue card or a dialog (echidna ruins, a capsule) is
+     * up: both take the same space. The vitals' own red flashing still shows a low system meanwhile, and the
+     * system voice announces it.
+     */
+    @Override
+    public eggsky.ui.Toasts.Layout notices(Game g) {
+        boolean free = !visor && dialogTitle == null;
+        return new eggsky.ui.Toasts.Layout(SurfaceHud.VITALS_RIGHT + 3, g.width - 3,
+                SurfaceHud.locationBottom(this, g) + 3, false, 90, live() && free, free,
+                SurfaceHud.vitalsBottom(this, g) - 2);
     }
 
     // Accessors for the HUD.

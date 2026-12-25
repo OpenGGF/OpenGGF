@@ -15,7 +15,7 @@ import com.openggf.level.render.SpriteMappingPiece;
 import java.util.List;
 import java.util.Arrays;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 /**
  * ROM-backed asset contract for the donated S3K Data Select renderer.
@@ -88,6 +88,9 @@ public class S3kDataSelectRenderer {
     private static final int SCREEN_HEIGHT = 224;
     private static final int SCREEN_TILE_WIDTH = 40;
     private static final int SCREEN_TILE_HEIGHT = 28;
+    /** Atlas offset for the widescreen edge-fill tiles (two per row), clear of ROM VRAM tiles and portraits at 0x2000. */
+    private static final int EDGE_FILL_TILE_BASE = 0x1F00;
+    private int[] edgeFillWords;
 
     // Widescreen support — default 320 (native); set by setViewportWidth() before each draw.
     private int viewportWidth = SCREEN_WIDTH;
@@ -128,6 +131,8 @@ public class S3kDataSelectRenderer {
     private int[] cachedNoTextWords;
     private int[] cachedSaveTextWords;
     private int[] cachedDeleteTextWords;
+    private int[] compactPlaneAWords;
+    private int compactSlotCount;
     private String cachedLaunchErrorText;
     private int[] cachedLaunchErrorWords;
     private final int[][] cachedHeaderWords = new int[4][];
@@ -151,6 +156,8 @@ public class S3kDataSelectRenderer {
         }
 
         ensureCached(graphics, assets);
+        int slotCount = objectState.layoutObjects().slots().size();
+        int[] planeAWords = planeAWords(assets, slotCount);
         // Widescreen: shift all content right by xOffset() by subtracting xOffset() from cameraX
         // (since screen-space X = worldX - effectiveCameraX). The menu background is expanded
         // by tiling instead. xOffset() == 0 at native 320 — byte-identical.
@@ -161,12 +168,12 @@ public class S3kDataSelectRenderer {
         graphics.setInstancedBatchingEnabled(true);
         try {
             graphics.beginPatternBatch();
-            renderScreenTilemapTiled(graphics, assets.getMenuBackgroundLayoutWords(),
+            renderScreenTilemapTiled(graphics, assets, assets.getMenuBackgroundLayoutWords(),
                     SCREEN_TILE_WIDTH, SCREEN_TILE_HEIGHT, viewportWidth);
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
-            renderPlaneABase(graphics, assets.getPlaneALayoutWords(), cameraX, false);
+            renderPlaneABase(graphics, planeAWords, cameraX, false);
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
@@ -174,7 +181,7 @@ public class S3kDataSelectRenderer {
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
-            renderStaticPlaneTextOverlays(graphics, cameraX, false);
+            renderStaticPlaneTextOverlays(graphics, slotCount, cameraX, false);
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
@@ -186,7 +193,7 @@ public class S3kDataSelectRenderer {
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
-            renderPlaneABase(graphics, assets.getPlaneALayoutWords(), cameraX, true);
+            renderPlaneABase(graphics, planeAWords, cameraX, true);
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
@@ -194,7 +201,7 @@ public class S3kDataSelectRenderer {
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
-            renderStaticPlaneTextOverlays(graphics, cameraX, true);
+            renderStaticPlaneTextOverlays(graphics, slotCount, cameraX, true);
             flushLayer(graphics);
 
             graphics.beginPatternBatch();
@@ -250,12 +257,16 @@ public class S3kDataSelectRenderer {
     }
 
     /** Horizontal pixel offset for centering native-320 content. Returns 0 at native 320. */
-    private int xOffset() {
+    int xOffset() {
         return (viewportWidth - SCREEN_WIDTH) / 2;
     }
 
     public void reset() {
+        characterPortraitTiles.values().forEach(tiles -> tiles.palette().close());
+        characterPortraitTiles.clear();
+        nextCharacterPortraitTile = 0x2000;
         cached = false;
+        edgeFillWords = null;
         characterPalettesBuilt = false;
         cachedCharLine1 = null;
         cachedCharLine2 = null;
@@ -269,6 +280,7 @@ public class S3kDataSelectRenderer {
         cachedNoTextWords = null;
         cachedSaveTextWords = null;
         cachedDeleteTextWords = null;
+        compactPlaneAWords = null;
         cachedLaunchErrorText = null;
         cachedLaunchErrorWords = null;
         Arrays.fill(cachedHeaderWords, null);
@@ -281,15 +293,21 @@ public class S3kDataSelectRenderer {
             return;
         }
 
-        graphics.cachePatternTexture(new Pattern(), DATA_SELECT_PATTERN_BASE);
-        cachePatterns(graphics, assets.getMenuBackgroundPatterns(),
-                DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_S3_MENU_BG);
-        cachePatterns(graphics, assets.getMiscPatterns(),
-                DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_MISC);
-        cachePatterns(graphics, assets.getExtraPatterns(),
-                DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_EXTRA);
-        cachePatterns(graphics, assets.getTextPatterns(),
-                DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_TEXT);
+        // One atlas flush for the screen's art; the draw that needs it follows the batch.
+        graphics.beginPatternAtlasBatch();
+        try {
+            graphics.cachePatternTexture(new Pattern(), DATA_SELECT_PATTERN_BASE);
+            cachePatterns(graphics, assets.getMenuBackgroundPatterns(),
+                    DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_S3_MENU_BG);
+            cachePatterns(graphics, assets.getMiscPatterns(),
+                    DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_MISC);
+            cachePatterns(graphics, assets.getExtraPatterns(),
+                    DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_EXTRA);
+            cachePatterns(graphics, assets.getTextPatterns(),
+                    DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_TEXT);
+        } finally {
+            graphics.endPatternAtlasBatch();
+        }
 
         cachePalette(graphics, assets.getMenuBackgroundPaletteBytes(), 0);
         cacheCharacterAndEmeraldPalettes(graphics,
@@ -306,7 +324,9 @@ public class S3kDataSelectRenderer {
 
     private void flushLayer(GraphicsManager graphics) {
         graphics.flushPatternBatch();
-        graphics.flush();
+        // Screen-space flush: this renderer centres its own 320 composition via xOffset(), so the
+        // scene flush's NATIVE widescreen picture inset would shift it right a second time.
+        graphics.flushScreenSpace();
     }
 
     private int lastCachedIconIndex = -1;
@@ -446,11 +466,11 @@ public class S3kDataSelectRenderer {
             S3kSaveScreenLayoutObjects.SaveSlotObject slotObject = layoutObjects.slots().get(slotIndex);
             int slotWorldX = slotObject.worldX() - cameraX;
             int slotWorldY = slotObject.worldY();
-            int emeraldCount = Math.min(slotState.emeraldMappingFrames().size(),
-                    Math.min(layout.activeEmeraldCount(), layout.positions().size()));
+            List<Integer> emeraldFrames = slotState.emeraldMappingFrames();
+            int emeraldCount = Math.min(emeraldFrames.size(), layout.activeEmeraldCount());
             for (int emeraldIndex = 0; emeraldIndex < emeraldCount; emeraldIndex++) {
-                HostEmeraldLayoutProfile.Point offset = layout.positions().get(emeraldIndex);
-                int emeraldFrame = slotState.emeraldMappingFrames().get(emeraldIndex);
+                int emeraldFrame = emeraldFrames.get(emeraldIndex);
+                HostEmeraldLayoutProfile.Point offset = layout.offsetForFrame(emeraldFrame);
                 renderObjectFrame(graphics, assets, emeraldFrame,
                         slotWorldX + offset.x(), slotWorldY + offset.y(),
                         SAVE_SCREEN_OBJECT_BASE_DESC);
@@ -464,7 +484,7 @@ public class S3kDataSelectRenderer {
                              int cameraX) {
         S3kSaveScreenLayoutObjects layoutObjects = objectState.layoutObjects();
         renderObjectFrame(graphics, assets, layoutObjects.titleText().mappingFrame(),
-                layoutObjects.titleText().worldX(), layoutObjects.titleText().worldY(),
+                layoutObjects.titleText().worldX() + xOffset(), layoutObjects.titleText().worldY(),
                 SAVE_SCREEN_OBJECT_BASE_DESC);
     }
 
@@ -484,7 +504,7 @@ public class S3kDataSelectRenderer {
         int selectorWorldY = layoutObjects.selector().worldY();
         renderMappingFrame(graphics,
                 mappings.get(frameIndex),
-                objectState.selectorState().selectorBiasedX() - 128,
+                objectState.selectorState().selectorBiasedX() - 128 + xOffset(),
                 selectorWorldY - 128,
                 DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_MISC,
                 SAVE_SCREEN_OBJECT_BASE_DESC);
@@ -705,8 +725,30 @@ public class S3kDataSelectRenderer {
         }
 
         int livesOffset = SAVE_SLOT_LIVES_OFFSET + (slotIndex * SAVE_SLOT_PLANE_STEP);
-        renderPlaneOverlayTilemap(graphics, livesContinueHeaderWords(slotState.headerStyleIndex()),
+        int[] header = livesContinueHeaderWords(slotState.headerStyleIndex());
+        if (slotState.customLifeIcon() != null && slotState.headerStyleIndex() != 0) {
+            header = header.clone();
+            // First two columns of the first two rows are the native life face.
+            header[0] = header[1] = header[3] = header[4] = blankPriorityWord();
+        }
+        if (slotState.customContinueIcon() != null && slotState.headerStyleIndex() != 0) {
+            header = header.clone();
+            header[6] = header[7] = header[9] = header[10] = header[12] = header[13] = blankPriorityWord();
+        }
+        renderPlaneOverlayTilemap(graphics, header,
                 3, 5, livesOffset, cameraX, highPriority);
+        if (highPriority && slotState.headerStyleIndex() != 0 && slotState.customLifeIcon() != null) {
+            int tile = livesOffset / 2;
+            renderMappingFrame(graphics, slotState.customLifeIcon(),
+                    tile % PLANE_WIDTH_TILES * 8 - cameraX, tile / PLANE_WIDTH_TILES * 8,
+                    DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_MISC, 0x8000);
+        }
+        if (highPriority && slotState.headerStyleIndex() != 0 && slotState.customContinueIcon() != null) {
+            int tile = livesOffset / 2;
+            renderMappingFrame(graphics, slotState.customContinueIcon(),
+                    tile % PLANE_WIDTH_TILES * 8 - cameraX, tile / PLANE_WIDTH_TILES * 8 + 16,
+                    DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_MISC, 0x8000);
+        }
         if (slotState.headerStyleIndex() == 0) {
             renderPlaneOverlayTilemap(graphics, blankStatWords(), 2, 5, livesOffset + 6, cameraX, highPriority);
         } else {
@@ -752,24 +794,24 @@ public class S3kDataSelectRenderer {
     }
 
     /**
-     * Renders the menu-background tilemap tiled horizontally to fill {@code viewportWidth}.
+     * Renders the 320-pixel menu background centred in {@code vpWidth}, filling each side
+     * margin with one solid colour: the lightest colour covering a large share of that edge of the art.
      *
-     * <p>At native width 320 (= {@code width} × 8) this draws exactly {@code width} columns
-     * starting at X=0, identical to {@link #renderScreenTilemap} — byte-identical output.
-     * At widescreen widths additional tile columns are appended by wrapping the source column
-     * index modulo {@code width}, matching the MenuBackgroundRenderer.renderTiled pattern.
+     * <p>Repeating the whole tilemap leaves hard seams every 320 pixels because the art does
+     * not wrap, and stretching each row's edge pixel streaks. A solid fill (light blue on the
+     * left, beige on the right for the S3 menu art) reads as a continuation of the backdrop.
+     * At native width 320 there are no margins and the output is unchanged.
      */
-    private void renderScreenTilemapTiled(GraphicsManager graphics, int[] words,
-                                          int width, int height, int vpWidth) {
+    private void renderScreenTilemapTiled(GraphicsManager graphics, S3kDataSelectAssetSource assets,
+                                          int[] words, int width, int height, int vpWidth) {
         if (words == null || words.length == 0) {
             return;
         }
         int originY = SCREEN_SPACE_WORLD_ORIGIN - 128;  // = 0
-        int tileColumns = (vpWidth + 7) / 8;
+        int left = xOffset();
         for (int row = 0; row < height; row++) {
-            for (int col = 0; col < tileColumns; col++) {
-                int srcCol = col % width;
-                int index = row * width + srcCol;
+            for (int col = 0; col < width; col++) {
+                int index = row * width + col;
                 if (index >= words.length) {
                     continue;
                 }
@@ -782,9 +824,98 @@ public class S3kDataSelectRenderer {
                     continue;
                 }
                 graphics.renderPatternWithId(DATA_SELECT_PATTERN_BASE + reusableDesc.getPatternIndex(),
-                        reusableDesc, col * 8, originY + row * 8);
+                        reusableDesc, left + col * 8, originY + row * 8);
             }
         }
+        if (left <= 0) {
+            return;
+        }
+        ensureEdgeFillCached(graphics, assets, words, width, height);
+        int right = left + width * 8;
+        for (int side = 0; side < 2; side++) {
+            if (edgeFillWords[side] == 0) {
+                continue;
+            }
+            reusableDesc.set(edgeFillWords[side]);
+            int from = side == 0 ? 0 : right;
+            int to = side == 0 ? left : vpWidth;
+            for (int row = 0; row < height; row++) {
+                for (int x = from; x < to; x += 8) {
+                    graphics.renderPatternWithId(DATA_SELECT_PATTERN_BASE + EDGE_FILL_TILE_BASE + side,
+                            reusableDesc, x, originY + row * 8);
+                }
+            }
+        }
+    }
+
+    /** Sum of the Mega Drive BGR channels for palette entry {@code line << 4 | index}; 0 when unknown. */
+    private static int brightness(byte[] paletteBytes, int key) {
+        int offset = key * 2;
+        if (paletteBytes == null || offset + 1 >= paletteBytes.length) {
+            return 0;
+        }
+        int word = ((paletteBytes[offset] & 0xFF) << 8) | (paletteBytes[offset + 1] & 0xFF);
+        return ((word >> 9) & 7) + ((word >> 5) & 7) + ((word >> 1) & 7);
+    }
+
+    /** Builds one solid tile per side from the lightest dominant colour down that edge of the art. */
+    private void ensureEdgeFillCached(GraphicsManager graphics, S3kDataSelectAssetSource assets,
+                                      int[] words, int width, int height) {
+        if (edgeFillWords != null) {
+            return;
+        }
+        Pattern[] sources = assets.getMenuBackgroundPatterns();
+        int[] fill = new int[2];
+        graphics.beginPatternAtlasBatch();
+        try {
+            for (int side = 0; side < 2; side++) {
+                // Key: palette line << 4 | pixel index, counted over every scanline of the edge.
+                java.util.Map<Integer, Integer> counts = new java.util.HashMap<>();
+                for (int row = 0; row < height; row++) {
+                    int index = row * width + (side == 0 ? 0 : width - 1);
+                    if (index >= words.length || words[index] == 0) {
+                        continue;
+                    }
+                    reusableDesc.set(words[index]);
+                    int source = reusableDesc.getPatternIndex() - Sonic3kConstants.ARTTILE_S3_MENU_BG;
+                    if (reusableDesc.getPatternIndex() == 0 || sources == null
+                            || source < 0 || source >= sources.length) {
+                        continue;
+                    }
+                    // The displayed outer column: source column 0 (left) or 7 (right), swapped by H-flip.
+                    int sourceX = ((side == 0) != reusableDesc.getHFlip()) ? 0 : 7;
+                    for (int y = 0; y < 8; y++) {
+                        int pixel = sources[source].getPixel(sourceX, y) & 0xF;
+                        if (pixel != 0) {
+                            counts.merge((reusableDesc.getPaletteIndex() << 4) | pixel, 1, Integer::sum);
+                        }
+                    }
+                }
+                // Lightest colour covering at least a fifth of the edge: the light blue and the
+                // light beige, not the darker shading bands that also touch the edge.
+                int total = counts.values().stream().mapToInt(Integer::intValue).sum();
+                byte[] paletteBytes = assets.getMenuBackgroundPaletteBytes();
+                var best = counts.entrySet().stream()
+                        .filter(e -> e.getValue() * 5 >= total)
+                        .max(java.util.Comparator.comparingInt(e -> brightness(paletteBytes, e.getKey())));
+                if (best.isEmpty()) {
+                    continue;
+                }
+                int key = best.get().getKey();
+                Pattern solid = new Pattern();
+                for (int y = 0; y < 8; y++) {
+                    for (int x = 0; x < 8; x++) {
+                        solid.setPixel(x, y, (byte) (key & 0xF));
+                    }
+                }
+                graphics.cachePatternTexture(solid, DATA_SELECT_PATTERN_BASE + EDGE_FILL_TILE_BASE + side);
+                // Palette line in bits 13-14; pattern index unused (the fill tile id is passed directly).
+                fill[side] = ((key >> 4) << 13) | 1;
+            }
+        } finally {
+            graphics.endPatternAtlasBatch();
+        }
+        edgeFillWords = fill;
     }
 
     private void renderPlaneOverlayTilemap(GraphicsManager graphics, int[] words, int width, int height,
@@ -800,13 +931,24 @@ public class S3kDataSelectRenderer {
                 highPriority ? PriorityFilter.HIGH : PriorityFilter.LOW);
     }
 
-    private void renderStaticPlaneTextOverlays(GraphicsManager graphics, int cameraX, boolean highPriority) {
+    private int[] planeAWords(S3kDataSelectAssetSource assets, int slotCount) {
+        if (slotCount == Sonic3kConstants.OBJ_DAT_SAVE_SCREEN_SLOT_COUNT) return assets.getPlaneALayoutWords();
+        if (compactPlaneAWords == null || compactSlotCount != slotCount) {
+            compactPlaneAWords = S3kDataSelectDataLoader.composeCompactPlaneALayout(assets.getLayoutWords(), slotCount);
+            compactSlotCount = slotCount;
+        }
+        return compactPlaneAWords;
+    }
+
+    private void renderStaticPlaneTextOverlays(GraphicsManager graphics, int slotCount, int cameraX, boolean highPriority) {
         if (cachedNoTextWords == null) cachedNoTextWords = textWords("NO");
         if (cachedSaveTextWords == null) cachedSaveTextWords = textWords("SAVE");
         if (cachedDeleteTextWords == null) cachedDeleteTextWords = textWords("DELETE");
         renderPlaneOverlayTilemap(graphics, cachedNoTextWords, 2, 1, NO_SAVE_TEXT_OFFSET, cameraX, highPriority);
         renderPlaneOverlayTilemap(graphics, cachedSaveTextWords, 4, 1, SAVE_TEXT_OFFSET, cameraX, highPriority);
-        renderPlaneOverlayTilemap(graphics, cachedDeleteTextWords, 6, 1, DELETE_TEXT_OFFSET, cameraX, highPriority);
+        int unusedSlots = Sonic3kConstants.OBJ_DAT_SAVE_SCREEN_SLOT_COUNT - slotCount;
+        int deleteTextOffset = DELETE_TEXT_OFFSET - unusedSlots * SAVE_SLOT_PLANE_STEP;
+        renderPlaneOverlayTilemap(graphics, cachedDeleteTextWords, 6, 1, deleteTextOffset, cameraX, highPriority);
     }
 
     private void renderLaunchErrorMessage(GraphicsManager graphics, String message) {
@@ -1048,9 +1190,37 @@ public class S3kDataSelectRenderer {
         }
     }
 
+    private record CharacterPortraitTiles(Pattern[] tiles, com.openggf.game.presentation.PresentationPaletteBank palette) { }
+    private final java.util.Map<Integer, CharacterPortraitTiles> characterPortraitTiles = new java.util.LinkedHashMap<>();
+    private int nextCharacterPortraitTile = 0x2000;
+
+    SpriteMappingFrame registerCharacterPortrait(com.openggf.game.PresentationFrameSet.Pose pose,
+            com.openggf.game.PresentationFrameSet set) {
+        return registerCharacterImage(pose, com.openggf.game.presentation.ScreenFrameRenderer.palette(set));
+    }
+
+    SpriteMappingFrame registerCharacterImage(com.openggf.game.PresentationFrameSet.Pose pose,
+            com.openggf.level.Palette palette) {
+        int first = nextCharacterPortraitTile;
+        Pattern[] tiles = com.openggf.game.presentation.CharacterNameComposer.tiles(pose.image());
+        nextCharacterPortraitTile += tiles.length;
+        characterPortraitTiles.put(first, new CharacterPortraitTiles(tiles,
+                new com.openggf.game.presentation.PresentationPaletteBank(palette)));
+        return com.openggf.game.presentation.ScreenFrameRenderer.mapping(pose, first, 1);
+    }
+
     private void renderMappingPiece(GraphicsManager graphics, SpriteMappingPiece piece, int worldX, int worldY,
                                     int patternBase,
                                     int baseDescBits) {
+        CharacterPortraitTiles custom = null;
+        for (var entry : characterPortraitTiles.entrySet()) {
+            if (piece.tileIndex() >= entry.getKey() && piece.tileIndex() < entry.getKey() + entry.getValue().tiles().length) {
+                custom = entry.getValue();
+                for (int i=0;i<custom.tiles().length;i++)
+                    graphics.cachePatternTexture(custom.tiles()[i],patternBase+entry.getKey()+i);
+                break;
+            }
+        }
         for (int tx = 0; tx < piece.widthTiles(); tx++) {
             for (int ty = 0; ty < piece.heightTiles(); ty++) {
                 int tileOffset = tx * piece.heightTiles() + ty;
@@ -1069,7 +1239,9 @@ public class S3kDataSelectRenderer {
                     descBits |= 0x8000;
                 }
                 descBits |= baseDescBits;
-                graphics.renderPatternWithId(patternId, new PatternDesc(descBits), tileX, tileY);
+                var desc = new PatternDesc(descBits);
+                if (custom != null) desc.setPaletteIndex(custom.palette().base(graphics));
+                graphics.renderPatternWithId(patternId, desc, tileX, tileY);
             }
         }
     }

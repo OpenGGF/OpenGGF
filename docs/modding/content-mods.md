@@ -1,87 +1,117 @@
-# Content mods
+# Change an existing game
 
-This page is the detailed additive-content reference. New creators should start at
-the [handbook index](index.md), which orders the six quickstarts by effort and links
-the format, trust, identity, troubleshooting, and sample references.
+[Creator handbook](index.md) · [Pick a recipe](task-recipes.md) · [Find a validation error](troubleshooting.md)
 
-OpenGGF Mod API 0.7 supports title-loaded music packs, code-backed objects,
-baked art, flat Sonic 1 levels, Sonic 2 and bounded Sonic 3&K zones, playable characters, and no-ROM
-standalone games. Mods are discovered from the
-process `mods/` directory at boot and when Apply is chosen at the title; executable mods must be enabled and granted
-trust in the Mod Manager before they run.
+A **patch** keeps the original game and changes part of it. A reskin replaces a
+picture. A code mod can add a new enemy, make it move and decide where it appears.
 
-The current Mod API is the unpublished, mutable `0.7.0` candidate on `develop`; no
-creator contract has been published yet. Maintained samples should
-declare `engineApiRange: ">=0.7.0 <0.8.0"`; see the
-[compatibility guide](../architecture/mod-api-compatibility.md). Start with the
-guide for the contribution you are building:
+| What I want to do | First working example | Reference on this page |
+| --- | --- | --- |
+| Change how an object looks | [Redraw a signpost](quickstarts/reskin.md) | [Data-only reskins](#make-a-data-only-art-reskin) |
+| Put a new enemy in a level | [Add a badnik in Emerald Hill](quickstarts/object.md) | [Register an object](#add-an-object) and [place it](#bounded-native-placements) |
+| Reuse graphics already in the game | [ROM-art remix](guides/rom-art-remix.md) | [Loading ROM art](#rom-art-intake-named-sonic-12-roms) |
+| Add a level | [Try a new Sonic 2 act](quickstarts/zone.md) | [Sonic 1](#add-a-flat-sonic-1-level), [Sonic 2](#add-a-sonic-2-zone) or [Sonic 3 & Knuckles](#add-a-sonic-3k-zone) |
+| Join acts and choose a starting point | [Tide Circuit](guides/two-act-campaign.md) | [Campaigns](#compose-a-campaign-from-authored-acts) and [new-game settings](#choose-a-fresh-game-destination-and-presentation) |
 
-- [Music packs](music-packs.md) — data-only WAV/Ogg replacements for stock music.
-- This guide — Phase 2 objects, art reskins, and complete Sonic 2 zones.
-- [Playable characters](characters.md) — owner-tagged character identity, physics,
-  playable art, archetypes, abilities, saves, and rewind.
-- [Standalone games](standalone-games.md) — a complete `GameModule`, levels,
-  characters, music, and SFX that launch without a ROM.
-- [The `ggfmod` CLI](ggfmod.md) — launcher syntax, project scaffolding, and all
-  converters.
-- [Mod scenes](guides/mod-scenes.md) — a patch mod's startup scene
-  (`ModContext.registerStartupScene`): a full-screen menu, minigame or whole game drawn by
-  the mod with the player's ROM art, starting from `examples/hello-scene`.
-- [Native-Tails Flappy](guides/native-tails-flappy.md) — a maintained S3K patch
-  combining the 0.7 fresh-game, team, input, and HUD policies with a fixed-camera
-  dynamic-object minigame.
+Music, characters, scenes and whole games have [their own guides](reference.md).
+For a first code mod, [make a project](#start-a-project) before reading the rules below.
 
-A creator build needs matching candidate artifacts from one commit; follow
-[setup](getting-started.md). It needs both jars:
+Use the engine and SDK from the same kit. Here `ggfmod` means `sh ./ggfmod`
+or `.\ggfmod.ps1` from the kit folder. [Checkout wrappers](tools/project-setup.md#build-a-kit-from-source)
+also take both JAR paths.
 
-- the engine jar, which contains the public API and runtime dependencies; and
-- the `openggf-mod-sdk` classifier jar, which contains `ggfmod`, converters, and
-  project templates.
+Mod API `0.8.0` is the first published contract. Rebuild mods made with the
+unpublished 0.7.0 SDK using the 0.8 Creator Kit before updating their manifests.
+Changing the range alone leaves the old bytecode in the JAR.
+Maintained samples use `engineApiRange: ">=0.8.0 <0.9.0"`.
+[Check compatibility](../architecture/mod-api-compatibility.md) before distributing a mod.
 
-Use `docs/modding/ggfmod.ps1` on Windows or `docs/modding/ggfmod` on macOS/Linux.
-Pass the engine jar and SDK jar first, followed by the command. The examples below
-abbreviate that launcher as `ggfmod`.
+## Bounded native placements
+
+A trusted S2 or S3K patch may register a small authored encounter on an existing
+ROM level without replacing the concrete native level or its terrain, events,
+PLCs or art owners. `ModContext.registerLevelPlacementPlan(levelIndex, plan)`
+freezes the plan with this manifest's base game and trusted registration owner.
+The plan is effective only when that content patch is active in the resolved
+session. Registration is restart-loaded; it is not a live-world editing API.
+
+```java
+context.registerObject("sentry", spawn -> new Sentry(spawn));
+context.registerLevelPlacementPlan(nativeLevelIndex, new LevelPlacementPlan(
+        new LevelPlacementPlan.Bounds(0x1D00, 0x0100, 0x1F00, 0x0280),
+        List.of(new RingSpawn(safeX, safeY, nativePlacementId)),
+        List.of(new LevelPlacementPlan.ObjectAddition("sentry", sentryX, sentryY, 0, 0)),
+        List.of(new LevelPlacementPlan.RingAddition(recoveryX, recoveryY))));
+```
+
+Import `com.openggf.level.LevelPlacementPlan` and
+`com.openggf.level.rings.RingSpawn`. The coordinates and placement id in the
+retention list must match an actual decoded native ring inside the bounds;
+obtain them from a ROM survey, then maintain them as authored data. Retention
+keeps every outside ring and only the listed inside rings. An empty retention
+list intentionally removes all rings inside the rectangle. It never rewrites
+ring awards, damage, spill/recollection, shields or checkpoint state. Added rings
+use the native ring art, RingManager collection/spill behavior and rewind. Their
+placement ids are assigned by the engine above every original native identity,
+including removed rings; authors supply only bounded positions. Ring additions
+cannot overlap any original ring or another addition. All native
+objects retain their original identities and order. Added objects name a local
+factory registered in the same transaction; the engine supplies their trusted
+owner and namespaced key and appends distinct layout identities.
+
+Bounds are inclusive native centre coordinates and may span at most 1024 pixels
+on either axis. A plan holds at most 64 retained rings, 32 object additions and eight ring additions; an owner
+may register at most eight native level plans, one per level index (0–255).
+Foreign keys such as `other:sentry`, missing factories, duplicate plans, negative
+coordinates, out-of-bounds additions, duplicate ring identities and anonymous
+rings (`placementId == -1`) reject the entire registration. An absent native ring
+identity, overlapping active plans, an incorrect base game or a level override
+aborts under the registering owner's fault boundary before publishing placements.
+
+Admission runs exactly once on each actual decoded level installation, including
+normal/death/return loads and prepared/deferred seamless installation. Preparation
+itself does not admit the plan. Editor swaps and snapshot restores do not admit it
+again. A fresh decoded death load gets the same immutable authored plan; object
+and ring managers still own runtime activation, collection and rewind. Added
+objects remain responsible for recreation and captured gameplay state.
+
+This seam currently supports stock S2/S3K separately decoded ring lists. S1's
+ring-object coupling, additive/overridden levels, stock object replacement/removal,
+terrain changes and nonresident S3K art intake are outside its support. Survey
+geometry and resident art before authoring an encounter; registration alone does
+not certify that a route is safe or completable.
 
 ## Start a project
 
-```text
-ggfmod init my-mod --id my-mod --package example.mymod
+See the [object lesson](quickstarts/object.md) for Windows and Unix commands.
+The object and zone starters share a Sonic 2 project. It includes a patrolling
+enemy, an 8 × 8 picture, a small level and an unused character stub. Give the stub
+[playable art and terrain sensors](characters.md) before registering it.
+
+From the kit folder on macOS or Linux, run
+
+```sh
+sh ./ggfmod init ../my-mod --id my-mod --kind object --package example.mymod
+python3 tools/build_project.py ../my-mod
+sh ./ggfmod run ../my-mod/target/classes
 ```
 
-The generated Maven project is a working reference mod, not pseudocode. It contains
-a strict Mod API 0.7 manifest, a namespaced patrol badnik, a character stub, an
-8-by-8 Genesis sheet source, and a minimal full-level editor export. The character
-stub deliberately has no playable art or terrain sensors; use the
-[character guide](characters.md) and checked-in acceptance sample before enabling it
-for gameplay. The entrypoint also registers the object, its baked art and preview,
-and a zone inserted after `mtz3`.
+**Where is my enemy?** The starter places it in its own zone after Metropolis
+Act 3 (`mtz3`). To see it quickly, [add it to Emerald Hill](quickstarts/object.md)
+or [move the zone earlier](quickstarts/zone.md). Registering the enemy makes it
+available. Placing it tells the engine where to create it.
 
-From the generated project directory, build and validate its distributable:
+- **Edit and replay.** Rebuild and restart. A development launch reads the specified
+  directory once and trusts that code for the session. Run only code you trust.
+- **Install or share.** [Validate the JAR](getting-started.md#verify-and-share), then
+  [enable it and choose Apply](installing-mods.md). Both the JVM and native packages
+  check and prompt for trust before running installed code mods.
+- **Build by hand.** The [build guide](tools/project-setup.md) covers Maven and
+  local paths. Manual `convert` and `package` commands require fresh output paths.
+  The standard build recreates its own generated files.
 
-```text
-mvn package -Dopenggf.engine.jar=/absolute/path/engine.jar -Dopenggf.sdk.jar=/absolute/path/sdk.jar
-ggfmod validate target/my-mod-mod.jar --format json --warnings allow
-```
-
-The Maven lifecycle compiles Java, converts the source art/level, and runs the SDK's
-validated package step. For `--id my-mod`, the distributable is
-`target/my-mod-mod.jar`. Run the same Maven command after source edits; it removes
-only the generated outputs before rebuilding. Review the sorted validation findings,
-including warnings permitted by this prototype's explicit policy.
-
-Manual `convert` and `package` commands are an expert alternative. Choose fresh
-output paths: converters and the packager intentionally refuse to overwrite an
-existing destination. The generated project does that cleanup in its Maven lifecycle.
-Copy the validated `*-mod.jar` into `mods/`, start the engine, enable it in the Mod
-Manager, confirm the code-trust warning, and choose Apply.
-
-Code-bearing mods and data-only music packs and reskins run in both the JVM jar
-and default native packages. Code mods use the same trust confirmation, structural
-validation and fault handling. Native packages need no Java installation.
-For an explicit local development launch, use `ggfmod run target/classes`. This is
-the only exploded-directory entry point. The engine snapshots that directory once;
-later source-tree changes are not observed by the running session. Deterministic
-test, replay, capture, and time-attack launches still force external mods off.
+Deterministic test, replay, capture and time-attack launches can turn off external
+mods. Use the normal game to check what an installed player will see.
 
 ## Add an object
 
@@ -277,7 +307,7 @@ composition; never persist those IDs or use them to identify another owner's
 content. Creators must not use those reserved bands for stock content. Runtime list
 indices are append-only after Sonic 2's 11 stock zones, while `insertAfter` creates a
 results-boundary progression redirect without renumbering stock zones. Use a valid
-results-driven stock anchor such as `mtz3`.
+results-driven stock anchor such as `ehz2` for a short test after Emerald Hill Act 2.
 
 Object spawns in the export retain namespaced keys such as
 `my-mod:sample-badnik`. Music may reference a valid stock Sonic 2 music id or a
@@ -322,7 +352,7 @@ shipping a lightly edited stock level may distribute copyrighted level data.
 
 ## Add a Sonic 3&K zone
 
-Mod API 0.7 includes an S3K host adapter for additive zones. Use level format v2 and
+The Mod API includes an S3K host adapter for additive zones. Use level format v2 and
 declare `baseGame: s3k`; the v1 Sonic 2 and standalone paths above are unchanged.
 Format v2 keeps the bounded pattern, chunk, block, map, solid, and collision files,
 but removes `palettes.bin`. Its `hostMetadata.s3k.objectZoneSet` value is `S3KL` or
@@ -357,10 +387,10 @@ The maintained [Native-Tails Flappy guide](guides/native-tails-flappy.md) exerci
 this complete policy set against a real S3K launch and shows how the policies stay
 destination-scoped while the gameplay controller remains ordinary mod object code.
 
-Mod API 0.7 lets a complete-zone patch mark one owned zone as a fresh-game start and
+The Mod API lets a complete-zone patch mark one owned zone as a fresh-game start and
 attach launch-only policies to that tagged destination. Set the `gameStart`
 argument of `ModZoneContribution.singleAct(...)` or `multiAct(...)` to `true`;
-pass `false` for an ordinary contributed zone. A mod using these contracts should declare `>=0.7.0 <0.8.0`:
+pass `false` for an ordinary contributed zone. A mod using these contracts should declare `>=0.8.0 <0.9.0`:
 
 ```java
 var destination = ZoneKey.mod("my-mod", "flappy");
@@ -417,7 +447,7 @@ a partial launch. With no matching contribution—or after session teardown—th
 defaults are the selected team, `GameplayInputFilter.IDENTITY`, and
 `HudProfile.stock()`.
 
-Mod API 0.7 intentionally publishes no fixed-forward-movement controller, forced-camera or
+The Mod API intentionally publishes no fixed-forward-movement controller, forced-camera or
 scroll policy, world wrapping/rebasing runtime, or flight-fatigue rule. Fixed-camera
 minigames should keep the player stationary, move and recycle their own obstacles,
 filter unwanted directions, and use already-published character ability state.
@@ -447,6 +477,24 @@ palette line. This sample uses line 0/index 6, white in normal S2 Sonic/Tails ar
 Donated/super character palette changes can affect that line; verify those routes
 if your mod claims to support them.
 
+### Sonic 3 & Knuckles shields
+
+A shield sheet replaces that shield for every player who holds it. The game's own
+animation picks the frame, so number yours like the original. A frame you leave out
+draws nothing. A frame can use more tiles than the original.
+
+| Key | Frames used | Behaviour |
+| --- | --- | --- |
+| `fire_shield` | 0–23 | 9–14 are the dash. Frames from 15 draw behind the player. Mirrors when the player faces left. |
+| `lightning_shield` | 0–11, 14–22 | Frames from 14 draw behind the player. |
+| `bubble_shield` | 0–12 | 11 and 12 are the bounce. |
+| `insta_shield` | 0–7 | 6 and 7 are blank in the original. Mirrors when the player faces left. |
+| `lightning_spark` | 0–2 | The four sparks of a double jump. 2 is blank in the original. |
+| `surface_splash` | 22–29 | The splash as players burst out of the ground at the start of Launch Base Act 1. |
+
+Two shields keep the original art: the gold one the whole team shares in Heroes mode,
+and the insta-shield Sonic borrows from this game in Sonic 1 or Sonic 2.
+
 For the complete CLI invocation and launcher details, see [the `ggfmod` guide](ggfmod.md).
 For streamed stock-music replacement metadata, see [Music packs](music-packs.md).
 
@@ -469,9 +517,15 @@ Initial setup rows are excluded from movie/history input; subsequent HOLD rows
 are included. Released native title-card text continues its presentation exit,
 including its normal control-lock ownership, on controlled rows. Pending entry
 music also retains its native presentation countdown. Native destination fades remain
-host-owned presentation work while the source world is held. Modal `LevelInputOverlay`
-input is dispatched before configured host pause. `presentationReady()`
-waits for the entry fade and title overlay to finish; capture the first reusable
+host-owned presentation work while the source world is held. A requested native destination
+retains its normal title and assembly: controlled rows service that presentation even under
+HOLD, and admit native or controlled gameplay input only after its production release and
+player assembly. Those presentation rows report `afterTick(false)`; their native title/PLC
+clocks may advance without counting as destination gameplay. `finishInitialPresentation()`
+explicitly omits a still-pending initial card; HOLD alone does not omit it. Released overlay
+text can continue over gameplay. Modal `LevelInputOverlay` input is dispatched before
+configured host pause. `presentationReady()` waits for native loading, pending and active
+initial title work, player assembly, the entry fade and title overlay to finish; capture the first reusable
 course checkpoint after that boundary so rollback cannot bring an entry card back.
 `advanceEntryPresentation()` returns whether it serviced an active fade on this
 row. A mode can settle its initial ball through those fade rows, then hold the
@@ -486,8 +540,7 @@ configured rewind key/primary-pad bumper for the current live row, independent
 of the developer rewind enabled setting; the controller owns its press latch.
 It is false while a logical movie override is active. Supply an A-operated menu
 command for Genesis movie replay, whose controller rows cannot encode that key
-or bumper. This accessor is part of the unpublished 0.7 candidate surface; its
-normalized pin is regenerated without changing the policy/version descriptor.
+or bumper.
 
 A controller whose player types returns true from `capturesKeyboardText()`. While it
 does, host shortcuts and keyboard bindings read printable and editing keys as up (so
@@ -496,6 +549,19 @@ does, host shortcuts and keyboard bindings read printable and editing keys as up
 text input. `CourseControl.keyDown(key)`/`keyPressed(key)` read any GLFW key for the
 controller, claimed or not. Escape, function keys, modifiers and gamepads stay with
 the host. A controller with its own pause should offer it on a key it reads itself.
+
+A controller that holds its player through a stock boss fight can read the fight
+without reaching into objects. `CourseControl.bosses()` reports each live boss's
+position, remaining hits, defeat state and `attackReady`, which is the boss's own
+attack window. Wait for it rather than timing invulnerability yourself. Its
+`attackCycle` changes when the boss's routine starts its next attack, so a controller
+can react once per attack without timing the boss itself. `CourseControl.touchBoxes()` reports the
+row's live boss, badnik and hazard touch boxes. To land an attack, place the held
+player against the boss and call `CourseControl.directAttack()` in the same row,
+before the native step runs. The native touch and solid passes then treat him as an
+attacking free player for that row, without letting harmful contact hurt him. The
+boss's own routine decides whether the hit counts, so its flash, sound, cooldown and
+hit count stay genuine. Typing of the Hedgehog's `GenuineBoss` is the worked example.
 
 `GameplayFrameController.rewindPresentation()` optionally returns a finite,
 bounded `RewindPresentation` value for creator-owned reverse playback. The host

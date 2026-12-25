@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.game.render.AdvancedRenderFrameState;
 import com.openggf.graphics.ArenaMaskState;
 
@@ -81,11 +82,13 @@ final class LevelScrollPresentation {
     static LevelScrollPresentation capture(LevelManager level, AdvancedRenderFrameState mode) {
         var camera = level.camera;
         var scroll = level.parallaxManager;
+        var sampled = level.spritePresentationRenderer().boundsMask.sample();
+        var arenaMask = sampled != null ? sampled : captureArenaMask(level);
         return new LevelScrollPresentation(new Registers(camera.getX(), camera.getY(), camera.getXWithShake(),
                 scroll.getVscrollFactorFG(), scroll.getVscrollFactorBG(), scroll.getBgCameraX(),
                 scroll.getBgPeriodWidth(), mode.enableForegroundHeatHaze(), mode.enablePerLineForegroundScroll(),
                 mode.reversePlaneAssignment(), mode.hasForegroundVScrollOverride(), mode.foregroundVScrollOverride(),
-                mode.hasBackgroundVScrollOverride(), mode.backgroundVScrollOverride(), level.spritePresentationRenderer().boundsMask.sample()),
+                mode.hasBackgroundVScrollOverride(), mode.backgroundVScrollOverride(), arenaMask),
                 scroll.getHScrollForShader(), scroll.getVScrollPerLineBGForShader(),
                 scroll.getVScrollPerColumnBGForShader(), scroll.getVScrollPerColumnFGForShader(),
                 mode.foregroundPerColumnVScrollOverride(),
@@ -126,10 +129,10 @@ final class LevelScrollPresentation {
      * ROM camera bounds remain gameplay-owned; this only hides newly exposed wide pixels.
      * No zone ID, boss flag or explicit mask activation decides whether an edge is visible.
      */
-    static ArenaMaskState captureArenaMask(LevelManager level) {
+    private static LevelBoundsMaskGeometry.Bounds arenaLimits(LevelManager level) {
         var camera = level.camera;
         int currentMaxX = camera.getMaxX();
-        var rules = level.gameModule == null ? null : level.gameModule.getRules().playerMovement();
+        var rules = level.gameModule == null ? null : level.gameModule.getPolicies().rules().playerMovement();
         if (rules != null && !rules.levelBoundaryRightStrict()) {
             var state = level.boundaryGameState();
             boolean locked = rules.levelBoundaryLockUsesScreenLockFlag()
@@ -140,30 +143,32 @@ final class LevelScrollPresentation {
                 currentMaxX += 64;
             }
         }
-        var bounds = LevelBoundsMaskGeometry.select(level, currentMaxX);
-        return ArenaMaskState.fromBounds(bounds.minX(), bounds.maxX(), camera.getXWithShake(),
-                camera.getWidth(), level.objectManager == null ? level.frameCounter : level.objectManager.getFrameCounter(),
+        return LevelBoundsMaskGeometry.select(level, currentMaxX);
+    }
+
+    static void advanceArenaMask(LevelManager level, LevelBoundsMaskTransition transition) {
+        var bounds = arenaLimits(level);
+        var mask = captureArenaMask(level, bounds);
+        int width = CameraPresentationAccess.width(level.camera);
+        transition.advance(mask, CameraPresentationAccess.leftWithShake(level.camera), width,
+                (long) bounds.maxX() - bounds.minX() + ArenaMaskState.NATIVE_WIDTH >= width);
+    }
+
+    static ArenaMaskState captureArenaMask(LevelManager level) {
+        return captureArenaMask(level, arenaLimits(level));
+    }
+
+    private static ArenaMaskState captureArenaMask(LevelManager level, LevelBoundsMaskGeometry.Bounds bounds) {
+        var camera = level.camera;
+        // Presentation coordinates: equal to the camera window except in NATIVE
+        // widescreen draw mode, whose picture adds an inset each side.
+        return ArenaMaskState.fromBounds(bounds.minX(), bounds.maxX(), CameraPresentationAccess.leftWithShake(camera),
+                CameraPresentationAccess.width(camera), level.objectManager == null ? level.frameCounter : level.objectManager.getFrameCounter(),
                 level.zoneFeatureProvider != null && level.zoneFeatureProvider.foregroundWrapsHorizontally());
     }
 
-    /** Native publication only. The ordinary sampler intentionally retains its exact
-     * getter/callback order; only its bounds-selection prefix is duplicated here.
-     */
     static BackgroundBuildParameters.ArenaBounds captureArenaBounds(LevelManager level, boolean foregroundWraps) {
-        var camera = level.camera;
-        int currentMaxX = camera.getMaxX();
-        var rules = level.gameModule == null ? null : level.gameModule.getRules().playerMovement();
-        if (rules != null && !rules.levelBoundaryRightStrict()) {
-            var state = level.boundaryGameState();
-            boolean locked = rules.levelBoundaryLockUsesScreenLockFlag()
-                    ? state.isScreenLocked() : state.isBossFightActive();
-            // S1/S2 permit another $40 pixels in ordinary play. Do not conceal
-            // playable space merely because the camera itself stops earlier.
-            if (!locked && !state.isEndOfLevelActive()) {
-                currentMaxX += 64;
-            }
-        }
-        var bounds = LevelBoundsMaskGeometry.select(level, currentMaxX);
+        var bounds = arenaLimits(level);
         return new BackgroundBuildParameters.ArenaBounds(bounds.minX(), bounds.maxX(),
                 level.objectManager == null ? level.frameCounter : level.objectManager.getFrameCounter(),
                 foregroundWraps);
@@ -224,10 +229,28 @@ final class LevelScrollPresentation {
                 || !sameSize(backgroundColumns, previous.backgroundColumns)
                 || (registers.backgroundX() == Integer.MIN_VALUE) != (previous.registers.backgroundX() == Integer.MIN_VALUE)
                 || !sameBackgroundResidency(previous)) return null;
+        // Compare the same deformation bands, not the same screen rows. A vertical
+        // camera move changes the raster's band selector; comparing native rows
+        // mistakes that discrete selection for a horizontal teleport and snaps all BG.
+        // Frozen phases compose only: no gameplay handler or live owner is advanced.
+        int[] priorHorizontal = previous.horizontal;
+        short[] priorLines = previous.backgroundLines, priorColumns = previous.backgroundColumns;
+        if (previous.phase != null && registers.cameraY() != previous.registers.cameraY()) {
+            var aligned = previous.phase.sample(new com.openggf.level.scroll.ScrollView(
+                    previous.registers.cameraX(), registers.cameraY(), width, horizontal.length));
+            if (aligned.horizontal().length != horizontal.length
+                    || aligned.backgroundPeriod() != registers.backgroundPeriod()
+                    || aligned.tilemapMode() != tilemapMode
+                    || !sameSize(aligned.backgroundLines(), backgroundLines)
+                    || !sameSize(aligned.backgroundColumns(), backgroundColumns)) return null;
+            priorHorizontal = aligned.horizontal();
+            priorLines = aligned.backgroundLines();
+            priorColumns = aligned.backgroundColumns();
+        }
         short[] words = new short[horizontal.length];
-        for (int i = 0; i < words.length; i++) words[i] = (short) (previous.horizontal[i] - horizontal[i]);
-        short[] lines = differences(previous.backgroundLines, backgroundLines);
-        short[] columns = differences(previous.backgroundColumns, backgroundColumns);
+        for (int i = 0; i < words.length; i++) words[i] = (short) (priorHorizontal[i] - horizontal[i]);
+        short[] lines = differences(priorLines, backgroundLines);
+        short[] columns = differences(priorColumns, backgroundColumns);
         short y = (short) (previous.registers.backgroundY() - registers.backgroundY());
         short overrideY = registers.overrideBackgroundY()
                 ? (short) (previous.registers.overriddenBackgroundY() - registers.overriddenBackgroundY()) : 0;
@@ -400,6 +423,70 @@ final class LevelScrollPresentation {
         if (left < 0 || top < 0 || width <= 0 || height <= 0) {
             throw new IllegalArgumentException("Invalid cinematic scroll tile");
         }
+        return rebase(left, top, width, height, mask);
+    }
+
+    /**
+     * NATIVE widescreen draw mode: widen this native 320-pixel raster by {@code inset}
+     * presentation-only pixels on each side. The ROM's own per-line scroll words are
+     * shifted, which is what a wider VDP would show for the same scroll RAM; per-column
+     * vertical scroll repeats its edge columns into the margins.
+     */
+    LevelScrollPresentation insetForPresentation(int inset, int width, ArenaMaskState mask) {
+        if (inset < 0 || width <= 0) throw new IllegalArgumentException("Invalid presentation inset");
+        return rebase(-inset, 0, width, horizontal.length, mask);
+    }
+
+    /**
+     * NATIVE widescreen draw mode with the picture held against a camera bound: the picture
+     * is centred on the native window ({@code centredInset}) except where that would show
+     * world outside the ROM camera bounds, where it holds still ({@code inset} absorbs the
+     * native camera's movement). Shifting the ROM's background words by that varying inset
+     * would scroll the background behind a stationary foreground, so the background is
+     * resampled from the frozen phase at the native camera the held picture is centred on.
+     * The foreground keeps its native words. Without a phase the native words are kept.
+     */
+    LevelScrollPresentation insetForPresentation(int inset, int centredInset, int nativeWidth,
+                                                 int width, ArenaMaskState mask) {
+        int dx = centredInset - inset;
+        if (dx == 0 || phase == null) return insetForPresentation(inset, width, mask);
+        var held = withBackgroundSampledAt(dx, nativeWidth);
+        return held == null ? insetForPresentation(inset, width, mask)
+                : held.insetForPresentation(centredInset, width, mask);
+    }
+
+    /** Native foreground moved by {@code dx} with the phase's background at that camera. */
+    private LevelScrollPresentation withBackgroundSampledAt(int dx, int nativeWidth) {
+        var output = phase.sample(new com.openggf.level.scroll.ScrollView(
+                registers.cameraX() + dx, registers.cameraY(), nativeWidth, horizontal.length));
+        // Projection accessors return defensive copies. Reuse one private raster
+        // for all rows when the widescreen camera is held against a bound.
+        int[] words = output.horizontal();
+        short[] lines = output.backgroundLines();
+        short[] columns = output.backgroundColumns();
+        if (words.length != horizontal.length || !sameSize(lines, backgroundLines)
+                || !sameSize(columns, backgroundColumns)) return null;
+        for (int row = 0; row < words.length; row++) {
+            short foreground = (short) ((short) (horizontal[row] >>> 16) - dx);
+            words[row] = (foreground << 16) | (words[row] & 0xffff);
+        }
+        var view = new Registers(registers.cameraX() + dx, registers.cameraY(),
+                registers.cameraXWithShake() + dx, registers.foregroundY(), registers.backgroundY(),
+                output.backgroundX(),
+                // Handlers size the period for the display width; a native-width sample must not narrow it.
+                Math.max(output.backgroundPeriod(), registers.backgroundPeriod()), registers.heatHaze(),
+                registers.perLineForeground(), registers.reversePlanes(), registers.overrideForegroundY(),
+                registers.overriddenForegroundY(), registers.overrideBackgroundY(),
+                registers.overriddenBackgroundY(), registers.arenaMask());
+        return new LevelScrollPresentation(view, words, lines, columns,
+                foregroundColumns, overrideColumns, phase, columnPhaseX, output.tilemapMode(),
+                columnProjection, columnsRemap,
+                // Background-linked sprites (FBZ clouds) are placed by the same sample.
+                output.spritePositions().isEmpty() ? spritePositions : output.spritePositions(),
+                backgroundBuild);
+    }
+
+    private LevelScrollPresentation rebase(int left, int top, int width, int height, ArenaMaskState mask) {
         int[] words = new int[height];
         for (int row = 0; row < height; row++) {
             int value = horizontal[Math.min(top + row, horizontal.length - 1)];
@@ -408,6 +495,7 @@ final class LevelScrollPresentation {
                             | ((short) ((short) value - left) & 0xffff);
         }
         int columns = (width + Math.floorMod(left, 16) + 15) / 16;
+        int firstColumn = Math.floorDiv(left, 16);
         var view =
                 new Registers(
                         registers.cameraX() + left,
@@ -431,9 +519,9 @@ final class LevelScrollPresentation {
                 view,
                 words,
                 backgroundTileLines(top, height),
-                shiftedColumns(backgroundColumns, left / 16, columns, 0),
-                shiftedColumns(foregroundColumns, left / 16, columns, 0),
-                shiftedColumns(overrideColumns, left / 16, columns, 0),
+                shiftedColumns(backgroundColumns, firstColumn, columns, 0),
+                shiftedColumns(foregroundColumns, firstColumn, columns, 0),
+                shiftedColumns(overrideColumns, firstColumn, columns, 0),
                 phase,
                 Math.floorMod(left, 16),
                 tilemapMode,
@@ -466,7 +554,7 @@ final class LevelScrollPresentation {
             com.openggf.util.ShortIndexedView source, int first, int count) {
         short[] copy = new short[count];
         for (int i = 0; i < count; i++)
-            copy[i] = source.get(Math.min(first + i, source.size() - 1));
+            copy[i] = source.get(Math.clamp(first + i, 0, source.size() - 1));
         return new com.openggf.util.ShortIndexedView() {
             public int size() {
                 return copy.length;
@@ -497,7 +585,7 @@ final class LevelScrollPresentation {
     private static short[] slicedLines(short[] source, int first, int count) {
         if (source == null || source.length == 0) return null;
         short[] result = new short[count];
-        for (int i = 0; i < count; i++) result[i] = source[Math.min(first + i, source.length - 1)];
+        for (int i = 0; i < count; i++) result[i] = source[Math.clamp(first + i, 0, source.length - 1)];
         return result;
     }
 
@@ -507,6 +595,13 @@ final class LevelScrollPresentation {
         return result;
     }
     int[] horizontal() { return horizontal.clone(); }
+    // Read-only views for the renderer's per-frame command staging, which copies them into
+    // command-owned buffers exactly as it does the parallax manager's live arrays. These
+    // arrays are never written after construction; callers must not write them either.
+    int[] horizontalView() { return horizontal; }
+    short[] backgroundLinesView() { return backgroundLines; }
+    short[] backgroundColumnsView() { return backgroundColumns; }
+    short[] foregroundColumnsView() { return foregroundColumns; }
     short[] backgroundLines() { return copy(backgroundLines); }
     short[] backgroundColumns() { return copy(backgroundColumns); }
     short[] foregroundColumns() { return copy(foregroundColumns); }

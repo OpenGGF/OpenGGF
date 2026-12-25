@@ -63,13 +63,13 @@ final class FeastScreen extends FestivalScreen {
         switch (phase) {
             case 0 -> {
                 if (since == 1) {
-                    caption(Festivals.host(festival, shell.game), "THE STAR LIGHT FEAST! EAT, EVERYONE. THEN THE SECRET GIFTS!",
+                    captionKey(Festivals.host(festival, shell.game), "fest.feast.welcome",
                             "item:chili_dog", "heart", "gift", "!");
                 }
                 if (since > 170) {
                     next(friend == null ? 3 : 1);
                     if (friend == null) {
-                        caption(null, "NO SECRET FRIEND THIS YEAR. THE FEAST COMMITTEE'S LETTER COMES ON WINTER 18.");
+                        captionKey(null, "fest.feast.no_secret");
                     }
                 }
             }
@@ -96,7 +96,8 @@ final class FeastScreen extends FestivalScreen {
                 }
                 stepX = Math.min(stepX + 1.2f, 60);
                 if (since == 70 && giver != null) {
-                    caption(giver, "AND THIS IS FOR YOU, {FARMER}. FROM YOUR SECRET FRIEND. HAPPY STAR LIGHT!",
+                    captionKey(giver, "fest.feast.giver",
+                            java.util.Map.of("farmer", starpost.core.Msg.farmerName(shell.messages(), shell.game.farmer)), "",
                             "gift", "farmer", "heart", "sparkle");
                 }
                 if (since > (giver == null ? 30 : 230)) {
@@ -107,7 +108,7 @@ final class FeastScreen extends FestivalScreen {
             case 4 -> {
                 if (since % 14 == 0) {
                     sparks.add(burst());
-                    shell.sfx(starpost.scene.Sfx.RING);
+                    shell.sfx(starpost.scene.Sfx.EXPLODE);
                 }
                 if (since > 260) {
                     next(5);
@@ -135,6 +136,7 @@ final class FeastScreen extends FestivalScreen {
 
     private void chooseGift() {
         Game game = shell.game;
+        var m = shell.messages();
         List<String> labels = new ArrayList<>();
         List<Item> icons = new ArrayList<>();
         List<String> ids = new ArrayList<>();
@@ -142,52 +144,55 @@ final class FeastScreen extends FestivalScreen {
             String id = game.inventory.id(i);
             if (id != null && !ids.contains(id) && People.giftable(game.item(id))) {
                 ids.add(id);
-                labels.add(game.item(id).name());
+                labels.add(starpost.core.Msg.itemName(m, game.item(id)));
                 icons.add(game.item(id));
             }
         }
-        String name = BoardScreen.name(friend, game);
+        String name = BoardScreen.name(shell, friend);
         if (ids.isEmpty()) {
-            caption(friend, "NO GIFT? THAT'S ALL RIGHT. YOU CAME. THAT'S THE GIFT.", "gift", "no", "heart");
+            captionKey(friend, "fest.feast.no_gift_held", "gift", "no", "heart");
             next(2);
             return;
         }
-        shell.push(new Choose("A GIFT FOR " + name, labels, icons, i -> {
+        shell.push(new Choose(shell.t("fest.feast.gift_title", java.util.Map.of("name", name)), labels, icons, i -> {
             gift = i >= 0 && i < ids.size() ? game.item(ids.get(i)) : null;
             react();
         }));
     }
 
     private void react() {
-        Game game = shell.game;
         People people = people();
         next(2);
         if (gift == null || people == null) {
-            caption(friend, "OH! YOU WERE MY SECRET FRIEND? THANK YOU FOR COMING.");
+            captionKey(friend, "fest.feast.no_gift_picked", "heart");
             return;
         }
         var taste = people.cast.get(friend).taste(gift);
-        String what = Feast.some(gift.name());
-        String line = switch (taste) {
-            case LOVE -> what + "! HOW DID YOU KNOW? IT'S PERFECT!";
-            case LIKE -> what + ". THAT'S REALLY KIND OF YOU.";
-            case NEUTRAL -> "OH, " + what + ". THANK YOU!";
-            default -> "UM... " + what + ". IT'S THE THOUGHT THAT COUNTS. IT IS.";
+        String itemName = starpost.core.Msg.itemName(shell.messages(), gift);
+        String key = switch (taste) {
+            case LOVE -> "fest.feast.react.love";
+            case LIKE -> "fest.feast.react.like";
+            case NEUTRAL -> "fest.feast.react.neutral";
+            default -> "fest.feast.react.dislike";
         };
-        caption(friend, line, "gift", "item:" + gift.id(), taste == starpost.people.Taste.LOVE ? "heart"
-                : taste == starpost.people.Taste.HATE || taste == starpost.people.Taste.DISLIKE ? "sad" : "sparkle");
+        captionKey(friend, key, java.util.Map.of("item", itemName), "",
+                "gift", "item:" + gift.id(), taste == starpost.people.Taste.LOVE ? "heart"
+                        : taste == starpost.people.Taste.HATE || taste == starpost.people.Taste.DISLIKE ? "sad" : "sparkle");
     }
 
     private void end() {
         Game game = shell.game;
+        var m = shell.messages();
         List<String> lines = new ArrayList<>();
         if (friend != null) {
-            lines.add("SECRET FRIEND: " + BoardScreen.name(friend, game)
-                    + (gift == null ? " (NO GIFT)" : " - " + gift.name()));
+            String who = BoardScreen.name(shell, friend);
+            lines.add(gift == null
+                    ? shell.t("fest.feast.res.no_gift", java.util.Map.of("name", who))
+                    : shell.t("fest.feast.res.gift", java.util.Map.of("name", who, "item", starpost.core.Msg.itemName(m, gift))));
         }
-        lines.addAll(Feast.reward(game, festivals, friend, gift, giver));
-        lines.add("EVERYONE ATE. MOMENTUM FULL!");
-        finish("HAPPY STAR LIGHT", lines);
+        lines.addAll(Feast.reward(game, festivals, friend, gift, giver, m));
+        lines.add(shell.t("fest.feast.res.ate"));
+        finish(shell.t("fest.feast.headline"), lines);
     }
 
     @Override
@@ -255,10 +260,10 @@ final class FeastScreen extends FestivalScreen {
             }
             return;
         }
-        Text.shadow(canvas, "STAR LIGHT FEAST", 16, 10, Text.YELLOW);
+        Text.shadow(canvas, shell.t("fest.star_light_feast.name"), 16, 10, Text.YELLOW);
         if (friend != null) {
-            Text.right(canvas, "SECRET FRIEND: " + BoardScreen.name(friend, shell.game), canvas.width() - 10, 10,
-                    Text.WHITE);
+            Text.right(canvas, shell.t("fest.feast.hud_friend", java.util.Map.of("name", BoardScreen.name(shell, friend))),
+                    canvas.width() - 10, 10, Text.WHITE);
         }
     }
 }

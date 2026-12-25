@@ -52,6 +52,7 @@ import com.openggf.level.SeamlessTransitionResourceHandoffRegistry;
 import com.openggf.game.timing.RecordedCompletionAuthority;
 import com.openggf.game.zone.ZoneRuntimeRegistry;
 import com.openggf.graphics.FadeManager;
+import com.openggf.graphics.RenderContext;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelLostRingSpawnRewindAccess;
@@ -70,6 +71,7 @@ import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.timer.TimerManager;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -89,6 +91,13 @@ public final class GameplayModeContext implements ModeContext {
 
     /** Engine-owned direction cleanup, separate from creator callbacks and their availability. */
     public com.openggf.game.mode.DirectedPlayerLease directedPlayerLease() { return directedPlayerLease; }
+    private final com.openggf.game.mode.ControlledFrameRuntime.PresentationOwner controlledPresentation =
+            new com.openggf.game.mode.ControlledFrameRuntime.PresentationOwner();
+
+    /** Engine-owned native destination title/assembly, separate from controller decisions. */
+    public com.openggf.game.mode.ControlledFrameRuntime.PresentationOwner controlledPresentation() {
+        return controlledPresentation;
+    }
     private final List<com.openggf.audio.AudioReplay> audioReplays = new ArrayList<>();
 
     /** Engine lifetime owner for controlled-mode PCM recordings; use CourseControl in creator code. */
@@ -162,6 +171,7 @@ public final class GameplayModeContext implements ModeContext {
     private final KosinskiModuleQueue kosinskiModuleQueue = new KosinskiModuleQueue();
 
     private BonusStageProvider activeBonusStageProvider = NoOpBonusStageProvider.INSTANCE;
+    private HeroesModeRuntime heroesMode;
     private GameplayInputFilter gameplayInputFilter = GameplayInputFilter.IDENTITY;
     private boolean managersTornDown;
     private boolean managersTearingDown;
@@ -264,7 +274,8 @@ public final class GameplayModeContext implements ModeContext {
             acquiredDynamicArt = dynamicArtLifecycle;
             var worldPlc = WorldPlcLifecycleAccess.owned(worldSession);
             if (worldPlc != null) {
-                var rules = worldSession.getGameModule().getRules();
+                var modulePolicies = worldSession.getGameModule().getPolicies();
+                var rules = modulePolicies != null ? modulePolicies.rules() : null;
                 this.plcFrameLifecycle = new PlcFrameLifecycleCoordinator(worldPlc, dynamicArtLifecycle,
                         rules != null ? rules.dynamicArtDmaService()
                                 : com.openggf.game.rules.DynamicArtDmaServiceModel.EVERY_CLAIM);
@@ -399,9 +410,13 @@ public final class GameplayModeContext implements ModeContext {
         this.rewindRegistry.register(seamlessTransitionResourceHandoffs);
         this.rewindRegistry.register(camera);
         this.rewindRegistry.register(com.openggf.camera.CameraSubpixelAccess.rewindAdapter(camera));
+        this.rewindRegistry.register(controlledPresentation);
         this.rewindRegistry.register(directedPlayerLease);
         this.rewindRegistry.registerPostRestoreCallback(directedPlayerLease.key(), directedPlayerLease::afterRestore);
         this.rewindRegistry.register(gameStateManager);
+        com.openggf.game.NativeGameStateOps.registerScoreLifeRewind(this.rewindRegistry, gameStateManager);
+        com.openggf.game.NativeGameStateOps.registerActCompletionSignalRewind(this.rewindRegistry, gameStateManager);
+        this.rewindRegistry.register(com.openggf.game.LevelDebugPlacement.of(gameStateManager));
         com.openggf.game.internal.NativePauseRewindAccess.register(this.rewindRegistry, gameStateManager);
         this.rewindRegistry.register(rng);
         // Power-on V_int_run_count carrier: the ObjectManager snapshot restores the
@@ -444,14 +459,7 @@ public final class GameplayModeContext implements ModeContext {
             if (this.levelManager == levelManager) markRewindBoundary(boundary);
         });
         maybeCreateBackgroundPlaneCollisionProvider();
-        // ROM V_int_run_count keeps counting through this session: the level's
-        // object clock owns the per-V-blank tick while a level is attached.
-        EngineServices.current().vIntRunCounter().bindObjectClock(() -> {
-            var objects = levelManager.getObjectManager();
-            return objects != null
-                    ? objects.getVblaCounter() & 0xFFFFFFFFL
-                    : com.openggf.game.timing.VIntRunCounter.NO_OBJECT_CLOCK;
-        });
+        if (!SessionManager.preparing(this)) bindObjectClock();
 
         if (rewindRegistry != null) {
             rewindRegistry.deregister("parallax");
@@ -482,7 +490,7 @@ public final class GameplayModeContext implements ModeContext {
                     () -> levelPalettesOrNull(levelManager),
                     () -> underwaterPalettesOrNull(waterSystem, levelManager),
                     GameServices::graphics,
-                    com.openggf.graphics.RenderContext::getDonorContexts));
+                    GameplayModeContext::rewindPaletteContexts));
             rewindRegistry.registerPostRestoreCallback(
                     "parallax-derived-state",
                     levelManager::recomputeParallaxAfterRewindRestore);
@@ -500,6 +508,25 @@ public final class GameplayModeContext implements ModeContext {
         }
     }
 
+    void bindObjectClock() {
+        // ROM V_int_run_count keeps counting through this session: the level's
+        // object clock owns the per-V-blank tick while a level is attached.
+        EngineServices.current().vIntRunCounter().bindObjectClock(() -> {
+            var objects = levelManager.getObjectManager();
+            return objects != null
+                    ? objects.getVblaCounter() & 0xFFFFFFFFL
+                    : com.openggf.game.timing.VIntRunCounter.NO_OBJECT_CLOCK;
+        });
+    }
+
+    private static Collection<RenderContext> rewindPaletteContexts() {
+        var donors = RenderContext.getDonorContexts();
+        if (com.openggf.game.CrossGameFeatureInternalAccess.customTeam() == null) return donors;
+        var team = new ArrayList<>(donors);
+        team.addAll(RenderContext.getSidekickContexts());
+        return team;
+    }
+
     private static Palette[] levelPalettesOrNull(LevelManager levelManager) {
         Level level = levelManager.getCurrentLevel();
         if (level == null) {
@@ -513,11 +540,10 @@ public final class GameplayModeContext implements ModeContext {
     }
 
     private static Palette[] underwaterPalettesOrNull(WaterSystem waterSystem, LevelManager levelManager) {
-        Level level = levelManager.getCurrentLevel();
-        if (level == null) {
+        if (levelManager.getCurrentLevel() == null) {
             return null;
         }
-        return waterSystem.getUnderwaterPalette(level.getZoneIndex(), levelManager.getCurrentAct());
+        return waterSystem.getUnderwaterPalette(levelManager.getFeatureZoneId(), levelManager.getFeatureActId());
     }
 
     /**
@@ -691,12 +717,12 @@ public final class GameplayModeContext implements ModeContext {
         return runPolicy;
     }
 
-    /** Zone the current run started in, or -1 for an ordinary campaign session. */
+    /** Zone of the current run encounter, or -1 for an ordinary campaign session. */
     public int getRunZone() {
         return runZone;
     }
 
-    /** Act the current run started in, or -1 for an ordinary campaign session. */
+    /** Act of the current run encounter, or -1 for an ordinary campaign session. */
     public int getRunAct() {
         return runAct;
     }
@@ -983,6 +1009,8 @@ public final class GameplayModeContext implements ModeContext {
         }
         levelEventExtraRewindKeys.clear();
         rewindRegistry.register(levelManager.levelRewindSnapshottable());
+        com.openggf.level.LevelFrameRuntimeAccess.registerWaterSurfaceRewind(levelManager, rewindRegistry);
+        com.openggf.level.LevelFrameRuntimeAccess.registerRunwayRewind(levelManager, rewindRegistry);
         com.openggf.level.LevelSpritePresentation.register(levelManager, rewindRegistry);
         LevelLostRingSpawnRewindAccess.register(levelManager, rewindRegistry);
         RewindSnapshottable<?> transitionAdapter =
@@ -1296,6 +1324,15 @@ public final class GameplayModeContext implements ModeContext {
 
     // ── Bonus stage provider ─────────────────────────────────────────────
 
+    /** Heroes mode's switch owner for this session, or {@code null} for a native competition roster. */
+    public HeroesModeRuntime getHeroesMode() {
+        return heroesMode;
+    }
+
+    void attachHeroesMode(HeroesModeRuntime runtime) {
+        this.heroesMode = runtime;
+    }
+
     /**
      * Returns the active bonus stage provider, or
      * {@link NoOpBonusStageProvider#INSTANCE} when no bonus stage is active.
@@ -1331,6 +1368,7 @@ public final class GameplayModeContext implements ModeContext {
         managersTearingDown = true;
         var cleanup = new GameplayCleanup();
         // Native state is still available here even if the creator controller is quarantined.
+        cleanup.run(controlledPresentation::resetForMissingSnapshot);
         cleanup.run(directedPlayerLease::abort);
         managersTornDown = true;
         scheduledPlaybackInputPublisher = null;
@@ -1362,6 +1400,7 @@ public final class GameplayModeContext implements ModeContext {
             cleanup.run(plcFrameLifecycle::reset);
             cleanup.run(seamlessTransitionResourceHandoffs::resetForMissingSnapshot);
             hardwareTimingBoundaryObserver = HardwareTimingBoundaryObserver.NO_OP;
+            cleanup.whenPresent(heroesMode, HeroesModeRuntime::release);
             cleanup.whenPresent(zoneLayoutMutationPipeline, ZoneLayoutMutationPipeline::clear);
             cleanup.run(kosinskiModuleQueue::clear);
             cleanup.whenPresent(solidExecutionRegistry, SolidExecutionRegistry::clearTransientState);

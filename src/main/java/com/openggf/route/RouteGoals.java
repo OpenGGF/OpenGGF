@@ -42,6 +42,11 @@ public final class RouteGoals {
         return Leg.of(id, new RouteGoal.Achieve(new SamplePredicate.Defeated(target)), maxRows);
     }
 
+    /** Land one hit on a target that publishes its remaining hits or defeat flag. */
+    public static Leg hit(String id, ObjectTarget target, int maxRows) {
+        return Leg.of(id, new RouteGoal.TargetHit(target, java.util.Optional.empty()), maxRows);
+    }
+
     /** Cross a boundary (act load, seamless transition, mode change). */
     public static Leg cross(String id, int maxRows) {
         return Leg.of(id, new RouteGoal.EnterBoundary(), maxRows);

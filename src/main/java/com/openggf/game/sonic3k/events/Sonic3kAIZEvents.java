@@ -1,14 +1,22 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 
 import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.data.RomChannel;
+import com.openggf.data.compression.KosinskiReader;
 import com.openggf.game.CheckpointState;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.RespawnState;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindTransient;
+import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
+import com.openggf.game.sonic3k.runtime.S3kScreenShake;
+import com.openggf.sprites.playable.NativePlayableRoutine;
+import java.nio.ByteBuffer;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
@@ -53,6 +61,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.function.IntSupplier;
 import java.util.logging.Logger;
@@ -97,7 +106,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     /** PalPointers index for Pal_AIZBoss (boss-area palette, 3 lines → palette 1-3). */
     private static final int PAL_AIZ_BOSS_INDEX = 0x30;
 
-    /** Camera X threshold for terrain swap (routine 2). Already handled by AizPlaneIntroInstance. */
+    /** loc_1C4D0 (sonic3k.asm:38951-38968) queues the main blocks and art together. */
     private static final int TERRAIN_SWAP_X = 0x1400;
 
     // --- ROM: loc_1A9EC palette[2][15] per-frame mutation (s3.asm:32226-32250) ---
@@ -242,6 +251,11 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     private boolean introSidekickMarkerReleased;
     /** True while the intro->main-level refresh is holding raw Events_fg_5 high. */
     private boolean introNormalRefreshPending;
+    /**
+     * AIZ1BGE_Intro (sonic3k.asm:104621-104636) switches when the direct queue drains.
+     * This phase outlives the plane object and can precede the final pattern upload.
+     */
+    private boolean mainLevelPhaseActive;
     private boolean paletteSwapped;
     private boolean boundariesUnlocked;
     private boolean fireMinXLockReached;
@@ -311,7 +325,12 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
      * decrements each frame and applies Y offset from ScreenShakeArray.
      * Set to $10 (16) on bomb impact.
      */
-    private int screenShakeTimer;
+    @RewindTransient(reason = "composed with scalar publication by captureAizState")
+    private final S3kScreenShake screenShake = new S3kScreenShake();
+    // AIZ1_Deform (s3.asm:70365-70378) reads then advances HScroll_table+$03C.
+    // Keep the established frame-derived phase, but let the event pass choose its origin.
+    private int waveOriginFrame;
+    private boolean waveOriginSet;
     /**
      * ROM: Level_repeat_offset — set to $200 during a wrap frame, 0 otherwise.
      * Active objects subtract this from their X each frame to stay in sync.
@@ -340,8 +359,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
      * Set to -1 when not active.
      */
     private int battleshipPostScrollCameraX;
-    /** Current vertical shake offset produced by {@link #screenShakeTimer}. */
-    private int screenShakeOffsetY;
     /** Offset consumed by the current ScreenEvents pass before the next value is prepared. */
     private int screenShakeAppliedOffsetY;
     /** True after the act switch request has been sent to LevelManager. */
@@ -611,6 +628,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         introMinXLocked = false;
         introSidekickMarkerReleased = false;
         introNormalRefreshPending = false;
+        mainLevelPhaseActive = false;
         paletteSwapped = false;
         boundariesUnlocked = false;
         fireMinXLockReached = false;
@@ -647,8 +665,9 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         battleshipBgYOffset = 0;
         battleshipSmoothScrollX = 0;
         battleshipPostScrollCameraX = -1;
-        screenShakeTimer = 0;
-        screenShakeOffsetY = 0;
+        screenShake.clear();
+        waveOriginFrame = 0;
+        waveOriginSet = !shouldSpawnIntro(act);
         screenShakeAppliedOffsetY = 0;
         act2TransitionRequested = false;
         fireTransitionMutationRequested = false;
@@ -711,7 +730,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             // Target_palette_line_4+$10 (104498-104502), which the level fade reaches.
             // The chunk edits in the same routine are a separate owner.
             applyKnucklesAiz1Line4TargetPatch();
-            AizPlaneIntroInstance.setMainLevelPhaseActive(true);
+            mainLevelPhaseActive = true;
         }
     }
 
@@ -735,6 +754,11 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         advanceFireMusicRestore();
         if (act == 0) {
             updateAct1(frameCounter);
+            if (!waveOriginSet && !isFireTransitionScrollActive()
+                    && (camera().isLevelStarted() || mainLevelPhaseActive)) {
+                waveOriginFrame = levelManager().getFrameCounter();
+                waveOriginSet = true;
+            }
         } else {
             updateAct2Continuation(frameCounter);
         }
@@ -853,13 +877,9 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
 
         // --- Routine 0: Palette swap at camera X >= $1308 ---
-        // ROM runs Do_ResizeEvents after MoveCameraX has committed the frame's
-        // camera position. The engine event step runs before the camera step, so
-        // use the predicted end-of-frame X for this threshold just like the
-        // later AIZ1 resize and terrain-swap thresholds below.
         if (!paletteSwapped && frameEndCameraX >= PALETTE_SWAP_X) {
-            // loc_1C4A6: LoadPalette_Immediate PalID_AIZ, then for Player_mode 3 the
-            // word_4FAE4 colours at Normal_palette_line_4+$10 (sonic3k.asm:38968-38975).
+            // loc_1C4A6 (sonic3k.asm:38933-38941): load AIZ's palette, then
+            // apply the Knuckles-only line-four colours for Player_mode 3.
             // Both are zone-event writes, so they override this frame's AnPal colours as
             // the ROM's resize does after Animate_Palette.
             loadPaletteFromPalPointers(PAL_AIZ_INDEX);
@@ -871,11 +891,8 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
 
         // --- Routine 2: Terrain swap at camera X >= $1400 ---
-        // For skip-intro bootstrap, camera starts past this point and still requires
-        // the same main-level overlay activation before tree reveal chunk staging.
-        // The trace recorder samples checkpoints from end-of-frame state after the
-        // camera step, so use the current frame's predicted camera X for these
-        // threshold-triggered intro transition checks.
+        // A skipped intro already has the main terrain. A running transition
+        // still services its pending art even after the blocks have landed.
         serviceAiz1MainLevelArt(frameEndCameraX);
         updateIntroNormalRefreshFlag(frameEndCameraX);
         if (frameEndCameraX >= FIRE_OVERLAY_STAGE_X) {
@@ -891,10 +908,10 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         // writes directly to GPU line 3, bypassing level.setPalette(), which
         // overwrites the Pal_AIZ loaded at $1308. Re-applying at $1400
         // ensures lines 1-3 are correct for the main level.
-        if (AizPlaneIntroInstance.isMainLevelPhaseActive() && !boundariesUnlocked) {
+        if (mainLevelPhaseActive && !boundariesUnlocked) {
             // Skip palette reload if the fire transition is already active — the fire
             // palette takes precedence.  In skip-intro or teleport scenarios, the
-            // simulated decompression countdown may expire after the fire has started.
+            // block queue may drain after the fire has started.
             // Engine-only: ROM routines 2/4 (loc_1C4D0/loc_1C550) load no palette. The
             // re-apply clears the plane intro's emerald residue, so a start without the
             // intro keeps its own palette (Knuckles' Adjust_AIZ1Chunks2 colours included).
@@ -911,12 +928,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             // AFTER MoveCameraX/MoveCameraY have committed the new Camera_X_pos. So the
             // resize threshold scan sees the same Camera_X_pos that Process_Sprites will
             // observe on the *next* main-loop iteration.
-            //
-            // Our LevelFrameStep runs events (step 4) BEFORE the camera step (step 5),
-            // so camera().getX() here is the previous frame's value. Use the predicted
-            // end-of-frame camera X so resize thresholds fire on the same trace frame
-            // ROM does — otherwise Camera_max_Y_pos lags by one frame, which delays the
-            // sidekick kill-plane fire by one frame at AIZ1 cam_x crossing $2D80.
             resizeMaxYFromX(frameEndCameraX);
             applyResizeMinYFromX(frameEndCameraX);
             applyResizePaletteMutation(frameEndCameraX);
@@ -1018,7 +1029,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             return;
         }
         try {
-            if (!AizPlaneIntroInstance.isMainLevelPhaseActive()
+            if (!mainLevelPhaseActive
                     && mainLevelBlockHandle == null
                     && mainLevelArtHandle == null
                     && mainLevelBlockOrdinal < 0
@@ -1060,7 +1071,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
                 mainLevelBlockHandle = null;
                 mainLevelBlockOrdinal = -1;
                 mainLevelBlockKosQueue = null;
-                AizPlaneIntroInstance.setMainLevelPhaseActive(true);
+                mainLevelPhaseActive = true;
                 LOG.info("AIZ1: main-level block overlay published after direct FIFO retirement");
             }
 
@@ -1281,29 +1292,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         return true;
     }
 
-    public void restoreIntroObjectAfterPreludeReset() {
-        if (!shouldSpawnIntro(0)) {
-            return;
-        }
-        AizPlaneIntroInstance existing = findLiveIntroObject();
-        if (existing != null) {
-            AizPlaneIntroInstance.adoptActiveIntroInstance(existing);
-            introSpawned = true;
-            return;
-        }
-        LevelManager lm = levelManager();
-        if (lm == null || lm.getObjectManager() == null) {
-            return;
-        }
-        ObjectSpawn spawn = new ObjectSpawn(0x60, 0x30, 0, 0, 0, false, 0);
-        AizPlaneIntroInstance intro = lm.getObjectManager().createDynamicObjectAtSlot(
-                () -> new AizPlaneIntroInstance(spawn), AIZ_PLANE_INTRO_SST_SLOT);
-        introSpawned = intro != null;
-        if (introSpawned) {
-            LOG.info("AIZ1 intro: restored plane intro object for setup prelude");
-        }
-    }
-
     private boolean hasLiveIntroObject() {
         return findLiveIntroObject() != null;
     }
@@ -1503,14 +1491,14 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         if (!shouldSpawnIntro(0) || fireSequencePhase != FireSequencePhase.INACTIVE) {
             return;
         }
-        if (!AizPlaneIntroInstance.isMainLevelPhaseActive()) {
+        if (!mainLevelPhaseActive) {
             // By the time the act 1 fake-out fire trigger can be raised, the ROM
             // is already in post-intro gameplay. Some tests and replay/bootstrap
             // paths do not advance the singleton camera to that late-camera state
             // before signaling the fire, so promote using at least the $1400
             // terrain-swap threshold instead of requiring the camera singleton to
             // already be there.
-            AizPlaneIntroInstance.setMainLevelPhaseActive(true);
+            mainLevelPhaseActive = true;
             LOG.info("AIZ1: promoted intro state to main-level phase for explicit fire signal");
         }
         introNormalRefreshPending = false;
@@ -1683,7 +1671,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             battleshipSmoothScrollX += delta;
             battleshipPostScrollCameraX = cameraX;
             // Stop tracking once trees are cleaned up
-            if (cameraX >= BATTLESHIP_TREE_DELETE_CAMERA_X) {
+            if (NativeViewportFraming.nativeX(camera()) >= BATTLESHIP_TREE_DELETE_CAMERA_X) {
                 battleshipPostScrollCameraX = -1;
             }
         }
@@ -1700,9 +1688,10 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
      * <p>Every routine in that chain — {@code AIZ1BGE_FireTransition},
      * {@code AIZ1BGE_FireRefresh}, {@code AIZ1BGE_Finish},
      * {@code AIZ2BGE_FireRedraw} and {@code AIZ2BGE_WaitFire} — is reached only
-     * through {@code ScreenEvents}, which the level main loop calls after
-     * {@code Wait_VSync} (sonic3k.asm:7921-7931 and :102279-102300, dispatching
-     * via :104603-104604 and :105064-105065). A lag row is a main-loop pass that
+     * through the screen-event dispatch. {@code LevelLoop}
+     * (sonic3k.asm:7916-7931) waits for VBlank before that dispatch;
+     * {@code ScreenEvents} (sonic3k.asm:102279-102300) selects the zone handlers
+     * (sonic3k.asm:104603-104604,105064-105065). A lag row is a main-loop pass that
      * never completed, so {@code Level_frame_counter} does not advance and none
      * of those routines run — neither their {@code AIZ1_FireRise} calls nor
      * their {@code Draw_PlaneVertBottomUp} drains, both of which are main-loop
@@ -1937,7 +1926,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         if (camera().getX() < AIZ2_SONIC_RESIZE4_TRIGGER_X) {
             return;
         }
-        queueBattleshipKosArt();
+        queueBattleshipKosArt(true);
         eventsFg5 = true; // Signal to background event
         // ROM: AIZ2BGE_Normal applies a one-time BG camera Y adjustment when eventsFg5 fires.
         // If Camera_Y_pos < $400: add $A8; otherwise: add -$198.
@@ -2077,7 +2066,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         if (camera().getX() < AIZ2_KNUX_RESIZE4_TRIGGER_X) {
             return;
         }
-        queueBattleshipKosArt();
+        queueBattleshipKosArt(false);
         camera().setMinX((short) AIZ2_KNUX_RESIZE4_TRIGGER_X);
         camera().setMaxYTarget((short) AIZ2_KNUX_RESIZE4_TARGET_MAX_Y);
         eventsFg5 = true;
@@ -2199,7 +2188,12 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
     }
 
-    private void queueBattleshipKosArt() {
+    /**
+     * AIZ2_SonicResize4 (sonic3k.asm:39151-39159) queues terrain and object art;
+     * AIZ2_KnuxResize4 (sonic3k.asm:39262-39268) queues terrain only.
+     * Both are the shipped FixBugs=0 path; neither has a FixBugs alternate.
+     */
+    private void queueBattleshipKosArt(boolean includeShipObjectArt) {
         if (battleshipTerrainKosHandle != null
                 || battleshipTerrainArtHandle != null
                 || battleshipObjectArtHandle != null) {
@@ -2219,11 +2213,13 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
                     Sonic3kConstants.AIZ2_8X8_BOMBERSHIP_ADDR,
                     Sonic3kConstants.AIZ2_8X8_BOMBERSHIP_DEST_TILE);
             battleshipTerrainArtOrdinal = battleshipTerrainArtHandle.ordinal();
-            battleshipObjectArtHandle = battleshipKosQueue.queue(
-                    rom(),
-                    Sonic3kConstants.ART_KOSM_AIZ2_BOMBERSHIP_ADDR,
-                    Sonic3kConstants.ART_TILE_AIZ2_BOMBERSHIP);
-            battleshipObjectArtOrdinal = battleshipObjectArtHandle.ordinal();
+            if (includeShipObjectArt) {
+                battleshipObjectArtHandle = battleshipKosQueue.queue(
+                        rom(),
+                        Sonic3kConstants.ART_KOSM_AIZ2_BOMBERSHIP_ADDR,
+                        Sonic3kConstants.ART_TILE_AIZ2_BOMBERSHIP);
+                battleshipObjectArtOrdinal = battleshipObjectArtHandle.ordinal();
+            }
         } catch (Exception e) {
             throw new IllegalStateException(
                     "Unable to queue AIZ2 battleship KosM art", e);
@@ -2238,7 +2234,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         PlayerCharacter character = playerCharacter();
         boolean isKnuckles = character == PlayerCharacter.KNUCKLES;
         int triggerX = isKnuckles ? AIZ_END_BOSS_KNUX_LOCK_X : AIZ_END_BOSS_LOCK_X;
-        if (camera().getX() < triggerX) {
+        if (NativeViewportFraming.nativeX(camera()) < triggerX) {
             return;
         }
         applyEndBossPlayerPriority();
@@ -2336,6 +2332,43 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             return false;
         }
         return objManager.getActiveObjects().stream().anyMatch(predicate);
+    }
+
+    /**
+     * A clean entrance beyond the ship has already crossed AIZ2_SonicResize4
+     * (sonic3k.asm:39145-39164) or AIZ2_KnuxResize4 (sonic3k.asm:39256-39272).
+     * Both change the block table, patterns and palette. This is part of the
+     * initial decode, before the strip samples collision or uploads the atlas.
+     * There is no ship left to instantiate. Keep Obj_AIZEndBossWait in charge
+     * of the first camera lock and music fade.
+     */
+    public void prepareWaterfallApproach(int centreX) {
+        boolean knuckles = playerCharacter() == PlayerCharacter.KNUCKLES;
+        if (centreX < (knuckles ? AIZ2_KNUX_RESIZE5_TRIGGER_X : BATTLESHIP_WRAP_X_POST_BOMBING)) return;
+
+        try (var blocks = RomChannel.at(rom(), Sonic3kConstants.AIZ2_16X16_BOMBERSHIP_ADDR)) {
+            applyBattleshipTerrain(KosinskiReader.decompress(blocks),
+                    KosinskiReader.decompressModuled(RomByteReader.fromRom(rom()),
+                            Sonic3kConstants.AIZ2_8X8_BOMBERSHIP_ADDR));
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Unable to build the waterfall approach", failure);
+        }
+        eventsFg5 = true;
+        battleshipBgYOffset = knuckles ? -0x198 : 0xA8;
+        var camera = camera();
+        if (knuckles) {
+            // AIZ2_KnuxResize5 (sonic3k.asm:39278-39286).
+            camera.setMinX((short) AIZ2_KNUX_RESIZE5_TRIGGER_X);
+            camera.setMaxY((short) AIZ2_KNUX_RESIZE4_TARGET_MAX_Y);
+            aiz2ResizeRoutine = 0x1C;
+        } else {
+            // AIZ2_SonicResize5 (sonic3k.asm:39168-39199) through the last
+            // resize. loc_50712 (sonic3k.asm:105647-105654) releases the loop.
+            camera.setMaxX((short) BATTLESHIP_END_CAMERA_MAX_X);
+            camera.setMinY((short) AIZ2_SONIC_RESIZE5_MIN_Y);
+            camera.setMaxY((short) AIZ2_SONIC_RESIZE5_MIN_Y);
+            aiz2ResizeRoutine = 0x10;
+        }
     }
 
     private void applyBattleshipTerrain(
@@ -2465,14 +2498,13 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     private void syncSidekickBoundsToLiveCamera(Camera cam) {
         int minX = cam.getMinX();
         int maxX = cam.getMaxX();
-        int maxY = Math.max(cam.getMaxY(), cam.getMaxYTarget());
+        int maxY = cam.getMaxY();
         for (AbstractPlayableSprite sidekick : spriteManager().getSidekicks()) {
             if (sidekick.getCpuController() != null) {
-                // ROM Tails_Check_Screen_Boundaries reads Camera_min/max directly
-                // during Process_Sprites (sonic3k.asm:28447-28492). The engine's
-                // sidekick CPU carries a mirrored bound override, so refresh it
-                // when AIZ2_DoShipLoop rewrites camera bounds before physics
-                // (sonic3k.asm:105246-105299).
+                // Tails_Check_Screen_Boundaries (sonic3k.asm:28447-28492)
+                // reads Camera_min/max directly during the object pass. Keep
+                // the CPU mirror on those words when AIZ2_DoShipLoop
+                // (sonic3k.asm:105251-105277) rewrites both X limits.
                 sidekick.getCpuController().setLevelBounds(minX, maxX, maxY);
             }
         }
@@ -2547,7 +2579,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         return battleshipSpawned
                 && !bossFlag
                 && cameraX >= BATTLESHIP_FOREST_FRONT_START_X
-                && cameraX <= AIZ_END_BOSS_LOCK_X;
+                && NativeViewportFraming.nativeX(camera()) <= AIZ_END_BOSS_LOCK_X;
     }
 
     /**
@@ -2572,79 +2604,25 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         return battleshipBgYOffset;
     }
 
-    // ROM: ScreenShakeArray — signed byte offsets indexed by countdown value (15→0).
-    // Amplitude increases then decreases: ±1, ±1, ±2, ±2, ±3, ±3, ±4, ±4, ±5, ±5
-    // Used for timed/positive Screen_shake_flag (bomb impacts).
-    private static final int[] SCREEN_SHAKE_ARRAY = {
-            1, -1, 1, -1, 2, -2, 2, -2, 3, -3, 3, -3, 4, -4, 4, -4, 5, -5, 5, -5
-    };
-
-    // ROM: ScreenShakeArray2 — 64-byte pseudo-random offsets (0–3 pixels) indexed
-    // by (Level_frame_counter & $3F). Used for constant/negative Screen_shake_flag
-    // (e.g. AIZ2 water-level trigger shake, set to -1 by DynamicWaterHeight_AIZ2).
-    private static final int[] SCREEN_SHAKE_ARRAY_CONSTANT = {
-            1, 2, 1, 3, 1, 2, 2, 1, 2, 3, 1, 2, 1, 2, 0, 0,
-            2, 0, 3, 2, 2, 3, 2, 2, 1, 3, 0, 0, 1, 0, 1, 3,
-            1, 2, 1, 3, 1, 2, 2, 1, 2, 3, 1, 2, 1, 2, 0, 0,
-            2, 0, 3, 2, 2, 3, 2, 2, 1, 3, 0, 0, 1, 0, 1, 3
-    };
-
-    /**
-     * ROM: move.w #$10,(Screen_shake_flag).w — trigger timed screen shake.
-     * Called by bomb impact. Countdown applies Y offsets from ScreenShakeArray.
-     */
+    /** Object producers write only the ROM flag (including negative continuous mode). */
     public void triggerScreenShake(int frames) {
-        screenShakeTimer = frames;
+        screenShake.writeFlag(frames);
     }
 
     public int getScreenShakeOffsetY() {
         return screenShakeAppliedOffsetY;
     }
 
-    /**
-     * Ticks the screen shake. Called each frame from {@link #updateAct2Continuation(int)}.
-     * <p>
-     * ROM: ShakeScreen_Setup (sonic3k.asm:104234) supports two modes:
-     * <ul>
-     *   <li>Positive Screen_shake_flag → timed countdown with ScreenShakeArray (bomb impacts)</li>
-     *   <li>Negative Screen_shake_flag (-1) → constant shake with ScreenShakeArray2,
-     *       cleared externally by Obj_6E6E after 180 frames (water-level trigger)</li>
-     * </ul>
-     * The water system's shake timer drives the constant mode; the local
-     * {@link #screenShakeTimer} drives the timed mode.
-     *
-     */
     private void tickScreenShake() {
-        // AIZ2_ScreenEvent consumes Screen_shake_offset before the background
-        // event calls ShakeScreen_Setup to prepare the value for the next frame
-        // (sonic3k.asm:104916-104921,105178-105211). Preserve both registers:
-        // the scroll handler applies the old value while this method computes
-        // the new one.
-        screenShakeAppliedOffsetY = screenShakeOffsetY;
-        // Constant-mode shake: driven by WaterSystem's shake timer (ROM: Screen_shake_flag = -1).
-        // DynamicWaterHeight_AIZ2 sets it to 180; WaterSystem decrements it each frame.
-        // ROM: ShakeScreen_Setup loc_4F3FA — uses ScreenShakeArray2[(Level_frame_counter & $3F)]
-        WaterSystem ws = waterSystem();
-        if (ws != null && ws.getShakeTimer(0, 1) > 0) { // AIZ act 2
-            // LevelManager stores the previous completed frame until its later
-            // level-update phase. At ScreenEvents the ROM counter has already
-            // advanced, so +1 recovers the value ShakeScreen_Setup reads.
-            int romFrameCounter = levelManager().getFrameCounter();
-            screenShakeOffsetY = SCREEN_SHAKE_ARRAY_CONSTANT[romFrameCounter & 0x3F];
-            return;
-        }
-
-        // Timed-mode shake: local countdown with ScreenShakeArray (bomb impacts).
-        if (screenShakeTimer <= 0) {
-            screenShakeOffsetY = 0;
-            return;
-        }
-        screenShakeTimer--;
-        screenShakeOffsetY = 0;
-        if (screenShakeTimer < SCREEN_SHAKE_ARRAY.length) {
-            screenShakeOffsetY = SCREEN_SHAKE_ARRAY[screenShakeTimer];
-        }
+        // AIZ2_ScreenEvent (sonic3k.asm:104923-104927) consumes the prior
+        // offset; loc_50260 (sonic3k.asm:105208-105216) prepares the next one.
+        screenShakeAppliedOffsetY = screenShake.offset();
+        var primary = spriteManager().getMainPlayable();
+        screenShake.setup(levelManager().getFrameCounter(),
+                primary == null || NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(primary));
     }
+
+    public int getWaveOriginFrame() { return waveOriginFrame; }
 
     /**
      * Returns the smooth (never-wrapping) scroll X for parallax during the bombing sequence.
@@ -2827,13 +2805,13 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         if (!shouldSpawnIntro(0)) {
             return;
         }
-        if (!introNormalRefreshPending && !AizPlaneIntroInstance.isMainLevelPhaseActive() && cameraX >= TERRAIN_SWAP_X) {
+        if (!introNormalRefreshPending && !mainLevelPhaseActive && cameraX >= TERRAIN_SWAP_X) {
             eventsFg5 = true;
             introNormalRefreshPending = true;
             LOG.info("AIZ1 intro: Events_fg_5 set for main-level refresh at cameraX=0x"
                     + Integer.toHexString(cameraX));
         }
-        if (introNormalRefreshPending && AizPlaneIntroInstance.isMainLevelPhaseActive()) {
+        if (introNormalRefreshPending && mainLevelPhaseActive) {
             eventsFg5 = false;
             introNormalRefreshPending = false;
             LOG.info("AIZ1 intro: Events_fg_5 cleared after main-level refresh");
@@ -3155,16 +3133,15 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
      * and {@code jsr (LoadEnemyArt).l} once the fire-plane redraw has drained
      * ({@code docs/skdisasm/sonic3k.asm:105130-105137}). That call site is an
      * ordinary synchronous mid-level {@code LoadEnemyArt}: it runs inside the
-     * background-event dispatch, which {@code LevelLoop} reaches
-     * ({@code DeformBgLayer}/{@code ScreenEvents}, sonic3k.asm:7928-7930) ahead
-     * of the same iteration's {@code Process_Kos_Module_Queue} (7908). The
+     * background-event dispatch, which {@code LevelLoop}
+     * (sonic3k.asm:7916-7940) reaches before its loop-tail decompression step. The
      * {@code Queue_Kos_Module} calls in {@code LoadEnemyArt}
      * ({@code sonic3k.asm:64321-64353}) therefore happen during this frame's
      * event pass, exactly like {@code HCZGeyser_ReloadEnemyArtAndDelete}
      * ({@code sonic3k.asm:65042-65044}), and the loop-tail module step sees them.
      */
     private void admitAct2EnemyArt() {
-        if (!(module().getObjectArtProvider()
+        if (!(Sonic3kObjectArtProvider.of(module().getObjectArtProvider())
                 instanceof Sonic3kObjectArtProvider provider)) {
             return;
         }
@@ -3260,7 +3237,8 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             // starpost respawn from a saved AIZ2 starpost) AND the trace's
             // reload-resume path.  ROM does NOT mark all of these as
             // post-miniboss — only the ones that set Apparent_zone_and_act = $0001
-            // (sonic3k.asm:10258 LevelSelect_StartZone, :61800 Load_Starpost_Settings).
+            // LevelSelect_StartZone (sonic3k.asm:10255-10262) and
+            // Load_Starpost_Settings (sonic3k.asm:61800-61820) own those entries.
             // The miniboss-skip gate now reads LevelManager.getApparentAct(),
             // which mirrors ROM's Apparent_zone_and_act, so we no longer
             // need a heuristic boolean here.  postFireHazeActive stays true
@@ -3382,6 +3360,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     public void    setIntroSidekickMarkerReleased(boolean v){ introSidekickMarkerReleased = v; }
     public boolean isIntroNormalRefreshPending()             { return introNormalRefreshPending; }
     public void    setIntroNormalRefreshPending(boolean v)  { introNormalRefreshPending = v; }
+    public boolean isMainLevelPhaseActive()                 { return mainLevelPhaseActive; }
     public boolean isPaletteSwapped()                       { return paletteSwapped; }
     public void    setPaletteSwapped(boolean v)             { paletteSwapped = v; }
     public boolean isBoundariesUnlocked()                   { return boundariesUnlocked; }
@@ -3408,8 +3387,8 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     public void    setBattleshipTerrainLoaded(boolean v)    { battleshipTerrainLoaded = v; }
     public int     getBattleshipWrapX()                     { return battleshipWrapX; }
     public void    setBattleshipWrapX(int v)                { battleshipWrapX = v; }
-    public int     getScreenShakeTimer()                    { return screenShakeTimer; }
-    public void    setScreenShakeTimer(int v)               { screenShakeTimer = v; }
+    public int     getScreenShakeTimer()                    { return screenShake.flag(); }
+    public void    setScreenShakeTimer(int v)               { screenShake.writeFlag(v); }
     public int     getLevelRepeatOffsetRaw()                { return levelRepeatOffset; }
     public void    setLevelRepeatOffsetRaw(int v)           { levelRepeatOffset = v; }
     public int     getBattleshipBgYOffsetRaw()              { return battleshipBgYOffset; }
@@ -3418,8 +3397,12 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     public void    setBattleshipSmoothScrollXRaw(int v)     { battleshipSmoothScrollX = v; }
     public int     getBattleshipPostScrollCameraX()         { return battleshipPostScrollCameraX; }
     public void    setBattleshipPostScrollCameraX(int v)    { battleshipPostScrollCameraX = v; }
-    public int     getScreenShakeOffsetYRaw()               { return screenShakeOffsetY; }
-    public void    setScreenShakeOffsetYRaw(int v)          { screenShakeOffsetY = v; }
+    public int     getScreenShakeOffsetYRaw()               { return screenShake.offset(); }
+    public void setScreenShakeOffsetYRaw(int value) {
+        ByteBuffer words = ByteBuffer.allocate(S3kScreenShake.captureBytes());
+        words.putInt(screenShake.flag()).putInt(value).putInt(screenShake.lastOffset()).flip();
+        screenShake.restoreFrom(words);
+    }
     public int     getScreenShakeAppliedOffsetYRaw()        { return screenShakeAppliedOffsetY; }
     public void    setScreenShakeAppliedOffsetYRaw(int v)   { screenShakeAppliedOffsetY = v; }
     public boolean isAct2TransitionRequestedRaw()           { return act2TransitionRequested; }
@@ -3450,4 +3433,45 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     }
     public int     getFireOverlayTileCount()                { return fireOverlayTileCount; }
     public void    setFireOverlayTileCount(int v)           { fireOverlayTileCount = v; }
+    public byte[] captureAizState() {
+        byte[] scalars = ZoneEventSchemaSidecar.capture(this);
+        ByteBuffer out = ByteBuffer.allocate(24 + scalars.length);
+        out.putInt(0x41495A31).putInt(1).putInt(scalars.length).put(scalars);
+        screenShake.captureTo(out);
+        return out.array();
+    }
+
+    public static boolean hasValidAizState(byte[] bytes) {
+        if (bytes == null || bytes.length < 24) return false;
+        ByteBuffer in = ByteBuffer.wrap(bytes);
+        if (in.getInt() != 0x41495A31 || in.getInt() != 1) return false;
+        int length = in.getInt();
+        var probe = new Sonic3kAIZEvents(Sonic3kLoadBootstrap.NORMAL);
+        if (length != ZoneEventSchemaSidecar.capture(probe).length || length != in.remaining() - 12) return false;
+        byte[] scalars = new byte[length];
+        in.get(scalars);
+        if (!ZoneEventSchemaSidecar.hasValidVariableLengthPayload(Sonic3kAIZEvents.class, scalars)) return false;
+        try {
+            ZoneEventSchemaSidecar.restore(probe, scalars);
+            if (!java.util.Arrays.equals(scalars, ZoneEventSchemaSidecar.capture(probe))) return false;
+        } catch (IllegalArgumentException | IndexOutOfBoundsException invalid) {
+            return false;
+        }
+        if (probe.screenShakeAppliedOffsetY != (short) probe.screenShakeAppliedOffsetY) return false;
+        for (int i = 0; i < 3; i++) {
+            int word = in.getInt();
+            if (word != (short) word) return false;
+        }
+        return true;
+    }
+
+    public void restoreAizState(byte[] bytes) {
+        if (!hasValidAizState(bytes)) throw new IllegalArgumentException("Invalid AIZ publication");
+        ByteBuffer in = ByteBuffer.wrap(bytes);
+        in.position(8);
+        byte[] scalars = new byte[in.getInt()];
+        in.get(scalars);
+        ZoneEventSchemaSidecar.restore(this, scalars);
+        screenShake.restoreFrom(in);
+    }
 }

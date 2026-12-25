@@ -5,6 +5,8 @@ import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 import com.openggf.data.Rom;
 import com.openggf.data.RomChannel;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.BackgroundRowLayout;
+import com.openggf.game.internal.CollisionLayoutColumnWindow;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.*;
@@ -38,7 +40,8 @@ import java.util.logging.Logger;
  *   <li>Block word format differs: 0SSY X0II IIII IIII</li>
  * </ul>
  */
-public class Sonic1Level extends AbstractLevel implements com.openggf.level.objects.RingObjectPlacementMapping {
+public class Sonic1Level extends AbstractLevel implements com.openggf.level.objects.RingObjectPlacementMapping,
+        BackgroundRowLayout, CollisionLayoutColumnWindow, LevelTilemapManager.PaddedBackground {
     private static final int V_PALETTE_RAM_ADDR = 0xFB00;
     private static final int S1_CHUNKS_PER_BLOCK = 256; // 16x16 grid
     private static final int S1_BLOCK_SIZE_IN_ROM = S1_CHUNKS_PER_BLOCK * LevelConstants.BYTES_PER_CHUNK; // 512 bytes
@@ -48,9 +51,13 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
 
     private static final Logger LOG = Logger.getLogger(Sonic1Level.class.getName());
 
+    private final boolean rev01GhzBackground;
+
     // Loop flag data: bit 7 of original FG layout bytes (used by Sonic_Loops)
     private boolean[] fgLoopFlags;
     private int fgMapWidth;
+    private int bgMapWidth;
+    private int bgMapHeight;
     private int fgMapHeight;
     /** Logical foreground bounds before native background RAM padding. */
     private int logicalFgMapHeight;
@@ -99,6 +106,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
                        RingSpriteSheet ringSpriteSheet,
                        int[] boundaries, boolean publishGraphics) throws IOException {
         super(zoneIndex);
+        rev01GhzBackground = zoneIndex == Sonic1Constants.ZONE_GHZ && !Sonic1RomProfile.isRev00(rom);
         this.objects = List.copyOf(objectSpawns);
         this.rings = List.copyOf(ringSpawns);
         this.ringSpriteSheet = ringSpriteSheet;
@@ -125,6 +133,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
 
     private Sonic1Level(ModLevel decoded, java.util.Map<ObjectSpawn,List<RingSpawn>> ringMapping) {
         super(decoded.getZoneIndex());
+        rev01GhzBackground = false;
         patternCount=decoded.getPatternCount(); patterns=new Pattern[patternCount];
         for(int i=0;i<patternCount;i++) patterns[i]=decoded.getPattern(i);
         chunkCount=decoded.getChunkCount(); chunks=new Chunk[chunkCount];
@@ -143,7 +152,41 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
         setRingSpawnMapping(java.util.Map.copyOf(ringMapping));
     }
 
+    boolean hasRev01GreenHillBackground() {
+        return rev01GhzBackground;
+    }
+
     // ===== Level interface overrides =====
+
+    @Override
+    public int collisionLayoutColumn(int x) {
+        if (bgMapWidth == 0) {
+            // Authored levels supply a decoded map without native row headers.
+            return fgMapWidth > 0 ? Math.floorMod(x >> 8, fgMapWidth) : -1;
+        }
+        // FindNearestTile (_incObj/sub FindNearestTile & FindFloor & FindWall.asm:14-26)
+        // masks the column into one interleaved row (_Constants.asm:128-129).
+        // LevelLayoutLoad (_inc/LevelLayoutLoad.asm:66-112) leaves the unused
+        // cells clear. The repeating background columns exist only for drawing.
+        int column = (x >> 8) & 0x7F;
+        if (column < fgMapWidth) {
+            return column;
+        }
+        int background = column - 0x40;
+        return background >= 0 && background < bgMapWidth ? background | BACKGROUND_HALF : -1;
+    }
+
+    @Override
+    public int backgroundLayoutX(int sourceX, int sourceY) {
+        // BG_ScrollBlockMap_GHZ (docs/s1disasm/_inc/Level Drawing (REV01).asm:952-954)
+        // selects fixed rows for the clouds and water.
+        // DrawBG_RowForBGIndex (docs/s1disasm/_inc/Level Drawing (REV01).asm:1028-1047)
+        // fills those rows from X=0 across the 512-pixel plane.
+        if (rev01GhzBackground && ((sourceY >= 0 && sourceY < 64) || (sourceY >= 160 && sourceY < 256))) {
+            return Math.floorMod(sourceX, 512);
+        }
+        return sourceX;
+    }
 
     @Override
     public int getBlockPixelSize() {
@@ -160,6 +203,31 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
         // Layout consumers retain the former shared-map foreground bounds.
         // Only the background exposes all eight native layout RAM rows.
         return layer == 0 ? logicalFgMapHeight : map != null ? map.getHeight() : 0;
+    }
+
+    @Override
+    public boolean backgroundFitsSinglePlane() {
+        // Green Hill supplies a single 256px row. Taller layouts must keep their
+        // full RAM height: SYZ3 can scroll below both rows into cleared cells.
+        // Authored maps have no native header and keep their declared bounds.
+        if (bgMapHeight != 1) return false;
+        // An edit can populate the padding or replace the empty block / chunk.
+        for (int y = 1; y < map.getHeight(); y++) {
+            for (int x = 0; x < map.getWidth(); x++) {
+                if (map.getValue(1, x, y) != 0) return false;
+            }
+        }
+        for (int y = 0; y < S1_GRID_SIDE; y++) {
+            for (int x = 0; x < S1_GRID_SIDE; x++) {
+                if (blocks[0].getChunkDesc(x, y).getChunkIndex() != 0) return false;
+            }
+        }
+        for (int y = 0; y < 2; y++) {
+            for (int x = 0; x < 2; x++) {
+                if (chunks[0].getPatternDesc(x, y).getPatternIndex() >= 2) return false;
+            }
+        }
+        return true;
     }
 
     // ===== Loop flag accessors =====
@@ -336,32 +404,42 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
         patternCount = maxTileIndex;
         patterns = new Pattern[patternCount];
 
-        for (int i = 0; i < usedCues.size(); i++) {
-            PlcEntry cue = usedCues.get(i);
-            byte[] data = decompressedData.get(i);
-            int tileCount = data.length / Pattern.PATTERN_SIZE_IN_ROM;
+        // One atlas batch for the level's tiles: each page uploads once, not once per tile.
+        if (graphicsMan != null) {
+            graphicsMan.beginPatternAtlasBatch();
+        }
+        try {
+            for (int i = 0; i < usedCues.size(); i++) {
+                PlcEntry cue = usedCues.get(i);
+                byte[] data = decompressedData.get(i);
+                int tileCount = data.length / Pattern.PATTERN_SIZE_IN_ROM;
 
-            for (int t = 0; t < tileCount; t++) {
-                int patIdx = cue.tileIndex() + t;
-                if (patIdx >= patternCount) break;
-                patterns[patIdx] = new Pattern();
-                byte[] subArray = Arrays.copyOfRange(data, t * Pattern.PATTERN_SIZE_IN_ROM,
-                        (t + 1) * Pattern.PATTERN_SIZE_IN_ROM);
-                patterns[patIdx].fromSegaFormat(subArray);
+                for (int t = 0; t < tileCount; t++) {
+                    int patIdx = cue.tileIndex() + t;
+                    if (patIdx >= patternCount) break;
+                    patterns[patIdx] = new Pattern();
+                    byte[] subArray = Arrays.copyOfRange(data, t * Pattern.PATTERN_SIZE_IN_ROM,
+                            (t + 1) * Pattern.PATTERN_SIZE_IN_ROM);
+                    patterns[patIdx].fromSegaFormat(subArray);
 
-                if (graphicsMan != null && graphicsMan.isGlInitialized()) {
-                    graphicsMan.cachePatternTexture(patterns[patIdx], patIdx);
+                    if (graphicsMan != null && graphicsMan.isGlInitialized()) {
+                        graphicsMan.cachePatternTexture(patterns[patIdx], patIdx);
+                    }
                 }
             }
-        }
 
-        // Fill any gaps with empty patterns
-        for (int i = 0; i < patternCount; i++) {
-            if (patterns[i] == null) {
-                patterns[i] = new Pattern();
-                if (graphicsMan != null && graphicsMan.isGlInitialized()) {
-                    graphicsMan.cachePatternTexture(patterns[i], i);
+            // Fill any gaps with empty patterns
+            for (int i = 0; i < patternCount; i++) {
+                if (patterns[i] == null) {
+                    patterns[i] = new Pattern();
+                    if (graphicsMan != null && graphicsMan.isGlInitialized()) {
+                        graphicsMan.cachePatternTexture(patterns[i], i);
+                    }
                 }
+            }
+        } finally {
+            if (graphicsMan != null) {
+                graphicsMan.endPatternAtlasBatch();
             }
         }
 
@@ -504,6 +582,8 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
 
         // Preserve loop flags (bit 7) from FG layout before stripping
         this.fgMapWidth = fgWidth;
+        this.bgMapWidth = bgWidth;
+        this.bgMapHeight = bgHeight;
         this.fgMapHeight = fgHeight;
         this.logicalFgMapHeight = Math.max(fgHeight, bgHeight);
         this.fgLoopFlags = new boolean[fgWidth * fgHeight];

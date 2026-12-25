@@ -6,6 +6,7 @@ import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.LevelLostRingSpawnInternalAccess;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -13,7 +14,7 @@ import java.util.List;
 
 /** Obj_59FC4: invisible LRZ3 lava solid, slope publisher and fractional current. */
 public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstance
-        implements SlopedSolidProvider, SolidObjectListener, ZeroArgRewindRecreatable {
+        implements SlopedSolidProvider, SolidObjectListener, ZeroArgRewindRecreatable, RomObjectCodePointerProvider {
     // Derived view of HScroll_table+$110. The owning runtime captures the underlying table.
     private final transient byte[] slope = new byte[176];
     private boolean tilted;
@@ -47,6 +48,15 @@ public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstan
     @Override public boolean isTopSolidOnly() { return true; }
     @Override public boolean usesCollisionHalfWidthForTopLanding() { return true; }
     @Override public boolean allowsObjectControlledSolidContacts() { return true; }
+
+    @Override
+    public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // The flat SolidObjectTop call reaches MvSonicOnPtfm, which returns
+        // on signed object_control without carrying or clearing the rider
+        // (sonic3k.asm:119980-119986,41712-41727).
+        return !tilted && player instanceof AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu();
+    }
     @Override public SolidObjectParams getSolidParams() {
         return tilted ? SolidObjectParams.of(0xA0, 0, 0) : SolidObjectParams.of(0x180, 0x40, 0x30);
     }
@@ -62,12 +72,26 @@ public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstan
             if (player.isCpuControlled()) player.applyHurt(getX(), DamageCause.NORMAL);
             else {
                 boolean rings = player.getRingCount() > 0;
-                if (rings && !player.hasShield()) services().spawnLostRings(player, frameCounter);
+                boolean spilling = rings && !player.hasShield();
+                // sub_24280 restores the lava object, leaving a1 at the slot
+                // HurtCharacter allocated. loc_5A0D6 adds the current there
+                // (sonic3k.asm:49258-49263,21109-21121,120011-120015).
+                if (spilling && player instanceof AbstractPlayableSprite sprite) {
+                    LevelLostRingSpawnInternalAccess.admitDisplacedSpill(
+                            services().levelManager(), sprite, frameCounter, boss.lavaFlow());
+                }
                 player.applyHurtOrDeath(getX(), DamageCause.NORMAL, rings);
+                if (spilling) return;
             }
         }
-        // The current still applies after a burn, shield exemption or end-of-level gate.
+        // A shield or skipped burn leaves the current targeting the rider.
         if (player instanceof AbstractPlayableSprite sprite) NativePositionOps.addXPos16_16(sprite, boss.lavaFlow());
+    }
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // Obj_59FC4 installs loc_59FDC before any solid contact (sonic3k.asm:119897-119904).
+        return 0x0005;
     }
 
     @Override public boolean usesCustomOutOfRangeCheck() { return true; }

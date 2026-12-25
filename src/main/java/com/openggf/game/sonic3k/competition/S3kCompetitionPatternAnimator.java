@@ -73,7 +73,7 @@ public final class S3kCompetitionPatternAnimator implements AnimatedPatternManag
         if(arena==S3kCompetitionSession.Arena.DESERT_PALACE) {
             var cameras=Objects.requireNonNull(scroll.get(),"DPZ native cameras");
             for(int slot=0;slot<2;slot++) {
-                int background=cameras.view(slot).backgroundX();
+                int background=cameras.backgroundX(slot);
                 int phase=((background>>2)-background)&0x3F;
                 if(phase==dpzPhase[slot]) continue;
                 dpzPhase[slot]=phase;

@@ -1,10 +1,14 @@
 package com.openggf.configuration;
 
+import com.openggf.catalog.StockGameCatalog;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.openggf.configuration.ConfigKeyMeta.derived;
 import static com.openggf.configuration.ConfigKeyMeta.of;
@@ -32,9 +36,12 @@ public final class ConfigCatalog {
             "global", "NATIVE_4_3", "WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9");
     /** Per-game switches: {@code global} follows the all-games setting; on/off override it. */
     private static final Set<String> LAUNCH_TOGGLE_VALUES = Set.of("global", "on", "off");
-    private static final Set<String> LAUNCH_CROSS_GAME_VALUES = Set.of("off", "s1", "s2", "s3k");
-    private static final Set<String> LAUNCH_MAIN_CHARACTER_VALUES = Set.of("sonic", "tails", "knuckles");
-    private static final Set<String> LAUNCH_SIDEKICK_VALUES = Set.of("none", "sonic", "tails", "knuckles");
+    private static final Set<String> CROSS_GAME_VALUES =
+            Stream.concat(Stream.of("custom"), StockGameCatalog.stockCodes().stream())
+                    .collect(Collectors.toUnmodifiableSet());
+    private static final Set<String> LAUNCH_CROSS_GAME_VALUES =
+            Stream.concat(Stream.of("off"), CROSS_GAME_VALUES.stream())
+                    .collect(Collectors.toUnmodifiableSet());
     private static final Set<String> CONTROLLER_ASSIGNMENT_VALUES = Set.of("auto", "none");
 
     private static void put(SonicConfiguration key, ConfigKeyMeta meta) {
@@ -45,6 +52,7 @@ public final class ConfigCatalog {
         // ---- DERIVED (never on disk) ----
         put(SCREEN_WIDTH_PIXELS, derived(INT, "Derived screen width in pixels (from display.aspect)"));
         put(SCREEN_HEIGHT_PIXELS, derived(INT, "Derived screen height in pixels (always 224)"));
+        put(S3K_USE_SONIC_3_MUSIC, derived(BOOL, "Sonic 3 music selected for the running Sonic 3&K game"));
 
         // ───────────────── NORMAL SECTIONS ─────────────────
 
@@ -61,6 +69,8 @@ public final class ConfigCatalog {
         put(DISPLAY_HUD_TIME_HUNDREDTHS, of("display", "hudTimeHundredths", BOOL,
                 "Show hundredths of a second in the HUD's TIME (0:00.00), as Sonic CD does; "
                 + "the original three games show whole seconds"));
+        put(DISPLAY_JAPANESE_GRAPHICS, of("display", "japaneseGraphics", BOOL,
+                "Use Japanese names and trademark variants in Sonic 2 and Sonic 3 & Knuckles"));
         put(DISPLAY_SPRITE_SCANLINE_LIMIT, of("display", "spriteScanlineLimit", BOOL,
                 "Enforce native sprite-table capacity and per-scanline count and pixel-width limits; "
                 + "disabling retains explicit sprite masks"));
@@ -82,6 +92,17 @@ public final class ConfigCatalog {
         put(WIDESCREEN_DEADZONE_MODE, ofEnum("display", "deadzoneMode",
                 "Camera horizontal deadzone behaviour on wide screens",
                 Set.of("CENTER_SCALED", "PROPORTIONAL")));
+        put(WIDESCREEN_DRAW_MODE, ofEnum("display", "widescreenDrawMode",
+                "Wide screens: EDGE runs objects to the screen edge; NATIVE keeps gameplay at the native "
+                + "320 pixels and draws the extra width with frozen not-yet-loaded objects",
+                Set.of("EDGE", "NATIVE")));
+        put(OBJECT_SLOT_CAPACITY, ofEnum("objects", "slotCapacity",
+                "Object slots: ROM uses the native table, EXTENDED admits overflow, "
+                + "AUTO enables overflow in widescreen EDGE or when required by a mutator",
+                Set.of("ROM", "EXTENDED", "AUTO")));
+        put(WIDESCREEN_DORMANT_STYLE, ofEnum("display", "widescreenDormantStyle",
+                "How NATIVE draw mode shows not-yet-loaded objects in the extra width",
+                Set.of("GREYSCALE", "NORMAL", "HIDDEN")));
         put(DISPLAY_HUD_ANCHOR, ofEnum("display", "hudAnchor",
                 "Horizontal anchor for the score/time/rings/lives HUD on widescreen profiles; "
                 + "DEFAULT keeps its centered native-frame position, LEFT_EDGE aligns it to the screen left edge; "
@@ -103,7 +124,7 @@ public final class ConfigCatalog {
 
         put(FPS, of("display", "fps", STRING, "Window rendering limit: AUTO follows display refresh (region rate if unknown), or a positive integer; gameplay and audio stay at 50/60 Hz"));
         put(DISPLAY_INTERPOLATION, of("display", "interpolation", BOOL,
-                "Render-only motion interpolation above the region rate; "
+                "Render-only motion interpolation above the region rate and at fractional Game Speed in levels; "
                 + "adds up to one tick of visual latency; recordings and screenshots stay exact"));
 
         // ui: presentation language never changes persisted keys or game text.
@@ -153,6 +174,9 @@ public final class ConfigCatalog {
 
         // audio
         put(AUDIO_ENABLED, of("audio", "enabled", BOOL, "Enable music and SFX"));
+        put(AUDIO_MUSIC_VOLUME, of("audio", "musicVolume", INT,
+                "Music volume from 0 to 100 percent; 0 silences music and keeps sound effects"));
+        put(AUDIO_SFX_VOLUME, of("audio", "sfxVolume", INT, "Sound-effect volume from 0 to 100 percent"));
         put(AUDIO_HUB_MUSIC_ENABLED, of("audio", "hubMusicEnabled", BOOL,
                 "Play the selected game's ROM title theme quietly in the hub"));
         put(AUDIO_HUB_MUSIC_VOLUME, of("audio", "hubMusicVolume", INT,
@@ -177,6 +201,8 @@ public final class ConfigCatalog {
         put(HUB_LAST_GAME, of("hub", "lastGame", STRING, "Last selected game or standalone content ID"));
         put(HUB_DISMISSED_NOTICES, of("hub", "dismissedNotices", STRING,
                 "Game support notices hidden with Don't show again (game:stage, comma-separated)"));
+        put(SETUP_GUIDE, of("hub", "setupGuide", STRING,
+                "First-run setup guide state: blank opens it once at startup; done or skipped stops that"));
         put(HUB_CONTINUE_S1_CHARACTER, of("hub", "continueS1Character", STRING, "Legacy hub progress (ignored)"));
         put(HUB_CONTINUE_S1_ZONE, of("hub", "continueS1Zone", INT, "Legacy hub progress (ignored)"));
         put(HUB_CONTINUE_S1_ACT, of("hub", "continueS1Act", INT, "Legacy hub progress (ignored)"));
@@ -191,6 +217,13 @@ public final class ConfigCatalog {
         put(MAIN_CHARACTER_CODE, of("characters", "main", STRING, "Sprite code of the main playable character"));
         put(SIDEKICK_CHARACTER_CODE, of("characters", "sidekick", STRING,
                 "Sprite code of the CPU sidekick; empty string disables the sidekick"));
+        put(HEROES_MODE, of("characters", "heroesMode", BOOL,
+                "Heroes mode: with a sidekick team, the switch keys (gamepad LT/RT) hand control to "
+                + "another team member; needs sidekicks from the game, a donor game or a mod"));
+        put(HEROES_SWITCH_BACK_KEY, of("characters", "heroesSwitchBackKey", KEY,
+                "Heroes mode: hand control to the previous team member; the gamepad left trigger (LT/L2) also switches back"));
+        put(HEROES_SWITCH_FORWARD_KEY, of("characters", "heroesSwitchForwardKey", KEY,
+                "Heroes mode: hand control to the next team member; the gamepad right trigger (RT/R2) also switches forward"));
         put(DATA_SELECT_EXTRA_PLAYER_COMBOS, of("characters", "dataSelectExtraCombos", STRING,
                 "Semicolon-separated extra player combos for the data select screen"));
 
@@ -198,12 +231,18 @@ public final class ConfigCatalog {
         put(SONIC_1_ROM, of("roms", "sonic1", STRING, "Filename of the Sonic 1 ROM"));
         put(SONIC_2_ROM, of("roms", "sonic2", STRING, "Filename of the Sonic 2 ROM"));
         put(SONIC_3K_ROM, of("roms", "sonic3k", STRING, "Filename of the Sonic 3&K ROM"));
+        put(SONIC_CD_DISC, of("roms", "soniccd", STRING,
+                "Path of the Sonic CD (USA) disc's .cue sheet or lossless .chd; blank finds the disc in roms.directory"));
+        put(SONIC_3_ROM, of("roms", "sonic3", STRING, "Path to the Sonic 3 half of a split pair"));
+        put(SONIC_KNUCKLES_ROM, of("roms", "sonicKnuckles", STRING, "Path to the Sonic & Knuckles half of a split pair"));
+        put(KNUCKLES_IN_SONIC_2_ROM, of("roms", "knucklesInSonic2", STRING,
+                "Path to the optional Knuckles in Sonic 2 lock-on dump"));
         put(ROMS_DIRECTORY, of("roms", "directory", STRING,
                 "Directory scanned for ROM images (*.gen, *.bin, *.md); images are identified by size and header"));
         put(ROMS_PREFER_COMPOSITE, of("roms", "preferComposite", BOOL,
                 "Prefer separate Sonic 3 and Sonic & Knuckles images over a single lock-on dump"));
         put(DEFAULT_ROM, ofEnum("roms", "default", "Which game to load by default",
-                Set.of("s1", "s2", "s3k")));
+                Set.copyOf(StockGameCatalog.stockCodes())));
 
         // startup
         put(TITLE_SCREEN_ON_STARTUP, of("startup", "titleScreen", BOOL, "Show the title screen on startup"));
@@ -219,7 +258,7 @@ public final class ConfigCatalog {
         // rewind (player-facing live rewind)
         put(LIVE_REWIND_ENABLED, of("rewind", "liveEnabled", BOOL,
                 "Enable held-key rewind during ordinary live play"));
-        put(REWIND_BUDGET_SCOPE, ofEnum("rewind", "budgetScope", "When the consumable rewind allowance refills", Set.of("off", "checkpoint", "act", "zone")));
+        put(REWIND_BUDGET_SCOPE, ofEnum("rewind", "budgetScope", "When the consumable rewind allowance refills", Set.of("off", "checkpoint", "act", "zone", "never")));
         put(REWIND_BUDGET_SECONDS, ofEnum("rewind", "budgetSeconds", "Seconds available per refill, or unlimited", Set.of("5", "10", "15", "20", "30", "60", "unlimited")));
         put(REWIND_REFILL_ON_LIFE_LOSS, of("rewind", "refillOnLifeLoss", BOOL, "Refill after a completed life-loss respawn"));
         put(REWIND_BONUS_STAGES, of("rewind", "bonusStages", BOOL, "Allow rewind in supported bonus stages with a fresh allowance per visit"));
@@ -257,47 +296,72 @@ public final class ConfigCatalog {
         put(CROSS_GAME_FEATURES_ENABLED, of("crossGame", "enabled", BOOL,
                 "Enable cross-game feature donation (e.g. S2 sprites in S1)"));
         put(CROSS_GAME_SOURCE, ofEnum("crossGame", "source",
-                "Donor game for cross-game features", Set.of("s2", "s3k")));
+                "Donor game for cross-game features", CROSS_GAME_VALUES));
+        put(CROSS_GAME_DONATIONS, of("crossGame", "donations", STRING,
+                "Custom sources in team order, e.g. s2,s3k or s1+sprites=s2;steer=scd"));
 
         // launch (per-game master-title profile defaults)
+        put(LAUNCH_CD_REWIND, ofEnum("launch.cd", "rewind",
+                "Sonic CD live rewind: global follows rewind.liveEnabled, or on/off", LAUNCH_TOGGLE_VALUES));
+        put(LAUNCH_CD_CROSS_GAME_SOURCE, ofEnum("launch.cd", "crossGameSource",
+                "Default Sonic CD launch profile: cross-game donor", LAUNCH_CROSS_GAME_VALUES));
+        put(LAUNCH_CD_DONATIONS, of("launch.cd", "donations", STRING,
+                "Custom sources in team order, then optional speed, steer and save choices"));
+        put(LAUNCH_CD_DEBUG_TOOLS, ofEnum("launch.cd", "debugTools",
+                "Sonic CD debug tools: global follows debug.flags.debugView, or on/off", LAUNCH_TOGGLE_VALUES));
+        put(LAUNCH_CD_ASPECT, ofEnum("launch.cd", "aspect",
+                "Default Sonic CD launch profile: display aspect override", LAUNCH_ASPECT_VALUES));
+        put(LAUNCH_CD_MAIN_CHARACTER, of("launch.cd", "mainCharacter", STRING,
+                "Default Sonic CD launch profile: main character"));
+        put(LAUNCH_CD_SIDEKICK, of("launch.cd", "sidekick", STRING,
+                "Default Sonic CD launch profile: sidekicks in follow order"));
+
         put(LAUNCH_S1_REWIND, ofEnum("launch.s1", "rewind",
                 "Sonic 1 live rewind: global follows rewind.liveEnabled, or on/off", LAUNCH_TOGGLE_VALUES));
         put(LAUNCH_S1_CROSS_GAME_SOURCE, ofEnum("launch.s1", "crossGameSource",
                 "Default Sonic 1 launch profile: cross-game donor", LAUNCH_CROSS_GAME_VALUES));
+        put(LAUNCH_S1_DONATIONS, of("launch.s1", "donations", STRING,
+                "Custom sources in team order, then optional speed, steer and save choices"));
         put(LAUNCH_S1_DEBUG_TOOLS, ofEnum("launch.s1", "debugTools",
                 "Sonic 1 debug tools: global follows debug.flags.debugView, or on/off", LAUNCH_TOGGLE_VALUES));
         put(LAUNCH_S1_ASPECT, ofEnum("launch.s1", "aspect",
                 "Default Sonic 1 launch profile: display aspect override", LAUNCH_ASPECT_VALUES));
-        put(LAUNCH_S1_MAIN_CHARACTER, ofEnum("launch.s1", "mainCharacter",
-                "Default Sonic 1 launch profile: main character", LAUNCH_MAIN_CHARACTER_VALUES));
-        put(LAUNCH_S1_SIDEKICK, ofEnum("launch.s1", "sidekick",
-                "Default Sonic 1 launch profile: sidekick character", LAUNCH_SIDEKICK_VALUES));
+        put(LAUNCH_S1_MAIN_CHARACTER, of("launch.s1", "mainCharacter", STRING,
+                "Default Sonic 1 launch profile: main character"));
+        put(LAUNCH_S1_SIDEKICK, of("launch.s1", "sidekick", STRING,
+                "Default Sonic 1 launch profile: sidekicks in follow order"));
 
         put(LAUNCH_S2_REWIND, ofEnum("launch.s2", "rewind",
                 "Sonic 2 live rewind: global follows rewind.liveEnabled, or on/off", LAUNCH_TOGGLE_VALUES));
         put(LAUNCH_S2_CROSS_GAME_SOURCE, ofEnum("launch.s2", "crossGameSource",
                 "Default Sonic 2 launch profile: cross-game donor", LAUNCH_CROSS_GAME_VALUES));
+        put(LAUNCH_S2_DONATIONS, of("launch.s2", "donations", STRING,
+                "Custom sources in team order, then optional speed, steer and save choices"));
         put(LAUNCH_S2_DEBUG_TOOLS, ofEnum("launch.s2", "debugTools",
                 "Sonic 2 debug tools: global follows debug.flags.debugView, or on/off", LAUNCH_TOGGLE_VALUES));
         put(LAUNCH_S2_ASPECT, ofEnum("launch.s2", "aspect",
                 "Default Sonic 2 launch profile: display aspect override", LAUNCH_ASPECT_VALUES));
-        put(LAUNCH_S2_MAIN_CHARACTER, ofEnum("launch.s2", "mainCharacter",
-                "Default Sonic 2 launch profile: main character", LAUNCH_MAIN_CHARACTER_VALUES));
-        put(LAUNCH_S2_SIDEKICK, ofEnum("launch.s2", "sidekick",
-                "Default Sonic 2 launch profile: sidekick character", LAUNCH_SIDEKICK_VALUES));
+        put(LAUNCH_S2_MAIN_CHARACTER, of("launch.s2", "mainCharacter", STRING,
+                "Default Sonic 2 launch profile: main character"));
+        put(LAUNCH_S2_SIDEKICK, of("launch.s2", "sidekick", STRING,
+                "Default Sonic 2 launch profile: sidekicks in follow order"));
 
         put(LAUNCH_S3K_REWIND, ofEnum("launch.s3k", "rewind",
                 "Sonic 3&K live rewind: global follows rewind.liveEnabled, or on/off", LAUNCH_TOGGLE_VALUES));
         put(LAUNCH_S3K_CROSS_GAME_SOURCE, ofEnum("launch.s3k", "crossGameSource",
                 "Default Sonic 3&K launch profile: cross-game donor", LAUNCH_CROSS_GAME_VALUES));
+        put(LAUNCH_S3K_DONATIONS, of("launch.s3k", "donations", STRING,
+                "Custom sources in team order, then optional speed, steer and save choices"));
         put(LAUNCH_S3K_DEBUG_TOOLS, ofEnum("launch.s3k", "debugTools",
                 "Sonic 3&K debug tools: global follows debug.flags.debugView, or on/off", LAUNCH_TOGGLE_VALUES));
         put(LAUNCH_S3K_ASPECT, ofEnum("launch.s3k", "aspect",
                 "Default Sonic 3&K launch profile: display aspect override", LAUNCH_ASPECT_VALUES));
-        put(LAUNCH_S3K_MAIN_CHARACTER, ofEnum("launch.s3k", "mainCharacter",
-                "Default Sonic 3&K launch profile: main character", LAUNCH_MAIN_CHARACTER_VALUES));
-        put(LAUNCH_S3K_SIDEKICK, ofEnum("launch.s3k", "sidekick",
-                "Default Sonic 3&K launch profile: sidekick character", LAUNCH_SIDEKICK_VALUES));
+        put(LAUNCH_S3K_MAIN_CHARACTER, of("launch.s3k", "mainCharacter", STRING,
+                "Default Sonic 3&K launch profile: main character"));
+        put(LAUNCH_S3K_SIDEKICK, of("launch.s3k", "sidekick", STRING,
+                "Default Sonic 3&K launch profile: sidekicks in follow order"));
+        put(LAUNCH_S3K_SOUNDTRACK, ofEnum("launch.s3k", "soundtrack",
+                "Music for Sonic 3&K (s3k or s3)", Set.of("s3k", "s3")));
 
         // discord
         put(DISCORD_RICH_PRESENCE_ENABLED, of("discord", "enabled", BOOL,
@@ -305,7 +369,7 @@ public final class ConfigCatalog {
         put(DISCORD_RICH_PRESENCE_SHOW_TIMER, of("discord", "showTimer", BOOL,
                 "Show the level timer in Rich Presence"));
         put(DISCORD_RICH_PRESENCE_SHOW_ZONE, of("discord", "showZone", BOOL,
-                "Show the zone and act in Rich Presence"));
+                "Show zone, act and stage details in Rich Presence"));
 
         // capture (trace video capture)
         put(CAPTURE_OUTPUT_DIR, of("capture", "outputDir", STRING,
@@ -377,6 +441,9 @@ public final class ConfigCatalog {
         // ───────────────── DEBUG BLOCK ─────────────────
 
         // debug.flags
+        put(LEVEL_DEBUG_MODE, ofEnum("debug.flags", "levelDebugMode",
+                "Select ROM item placement or engine free-fly in games that support native placement",
+                Set.of("rom", "engine")));
         put(DEBUG_VIEW_ENABLED, of("debug.flags", "debugView", BOOL,
                 "Enable the debug overlay subsystem; visible HUD starts hidden until toggled"));
         put(EDITOR_ENABLED, of("debug.flags", "editor", BOOL, "Allow entering the level editor from gameplay"));
@@ -406,6 +473,8 @@ public final class ConfigCatalog {
                 "Toggle the special stage sprite debug viewer"));
         put(SPECIAL_STAGE_PLANE_DEBUG_KEY, of("debug.keys", "specialStagePlaneDebug", KEY,
                 "Cycle special stage plane visibility debug modes"));
+        put(AUDIO_FM_CORE_TOGGLE_KEY, of("debug.keys", "fmCoreToggle", KEY,
+                "Optional debug shortcut to switch between the fast and accurate FM sound chips live (unbound by default)"));
 
         // debug.startup
         put(LEVEL_SELECT_ON_STARTUP, of("debug.startup", "levelSelectOnStartup", BOOL,

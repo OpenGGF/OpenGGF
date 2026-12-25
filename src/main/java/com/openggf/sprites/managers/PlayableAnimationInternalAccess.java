@@ -1,6 +1,6 @@
 package com.openggf.sprites.managers;
 
-/** Engine-only private ghost continuity, outside the creator-facing animation API. */
+/** Engine-only animation operations outside the creator-facing animation API. */
 public final class PlayableAnimationInternalAccess {
     private PlayableAnimationInternalAccess() { }
 
@@ -17,5 +17,9 @@ public final class PlayableAnimationInternalAccess {
 
     public static void restoreGhostPresentation(PlayableSpriteAnimation animation, PresentationState state) {
         animation.restorePresentationState(state);
+    }
+
+    public static Runnable prepareInitialNativeDplc(PlayableSpriteAnimation animation, Runnable playerPass) {
+        return animation.prepareInitialNativeDplc(playerPass);
     }
 }

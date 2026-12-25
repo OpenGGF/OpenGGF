@@ -46,7 +46,10 @@ class TestHttpMasterApi {
         }
     }
 
-    private record Request(String path, String authorization) { }
+    private record Request(String path, String authorization, byte[] body) { }
+
+    /** The scripted master does not check proofs; the real routes do (TestMasterHttpRoutes). */
+    private static final HttpMasterApi.Signer SCRIPTED_SIGNER = message -> new byte[] {7};
 
     @TempDir Path dir;
     private final Map<String, ConcurrentLinkedDeque<Reply>> replies = new ConcurrentHashMap<>();
@@ -61,7 +64,7 @@ class TestHttpMasterApi {
         server.createContext("/", this::answer);
         server.start();
         api = new HttpMasterApi("http://127.0.0.1:" + server.getAddress().getPort(),
-                "register-me", false);
+                "register-me", false, SCRIPTED_SIGNER);
         script("/verifier/register", registered("t1"));
     }
 
@@ -75,7 +78,8 @@ class TestHttpMasterApi {
         for (String suffix : List.of("\uFEFF", "\u00A0", "\u0001", "\u007F", " ")) {
             String invalidToken = "credential-marker" + suffix + "suffix";
             IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
-                    () -> new HttpMasterApi("http://127.0.0.1:1", invalidToken, false));
+                    () -> new HttpMasterApi("http://127.0.0.1:1", invalidToken, false,
+                            SCRIPTED_SIGNER));
             assertFalse(failure.getMessage().contains("credential-marker"));
         }
         assertTrue(requests.isEmpty(), "invalid configuration must not start a registration request");
@@ -165,6 +169,41 @@ class TestHttpMasterApi {
         assertEquals("/verifier/jobs", requests.getLast().path());
     }
 
+    @Test
+    void registrationSignsTheKeyFingerprintsAndTimeWithTheWorkerKey() throws Exception {
+        PlayerIdentity identity = PlayerIdentity.loadOrCreate(dir.resolve("signing-worker"));
+        HttpMasterApi signing = new HttpMasterApi(
+                "http://127.0.0.1:" + server.getAddress().getPort(), "register-me", false,
+                identity::sign, () -> 1_234_567L);
+        signing.register(identity.publicKeyEncoded(), Set.of("fp-b", "fp-a"));
+
+        var body = JSON.readTree(requests.getLast().body());
+        assertEquals(1_234_567L, body.get("issuedAtMillis").asLong());
+        byte[] proof = java.util.Base64.getDecoder().decode(body.get("proofBase64").asText());
+        assertTrue(openggf.racing.server.master.VerifierRegistrationProof.verify(
+                identity.publicKeyEncoded(), Set.of("fp-a", "fp-b"), 1_234_567L, proof,
+                1_234_567L));
+        assertFalse(openggf.racing.server.master.VerifierRegistrationProof.verify(
+                identity.publicKeyEncoded(), Set.of("fp-a"), 1_234_567L, proof, 1_234_567L),
+                "the proof covers every advertised build fingerprint");
+    }
+
+    @Test
+    void enrollmentAndProofRefusalsNameTheWorkerButNeverTheToken() throws Exception {
+        PlayerIdentity identity = PlayerIdentity.loadOrCreate(dir.resolve("refused-worker"));
+        script("/verifier/register", Reply.empty(403), Reply.empty(401));
+        IllegalStateException notEnrolled = assertThrows(IllegalStateException.class,
+                () -> api.register(identity.publicKeyEncoded(), Set.of("fp")));
+        assertTrue(notEnrolled.getMessage().contains(identity.fingerprint()));
+        assertTrue(notEnrolled.getMessage().contains("not enrolled"));
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> api.register(identity.publicKeyEncoded(), Set.of("fp")));
+        assertTrue(refused.getMessage().contains("clock"));
+        for (Throwable failure : List.of(notEnrolled, refused)) {
+            assertFalse(failure.getMessage().contains("register-me"));
+        }
+    }
+
     private static Reply registered(String token) {
         return Reply.json("{\"workerId\":\"w1\",\"workerToken\":\"" + token + "\"}");
     }
@@ -176,10 +215,10 @@ class TestHttpMasterApi {
 
     private void answer(HttpExchange exchange) throws IOException {
         try (exchange) {
-            exchange.getRequestBody().readAllBytes();
+            byte[] body = exchange.getRequestBody().readAllBytes();
             String path = exchange.getRequestURI().getPath();
             requests.add(new Request(path,
-                    exchange.getRequestHeaders().getFirst("Authorization")));
+                    exchange.getRequestHeaders().getFirst("Authorization"), body));
             ConcurrentLinkedDeque<Reply> queue = replies.get(path);
             Reply reply = queue == null ? Reply.empty(404)
                     : queue.size() > 1 ? queue.poll() : queue.peek();

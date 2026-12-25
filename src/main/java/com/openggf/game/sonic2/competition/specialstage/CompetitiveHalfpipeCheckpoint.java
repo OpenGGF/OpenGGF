@@ -24,6 +24,7 @@ public final class CompetitiveHalfpipeCheckpoint {
     private static final Tick NONE = new Tick(false, false);
     private final byte[] frames;
     private final byte[] positions;
+    private final int p2WinPhrase;
     private Phase phase = Phase.IDLE;
     private int sector;
     private int rainbowStep;
@@ -37,6 +38,7 @@ public final class CompetitiveHalfpipeCheckpoint {
 
     public CompetitiveHalfpipeCheckpoint(CompetitiveHalfpipeRomData data) {
         Objects.requireNonNull(data, "data");
+        p2WinPhrase = data.tailsName.winPhrase;
         frames = data.rom().slice(address(data.rom(), 0x357F4), 10);
         positions = data.rom().slice(address(data.rom(), 0x35846), 9 * 7 * 2);
         if (frames[9] >= 0 || (positions[8 * 14 + 12] & 0xFF) != 0xE8) {
@@ -98,7 +100,7 @@ public final class CompetitiveHalfpipeCheckpoint {
             // Live SS_2P_BCD_Score owns HUD icons at comparison time. Results
             // later compare archived words, which may include more touches.
             if (winner == 1) p1Wins++; else p2Wins++;
-            phraseId = winner == 1 ? 0x0C : 0x14;
+            phraseId = winner == 1 ? 0x0C : p2WinPhrase;
             phase = Phase.WINNER_HAND;
             handY = 0x1C;
             handMovingDown = false;

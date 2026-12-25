@@ -1,10 +1,12 @@
 package threeislands;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.state.ModSaveSlot;
 import com.openggf.mods.state.ModSaveCodec;
 import com.openggf.mods.state.ModSaveLoadResult;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
+import com.openggf.stageplay.StageplayCutscene;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +33,7 @@ import threeislands.screen.FieldScreen;
 import threeislands.screen.LoadingScreen;
 import threeislands.screen.Screen;
 import threeislands.screen.StoryScreen;
+import threeislands.screen.VistaScreen;
 import threeislands.screen.TitleScreen;
 import threeislands.view.Controls;
 import threeislands.view.Ui;
@@ -45,29 +48,45 @@ public final class Game {
     public static final String BACKUP = "save.bak";
 
     public final SceneContext ctx;
+    public final ModMessages messages;
     public final Art art;
     public final Heroes heroes;
     public final EnemyArt enemies;
     public final Ui ui;
     public final Font font;
+    public final threeislands.view.Results results;
+    public final threeislands.view.Lettering lettering;
     public final Audio audio;
     public final Controls controls = new Controls();
     public final Story story;
+    public final Cutscenes cutscenes;
     public Progress progress;
     private Screen screen;
     private Screen next;
     private int fade;
     private long ticks;
-    private final List<String> notices = new ArrayList<>();
+    /** Per-tick screen states for capture scripting (debug jump {@code trace}); null when off. */
+    private StringBuilder trace;
+    private final List<Island> missingIslands = new ArrayList<>();
     private Stage cachedStage;
     public enum SaveStatus { ABSENT, VALID, RECOVERED, INCOMPATIBLE, CORRUPT, UNREADABLE }
     private SaveStatus saveStatus = SaveStatus.ABSENT;
     private final ModSaveSlot<Progress> saveSlot;
-    private String saveNotice;
+    private String saveNoticeKey;
     private final java.util.Map<Zone, DungeonArt> dungeonArt = new java.util.EnumMap<>(Zone.class);
+    /** The cutscene playing over the game: its story scene, the screen beneath and what follows. */
+    private String cutsceneScene;
+    private Screen cutsceneBackground;
+    private Runnable cutsceneThen;
 
     public Game(SceneContext ctx, byte[] font, byte[] script) {
+        this(ctx, font, script, Cutscenes.none());
+    }
+
+    public Game(SceneContext ctx, byte[] font, byte[] script, Cutscenes cutscenes) {
         this.ctx = ctx;
+        this.cutscenes = cutscenes;
+        this.messages = ctx.messages();
         this.saveSlot = new ModSaveSlot<>(ctx.storage(), SAVE, BACKUP, new ModSaveCodec<>() {
             public ModSaveLoadResult<Progress> decode(String text) {
                 if (incompatible(text)) return ModSaveLoadResult.rejected(ModSaveLoadResult.Status.INCOMPATIBLE);
@@ -79,6 +98,9 @@ public final class Game {
         this.font = new Font(font);
         this.ui = new Ui(this.font);
         this.art = new Art(ctx.art(), this::ticks, ctx.ownerModId());
+        this.lettering = new threeislands.view.Lettering(art.has("s3k") ? art.rom("s3k") : null,
+                art.has("s2") ? art.rom("s2") : null);
+        this.results = new threeislands.view.Results(this.font, lettering);
         this.heroes = new Heroes(art);
         this.enemies = new EnemyArt(art, heroes);
         this.audio = new Audio(ctx);
@@ -86,7 +108,7 @@ public final class Game {
         this.progress = new Progress(1);
         controls.bind(ctx);
         for (Island island : Island.values()) {
-            if (!art.has(island.game)) notices.add(name(island.game) + " ROM not found: " + island.label + " will be skipped.");
+            if (!art.has(island.game)) missingIslands.add(island);
         }
         swap(new TitleScreen(this));
     }
@@ -99,16 +121,39 @@ public final class Game {
         };
     }
 
-    public List<String> notices() { return List.copyOf(notices); }
+    public List<String> notices() {
+        List<String> out = new ArrayList<>(missingIslands.size());
+        for (Island island : missingIslands) {
+            out.add(messages.text("notice.rom_missing", java.util.Map.of("game", name(island.game), "island", island.label(messages))));
+        }
+        return out;
+    }
+
+    public String lang() { return messages.languageTag(); }
     public int width() { return ctx.width(); }
     public int height() { return ctx.height(); }
     public long ticks() { return ticks; }
+
+    /** Capture mode (debug jump {@code quiet}): control hints stay off screen. */
+    private boolean quiet;
+
+    public boolean quiet() { return quiet; }
+
+    public void setQuiet() { quiet = true; }
+
+    /** Starts the capture trace: each tick's screen and state, written to storage as trace.txt. */
+    public void startTrace() {
+        if (trace == null) {
+            trace = new StringBuilder();
+            audio.logCues(cue -> trace.append(ticks).append(" CUE ").append(cue).append('\n'));
+        }
+    }
     public Screen screen() { return screen; }
 
     /** Changes screen with a short fade through black. */
     public void go(Screen target) {
         next = target;
-        if (fade > 12) fade = 24 - fade;
+        if (fade > 8) fade = 16 - fade;
     }
 
     /** Changes screen immediately (overlays such as menus and story over the current view). */
@@ -120,26 +165,34 @@ public final class Game {
 
     public void update() {
         ticks++;
+        if (trace != null) {
+            trace.append(ticks).append(' ').append(screen.name()).append(' ').append(screen.probe()).append('\n');
+            if (ticks % 10 == 0) ctx.storage().write("trace.txt", trace.toString());
+        }
         if (saveSlot.pending() && ticks % 120 == 0) flushSave();
         controls.bind(ctx);
         if (next != null) {
             fade = Math.max(1, fade + 1);
-            if (fade >= 12) {
+            if (fade >= 8) {
                 screen = next;
                 next = null;
-                fade = 12;
+                fade = 8;
             }
             return;
         }
-        if (fade > 0 && ++fade >= 24) fade = 0;
+        if (fade > 0 && ++fade >= 16) fade = 0;
         screen.update(this);
     }
 
     public void draw(SceneCanvas canvas) {
         screen.draw(this, canvas);
-        if (saveNotice != null) font.centered(canvas, saveNotice, width() / 2, height() - 11, Ui.BAD);
+        String notice = saveNotice();
+        if (notice != null) {
+            int lh = font.lineHeight(canvas, notice);
+            font.centered(canvas, notice, width() / 2, height() - lh, Ui.BAD);
+        }
         if (fade > 0) {
-            int alpha = fade <= 12 ? fade * 255 / 12 : (24 - fade) * 255 / 12;
+            int alpha = fade <= 8 ? fade * 255 / 8 : (16 - fade) * 255 / 8;
             canvas.fill(0, 0, canvas.width(), canvas.height(), Math.max(0, Math.min(255, alpha)) << 24);
         }
     }
@@ -157,14 +210,14 @@ public final class Game {
     public Optional<Progress> readSave() {
         var result = saveSlot.load();
         saveStatus = SaveStatus.valueOf(result.status().name());
-        if (saveStatus == SaveStatus.RECOVERED) saveNotice = "Recovered the last valid save.";
+        if (saveStatus == SaveStatus.RECOVERED) saveNoticeKey = "save.recovered";
         else if (saveStatus != SaveStatus.ABSENT && saveStatus != SaveStatus.VALID)
-            saveNotice = "Save preserved. Choose New Game to replace it.";
+            saveNoticeKey = "save.preserved";
         return result.value();
     }
 
     public SaveStatus saveStatus() { return saveStatus; }
-    public String saveNotice() { return saveNotice; }
+    public String saveNotice() { return saveNoticeKey == null ? null : messages.text(saveNoticeKey); }
     public boolean hasStoredSave() { return saveStatus != SaveStatus.ABSENT; }
 
     private static boolean incompatible(String text) {
@@ -178,9 +231,8 @@ public final class Game {
     public boolean flushSave() { return !saveSlot.pending() || saved(saveSlot.retry().saved()); }
 
     private boolean saved(boolean success) {
-        if (success) { saveStatus = SaveStatus.VALID; saveNotice = null; }
-        else saveNotice = saveSlot.writable() ? "Could not save. Progress kept in memory; retrying."
-                : "Save preserved. Choose New Game to replace it.";
+        if (success) { saveStatus = SaveStatus.VALID; saveNoticeKey = null; }
+        else saveNoticeKey = saveSlot.writable() ? "save.retrying" : "save.preserved";
         return success;
     }
 
@@ -272,16 +324,27 @@ public final class Game {
     /** A short scene begins after the player walks into an arrival, over the live field. */
     public void fieldEntrance(FieldScreen field) {
         Zone zone = field.zone();
-        Runnable zoneScene = () -> playStory(zone.key + "-enter", field, () -> {
+        String arrive = zone.island().key() + "-arrive";
+        boolean arriving = !progress.seen(arrive) && story.has(arrive);
+        boolean scenes = arriving || (story.has(zone.key + "-enter") && !progress.seen(zone.key + "-enter"));
+        // Arrival scenes are staged side-on on the act itself, after its title card if it has one.
+        List<HeroId> cast = new ArrayList<>();
+        for (var hero : progress.party()) cast.add(hero.id);
+        if (arriving && zone.island() == Island.WEST && !cast.contains(HeroId.TAILS)) cast.add(HeroId.TAILS);
+        VistaScreen vista = scenes ? VistaScreen.create(this, field, cast) : null;
+        Screen stage = vista != null ? vista : field;
+        Runnable zoneScene = () -> playStory(zone.key + "-enter", stage, () -> {
             save();
             swap(field);
         });
-        if (!progress.seen(zone.island().key() + "-arrive")) {
-            playStory(zone.island().key() + "-arrive", field, () -> {
-                joinFor(zone.island());
-                zoneScene.run();
-            });
-        } else zoneScene.run();
+        Runnable run = arriving ? () -> playStory(arrive, stage, () -> {
+            joinFor(zone.island());
+            zoneScene.run();
+        }) : zoneScene;
+        if (vista != null) {
+            vista.then(run);
+            swap(vista);
+        } else run.run();
     }
 
     /** Tails joins on West Side Island; Knuckles joins after the Angel Island rivalry. */
@@ -298,12 +361,65 @@ public final class Game {
      * {@code then}. Scenes already seen are not repeated; missing scenes are skipped.
      */
     public void playStory(String scene, Screen background, Runnable then) {
-        if (!story.has(scene) || progress.seen(scene)) {
+        boolean cutscene = hasCutscene(scene);
+        if ((!cutscene && !story.has(scene)) || progress.seen(scene)) {
             then.run();
             return;
         }
         progress.markSeen(scene);
-        swap(new StoryScreen(this, story.scene(scene), background == null ? screen : background, then));
+        if (cutscene) playCutscene(scene, background, then);
+        else swap(new StoryScreen(this, story.scene(scene), background == null ? screen : background, then));
+    }
+
+    /**
+     * True when {@code scene} is performed as a Stageplay cutscene rather than written dialogue. The
+     * cutscenes speak English only, so players in any other language get the translated written scene.
+     */
+    public boolean hasCutscene(String scene) {
+        return cutscenes.has(scene) && (!story.has(scene) || messages.languageTag().startsWith("en"));
+    }
+
+    /**
+     * Plays the cutscene that performs {@code scene} full-screen; the game is not updated or drawn
+     * until {@link #stageplayEnded} runs {@code then}. Nothing is saved while it plays: the scene is
+     * marked seen in memory only, so quitting mid-cutscene replays it from the last checkpoint.
+     */
+    public void playCutscene(String scene, Screen background, Runnable then) {
+        if (cutsceneScene != null) throw new IllegalStateException("Cutscene " + cutsceneScene + " is still playing");
+        StageplayCutscene cutscene = cutscenes.get(scene);
+        cutsceneScene = scene;
+        cutsceneBackground = background == null ? screen : background;
+        cutsceneThen = then;
+        log("STAGEPLAY start " + scene + " " + Cutscenes.scenes().getOrDefault(scene, "?"));
+        ctx.playStageplay(cutscene, true);
+    }
+
+    /** A cutscene ended: the story carries on, or plays the written scene if it could not start. */
+    public void stageplayEnded(StageplayCutscene.Result result) {
+        String scene = cutsceneScene;
+        Screen background = cutsceneBackground;
+        Runnable then = cutsceneThen;
+        if (scene == null) throw new IllegalStateException("No cutscene was playing: " + result.asset());
+        cutsceneScene = null;
+        cutsceneBackground = null;
+        cutsceneThen = null;
+        log("STAGEPLAY end " + scene + " " + result.outcome() + " " + result.frames()
+                + (result.failure().isEmpty() ? "" : " " + result.failure()));
+        if (trace != null) ctx.storage().write("trace.txt", trace.toString());
+        if (result.outcome() == StageplayCutscene.Outcome.FAILED && story.has(scene)) {
+            swap(new StoryScreen(this, story.scene(scene), background, then));
+        } else {
+            then.run();
+        }
+    }
+
+    /** The story scene whose cutscene is playing, or null. */
+    public String cutscenePlaying() {
+        return cutsceneScene;
+    }
+
+    private void log(String line) {
+        if (trace != null) trace.append(ticks).append(' ').append(line).append('\n');
     }
 
     /** Plays a scene even when already seen (village talk). */
@@ -348,6 +464,15 @@ public final class Game {
 
     /** A boss is beaten: return its emerald, play the clear scene, then move the story on. */
     public void zoneCleared(Zone zone, Screen background) {
+        zoneCleared(zone, background, background);
+    }
+
+    /**
+     * As {@link #zoneCleared(Zone, Screen)}, playing the clear scene over {@code stage} (the won
+     * battle's arena, so the cast stays on the act where they fought) and returning to
+     * {@code background} afterwards.
+     */
+    public void zoneCleared(Zone zone, Screen background, Screen stage) {
         boolean emerald = zone.emerald >= 0 && (progress.emeralds() & (1 << zone.emerald)) == 0;
         progress.addEmerald(zone.emerald);
         progress.completeChapter(zone);
@@ -357,11 +482,11 @@ public final class Game {
         progress.restAll();
         if (emerald) audio.jingle(threeislands.audio.Audio.MUS_EMERALD);
         save();
-        playStory(zone.key + "-clear", background, () -> {
+        playStory(zone.key + "-clear", stage, () -> {
             if (zone == Zone.DEATH_EGG) {
                 progress.setFinished(true);
                 save();
-                playStory("ending", background, () -> go(new EndingScreen(this)));
+                playStory("ending", stage, () -> go(new EndingScreen(this)));
             } else {
                 save();
                 swap(background);
@@ -371,7 +496,21 @@ public final class Game {
 
     /** Opens a battle against {@code group} where the party stands. */
     public void battle(FieldScreen field, Field.Spot spot, List<EnemyKind> group) {
-        swap(new BattleScreen(this, field, spot, group));
+        swap(new BattleScreen(this, field, spot, group, null));
+    }
+
+    /**
+     * A battle whose story scene {@code intro} plays first. Written dialogue plays on the battle's own
+     * stage before the first turn; a cutscene plays from the field and hands over to the battle when it
+     * ends, so the arena never shows before it. The battle still keeps its intro: having been seen, it
+     * only holds the first turn while the fighters take their places, as it does after dialogue.
+     */
+    public void battle(FieldScreen field, Field.Spot spot, List<EnemyKind> group, String intro) {
+        if (intro != null && hasCutscene(intro) && !progress.seen(intro)) {
+            playStory(intro, field, () -> swap(new BattleScreen(this, field, spot, group, intro)));
+            return;
+        }
+        swap(new BattleScreen(this, field, spot, group, intro));
     }
 
     /** Each story landmark has an independent interior, with its own ROM artwork. */

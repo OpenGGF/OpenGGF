@@ -57,13 +57,6 @@ public final class S3kTransitionWriteSupport {
         }
     }
 
-    public static void prepareLbzBigArmFloorTransition(ObjectServices services) {
-        Object provider = services.levelEventProvider();
-        if (provider instanceof S3kTransitionEventBridge bridge) {
-            bridge.prepareLbzBigArmFloorTransition();
-        }
-    }
-
     public static void loadLbzBigArmPostGatePlc(ObjectServices services) {
         Object provider = services.levelEventProvider();
         if (provider instanceof S3kTransitionEventBridge bridge) {

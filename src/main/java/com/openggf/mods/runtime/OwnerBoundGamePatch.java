@@ -1,14 +1,22 @@
 package com.openggf.mods.runtime;
 
+import com.openggf.game.CharacterDefinition;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.GameModule;
 import com.openggf.game.ModKeySyntax;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.patch.GamePatch;
+import com.openggf.game.patch.GameplayLaunchRequest;
+import com.openggf.game.patch.LogicalRom;
+import com.openggf.game.patch.PatchContext;
+import com.openggf.game.rewind.NativeRewindAdapterPublication;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.mods.code.ModFaultBoundary;
+import com.openggf.mods.runtime.OwnerBoundCallbacks.InterfaceKind;
 
 import java.lang.reflect.*;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Engine-owned callback ownership for explicit patches; owner comes from the published runtime plan. */
 public final class OwnerBoundGamePatch {
@@ -19,25 +27,42 @@ public final class OwnerBoundGamePatch {
         String trustedOwner = ModKeySyntax.requireManifestId(owner);
         Objects.requireNonNull(patch, "patch");
         if (boundary == null) return patch; // Registration-only callers may intentionally have no runtime callback boundary.
-        IdentityHashMap<Object,CharacterMetadata> characterMetadata = new IdentityHashMap<>();
-        return (GamePatch)Proxy.newProxyInstance(GamePatch.class.getClassLoader(), new Class<?>[]{GamePatch.class},
-                (proxy, method, args) -> {
-                    if (method.getDeclaringClass() == Object.class) return objectMethod(proxy, method, args, trustedOwner);
-                    if (method.getName().equals("apply"))
-                        com.openggf.game.rewind.NativeRewindAdapterPublication.reserve((GameModule)args[0]);
-                    return boundary.call(trustedOwner, () -> {
-                        Object result = ownedInvoke(patch, method, args);
-                        if (method.getName().equals("apply")) {
-                            GameModule base = (GameModule)args[0];
-                            com.openggf.game.rewind.NativeRewindAdapterPublication.reserve(base);
-                            GameModule module = Objects.requireNonNull((GameModule)result, "Patch apply returned null");
-                            return module == base ? base : module(trustedOwner, module, base, boundary, false);
-                        }
-                        if (method.getName().equals("providedCharacterDefinitions"))
-                            return characterMetadata(trustedOwner,result,boundary,characterMetadata);
-                        return result;
-                    });
+        // ART 34 can abort in StackWalker when it reaches a generated java.lang.reflect.Proxy
+        // method. Keep the registration callbacks on ordinary frames, including the ownership
+        // and rewind checks made while the callback is still on the stack.
+        return new GamePatch() {
+            private final IdentityHashMap<Object, CharacterMetadata> metadata = new IdentityHashMap<>();
+
+            @Override public String id() { return boundary.call(trustedOwner, patch::id); }
+            @Override public String displayName() { return boundary.call(trustedOwner, patch::displayName); }
+            @Override public String baseGameId() { return boundary.call(trustedOwner, patch::baseGameId); }
+            @Override public boolean activatesFor(GameplayLaunchRequest request) {
+                return boundary.call(trustedOwner, () -> patch.activatesFor(request));
+            }
+            @Override public Set<LogicalRom> romPrerequisites() {
+                return boundary.call(trustedOwner, patch::romPrerequisites);
+            }
+            @Override public Set<LogicalRom> optionalRomPrerequisites() {
+                return boundary.call(trustedOwner, patch::optionalRomPrerequisites);
+            }
+            @Override public List<String> providedMainCharacters() {
+                return boundary.call(trustedOwner, patch::providedMainCharacters);
+            }
+            @Override public Map<CharacterKey, CharacterDefinition> providedCharacterDefinitions() {
+                return boundary.call(trustedOwner, () ->
+                        characterMetadata(trustedOwner, patch.providedCharacterDefinitions(), boundary, metadata));
+            }
+            @Override public GameModule apply(GameModule base, PatchContext context) {
+                NativeRewindAdapterPublication.reserve(base);
+                return boundary.call(trustedOwner, () -> {
+                    GameModule result = patch.apply(base, context);
+                    NativeRewindAdapterPublication.reserve(base);
+                    Objects.requireNonNull(result, "Patch apply returned null");
+                    return result == base ? base : module(trustedOwner, result, base, boundary, false);
                 });
+            }
+            @Override public String toString() { return "OwnerBoundGamePatch[" + trustedOwner + "]"; }
+        };
     }
 
     /** Existing standalone wrappers already guard providers; this adds the missing adapter-list element boundary. */
@@ -87,12 +112,16 @@ public final class OwnerBoundGamePatch {
         final ModFaultBoundary boundary;
         final IdentityHashMap<Object, Object> wrappers;
         final boolean rewindOnly;
+        // The delegate/base class pair is fixed for this handler and dies with the projection.
+        private final Map<Method, Boolean> inheritedMethods;
         String rewindKey;
 
         Handler(String owner, Object delegate, Object base, ModFaultBoundary boundary,
                 IdentityHashMap<Object, Object> wrappers, boolean rewindOnly) {
             this.owner = owner; this.delegate = delegate; this.base = base;
             this.boundary = boundary; this.wrappers = wrappers; this.rewindOnly = rewindOnly;
+            inheritedMethods = delegate instanceof GameModule && base instanceof GameModule
+                    ? new ConcurrentHashMap<>() : null;
         }
 
         @Override public GameModule inheritedModule() {
@@ -129,7 +158,14 @@ public final class OwnerBoundGamePatch {
                             offeredArgs -> ownedInvoke(delegate,method,offeredArgs)), inherited, adapters));
         }
         private boolean inheritedModuleMethod(Method method) throws NoSuchMethodException {
-            if (!(delegate instanceof GameModule) || !(base instanceof GameModule)) return false;
+            if (inheritedMethods == null) return false;
+            Boolean cached = inheritedMethods.get(method);
+            if (cached != null) return cached;
+            boolean inherited = resolveInheritedMethod(method);
+            inheritedMethods.put(method, inherited);
+            return inherited;
+        }
+        private boolean resolveInheritedMethod(Method method) throws NoSuchMethodException {
             Method implementation = delegate.getClass().getMethod(method.getName(), method.getParameterTypes());
             Class<?> declaring = implementation.getDeclaringClass();
             if (declaring == DelegatingGameModule.class || declaring == GameModule.class) return true;
@@ -138,6 +174,11 @@ public final class OwnerBoundGamePatch {
                     && declaring == base.getClass().getMethod(method.getName(), method.getParameterTypes()).getDeclaringClass();
         }
         private Object returned(Method method, Object[] args, Object value, Object inherited, boolean adapters) {
+            if (method.getName().equals("freshLevelStartPosition")
+                    && (!(value instanceof Optional<?> position)
+                    || position.isPresent() && !(position.orElseThrow() instanceof com.openggf.game.LevelStartPosition))) {
+                throw new IllegalArgumentException("freshLevelStartPosition must return Optional<LevelStartPosition>");
+            }
             value = OwnerBoundInitialization.returned(owner,boundary,com.openggf.io.ModInputLimits.DEFAULT_MAX_COLLECTION_ENTRIES,
                     delegate,method,value);
             if (delegate instanceof RewindSnapshottable<?> && method.getName().equals("capture")
@@ -220,7 +261,8 @@ public final class OwnerBoundGamePatch {
     private record CharacterMetadata(Map<com.openggf.game.CharacterKey,com.openggf.game.CharacterDefinition> source,
             Map<com.openggf.game.CharacterKey,com.openggf.game.CharacterDefinition> bound) { }
 
-    private static Object characterMetadata(String owner,Object value,ModFaultBoundary boundary,
+    private static Map<CharacterKey, CharacterDefinition> characterMetadata(
+            String owner, Object value, ModFaultBoundary boundary,
             IdentityHashMap<Object,CharacterMetadata> cache) {
         int limit=com.openggf.io.ModInputLimits.DEFAULT_MAX_COLLECTION_ENTRIES;
         if (!(value instanceof Map<?,?> definitions) || definitions.size()>limit)
@@ -248,17 +290,14 @@ public final class OwnerBoundGamePatch {
         if (method.getName().equals("getGameService") && args != null && args.length == 1 && args[0] instanceof Class<?> requested)
             return callbackInterface(requested) ? requested : null;
         Class<?> type = method.getReturnType();
+        InterfaceKind kind = InterfaceKind.of(type);
+        if (!kind.patchCallback()) return null;
         // Factory methods may create native state. Do not invoke the base factory a second time just to compare its output.
-        if (callbackInterface(type) && (type.getPackageName().equals("java.util.function")
-                || Arrays.stream(type.getMethods()).filter(value -> Modifier.isAbstract(value.getModifiers())
-                    && value.getDeclaringClass() != Object.class).map(value -> value.getName()
-                    + Arrays.toString(value.getParameterTypes())).distinct().count() == 1)) return type;
-        return method.getParameterCount() == 0 && !method.getName().startsWith("create") && callbackInterface(type) ? type : null;
+        if (method.getParameterCount() == 0 && !method.getName().startsWith("create")) return type;
+        return kind == InterfaceKind.FUNCTION || OwnerBoundCallbacks.functionalInterface(type) ? type : null;
     }
     private static boolean callbackInterface(Class<?> type) {
-        return type.isInterface() && !type.isSealed() && Modifier.isPublic(type.getModifiers())
-                && (type.getPackageName().startsWith("com.openggf")
-                    || type.getPackageName().equals("java.util.function"));
+        return InterfaceKind.of(type).patchCallback();
     }
     private static void collectInterfaces(Class<?> type, Set<Class<?>> interfaces) {
         if (type == null) return;

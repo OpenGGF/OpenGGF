@@ -8,6 +8,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 public class TestScriptedVelocityAnimationProfile {
@@ -266,6 +267,27 @@ public class TestScriptedVelocityAnimationProfile {
         assertEquals(profile.getWalkAnimId(),
                 profile.resolveAnimationId(sprite, 0, 32).intValue(),
                 "the post-Move roll check replaces a surviving Duck byte while coasting");
+    }
+
+    @Test
+    void s3kCoastingRiderKeepsDuckWhileLogicalDownIsHeld() {
+        ScriptedVelocityAnimationProfile profile = createProfile()
+                .setDuckReleasePublishesWalk(true);
+        TestSprite sprite = new TestSprite();
+        sprite.useGameRules(GameRules.SONIC_3K);
+        sprite.setCpuControlled(true);
+        sprite.setOnObject(true);
+        sprite.setAnimationId(profile.getDuckAnimId());
+        sprite.setGSpeed((short) -0x24);
+        sprite.getAnimationManager().captureGroundMovementAnimSpeed((short) -0x30);
+        sprite.setDirectionalInputPressed(false, true, false, false);
+        assertFalse(sprite.getCrouching());
+
+        assertNull(profile.resolveAnimationId(sprite, 0, 32),
+                "Tails_Roll skips the Duck-to-Walk write while logical Down is held");
+
+        sprite.setDirectionalInputPressed(false, false, false, false);
+        assertEquals(profile.getWalkAnimId(), profile.resolveAnimationId(sprite, 0, 32).intValue());
     }
 
     @Test

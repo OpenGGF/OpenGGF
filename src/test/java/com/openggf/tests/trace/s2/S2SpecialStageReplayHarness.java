@@ -46,9 +46,9 @@ import java.util.Objects;
  *       via {@code TestEnvironment.configureRomFixture(rom)} (selects the
  *       {@code Sonic2GameModule}, wires {@code GameServices.rom()} and a fresh
  *       gameplay mode).</li>
- *   <li>Set {@code MAIN_CHARACTER_CODE="sonic"} + {@code SIDEKICK_CHARACTER_CODE
- *       ="tails"} on {@code GameServices.configuration()} (done in this ctor)
- *       so {@code setupPlayers()} spawns the recorded Sonic+Tails team.</li>
+ *   <li>Rebind the verified cartridge catalogue after the reset. Resolve the
+ *       recorded team through the production patch resolver before stage
+ *       setup so solo Knuckles gets his lock-on provider.</li>
  *   <li>{@code provider.initializeStage(index, TRACE_ACCURATE)} →
  *       {@code manager.reset()} + {@code manager.initialize(index)} (loads the
  *       SS data from ROM while retaining observable startup cadence).</li>
@@ -85,17 +85,27 @@ final class S2SpecialStageReplayHarness {
 
     S2SpecialStageReplayHarness(Path bk2, int bk2FrameOffset, int specialStageIndex)
             throws IOException {
-        // Recorded team: the SS trace was captured with Sonic + Tails. Set the
-        // standard two-key config before initializeStage() runs setupPlayers().
-        GameServices.configuration()
-                .setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
-        GameServices.configuration()
-                .setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        this(bk2, bk2FrameOffset, specialStageIndex, "sonic", List.of("tails"));
+    }
+
+    S2SpecialStageReplayHarness(Path bk2, int bk2FrameOffset, int specialStageIndex,
+                               String mainCharacter, List<String> sidekicks) throws IOException {
+        // Recorded team is an entry input; do not replace solo lock-on/team
+        // recordings with the historical Sonic+Tails harness default.
+        GameServices.configuration().setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE,
+                mainCharacter == null || mainCharacter.isBlank() ? "sonic" : mainCharacter);
+        GameServices.configuration().setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
+                String.join(",", sidekicks));
 
         this.movie = new Bk2MovieLoader().load(Objects.requireNonNull(bk2, "bk2"));
         this.recordedInputs = new RecordedInputRows(movie, bk2FrameOffset);
         this.inputHandler = new InputHandler();
-        this.provider = new Sonic2SpecialStageProvider();
+        // The resolved module owns the loader for its player art and DPLCs.
+        var stageProvider = GameServices.module().getSpecialStageProvider();
+        if (!(stageProvider instanceof Sonic2SpecialStageProvider s2Provider)) {
+            throw new IllegalStateException("S2 special-stage replay requires an S2-family provider");
+        }
+        this.provider = s2Provider;
         this.provider.initializeStage(
                 specialStageIndex, SpecialStageStartupPolicy.TRACE_ACCURATE);
         // Disable the interactive approximation; recorded rows own replay pacing.
@@ -261,6 +271,10 @@ final class S2SpecialStageReplayHarness {
 
     void stepIdleRow(boolean lagged) {
         stepIdleRow(lagged, activePhase());
+    }
+
+    void enterResults() {
+        provider.resetForResults();
     }
 
     /**

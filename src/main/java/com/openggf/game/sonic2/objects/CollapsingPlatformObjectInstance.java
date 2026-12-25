@@ -1,5 +1,8 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.sonic2.competition.view.Sonic2NativeDisplaySource;
+import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.*;
+
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
@@ -18,7 +21,6 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.level.render.SpritePieceRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.logging.Logger;
@@ -37,7 +39,7 @@ import java.util.logging.Logger;
  * - ARZ: 8 fragments, uses level art tiles (0x55, 0x59, 0xA3, 0xA7)
  */
 public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements Sonic2NativeDisplaySource, SolidObjectProvider, StationaryPlatform, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj1F owns a slab and its falling pieces; slope/placement mirroring stays native geometry.
 
     private static final Logger LOGGER = Logger.getLogger(CollapsingPlatformObjectInstance.class.getName());
@@ -164,8 +166,13 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public void placeStationaryX(int centreX) {
+        updateDynamicSpawn(centreX, getY());
+    }
+
+    @Override
     public int getX() {
-        return spawn.x();
+        return getSpawn().x();
     }
 
     @Override
@@ -180,13 +187,9 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (isDestroyed()) {
             return;
         }
-
-        SolidCheckpointBatch batch = services().solidExecution().resolveSolidNowAll();
-        boolean standingThisFrame = hasStandingContact(batch);
 
         // ROM: Obj1F_FragmentFall - collapsed parent falls with gravity, then
         // deletes when render_flags.on_screen is clear
@@ -224,6 +227,7 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
         // Only fragment 0 has stood_on_flag=1 so only it calls PlatformObject.
         if (inFragmentPhase) {
             if (fragmentPhaseDelay > 0) {
+                SolidCheckpointBatch batch = services().solidExecution().resolveSolidNowAll();
                 fragmentPhaseDelay--;
                 // ROM: sub_10B36 (s2.asm:23848-23855) clears only
                 // Status_OnObj and Status_Push when the parent-fragment
@@ -240,7 +244,8 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // ROM: Obj1F_Main — check stood_on_flag and delay_counter
+        // Obj1F_Main (s2.asm:23812-23827) enters Obj1F_CreateFragments
+        // before reaching PlatformObject on the expiry pass.
         if (stoodOnFlag) {
             if (delayCounter <= 0) {
                 collapse();
@@ -251,12 +256,10 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
 
         // ROM Obj1F_Main reads status(a0) before PlatformObject writes the
         // current frame's standing bits (docs/s2disasm/s2.asm:23815-23827).
-        // The manual checkpoint already knows the current contact, so consume
-        // the previous-frame contact here to keep the collapse timer aligned.
         if (standingContactLastFrame) {
             stoodOnFlag = true;
         }
-        standingContactLastFrame = standingThisFrame;
+        standingContactLastFrame = hasStandingContact(services().solidExecution().resolveSolidNowAll());
     }
 
     @Override
@@ -284,13 +287,13 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
             if (renderer == null || !renderer.isReady()) {
                 return;
             }
-            renderer.drawFrameIndex(mappingFrame, spawn.x(), spawn.y(), hFlip, vFlip);
+            renderer.drawFrameIndex(mappingFrame, getX(), spawn.y(), hFlip, vFlip);
         }
     }
 
     private void renderParentFragment(ObjectRenderManager renderManager) {
         if (config.usesLevelArt()) {
-            renderArzPieces(List.of(ARZ_FRAME_COLLAPSED.pieces().get(0)), spawn.x(), getY(), false);
+            renderArzPieces(List.of(ARZ_FRAME_COLLAPSED.pieces().get(0)), getX(), getY(), false);
             return;
         }
 
@@ -299,7 +302,7 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        renderer.drawFramePieceByIndex(mappingFrame, 0, spawn.x(), getY(), hFlip, vFlip);
+        renderer.drawFramePieceByIndex(mappingFrame, 0, getX(), getY(), hFlip, vFlip);
     }
 
     @Override
@@ -352,7 +355,7 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
         };
 
         LOGGER.fine(() -> String.format("CollapsingPlatform at (%d,%d) using %s config",
-                spawn.x(), spawn.y(),
+                getX(), spawn.y(),
                 zoneIndex == Sonic2Constants.ZONE_OIL_OCEAN ? "OOZ" :
                         zoneIndex == Sonic2Constants.ZONE_MYSTIC_CAVE ? "MCZ" :
                                 zoneIndex == Sonic2Constants.ZONE_ARZ ? "ARZ" : "DEFAULT"));
@@ -396,7 +399,7 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
         ObjectLifetimeOps.markSpawnRemembered(services().objectManager(), spawn);
 
         LOGGER.fine(() -> String.format("CollapsingPlatform at (%d,%d) collapsed, spawning %d fragments",
-                spawn.x(), spawn.y(), config.delayData().length));
+                getX(), spawn.y(), config.delayData().length));
     }
 
     private void detachFragmentRiders(SolidCheckpointBatch batch) {
@@ -445,7 +448,7 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
 
             final int pieceIndex = i;
             spawnFreeChild(() -> new CollapsingPlatformFragmentInstance(
-                    spawn.x(), spawn.y(), delay, pieceIndex, config, renderManager, hFlip, vFlip));
+                    getX(), spawn.y(), delay, pieceIndex, config, renderManager, hFlip, vFlip));
         }
     }
 
@@ -453,7 +456,7 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
         // ARZ uses level art tiles at specific indices from obj1F_d.asm
         // basePatternIndex = 0 because level patterns start at index 0
         SpriteMappingFrame frame = (mappingFrame == 0) ? ARZ_FRAME_INTACT : ARZ_FRAME_COLLAPSED;
-        renderArzPieces(frame.pieces(), spawn.x(), spawn.y(), true);
+        renderArzPieces(frame.pieces(), getX(), spawn.y(), true);
     }
 
     private void renderArzPieces(List<SpriteMappingPiece> pieces, int originX, int originY, boolean reverse) {
@@ -492,7 +495,7 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
         }
         int halfWidth = config.halfWidth();
         int halfHeight = config.halfHeight();
-        int x = spawn.x();
+        int x = getX();
         int y = spawn.y();
         int left = x - halfWidth;
         int right = x + halfWidth;
@@ -522,8 +525,13 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
      * single sprite piece. The piece's x/y offsets provide visual displacement.
      */
     public static class CollapsingPlatformFragmentInstance extends AbstractFallingFragment
-            implements RewindRecreatable {
+            implements Sonic2NativeDisplaySource, RewindRecreatable {
 
+        @Override public ObjectSlot nativeDisplaySlot() {
+            if(isDestroyed()) return null;
+            return new ObjectSlot(0x1F,0x24|(hFlip?1:0)|(vFlip?2:0),getX()&0xFFFF,getY()&0xFFFF,
+                    32,0,new Mapping(fragmentMappingPointer(services(),0x11106,fragmentIndex),0),0x61FA,null);
+        }
         private static final int FRAGMENT_INDEX_MASK = 0x07;
         private static final int CONFIG_SHIFT = 3;
         private static final int CONFIG_MASK = 0x03;
@@ -729,4 +737,18 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
                     r, g, b, left, top, 0, 0));
         }
     }
+
+    // Obj1F_Init (s2.asm:23768-23804); Obj1F_CreateFragments (s2.asm:23868-23912).
+    @Override public ObjectSlot nativeDisplaySlot() {
+        if(isDestroyed()) return null;
+        int address=0x11106;
+        if(inFragmentPhase) address=fragmentMappingPointer(services(),address,0);
+        return new ObjectSlot(0x1F,(inFragmentPhase ? 0x24 : 4)|(hFlip?1:0)|(vFlip?2:0),
+                getX()&0xFFFF,getY()&0xFFFF,32,0,new Mapping(address,inFragmentPhase?0:mappingFrame),0x61FA,null);
+    }
+    private static int fragmentMappingPointer(com.openggf.level.objects.ObjectServices services,int root,int piece) {
+        try { return root+services.romReader().readS16BE(root+2)+2+piece*8; }
+        catch(java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+    }
+
 }

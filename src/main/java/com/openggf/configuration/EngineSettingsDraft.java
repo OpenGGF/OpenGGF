@@ -66,6 +66,12 @@ public final class EngineSettingsDraft {
         return 3;
     }
 
+    /** Whether {@code key} is a 0-100 percent volume, shown as a slider stepping by 5. */
+    public static boolean isVolume(SonicConfiguration key) {
+        return key == SonicConfiguration.AUDIO_HUB_MUSIC_VOLUME || key == SonicConfiguration.AUDIO_MUSIC_VOLUME
+                || key == SonicConfiguration.AUDIO_SFX_VOLUME;
+    }
+
     public static Category category(SonicConfiguration key) {
         ConfigKeyMeta meta = ConfigCatalog.meta(key);
         if (!meta.persisted()) throw new IllegalArgumentException("Derived setting");
@@ -75,13 +81,15 @@ public final class EngineSettingsDraft {
         if (meta.type() == ConfigType.KEY && !section.startsWith("debug")) return Category.INPUT;
         if (switch (key) {
             case REWIND_BUDGET_SCOPE, REWIND_BUDGET_SECONDS, REWIND_REFILL_ON_LIFE_LOSS,
-                    REWIND_BONUS_STAGES, REWIND_SPECIAL_STAGES -> true;
+                    REWIND_BONUS_STAGES, REWIND_SPECIAL_STAGES, OBJECT_SLOT_CAPACITY -> true;
             default -> false;
         }) return Category.GAMEPLAY;
         if (key == SonicConfiguration.LOAD_TIME_SIMULATION
                 || section.startsWith("rewind") && key != SonicConfiguration.LIVE_REWIND_ENABLED
                 || section.startsWith("hub")) return Category.ADVANCED;
-        if (key == SonicConfiguration.DEBUG_VIEW_ENABLED) return Category.GAMEPLAY;
+        // Heroes mode applies to hub and direct launches alike, so it is not a direct-launch
+        // character line: it sits with the other play options.
+        if (key == SonicConfiguration.DEBUG_VIEW_ENABLED || key == SonicConfiguration.HEROES_MODE) return Category.GAMEPLAY;
         if (key == SonicConfiguration.DISPLAY_SHADER_LIBRARY_ROOT
                 || key == SonicConfiguration.DISPLAY_SHADER_DEFAULT_PHASE
                 || key == SonicConfiguration.DISPLAY_PACING
@@ -202,7 +210,7 @@ public final class EngineSettingsDraft {
 
     public static List<String> rewindOptions(SonicConfiguration key) {
         return key == SonicConfiguration.REWIND_BUDGET_SCOPE
-                ? List.of("off", "checkpoint", "act", "zone")
+                ? List.of("off", "checkpoint", "act", "zone", "never")
                 : List.of("5", "10", "15", "20", "30", "60", "unlimited");
     }
 
@@ -223,7 +231,7 @@ public final class EngineSettingsDraft {
             set(key, options.get(Math.floorMod(index + direction, options.size())));
             return;
         }
-        if (key == SonicConfiguration.AUDIO_HUB_MUSIC_VOLUME) {
+        if (isVolume(key)) {
             set(key, Integer.toString(Math.clamp(Integer.parseInt(text(key)) + direction * 5, 0, 100)));
             return;
         }
@@ -268,7 +276,7 @@ public final class EngineSettingsDraft {
         double n = number.doubleValue();
         if (!Double.isFinite(n)) throw new IllegalArgumentException("Use a finite number");
         switch (key) {
-            case AUDIO_HUB_MUSIC_VOLUME -> {
+            case AUDIO_HUB_MUSIC_VOLUME, AUDIO_MUSIC_VOLUME, AUDIO_SFX_VOLUME -> {
                 if (n < 0 || n > 100) throw new IllegalArgumentException("Volume: 0 to 100");
             }
             case CONTROLLER_DEADZONE -> {

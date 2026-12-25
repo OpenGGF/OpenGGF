@@ -9,6 +9,7 @@ limits are in the [reference](stageplay-reference.md).
 - [Set up a scene](#set-up-a-scene)
 - [Cast and modes](#cast-and-modes)
 - [Direct players](#direct-players)
+- [Switch between Live and Posed](#switch-between-live-and-posed)
 - [Plan a route](#plan-a-route)
 - [Place on floor](#place-on-floor)
 - [Direct objects](#direct-objects)
@@ -52,29 +53,29 @@ for every game in the scene.
 
 Each player has a mode:
 
-- **Puppet** (the default) uses the game's physics. You give it actions and it
+- **Live** (the default) uses the game's physics. You give it actions and it
   accelerates, slopes, jumps, lands, skids and animates exactly as the game
   would. You choose where it starts each shot; after that, only its actions
   move it.
-- **Poser** is placed by hand. Each key sets its position, facing, animation or
+- **Posed** is placed by hand. Each key sets its position, facing, animation or
   a single sprite frame, and the easing to the next key.
 
 Switching mode in **Actor properties** asks before replacing the other mode's
 keys or actions, and can be undone.
 
-A Puppet starts each shot attached to the floor beneath its feet, if there is
+A Live player starts each shot attached to the floor beneath its feet, if there is
 one within 14 pixels. For a deliberate fall, turn off **Start on floor** under
 **Advanced**. For a wider search, use [Place on floor](#place-on-floor).
 **Collision path** chooses which of the level's two terrain layers the
 character uses, as in levels with loops.
 
-Use **Place actor** (in the actor's **Direct** menu) to change where a Puppet
+Use **Place actor** (in the actor's **Direct** menu) to change where a Live player
 starts the current shot and which way it faces, and **Actor visibility** to hide
 or show it at the playhead.
 
 ## Direct players
 
-Select a Puppet and press **K** to open its **Direct** menu. Each action starts
+Select a Live player and press **K** to open its **Direct** menu. Each action starts
 at a frame (the **Earliest frame**) and is a button press, not a teleport.
 
 | Action | What the character does |
@@ -103,10 +104,33 @@ Things to know:
   **Wait** (until grounded) or **Stop**.
 - Each shot starts the cast afresh from their starting positions.
 
-**Record actor take** (**R**) records a take from the keyboard. For a Puppet, A
-and D move, S brakes and W jumps; the take is saved as actions. For a Poser,
-WASD moves it 2 pixels per frame and the take is saved as keys. Space or Esc
+**Record actor take** (**R**) records a take from the keyboard. For a Live player, A
+and D move, S brakes and W jumps; the take is saved as actions. For a Posed
+player, WASD moves it 2 pixels per frame and the take is saved as keys. Space or Esc
 ends the take, and the whole take undoes in one step.
+
+## Switch between Live and Posed
+
+A Live player can stop being driven by the game for a moment: to strike a pose,
+be carried, or move in a way the game never would. Then it goes back to the game.
+
+1. Move the playhead to where the game should stop, select the player and open
+   **Live actions** (**K**). Choose **Switch to Posed here**. The game's physics
+   stops at this frame and a posed key starts from exactly where the player is,
+   with its current sprite frame and facing.
+2. While the player is Posed, **K** opens **Edit posed key**, the same key form
+   a Posed actor uses. Add keys to move it, change its animation or hold one
+   sprite frame. **Record actor take** records a Posed take up to the next
+   hand-back.
+3. Move to the frame where the game should take over again and choose **Hand
+   back to Live here**. Physics restarts from the posed key's position with no
+   speed. On the next frame the game decides what happens: placed at floor
+   height, the player lands and stands; placed in the air, it falls.
+
+**Remove mode switch here** deletes a switch at the playhead. Actions inside a
+Posed interval are removed when you switch, and a held jump, hover, crouch or
+look up is released at the switch. Each change undoes in one step. A route can
+start at a hand-back as well as at a shot entry.
 
 ## Plan a route
 
@@ -117,7 +141,7 @@ playing it back from the start of the shot.
 ![The Plan route form: Who, a Destination position, and Motion rows for Start, Speed, Stop and Face, with Advanced collapsed and a Find route button.](images/stageplay/plan-route-form.png)
 
 1. Select the player and go to the first frame of the shot. Routes start where
-   a shot starts.
+   a shot starts, or where a Posed player is handed back to Live.
 2. Choose **Plan route**. Pick the **Position** with the picker; floor snap is
    on, so the point lands on the ground.
 3. Choose the **Motion**:
@@ -216,28 +240,28 @@ shot.
 
 Every object has a mode, set in its **Position and pose** keys:
 
-- **Free** runs the object's own game behaviour: a Motobug patrols, a platform
+- **Live** runs the object's own game behaviour: a Motobug patrols, a platform
   moves, a boss fights. It can hurt players and affect the level.
-- **Puppet** freezes the object, including its behaviour and contact damage, so
+- **Held** freezes the object, including its behaviour and contact damage, so
   you can slide it with **Move or stop**.
-- **Pose** places the object exactly at each key, with a chosen sprite frame,
+- **Posed** places the object exactly at each key, with a chosen sprite frame,
   and eases between keys.
 
-![The Object key form: Frame and Position under Placement, and Mode (Free, Puppet, Pose) and Facing (Left, Right) under Direction.](images/stageplay/object-key.png)
+![The Object key form: Frame and Position under Placement, and Mode and Facing (Left, Right) under Direction. This screenshot shows the older mode names Free, Puppet and Pose for Live, Held and Posed.](images/stageplay/object-key.png)
 
-Switching an object from Free to Puppet or Pose freezes it where it is,
-including any timers and the parts it has spawned. Switching back to Free
+Switching an object from Live to Held or Posed freezes it where it is,
+including any timers and the parts it has spawned. Switching back to Live
 resumes it from that moment. If the object was carrying a player, the player is
 let go.
 
 Things to know:
 
 - Some objects only build their picture after their own behaviour has started.
-  Give them a short **Free** start before you switch them to Puppet or Pose. A
+  Give them a short **Live** start before you switch them to Held or Posed. A
   missing picture is reported, never replaced with other art.
 - Some bosses always appear at their own arena position. Their keys show
-  **Free: native arena position, anchor ignored**; use them in their own arena,
-  or use Puppet or Pose to place them elsewhere.
+  **Live: native arena position, anchor ignored**; use them in their own arena,
+  or use Held or Posed to place them elsewhere.
 - Many objects have several parts. **Part overrides** sets the sprite frame of
   each part; **Parts and limits** lists the parts and anything that object
   cannot do while directed.
@@ -246,6 +270,25 @@ Things to know:
   which animal appears.
 - Objects can speak. Choose them as the speaker of a dialogue line.
 
+## Props and holds
+
+Props are your own pictures: a PNG beside the scene, 15 colours at most. Any
+player or object can carry one. Open **Props and holds**.
+
+| Row | Use it to |
+| --- | --- |
+| Add picture prop | Choose the PNG, a name and where it starts. Under **Advanced**, a blank frame size uses the whole picture and a blank origin uses its centre. |
+| *A prop* | Open its menu: **Hold or hand over here**, **Drop here**, **Picture and position**, **Remove prop**. |
+| Holds | List every hold and drop, and remove one. |
+
+**Hold or hand over here** starts a hold at the playhead. Choose the **Holder**,
+the **Offset** from the holder's centre (it mirrors when the holder faces left)
+and the **Layer**: **In front** or **Behind** the holder. A hold on a prop that
+someone already carries hands it over. **Drop here** lets go at the playhead;
+the prop stays where it was. Each is one undo step, and holding again on the
+same frame replaces that hold. See the
+[reference](stageplay-reference.md#props-and-holds) for the rules.
+
 ## Facing
 
 Facing is always **Left** or **Right**, as you see it on screen, for players and
@@ -253,11 +296,11 @@ objects alike. You never flip sprites yourself: each object's own art decides
 how it looks when it turns, including skids, look-backs and objects whose
 parts turn separately.
 
-- A Poser or a Puppet or Pose object faces the way its key says.
-- A Puppet player faces the way it is moving. Set its starting facing with
+- A Posed actor or a Held object faces the way its key says.
+- A Live player faces the way it is moving. Set its starting facing with
   **Place actor**, and choose **Face** when you plan a route to turn it after it
   stops.
-- A Free object faces the way its behaviour makes it face.
+- A Live object faces the way its behaviour makes it face.
 
 ## Camera
 
@@ -271,7 +314,7 @@ the same centre zooms straight in.
   pixel framing** snaps the zoom to a whole number.
 - **Record camera take** (**R** in camera mode) records your panning and
   zooming as keys.
-- **Follow** (in the Camera key form's **Advanced**) keeps one or more Puppets
+- **Follow** (in the Camera key form's **Advanced**) keeps one or more Live players
   in frame. Several actors are framed together. Dead zone, look-ahead,
   smoothing and offset shape the follow.
 - **Camera shake / quake** adds shake over a time range. It moves the picture
@@ -372,7 +415,7 @@ different act or a different game.
    scene change**.
 4. Stageplay adds a starting key for every actor, object and the camera at that
    frame. Go to the frame and place them for the new set: **Place actor** for
-   Puppets, keys for Posers and objects, and a camera key.
+   Live players, keys for Posed actors and objects, and a camera key.
 
 Transitions are **Cut**, **Fade Black**, **Fade White**, **Wipe Left** and
 **Wipe Right**. A fade or wipe is centred on the change: the screen is fully
@@ -434,6 +477,5 @@ air and standing still, so choose a safe spot. The cast member must be the
 same character from the same game as the player, in the same level, and the
 player must be free to move (not hurt, dead, super or riding something).
 
-The Mod API is an unpublished candidate that follows the engine version. Build
-mods against the same engine commit you run. The
+Build mods with the 0.8 Creator Kit for Mod API 0.8.0. The
 [mod creator handbook](../../modding/index.md) covers packaging.

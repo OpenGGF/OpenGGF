@@ -1,0 +1,251 @@
+# Freedoom Phase 2 0.13.0. See ScreensTest for the format.
+run cast 2 1 30
+10 set exit 0
+14 key 157 157
+36 key 157 157
+78 crc f1bd1bff
+138 crc a0a791cf
+198 crc 6811def5
+258 key 157 157
+263 crc 9b28c13e
+294 crc 9b28c13e
+325 crc 649ae3ca
+356 crc 62b99d8f
+387 crc 649ae3ca
+418 crc 8ab5d209
+449 crc 8ab5d209
+480 crc 9b28c13e
+511 crc 9b28c13e
+542 crc 1e0a42
+573 crc e4794477
+604 crc 649ae3ca
+635 crc 8ab5d209
+666 crc 9b28c13e
+697 crc 649ae3ca
+728 crc 62b99d8f
+759 crc 1e0a42
+790 crc 8ab5d209
+821 crc 8ab5d209
+852 crc 9b28c13e
+883 key 13 13
+885 crc 6bb4e8e
+892 crc 5cf38831
+899 crc e56a51c8
+906 crc 4abd77be
+913 crc 4abd77be
+920 crc 2ce7fc19
+1127 crc 7cd64259
+1187 crc 98442ef7
+1247 crc 2ce7fc19
+1307 crc 705ce096
+1367 crc 1adea9fd
+1427 crc 1adea9fd
+1487 crc 705ce096
+1547 crc 705ce096
+1607 crc 98442ef7
+1667 crc 2ce7fc19
+1727 crc 852c98fc
+1787 crc 7cd64259
+end 1847 59664260
+run level 2 1 1
+5 crc 9726bb0
+12 crc 1015ddab
+19 crc 56889133
+26 key 9 9
+28 crc 6dbfb98b
+29 key 102 102
+31 crc 614fed3e
+32 key 174 174
+34 crc 6c72f17f
+55 key 173 173
+60 crc 974162c6
+61 key 103 103
+63 crc cf6a3a11
+64 key 109 109
+66 crc ac8b1ede
+72 key 48 48
+74 crc f67c743a
+75 key 48 48
+77 crc 60bb921c
+78 key 105 105
+80 key 100 100
+82 key 100 100
+84 key 116 116
+86 crc 23c9a478
+87 key 105 105
+89 key 100 100
+91 key 100 100
+93 key 116 116
+95 crc ff183585
+96 key 61 61
+100 key 61 61
+104 key 45 45
+108 key 45 45
+112 crc 3fe9c790
+113 key 102 102
+118 crc 2a238ce
+119 key 99 99
+121 crc c92a9bf8
+122 key 9 9
+124 crc bd1ed2b3
+125 key 105 105
+127 key 100 100
+129 key 107 107
+131 key 102 102
+133 key 97 97
+135 crc 1854cb22
+136 key 105 105
+138 key 100 100
+140 key 100 100
+142 key 113 113
+144 key 100 100
+146 crc a2cb256a
+155 crc cdce9705
+164 crc 8f28fdf9
+173 crc 13034f50
+182 key 105 105
+184 key 100 100
+186 key 100 100
+188 key 113 113
+190 key 100 100
+192 key 105 105
+194 key 100 100
+196 key 98 98
+198 key 101 101
+200 key 104 104
+202 key 111 111
+204 key 108 108
+206 key 100 100
+208 key 114 114
+210 crc bbc9eecc
+211 key 105 105
+213 key 100 100
+215 key 98 98
+217 key 101 101
+219 key 104 104
+221 key 111 111
+223 key 108 108
+225 key 100 100
+227 key 118 118
+233 crc 56129d68
+234 key 105 105
+236 key 100 100
+238 key 109 109
+240 key 121 121
+242 key 112 112
+244 key 111 111
+246 key 115 115
+248 crc b19dd2af
+389 crc f2ae33f5
+390 key 13 13
+392 crc 9acf1cd7
+393 set health 63
+394 crc 555a2f04
+395 set attack 9
+396 crc eb8b4da2
+406 crc 3b13a790
+416 crc 740f21c3
+426 crc a39fd586
+436 set attack 30
+437 crc 83f64acc
+449 crc 6dc73385
+461 crc d08b59a8
+473 set attack 5
+474 crc 3d4d1093
+494 crc 84c9704f
+514 crc 3617447c
+534 set exit 0
+535 crc b7ca434f
+536 crc b7ca434f
+537 crc b7ca434f
+568 crc b7ca434f
+585 crc 1446222
+602 crc 1446222
+619 crc 97417544
+636 crc 97417544
+653 crc fe195054
+790 crc 6302500c
+820 crc 6302500c
+850 crc 6302500c
+880 crc 6302500c
+910 key 157 157
+912 crc f7100f23
+933 key 157 157
+935 crc 644ca651
+946 crc a05d908
+957 crc fe44aa5a
+968 crc 1a8e118b
+979 crc 74c76ed2
+990 key 157 157
+1007 crc cb3d1349
+1012 crc cb463e12
+1017 crc a62edbd7
+end 1022 703a1639
+run m2 2 1 2
+10 set exit 0
+11 bar 505884b8
+51 bar 505884b8
+91 bar 505884b8
+131 key 157 157
+142 bar 872f781b
+145 bar 872f781b
+160 key 157 157
+162 bar 937503a2
+179 bar 8d206024
+196 bar b28e3722
+213 bar b28e3722
+end 230 a9579ac2
+run menus
+5 crc c1305d24
+6 key 27 27
+8 crc 745fa70d
+9 key 13 13
+11 crc b9c63ec8
+12 key 175 175
+14 crc d67d8cad
+15 key 127 127
+17 crc 745fa70d
+18 key 175 175
+20 key 175 175
+22 key 13 13
+24 crc 91d5d391
+25 key 127 127
+27 key 175 175
+29 crc cd4b0e12
+30 key 13 13
+33 key 27 27
+35 crc c1305d24
+36 key 27 27
+38 key 173 173
+40 key 173 173
+42 key 13 13
+44 key 173 173
+46 key 13 13
+48 crc 5a5cd910
+49 key 174 174
+51 key 174 174
+53 key 175 175
+55 key 172 172
+57 crc f07d892e
+58 key 27 27
+end 60 c80d2e33
+run pause 2 1 1
+10 key 255 255
+14 crc f2234f95
+15 key 9 9
+17 crc 1bcf6c68
+18 key 9 9
+20 key 255 255
+24 crc acaa2844
+end 25 f92c44be
+run text 2 1 6
+10 set exit 0
+11 crc dbd52383
+12 crc dbd52383
+113 crc fb5e1588
+814 crc e95f622d
+2315 crc e95f622d
+2465 crc e95f622d
+2615 crc e95f622d
+2765 crc e95f622d
+end 2915 301a1f8d

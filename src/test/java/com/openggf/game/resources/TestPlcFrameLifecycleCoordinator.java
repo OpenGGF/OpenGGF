@@ -399,13 +399,17 @@ class TestPlcFrameLifecycleCoordinator {
         PlcFrameLifecycleCoordinator coordinator =
                 new PlcFrameLifecycleCoordinator(recording(events));
 
-        coordinator.runLogicalIteration(() -> events.add("outer-fade"), outer ->
-                coordinator.runReplayedLogicalIteration(
-                        () -> events.add("replay-fade"), replay -> {
-                            replay.claim(PlcLifecyclePhase.ORDINARY_LEVEL);
-                            replay.prepareAfterLoop(PlcLifecyclePhase.ORDINARY_LEVEL);
-                            return null;
-                        }));
+        coordinator.runLogicalIteration(() -> events.add("outer-fade"), outer -> {
+            assertTrue(outer.canReplaceWithReplay());
+            coordinator.runReplayedLogicalIteration(
+                    () -> events.add("replay-fade"), replay -> {
+                        replay.claim(PlcLifecyclePhase.ORDINARY_LEVEL);
+                        replay.prepareAfterLoop(PlcLifecyclePhase.ORDINARY_LEVEL);
+                        return null;
+                    });
+            assertFalse(outer.canReplaceWithReplay());
+            return null;
+        });
 
         assertEquals(List.of(
                 "outer-fade", "replay-fade",
@@ -420,6 +424,7 @@ class TestPlcFrameLifecycleCoordinator {
         assertThrows(IllegalStateException.class, () ->
                 coordinator.runLogicalIteration(() -> { }, outer -> {
                     outer.claim(PlcLifecyclePhase.ORDINARY_LEVEL);
+                    assertFalse(outer.canReplaceWithReplay());
                     return coordinator.runReplayedLogicalIteration(() -> { }, replay -> null);
                 }));
     }
@@ -432,6 +437,7 @@ class TestPlcFrameLifecycleCoordinator {
         assertThrows(IllegalStateException.class, () ->
                 coordinator.runLogicalIteration(() -> { }, outer -> {
                     outer.dispatchGameVBlank(() -> { });
+                    assertFalse(outer.canReplaceWithReplay());
                     return coordinator.runReplayedLogicalIteration(
                             () -> { }, replay -> null);
                 }));

@@ -15,6 +15,16 @@ import java.util.logging.Logger;
  * Provides zone-specific scroll handlers for parallax effects.
  */
 public class Sonic3kScrollHandlerProvider implements ScrollHandlerProvider {
+    /** Link the handlers load() constructs without touching its ROM or resetting any live scroll. */
+    public static void linkHostedEntryTypes() {
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                SwScrlAiz.class, SwScrlCnz.class, SwScrlHcz.class, SwScrlIcz.class, SwScrlLbz.class,
+                SwScrlMhz.class, SwScrlMgz.class, SwScrlFbz.class, SwScrlSoz.class, SwScrlHpz.class,
+                SwScrlLrz.class, SwScrlLrz3.class, SwScrlDdz.class, SwScrlSsz.class, SwScrlEnding.class,
+                SwScrlS3kDez.class, SwScrlS3kDezFinalBoss.class, SwScrlGumball.class, SwScrlPachinko.class,
+                SwScrlSlots.class, SwScrlS3kDefault.class);
+    }
+
     private static final Logger LOGGER = Logger.getLogger(Sonic3kScrollHandlerProvider.class.getName());
 
     private boolean loaded = false;
@@ -62,7 +72,11 @@ public class Sonic3kScrollHandlerProvider implements ScrollHandlerProvider {
             LOGGER.fine(() -> "HCZ waterline scroll data unavailable; using fallback HCZ handler: "
                     + e.getMessage());
         }
-        hczHandler = new SwScrlHcz(hczWaterlineData);
+        hczHandler = new SwScrlHcz(hczWaterlineData, () ->
+                com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentHcz(
+                        GameServices.zoneRuntimeRegistry())
+                        .map(com.openggf.game.sonic3k.runtime.HczZoneRuntimeState::screenPublication)
+                        .orElse(null));
         iczHandler = new SwScrlIcz();
         byte[] lbzWaterlineData = null;
         try {

@@ -1,7 +1,10 @@
 package com.openggf.game;
 
 import com.openggf.architecture.CompositionRoot;
+import com.openggf.catalog.StockGameCatalog;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
+import com.openggf.game.launch.LaunchProfileStore;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.Sonic2GameModule;
 
@@ -58,7 +61,54 @@ public final class GameModuleRegistry {
             case S1 -> new com.openggf.game.sonic1.Sonic1GameModule();
             case S2 -> new Sonic2GameModule();
             case S3K -> new com.openggf.game.sonic3k.Sonic3kGameModule();
+            case SCD -> new com.openggf.game.soniccd.SonicCdGameModule();
             case STANDALONE -> throw new IllegalArgumentException("Standalone has no stock game host");
+        };
+    }
+
+    /** What a stock game boots from. */
+    public enum MediaKind {
+        /** A cartridge ROM image, found by the ROM catalogue and identified by its ROM detector. */
+        CARTRIDGE_ROM,
+        /** Other user media its module opens itself ({@link com.openggf.game.internal.HostedGameMedia}). */
+        HOSTED_MEDIA
+    }
+
+    /** The media a stock game boots from; the launcher lists and boots each kind its own way. */
+    public static MediaKind mediaKind(GameId gameId) {
+        String code = java.util.Objects.requireNonNull(gameId, "gameId").code();
+        if (!StockGameCatalog.isStockCode(code)) {
+            throw new IllegalArgumentException("Standalone has no stock media");
+        }
+        return StockGameCatalog.isCartridgeCode(code) ? MediaKind.CARTRIDGE_ROM : MediaKind.HOSTED_MEDIA;
+    }
+
+    /** The stock games hosted from media other than a ROM, in {@link GameId} order. */
+    public static java.util.List<GameId> hostedMediaGames() {
+        return java.util.Arrays.stream(GameId.values())
+                .filter(id -> id != GameId.STANDALONE && mediaKind(id) == MediaKind.HOSTED_MEDIA).toList();
+    }
+
+    /**
+     * A fresh stock module of a {@link MediaKind#HOSTED_MEDIA} game and its media service, without
+     * touching the bootstrap default or any session.
+     */
+    public static com.openggf.game.internal.HostedGameMedia hostedMedia(GameId gameId) {
+        if (mediaKind(gameId) != MediaKind.HOSTED_MEDIA) {
+            throw new IllegalArgumentException(gameId + " boots from a cartridge ROM");
+        }
+        return java.util.Objects.requireNonNull(
+                com.openggf.game.internal.HostedGameMedia.of(createStockModule(gameId)),
+                () -> gameId + " registers no hosted media service");
+    }
+
+    static com.openggf.game.internal.TeamPreview stockTeamPreview(GameId game) {
+        return switch (game) {
+            case S1 -> com.openggf.game.sonic1.Sonic1GameModule.teamPreview();
+            case S2 -> Sonic2GameModule.teamPreview();
+            case S3K -> com.openggf.game.sonic3k.Sonic3kGameModule.teamPreview();
+            case SCD -> com.openggf.game.soniccd.SonicCdGameModule.teamPreview();
+            case STANDALONE -> throw new IllegalArgumentException("Standalone has no stock players");
         };
     }
 
@@ -70,19 +120,25 @@ public final class GameModuleRegistry {
             case S1 -> new com.openggf.game.sonic1.titlescreen.Sonic1TitlePreviewProvider();
             case S2 -> new com.openggf.game.sonic2.titlescreen.Sonic2TitlePreviewProvider();
             case S3K -> new com.openggf.game.sonic3k.titlescreen.Sonic3kTitlePreviewProvider();
-            case STANDALONE -> com.openggf.game.preview.TitlePreviewProvider.NONE;
+            case SCD, STANDALONE -> com.openggf.game.preview.TitlePreviewProvider.NONE;
         };
     }
 
     /** Menu-only stock source; creating it never changes a gameplay or bootstrap module. */
-    static StockMenuAudio createStockMenuAudio(GameId gameId) {
+    static StockMenuAudio createStockMenuAudio(GameId gameId, SonicConfigurationService config) {
         return switch (java.util.Objects.requireNonNull(gameId, "gameId")) {
             case S1 -> new StockMenuAudio(new com.openggf.game.sonic1.audio.Sonic1AudioProfile(),
+                    com.openggf.game.sonic1.audio.Sonic1AudioRules.RULES,
                     com.openggf.game.sonic1.audio.Sonic1Music.TITLE.id);
             case S2 -> new StockMenuAudio(new com.openggf.game.sonic2.audio.Sonic2AudioProfile(),
+                    com.openggf.game.sonic2.audio.Sonic2AudioRules.RULES,
                     com.openggf.game.sonic2.audio.Sonic2Music.TITLE.id);
-            case S3K -> new StockMenuAudio(new com.openggf.game.sonic3k.audio.Sonic3kAudioProfile(),
+            case S3K -> new StockMenuAudio(LaunchProfileStore.usesSonic3Music(gameId.code(), config)
+                    ? com.openggf.game.sonic3k.audio.Sonic3kAudioProfile.withSonic3Music()
+                    : new com.openggf.game.sonic3k.audio.Sonic3kAudioProfile(),
+                    com.openggf.game.sonic3k.audio.Sonic3kAudioRules.RULES,
                     com.openggf.game.sonic3k.audio.Sonic3kMusic.TITLE.id);
+            case SCD -> throw new IllegalArgumentException("Hosted media owns its menu audio source");
             case STANDALONE -> throw new IllegalArgumentException("Standalone has no stock title theme");
         };
     }
@@ -93,11 +149,12 @@ public final class GameModuleRegistry {
             case S1 -> com.openggf.game.sonic1.audio.Sonic1AudioProfile.nativeSounds();
             case S2 -> com.openggf.game.sonic2.audio.Sonic2AudioProfile.nativeSounds();
             case S3K -> com.openggf.game.sonic3k.audio.Sonic3kAudioProfile.nativeSounds();
+            case SCD -> com.openggf.game.soniccd.audio.SonicCdAudioProfile.nativeSounds();
             case STANDALONE -> throw new IllegalArgumentException("Standalone has no ROM sound catalog");
         };
     }
 
-    record StockMenuAudio(com.openggf.audio.GameAudioProfile profile, int titleMusicId) { }
+    record StockMenuAudio(com.openggf.audio.GameAudioProfile profile, com.openggf.audio.AudioRules rules, int titleMusicId) { }
 
     /**
      * Returns the bootstrap default module without consulting session state.

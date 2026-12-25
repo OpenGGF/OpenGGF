@@ -124,12 +124,14 @@ class TestEditorLevelSettingsIO {
     }
 
     @Test
-    void settingsJsonBoundsTeamLengthWithoutDiscardingValidMemberOrder() throws Exception {
+    void settingsJsonKeepsMemberOrderBeyondSixteen() throws Exception {
         var node = ModLevelSettingsJson.toJson(new ModLevelSettings(null, 0,
                 new GameplayLaunchTeam(CharacterKey.SONIC, java.util.Collections.nCopies(16, CharacterKey.TAILS))));
         assertEquals(16, ModLevelSettingsJson.parse(node).team().sidekicks().size());
         ((com.fasterxml.jackson.databind.node.ArrayNode) node.path("team").path("sidekicks")).add("knuckles");
-        assertThrows(IOException.class, () -> ModLevelSettingsJson.parse(node));
+        var members = new java.util.ArrayList<>(java.util.Collections.nCopies(16, CharacterKey.TAILS));
+        members.add(CharacterKey.KNUCKLES);
+        assertEquals(members, ModLevelSettingsJson.parse(node).team().sidekicks());
     }
 
     @Test

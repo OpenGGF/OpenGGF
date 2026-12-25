@@ -11,7 +11,12 @@ import com.openggf.tests.SessionInvocationExtension;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.trace.TraceFixtureRoot;
+import com.openggf.tests.trace.SpecialStageSamples;
+import com.openggf.tests.trace.TraceFleetCoverage;
+import com.openggf.tests.trace.TraceReplayRomCatalogueExtension;
+import com.openggf.tests.trace.TraceReplayTestSession;
 import com.openggf.tests.trace.TraceReportWriter;
+import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import com.openggf.trace.DivergenceReport;
 import com.openggf.trace.DynamicArtSpecialStageComparator;
 import com.openggf.trace.DynamicArtSpillNormalization;
@@ -19,6 +24,7 @@ import com.openggf.trace.DynamicArtTransfer;
 import com.openggf.trace.FieldComparison;
 import com.openggf.trace.FrameComparison;
 import com.openggf.trace.Severity;
+import com.openggf.trace.TraceVerificationScope;
 import com.openggf.trace.SpecialStageTraceData;
 import com.openggf.trace.SpecialStageExpectedState;
 import com.openggf.trace.SpecialStageTraceFrame;
@@ -92,7 +98,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * <p>Every mismatch below is a report ERROR. Every field is a comparison-only
  * read of {@link Sonic2SpecialStageComparisonState}.
  * <ul>
- *   <li>Per-player {@code present}, {@code ss_x}, {@code ss_y},
+ *   <li>Per-player {@code present}, {@code ss_x}, {@code ss_x_sub},
+ *       {@code ss_y}, {@code ss_y_sub},
  *       {@code ss_z}, {@code angle}, {@code routine} (mapped ROM byte → engine
  *       {@code RoutineState} name), {@code hurt} ({@code routine_secondary==2});
  *       per-player {@code sonic_rings}/{@code tails_rings},
@@ -115,7 +122,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * <p>The pipeline writes a complete report and
  * {@link #assertNoReleaseBlockingDivergences} rejects any comparator divergence.
  */
-@ExtendWith(SessionInvocationExtension.class)
+@ExtendWith({SessionInvocationExtension.class,
+        com.openggf.tests.trace.TraceReplayRomCatalogueExtension.class})
 public abstract class AbstractS2SpecialStageTraceReplayTest {
 
     /** Location of the committed MVP trace (also used by the determinism test). */
@@ -147,12 +155,9 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
      * iteration (s2.asm:3570-3581) — {@code $15 + 1} of them. {@code Vint_Fade}
      * never reaches {@code ProcessDMAQueue} (only the real per-mode handlers do:
      * s2.asm:781, 899, 1000, 1046, 1083, 1138), so the terminal pass's queued
-     * player art survives the whole fade, and then the interrupts-disabled
-     * results-screen setup that follows (s2.asm:3546-3600 region: {@code move
-     * #$2700,sr}, ClearScreen, PalLoad_Now, LoadPLC2, NemDec, clearRAM), until
-     * the results loop asks for {@code VintID_Level} and waits on it
-     * (s2.asm:6800-6806). That first {@code Vint_Level} is the retirement
-     * V-blank.
+     * player art survives the fade. The results setup clears the queue at
+     * s2.asm:6759-6760 before the results loop's first {@code VintID_Level}
+     * wait (s2.asm:6800-6806).
      */
     static final int PAL_FADE_TO_WHITE_FRAMES = 0x15 + 1;
 
@@ -160,7 +165,7 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
     protected abstract Path traceDirectory();
 
     @Test
-    void replayProducesFaithfulReport() throws Exception {
+    public void replayProducesFaithfulReport() throws Exception {
         File romFile = RomTestUtils.ensureSonic2RomAvailable();
         assumeTrue(romFile != null && romFile.isFile(),
                 "Sonic 2 ROM required for S2 special-stage trace replay");
@@ -179,7 +184,8 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
         DivergenceReport report = compareReplay(trace, harness);
 
         int ssIndex = specialStageIndex(trace);
-        TestSessionOutputPaths.ReportAllocation allocation = writeReport(report, ssIndex);
+        TestSessionOutputPaths.ReportAllocation allocation = writeReport(report, ssIndex, context);
+        TraceFleetCoverage.replay(dir, report, true, TraceVerificationScope.ALL);
 
         // Pipeline assertion: the report file was written where consumers expect.
         assertTrue(Files.exists(allocation.physicalPath()),
@@ -227,6 +233,13 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
                        List<DynamicArtTransfer.Descriptor> openingDynamicArtLedger) {
             this(movieDirectory, openingDynamicArtLedger, null, -1);
         }
+
+        String reportKey(int stage) {
+            // The release gate names the standalone recording. A run can
+            // visit the same stage repeatedly, each time with its own ledger.
+            String key = "s2_special_stage_" + stage;
+            return manifest == null ? key : key + "_" + manifest.runId() + "_seg" + segmentIndex;
+        }
     }
 
     static SegmentContext segmentContext(Path traceDir) throws IOException {
@@ -263,9 +276,7 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
     static S2SpecialStageReplayHarness bootHarness(SpecialStageTraceData trace,
                                                    SegmentContext context,
                                                    File romFile) throws IOException {
-        S2SpecialStageReplayHarness harness =
-                bootHarness(trace, context.movieDirectory(), romFile, context);
-        return harness;
+        return bootHarness(trace, context.movieDirectory(), romFile, context);
     }
 
     static S2SpecialStageReplayHarness bootHarness(SpecialStageTraceData trace,
@@ -286,33 +297,84 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
 
         Rom rom = new Rom();
         rom.open(romFile.getAbsolutePath());
-        // Installs the Sonic2GameModule, wires GameServices.rom(), and rebuilds a
-        // fresh gameplay mode. Resets configuration to defaults, so team config is
-        // (re)applied inside the harness ctor afterwards.
+        // This second reset also drops the ROM directory installed by
+        // the extension or the standalone segment runner. A local copy of
+        // the lock-on image in the checkout used to mask that loss.
         TestEnvironment.configureRomFixture(rom);
         GraphicsManager.getInstance().initHeadless();
+        try (var catalogue = TraceReplayRomCatalogueExtension.bindCatalogue()) {
+            TraceReplaySessionBootstrap.prepareConfiguration(null, trace.metadata());
+            TraceReplayTestSession.reopenForRecordedTeam(trace.metadata());
 
-        if (context != null && context.manifest() != null) {
-            S2SpecialStagePredecessorReplay.replayInheritedPrefix(
-                    context.movieDirectory(), context.manifest(),
-                    context.segmentIndex());
+            if (context != null && context.manifest() != null) {
+                S2SpecialStagePredecessorReplay.replayInheritedPrefix(
+                        context.movieDirectory(), context.manifest(),
+                        context.segmentIndex());
+            }
+
+            Path bk2 = dir.resolve(trace.metadata().sourceBk2());
+            return new S2SpecialStageReplayHarness(bk2, trace.metadata().bk2FrameOffset(), specialStageIndex(trace),
+                    trace.metadata().recordedMainCharacter(), trace.metadata().recordedSidekicks());
         }
-
-        int offset = trace.metadata().bk2FrameOffset();
-        int ssIndex = specialStageIndex(trace);
-        Path bk2 = dir.resolve(trace.metadata().sourceBk2());
-        return new S2SpecialStageReplayHarness(bk2, offset, ssIndex);
     }
 
     // ==================== Comparator ====================
+
+    /** Same row and object-pass binding for standalone and continuous playback. */
+    public static final class GameplayWindow {
+        private final SpecialStageTraceData trace;
+        private final int pacingStart;
+        private final int visibleFrom;
+        private final Map<Integer, TraceEvent.StateSnapshot> beforeStart;
+        private final Set<Integer> refresh;
+
+        public GameplayWindow(SpecialStageTraceData trace, int pacingStart) {
+            this.trace = trace;
+            this.pacingStart = pacingStart;
+            visibleFrom = stageStateVisibleFrame(trace, specialStageEntryFrame(trace));
+            beforeStart = preStartPassesBySampleFrame(trace, pacingStart);
+            refresh = ringsToGoRefreshFrames(trace);
+        }
+
+        public SpecialStageSamples requiredSamples() {
+            int stop = trace.stageFinishedFrame().orElse(trace.frameCount());
+            int terminal = trace.stageFinishedObservedFrame().orElse(-1);
+            return new SpecialStageSamples(trace.frameCount(), row -> {
+                if (row == terminal) return "rings_togo_bcd";
+                return row >= visibleFrom && row < stop && !trace.getFrame(row).lag()
+                        ? "current_segment" : null;
+            });
+        }
+
+        public int visibleFrom() {
+            return visibleFrom;
+        }
+
+        public FrameComparison compare(int row, SpecialStageRunObjectsPassBinder binder,
+                                       Sonic2SpecialStageComparisonState state) {
+            List<TraceEvent> passEnd = row >= pacingStart
+                    ? binder.latestCompleted().map(CompletedPass::snapshot)
+                            .<List<TraceEvent>>map(List::of).orElseGet(List::of)
+                    : preStartPassStartedOn(beforeStart, row);
+            var expected = SpecialStageExpectedState.from(trace.getFrame(row), passEnd);
+            return new FrameComparison(row, compareExpectedFrame(expected, state, refresh.contains(row)));
+        }
+
+        public FrameComparison compareTerminal(int row, SpecialStageRunObjectsPassBinder binder,
+                                               Sonic2SpecialStageComparisonState state) {
+            var fields = new LinkedHashMap<String, FieldComparison>();
+            var terminal = binder.latestCompleted().orElseThrow();
+            var expected = SpecialStageExpectedState.from(trace.getFrame(row), List.of(terminal.snapshot()));
+            addRingsToGoField(fields, expected, state);
+            return new FrameComparison(row, fields);
+        }
+    }
 
     static DivergenceReport compareReplay(SpecialStageTraceData trace,
                                           S2SpecialStageReplayHarness harness) {
         OptionalInt ssFinished = trace.stageFinishedFrame();
         OptionalInt ssFinishedObserved = trace.stageFinishedObservedFrame();
         int compareEnd = ssFinished.orElse(trace.frameCount());
-        Set<Integer> ringsToGoRefreshFrames = ringsToGoRefreshFrames(trace);
-
         List<FrameComparison> comparisons = new ArrayList<>();
         // One replay owns one dynamic-art delivery-id origin.
         DynamicArtSpecialStageComparator dynamicArt =
@@ -334,12 +396,9 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
                         trace.metadata().bk2FrameOffset(),
                         harness.movieFrames());
         int passPacingStart = passPacingStart(trace, Integer.MAX_VALUE);
-        Map<Integer, TraceEvent.StateSnapshot> preStartPassesBySampleFrame =
-                preStartPassesBySampleFrame(trace, passPacingStart);
+        var gameplay = new GameplayWindow(trace, passPacingStart);
         int terminalPreStartSequence = terminalPreStartPassSequence(trace);
         int entryFrame = specialStageEntryFrame(trace);
-        int stageStateVisibleFrame = stageStateVisibleFrame(trace, entryFrame);
-
         for (int f = 0; f < compareEnd; f++) {
             SpecialStageTraceFrame tf = trace.getFrame(f);
             List<CompletedPass> completedPasses = passBinder.passesForObservation(f);
@@ -359,7 +418,7 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
                     // specialStageEntryFrame.
                     harness.stepIdleRow(false);
                 }
-                if (f < stageStateVisibleFrame) {
+                if (f < gameplay.visibleFrom()) {
                     // Special-stage RAM does not exist yet. See
                     // stageStateVisibleFrame.
                     addDynamicArtComparison(
@@ -385,21 +444,7 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
                 firstEngineFinished = f;
             }
 
-            Map<String, FieldComparison> fields = new LinkedHashMap<>();
-            List<TraceEvent> passEnd = f >= passPacingStart
-                    ? passBinder.latestCompleted()
-                            .map(CompletedPass::snapshot)
-                            .<List<TraceEvent>>map(List::of)
-                            .orElseGet(List::of)
-                    : preStartPassStartedOn(preStartPassesBySampleFrame, f);
-            SpecialStageExpectedState expected =
-                    SpecialStageExpectedState.from(tf, passEnd);
-            addManagerFields(fields, expected, state, false,
-                    ringsToGoRefreshFrames.contains(f));
-            addPlayerFields(fields, "sonic", expected.sonic(), state.sonic(),
-                    expected.hasRunObjectsEnd());
-            addPlayerFields(fields, "tails", expected.tails(), state.tails(),
-                    expected.hasRunObjectsEnd());
+            var fields = gameplay.compare(f, passBinder, state).fields();
             addDynamicArtComparison(
                     comparisons, trace, expectedDynamicArtRows, harness, f, fields,
                     dynamicArtCompared, dynamicArt);
@@ -474,10 +519,7 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
                             Severity.ERROR));
             comparisons.add(new FrameComparison(sf, fields));
 
-            SpecialStageExpectedState terminalExpected = SpecialStageExpectedState.from(
-                    trace.getFrame(observed), List.of(terminalPass.snapshot()));
-            Map<String, FieldComparison> terminalFields = new LinkedHashMap<>();
-            addRingsToGoField(terminalFields, terminalExpected, terminalState);
+            var terminalFields = gameplay.compareTerminal(observed, passBinder, terminalState).fields();
             addDynamicArtComparison(
                     comparisons, trace, expectedDynamicArtRows, harness, observed, terminalFields,
                     dynamicArtCompared, dynamicArt);
@@ -485,11 +527,16 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
 
         if (trace.metadata().hasPerFrameDynamicArtTransferState()) {
             int fadeRowsLeft = ssFinished.isPresent() ? PAL_FADE_TO_WHITE_FRAMES : 0;
+            boolean resultsEntryPending = ssFinished.isPresent();
             for (int frame = 0; frame < trace.frameCount(); frame++) {
                 if (dynamicArtCompared[frame]) {
                     continue;
                 }
                 PlcLifecyclePhase phase = PlcLifecyclePhase.SPECIAL_STAGE_RESULTS;
+                if (resultsEntryPending && fadeRowsLeft == 0) {
+                    harness.enterResults();
+                    resultsEntryPending = false;
+                }
                 if (fadeRowsLeft > 0 && !trace.getFrame(frame).lag()) {
                     phase = PlcLifecyclePhase.PALETTE_FADE;
                     fadeRowsLeft--;
@@ -500,6 +547,7 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
                         new LinkedHashMap<>(), dynamicArtCompared, dynamicArt);
             }
         }
+        gameplay.requiredSamples().verify(comparisons);
         return new DivergenceReport(comparisons);
     }
 
@@ -1056,9 +1104,15 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
         fields.put(prefix + "_ss_x", cmp(prefix + "_ss_x",
                 intOr(tracePresent, tracePresent ? signedWord(tc.ssX()) : 0),
                 intOr(engPresent, engPresent ? ps.ssX() : 0), Severity.ERROR));
+        fields.put(prefix + "_ss_x_sub", cmp(prefix + "_ss_x_sub",
+                intOr(tracePresent, tracePresent ? tc.ssXSub() : 0),
+                intOr(engPresent, engPresent ? ps.ssXSub() : 0), Severity.ERROR));
         fields.put(prefix + "_ss_y", cmp(prefix + "_ss_y",
                 intOr(tracePresent, tracePresent ? signedWord(tc.ssY()) : 0),
                 intOr(engPresent, engPresent ? ps.ssY() : 0), Severity.ERROR));
+        fields.put(prefix + "_ss_y_sub", cmp(prefix + "_ss_y_sub",
+                intOr(tracePresent, tracePresent ? tc.ssYSub() : 0),
+                intOr(engPresent, engPresent ? ps.ssYSub() : 0), Severity.ERROR));
         fields.put(prefix + "_ss_z", cmp(prefix + "_ss_z",
                 intOr(tracePresent, tracePresent ? tc.ssZ() : 0),
                 intOr(engPresent, engPresent ? ps.ssZ() : 0), Severity.ERROR));
@@ -1115,11 +1169,11 @@ public abstract class AbstractS2SpecialStageTraceReplayTest {
 
     // ==================== Report output ====================
 
-    static TestSessionOutputPaths.ReportAllocation writeReport(
-            DivergenceReport report, int ssIndex) throws IOException {
+    private static TestSessionOutputPaths.ReportAllocation writeReport(
+            DivergenceReport report, int ssIndex, SegmentContext context) throws IOException {
         return TraceReportWriter.writeSpecialStageReport(
                 report, "special-stage", SessionInvocationExtension.SessionInvocation.current(),
-                "s2-" + ssIndex, "s2_special_stage_" + ssIndex, CONTEXT_RADIUS);
+                "s2-" + ssIndex, context.reportKey(ssIndex), CONTEXT_RADIUS);
     }
 
     static Path reportDir() {

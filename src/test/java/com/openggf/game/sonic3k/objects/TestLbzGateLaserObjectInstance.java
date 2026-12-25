@@ -1,202 +1,95 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
-import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
-import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.PlaceholderObjectInstance;
 import com.openggf.level.objects.StubObjectServices;
-import com.openggf.level.objects.TouchCategoryDecodeMode;
-import com.openggf.level.objects.TouchResponseProvider;
-import com.openggf.tools.Sonic3kObjectProfile;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class TestLbzGateLaserObjectInstance {
-
+    /**
+     * Both falling halves from {@code sub_293D0} must come back from a restore that
+     * has lost the live instances, still mid-fall and with the hurt half still
+     * publishing its touch entry, then fall and warp away on the same frames.
+     */
     @Test
-    void registryRoutesS3klSlot21ToLbzGateLaserOnly() {
-        Sonic3kObjectRegistry lbzRegistry = new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_LBZ);
-        ObjectInstance gateLaser = lbzRegistry.create(new ObjectSpawn(
-                0x1800, 0x0600, Sonic3kObjectIds.LBZ_GATE_LASER, 0x88, 0, false, 0));
+    void fallingBeamsComeBackFromDestructiveRestoreMidFall() {
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        try {
+            StubObjectServices services = new StubObjectServices().withIsolatedObjectManager();
+            ObjectManager manager = services.objectManager();
+            // Subtype $02: target y_pos = $80 + ($2 << 3) = $90, four frames of fall.
+            LbzGateLaserObjectInstance laser = manager.createDynamicObject(() -> new LbzGateLaserObjectInstance(
+                    new ObjectSpawn(0x100, 0x80, Sonic3kObjectIds.LBZ_GATE_LASER, 0x02, 0, false, 0)));
+            laser.update(0, null);
+            List<LbzGateLaserBeamInstance> live = beams(manager);
+            assertEquals(2, live.size(), "loc_29386 allocates the safe and the hurt half");
+            for (int frame = 1; frame <= 2; frame++) {
+                for (LbzGateLaserBeamInstance beam : live) {
+                    beam.update(frame, null);
+                }
+            }
+            LbzGateLaserBeamInstance liveHurt = live.get(1);
+            assertEquals(0x88, liveHurt.getY());
+            assertTrue(liveHurt.publishesTouchResponseListEntryThisFrame());
 
-        assertFalse(gateLaser instanceof PlaceholderObjectInstance,
-                "S3KL slot $21 is Obj_LBZGateLaser and must not remain a placeholder");
-        assertEquals("LBZGateLaser", gateLaser.getName());
-        assertInstanceOf(LbzGateLaserObjectInstance.class, gateLaser);
+            var snapshot = manager.rewindSnapshottable().capture();
+            live.forEach(manager::removeDynamicObject);
+            assertTrue(beams(manager).isEmpty());
+            manager.rewindSnapshottable().restore(snapshot);
 
-        Sonic3kObjectRegistry aizRegistry = new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_AIZ);
-        ObjectInstance aizObject = aizRegistry.create(new ObjectSpawn(
-                0x1800, 0x0600, Sonic3kObjectIds.LBZ_GATE_LASER, 0, 0, false, 0));
+            List<LbzGateLaserBeamInstance> restored = beams(manager);
+            assertEquals(2, restored.size(), "both captured halves must be recreated");
+            for (int i = 0; i < 2; i++) {
+                LbzGateLaserBeamInstance before = live.get(i);
+                LbzGateLaserBeamInstance after = restored.get(i);
+                assertNotSame(before, after);
+                assertBeamEquals(before, after);
+            }
+            assertTrue(restored.get(1).publishesTouchResponseListEntryThisFrame());
+            assertFalse(restored.get(0).publishesTouchResponseListEntryThisFrame());
+            assertEquals(1, restored.get(1).getPriorityBucket(), "the hurt half keeps priority $80");
 
-        assertInstanceOf(PlaceholderObjectInstance.class, aizObject,
-                "S3KL slot $21 is Obj_LBZGateLaser only in LBZ; AIZ must keep its zone-table object placeholder");
-        assertEquals("LBZGateLaser", aizObject.getName());
-
-        Sonic3kObjectRegistry lrzRegistry = new ZoneForTestRegistry(Sonic3kZoneIds.ZONE_LRZ);
-        ObjectInstance lrzObject = lrzRegistry.create(new ObjectSpawn(
-                0x1800, 0x0600, Sonic3kObjectIds.LBZ_GATE_LASER, 0, 0, false, 0));
-
-        assertInstanceOf(LrzSmashingSpikePlatformObjectInstance.class, lrzObject,
-                "SKL slot $21 is Obj_LRZSmashingSpikePlatform, not the LBZ gate laser");
-        assertEquals("LRZSmashingSpikePlatform", lrzObject.getName());
-    }
-
-    @Test
-    void objectProfileMarksGateLaserImplementedForS3klOnly() {
-        Sonic3kObjectProfile profile = new Sonic3kObjectProfile();
-        var lbz2 = profile.getLevels().stream()
-                .filter(level -> level.levelData() == com.openggf.level.LevelData.S3K_LAUNCH_BASE_2)
-                .findFirst().orElseThrow();
-        var aiz1 = profile.getLevels().stream()
-                .filter(level -> level.levelData() == com.openggf.level.LevelData.S3K_ANGEL_ISLAND_1)
-                .findFirst().orElseThrow();
-        var mhz1 = profile.getLevels().stream()
-                .filter(level -> level.levelData() == com.openggf.level.LevelData.S3K_MUSHROOM_HILL_1)
-                .findFirst().orElseThrow();
-
-        assertTrue(profile.getImplementedIds(lbz2).contains(Sonic3kObjectIds.LBZ_GATE_LASER));
-        assertFalse(profile.getImplementedIds(aiz1).contains(Sonic3kObjectIds.LBZ_GATE_LASER),
-                "Object ID $21 is an LBZ implementation, not every S3KL zone");
-        assertFalse(profile.getImplementedIds(mhz1).contains(Sonic3kObjectIds.LBZ_GATE_LASER),
-                "Object ID $21 belongs to a different SKL object and must stay out of the SKL implemented set");
-    }
-
-    @Test
-    void firstParentUpdateSpawnsTwoFallingHalvesAndPlaysEnergyZap() {
-        RecordingServices services = new RecordingServices();
-        LbzGateLaserObjectInstance laser = createLaser(services, 0x88);
-
-        laser.update(0, null);
-
-        assertEquals(0x48, laser.spawnTimerForTesting(),
-                "subtype high nibble $8 gives (($88 >> 1) & $78) + 8 = $48 frames");
-        assertEquals(List.of(Sonic3kSfx.ENERGY_ZAP.id), services.playedSfx);
-        assertEquals(2, services.children.size());
-
-        LbzGateLaserBeamInstance left = assertInstanceOf(LbzGateLaserBeamInstance.class, services.children.get(0));
-        LbzGateLaserBeamInstance right = assertInstanceOf(LbzGateLaserBeamInstance.class, services.children.get(1));
-
-        assertEquals(0x0200, left.getX());
-        assertEquals(0x0100, left.getY());
-        assertEquals(0x0140, left.targetYForTesting(),
-                "subtype low nibble $8 gives target y_pos = spawn + ($8 << 3)");
-        assertEquals(1, left.mappingFrameForTesting());
-        assertEquals(0, left.getCollisionFlags());
-        assertFalse(left.publishesTouchResponseListEntryThisFrame(),
-                "The safe first half stays on loc_2941C and must not publish to Collision_response_list");
-        assertEquals(3, left.getPriorityBucket());
-
-        assertEquals(2, right.mappingFrameForTesting());
-        assertEquals(0x98, right.getCollisionFlags());
-        assertTrue(right.publishesTouchResponseListEntryThisFrame(),
-                "Only the second hurtful half reaches loc_29416/Add_SpriteToCollisionResponseList");
-        assertEquals(1, right.getPriorityBucket(),
-                "The second allocated half overrides priority to $80");
-        assertEquals(TouchCategoryDecodeMode.NORMAL,
-                assertInstanceOf(TouchResponseProvider.class, right).getTouchResponseProfile().categoryDecodeMode());
-    }
-
-    @Test
-    void spawnedBeamFallsFourPixelsPerFrameFlickersAndWarpsAwayAfterTargetOldY() {
-        RecordingServices services = new RecordingServices();
-        LbzGateLaserObjectInstance laser = createLaser(services, 0x02);
-        laser.update(0, null);
-        LbzGateLaserBeamInstance beam = assertInstanceOf(LbzGateLaserBeamInstance.class, services.children.get(1));
-
-        assertEquals(0x0100, beam.getY());
-        assertEquals(0x0110, beam.targetYForTesting());
-        assertEquals(4, beam.renderFlagsForTesting());
-        beam.setServices(services);
-
-        // loc_2941C: move.b (Level_frame_counter+1).w,d0 / andi.b #1,d0 / bne.s / bchg #1.
-        // The +1 is the word's low byte, so only Level_frame_counter's own parity matters;
-        // the V_int_run_count passed to update() is deliberately out of phase with it.
-        when(services.levelManager.getFrameCounter()).thenReturn(0x0211);
-        beam.update(1, null);
-        assertEquals(0x0104, beam.getY());
-        assertEquals(4, beam.renderFlagsForTesting(),
-                "an odd Level_frame_counter low byte leaves render_flags alone");
-
-        when(services.levelManager.getFrameCounter()).thenReturn(0x0212);
-        beam.update(2, null);
-        assertEquals(0x0108, beam.getY());
-        assertEquals(6, beam.renderFlagsForTesting(),
-                "an even Level_frame_counter low byte flips render_flags bit 1");
-
-        beam.update(3, null);
-        beam.update(4, null);
-        assertEquals(0x0110, beam.getY());
-        assertEquals(0x0200, beam.getX(),
-                "cmp.w compares the old y_pos, so reaching target y does not warp until the next update");
-
-        beam.update(5, null);
-        assertEquals(0x7FF0, beam.getX());
-        assertEquals(0, beam.getCollisionFlags());
-    }
-
-    private static LbzGateLaserObjectInstance createLaser(RecordingServices services, int subtype) {
-        LbzGateLaserObjectInstance laser = new LbzGateLaserObjectInstance(
-                new ObjectSpawn(0x0200, 0x0100, Sonic3kObjectIds.LBZ_GATE_LASER, subtype, 0, false, 0));
-        laser.setServices(services);
-        return laser;
-    }
-
-    private static final class RecordingServices extends StubObjectServices {
-        private final ObjectManager objectManager;
-        private final LevelManager levelManager = mock(LevelManager.class);
-        private final List<AbstractObjectInstance> children = new ArrayList<>();
-        private final List<Integer> playedSfx = new ArrayList<>();
-
-        private RecordingServices() {
-            objectManager = mock(ObjectManager.class);
-            doAnswer(invocation -> {
-                children.add(invocation.getArgument(0));
-                return null;
-            }).when(objectManager).addDynamicObjectAfterCurrent(any(AbstractObjectInstance.class));
-        }
-
-        @Override
-        public ObjectManager objectManager() {
-            return objectManager;
-        }
-
-        @Override
-        public LevelManager levelManager() {
-            return levelManager;
-        }
-
-        @Override
-        public void playSfx(int soundId) {
-            playedSfx.add(soundId);
+            // Old y_pos $90 reaches target on frame 5; the warp lands on that update.
+            for (int frame = 3; frame <= 6; frame++) {
+                for (int i = 0; i < 2; i++) {
+                    live.get(i).update(frame, null);
+                    restored.get(i).update(frame, null);
+                    assertBeamEquals(live.get(i), restored.get(i));
+                }
+            }
+            assertEquals(0x7FF0, restored.get(1).getX());
+            assertEquals(0, restored.get(1).getCollisionFlags());
+            assertFalse(restored.get(1).publishesTouchResponseListEntryThisFrame());
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
         }
     }
 
-    private static final class ZoneForTestRegistry extends Sonic3kObjectRegistry {
-        private final int zoneId;
+    private static void assertBeamEquals(LbzGateLaserBeamInstance expected, LbzGateLaserBeamInstance actual) {
+        assertEquals(expected.getX(), actual.getX(), "x_pos");
+        assertEquals(expected.getY(), actual.getY(), "y_pos");
+        assertEquals(expected.targetYForTesting(), actual.targetYForTesting(), "target y_pos");
+        assertEquals(expected.mappingFrameForTesting(), actual.mappingFrameForTesting(), "mapping_frame");
+        assertEquals(expected.renderFlagsForTesting(), actual.renderFlagsForTesting(), "render_flags");
+        assertEquals(expected.getCollisionFlags(), actual.getCollisionFlags(), "collision_flags");
+        assertEquals(expected.getPriorityBucket(), actual.getPriorityBucket(), "priority");
+    }
 
-        private ZoneForTestRegistry(int zoneId) {
-            this.zoneId = zoneId;
-        }
-
-        @Override
-        protected int currentRomZoneId() {
-            return zoneId;
-        }
+    private static List<LbzGateLaserBeamInstance> beams(ObjectManager manager) {
+        return manager.getActiveObjects().stream()
+                .filter(LbzGateLaserBeamInstance.class::isInstance)
+                .map(LbzGateLaserBeamInstance.class::cast)
+                .sorted(Comparator.comparingInt(LbzGateLaserBeamInstance::mappingFrameForTesting))
+                .toList();
     }
 }

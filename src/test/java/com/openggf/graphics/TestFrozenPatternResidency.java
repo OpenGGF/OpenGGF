@@ -47,7 +47,7 @@ class TestFrozenPatternResidency {
         assertTrue(atlas.aliasEntry(1, 0));
         atlas.restoreFrozenPattern(version(2), 1, false);
         atlas.restoreFrozenPattern(version(1), 0, false);
-        assertEquals(3, sink.uploads.size(), "alias writes invalidate physical residency without an ID cache");
+        assertEquals(3, sink.uploads.size(), "alias writes invalidate the other entry’s slot match");
         int slot = atlas.getEntry(0).slot();
         atlas.removeEntry(0); atlas.removeEntry(1);
         atlas.cachePatternHeadless(null, 2);
@@ -58,6 +58,75 @@ class TestFrozenPatternResidency {
         assertEquals(4, sink.uploads.size());
         atlas.cleanupHeadless();
     }
+    @Test void sampleOnlyPublicationAfterLiveUploadDoesNotCertifyChangedArt() {
+        resident();
+        atlas.init();
+        var pattern = new Pattern();
+        pattern.setPixel(0, 0, (byte) 1);
+        atlas.cachePattern(pattern, 0);
+        var first = atlas.scenePatternSample(0);
+        atlas.restoreFrozenPattern(new SpritePresentation.PatternVersion(1, 0, 0, 0), 0, false);
+        assertSame(first, atlas.scenePatternSample(0), "a matching live write skips sample replacement");
+        assertEquals(1, sink.uploads.size());
+
+        pattern.setPixel(0, 0, (byte) 2);
+        atlas.cachePatternHeadless(pattern, 0);
+        var second = atlas.scenePatternSample(0);
+        assertEquals(new SpritePresentation.PatternVersion(2, 0, 0, 0), second);
+        assertEquals(1, sink.uploads.size());
+
+        atlas.restoreFrozenPattern(second, 0, false);
+        assertEquals(2, sink.uploads.size());
+        assertEquals(2, sink.uploads.getLast().pixels()[0]);
+        atlas.restoreFrozenPattern(new SpritePresentation.PatternVersion(2, 0, 0, 0), 0, false);
+        assertSame(second, atlas.scenePatternSample(0));
+        assertEquals(2, sink.uploads.size());
+
+        pattern.setPixel(0, 0, (byte) 18);
+        atlas.updatePattern(pattern, 0);
+        assertEquals(18, sink.uploads.getLast().pixels()[0]);
+        atlas.restoreFrozenPattern(second, 0, false);
+        assertEquals(4, sink.uploads.size(), "raw bytes with equal nibbles still require restoration");
+        assertEquals(2, sink.uploads.getLast().pixels()[0]);
+    }
+
+    @Test void uninitializedPublicationDoesNotCertifyEvenWhenTheSampleAlreadyExists() {
+        resident();
+        var pattern = new Pattern();
+        pattern.setPixel(0, 0, (byte) 4);
+        atlas.cachePattern(pattern, 0);
+        assertEquals(new SpritePresentation.PatternVersion(4, 0, 0, 0), atlas.scenePatternSample(0));
+        assertTrue(sink.uploads.isEmpty());
+
+        atlas.init();
+        atlas.restoreFrozenPattern(new SpritePresentation.PatternVersion(4, 0, 0, 0), 0, false);
+        assertEquals(1, sink.uploads.size());
+        assertEquals(4, sink.uploads.getFirst().pixels()[0]);
+    }
+
+    @Test void samplesStayIndependentAcrossAliasesAndRelease() {
+        resident();
+        int alias = PatternAtlasRange.OBJECTS.base();
+        atlas.restoreFrozenPattern(version(1), 0, false);
+        assertTrue(atlas.aliasEntry(alias, 0));
+        assertNull(atlas.scenePatternSample(alias));
+        atlas.restoreFrozenPattern(version(2), alias, false);
+        assertEquals(version(1), atlas.scenePatternSample(0));
+        assertEquals(version(2), atlas.scenePatternSample(alias));
+
+        assertTrue(atlas.removeEntry(alias));
+        assertEquals(version(2), atlas.scenePatternSample(alias), "entry removal retains CPU art");
+        atlas.releaseScenePatternSample(alias);
+        assertNull(atlas.scenePatternSample(alias));
+        assertEquals(version(1), atlas.scenePatternSample(0));
+        assertTrue(atlas.aliasEntry(alias, 0));
+        atlas.restoreFrozenPattern(version(1), 0, false);
+        assertEquals(3, sink.uploads.size(), "the alias had overwritten the shared slot");
+        atlas.restoreFrozenPattern(version(2), alias, false);
+        assertEquals(4, sink.uploads.size());
+        assertEquals(version(2), atlas.scenePatternSample(alias));
+    }
+
     @Test void fullPageDirtySurvivesEqualRestoreAndNestedBatch() {
         resident(); atlas.restoreFrozenPattern(version(1), 0, false); sink.reset();
         atlas.markPageFullyDirty(0);
@@ -78,10 +147,15 @@ class TestFrozenPatternResidency {
             public void end() { }
         });
         assertThrows(IllegalStateException.class, () -> atlas.restoreFrozenPattern(version(9), 0, false));
+        var failedSample = atlas.scenePatternSample(0);
         atlas.setUploadSink(sink);
-        atlas.restoreFrozenPattern(version(9), 0, false);
+        var retrySample = version(9);
+        atlas.restoreFrozenPattern(retrySample, 0, false);
+        assertNotSame(failedSample, atlas.scenePatternSample(0), "a failed upload must take the slow path");
+        assertSame(retrySample, atlas.scenePatternSample(0));
         assertEquals(1, sink.uploads.size());
         atlas.restoreFrozenPattern(version(9), 0, false);
+        assertSame(retrySample, atlas.scenePatternSample(0), "the successful retry certifies the sample");
         assertEquals(1, sink.uploads.size());
         atlas.cleanupHeadless();
     }

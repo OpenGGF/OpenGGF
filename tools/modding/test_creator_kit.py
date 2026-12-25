@@ -89,9 +89,44 @@ class CreatorKitTest(unittest.TestCase):
                 if file.is_file():
                     self.assertEqual(file.read_bytes(), entries["examples/" + name + "/" + file.relative_to(project).as_posix()])
         self.assertIn("examples/three-islands/tools/generate_maps.py", entries)
+        mod = "examples/will-it-run/"
+        notices = mod + "src/main/resources/META-INF/"
+        self.assertIn(b"GPL-2.0-or-later", entries[notices + "NOTICE.md"])
+        self.assertIn(b"id Software", entries[notices + "CREDITS.md"])
+        self.assertIn(b"Chocolate Doom", entries[notices + "CREDITS.md"])
+        self.assertEqual((root / "LICENSES/GPL-2.0.txt").read_bytes(), entries[mod + "LICENSE"])
+        self.assertFalse(any(path.lower().endswith(".wad") for path in entries))
         for name, project in kit.exported_projects(root).items():
-            self.assertIn("MIT License", (project / "LICENSE").read_text(), name)
+            licence = "GNU GENERAL PUBLIC LICENSE" if name == "will-it-run" else "MIT License"
+            self.assertIn(licence, (project / "LICENSE").read_text(), name)
             self.assertEqual((project / "LICENSE").read_bytes(), entries["examples/" + name + "/LICENSE"])
+
+    def test_sunshine_deck_package_matches_the_example_and_leaves_stock_sounds_on_the_rom(self):
+        root = Path(__file__).resolve().parents[2]
+        entries = kit.export_examples(root)
+        project = "examples/mica-and-talon/"
+        song = "run-into-the-sunshine"
+        with zipfile.ZipFile(io.BytesIO(entries[project + song + ".smps.zip"])) as archive:
+            manifest = json.loads(archive.read("manifest.json"))
+            self.assertEqual("portable", manifest["profile"])
+            self.assertTrue(manifest["source"]["redacted"])
+            self.assertEqual("MIT", manifest["package"]["license"])
+            self.assertIn("MIT License", manifest["package"]["rights"]["notes"])
+            self.assertEqual(entries[project + "tools/music/" + song + ".smps.json"],
+                             archive.read("source.smps.json"))
+            bank = archive.read("track.bin")
+            self.assertEqual(manifest["bank"]["sha256"], hashlib.sha256(bank).hexdigest())
+            for fill in manifest["bank"]["fills"]:
+                start = fill["offset"]
+                self.assertEqual(bytes(fill["length"]), bank[start:start + fill["length"]])
+            score = json.loads(archive.read("source.smps.json"))
+            for asset in score["voices"] + score["envelopes"] + score["samples"]:
+                if "ref" in asset.get("origin", {}):
+                    self.assertNotIn("bytes", asset)
+                    self.assertNotIn("pcmBase64", asset)
+            for item in archive.infolist():
+                self.assertEqual(zipfile.ZIP_STORED, item.compress_type)
+                self.assertEqual(bytes.fromhex("555405000100000000"), item.extra)
 
     def test_archive_preserves_authored_walkthroughs_without_runtime_outputs(self):
         project = self.root / "examples/walkthrough-demo"
@@ -157,8 +192,8 @@ class CreatorKitTest(unittest.TestCase):
         self.assertFalse(any(name.startswith("examples/link-demo/walkthroughs/")
                              for name in kit.export_examples(self.root)))
 
-    def test_generated_test_command_supplies_declared_base_game_rom(self):
-        for game in ("s1", "s2", "s3k", None):
+    def test_generated_commands_supply_supported_game_roms(self):
+        for game in ("s1", "s2", "s3k", "any", "scd", None):
             with self.subTest(base_game=game):
                 name = "native-" + game if game else "standalone-demo"
                 manifest = self.root / "examples" / name / "src/main/resources/META-INF/openggf-mod.yaml"
@@ -168,10 +203,19 @@ class CreatorKitTest(unittest.TestCase):
                 command = next(line for line in readme.splitlines()
                                if line.startswith("python3 ../../tools/build_project.py . --test "))
                 expected = "python3 ../../tools/build_project.py . --test --testkit ../../mod-testkit.jar"
-                if game:
-                    expected += " --" + game + " /absolute/own-" + game + ".gen"
+                if game in ("s1", "s2", "s3k"):
+                    expected += f' --{game} "/absolute/own-{game}.gen"'
+                elif game == "scd":
+                    expected += ' --scd "/absolute/own-scd.chd"'
                 self.assertEqual(expected, command)
                 self.assertIn("other tested games or donors", readme)
+
+                launch = next(line for line in readme.splitlines()
+                              if line.startswith("python3 ../../tools/build_project.py . --run"))
+                launch_game = game if game in ("s1", "s2", "s3k") else "s2"
+                media = ('--scd "/absolute/own-scd.chd"' if game == "scd"
+                         else f'--{launch_game} "/absolute/own-{launch_game}.gen"')
+                self.assertEqual("python3 ../../tools/build_project.py . --run" + (f" {media}" if game else ""), launch)
 
     def test_actual_second_strike_export_preserves_documented_controller_recipes(self):
         root = Path(__file__).resolve().parents[2]
@@ -184,7 +228,7 @@ class CreatorKitTest(unittest.TestCase):
             name = "examples/second-strike/" + source.relative_to(project).as_posix()
             self.assertTrue(name in entries, "Missing authored controller recipe: " + name)
             self.assertEqual(source.read_bytes(), entries[name])
-        self.assertIn(b"--test --testkit ../../mod-testkit.jar --s3k /absolute/own-s3k.gen",
+        self.assertIn(b'--test --testkit ../../mod-testkit.jar --s3k "/absolute/own-s3k.gen"',
                       entries["examples/second-strike/README.md"])
 
     def setUp(self):
@@ -192,10 +236,23 @@ class CreatorKitTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         (self.root / "target").mkdir()
+        (self.root / "LICENSES").mkdir()
+        for notice in ("LICENSE", "NOTICE.md", "CREDITS.md", "LICENSES/GPL-2.0.txt", "LICENSES/Schubfach-LICENSE"):
+            (self.root / notice).write_bytes(notice.encode())
         (self.root / "docs/modding").mkdir(parents=True)
         (self.root / "examples").mkdir()
         (self.root / "tools/modding").mkdir(parents=True)
         (self.root / "tools/modding/build_project.py").write_text("# launcher")
+        (self.root / "tools/modding/prepare_catalogue.py").write_text("# publisher")
+        (self.root / "tools/modding/copy_example.py").write_text("# copier")
+        template = self.root / "tools/modding/catalogue-repository"
+        (template / ".github/workflows").mkdir(parents=True)
+        (template / ".github/workflows/catalogue.yml").write_text("name: Validate")
+        (template / "submissions").mkdir()
+        (template / "submissions/.gitkeep").touch()
+        (template / "withdrawn.txt").touch()
+        (template / "README.md").write_text("Review")
+        (template / "private.der").write_bytes(b"unrelated local file")
         (self.root / "pom.xml").write_text('<project xmlns="http://maven.apache.org/POM/4.0.0"><version>0.7.prerelease</version></project>')
         (self.root / "mod-api-release-policy.properties").write_text("currentApi=0.7.0\ncurrentStatus=candidate\n")
         self.campaign()
@@ -246,6 +303,69 @@ class CreatorKitTest(unittest.TestCase):
                     for name in ("ModTestKit", "DeterministicInput", "CreatorTestLauncher"):
                         jar.writestr("com/openggf/mods/testing/" + name + ".class", b"class fixture")
 
+    def mica_bundle(self, *, omit=None, wrong_digest=False):
+        project = self.root / "examples/mica-and-talon"
+        manifest = project / "src/main/resources/META-INF/openggf-mod.yaml"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text("id: mica-and-talon\nbaseGame: any\n")
+        surface = project / "art/mica/portrait/hero.png"
+        surface.parent.mkdir(parents=True)
+        surface.write_bytes(b"original art")
+        (surface.parent / "player.gen").write_bytes(b"private")
+        stale = self.root / "target/bundled-mod-resources/examples/mica-and-talon/art"
+        stale.mkdir(parents=True)
+        (stale / "mica.ggfp").write_bytes(b"stale")
+        (stale / "config.yaml").write_bytes(b"private")
+        art = {f"art/{hero}{variant}.ggfp": b"GGFP\x00\x02\x00\x04fixture"
+               for hero in ("mica", "talon") for variant in ("", "-powered-s2", "-powered-s3k")}
+        art["art/mica/portrait/hero.png"] = surface.read_bytes()
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as mod:
+            for name, data in art.items():
+                if name != omit:
+                    mod.writestr(name, data)
+            mod.writestr("micaandtalon/MicaMod.class", b"compiled")
+            mod.writestr("network-defaults.properties", b"distribution only")
+        data = packed.getvalue()
+        record = dict(id="mica-and-talon", file="mica-and-talon-0.1.0.jar", size=len(data),
+                      sha256="0" * 64 if wrong_digest else hashlib.sha256(data).hexdigest())
+        with zipfile.ZipFile(self.root / "target/OpenGGF-0.7.prerelease-jar-with-dependencies.jar", "a") as engine:
+            engine.writestr("META-INF/openggf/bundled-mods.json", json.dumps(dict(formatVersion=1, mods=[record])))
+            engine.writestr("openggf-bundled/" + record["file"], data)
+        return art
+
+    def test_mica_export_uses_pinned_sheets_and_authored_surfaces_only(self):
+        art = self.mica_bundle()
+        entries = kit.collect(self.root, "abcdef123456")
+        prefix = "examples/mica-and-talon/src/main/resources/"
+        self.assertEqual(art, {key[len(prefix):]: data for key, data in entries.items()
+                               if key.startswith(prefix) and not key.startswith(prefix + "META-INF/")})
+        hashes = json.loads(entries["creator-kit.json"])["sha256"]
+        for name, data in art.items():
+            self.assertEqual(hashlib.sha256(data).hexdigest(), hashes[prefix + name])
+
+    def test_mica_export_rejects_incomplete_sheet_set(self):
+        self.mica_bundle(omit="art/talon-powered-s3k.ggfp")
+        with self.assertRaisesRegex(ValueError, "talon-powered-s3k.ggfp"):
+            kit.collect(self.root, "abcdef123456")
+
+    def test_mica_export_rejects_stale_surface(self):
+        self.mica_bundle()
+        (self.root / "examples/mica-and-talon/art/mica/portrait/hero.png").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "stale.*hero.png"):
+            kit.collect(self.root, "abcdef123456")
+
+    def test_mica_export_rejects_unpinned_nested_jar(self):
+        self.mica_bundle(wrong_digest=True)
+        with self.assertRaisesRegex(ValueError, "differs from the engine manifest"):
+            kit.collect(self.root, "abcdef123456")
+
+    def test_mica_export_rejects_removed_surface_even_when_engine_still_contains_it(self):
+        self.mica_bundle()
+        (self.root / "examples/mica-and-talon/art/mica/portrait/hero.png").unlink()
+        with self.assertRaisesRegex(ValueError, "removed.*hero.png"):
+            kit.collect(self.root, "abcdef123456")
+
     def test_reproducible_archive_hash_inventory_and_no_generated_assets(self):
         project = self.root / "examples/demo"
         (project / "src/main/resources/META-INF").mkdir(parents=True)
@@ -259,7 +379,16 @@ class CreatorKitTest(unittest.TestCase):
         self.assertIn(b"${JAVA_HOME:+$JAVA_HOME/bin/}java", entries["ggfmod"])
         self.assertIn(b"$env:JAVA_HOME", entries["ggfmod.ps1"])
         manifest = json.loads(entries["creator-kit.json"])
+        for notice in ("LICENSE", "NOTICE.md", "CREDITS.md", "LICENSES/GPL-2.0.txt", "LICENSES/Schubfach-LICENSE"):
+            self.assertEqual(notice.encode(), entries[notice])
+            self.assertIn(notice, manifest["sha256"])
+        self.assertEqual(b"# publisher", entries["tools/prepare_catalogue.py"])
+        self.assertEqual(b"# copier", entries["tools/copy_example.py"])
+        self.assertEqual(b"name: Validate", entries["tools/catalogue-repository/.github/workflows/catalogue.yml"])
+        self.assertIn("tools/catalogue-repository/submissions/.gitkeep", entries)
+        self.assertNotIn("tools/catalogue-repository/private.der", entries)
         self.assertEqual("candidate", manifest["apiStatus"])
+        self.assertIn(b"Mutable unpublished Mod API 0.7.0 candidate.", entries["examples/demo/README.md"])
         self.assertFalse(manifest["sourceDirty"])
         for name, digest in manifest["sha256"].items():
             self.assertEqual(hashlib.sha256(entries[name]).hexdigest(), digest)
@@ -274,6 +403,19 @@ class CreatorKitTest(unittest.TestCase):
         self.assertEqual(first.read_bytes(), second.read_bytes())
         with self.assertRaises(FileExistsError):
             kit.write_zip(entries, first)
+
+    def test_published_kit_readme_and_metadata_name_the_frozen_contract(self):
+        (self.root / "mod-api-release-policy.properties").write_text(
+            "currentApi=0.8.0\ncurrentStatus=published\n")
+        entries = kit.collect(self.root, "abcdef123456")
+        manifest = json.loads(entries["creator-kit.json"])
+        self.assertEqual("published", manifest["apiStatus"])
+        self.assertEqual("0.8.0", manifest["apiVersion"])
+        self.assertIn(b"Published Mod API 0.8.0", entries["README.md"])
+        self.assertNotIn(b"unpublished", entries["README.md"])
+        example = entries["examples/tide-circuit/README.md"]
+        self.assertIn(b"Published Mod API 0.8.0", example)
+        self.assertNotIn(b"mutable candidate", example)
 
     def test_rejects_mismatched_stale_and_unlabelled_dirty_artifacts(self):
         self.artifacts(commit="old")
@@ -386,9 +528,9 @@ class CreatorKitTest(unittest.TestCase):
         readme = kit.export_examples(self.root)["examples/hello-scene/README.md"].decode()
         self.assertTrue(readme.startswith("# Build hello-scene from the creator kit"))
         self.assertLess(readme.index("python3 ../../tools/build_project.py ."), readme.index("python3 play.py"))
-        for instruction in ("25 JDK", "-Dopenggf.engine.jar=/absolute/kit/engine.jar",
-                            "-Dopenggf.sdk.jar=/absolute/kit/sdk.jar", "target/hello-scene-mod.jar",
-                            "--run --s3k /absolute/own-s3k.gen", "target/play"):
+        for instruction in ("25 JDK", '-Dopenggf.engine.jar="/absolute/kit/engine.jar"',
+                            '-Dopenggf.sdk.jar="/absolute/kit/sdk.jar"', "target/hello-scene-mod.jar",
+                            '--run --s3k "/absolute/own-s3k.gen"', "target/play"):
             self.assertIn(instruction, readme)
         self.assertTrue(readme.endswith(original))
 
@@ -408,7 +550,7 @@ class CreatorKitTest(unittest.TestCase):
         self.assertIn(b"<artifactId>tide-circuit</artifactId>", pom)
         self.assertIn(b"maven-compiler-plugin</artifactId><version>3.14.0", pom)
         self.assertNotIn(b"published-openggf", pom)
-        self.assertIn(b"--run --s2 /absolute/own-s2.gen", entries[prefix + "README.md"])
+        self.assertIn(b'--run --s2 "/absolute/own-s2.gen"', entries[prefix + "README.md"])
         self.assertIn(b"../../handbook/guides/two-act-campaign.md", entries[prefix + "README.md"])
         self.assertIn(b"../../examples/tide-circuit/README.md", entries["handbook/guides/two-act-campaign.md"])
 

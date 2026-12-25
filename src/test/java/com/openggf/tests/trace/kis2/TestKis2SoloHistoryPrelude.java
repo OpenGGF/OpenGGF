@@ -63,4 +63,44 @@ class TestKis2SoloHistoryPrelude {
             shared.dispose();
         }
     }
+
+    @Test
+    void campaignStartFillsHistoryBeforeTerrainSnap() throws Exception {
+        Path run = Path.of("src/test/resources/traces/kis2/runs/kis2-full-run-all-emeralds");
+        TraceData trace = TraceData.load(run.resolve("seg1_ehz1"));
+        TraceReplaySessionBootstrap.prepareConfiguration(trace, trace.metadata());
+        SharedLevel shared = SharedLevel.load(SonicGame.SONIC_2, 0, 0);
+        try {
+            TraceReplayTestSession.reopenForRecordedTeam(trace.metadata());
+            var builder = HeadlessTestFixture.builder()
+                    .withSharedLevel(shared)
+                    .withEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace))
+                    .withRecording(run.resolve(trace.metadata().sourceBk2()))
+                    .withRecordingStartFrame(TraceReplayBootstrap.recordingStartFrameForTraceReplay(trace))
+                    .withFreshLevelStartLifecycle();
+            if (TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace)) {
+                builder.startPosition(trace.metadata().startX(), trace.metadata().startY())
+                        .startPositionIsCentre();
+            }
+            HeadlessTestFixture fixture = builder.build();
+            try {
+                TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+                TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+                var player = fixture.sprite();
+                int[] start = GameServices.module().getZoneRegistry().getStartPosition(0, 0);
+                int latest = player.historyPos();
+                int firstUntouched = (latest + 1) & 63;
+                assertEquals(25, latest);
+                assertEquals(player.getCentreY(), player.copyYHistory()[latest]);
+                assertEquals(start[0] - 0x20, player.copyXHistory()[firstUntouched]);
+                // Obj01_Init_Continued (s2.asm:36201-36217) fills from the
+                // start table before Obj01_Control probes terrain.
+                assertEquals(start[1] + 4, player.copyYHistory()[firstUntouched]);
+            } finally {
+                fixture.closeHardwareTimingReplayRun();
+            }
+        } finally {
+            shared.dispose();
+        }
+    }
 }

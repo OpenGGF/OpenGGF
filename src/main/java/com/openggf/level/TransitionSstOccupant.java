@@ -13,7 +13,6 @@ import java.util.Objects;
  * prevents rebuild order or later slot writes from changing survival and offset
  * eligibility.</p>
  */
-@com.openggf.game.ModApi
 public record TransitionSstOccupant(ObjectInstance identity, int originalSlot) {
     public TransitionSstOccupant {
         Objects.requireNonNull(identity, "identity");

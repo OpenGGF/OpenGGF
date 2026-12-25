@@ -9,6 +9,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.S2SpriteDataLoader;
 import com.openggf.game.sonic2.Sonic2PlayerArt;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
+import com.openggf.game.sonic2.scroll.ParallaxTables;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlasRange;
@@ -65,7 +66,7 @@ public class TitleScreenDataLoader {
     /** Pattern base ID for the boot SEGA logo. */
     static final int SEGA_LOGO_PATTERN_BASE = PatternAtlasRange.SEGA_BOOT_LOGOS.base() + 0x1000;
     static final int SEGA_GIANT_SONIC_PATTERN_BASE = PatternAtlasRange.SEGA_BOOT_LOGOS.base() + 0x3000;
-    private static final int ART_TILE_SEGA_LOGO = 0x0001;
+    static final int ART_TILE_SEGA_LOGO = 0x0001;
     private static final int SEGA_MID_WIPE_PALETTE_START_FRAME = 12;
     private static final int SEGA_END_WIPE_PALETTE_START_FRAME = 66;
     private static final int SEGA_GIANT_SONIC_SCALED_TILES_PER_FRAME = 0x58;
@@ -98,6 +99,7 @@ public class TitleScreenDataLoader {
 
     // Plane B composed map: cols 0-39 from TitleScreen, cols 40-63 from TitleBack
     private int[] planeBMap;
+    private byte[] rippleData;
     private static final int PLANE_B_WIDTH = 64;
     private static final int PLANE_B_HEIGHT = 28;
 
@@ -144,8 +146,9 @@ public class TitleScreenDataLoader {
         Rom rom;
         try {
             rom = romManager.getRom();
+            rippleData = ParallaxTables.readRippleData(rom);
         } catch (IOException e) {
-            LOGGER.warning("Failed to get ROM: " + e.getMessage());
+            LOGGER.log(Level.WARNING, "Failed to read Sonic 2 title screen ROM data", e);
             return false;
         }
 
@@ -216,6 +219,9 @@ public class TitleScreenDataLoader {
         }
     }
 
+    int rippleOffset(int index) {
+        return rippleData[index];
+    }
 
     /**
      * Loads and composes the plane maps from Enigma-compressed data.
@@ -309,9 +315,10 @@ public class TitleScreenDataLoader {
             Pattern[] sonicPatterns = PatternDecompressor.uncompressed(
                     reader, Sonic2Constants.ART_UNC_SONIC_ADDR, Sonic2Constants.ART_UNC_SONIC_SIZE);
             var dplcFrames = Sonic2PlayerArt.parseDplcFrames(reader, Sonic2Constants.MAP_R_UNC_SONIC_ADDR);
-            segaGiantSonicMappingFrames = new SpriteMappingFrame[SEGA_GIANT_SONIC_DPLC_FRAMES.length];
             var mappingFrames = S2SpriteDataLoader.loadMappingFrames(
                     reader, address(rom, Sonic2Constants.MAP_UNC_SEGA_GIANT_SONIC_ADDR));
+            // The fifth ObjB1 mapping covers the trademark using the logo bank.
+            segaGiantSonicMappingFrames = mappingFrames.toArray(SpriteMappingFrame[]::new);
             segaGiantSonicPatterns = new Pattern[SEGA_GIANT_SONIC_SCALED_TILE_COUNT];
             Arrays.setAll(segaGiantSonicPatterns, i -> new Pattern());
             for (int i = 0; i < SEGA_GIANT_SONIC_DPLC_FRAMES.length; i++) {
@@ -319,13 +326,10 @@ public class TitleScreenDataLoader {
                 int[] sourceTiles = flattenDplcFrame(dplcFrames.get(dplcIndex));
                 scaleSegaGiantSonicFrame(sonicPatterns, sourceTiles,
                         i * SEGA_GIANT_SONIC_SCALED_TILES_PER_FRAME);
-                segaGiantSonicMappingFrames[i] = mappingFrames.get(i);
             }
             LOGGER.info("Loaded S2 SEGA giant Sonic scaled tile bank");
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warning("Failed to load S2 SEGA giant Sonic art: " + e.getMessage());
-            segaGiantSonicPatterns = null;
-            segaGiantSonicMappingFrames = null;
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot load ObjB1 SEGA screen art", e);
         }
     }
 
@@ -589,47 +593,52 @@ public class TitleScreenDataLoader {
             graphicsManager.cachePaletteTexture(emblemPalette, 3);
         }
 
-        // Cache background patterns
+        // Cache background patterns: one atlas flush for the screen's art.
         int cachedCount = 0;
-        for (int i = 0; i < titlePatterns.length; i++) {
-            if (titlePatterns[i] != null) {
-                graphicsManager.cachePatternTexture(titlePatterns[i], PATTERN_BASE + i);
-                cachedCount++;
-            }
-        }
-
-        // Cache the standard font at its title-screen VRAM slot so the Plane A
-        // copyright words (ArtTile_ArtNem_FontStuff_TtlScr + chr) resolve.
-        if (fontPatterns != null) {
-            for (int i = 0; i < fontPatterns.length; i++) {
-                if (fontPatterns[i] != null) {
-                    graphicsManager.cachePatternTexture(fontPatterns[i],
-                            PATTERN_BASE + Sonic2Constants.ART_TILE_FONT_STUFF_TITLE_SCREEN + i);
-                }
-            }
-        }
-
-        // Cache sprite patterns
         int spriteCachedCount = 0;
-        if (spritePatterns != null) {
-            for (int i = 0; i < spritePatterns.length; i++) {
-                if (spritePatterns[i] != null) {
-                    graphicsManager.cachePatternTexture(spritePatterns[i], SPRITE_PATTERN_BASE + i);
-                    spriteCachedCount++;
+        graphicsManager.beginPatternAtlasBatch();
+        try {
+            for (int i = 0; i < titlePatterns.length; i++) {
+                if (titlePatterns[i] != null) {
+                    graphicsManager.cachePatternTexture(titlePatterns[i], PATTERN_BASE + i);
+                    cachedCount++;
                 }
             }
-        }
 
-        if (menuPlayerPatterns != null) {
-            for (int i = 0; i < menuPlayerPatterns.length; i++) {
-                graphicsManager.cachePatternTexture(menuPlayerPatterns[i], PATTERN_BASE + 0x402 + i);
+            // Cache the standard font at its title-screen VRAM slot so the Plane A
+            // copyright words (ArtTile_ArtNem_FontStuff_TtlScr + chr) resolve.
+            if (fontPatterns != null) {
+                for (int i = 0; i < fontPatterns.length; i++) {
+                    if (fontPatterns[i] != null) {
+                        graphicsManager.cachePatternTexture(fontPatterns[i],
+                                PATTERN_BASE + Sonic2Constants.ART_TILE_FONT_STUFF_TITLE_SCREEN + i);
+                    }
+                }
             }
-        }
-        // MenuJunk already resides in the title sprite sheet. Obj0F instead uses native tiles.
-        if (spritePatterns != null) {
-            for (int i = 0; i < 10 && 0x2A2 + i < spritePatterns.length; i++) {
-                graphicsManager.cachePatternTexture(spritePatterns[0x2A2 + i], PATTERN_BASE + 0x3F2 + i);
+
+            // Cache sprite patterns
+            if (spritePatterns != null) {
+                for (int i = 0; i < spritePatterns.length; i++) {
+                    if (spritePatterns[i] != null) {
+                        graphicsManager.cachePatternTexture(spritePatterns[i], SPRITE_PATTERN_BASE + i);
+                        spriteCachedCount++;
+                    }
+                }
             }
+
+            if (menuPlayerPatterns != null) {
+                for (int i = 0; i < menuPlayerPatterns.length; i++) {
+                    graphicsManager.cachePatternTexture(menuPlayerPatterns[i], PATTERN_BASE + 0x402 + i);
+                }
+            }
+            // MenuJunk already resides in the title sprite sheet. Obj0F instead uses native tiles.
+            if (spritePatterns != null) {
+                for (int i = 0; i < 10 && 0x2A2 + i < spritePatterns.length; i++) {
+                    graphicsManager.cachePatternTexture(spritePatterns[0x2A2 + i], PATTERN_BASE + 0x3F2 + i);
+                }
+            }
+        } finally {
+            graphicsManager.endPatternAtlasBatch();
         }
 
         LOGGER.info("Cached " + cachedCount + " background + " + spriteCachedCount + " sprite patterns to GPU");

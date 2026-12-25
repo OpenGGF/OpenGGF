@@ -10,7 +10,9 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.playable.DrowningController;
+import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.util.List;
 
@@ -36,18 +38,22 @@ final class S3kFixedAirCountdownManager {
 
     private final FixedController p1 = new FixedController("Breathing_bubbles");
     private final FixedController p2 = new FixedController("Breathing_bubbles_P2");
+    private final com.openggf.game.rules.FixedSlotBodyStates bodies =
+            new com.openggf.game.rules.FixedSlotBodyStates(2);
 
     void reset() {
         p1.reset();
         p2.reset();
+        bodies.forget();
     }
 
     void update() {
         AbstractPlayableSprite player = GameServices.camera().getFocusedSprite();
-        p1.update(player);
-
         List<AbstractPlayableSprite> sidekicks = GameServices.sprites().getRegisteredSidekicks();
         AbstractPlayableSprite sidekick = sidekicks.isEmpty() ? null : sidekicks.getFirst();
+        // Heroes mode: a switch moves bodies between the two fixed slots; states follow bodies.
+        bodies.follow(java.util.Arrays.asList(player, sidekick), sidekicks, p1, p2);
+        p1.update(player);
         p2.update(sidekick);
     }
 
@@ -78,9 +84,10 @@ final class S3kFixedAirCountdownManager {
     void readRewindState(java.nio.ByteBuffer buf) {
         p1.readRewindState(buf);
         p2.readRewindState(buf);
+        bodies.forget();
     }
 
-    private static final class FixedController {
+    private static final class FixedController implements com.openggf.game.rules.FixedSlotBodyStates.SlotState {
         private static final int REWIND_STATE_BYTES = 14;
 
         private final String label;
@@ -99,7 +106,7 @@ final class S3kFixedAirCountdownManager {
             this.label = label;
         }
 
-        void reset() {
+        public void reset() {
             installed = false;
             routine = 0;
             subtype = 0;
@@ -112,7 +119,7 @@ final class S3kFixedAirCountdownManager {
             obj3e = 0;
         }
 
-        void writeRewindState(java.nio.ByteBuffer buf) {
+        public void writeRewindState(java.nio.ByteBuffer buf) {
             buf.put((byte) (installed ? 1 : 0));
             buf.put((byte) routine);
             buf.put((byte) subtype);
@@ -125,7 +132,7 @@ final class S3kFixedAirCountdownManager {
             buf.putShort((short) obj3e);
         }
 
-        void readRewindState(java.nio.ByteBuffer buf) {
+        public void readRewindState(java.nio.ByteBuffer buf) {
             installed = buf.get() != 0;
             routine = buf.get() & 0xFF;
             subtype = buf.get() & 0xFF;
@@ -139,7 +146,7 @@ final class S3kFixedAirCountdownManager {
         }
 
         void update(AbstractPlayableSprite owner) {
-            if (owner == null) {
+            if (owner == null || LevelFrameRuntimeAccess.airClockPaused(owner)) {
                 return;
             }
             if (!installed) {
@@ -187,12 +194,19 @@ final class S3kFixedAirCountdownManager {
                 return;
             }
 
+            // AirCountdown_Countdown tests the parent's object routine before status
+            // (sonic3k.asm:33530-33542). CPU Tails can already be in routine 6
+            // (loc_1578E, sonic3k.asm:29303-29327) with the underwater bit still
+            // set and no primary-player death flag. Freeze both bubble timers.
+            SidekickCpuController cpu = owner.getCpuController();
+            if (owner.getDead() || (cpu != null && cpu.getState() == SidekickCpuController.State.DEAD_FALLING)) {
+                return;
+            }
             if (PlayerFluidContextAccess.breathProtected(owner)) {
                 if (owner.getDrowningController() != null) owner.getDrowningController().replenishAir();
                 return; // Protection precedes native timer/RNG/bubble emission.
             }
             if (!owner.isInWater()
-                    || owner.getDead()
                     || owner.getShieldType() == ShieldType.BUBBLE) {
                 return;
             }

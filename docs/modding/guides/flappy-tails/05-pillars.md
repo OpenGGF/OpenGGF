@@ -1,63 +1,47 @@
-# Part 5: pillars
+# Part 5, pillars
 
-*[Flappy Tails tutorial](README.md), scene path. Checkpoint:
-[`tutorial/part-5-pillars`](../../../../examples/flappy-tails/tutorial/part-5-pillars).*
+*[Flappy Tails tutorial](README.md), scene path. Source-checkout checkpoint at [`tutorial/part-5-pillars`](../../../../examples/flappy-tails/tutorial/part-5-pillars).*
 
-This part makes it a game. Pillars cut from Angel Island's own ground slide in from the right;
-each one passed scores; touching one, or the ground, ends the flight; the best score is saved.
-That is all of Flappy Bird, in about 150 lines of scene plus three of the finished game's
-classes: [`ZoneArt`](../../../../examples/flappy-tails/src/main/java/flappytails/ZoneArt.java),
-[`Zone`](../../../../examples/flappy-tails/src/main/java/flappytails/Zone.java) and
-[`Course`](../../../../examples/flappy-tails/src/main/java/flappytails/Course.java).
+This part turns your flying sandbox into a real game. Pillars cut from Angel Island's own ground slide in from the right, passing a pair adds a point, touching a pillar or the grass ends the flight, and your best score saves to disk. That is the whole core of Flappy Bird in about 150 lines of scene code plus three classes shared directly with the finished game, [`ZoneArt`](../../../../examples/flappy-tails/src/main/java/flappytails/ZoneArt.java), [`Zone`](../../../../examples/flappy-tails/src/main/java/flappytails/Zone.java) and [`Course`](../../../../examples/flappy-tails/src/main/java/flappytails/Course.java).
+
+## Play the checkpoint first
+
+From the repository root, launch part 5 and fly through a few gaps.
 
 ```bash
-python3 examples/build_example.py flappy-tails/tutorial/part-5-pillars --run
+python3 examples/build_example.py flappy-tails/tutorial/part-5-pillars --run --skip-engine
 ```
 
-## A pillar from the ground
+Choose **Sonic 3 & Knuckles**, then press **A**, **B**, **C**, **Space** or click to start flying.
 
-Flappy Bird's pipes would look wrong in Angel Island, and an S3K patch cannot ship Sega's art
-anyway. So `ZoneArt` builds a pillar from the act itself, with the same two calls part 2 used
-for the ground:
+**How you know it worked.** Grass-topped pillars cut from Angel Island slide across the screen. Clearing a pillar plays the Blue Sphere ding and increments the centred score. Crashing shows Tails' hurt pose for a second and a half before resetting, and `BEST` in the top-right corner updates and persists across restarts.
 
-1. **Find a flat piece of floor.** Of the stages `levelStages` returns, take the one whose floor
-   varies least, then the first pillar-wide window in it where the floor is perfectly level.
-2. **Cut its surface and its inside.** Just below a floor's surface the act is solid ground. A
-   48-pixel-wide cut 48 rows down is the zone's wall texture: Angel Island's leaves,
-   Hydrocity's bricks, Launch Base's girders. A cut from 12 rows above the floor line is the
-   surface itself: grass, a railing, a ledge.
-3. **Stack them.** Surface on top, texture repeated beneath, 256 rows tall so a pillar never
-   shows its end. Shade the two outer columns on each side a little darker and it reads as
-   round.
+**If something goes wrong.** If you see plain green rectangles instead of leafy pillars, OpenGGF could not load your S3K ROM (pass `--s3k /absolute/path/to/your/s3k.gen`). If you see `BEST NOT SAVED - RETRYING` on screen, storage could not write `best.txt` yet, so check folder permissions under `saves/mods/flappy-tails-part5/`.
 
-A **bottom** pillar is that picture with its surface line at the gap's lower edge. A **top**
-pillar is the same picture flipped upside down, its surface line at the gap's upper edge, the
-grass hanging into the gap:
+## Cutting a pillar from the ground
+
+Flappy Bird's green pipes would clash with Angel Island, and an S3K patch cannot ship Sega's art anyway. Instead, `ZoneArt` builds a pillar out of the act itself using the same two ROM calls from part 2.
+
+1. **Find a flat stretch of floor.** Among the stages returned by `levelStages`, pick the one whose floor varies least, then find the first pillar-wide window where the floor is completely flat.
+2. **Cut its surface and its body.** Just beneath a floor's surface sits solid wall texture. Cutting a 48-pixel-wide patch 48 rows below the floor grabs the zone's interior tiles, such as Angel Island's leaves, Hydrocity's bricks or Launch Base's girders. Cutting from 12 rows above the floor grabs the surface edge itself, such as grass, a railing or a ledge.
+3. **Stack and shade them.** Put the surface on top and repeat the interior texture beneath to 256 rows tall so a pillar's bottom never shows. Darken the outer two columns on each side slightly so the column looks rounded.
+
+A **bottom** pillar draws that sprite with its surface line at the gap's lower edge. A **top** pillar draws the exact same sprite flipped upside down (`withFlipY(true)`), putting the grass edge along the gap's upper edge.
 
 ```java
 canvas.draw(art.pillar, x, gate.bottom() - 12, SceneDraw.plain());
 canvas.draw(art.pillar, x, gate.top() + 12 - ZoneArt.PILLAR_HEIGHT, SceneDraw.plain().withFlipY(true));
 ```
 
-Because the method only asks "where is this act's floor?", it works on every act the engine
-can picture, with no per-zone art. Part 7 shows the five results side by side.
+Because `ZoneArt` only asks where an act's floor is, the same method works for every act the engine can picture with zero hand-drawn art. Part 7 walks through all five zones side by side.
 
-The ground strip comes from the same stages. Some stages carry waterfalls or machinery, so
-each `Zone` names a stage and a column range chosen by eye (`Zone.Ground`). The finished game
-mirrors the strip into one seamless picture once, rather than flipping every other copy while
-drawing as part 2 did.
+The ground strip comes from the same floor stages. Because some stages contain waterfalls or machinery, each `Zone` names a stage and column range picked by eye (`Zone.Cut`). Angel Island's two acts also specify a pillar cut, since their flattest floors sit inside hollow trees whose dark background walls would come along above the grass. Every other act uses its flattest floor automatically. Unlike part 2, `ZoneArt` mirrors the ground strip into one seamless image once during `enter`, so `draw` simply tiles it without flipping every second copy.
 
 ## A course that is always fair
 
-`Course` lays gates out along an endless line. Gate `n` stands at a position that depends only
-on `n`: 176 pixels apart, with 640 pixels of open sky after every tenth (part 7 fills that sky
-with a title card). Its gap is drawn from one seeded random generator, in gate order, so the
-same seed always lays the same course.
+`Course` lays out pillar gates along an endless horizontal track. Gate `n` always sits at a position determined purely by `n`, spaced 176 pixels apart, with 640 pixels of open sky after every tenth gate (part 7 uses that breather for the next zone's title card). Gap heights come from one seeded random generator (`SnapshotRandom`) read in gate order, so the same seed always builds the exact same course.
 
-The interesting rule is how far a gap may move from the last one. Part 4 showed that Tails
-climbs at most a pixel a frame, and that a flap which saves him from one gap's floor carries
-him upwards for half a second. So a gap's centre may move at most two-fifths of the frames
-between gates (at most 40 pixels) either way:
+The key fairness rule limits how far each gap can jump from the previous one. Part 4 showed that Tails climbs at most about one pixel a frame, and a flap that rescues him from one pillar's floor keeps lifting him for half a second. Each gap's centre therefore shifts by at most two-fifths of the frames between gates (capped at 40 pixels) either up or down.
 
 ```java
 int frames = SPACING * 256 / zone.speed();
@@ -65,25 +49,13 @@ int maxRise = Math.min(40, frames * 2 / 5);
 int maxDrop = maxRise;
 ```
 
-The first version allowed bigger drops than climbs, because falling is easy. An autopilot
-(part 9) kept crashing on drops: it would flap to clear the floor of one gap and still be rising
-when it reached the roof of the next. Fairness came from flying the course, not from arithmetic
-alone; the engine tests now fly 100 gates on many seeds and require every one cleared.
+An early version allowed bigger drops than climbs on the assumption that falling is easy. Testing with the autopilot (part 9) proved that wrong. After flapping to clear a low pillar, Tails was still rising when he reached the roof of the next one. Making rises and drops share one limit fixed it, and `CourseTest` now verifies reachability over many seeds.
 
-The course also keeps itself small: each tick it lays out gates that are about to come on
-screen and forgets those that have left it.
-
-The scene prepares one immutable `Zone.Tour` and passes it to `Course`. Entry,
-movement and drawing reuse that same tour for Angel Island's settings. Later-lap
-definitions are prepared once too; gate order and seeded random draws stay the same.
-The shared `Course` and `Zone` files are exact copies of the finished example,
-while this checkpoint keeps its own scene and simpler scoring rules.
+To keep memory small, `Course` generates gates just before they enter the right edge of the screen and drops them once they scroll off the left. The scene builds one immutable `Zone.Tour` holding all zone and later-lap settings and hands it to `Course`. Because `Course` and `Zone` are exact copies of the finished game's files, this checkpoint already shares the same course rules while keeping its own simpler scene and scoring loop.
 
 ## Scoring and crashing
 
-Tails' hit box is the ROM's player touch box (`Touch_NoInstaShield`): eight pixels either side
-of his centre, and his `y_radius` less three above and below. A gate is scored once its middle
-passes his centre; he crashes if his box overlaps a pillar outside the gap:
+Tails' hitbox comes from the ROM's player touch box (`Touch_NoInstaShield`), extending 8 pixels left and right of his centre and `y_radius - 3` (12 pixels) above and below. A gate scores as soon as its midpoint passes Tails' centre, playing `sfx_BlueSphere` (the special stage's chime). Tails crashes if his touch box overlaps a pillar outside the gap or if his feet touch the ground.
 
 ```java
 if (!gate.passed && gate.x + ZoneArt.PILLAR_WIDTH / 2 < x) { gate.passed = true; score++; ... }
@@ -91,38 +63,31 @@ if (x + HALF_WIDTH > gate.x && x - HALF_WIDTH < gate.right()
         && (y - HALF_HEIGHT < gate.top() || y + HALF_HEIGHT > gate.bottom())) crash = true;
 ```
 
-The gate sound is `sfx_BlueSphere`, the special stage's ding.
+## Saving the best score safely
 
-## Saving the best
+`ctx.storage()` stores small text files for your mod under `saves/mods/<mod id>/`. Part 5 saves your best score in `best.txt`, while guarding against two easy bugs.
 
-`ctx.storage()` holds small text files under `saves/mods/<mod id>/`:
-
-Read into a candidate and accept only a nonnegative integer. Distinguish an absent
-file from rejected content: when the file is present but unreadable or malformed,
-keep it and disable automatic replacement for this visit.
+- **Never clobber a damaged or unreadable file.** When `loadBest` sees that `best.txt` exists on disk but cannot parse it as a nonnegative integer, it leaves the file untouched, shows `EXISTING BEST PRESERVED` on screen and disables automatic overwrites for this session.
+- **Retry if a write fails.** Updating `best` in memory sets `bestDirty = true` and calls `saveBest`. If storage throws or returns `false`, `bestDirty` stays set, the scene shows `BEST NOT SAVED - RETRYING`, retries once a second while running, and tries one last time in `exit`.
 
 ```java
 if (score > best) {
-    best = score;          // the best this visit, even when storage is unavailable
+    best = score;          // kept for this visit even if storage is unavailable
     bestDirty = true;
-    saveBest(ctx);         // keep dirty when storage.write returns false or throws
+    saveBest(ctx);         // bestDirty stays true if storage.write fails
 }
 ```
 
-`saveBest` checks save eligibility and the boolean write result. Only successful
-publication clears `bestDirty`. Show a short unsaved notice, retry at a bounded
-cadence while the scene runs, and try once more in `exit`. Retrying writes the
-same best; it does not need another higher score. The
-[part 5 source](../../../../examples/flappy-tails/tutorial/part-5-pillars/src/main/java/flappytails/FlappyScene.java)
-implements this policy with owner-scoped storage.
+Open [`examples/flappy-tails/tutorial/part-5-pillars/src/main/java/flappytails/FlappyScene.java`](../../../../examples/flappy-tails/tutorial/part-5-pillars/src/main/java/flappytails/FlappyScene.java) to see `loadBest` and `saveBest` in full.
 
-## Try it
+## Try changing it
 
-- Seed the course with the tick count when the flight starts: every flight differs.
-- Make `PILLAR_WIDTH` 64, or cut the body from deeper in the ground (`BODY_DEPTH`).
-- Change `Zone.tour()`'s first gap from 100 to 72. Then to 60, and see whether you can still
-  play it. The autopilot can; part 9 explains why that is not the same thing.
+Edit part 5's source and re-run with `--skip-engine`.
 
-You have a game. The rest of the tutorial makes it a finished one.
+- Seed the course with `ticks` when the first flap happens so every flight lays out a fresh course.
+- Widen `PILLAR_WIDTH` in `ZoneArt.java` to `64`, or cut the wall texture from deeper underground (`BODY_DEPTH`).
+- Narrow `Zone.tour()`'s first gap from `100` to `72`, then try `60`. The autopilot from part 9 can still thread `60`, and part 9 explains why "possible for a bot" is not the same as "fun for a person".
 
-**Next: [part 6, the rules](06-rules.md).**
+You now have a complete playable game. From part 6 onwards, the course switches to the finished game and walks through how it grows into a five-zone release.
+
+Next up is **[Part 6, the rules](06-rules.md)**.

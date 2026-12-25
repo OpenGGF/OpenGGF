@@ -15,16 +15,8 @@ import com.openggf.level.objects.RewindRecreateContext;
  */
 public class Mgz2ResultsScreenObjectInstance extends S3kResultsScreenObjectInstance {
 
-    private boolean allocatedFromFlyingCarry;
-
     public Mgz2ResultsScreenObjectInstance(PlayerCharacter character, int act) {
-        this(character, act, false);
-    }
-
-    Mgz2ResultsScreenObjectInstance(PlayerCharacter character, int act,
-                                    boolean allocatedFromFlyingCarry) {
         super(character, act);
-        this.allocatedFromFlyingCarry = allocatedFromFlyingCarry;
     }
 
     // Probe-only constructor used by RewindRecreatable generic recreate.
@@ -45,19 +37,14 @@ public class Mgz2ResultsScreenObjectInstance extends S3kResultsScreenObjectInsta
 
     @Override
     protected boolean skipsSameFrameUpdateAfterSpawn() {
+        // Knuckles reaches sub_868F8 through the upright capsule.
+        if (resultsCharacter() == PlayerCharacter.KNUCKLES) return false;
         // MGZ's sub_86984 uses AllocateObject for Obj_LevelResults. The native
         // allocation lands in a lower free SST slot than the capsule, so its
         // Obj_LevelResultsInit entry cannot run until the next ExecuteObjects
-        // pass (sonic3k.asm:182118-182137).
+        // pass. Its first dispatch submits the art (sub_86984,
+        // sonic3k.asm:182042-182063; Obj_LevelResultsInit, 62557-62593).
         return true;
-    }
-
-    @Override
-    protected boolean shouldDeferInitialResultsArtLoadDispatch() {
-        // sub_86984 allocates Obj_LevelResults through the
-        // Flying_carrying_Sonic_flag branch. Preserve that allocation-time
-        // ROM state across the lower-slot delay before Obj_LevelResultsInit.
-        return allocatedFromFlyingCarry;
     }
 
     @Override
@@ -70,6 +57,7 @@ public class Mgz2ResultsScreenObjectInstance extends S3kResultsScreenObjectInsta
 
     @Override
     protected void applyCameraFollowExitState(Camera camera, boolean lbzAct2PostBossHandoff) {
+        if (resultsCharacter() == PlayerCharacter.KNUCKLES) return;
         // ROM loc_6C8F4 writes Scroll_lock=1 at the MGZ results exit while the
         // carried Sonic/Tails fly-off and palette transition remain active.
         camera.setScrollLocked(true);

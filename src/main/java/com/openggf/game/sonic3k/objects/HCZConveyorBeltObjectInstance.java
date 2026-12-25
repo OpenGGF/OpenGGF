@@ -28,8 +28,7 @@ import java.util.Map;
  * automatic horizontal movement and player animation control via direct mapping
  * frame manipulation.
  * <p>
- * The object uses a shared load array to prevent duplicate instances, since conveyor
- * belts are wide and the object spawner may attempt to load them multiple times.
+ * Multiple placements of the same belt share one live owner per full subtype.
  * <p>
  * Fan interaction: When the player is on the belt (object-controlled), any fan
  * blowing on them sets {@code ground_vel = 1}. The belt's animation routine reads
@@ -46,7 +45,7 @@ import java.util.Map;
 public class HCZConveyorBeltObjectInstance extends AbstractObjectInstance
         implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
-    // ===== Conveyor belt boundary data table (word_31124, sonic3k.asm:66327-66343) =====
+    // HCZConveyor_BoundsData (sonic3k.asm:66332-66348) is shared by belts and spikes.
     // Each entry: { leftX, rightX } defining the horizontal bounds of a belt.
     private static final int[][] BELT_BOUNDS = {
             {0x0B28, 0x0CD8},  // subtype 0
@@ -67,11 +66,22 @@ public class HCZConveyorBeltObjectInstance extends AbstractObjectInstance
             {0x3328, 0x33D8},  // subtype 15
     };
 
-    // ===== Shared load array (Conveyor_belt_load_array, sonic3k.constants.asm:324) =====
-    // The ROM indexes this with the full subtype byte before masking the low nibble
-    // for the bounds table. HCZ uses paired placements like 0x00/0x10 for the
-    // top/bottom belt pair, so they must not collide here.
-    private static final boolean[] loadArray = new boolean[0x100];
+    static int beltLeft(int subtype) {
+        return BELT_BOUNDS[subtype & 0x0F][0];
+    }
+
+    static int beltRight(int subtype) {
+        return BELT_BOUNDS[subtype & 0x0F][1];
+    }
+
+    // Load_Sprites (sonic3k.asm:37520-37523,37595-37598) publishes the
+    // preceding camera chunk. Both ends of the belt count as in range.
+    static boolean outsideBeltRange(int cameraX, int width, int left, int right) {
+        int coarseBack = (cameraX - 0x80) & 0xFF80;
+        int extension = Math.max(0, width - 320);
+        return coarseBack < (left & 0xFF80) - CAMERA_MARGIN - extension
+                || coarseBack > (right & 0xFF80);
+    }
 
     // ===== Player animation frame table (byte_314D2, sonic3k.asm:66659) =====
     // 32 entries: maps animation phase (upper nibble of phase byte + frame set offset) to
@@ -175,9 +185,8 @@ public class HCZConveyorBeltObjectInstance extends AbstractObjectInstance
         this.rawSubtype = spawn.subtype() & 0xFF;
         this.subtypeIndex = rawSubtype & 0x0F;
 
-        int[] bounds = BELT_BOUNDS[subtypeIndex];
-        this.leftBound = bounds[0];
-        this.rightBound = bounds[1];
+        this.leftBound = beltLeft(subtypeIndex);
+        this.rightBound = beltRight(subtypeIndex);
 
         // ROM: Adjust active bounds based on orientation (sonic3k.asm:66368-66381)
         if (!flipped) {
@@ -191,15 +200,6 @@ public class HCZConveyorBeltObjectInstance extends AbstractObjectInstance
         }
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Self-contained: all state (including the {@code final} bound fields) is
-     * derived deterministically from the captured spawn, so re-running the constructor
-     * reproduces it exactly. Replaces the former explicit dynamic restore path
-     * (Phase-2 codec-deletion batch 2).
-     */
-
     @Override
     public void releasePlayersForVisualDirection() {
         releaseAllCapturedPlayers();
@@ -207,19 +207,19 @@ public class HCZConveyorBeltObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        // ROM: First-frame initialization (sonic3k.asm:66346-66382)
         if (!initialized) {
-            initialized = true;
-            // ROM: tst.b (a1,d0.w) / beq.s loc_31186 — check if already loaded
-            if (loadArray[rawSubtype]) {
-                // Another instance is already loaded — delete self
-                // ROM: loc_31180 clears respawn_addr bit 7 before
-                // Delete_Current_Sprite (sonic3k.asm:66357-66363).
-                setDestroyedByOffscreen();
-                return;
+            // Obj_HCZConveyorBelt (sonic3k.asm:66351-66368) claims the full
+            // subtype before masking it for the bounds. Only the admitted belt
+            // clears it at HCZConveyorBelt_DeleteAndReleaseSlot
+            // (sonic3k.asm:66413-66421). Derive that bit from the live owner so
+            // rejecting a duplicate or restoring a snapshot cannot clear it.
+            for (var other : services().objectManager().activeObjectsOfType(HCZConveyorBeltObjectInstance.class)) {
+                if (other != this && other.initialized && !other.isDestroyed() && other.rawSubtype == rawSubtype) {
+                    setDestroyedByOffscreen();
+                    return;
+                }
             }
-            // ROM: move.b #1,(a1,d0.w) — mark as loaded
-            loadArray[rawSubtype] = true;
+            initialized = true;
         }
 
         NativePlayerSlots slots = NativePlayerSlots.resolve(services().playerQuery(), playerEntity);
@@ -250,21 +250,8 @@ public class HCZConveyorBeltObjectInstance extends AbstractObjectInstance
         }
         releaseMissingExtensions(participants);
 
-        // Camera culling (sonic3k.asm:66395-66404)
-        // ROM reads Camera_X_pos_coarse_back, which Load_Sprites recomputes as
-        // (Camera_X_pos - $80) & $FF80 before Process_Sprites.
-        int cameraX = ((services().camera().getX() & 0xFFFF) - 0x80) & 0xFF80;
-        // Extend only the forward (right-side) visibility margin. Camera X is
-        // the left edge, so the trailing/right-edge test remains ROM-native.
-        int widescreenExtension = Math.max(0, viewportWidth() - 320);
-        int leftCheck = (leftBound & 0xFF80) - CAMERA_MARGIN - widescreenExtension;
-        if (cameraX < leftCheck) {
-            unloadBelt();
-            return;
-        }
-        int rightCheck = rightBound & 0xFF80;
-        if (cameraX > rightCheck) {
-            unloadBelt();
+        if (outsideBeltRange(services().camera().getX(), viewportWidth(), leftBound, rightBound)) {
+            setDestroyedByOffscreen();
         }
     }
 
@@ -635,23 +622,6 @@ public class HCZConveyorBeltObjectInstance extends AbstractObjectInstance
     }
 
     /**
-     * Unloads the belt object when it goes off-screen.
-     * <p>
-     * ROM: loc_31204 (sonic3k.asm:66408-66419).
-     */
-    private void unloadBelt() {
-        // ROM: move.b #0,(a1,d0.w) — clear load flag
-        loadArray[rawSubtype] = false;
-
-        // Release any captured players
-        // (In the original, players are released by the state checks in processOnBelt
-        //  on the next frame. We proactively release here for safety.)
-        // ROM: loc_31204 clears respawn_addr bit 7 before Delete_Current_Sprite
-        // (sonic3k.asm:66696-66705), so the placement remains re-spawnable.
-        setDestroyedByOffscreen();
-    }
-
-    /**
      * Prevents the ObjectManager's standard out-of-range check from unloading this
      * belt. The belt can be very wide (leftBound to rightBound, up to 688px) but
      * {@link #getX()} returns leftBound, so the ObjectManager's isOutOfRangeS1
@@ -673,14 +643,12 @@ public class HCZConveyorBeltObjectInstance extends AbstractObjectInstance
     @Override
     public void onUnload() {
         releaseAllCapturedPlayers();
-        loadArray[rawSubtype] = false;
     }
 
     @Override
     public void setDestroyed(boolean destroyed) {
         if (destroyed && !isDestroyed()) {
             releaseAllCapturedPlayers();
-            loadArray[rawSubtype] = false;
         }
         super.setDestroyed(destroyed);
     }
@@ -780,13 +748,6 @@ public class HCZConveyorBeltObjectInstance extends AbstractObjectInstance
                     "P1: ph=" + Integer.toHexString(p1State.phase & 0xFF),
                     DebugColor.GREEN);
         }
-    }
-
-    /**
-     * Resets the shared load array. Must be called on level reset/load.
-     */
-    public static void resetLoadArray() {
-        java.util.Arrays.fill(loadArray, false);
     }
 
     // ===== Per-player belt state =====

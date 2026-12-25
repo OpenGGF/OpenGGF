@@ -1,5 +1,6 @@
 package com.openggf.tools.modsdk;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.ModSubsystem;
 import com.openggf.io.ModInputLimits;
 import com.openggf.mods.BundledModManifest;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.zip.ZipInputStream;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -33,6 +35,35 @@ class TestBundledModPackager {
     private static final Path BASEDIR = Path.of("").toAbsolutePath();
 
     @TempDir Path temp;
+
+    @Test void projectDefaultsAreWrittenIntoThePinnedManifest() throws Exception {
+        Path checkout = temp.resolve("checkout");
+        Path project = checkout.resolve("examples/hello-scene");
+        try (var files = Files.walk(BASEDIR.resolve("examples/hello-scene/src"))) {
+            for (Path source : files.toList()) {
+                Path destination = project.resolve("src").resolve(
+                        BASEDIR.resolve("examples/hello-scene/src").relativize(source));
+                if (Files.isDirectory(source)) Files.createDirectories(destination);
+                else Files.copy(source, destination);
+            }
+        }
+        Files.writeString(project.resolve("bundled.properties"), "enabledByDefault=false\n");
+        // Android uses an isolated Maven build directory, with its own generated art.
+        Path build = temp.resolve("isolated-build");
+        Path generated = Files.createDirectories(build.resolve(
+                "bundled-mod-resources/examples/hello-scene"));
+        Files.writeString(generated.resolve("bundled-art.txt"), "prepared art");
+        Path output = build.resolve("bundled");
+        BundledModManifest manifest = BundledModPackager.packageProjects(checkout, output,
+                temp.resolve("manifest.json"), List.of("examples/hello-scene"),
+                System.getProperty("java.class.path"), System.out);
+        assertFalse(manifest.mods().getFirst().enabledByDefault());
+        try (java.util.jar.JarFile jar = new java.util.jar.JarFile(
+                output.resolve(manifest.mods().getFirst().file()).toFile())) {
+            assertEquals("prepared art", new String(jar.getInputStream(
+                    jar.getJarEntry("bundled-art.txt")).readAllBytes(), StandardCharsets.UTF_8));
+        }
+    }
 
     @Test void examplePayloadPackagesBootsTrustedAndLoadsFromAnInstallDirectory() throws Exception {
         Path install = temp.resolve("install");
@@ -104,8 +135,103 @@ class TestBundledModPackager {
         assertEquals(List.of("a", "b/c"), BundledModPackager.projects("a, b/c\n"));
     }
 
-    @Test void validatorWarningsFailTheBuildAndProjectsMustStayInsideTheCheckout() throws Exception {
-        Path project = temp.resolve("checkout/mods/leaky");
+    private static void copyHelloScene(Path project) throws Exception {
+        try (var files = Files.walk(BASEDIR.resolve("examples/hello-scene/src/main"))) {
+            for (Path source : files.toList()) {
+                Path destination = project.resolve("src/main").resolve(
+                        BASEDIR.resolve("examples/hello-scene/src/main").relativize(source));
+                if (Files.isDirectory(source)) Files.createDirectories(destination);
+                else Files.copy(source, destination);
+            }
+        }
+    }
+
+    @Test void onlyTrustedBuildsGenerateResourcesAndValidateTheResult() throws Exception {
+        Path checkout = temp.resolve("test checkout");
+        String name = "examples/translated";
+        Path project = checkout.resolve(name);
+        copyHelloScene(project);
+        Path script = project.resolve("generate_resources.py");
+        Files.writeString(script, """
+                import os, sys
+                from pathlib import Path
+                output = Path(sys.argv[1])
+                assert output.is_absolute() and os.environ["OPENGGF_CLI_CLASSPATH"]
+                assert (output / "i18n/locales/de.arb").is_file()
+                (output / "generated.txt").write_bytes(Path("input.txt").read_bytes())
+                """);
+        Path out = temp.resolve("out");
+        String classpath = System.getProperty("java.class.path");
+        // The ordinary entry point must not run a project script. Its input doesn't even exist yet.
+        var plain = BundledModPackager.packageProjects(checkout, out, temp.resolve("plain.json"),
+                List.of(name), classpath, System.out);
+        Files.writeString(project.resolve("input.txt"), "built asset");
+        String python = System.getProperty("bundled.python",
+                System.getProperty("os.name", "").startsWith("Windows") ? "python" : "python3");
+        var generated = BundledModPackager.packageProjects(checkout, out, temp.resolve("generated.json"),
+                List.of(name), null, "true", python, classpath, System.out);
+        var entry = generated.mods().getFirst();
+        assertNotEquals(plain.mods().getFirst().sha256(), entry.sha256());
+        try (var jar = new java.util.jar.JarFile(out.resolve(entry.file()).toFile())) {
+            assertEquals("built asset", new String(jar.getInputStream(jar.getJarEntry("generated.txt")).readAllBytes(),
+                    StandardCharsets.UTF_8));
+        }
+        assertFalse(Files.exists(project.resolve("src/main/resources/generated.txt")));
+
+        Files.writeString(script, "import sys, pathlib\npathlib.Path(sys.argv[1], 'i18n/locales/de.arb').write_text('{')");
+        Path rejected = temp.resolve("rejected.json");
+        ByteArrayOutputStream log = new ByteArrayOutputStream();
+        assertThrows(IllegalStateException.class, () -> BundledModPackager.packageProjects(checkout, out,
+                rejected, List.of(name), null, "true", python, classpath, new PrintStream(log)));
+        assertTrue(log.toString(StandardCharsets.UTF_8).contains("MOD_CATALOG_LOCALE_INVALID"));
+        Files.writeString(script, "raise SystemExit(7)");
+        var failure = assertThrows(java.io.IOException.class, () -> BundledModPackager.packageProjects(checkout,
+                out, rejected, List.of(name), null, "true", python, classpath, System.out));
+        assertTrue(failure.getMessage().contains("exit 7"), failure::getMessage);
+        assertFalse(Files.exists(rejected));
+    }
+
+    /** Bundled racing/boss-rush mods ship i18n/ like examples; a broken catalog fails the build. */
+    @Test void bundledProjectsPackTheirTextCatalogAndRejectABrokenOne() throws Exception {
+        Path checkout = temp.resolve("checkout");
+        Path project = checkout.resolve("racing/translated");
+        copyHelloScene(project);
+        Path output = temp.resolve("out");
+        BundledModManifest manifest = BundledModPackager.packageProjects(checkout, output,
+                temp.resolve("m.json"), List.of("racing/translated"), System.getProperty("java.class.path"),
+                System.out);
+        try (java.util.jar.JarFile jar = new java.util.jar.JarFile(
+                output.resolve(manifest.mods().getFirst().file()).toFile())) {
+            assertNotNull(jar.getJarEntry("i18n/source/hello-scene.arb"));
+            assertNotNull(jar.getJarEntry("i18n/locales/de.arb"));
+            assertNotNull(jar.getJarEntry("i18n/locales/es-419.arb"));
+        }
+
+        Files.writeString(project.resolve("src/main/resources/i18n/locales/de.arb"), "{ not json");
+        ByteArrayOutputStream log = new ByteArrayOutputStream();
+        IllegalStateException failure = assertThrows(IllegalStateException.class, () ->
+                BundledModPackager.packageProjects(checkout, output, temp.resolve("m.json"),
+                        List.of("racing/translated"), System.getProperty("java.class.path"),
+                        new PrintStream(log, true, StandardCharsets.UTF_8)));
+        assertTrue(failure.getMessage().contains("warnings are errors"), failure.getMessage());
+        assertTrue(log.toString(StandardCharsets.UTF_8).contains("MOD_CATALOG_LOCALE_INVALID"),
+                () -> log.toString(StandardCharsets.UTF_8));
+
+        // Only the engine build may carry the host catalog marker.
+        Files.copy(BASEDIR.resolve("examples/hello-scene/src/main/resources/i18n/locales/de.arb"),
+                project.resolve("src/main/resources/i18n/locales/de.arb"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.writeString(project.resolve("src/main/resources/" + com.openggf.i18n.ScopedCatalog.HOST_MARKER_ENTRY), "#");
+        ByteArrayOutputStream markerLog = new ByteArrayOutputStream();
+        assertThrows(IllegalStateException.class, () ->
+                BundledModPackager.packageProjects(checkout, output, temp.resolve("m.json"),
+                        List.of("racing/translated"), System.getProperty("java.class.path"),
+                        new PrintStream(markerLog, true, StandardCharsets.UTF_8)));
+        assertTrue(markerLog.toString(StandardCharsets.UTF_8).contains("MOD_CATALOG_HOST_MARKER"),
+                () -> markerLog.toString(StandardCharsets.UTF_8));
+    }
+
+    @Test void validatorWarningsFailUnlessTheExampleIsOnTheMigrationList() throws Exception {
+        Path project = temp.resolve("checkout/examples/leaky");
         Files.createDirectories(project.resolve("src/main/java/leaky"));
         Files.writeString(project.resolve("src/main/java/leaky/LeakyMod.java"), """
                 package leaky;
@@ -125,23 +251,31 @@ class TestBundledModPackager {
                 version: 1.0.0
                 authors: [OpenGGF]
                 description: Uses an engine internal.
-                engineApiRange: ">=0.7.0 <0.8.0"
+                engineApiRange: "%s"
                 type: patch
                 baseGame: s2
                 entrypoint: leaky.LeakyMod
                 dependencies: []
                 audioOverrides: {}
                 artOverrides: {}
-                """);
+                """.formatted(CURRENT_API_RANGE));
         Path checkout = temp.resolve("checkout");
         ByteArrayOutputStream log = new ByteArrayOutputStream();
         IllegalStateException failure = assertThrows(IllegalStateException.class, () ->
                 BundledModPackager.packageProjects(checkout, temp.resolve("out"), temp.resolve("m.json"),
-                        List.of("mods/leaky"), System.getProperty("java.class.path"),
+                        List.of("examples/leaky"), System.getProperty("java.class.path"),
                         new PrintStream(log, true, StandardCharsets.UTF_8)));
         assertTrue(failure.getMessage().contains("warnings are errors"), failure.getMessage());
         assertTrue(log.toString(StandardCharsets.UTF_8).contains("NON_API_ENGINE_REFERENCE"));
         assertFalse(Files.exists(temp.resolve("m.json")), "a failed build publishes no manifest");
+
+        Path migrationList = checkout.resolve("tools/modding/supported-consumption-pending.txt");
+        Files.createDirectories(migrationList.getParent());
+        Files.writeString(migrationList, "leaky\n");
+        BundledModManifest bundled = BundledModPackager.packageProjects(checkout,
+                temp.resolve("out"), temp.resolve("m.json"), List.of("examples/leaky"),
+                System.getProperty("java.class.path"), System.out);
+        assertEquals("leaky", bundled.mods().getFirst().id());
 
         assertThrows(IllegalArgumentException.class, () -> BundledModPackager.packageProjects(checkout,
                 temp.resolve("out"), temp.resolve("m.json"), List.of("../outside"),
@@ -205,7 +339,22 @@ class TestBundledModPackager {
                 "src/main/resources/META-INF/native-image/com.openggf/OpenGGF/resource-config.json"));
         String recipe = Files.readString(BASEDIR.resolve("tools/native-image/build.py"));
         assertTrue(recipe.contains("META-INF/openggf/bundled-mods.json"), "native image retains the pinned manifest");
-        assertFalse(nativeResources.contains("META-INF/openggf/"), "no broad META-INF/openggf pattern either");
+        var includes = new ObjectMapper().readTree(nativeResources).at("/resources/includes");
+        String directory = "META-INF/openggf/";
+        String catalogue = directory + "webzone-catalogue.properties";
+        boolean includesCatalogue = false;
+        for (var include : includes) {
+            String pattern = include.required("pattern").asText();
+            if (pattern.contains(directory)) {
+                assertEquals(directory + "webzone-catalogue\\.properties", pattern,
+                        "only the WebZone settings belong in the static native resource list");
+            }
+            includesCatalogue |= catalogue.matches(pattern);
+            for (String other : List.of("bundled-mods.json", "other.properties", "private/payload.jar")) {
+                assertFalse((directory + other).matches(pattern), () -> "broad native resource pattern: " + pattern);
+            }
+        }
+        assertTrue(includesCatalogue, "the native player needs the signed catalogue settings");
         String release = Files.readString(BASEDIR.resolve(".github/workflows/release.yml"));
         assertTrue(release.contains("require_bundled(archive_path, names)"), "native archives are checked");
         assertTrue(release.contains("META-INF/openggf/bundled-mods.json"), "the universal jar manifest is checked");

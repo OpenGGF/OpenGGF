@@ -18,8 +18,9 @@ SmpsSequencer       Processes sequence commands each frame.
   |                 Manages channel state, tempo, loops, modulation.
   |                 Produces register writes.
   |
-  +---> Ym2612Chip  FM synthesis (6 channels). Software emulation based
-  |                 on Genesis Plus GX reference core.
+  +---> FM chip     FM synthesis (6 channels). audio.fmCore selects
+  |                 FastYm2612Chip ("fast", the default) or Ym2612Chip
+  |                 ("accurate", the Nuked-OPN2 port and parity oracle).
   |
   +---> PsgChip     PSG (4 channels: 3 tone + 1 noise). Software emulation
   |                 based on SMS Power documentation.
@@ -90,13 +91,11 @@ The strict CFG also treats bank-end falloff, malformed roots/pointers, and
 unknown commands/subcommands as unresolved rather than silently advancing;
 `EB` follows its ROM index-plus-pointer layout. The handler recognizes and
 consumes the three commands' documented widths only as defensive syntax
-handling; it does not dispatch sound, halt/resume the native nine song-track
-records, or copy shared Z80 memory. Custom/imported execution is unsupported,
-not a partially implemented feature. The current mod-audio design uses streamed
-media and defines neither a custom SMPS format nor an ingestion route. See
-`docs/architecture/designs/2026-08-09-s3k-custom-smps-meta-command-capability.md`
-for the integration, memory, rewind, variant, and validation gates that must
-all exist before this boundary can change.
+handling. They have no dispatch, pause/resume, or shared-memory semantics for
+stock or custom banks. [Native package tracks](../../modding/formats/smps-package.md)
+use the same sequencer and supported commands. The existing
+[meta-command design](../../architecture/designs/2026-08-09-s3k-custom-smps-meta-command-capability.md)
+records the remaining work for those commands.
 
 ## Per-Game Driver Differences
 
@@ -172,17 +171,24 @@ in S2, SFX IDs start at a different value than music IDs).
 
 ### Using RomOffsetFinder
 
+These searches use the Sonic 2 disassembly and `s2.gen` by default; see
+[Tooling](../cross-referencing/tooling.md#romoffsetfinder) for `--game`, ROM path
+and disassembly options.
+
 ```bash
 # Find music-related addresses
-python3 tools/testing/maven_queue.py exec:java -Dexec.mainClass="com.openggf.tools.disasm.RomOffsetFinder" \
+python3 tools/testing/maven_queue.py -Dmse=off compile exec:java \
+    -Dexec.mainClass="com.openggf.tools.disasm.RomOffsetFinder" \
     -Dexec.args="search Mus" -q
 
 # Find SFX pointer tables
-python3 tools/testing/maven_queue.py exec:java -Dexec.mainClass="com.openggf.tools.disasm.RomOffsetFinder" \
+python3 tools/testing/maven_queue.py -Dmse=off compile exec:java \
+    -Dexec.mainClass="com.openggf.tools.disasm.RomOffsetFinder" \
     -Dexec.args="search SndPtr" -q
 
 # Search ROM for a pointer pattern
-python3 tools/testing/maven_queue.py exec:java -Dexec.mainClass="com.openggf.tools.disasm.RomOffsetFinder" \
+python3 tools/testing/maven_queue.py -Dmse=off compile exec:java \
+    -Dexec.mainClass="com.openggf.tools.disasm.RomOffsetFinder" \
     -Dexec.args="search-rom \"07 72 73 26\"" -q
 ```
 

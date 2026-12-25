@@ -54,6 +54,8 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
     private static final int Y_RADIUS = 0x0F;
 
     private static final int TURN_DELAY = 0x0F;
+    // Obj_WaitOffscreen: width_pixels/height_pixels = $20 placeholder.
+    private static final int WAIT_OFFSCREEN_MARGIN = 0x20;
     private static final int WATERFALL_EMERGE_DELAY = 3;
     private static final int WATERFALL_PRIORITY_DELAY = 0x0F;
 
@@ -103,6 +105,12 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
 
     private boolean initialized;
     private boolean waitingForOnscreen = true;
+    /**
+     * Render_Sprites' render_flags bit 7 for the Obj_WaitOffscreen placeholder,
+     * latched after the camera settles each frame. A freshly placed object has
+     * that bit clear, so its first dispatch can only draw the placeholder.
+     */
+    private boolean placeholderRenderedOnscreen;
     private boolean waterfallOverlayVisible;
     private int animIndex;
     private int animTimer;
@@ -142,13 +150,17 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
             return;
         }
 
-        // Obj_WaitOffscreen owns a $20-by-$20 placeholder and restores the
-        // saved Obj_TurboSpiker operation only after that placeholder has been
-        // rendered. The real initializer runs on the following dispatch.
+        // Obj_WaitOffscreen owns a $20-by-$20 placeholder. loc_85AD2 tests
+        // render_flags bit 7, which only Render_Sprites sets after a draw, so
+        // the placement dispatch draws the placeholder; the next dispatch that
+        // sees the bit restores Obj_TurboSpiker at loc_85B02 and returns
+        // (sonic3k.asm:180362-180393). TurboSpiker_Init runs on the dispatch
+        // after that.
         if (waitingForOnscreen) {
-            if (!isOnScreen(0x20)) {
+            if (!placeholderRenderedOnscreen) {
                 return;
             }
+            placeholderRenderedOnscreen = false;
             waitingForOnscreen = false;
             return;
         }
@@ -167,6 +179,14 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
             case TURN_PAUSE -> updateTurnPause();
             case LAUNCH_PREP -> updateLaunchPrep();
             case SHELLLESS_RUN -> updateShelllessRun();
+        }
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (waitingForOnscreen) {
+            placeholderRenderedOnscreen = isWithinRenderSpriteBounds(
+                    WAIT_OFFSCREEN_MARGIN, WAIT_OFFSCREEN_MARGIN);
         }
     }
 
@@ -699,6 +719,7 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
         private static final int OFFSET_Y = 0x14;
         private TurboSpikerShellChild shell;
         private int mappingFrame = SHELL_TRAIL_FRAME;
+        private boolean initialized;
         private boolean deleteNextFrame;
 
         TurboSpikerTrailEmitter(TurboSpikerShellChild shell) {
@@ -729,6 +750,12 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
+            // TurboSpiker_LaunchTrail_Init draws once before the first
+            // V_int_run_count test (sonic3k.asm:184155-184185).
+            if (!initialized) {
+                initialized = true;
+                return;
+            }
             if (shell.isDeletePending()) {
                 // loc_87DC0 observes parent3 status bit 7 and installs its own
                 // Go_Delete_Sprite operation for the following execution.
@@ -737,12 +764,16 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
             }
 
             if ((vIntRunCount & SPAWN_INTERVAL_MASK) == 0) {
-                int xJitter = ((vIntRunCount >> 2) & 7) - 3;
-                int yJitter = ((vIntRunCount >> 3) & 7) - 3;
-                spawnChild(() -> new TurboSpikerShellDripParticle(
-                        getX() + xJitter,
-                        getY() + yJitter + 4,
-                        shell.getSpawn()));
+                // TurboSpiker_SpawnLaunchParticle consumes one shared random
+                // longword only after CreateChild1_Normal succeeds. The two
+                // words offset X and Y independently (sonic3k.asm:184181-184200).
+                TurboSpikerAnimatedParticle drop = spawnChild(() ->
+                        new TurboSpikerShellDripParticle(getX(), getY() + 4, shell.getSpawn()));
+                if (drop.getSlotIndex() >= 0) {
+                    int random = services().rng().nextRaw();
+                    drop.currentX += (random & 7) - 3;
+                    drop.currentY += ((random >>> 16) & 7) - 3;
+                }
             }
 
             mappingFrame ^= 1;
@@ -800,7 +831,7 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
         }
 
         private TurboSpikerShellDripParticle(ObjectSpawn spawn) {
-            super(spawn, "TurboSpikerShellDrip", spawn.x(), spawn.y(), SHELL_DRIP_FRAMES, 1, 5, false);
+            super(spawn, "TurboSpikerShellDrip", spawn.x(), spawn.y(), SHELL_DRIP_FRAMES, 0, 5, false);
         }
     }
 
@@ -836,7 +867,7 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
                     spawn.x(),
                     spawn.y(),
                     particleFrames(spawn),
-                    1,
+                    (spawn.subtype() & 0xFF) == PARTICLE_KIND_WATER_SPLASH ? 1 : 0,
                     particlePriority(spawn),
                     (spawn.renderFlags() & 1) != 0);
         }
@@ -848,6 +879,12 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
             this.currentY = y;
             this.frames = frames;
             this.frameDelay = frameDelay;
+            // TurboSpiker_LaunchParticle_Init draws frame 5. The zero-delay
+            // Animate_Raw list ends in $F4, which installs Go_Delete_Sprite
+            // for the next pass (sonic3k.asm:184203-184215,184316-184317).
+            if (frames == SHELL_DRIP_FRAMES) {
+                frameTimer = 1;
+            }
             this.priorityBucket = priorityBucket;
             this.mappingFrame = frames[0];
             this.playSound = playSound;
@@ -881,6 +918,10 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
                 services().playSfx(Sonic3kSfx.SPLASH.id);
                 soundPlayed = true;
             }
+            if (frameIndex == frames.length) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
             frameTimer--;
             if (frameTimer >= 0) {
                 return;
@@ -888,7 +929,9 @@ public final class TurboSpikerBadnikInstance extends AbstractS3kBadnikInstance
             frameTimer = frameDelay;
             frameIndex++;
             if (frameIndex >= frames.length) {
-                setDestroyed(true);
+                if (frames != SHELL_DRIP_FRAMES) {
+                    ObjectLifetimeOps.expireDynamic(this);
+                }
                 return;
             }
             mappingFrame = frames[frameIndex];

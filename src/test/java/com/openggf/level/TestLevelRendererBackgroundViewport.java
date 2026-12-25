@@ -1,15 +1,19 @@
 package com.openggf.level;
 
+import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.game.render.AdvancedRenderFrameState;
+import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -273,31 +277,32 @@ class TestLevelRendererBackgroundViewport {
 
         assertTrue(commandBody.matches("(?s).*backgroundPlaneSource\\(currentAdvancedRenderFrameState\\),\\s+"
                         + "pendingBgTilePassRenderWidth,\\s+"
-                        + "pendingBgTilePassRenderHeight,\\s+"
+                        + "tileHeight,\\s+"
                         + "0,\\s+"
-                        + "0,\\s+"
+                        + "tileViewportY,\\s+"
                         + "pendingBgTilePassRenderWidth,\\s+"
-                        + "pendingBgTilePassRenderHeight,\\s+"
+                        + "tileHeight,\\s+"
                         + "pendingBgTilePassBgTilemapWorldOffsetX,.*"),
                 "The background tile pass renders into the BG FBO; its tilemap shader viewport must be the FBO viewport, not the cached screen viewport.");
     }
 
     @Test
-    void logicFrameParallaxPublishesRuntimeStateBeforeAnimatedTilesReadIt() throws Exception {
-        String levelManagerSource = Files.readString(Path.of("src/main/java/com/openggf/level/LevelManager.java"));
-        assertTrue(levelManagerSource.contains("frameRuntimeUpdater.updateParallaxAndAnimatedContent();"),
-                "LevelManager.update must advance parallax and animated content during logic frames.");
+    void logicFrameParallaxPublishesRuntimeStateBeforeAnimatedTilesReadIt() {
+        TestEnvironment.resetAll();
+        LevelManager level = GameServices.level();
+        ParallaxManager parallax = new ParallaxManager();
+        level.parallaxManager = parallax;
+        List<Short> scrollReadByAnimation = new ArrayList<>();
+        level.animatedPatternManager = () -> scrollReadByAnimation.add((short) parallax.getHScroll()[0]);
 
-        String source = Files.readString(Path.of("src/main/java/com/openggf/level/LevelFrameRuntimeUpdater.java"));
-        String method = methodBody(source.replace("\r\n", "\n"), "void updateParallaxAndAnimatedContent(");
+        level.camera.setX((short) 32);
+        level.update();
+        level.advanceLevelFrameCounter();
+        level.camera.setX((short) 64);
+        level.update();
 
-        int parallaxUpdate = method.indexOf("parallaxManager.update(");
-        int animatedPatternUpdate = method.indexOf("animatedPatternManager.update();");
-
-        assertTrue(parallaxUpdate >= 0, "Logic-frame runtime update must update parallax each frame.");
-        assertTrue(animatedPatternUpdate >= 0, "Logic-frame runtime update must update animated patterns each frame.");
-        assertTrue(parallaxUpdate < animatedPatternUpdate,
-                "Parallax/deform runtime state must be published before S3K animated tiles read it.");
+        assertEquals(List.of((short) -16, (short) -32), scrollReadByAnimation,
+                "Animated patterns must read the current background scroll on each logic frame.");
     }
 
     @Test

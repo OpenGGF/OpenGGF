@@ -15,8 +15,8 @@ Ordinary Sonic 2 with two level changes:
 
 Everything else is stock: the title, save slots, the other zones and Act 2.
 
-This is a code mod for the unpublished **Mod API 0.7 candidate** on the development line.
-It needs Java 25, the matching development JVM build and a Sonic 2 World REV01 ROM.
+This code mod needs Java 25, an OpenGGF JVM build that matches the SDK
+and a Sonic 2 World REV01 ROM.
 
 ## Build and install
 
@@ -91,3 +91,11 @@ python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestEmeraldRemix "-Dsonic2
 The ROM catalogue must also find the S2 ROM in the working directory, because the remix
 patch lists it as a prerequisite. Add `-Dremix.trace=1` to print the route bot's position
 every second.
+
+## Translations
+
+Mod Manager metadata (`mod.name`, `mod.description`) lives in
+`src/main/resources/i18n/source/emerald-remix.arb` with translations for all 19 OpenGGF languages
+under `src/main/resources/i18n/locales/`. Clover Valley's zone title card (`CLOVER VALLEY`) uses
+Sonic 2's native A–Z title-card letters. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

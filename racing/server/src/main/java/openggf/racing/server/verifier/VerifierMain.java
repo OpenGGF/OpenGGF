@@ -4,6 +4,7 @@ import openggf.racing.server.config.SecretFile;
 import com.openggf.net.identity.PlayerIdentity;
 
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -14,23 +15,37 @@ import java.util.function.BooleanSupplier;
 
 /** CLI entry point for the operator-supplied-ROM replay verification worker. */
 public final class VerifierMain {
+    private static final System.Logger LOG = System.getLogger(VerifierMain.class.getName());
+
     private VerifierMain() { }
 
     public static void main(String[] args) throws Exception {
+        if (List.of(args).contains("--print-identity")) {
+            printIdentity(args, System.out);
+            return;
+        }
         Arguments options = Arguments.parse(args);
         PlayerIdentity identity = PlayerIdentity.loadOrCreate(options.dataDir());
+        LOG.log(System.Logger.Level.INFO, "verifier key fingerprint " + identity.fingerprint()
+                + "; the master registers only enrolled keys");
         Map<String, Path> roms = new LinkedHashMap<>();
         for (Path rom : options.roms()) {
             roms.put(AttemptReplayHarness.fingerprintForRom(rom), rom);
         }
         HttpMasterApi api = new HttpMasterApi(options.master(),
-                options.registrationToken(), options.trustInsecure());
-        VerifierWorker worker = new VerifierWorker(api, (recording, fingerprint) -> {
+                options.registrationToken(), options.trustInsecure(), identity::sign);
+        VerifierWorker worker = new VerifierWorker(api, new VerifierWorker.Replayer() {
+            @Override public AttemptReplayHarness.Result replay(openggf.timeattack.AttemptInputRecording recording, String fingerprint) {
+                return replay(recording,fingerprint,java.util.List.of());
+            }
+            @Override public AttemptReplayHarness.Result replay(openggf.timeattack.AttemptInputRecording recording, String fingerprint,
+                    java.util.List<openggf.racing.server.master.VerificationJobQueue.SwapReceipt> receipts) {
             Path rom = roms.get(fingerprint);
             return rom == null
                     ? new AttemptReplayHarness.Result(false, -1, -1, -1,
                     "", 0, "fingerprint mismatch")
-                    : AttemptReplayHarness.replay(recording, rom);
+                    : AttemptReplayHarness.replay(recording, rom,ignored -> {},receipts);
+            }
         }, identity);
         VerifierShutdown shutdown = new VerifierShutdown();
         Thread owner = Thread.currentThread();
@@ -50,6 +65,23 @@ public final class VerifierMain {
                 // The running hook is already awaiting finished(), and owns JVM shutdown.
             }
         }
+    }
+
+    /**
+     * {@code --print-identity [--data DIR]}: creates the worker key if needed and prints its
+     * fingerprint, which the master's operator enrolls. Contacts nothing.
+     */
+    static void printIdentity(String[] args, PrintStream out) throws Exception {
+        Path data = Path.of("verifier-data");
+        for (int index = 0; index < args.length; index++) {
+            switch (args[index]) {
+                case "--print-identity" -> { }
+                case "--data" -> data = Path.of(Arguments.value(args, ++index, "--data"));
+                default -> throw new IllegalArgumentException(
+                        "--print-identity accepts only --data DIR, not " + args[index]);
+            }
+        }
+        out.println(PlayerIdentity.loadOrCreate(data).fingerprint());
     }
 
     /** Runs one cycle for {@code --once}, otherwise the surviving poll loop. */

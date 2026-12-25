@@ -7,6 +7,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -84,7 +85,7 @@ public class MGZSwingingSpikeBallObjectInstance extends AbstractObjectInstance
             verticalAngleWord = 0x8000;
             verticalSpeedWord = VERTICAL_SPEED_INIT;
         }
-        updateGeometry();
+        updateGeometry(0);
     }
 
     @Override
@@ -95,7 +96,15 @@ public class MGZSwingingSpikeBallObjectInstance extends AbstractObjectInstance
 
         reserveRomChildSlot();
         int oldAngle = currentAngleByte();
-        updateGeometry();
+        var objects = tryServices() != null ? services().objectManager() : null;
+        int fraction = objects == null ? 0 : ObjectManagerInternalAccess.sineCosineInputFraction(objects);
+        int step = updateGeometry(fraction);
+        if (objects != null) {
+            // sub_3424A and sub_342A6 leave the signed integer part of the
+            // cosine step as the next swing's input fraction. The link
+            // accumulator is separate (sonic3k.asm:70722-70784).
+            ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, step >>> 16);
+        }
 
         if (verticalMode) {
             if (isNegativeAngle(oldAngle)) {
@@ -139,13 +148,13 @@ public class MGZSwingingSpikeBallObjectInstance extends AbstractObjectInstance
         svc.objectManager().allocateChildSlotsAfter(spawn, ROM_CHILD_SLOT_COUNT, getSlotIndex());
     }
 
-    private void updateGeometry() {
+    private int updateGeometry(int fraction) {
         int angle = currentAngleByte();
         // ROM: GetSineCosine -> swap d1 -> asr.l #4
         // This yields a signed 16.16 step of cos(angle) * 16, accumulated per link.
         // Using a per-link fixed-point accumulator preserves subpixel carry between
         // links, which makes the swing smoother and reaches farther at shallow angles.
-        int stepFixed = TrigLookupTable.cosHex(angle) << 12;
+        int stepFixed = MGZSwingingPlatformObjectInstance.cosineStep(angle, fraction);
         int distanceFixed = stepFixed;
 
         for (int i = 0; i < LINK_COUNT; i++) {
@@ -174,6 +183,7 @@ public class MGZSwingingSpikeBallObjectInstance extends AbstractObjectInstance
         ballInFront = isNegativeAngle(angle);
         linksInFrontOfAnchor = verticalMode || isMovingLeft(angle, ballDistance);
         anchorFrame = verticalMode ? FRAME_VERTICAL_ANCHOR : FRAME_HORIZONTAL_ANCHOR;
+        return stepFixed;
     }
 
     private boolean isMovingLeft(int angle, int currentBallDistance) {

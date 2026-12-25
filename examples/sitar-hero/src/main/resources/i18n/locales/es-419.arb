@@ -1,0 +1,192 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "title.keys": "FLECHAS: ELEGIR   ENTER / A: OK   ESC / B: SALIR",
+  "@title.keys": {
+    "x-openggf": {
+      "sourceHash": "ba2868d7e5d9d672fc558622542fdd90c5a2fa4fb309acc7e8a4093acc524e84",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "results.you_win": "¡GANASTE!",
+  "@results.you_win": {
+    "x-openggf": {
+      "sourceHash": "e8b255daa99e671a554f2b66724d31234101a38eb9c26e7d6e7ba51ad12f9dfb",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "help.drums": "BONGÓS: presiona cada pad de color al llegar a la línea. La barra dorada es el bombo. Solo cuentan pulsaciones nuevas; mantener no golpea.",
+  "@help.drums": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c17331da887116d21198b8869845ff2f8ac134a4c487b631c8dcdf9d16ae06f7",
+      "reviewed": false
+    }
+  },
+  "online.err.protocol_mismatch": "Protocolo incompatible. Usen la misma versión de Sitar Hero.",
+  "@online.err.protocol_mismatch": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "79155ef54f5870c9711150a8127f1a68eb527e55eba1350011102b3054c7e4ae",
+      "reviewed": false
+    }
+  },
+  "online.err.no_shared_rom": "Sin ROMs en común. Ambos necesitan al menos un juego coincidente.",
+  "@online.err.no_shared_rom": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "803e2f3188014e8d326dc3d431dd018505a1eff151e64d1e3a34b1f0bcedace6",
+      "reviewed": false
+    }
+  },
+  "online.err.chart_mismatch": "Partitura o frecuencia de audio distintas. Usen la misma versión y tasa.",
+  "@online.err.chart_mismatch": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "550f7733b14e1a145ef12b5d8536a11d65e2b7f56d896456614e7377a9c67b29",
+      "reviewed": false
+    }
+  },
+  "settings.heading": "J{player} / {profile, select, drums {BONGÓS} other {TRASTES}} / {device, select, pad {CONTROL} other {TECLADO}}",
+  "@settings.heading": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "de8fbe77d803918782d5dbcc2b812014beaca33fce195bc2113c0d0c1b59e3e1",
+      "reviewed": false
+    }
+  },
+  "settings.status_capture": "Presiona una tecla o un botón, aprieta un gatillo o mueve una palanca",
+  "@settings.status_capture": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "fa027b8658deac1b72b6881b0d1d699b24091a5e286e841aee765b3eeb938f41",
+      "reviewed": false
+    }
+  },
+  "calibration.instructions": "Presiona {key} al ritmo de la batería al menos ocho veces para medir el desfase de entrada.",
+  "@calibration.instructions": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "d870c78937039649cf345056c82cdee59c052f2fcbd875f0df319fb2a2c8743e",
+      "reviewed": false
+    }
+  },
+  "story.scene.s1_labyrinth_intro.p.knuckles": "La salida va antes del bis. Manténganla despejada.",
+  "@story.scene.s1_labyrinth_intro.p.knuckles": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a6acff88db9a5de1874829707bffcc30bf570dda7281dbf7ab9b16bbd9c10f7b",
+      "reviewed": false
+    }
+  },
+  "story.scene.s1_finale_intro.p.knuckles": "Puertas abiertas. Público listo. Toquen.",
+  "@story.scene.s1_finale_intro.p.knuckles": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "8bc2dea901e83afd073df79404f7777f5dec457d474845308625f1c2bdc36941",
+      "reviewed": false
+    }
+  },
+  "story.scene.s1_outro.p.knuckles": "Dejaron los caminos abiertos. Ayudaré a cargar el escenario.",
+  "@story.scene.s1_outro.p.knuckles": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "89e31322dcbab3b6fb6e36c814f032c8f340cbb211ef1dbffdf3731b03195b65",
+      "reviewed": false
+    }
+  },
+  "story.scene.s2_emerald_hill_intro.p.egg_robo": "Egg Robo clava con firmeza el cartel de concierto gratis y comprueba si tapa al baterista.",
+  "@story.scene.s2_emerald_hill_intro.p.egg_robo": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "642a2a1f9c814fafc4528ecf9759a8e83d646c840771ccd8182231832c5c38f1",
+      "reviewed": false
+    }
+  },
+  "story.scene.s2_aquatic_ruin_intro.l.3": "Está bien, me convenciste del concierto acústico.",
+  "@story.scene.s2_aquatic_ruin_intro.l.3": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "f7359449d177a31b9d212781a0b000df9648f616dbe3b00690c78156ecb827cd",
+      "reviewed": false
+    }
+  },
+  "story.scene.s2_oil_ocean_intro.p.knuckles": "Sacaré del humo al público que espera. Avisen cuando el escenario esté listo.",
+  "@story.scene.s2_oil_ocean_intro.p.knuckles": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "6b82fe39789197c323bef2c5b911289776ae8fcd91f31aa2cdf485cc00c08964",
+      "reviewed": false
+    }
+  },
+  "story.scene.s2_sky_chase_intro.l.2": "De acuerdo. Tú mandas, Tails. Dame un hueco donde entrar.",
+  "@story.scene.s2_sky_chase_intro.l.2": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "77d008c347a72ec19d1671473dafa0915cf5d57c85074e243968543382686d80",
+      "reviewed": false
+    }
+  },
+  "story.scene.s2_outro.p.knuckles": "Dejaron espacio para el público. Lo notaron.",
+  "@story.scene.s2_outro.p.knuckles": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c2310dedb01148631962a5f9169ac31ee2caa3b85cf8913b3bf7125fef37405e",
+      "reviewed": false
+    }
+  },
+  "story.scene.s3k_carnival_night_intro.l.0": "El público pequeño no puede ver desde ahí abajo. ¿Pueden girar el escenario hacia ese saliente?",
+  "@story.scene.s3k_carnival_night_intro.l.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "ebd743b67c47d5f9b321db5fcd24f6642bf9a145446699d5fceb53d35ade5a08",
+      "reviewed": false
+    }
+  },
+  "story.scene.s3k_launch_base_intro.p.sonic": "Un final rápido y luego una salida tranquila. Den tiempo a la gente para llevar a sus hijos.",
+  "@story.scene.s3k_launch_base_intro.p.sonic": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "c9e3a9ecb2b38b7457ae306ccefce740f3f9d90cb01fc768d735539e32365d24",
+      "reviewed": false
+    }
+  },
+  "story.scene.s3k_sandopolis_intro.l.0": "Empiecen en voz baja. Estas salas han tenido un largo sueño.",
+  "@story.scene.s3k_sandopolis_intro.l.0": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a04b7a141611e66241b38e485f135dad084ec3491443b1a0825a35d0c5032295",
+      "reviewed": false
+    }
+  },
+  "story.scene.s3k_encore_intro.l.2": "Les pido el estribillo lento. Nunca lo tocaron aquí.",
+  "@story.scene.s3k_encore_intro.l.2": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "78c305fb1c9168247358a1c9412083401be81ffa52f658eee4ce0ad89868fe7a",
+      "reviewed": false
+    }
+  },
+  "story.scene.s3k_encore_intro.l.4": "El bafle pequeño también es mío. Acepto su entusiasmo por él.",
+  "@story.scene.s3k_encore_intro.l.4": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "a1e70d116b120375f7a9cf6e2dee856702f73c51fb83cae6883113373e256922",
+      "reviewed": false
+    }
+  },
+  "title.live_at": "EN VIVO EN {venue}",
+  "@title.live_at": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "2c2c89ae7586298d0182b079a2bfca397dececeebd79912177968fef54538613",
+      "reviewed": false
+    }
+  }
+}

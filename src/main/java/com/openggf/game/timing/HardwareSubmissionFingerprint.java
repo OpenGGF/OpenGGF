@@ -1,12 +1,13 @@
 package com.openggf.game.timing;
 
+import com.openggf.platform.HexBytes;
+
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Objects;
 
 /** Canonical SHA-256 identity for independently submitted ROM-backed work. */
@@ -24,6 +25,16 @@ public final class HardwareSubmissionFingerprint {
                 submission.destinationLength(),
                 submission.compressionVariant(),
                 submission.moduleCount());
+    }
+
+    /** Canonical identity of an independently resolved disc work submission. */
+    public static String computeDiscWork(int extentBlock, int size, String role) {
+        return computeCanonical(HardwareWorkKind.DISC_WORK.name(), extentBlock, size, 0, 0, role, 0);
+    }
+
+    /** Frozen identity domain of the resident SPMM results setup, separate from disc admission. */
+    public static String computeCdResidentResultsProgram(int extentBlock, int size) {
+        return computeCanonical("SCD_STAGE_LOAD", extentBlock, size, 0, 0, "RunMMD", 0);
     }
 
     static String computeCanonical(
@@ -46,7 +57,7 @@ public final class HardwareSubmissionFingerprint {
                 moduleCount);
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(canonical);
-            return "sha256:" + HexFormat.of().formatHex(digest);
+            return "sha256:" + HexBytes.format(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is unavailable", e);
         }

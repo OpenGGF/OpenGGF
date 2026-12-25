@@ -114,7 +114,7 @@ young JVMs whose current RSS has not reached their peak. Reservations are admiss
 estimates, not hard resource enforcement. Unrelated host load can change afterwards.
 
 The settings live in shared Git configuration, documented in the
-[testing guide](../../../tools/testing/README.md#queued-maven-execution).
+[testing guide](../../../tools/testing/README.md#build-only-maven-execution-and-queued-tests).
 `OPENGGF_MAVEN_QUEUE=serial` keeps an invocation exclusive. Unsupported/inaccessible
 resource counters and CPU allocations too small for two reservations retain serial
 progress. Two-worker category runs, nonstandard explicit Maven profiles, thread/fork/

@@ -5,9 +5,8 @@ using assets from your supplied ROMs or an imported level. It supports foregroun
 and background layouts, block/chunk composition, collision assignments,
 object/ring placement, launch properties, project saves, and playtesting.
 
-The project and export workflows below describe the **0.7.20261105 release**, including
-the unpublished candidate Mod API. The editor is experimental; this guide does not
-describe the 0.6 editor's feature set.
+The project and export workflows below describe **OpenGGF 0.8.20261225**
+with Mod API 0.8.0. The editor is experimental.
 
 Start at **Advanced → Editor projects** on the master title (**More** replaces
 **Advanced** on narrow layouts). The same project
@@ -18,6 +17,22 @@ cutscenes/boss scripts, and campaign packaging are separate workflows.
 For authored sprite films and mod cutscenes, press **F4** to open
 [OpenGGF Stageplay](stageplay.md). It shares the loaded set with a separate
 directing document and preserves the level workspace when you switch back.
+
+A first level goes through five steps. Each links to its section below.
+
+```mermaid
+flowchart LR
+    A[New blank level] --> B[Paint blocks<br/>and place objects]
+    B --> C[Save project as<br/>.ogfproject]
+    C --> D[Playtest with F5,<br/>return with Shift+Tab]
+    D --> E[Export level<br/>Ctrl+Shift+E]
+```
+
+1. [Start a project](#start-a-project) and set its level properties.
+2. [Edit the level](#edit-the-level): brushes, objects and rings.
+3. [Save](#save-and-reopen-safely) the `.ogfproject` (`Ctrl+S`).
+4. [Playtest and return](#playtest-and-return). Playtests never change or save the project.
+5. [Export a playable level](#export-a-playable-level) to a new directory.
 
 ## Start a project
 
@@ -34,6 +49,8 @@ directing document and preserves the level workspace when you switch back.
 *New blank level after choosing Sonic 2 and an Emerald Hill asset library.
 Dimensions count map cells; an 8×4 Sonic 2 canvas is 1024×512 pixels.*
 
+### Edit a stock layout
+
 To edit a stock layout, enable `debug.flags.editor`, load the zone/act in
 gameplay, and press `Shift+Tab`. Native editing preserves ROM collision and
 camera semantics, including Sonic 1 loop flags. S3K starts from its complete ROM
@@ -41,10 +58,15 @@ asset library rather than transient intro art; this does not import a running
 cutscene or event phase. Native playtests use independent snapshots; returning restores
 your edits and undo history. `F5` starts at the source act's start, while `Shift+Tab`
 starts at a validated cursor. Playtesting does not save native edits or publish a
-gameplay sidecar. Save records native edits;
-leaving for another project or quitting prompts for unsaved changes. Native edit
-files store terrain descriptors and object/ring placements. Palette edits, imported
-art and project settings require a portable project; native palette cells are read-only.
+gameplay sidecar. Press `Ctrl+S` to save terrain edits and object and ring placements.
+Leaving for another project or quitting prompts for unsaved changes.
+
+When you reopen a stage with saved edits, saving again keeps the earlier edits
+alongside any new ones. Restore a block, chunk or map cell to its original value
+to remove that change from the save. Terrain changes made during gameplay stay
+out of the file. Native palette cells are read-only. Use a portable project for
+palette edits, imported art and project settings.
+
 S3K native edit files are not automatically reapplied on a fresh ROM load; use a
 portable project for a complete reusable authoring document.
 Choose **Editor projects → Clone native layout as project** to turn a compatible
@@ -58,19 +80,27 @@ Sonic 1 loop flags, fail with an explanation; use **New blank level** with that 
 library instead. An incompatible stock object can also prevent playtesting or
 export until it is removed or replaced.
 
+A source-backed Sonic CD `.ogfproject` retains the disc identity and exact stage
+payload (zone, act, period and program). Playtest reloads that stage before
+applying the edits. See [Sonic CD native projects](#sonic-cd-native-projects) for
+the disc and export requirements.
+
+### Open and import
+
 **Open project** reopens a complete `.ogfproject`. **Import exported level** reads a canonical level
 export directory containing `level.json` and its binary assets; choose its host
 game so native geometry and object semantics can be checked. Import creates an
 editable project rather than overwriting the export.
 
 **Advanced → Import content** also accepts `.ogfproject` files, level folders,
-`level.json`, and level ZIPs. A level ZIP can hold the exported files at its root
+`level.json`, level ZIPs, and [native project folders and ZIPs](#sonic-cd-native-projects).
+A level ZIP can hold the exported files at its root
 or inside one enclosing folder. Drop one item onto the idle master title or
 editor window, or use **Browse files**, then review the detected name, game and
 action. **Import level into editor** creates a new editable project;
-**Open project in editor** reopens the project file. Both preserve the current document until any required
-save/discard/cancel choice is resolved. Invalid content reports an error without
-changing the source.
+**Open project in editor** opens a saved project or a native project export. Both
+preserve the current document until any required save/discard/cancel choice is
+resolved. Invalid content reports an error without changing the source.
 
 The shared screen also installs mod and mutator packages at the master title.
 They remain disabled, and **MODS** opens for enablement, code trust and Apply.
@@ -546,3 +576,31 @@ To package the exported directory into a mod, continue with the
 [`ggfmod` conversion/validation](../../modding/ggfmod.md). Exported ROM-derived
 assets remain subject to their original rights; exporting them does not grant
 permission to redistribute them.
+
+### Sonic CD native projects
+
+Choose **Sonic CD**, a zone, then an act and time period to create a project
+from that native stage. The verified USA disc is required. Projects retain a
+bounded source reference, the current layout dimensions, and authored edits.
+Player starts use terrain coordinates. Native camera limits are camera origins.
+Save/reopen and cloning preserve the source. Playtest reloads the native stage
+through the game owner before applying terrain, tile, object and ring edits.
+Existing placement IDs retain their second subtype and time mask after moves;
+new IDs default to second subtype zero and the selected period only.
+Choose **Resize level** to grow or crop either dimension. The top-left overlap
+keeps its contents, and new cells start empty. For a smaller layout, allow
+cropping to remove objects and ring groups beyond the new edge. Move the
+player start inside the retained area before cropping if needed. Layouts can
+have up to 64 columns and 16 rows. Tidal Tempest collision addresses up to
+eight rows. Reopening or playtesting requires the matching verified USA disc.
+
+To share a native project, choose **Export native project** in **Editor projects**
+or press `Ctrl+Shift+E`. Enter a new folder path, or end the path in `.zip` to
+write an archive. The package contains one `native-project.json` with the stage
+reference and edits. The source disc supplies the unchanged terrain, art and
+placements. Export keeps your current project and save point.
+
+To edit the export, drop its folder or ZIP onto the content importer. Open the
+project with the matching verified disc and save it as a new `.ogfproject`.
+The package retains resized dimensions and depends on the same decoded stage
+revision. It is an editable project format.

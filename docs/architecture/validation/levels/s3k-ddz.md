@@ -1,5 +1,10 @@
 # S3K The Doomsday Zone coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The flight controller queues its entry art before the first level loop. The
+last boss requests the named level exit that starts the rescue. Check the
+queue at entry and the destination at exit.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -61,6 +66,43 @@ and restoration. The controller has no character branch, but only Sonic is the
 shipped campaign route. Other admitted main/donor forms are existing level-select
 extensions; their field/behavior evidence is not native character-route parity.
 
+## Hosted player in flight
+
+Tractor Factor launches a solo Sonic act directly with the locked-on
+game at 320 × 224. In a 1,570-frame playtest the controller spun Sonic
+after asteroid hits with the air flag clear. None of those spins should
+pay a loop bonus. The first 50 rings call the mechanic, and the driver's
+blue quills change to gold without repainting the tractor.
+
+[`GarageTest`](../../../../examples/tractor-factor/src/test/java/tractor/GarageTest.java)
+covers the difference between a loop and a scripted spin.
+[`TractorTest`](../../../../examples/tractor-factor/src/test/java/tractor/TractorTest.java)
+checks the palette change.
+[`TestHostedPlayerBody`](../../../../src/test/java/com/openggf/TestHostedPlayerBody.java)
+alternates two silhouettes in flight and checks that the published sprite
+table keeps its own pixels while the next picture reuses the tile bank.
+These checks leave the incoming Hyper route, wide views, rewind and the
+ending to their own fixtures.
+
+### Cartridge to disc playtest, 20 December 2026
+
+With just Sonic 3 & Knuckles and the USA disc installed, start a world
+tour at The Doomsday and let Tails choose the parts. The next stop should
+be Palmtree Panic 1 in the present.
+
+The solo 320-pixel run used the directions and jump button from
+[`ddz-super-fresh-320.bk2`](../../../../src/test/resources/routes/s3k/ddz-super-fresh-320.bk2)
+on approach. Replaying its fixed timing throughout left the tractor in
+the first fight. For the clear, the pilot used the controller strategy
+in [`DdzIncomingRouteAuthorTool`](../../../../src/main/java/com/openggf/tools/DdzIncomingRouteAuthorTool.java)
+to lure missiles above the live boss and dash into the chase boss.
+No emerald, ring, camera or position setup was needed.
+
+All six parts fitted. The last hit landed with one ring left. No loop
+bonus or death occurred. The inspection took the place of the stock
+ending and the disc loaded round 1, act 1 with one clear and no parts.
+This tests the isolated act exit. The campaign ending remains separate.
+
 ## Obligations
 
 | Obligation + spot | Contract / oracle | Config cases | Test binding | Implementation | Result (revision) | Gap / action |
@@ -72,7 +114,7 @@ extensions; their field/behavior evidence is not native character-route parity.
 | ROUTE / REWIND (fresh Super): entry → both phases → wraps → `$D01` | Authored controller-only BK2; seven Chaos Emeralds, no inherited clock/fraction/position seed; restore and 45-frame replay at first body damage, first chase wrap and exit | Sonic solo, donor off, actual320/800 | `TestS3kDdzAuthoredRoutes` | implemented | 2 passed, no skips, 2026-09-23 19:08 BST | Completion evidence, not native parity or full incoming DEZ continuity |
 | REWIND: phase-1 fight, first wrap, exit fade | Restore equals capture (object graph summary); 45 divergent frames discarded; recorded route continues with exact native parity to the exit | native 320 | `TestS3kDdzColdRoutes#rewindAtBossWrapAndExitRestoresTheNativeRoute` | implemented | see execution evidence | Hurt spin, asteroid split and final-hit spots are covered only inside these windows |
 | REWIND: mid-transformation, mid-flight | Registry restore equals capture; forward replay equals original | 97 rows × 2 spots × 2 restore/replay cycles | `TestS3kDdzCompatibilityMatrix` | implemented | 97/0/0/0 below; entire-registry equality, actual main/camera/roster/preset ownership | These are bounded transformation/flight spots, not every local object/phase/complete route |
-| PRESENT: background bands, FG-plane boss body, explosions, wrap | `sub_596EA` six speeds from `Events_bg+6`, `DDZ_BGDeformArray`; `DDZ_ScreenEvent` stages 0/4/8/`$C`; `PLC_BossExplosion` | native 320 every frame at entry, boss arrival, first wrap, exit | side-by-side clips `30-33-ddz-native-vs-engine-*.mp4` (engine capture exact to native positions) | implemented | historical whole-scene inspection left Hyper sparkle/HUD entry and Master Emerald flicker phase / white-fade tint; Hyper queue phase and HUD entry now have matching native follow-ups below | Pixel comparison not automated |
+| PRESENT: background bands, FG-plane boss body, explosions, wrap | `sub_596EA` six speeds from `Events_bg+6`, `DDZ_BGDeformArray`; `DDZ_ScreenEvent` stages 0/4/8/`$C`; `PLC_BossExplosion` | native 320 every frame at entry, boss arrival, first wrap, exit | side-by-side clips `30-33-ddz-native-vs-engine-*.mp4` (engine capture exact to native positions) | implemented | seeded 320px crops match native for phase-2 boss height, Hyper after-image and exit tint; Hyper queue phase and HUD entry also have matching native follow-ups below | Pixel comparison not automated |
 | OBJECT: asteroids, missiles, boss graph, slot/load order | `Obj_DDZAsteroid`, `Obj_DDZMissile`, `Obj_DDZEndBoss`; native slot histories `probe-slots0/1` | native route | seeded route test (slot order drives hit order) | implemented; native behaviour matched through the route | pass | Super branch now has `loc_8242A/82452` fixed-slot stars and six ROM frames; Hyper owner now waits for native art-queue completion;506 entry child rows match (dated follow-up below) |
 | LIFE: ring-out death and restart | Ring drain ends the form; `loc_8179E` fall below `Camera_Y + $F0`; `Kill_Character`; death countdown reload with one fresh controller | Native Sonic, all five production presets | `TestS3kDdzLifecycleProduction#ringOutEndsTheFormFallsAndReloadsDoomsday` | implemented | 5/0/0/0 below | Actual ring-out/fall/reload and live-history isolation; donor/main extensions and remaining death causes remain separate |
 | LOAD: `$D01` handover freeze | `StartNewLevel` leaves the level loop; native fade frozen | GameLoop and recording driver | `TestS3kDdzColdRoutes` | recording driver now honors the shared inactive-transition flag | focused route check passes | Exit fade freezes source gameplay while palette work continues |
@@ -842,3 +884,97 @@ this zero-error recorded-entry result against `663b86216` (676 errors, first
 row 5 X). Final ordinary/guard smoke on `c2575e4d2` changes no production or
 trace-selected input from that profile source. Full native-pixel, team/viewport,
 ending and fresh-route breadth remain the separate obligations above.
+
+
+## Boss height, Hyper trail and exit palette (2026-11-20)
+
+- `loc_81A28` (sonic3k.asm:173694-173707) writes the integer Y word at the
+  phase-2 rise. The fraction survives into the chase, where it affects both the
+  foreground ship and the attached sprites. The seeded route checks the
+  published boss Y at movie frame 521680, after the first wrap.
+- `Obj_HyperSonicKnux_Trail_Main` (sonic3k.asm:35418-35443) reads three or
+  five four-byte entries back from the next write slot. `Sonic_RecordPos`
+  (sonic3k.asm:22155-22170) advances that slot after writing. The engine
+  indexes from its latest entry, so it reads two or four ticks back.
+- `SuperHyper_PalCycle` (sonic3k.asm:4640-4645) runs before the objects.
+  `loc_85E74` (sonic3k.asm:180760-180771) whitens the resulting palette on
+  its scheduled ticks. Its rotation-disable flag stops
+  `Run_PalRotationScript` (sonic3k.asm:180167-180170), while the Hyper
+  cycle continues until the exit clears `Super_palette_status`. The
+  seeded route checks both yellow and white quill rows while rotation is
+  disabled, including after the route's wrap rewind.
+
+The 10,130-frame 320px surfaceless EGL run repeated the raw-19 command
+(Sonic, seven Super Emeralds, complete-run BK2 starting at 514214, one
+settle tick, VInt 512489, camera X fraction `$2700`). Against BizHawk 2.11,
+the selected crops now have zero differing pixels after reverse scaling RGB to
+the Genesis's three bits per component. Before the fix, the crops differed by
+1,160 ship, 948 pod and 103 spike-ball pixels at movie frame 521680, and by
+1,907 ship, 872 Master Emerald and 217 explosion pixels at 524160. The four
+Hyper trail crops differed by 303–627 pixels, including 627 at 517900. The
+two five-frame exit-flash windows differed by 317–546 pixels per frame. The
+phase-1 ship control crops stayed at zero. Local raw-20 capture evidence contains
+the crop bounds and the original colour-pair metric as well.
+
+Sonic and camera X/Y and rings match the corresponding `zone0c` trace rows
+exactly across capture frames 1–10079 (trace row ID plus one). The first
+greater-than-one difference from `native/compare_trace.py` stays at capture
+frame 10080, as the captures leave DDZ. All 10,130 engine state CSV rows agree
+with raw-19. This comparison covers the selected crops and seeded route.
+Broader whole-scene pixel, viewport and team coverage remains open.
+
+## Releasing the incoming hold for capture (16 December 2026)
+
+The live transition into Doomsday requests a fresh entrance with the
+outgoing image held black. Visible entry installs the palette at
+`loc_61DA` (sonic3k.asm:7697-7701). Skipping the presentation reached
+gameplay with that hold still active. The player could defeat the boss,
+but the next transition waited forever. The skip now releases only the
+indefinite black or white hold of the same fresh, immediate-palette
+entry. A timed fade or pending callback keeps its owner.
+
+`TestCaptureDoomsdayExit` starts solo Sonic in Death Egg Act 2 at
+`($34B0,$0300)`, seven Super Emeralds, 200 rings and no donor. The
+two `dez2-sonic-flight-exit-<width>.bk2` inputs under
+`src/test/resources/routes/s3k/` use the normal capture session. They
+contain 26,321 rows at 320 pixels and 25,667 at 800. The check services
+render-thread work, verifies the incoming hold, observes released flight
+with a new ring counter and follows neutral input after the final request
+until the engine actually loads the ending. No gameplay state is injected
+after entry. The original `dez2-through-ddz` inputs are unchanged.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestCaptureDoomsdayExit test`.
+The lifecycle test `TestLevelManagerInitialPresentationPlcLifecycle`
+also covers black and white, timed holds, callbacks, non-fresh entries
+and deferred palettes.
+
+The team case plays `dez1-team-chainspike-ending-320.bk2` from the normal
+Act 1 spawn. Sonic and CPU Tails start with seven Super Emeralds and
+zero rings. The [shorter jump in Act 2](s3k-dez-act2.md#team-jump-past-chainspike-17-december-2026)
+keeps the run at 71,120 P1 inputs. It reaches the final arena and
+Doomsday, then neutral input loads the ending. Both earlier recordings,
+`dez1-team-through-ending-320.bk2` and `dez-sonic-tails-cold-ddz-320.bk2`,
+remain unchanged.
+
+A separate check with the historical verifier at `4dc3f63510` exercised
+80 full-registry windows of 45 frames across the two solo recordings,
+the original team recording and two prefixes of that run. The live
+history reset at the arena load and a seek to zero stayed in that
+arena. These engine route and rewind checks do not establish
+cartridge motion or pixel parity.
+
+## Starting from level select
+
+`TestS3kLevelSelectTitleEntry` uses Down and Start in the locked-on menu
+to choose the flight (`$0C00`). It checks that the title opens before
+the first object pass, that the pass has run by the time control returns,
+and that 120 further updates stay in the selected stage.
+
+Previously the first pass reached loc_815F2 (sonic3k.asm:173370-173373)
+before the title had used the four art requests available to it. The
+fourth title request then overflowed the queue. The cartridge waits at
+loc_62CC (sonic3k.asm:7769-7780) before setting up the stage at
+loc_6310 (sonic3k.asm:7788-7796). The first stage object pass follows
+at loc_6468 (sonic3k.asm:7880-7885).
+The same test covers both Doomsday choices and Hydrocity Act 1.
+It stops before the fight ends and leaves the separate route checks in place.

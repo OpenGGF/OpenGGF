@@ -9,6 +9,9 @@ import com.openggf.audio.rewind.SmpsDriverSnapshot;
 import com.openggf.audio.rewind.SmpsSourceDescriptor;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.SmpsSequencer;
+import com.openggf.audio.smps.SmpsSequencerHost.RestoreFadeRules;
+import com.openggf.audio.smps.SmpsMusicParameters;
+import com.openggf.audio.synth.FmChip;
 import com.openggf.audio.smps.SmpsLoadReadiness;
 import com.openggf.audio.synth.ChipWriteObserver;
 import com.openggf.audio.synth.VirtualSynthesizer;
@@ -180,6 +183,7 @@ public final class SmpsDriverSession implements AutoCloseable {
         private final PendingService pendingService;
         private final SavedOverride[] overrides;
         private final int overrideCount;
+        private final int silentFadeInServices;
         private final boolean speedShoesEnabled;
         private final int speedMultiplier;
         private final int musicTempoPercent;
@@ -211,6 +215,7 @@ public final class SmpsDriverSession implements AutoCloseable {
                     SmpsDriverSession.this.overrideCount);
             overrides = mutationOverrides;
             this.overrideCount = SmpsDriverSession.this.overrideCount;
+            silentFadeInServices = SmpsDriverSession.this.silentFadeInServices;
             speedShoesEnabled =
                     SmpsDriverSession.this.speedShoesEnabled;
             speedMultiplier = SmpsDriverSession.this.speedMultiplier;
@@ -374,6 +379,12 @@ public final class SmpsDriverSession implements AutoCloseable {
             }
             withDirectPort(capability ->
                     capability.writeFm(port, reg, val));
+            if (source instanceof SmpsSequencer sequencer) {
+                int channel = SmpsDriver.fmWriteChannel(port, reg, val);
+                if (channel >= 0) {
+                    device.markFmChannelRole(channel, sequencer.isSfx());
+                }
+            }
         }
 
         @Override
@@ -382,6 +393,9 @@ public final class SmpsDriverSession implements AutoCloseable {
                 return;
             }
             withDirectPort(port -> port.writePsg(val));
+            if ((val & 0x80) != 0 && source instanceof SmpsSequencer sequencer) {
+                device.markPsgChannelRole((val >> 5) & 0x03, sequencer.isSfx());
+            }
         }
 
         @Override
@@ -400,6 +414,9 @@ public final class SmpsDriverSession implements AutoCloseable {
                 return;
             }
             withDirectPort(port -> port.playDac(note));
+            if (source instanceof SmpsSequencer sequencer) {
+                device.markFmChannelRole(5, sequencer.isSfx());
+            }
         }
 
         @Override
@@ -490,8 +507,10 @@ public final class SmpsDriverSession implements AutoCloseable {
 
         @Override
         public boolean completeFadeOut() {
+            boolean stopsSonglessLocalFade = configuration.statefulCommandPolicy()
+                    .stopsAllSoundAtLocalFadeEnd() && driver.firstMusicSequencer() == null;
             if (logicalMaterialization
-                    || !fadeOutCompletesWithGlobalStop()) {
+                    || !(fadeOutCompletesWithGlobalStop() || stopsSonglessLocalFade)) {
                 return false;
             }
             applyGlobalStopNow();
@@ -502,6 +521,29 @@ public final class SmpsDriverSession implements AutoCloseable {
         @Override
         public boolean fadeOutCompletesWithGlobalStop() {
             return configuration.statefulCommandPolicy().fadeOutCompletesWithGlobalStop();
+        }
+
+        @Override
+        public RestoreFadeRules restoreFadeRules(SmpsSourceDescriptor source) {
+            return source.kind() == SmpsSourceDescriptor.Kind.BASE_MUSIC
+                    ? configuration.statefulCommandPolicy().restoreFadeRules() : RestoreFadeRules.DEFAULT;
+        }
+
+        @Override
+        public boolean requestInServiceRestore(SmpsSourceDescriptor source) {
+            if (openOwner == null || logicalMaterialization || overrideCount == 0
+                    || source.kind() != SmpsSourceDescriptor.Kind.BASE_MUSIC) {
+                return false;
+            }
+            SavedOverride saved = overrideStack[overrideCount - 1];
+            if (saved.pendingService() != null) return false;
+            for (var entry : saved.logical().sequencers()) {
+                if (!entry.sfx() && entry.source().kind() == SmpsSourceDescriptor.Kind.BASE_MUSIC) {
+                    restoreTail = policy.inServiceRestoreTail(entry.smpsData().getChannels()).orElse(null);
+                    return restoreTail != null;
+                }
+            }
+            return false;
         }
 
         private PortCapability currentPort() {
@@ -515,6 +557,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     }
 
     private final Thread ownerThread;
+    private SmpsDriver preparedDriver;
     private final Object sessionIdentity = new Object();
     private final SmpsPhysicalDevice device;
     private final SmpsDriver.DirectPcmRenderer directRenderer;
@@ -538,7 +581,13 @@ public final class SmpsDriverSession implements AutoCloseable {
     private SmpsSourceDescriptor selectedDacSource;
     private PendingService pendingService;
     private int overrideCount;
+    private int silentFadeInServices;
     private boolean speedShoesEnabled;
+    private int musicMixGain = FmChip.UNITY_GAIN;
+    private int sfxMixGain = FmChip.UNITY_GAIN;
+    private int appliedMusicGain = musicMixGain;
+    private int appliedSfxGain = sfxMixGain;
+
     private int speedMultiplier = 1;
     private int musicTempoPercent = 100;
     private boolean ringLeft = true;
@@ -555,7 +604,9 @@ public final class SmpsDriverSession implements AutoCloseable {
     private int serviceInvocationCount;
     // Per-call outcome, not driver state: reset before every forward service.
     private boolean globalStopConsumedDuringService;
+    private SmpsWriteProgram restoreTail;
     private boolean transactionOpen;
+    private boolean restoredMusicOverrideInMutation;
     private boolean logicalMaterialization;
     private boolean closed;
     private SmpsDriverServiceObserver driverServiceObserver =
@@ -573,7 +624,8 @@ public final class SmpsDriverSession implements AutoCloseable {
             ChipWriteObserver observer,
             SmpsSessionProfileFingerprint profile,
             SmpsDriverSessionConfiguration configuration) {
-        ownerThread = Thread.currentThread();
+        ownerThread = configuration.presentationOwner() != null
+                ? configuration.presentationOwner() : Thread.currentThread();
         SmpsPhysicalDevice.Settings resolvedSettings =
                 Objects.requireNonNull(settings, "settings");
         this.policy = Objects.requireNonNull(policy, "policy");
@@ -671,8 +723,14 @@ public final class SmpsDriverSession implements AutoCloseable {
                             reportDiagnosticFailure(failure);
                         }
                     }
-                });
+                }, ownerThread);
+        // A detached driver has its final owner from construction. It cannot issue any
+        // commands, install observers or touch the chip until that owner installs it.
+        if (configuration.presentationOwner() != null) {
+            preparedDriver = SmpsDriver.createSessionDriver(new SmpsSessionSynthesizerAccess());
+        }
         directRenderer = (buffer, frameOffset, frames) -> {
+            applyMusicGain();
             device.renderFrames(buffer, frameOffset * 2, frames);
             emitPendingDacSampleEnds();
         };
@@ -689,8 +747,10 @@ public final class SmpsDriverSession implements AutoCloseable {
             throw new IllegalStateException(
                     "cannot install during a live mutation");
         }
-        driver = SmpsDriver.createSessionDriver(
-                new SmpsSessionSynthesizerAccess());
+        driver = preparedDriver != null ? preparedDriver
+                : SmpsDriver.createSessionDriver(new SmpsSessionSynthesizerAccess());
+        preparedDriver = null;
+        driver.setRegion(configuration.region());
         driver.setDiagnosticIdentity(driverIdentity);
         installDriverObservers();
         withPort(driverIdentity, port -> {
@@ -737,11 +797,29 @@ public final class SmpsDriverSession implements AutoCloseable {
     public void replayNativePause(boolean paused) {
         requireNativePauseSupported();
         SmpsNativePausePolicy pausePolicy = configuration.statefulCommandPolicy().nativePausePolicy();
-        SmpsWriteProgram writes = paused
-                ? nativePause.paused() ? SmpsWriteProgram.EMPTY : pausePolicy.pause()
-                : pausePolicy.resume(driver.captureSnapshot());
-        withPort(driverIdentity, port -> { applyProgram(port, writes); return null; });
+        applyNativePause(paused, pausePolicy);
+    }
+
+    private boolean applyNativePause(boolean paused, SmpsNativePausePolicy pausePolicy) {
+        SmpsDriverSnapshot logical = paused ? null : driver.captureSnapshot();
+        boolean stopped = !paused && pausePolicy.resumeStopsAllSound(logical);
+        if (stopped) {
+            applyGlobalStopNow();
+        } else {
+            SmpsWriteProgram writes = paused
+                    ? nativePause.paused() ? SmpsWriteProgram.EMPTY : pausePolicy.pause()
+                    : pausePolicy.resume(logical);
+            withPort(driverIdentity, port -> { applyProgram(port, writes); return null; });
+        }
         nativePause = new SmpsNativePauseState(paused, null);
+        return stopped;
+    }
+
+    /** Whether the native pause flag prevents direct requests at this invocation. */
+    public boolean nativePauseBlocksDirectRequests() {
+        Boolean request = nativePause.request();
+        if (request == null) return nativePause.paused();
+        return request || !configuration.statefulCommandPolicy().nativePausePolicy().resumeContinuesService();
     }
 
     /** Captures one lock-held host-owned stateful-command input. */
@@ -763,6 +841,7 @@ public final class SmpsDriverSession implements AutoCloseable {
         requireInstalled();
         driver.clearTrackStopReceipt();
         globalStopConsumedDuringService = false;
+        restoreTail = null;
         serviceInvocationCount++;
         if (segaPcmTransport != null) {
             // S2/S3K block their Z80 driver inside the PCM loop. S1's
@@ -775,15 +854,9 @@ public final class SmpsDriverSession implements AutoCloseable {
         if (nativePause.request() != null) {
             SmpsNativePausePolicy pausePolicy = configuration.statefulCommandPolicy().nativePausePolicy();
             boolean pause = nativePause.request();
-            SmpsWriteProgram writes = pause
-                    ? nativePause.paused() ? SmpsWriteProgram.EMPTY : pausePolicy.pause()
-                    : pausePolicy.resume(driver.captureSnapshot());
-            withPort(driverIdentity, port -> {
-                applyProgram(port, writes);
-                return null;
-            });
-            nativePause = new SmpsNativePauseState(pause, null);
+            boolean stopped = applyNativePause(pause, pausePolicy);
             nativePauseConsumed = pause;
+            if (stopped) return SmpsServiceOutcome.GLOBAL_STOP_CONSUMED;
             if (pause || !pausePolicy.resumeContinuesService()) {
                 return SmpsServiceOutcome.ORDINARY;
             }
@@ -791,7 +864,8 @@ public final class SmpsDriverSession implements AutoCloseable {
         if (nativePause.paused()) {
             return SmpsServiceOutcome.ORDINARY;
         }
-        if (pendingGlobalCommand == SmpsPendingGlobalCommand.STOP_ALL) {
+        if (pendingGlobalCommand == SmpsPendingGlobalCommand.STOP_ALL
+                || willStopAllSoundBeforeSfxAdmission()) {
             applyGlobalStopNow();
             return SmpsServiceOutcome.GLOBAL_STOP_CONSUMED;
         }
@@ -822,6 +896,8 @@ public final class SmpsDriverSession implements AutoCloseable {
                     musicFmDacTrackCount = service.activation().fmDacTrackCount();
                     applyProgram(port,
                             policy.activateMusic(service.activation()));
+                    applyProgram(port, policy.finishMusicLoad(
+                            service.activation(), driver::captureOwnershipProjection));
                 }
                 applyProgram(port,
                         service.firstServiceWrites());
@@ -830,10 +906,21 @@ public final class SmpsDriverSession implements AutoCloseable {
             });
             pendingService = null;
         } else {
+            if (silentFadeInServices > 0) {
+                silentFadeInServices--;
+            }
             withPort(driverIdentity, port -> {
                 driver.serviceOuterFrame();
                 return null;
             });
+        }
+        if (restoreTail != null) {
+            // The old sequencer has finished walking its own tracks. Replacing
+            // them now neither mutates the walk nor ticks the saved song.
+            SmpsWriteProgram tail = restoreTail;
+            restoreTail = null;
+            restoreOverride(true, tail);
+            return SmpsServiceOutcome.MUSIC_OVERRIDE_RESTORED;
         }
         emitDacIdleLoopEnableIfQueued();
         return globalStopConsumedDuringService
@@ -852,8 +939,7 @@ public final class SmpsDriverSession implements AutoCloseable {
      *
      * <p>Its other half is the disable, emitted from
      * {@link #emitPendingDacSampleEnds()} when the chip exhausts the sample.
-     * The two must ship together: an enable without a disable leaves the DAC
-     * on holding its last level once the sample has finished.</p>
+     * That disable belongs to S3K. S1 leaves the DAC enabled between samples.</p>
      */
     private void emitDacIdleLoopEnableIfQueued() {
         if (!driver.consumeDacIdleLoopPass()) {
@@ -925,9 +1011,39 @@ public final class SmpsDriverSession implements AutoCloseable {
         return output == null ? -1 : output.framesEnded();
     }
 
+    /**
+     * Presentation-only music/SFX balance, {@code FmChip.UNITY_GAIN} = 1.0.
+     * Each chip channel takes the gain of the track kind that last wrote to
+     * it; logical state, snapshots and diagnostics are unaffected.
+     */
+    public void setMixGains(int musicGain, int sfxGain) {
+        requireInstalled();
+        musicMixGain = musicGain;
+        sfxMixGain = sfxGain;
+        applyMusicGain();
+    }
+
+    /** Requests a live FM synthesis core switch on this session's physical device. */
+    public void setFmCore(com.openggf.audio.synth.FmCoreSelection target) {
+        requireInstalled();
+        device.setFmCore(target);
+    }
+
+    private void applyMusicGain() {
+        SmpsSequencer music = driver.firstMusicSequencer();
+        int gain = music == null ? musicMixGain : Math.round(musicMixGain
+                * SmpsMusicParameters.of(music.getSmpsData()).gain());
+        if (gain != appliedMusicGain || sfxMixGain != appliedSfxGain) {
+            device.setMixGains(gain, sfxMixGain);
+            appliedMusicGain = gain;
+            appliedSfxGain = sfxMixGain;
+        }
+    }
+
     public int renderFrames(
             short[] target, int offsetSamples, int stereoFrames) {
         requireInstalled();
+        applyMusicGain();
         if (segaPcmTransport == null) {
             return device.renderFrames(target, offsetSamples, stereoFrames);
         }
@@ -949,13 +1065,15 @@ public final class SmpsDriverSession implements AutoCloseable {
      * Enters the driver's SEGA PCM loop with {@code pcm}.
      *
      * <p>The ROM reaches the loop one pass later than the request:
-     * {@code zPlaySegaSound} only sets {@code PlaySegaPCMFlag} and returns
+     * {@code zPlaySegaSound} stops sound, sets {@code PlaySegaPCMFlag} and returns
      * (Sound/Z80 Sound Driver.asm:2703-2719); the DAC idle loop reads the
      * flag on its next pass and jumps into {@code zPlaySEGAPCM}
      * (:4265-4267). The enter block is written here so the transport's first
      * write opens the window the caller's next service closes.</p>
+     *
+     * @return whether entry cleared the music and SFX state
      */
-    public void beginSegaPcmTransport(byte[] pcm) {
+    public boolean beginSegaPcmTransport(byte[] pcm) {
         requireInstalled();
         byte[] sample = Objects.requireNonNull(pcm, "pcm").clone();
         SmpsSegaPcmTransport transport = policy.segaPcmTransport()
@@ -964,6 +1082,10 @@ public final class SmpsDriverSession implements AutoCloseable {
                                 + " transport"));
         if (segaPcmTransport != null) {
             endSegaPcmTransport();
+        }
+        boolean stopsSound = policy.stopsAllSoundOnSegaPcmEntry();
+        if (stopsSound) {
+            applyGlobalStopNow();
         }
         segaPcmTransport = new SegaPcmTransport(transport, sample);
         // The ROM's loop writes its byte first and takes the djnz delay
@@ -974,12 +1096,24 @@ public final class SmpsDriverSession implements AutoCloseable {
             applyProgram(port, transport.enter());
             return null;
         });
+        return stopsSound;
+    }
+
+    /** Whether incoming sound requests occupy the mailbox held by the PCM loop. */
+    public boolean segaPcmMailboxHeld() {
+        return segaPcmTransport != null && policy.clearsSegaPcmMailbox();
+    }
+
+    /** Overwrites a previously submitted stop byte before the loop can read it. */
+    public void overwriteSegaPcmMailboxMusicRequest() {
+        requireInstalled();
+        pendingGlobalCommand = SmpsPendingGlobalCommand.NONE;
     }
 
     /**
      * Presents {@code cmd_StopSEGA} to the running transport. The ROM's loop
      * compares {@code zMusicNumber} once per byte and breaks at that
-     * boundary (Sound/Z80 Sound Driver.asm:4394-4397), so the stop takes
+     * boundary (Sound/Z80 Sound Driver.asm:4396-4400), so the stop takes
      * effect at the next sample, not mid-byte.
      */
     public void requestSegaPcmTransportStop() {
@@ -1052,7 +1186,8 @@ public final class SmpsDriverSession implements AutoCloseable {
 
     /** Sends one sample byte, or leaves the loop at its ROM exit condition. */
     private void advanceSegaPcmTransport(SegaPcmTransport active) {
-        if (active.stopRequested || active.cursor >= active.pcm.length) {
+        if (active.stopRequested || active.cursor >= active.pcm.length
+                || (segaPcmMailboxHeld() && pendingGlobalCommand == SmpsPendingGlobalCommand.STOP_ALL)) {
             endSegaPcmTransport();
             return;
         }
@@ -1070,6 +1205,11 @@ public final class SmpsDriverSession implements AutoCloseable {
      * without a write; S2 restores its music DAC flag; S3K disables the DAC.
      */
     private void endSegaPcmTransport() {
+        if (segaPcmMailboxHeld()) {
+            // zPlaySEGAPCM (Sound/Z80 Sound Driver.asm:4414-4422) calls
+            // zClearSoundQueue (:2635-2643) even when the raw byte was FE.
+            pendingGlobalCommand = SmpsPendingGlobalCommand.NONE;
+        }
         segaPcmTransport = null;
         withPort(driverIdentity, port -> {
             applyProgram(port, policy.exitSegaPcmTransport(musicFmDacTrackCount));
@@ -1080,7 +1220,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     /** Preserves standalone sample-owned cadence without a driver-owned device. */
     int readDirect(short[] target, int length) {
         requireInstalled();
-        return driver.readDirect(target, length, directRenderer);
+        return driver.readDirect(target, length, profile.settings().outputSampleRate(), directRenderer);
     }
 
     SmpsPhysicalDevice.Snapshot capturePhysicalSnapshotForTesting() {
@@ -1105,6 +1245,7 @@ public final class SmpsDriverSession implements AutoCloseable {
         PreparedSmpsMusicActivation resolved = Objects.requireNonNull(
                 activation, "activation");
         interruptSegaPcmForRequest();
+        silentFadeInServices = 0;
         SmpsLogicalTransitionPolicy.Result transition =
                 resolved.logicalPolicy().prepareMusicStart(
                         driver.captureSnapshot(),
@@ -1121,14 +1262,18 @@ public final class SmpsDriverSession implements AutoCloseable {
             // retain neither its tracks nor its old tempo for a later restore.
             clearOverrides();
         }
+        SmpsWriteProgram load = policy.beginMusicLoad();
+        if (!load.writes().isEmpty()) {
+            withPort(driverIdentity, port -> {
+                applyProgram(port, load);
+                return null;
+            });
+        }
         if (resolved.readiness().immediate()) {
             restoreLogicalWithoutWrites(transition.logical());
             applyCurrentLogicalControls();
+            driver.firstMusicSequencer().seedPackageTempoOnActivation();
         } else {
-            withPort(driverIdentity, port -> {
-                applyProgram(port, policy.beginMusicLoad());
-                return null;
-            });
             restoreLogicalWithoutWrites(emptyLogicalSnapshot(
                     driver.captureSnapshot()));
         }
@@ -1168,13 +1313,13 @@ public final class SmpsDriverSession implements AutoCloseable {
                     pushOverride(push.activation());
             case SmpsSessionCommand.SuspendForPcmOverride ignored ->
                     suspendForPcmOverride();
-            case SmpsSessionCommand.RestoreOverride ignored ->
-                    restoreOverride();
+            case SmpsSessionCommand.RestoreOverride restore ->
+                    restoreOverride(restore.natural());
             case SmpsSessionCommand.EndOverride end ->
                     endOverride(end.musicId());
             case SmpsSessionCommand.FadeMusic fade -> {
                 prepareFadeOut();
-                armFadeOut(fade.steps(), fade.delay());
+                armFadeOut(fade.steps(), fade.delay(), true);
             }
             case SmpsSessionCommand.SetSpeedMultiplier speed -> {
                 speedMultiplier = speed.multiplier();
@@ -1243,6 +1388,45 @@ public final class SmpsDriverSession implements AutoCloseable {
         return music != null && music.isFadingIn();
     }
 
+    public boolean hasSilentFadeIn() {
+        return silentFadeInServices != 0;
+    }
+
+    /** zUpdateEverything (s2.sounddriver.asm:411-429) runs the fade before dispatch. */
+    public boolean musicFadeClearsBeforeNextRequest() {
+        requireInstalled();
+        SmpsSequencer music = driver.firstMusicSequencer();
+        return music != null && music.restoreFadeClearsBeforeNextRequest()
+                && pendingService == null && !fadeServiceHeld();
+    }
+
+    /** The silent fade's last service clears the flag before dispatch. */
+    public boolean silentFadeInBlocksNextRequest() {
+        return silentFadeInServices > 1 || (silentFadeInServices == 1 && fadeServiceHeld());
+    }
+
+    private boolean fadeServiceHeld() {
+        return nativePause.paused() || nativePause.request() != null || segaPcmTransport != null;
+    }
+
+    /**
+     * A terminal DoFadeOut (s1.sounddriver.asm:1371-1381) enters
+     * StopAllSound (s1.sounddriver.asm:1461-1482), clearing the pending queue.
+     */
+    public boolean willStopAllSoundBeforeSfxAdmission() {
+        if (pendingService != null || !configuration.statefulCommandPolicy().stopsAllSoundAtLocalFadeEnd()) {
+            return false;
+        }
+        SmpsSequencer music = driver.firstMusicSequencer();
+        return music == null ? driver.songlessFadeOutIsTerminalNextService()
+                : music.getConfig().isDirect68kDriver() && music.localFadeOutIsTerminalNextService();
+    }
+
+    private boolean usesLocalGlobalStopFade(SmpsSequencer music) {
+        return music != null && music.getConfig().isDirect68kDriver()
+                && configuration.statefulCommandPolicy().stopsAllSoundAtLocalFadeEnd();
+    }
+
     /**
      * Applies the host policy's complete global stop and clears the matching
      * logical save area at the same physical ownership boundary. Package
@@ -1251,6 +1435,7 @@ public final class SmpsDriverSession implements AutoCloseable {
      */
     void applyGlobalStopNow() {
         requireInstalled();
+        silentFadeInServices = 0;
         pendingService = null;
         clearOverrides();
         // S3K zStopAllSound clears zTempoSpeedup before silencing channels
@@ -1309,7 +1494,7 @@ public final class SmpsDriverSession implements AutoCloseable {
                                 segaPcmTransport.cursor,
                                 segaPcmTransport.cycleAccumulator,
                                 segaPcmTransport.stopRequested),
-                device.captureSnapshot(), nativePause, nativeHistoryCursor);
+                device.captureSnapshot(), nativePause, nativeHistoryCursor, silentFadeInServices);
     }
 
     /** Captures the one logical driver memento, including override save RAM. */
@@ -1402,6 +1587,7 @@ public final class SmpsDriverSession implements AutoCloseable {
         musicFmDacTrackCount = resolved.session().musicFmDacTrackCount();
         nativePause = resolved.session().nativePause();
         nativeHistoryCursor = resolved.session().nativeHistoryCursor();
+        silentFadeInServices = resolved.session().silentFadeInServices();
         nativePauseConsumed = null;
         segaPcmTransport = materializeSegaPcmTransport(
                 resolved.session().segaPcmTransport());
@@ -1428,6 +1614,7 @@ public final class SmpsDriverSession implements AutoCloseable {
                     "an SMPS session mutation is already active");
         }
         transactionOpen = true;
+        restoredMusicOverrideInMutation = false;
         try {
             return new SessionLiveMutation(device.captureSessionMutation());
         } catch (RuntimeException failure) {
@@ -1435,6 +1622,12 @@ public final class SmpsDriverSession implements AutoCloseable {
             if (mutationOverrides != null) Arrays.fill(mutationOverrides, null);
             throw failure;
         }
+    }
+
+    /** Reports only a saved override popped by the current command mutation. */
+    public boolean restoredMusicOverrideInLiveMutation() {
+        requireActive();
+        return transactionOpen && restoredMusicOverrideInMutation;
     }
 
     public void commitLiveMutation(LiveMutationToken token) {
@@ -1519,6 +1712,7 @@ public final class SmpsDriverSession implements AutoCloseable {
         musicFmDacTrackCount = state.musicFmDacTrackCount;
         nativePause = state.nativePause;
         nativeHistoryCursor = state.nativeHistoryCursor;
+        silentFadeInServices = state.silentFadeInServices;
         nativePauseConsumed = null;
         segaPcmTransport = state.segaPcmTransport;
         truncateDiagnostics(state.diagnosticCount);
@@ -1773,6 +1967,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     }
 
     private void stopMusic(boolean discardOverrides) {
+        silentFadeInServices = 0;
         SmpsSequencer music = driver.firstMusicSequencer();
         if (music != null) {
             withPort(driverIdentity, port -> {
@@ -1812,7 +2007,7 @@ public final class SmpsDriverSession implements AutoCloseable {
 
     private void stopAllSfx() {
         withPort(driverIdentity, port -> {
-            driver.stopAllSfx();
+            driver.stopAllSfx(configuration.statefulCommandPolicy().stopsSfxInChannelOrder());
             if (driver.firstMusicSequencer() == null) {
                 port.silenceOutput();
             }
@@ -1865,6 +2060,18 @@ public final class SmpsDriverSession implements AutoCloseable {
 
     private void pushOverride(
             PreparedSmpsMusicActivation activation) {
+        // zUpdateEverything (s2.sounddriver.asm:411-429) runs the old
+        // song's fade before zPlayMusic saves it (s2.sounddriver.asm:1667-1712).
+        // Only the new song will get the track walk for this invocation.
+        SmpsSequencer music = driver.firstMusicSequencer();
+        if (music != null && music.isFadingIn() && pendingService == null && !fadeServiceHeld()
+                && activation.activation().source().kind() == SmpsSourceDescriptor.Kind.BASE_MUSIC
+                && driver.restoreFadeRules(music.getSourceDescriptor()).stepBeforeDispatch()) {
+            withPort(driverIdentity, port -> {
+                music.serviceRestoreFadeBeforeOverride();
+                return null;
+            });
+        }
         SmpsDriverSnapshot current = driver.captureSnapshot();
         int activeMusicId = musicId(current);
         if (activeMusicId < 0 || activeMusicId == activation.activation()
@@ -1904,8 +2111,21 @@ public final class SmpsDriverSession implements AutoCloseable {
                 SmpsDriverServiceObserver.LifecycleKind.SAVE);
     }
 
-    private void restoreOverride() {
+    private void restoreOverride(boolean natural) {
+        restoreOverride(natural, null);
+    }
+
+    private void restoreOverride(boolean natural, SmpsWriteProgram inServiceTail) {
         if (overrideCount == 0) {
+            if (natural && suppressesSfxDuringOverride() && !releasesSfxSuppressionAtRestore()) {
+                stopMusic(false);
+                // cfFadeInToPrevious arms 28h steps even with no playing slots
+                // (s1.sounddriver.asm:2219-2224, s2.sounddriver.asm:3150-3155).
+                // DoFadeIn (s1.sounddriver.asm:1604-1650) and zUpdateFadeIn
+                // (s2.sounddriver.asm:2725-2745) start at delay zero, reload
+                // two waits per step, then clear the flag before the queue.
+                silentFadeInServices = 0x28 * (1 + 2) + 1;
+            }
             return;
         }
         SavedOverride saved = overrideStack[--overrideCount];
@@ -1920,24 +2140,32 @@ public final class SmpsDriverSession implements AutoCloseable {
                     saved.policy().prepareOverrideRestore(
                             driver.captureSnapshot(), saved.logical());
             restoreLogicalWithoutWrites(transition.logical());
-            pendingService = new PendingService(
-                    null, null, transition.firstServiceWrites(),
-                    saved.selectedDac(), SmpsLoadReadiness.immediatePlan(),
-                    new SmpsLoadReadiness.Context(
-                            driver.getRegion(),
-                            speedShoesEnabled), SmpsLoadReadiness.immediatePlan()
-                            .begin(new SmpsLoadReadiness.Context(
-                                    driver.getRegion(),
-                                    speedShoesEnabled)));
+            if (inServiceTail != null) {
+                withPort(driverIdentity, port -> {
+                    if (saved.selectedDac() != null) port.selectDac(saved.selectedDac());
+                    applyProgram(port, transition.firstServiceWrites());
+                    fadeInRestoredMusic();
+                    applyProgram(port, inServiceTail);
+                    return null;
+                });
+            } else {
+                var context = new SmpsLoadReadiness.Context(driver.getRegion(), speedShoesEnabled);
+                var plan = SmpsLoadReadiness.immediatePlan();
+                pendingService = new PendingService(null, null, transition.firstServiceWrites(),
+                        saved.selectedDac(), plan, context, plan.begin(context));
+            }
         }
         applyCurrentLogicalControls();
+        if (transactionOpen) {
+            restoredMusicOverrideInMutation = true;
+        }
     }
 
     private void endOverride(int musicId) {
         SmpsSequencer active = driver.firstMusicSequencer();
         if (active != null
                 && active.getSourceDescriptor().id() == musicId) {
-            restoreOverride();
+            restoreOverride(false);
             return;
         }
         for (int index = overrideCount - 1; index >= 0; index--) {
@@ -1970,15 +2198,25 @@ public final class SmpsDriverSession implements AutoCloseable {
 
     /** Arms the fade at the host's command-dispatch boundary. */
     public void armFadeOut(int steps, int delay) {
+        armFadeOut(steps, delay, false);
+    }
+
+    private void armFadeOut(int steps, int delay, boolean beforeService) {
         requireInstalled();
-        SmpsFadeOutEffects effects = configuration.statefulCommandPolicy().fadeOutEffects();
+        var commands = configuration.statefulCommandPolicy();
+        SmpsFadeOutEffects effects = commands.fadeOutEffects();
+        SmpsSequencer music = driver.firstMusicSequencer();
         if (effects.driverOwnedCounters()) {
             driver.armFadeOut(steps, delay);
+        } else if (music == null && steps > 0) {
+            int servicesPerStep = commands.songlessFadeOutServicesPerStep(delay);
+            if (servicesPerStep > 0) {
+                driver.armSonglessFadeOut(steps, servicesPerStep, beforeService);
+            }
         }
-        SmpsSequencer music = driver.firstMusicSequencer();
         withPort(driverIdentity, port -> {
             if (music != null) {
-                music.triggerFadeOut(steps, delay);
+                music.triggerFadeOut(steps, delay, beforeService && usesLocalGlobalStopFade(music));
             }
             port.applyTransientPsgSilence(effects.psgSilence());
             return null;
@@ -1986,6 +2224,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     }
 
     private void hardReset() {
+        silentFadeInServices = 0;
         nativePause = SmpsNativePauseState.RUNNING;
         nativePauseConsumed = null;
         musicTempoPercent = 100;

@@ -1,5 +1,7 @@
 package com.openggf.physics;
 
+import com.openggf.game.internal.ObjectTerrainProbeLayout;
+import com.openggf.game.internal.ObjectTerrainProbeLayout.SpriteState;
 import com.openggf.level.ChunkDesc;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SolidTile;
@@ -58,6 +60,38 @@ public final class ObjectTerrainUtils {
         return checkFloorDistAtPoint(levelManager, provider, secondaryCollisionPath, x, y, false);
     }
 
+    /** Probe the native foreground layout with the probing sprite's state. */
+    public static TerrainCheckResult checkObjectFloor(LevelManager levelManager, int x, int y, SpriteState sprite) {
+        if (levelManager == null) return TerrainCheckResult.noCollision();
+        return checkFloorDistAtPoint(levelManager, (byte) 0, x, y, false, false, SOLIDITY_TOP, sprite);
+    }
+
+    /** CheckBlockUp (common/object_block_collide.asm:301-324) enters the vertical probe upwards. */
+    public static TerrainCheckResult checkObjectCeiling(LevelManager levelManager, int x, int y,
+                                                       int radius, SpriteState sprite) {
+        if (levelManager == null) return TerrainCheckResult.noCollision();
+        return checkNativeUpwardCeilingDistAtPoint(levelManager, (byte) 0, x, y - radius, false,
+                SOLIDITY_ALL, false, sprite);
+    }
+
+    /**
+     * CheckBlockRight (common/object_block_collide.asm:223-242) and CheckBlockLeft
+     * (common/object_block_collide.asm:384-403) enter the signed width probe with raw X.
+     */
+    public static TerrainCheckResult checkObjectWall(LevelManager levelManager, int x, int y,
+                                                    boolean checkingLeft, SpriteState sprite) {
+        if (levelManager == null) return TerrainCheckResult.noCollision();
+        int entryX = checkingLeft ? x ^ 0xF : x; // cancel the signed-width helper's left-entry mirror
+        return signedWidthWallDist(levelManager, (byte) 0, entryX, y, checkingLeft, false, false, sprite);
+    }
+
+    private static ChunkDesc readProbeBlock(LevelManager levelManager, byte layer, int x, int y, SpriteState sprite) {
+        if (sprite != null && levelManager.getCurrentLevel() instanceof ObjectTerrainProbeLayout layout) {
+            return layout.readObjectProbeBlock(x, y, sprite);
+        }
+        return levelManager.getChunkDescAt(layer, x, y);
+    }
+
     /** Injected explicit-layer adapter; the existing native height-map state machine remains authoritative. */
     public static TerrainCheckResult checkFloorDistOnLayer(LevelManager levelManager,int x,int y,
             byte layer,boolean secondaryCollisionPath,boolean flipAwareAngle) {
@@ -111,7 +145,7 @@ public final class ObjectTerrainUtils {
         LevelManager lm = com.openggf.game.GameServices.levelOrNull();
         if (lm == null) return TerrainCheckResult.noCollision();
         return checkNativeUpwardCeilingDistAtPoint(lm, (byte) 0, x, y - yRadius,
-                true, solidityBit, secondaryCollisionPath);
+                true, solidityBit, secondaryCollisionPath, null);
     }
 
     /** Check distance to ceiling from object top (x, y - yRadius) */
@@ -157,7 +191,10 @@ public final class ObjectTerrainUtils {
         BackgroundPlaneCollisionProvider.State state = provider.state(lm);
         if (!state.active()) return foreground;
         int bgX = provider.backgroundX(state, x, Direction.UP);
-        int bgY = provider.backgroundY(state, y);
+        // RingCheckFloorDist_ReverseGravity mirrors d2 before Ring_FindFloor
+        // translates it (sonic3k.asm:20447-20459,19405-19415). The shared
+        // ceiling scan takes an unmirrored point.
+        int bgY = provider.backgroundY(state, y ^ 0x0F) ^ 0x0F;
         TerrainCheckResult background = checkReverseGravityRingDist(
                 lm, (byte) 1, bgX, bgY, secondaryCollisionPath);
         if (!background.foundSurface()) return foreground;
@@ -168,26 +205,12 @@ public final class ObjectTerrainUtils {
     private static TerrainCheckResult checkReverseGravityRingDist(LevelManager lm, byte layer,
                                                                   int x, int y,
                                                                   boolean secondaryCollisionPath) {
-        ChunkDesc desc = lm.getChunkDescAt(layer, x, y);
-        SolidTile tile = getSolidTile(lm, desc, SOLIDITY_TOP, secondaryCollisionPath);
-        int metric = getHeightMetric(tile, desc, x);
-        int checkY = y;
-        if (metric == 0) return TerrainCheckResult.noCollision();
-        if (metric == FULL_TILE) {
-            int nextY = y + 16;
-            ChunkDesc nextDesc = lm.getChunkDescAt(layer, x, nextY);
-            SolidTile nextTile = getSolidTile(lm, nextDesc, SOLIDITY_TOP, secondaryCollisionPath);
-            int nextMetric = getHeightMetric(nextTile, nextDesc, x);
-            if (nextMetric > 0 && nextMetric < FULL_TILE) {
-                tile = nextTile;
-                desc = nextDesc;
-                metric = nextMetric;
-                checkY = nextY;
-            }
-        }
-        int tileY = checkY & ~0x0F;
-        return new TerrainCheckResult((tileY + 16 - metric) - y,
-                getAngle(tile, desc), getTileIndex(desc));
+        // sub_F3DE returns immediately on an empty tile. Only an overlap
+        // can probe a second block, in the opposite direction (loc_F470,
+        // sonic3k.asm:19430-19441,19466-19502). Keep the ring's top-solid bit.
+        TerrainCheckResult hit = scanCeilingTile(lm, layer, x, y, y, false, false,
+                SOLIDITY_TOP, secondaryCollisionPath, null);
+        return hit == null ? TerrainCheckResult.noCollision() : hit;
     }
 
     /** Check distance to right wall (ROM: ObjCheckRightWallDist s2.asm:43871) */
@@ -295,14 +318,24 @@ public final class ObjectTerrainUtils {
     private static TerrainCheckResult checkFloorDistAtPoint(LevelManager lm, byte layer,
                                                              int x, int y, boolean flipAwareAngle,
                                                              boolean secondaryCollisionPath, int solidityBit) {
+        return checkFloorDistAtPoint(lm, layer, x, y, flipAwareAngle, secondaryCollisionPath,
+                solidityBit, null);
+    }
 
-        ChunkDesc desc = lm.getChunkDescAt(layer, x, y);
+    private static TerrainCheckResult checkFloorDistAtPoint(LevelManager lm, byte layer,
+                                                             int x, int y, boolean flipAwareAngle,
+                                                             boolean secondaryCollisionPath, int solidityBit,
+                                                             SpriteState sprite) {
+        ChunkDesc desc = readProbeBlock(lm, layer, x, y, sprite);
         SolidTile tile = getSolidTile(lm, desc, solidityBit, secondaryCollisionPath);
-        byte metric = getHeightMetric(tile, desc, x);
+        byte metric = getFloorHeightMetric(lm, tile, desc, x);
         if (metric == 0) {
             // No surface - extend 16 pixels down
-            return checkFloorExtension(lm, layer, x, y, flipAwareAngle, secondaryCollisionPath, solidityBit);
+            return checkFloorExtension(lm, layer, tile, desc, x, y, flipAwareAngle,
+                    secondaryCollisionPath, solidityBit, sprite);
         }
+
+        if (metric < 0 && negativeFloorIsFlatFull(lm)) return createFlatFullFloorResult(desc, y, y);
 
         // ROM: neg.w produces negative metric for V-flipped tiles.
         // FindFloor handles this via the negative metric path (s2.asm:43406-43422).
@@ -311,16 +344,18 @@ public final class ObjectTerrainUtils {
             int adjusted = metric + yInTile;
             if (adjusted >= 0) {
                 // No collision in this tile - extend to next tile
-                return checkFloorExtension(lm, layer, x, y, flipAwareAngle, secondaryCollisionPath, solidityBit);
+                return checkFloorExtension(lm, layer, tile, desc, x, y, flipAwareAngle,
+                        secondaryCollisionPath, solidityBit, sprite);
             }
             // Collision found - regress to previous tile
-            return checkFloorRegress(lm, layer, tile, desc, x, y, flipAwareAngle, secondaryCollisionPath, solidityBit);
+            return checkFloorRegress(lm, layer, tile, desc, x, y, flipAwareAngle,
+                    secondaryCollisionPath, solidityBit, sprite);
         }
 
         if (metric == FULL_TILE) {
             // Full tile - check previous tile up for edge detection
             TerrainCheckResult edgeResult = checkFloorEdge(
-                    lm, layer, tile, desc, x, y, flipAwareAngle, secondaryCollisionPath, solidityBit);
+                    lm, layer, tile, desc, x, y, flipAwareAngle, secondaryCollisionPath, solidityBit, sprite);
             if (edgeResult != null) return edgeResult;
         }
 
@@ -328,16 +363,19 @@ public final class ObjectTerrainUtils {
     }
 
     private static TerrainCheckResult checkFloorExtension(LevelManager lm, byte layer,
+                                                           SolidTile firstTile, ChunkDesc firstDesc,
                                                            int x, int y, boolean flipAwareAngle,
-                                                           boolean secondaryCollisionPath, int solidityBit) {
+                                                           boolean secondaryCollisionPath, int solidityBit,
+                                                           SpriteState sprite) {
         int nextY = y + 16;
-        ChunkDesc desc = lm.getChunkDescAt(layer, x, nextY);
+        ChunkDesc desc = readProbeBlock(lm, layer, x, nextY, sprite);
         SolidTile tile = getSolidTile(lm, desc, solidityBit, secondaryCollisionPath);
-        byte metric = getHeightMetric(tile, desc, x);
+        byte metric = getFloorHeightMetric(lm, tile, desc, x);
 
         if (metric > 0) {
             return createFloorResult(tile, desc, metric, y, nextY, flipAwareAngle);
         }
+        if (metric < 0 && negativeFloorIsFlatFull(lm)) return createFlatFullFloorResult(desc, y, nextY);
         // Handle negative metric in extension (FindFloor2 path)
         if (metric < 0) {
             int yInTile = y & 0x0F;
@@ -348,6 +386,17 @@ public final class ObjectTerrainUtils {
                 return new TerrainCheckResult(dist, getAngle(tile, desc, flipAwareAngle), getTileIndex(desc));
             }
         }
+        if (com.openggf.game.internal.ObjectFloorProbeBlankBlocks.forHost(lm.getGameModule())
+                == com.openggf.game.internal.ObjectFloorProbeBlankBlocks.NEXT_BLOCK_DISTANCE) {
+            // FindLevelFloor2 .IsBlank returns $F - (y & $F) and FindLevelFloor adds $10
+            // (scddisasm src/Level/Collision Floor.asm:697-702, 788-793). Each solid block read
+            // writes its angle first (.IsSolid, :704-711, 795-802), so the angle is the last
+            // solid block's, else the caller's preset 0 (ObjGetFloorDist, Collision Check.asm:166-167).
+            SolidTile angleTile = tile != null ? tile : firstTile;
+            ChunkDesc angleDesc = tile != null ? desc : firstDesc;
+            return new TerrainCheckResult(0x1F - (y & 0x0F), getAngle(angleTile, angleDesc, flipAwareAngle),
+                    angleTile != null ? getTileIndex(angleDesc) : -1);
+        }
         return TerrainCheckResult.noCollision();
     }
 
@@ -355,11 +404,12 @@ public final class ObjectTerrainUtils {
     private static TerrainCheckResult checkFloorRegress(LevelManager lm, byte layer, SolidTile origTile,
                                                          ChunkDesc origDesc, int x, int y,
                                                          boolean flipAwareAngle,
-                                                         boolean secondaryCollisionPath, int solidityBit) {
+                                                         boolean secondaryCollisionPath, int solidityBit,
+                                                         SpriteState sprite) {
         int prevY = y - 16;
-        ChunkDesc desc = lm.getChunkDescAt(layer, x, prevY);
+        ChunkDesc desc = readProbeBlock(lm, layer, x, prevY, sprite);
         SolidTile tile = getSolidTile(lm, desc, solidityBit, secondaryCollisionPath);
-        byte metric = getHeightMetric(tile, desc, x);
+        byte metric = getFloorHeightMetric(lm, tile, desc, x);
 
         return createPreviousFloorResult(tile, desc, origTile, origDesc, metric, x, y, prevY, flipAwareAngle);
     }
@@ -369,17 +419,20 @@ public final class ObjectTerrainUtils {
                                                          ChunkDesc origDesc, int x, int y,
                                                          boolean flipAwareAngle) {
         return checkFloorRegress(lm, (byte) 0, origTile, origDesc, x, y, flipAwareAngle,
-                legacySecondaryCollisionPath(), SOLIDITY_TOP);
+                legacySecondaryCollisionPath(), SOLIDITY_TOP, null);
     }
 
     private static TerrainCheckResult checkFloorEdge(LevelManager lm, byte layer,
                                                      SolidTile origTile, ChunkDesc origDesc,
                                                      int x, int y, boolean flipAwareAngle,
-                                                     boolean secondaryCollisionPath, int solidityBit) {
+                                                     boolean secondaryCollisionPath, int solidityBit,
+                                                     SpriteState sprite) {
         int prevY = y - 16;
-        ChunkDesc desc = lm.getChunkDescAt(layer, x, prevY);
+        ChunkDesc desc = readProbeBlock(lm, layer, x, prevY, sprite);
         SolidTile tile = getSolidTile(lm, desc, solidityBit, secondaryCollisionPath);
-        byte metric = getHeightMetric(tile, desc, x);
+        byte metric = getFloorHeightMetric(lm, tile, desc, x);
+        // .MaxFloor keeps a3 = $10, so FindLevelFloor2's .CheckNegFloor applies to the tile above.
+        if (metric < 0 && negativeFloorIsFlatFull(lm)) return createFlatFullFloorResult(desc, y, prevY);
 
         return createPreviousFloorResult(tile, desc, origTile, origDesc, metric, x, y, prevY, flipAwareAngle);
     }
@@ -389,7 +442,7 @@ public final class ObjectTerrainUtils {
                                                       ChunkDesc origDesc, int x, int y,
                                                       boolean flipAwareAngle) {
         return checkFloorEdge(lm, (byte) 0, origTile, origDesc, x, y, flipAwareAngle,
-                legacySecondaryCollisionPath(), SOLIDITY_TOP);
+                legacySecondaryCollisionPath(), SOLIDITY_TOP, null);
     }
 
     private static TerrainCheckResult createPreviousFloorResult(SolidTile tile, ChunkDesc desc,
@@ -426,6 +479,35 @@ public final class ObjectTerrainUtils {
         }
         return new TerrainCheckResult(
                 distance, getAngle(origTile, origDesc, flipAwareAngle), getTileIndex(origDesc));
+    }
+
+    /**
+     * Sonic CD's {@code FindLevelFloor}/{@code FindLevelFloor2} {@code .CheckNegFloor}: a downward
+     * probe ({@code cmpa.w #$10,a3}) that meets a negative height forces height $10 and angle 0 and
+     * takes {@code .FoundFloor} (scddisasm src/Level/Collision Floor.asm:754-759, 843-848).
+     */
+    private static boolean negativeFloorIsFlatFull(LevelManager lm) {
+        return lm != null && com.openggf.game.internal.FloorProbeNegativeHeight.forHost(lm.getGameModule())
+                == com.openggf.game.internal.FloorProbeNegativeHeight.FULL_HEIGHT_FLAT;
+    }
+
+    /**
+     * The floor probe's height: {@link #getHeightMetric}, except that on a
+     * {@code .CheckNegFloor} host a vertically flipped full column is the negative $F0 the
+     * ROM's {@code neg.w d0} makes. Elsewhere +16 and -16 take the same branches
+     * ({@code .maxfloor}; FindFloor2's {@code not.w} equals 15 - (y + 16)), so the sign is kept.
+     */
+    private static byte getFloorHeightMetric(LevelManager lm, SolidTile tile, ChunkDesc desc, int x) {
+        byte metric = getHeightMetric(tile, desc, x);
+        if (metric == FULL_TILE && desc != null && desc.getVFlip() && negativeFloorIsFlatFull(lm)) {
+            return (byte) -FULL_TILE;
+        }
+        return metric;
+    }
+
+    private static TerrainCheckResult createFlatFullFloorResult(ChunkDesc desc, int checkY, int tileY) {
+        int dist = 15 - (FULL_TILE + (tileY & 0x0F)) + (tileY - checkY);
+        return new TerrainCheckResult(dist, (byte) 0, getTileIndex(desc));
     }
 
     private static TerrainCheckResult createFloorResult(SolidTile tile, ChunkDesc desc,
@@ -531,12 +613,27 @@ public final class ObjectTerrainUtils {
         return checkNativeUpwardCeilingDistAtPoint(levelManager, x, y - yRadius, false);
     }
 
+    /**
+     * Native ObjCheckCeilingDist on an explicit collision path: {@code FindFloor} entered at
+     * {@code (y - yRadius) ^ $F} with {@code a3 = -$10}, {@code d6 = $1000} and the all-sides solidity
+     * bit (Sonic CD {@code ObjGetCeilDist}/{@code CheckBlockUp}, scddisasm src/Level/Collision
+     * Check.asm:318-339, src/common/object_block_collide.asm:301-327), as the explicit-path wall
+     * probes take it, instead of the focused player's path.
+     */
+    public static TerrainCheckResult checkNativeUpwardCeilingDist(LevelManager levelManager,
+                                                                 boolean secondaryCollisionPath,
+                                                                 int x, int y, int yRadius) {
+        if (levelManager == null) return TerrainCheckResult.noCollision();
+        return checkNativeUpwardCeilingDistAtPoint(levelManager, (byte) 0, x, y - yRadius, false,
+                SOLIDITY_ALL, secondaryCollisionPath, null);
+    }
+
     // Internal authoring probes use explicit owners/path selection. Native callers
     // retain the existing entry points and their shipped arithmetic unchanged.
     static TerrainCheckResult routeCeilingDist(LevelManager lm, int x, int y, boolean secondary) {
-        TerrainCheckResult current = scanCeilingTile(lm, (byte) 0, x, y, y, false, true, SOLIDITY_ALL, secondary);
+        TerrainCheckResult current = scanCeilingTile(lm, (byte) 0, x, y, y, false, true, SOLIDITY_ALL, secondary, null);
         if (current != null) return current;
-        TerrainCheckResult extension = scanCeilingTile(lm, (byte) 0, x, y, y - FULL_TILE, true, true, SOLIDITY_ALL, secondary);
+        TerrainCheckResult extension = scanCeilingTile(lm, (byte) 0, x, y, y - FULL_TILE, true, true, SOLIDITY_ALL, secondary, null);
         return extension != null ? extension : TerrainCheckResult.noCollision();
     }
     static TerrainCheckResult routeWallDist(LevelManager lm, int x, int y, boolean secondary) {
@@ -546,20 +643,20 @@ public final class ObjectTerrainUtils {
     private static TerrainCheckResult checkNativeUpwardCeilingDistAtPoint(
             LevelManager lm, int x, int y, boolean flipAwareAngle) {
         return checkNativeUpwardCeilingDistAtPoint(lm, (byte) 0, x, y, flipAwareAngle,
-                SOLIDITY_ALL, legacySecondaryCollisionPath());
+                SOLIDITY_ALL, legacySecondaryCollisionPath(), null);
     }
 
     private static TerrainCheckResult checkNativeUpwardCeilingDistAtPoint(
             LevelManager lm, byte layer, int x, int y, boolean flipAwareAngle,
-            int solidityBit, boolean secondaryCollisionPath) {
+            int solidityBit, boolean secondaryCollisionPath, SpriteState sprite) {
         TerrainCheckResult current = scanCeilingTile(lm, layer, x, y, y, false,
-                flipAwareAngle, solidityBit, secondaryCollisionPath);
+                flipAwareAngle, solidityBit, secondaryCollisionPath, sprite);
         if (current != null) {
             return current;
         }
         TerrainCheckResult extension = scanCeilingTile(
                 lm, layer, x, y, y - FULL_TILE, true, flipAwareAngle,
-                solidityBit, secondaryCollisionPath);
+                solidityBit, secondaryCollisionPath, sprite);
         return extension != null ? extension : TerrainCheckResult.noCollision();
     }
 
@@ -571,8 +668,8 @@ public final class ObjectTerrainUtils {
     private static TerrainCheckResult scanCeilingTile(
             LevelManager lm, byte layer, int x, int originalY, int checkY,
             boolean extension, boolean flipAwareAngle,
-            int solidityBit, boolean secondaryCollisionPath) {
-        ChunkDesc desc = lm.getChunkDescAt(layer, x, checkY);
+            int solidityBit, boolean secondaryCollisionPath, SpriteState sprite) {
+        ChunkDesc desc = readProbeBlock(lm, layer, x, checkY, sprite);
         SolidTile tile = getSolidTile(lm, desc, solidityBit, secondaryCollisionPath);
         if (tile == null) {
             return null;
@@ -593,15 +690,18 @@ public final class ObjectTerrainUtils {
                         : null;
             }
             if (extension) {
+                // loc_F394 returns the complemented local ordinate. The caller
+                // adds one block for a forward probe or subtracts one for
+                // regression (loc_F470, sonic3k.asm:19394-19400,19497-19502).
                 return new TerrainCheckResult(
-                        ~mirroredYInTile + FULL_TILE,
+                        ~mirroredYInTile + (originalY - checkY),
                         getAngle(tile, desc, flipAwareAngle), getTileIndex(desc));
             }
 
             int regressY = checkY + FULL_TILE;
             TerrainCheckResult regress = scanCeilingTile(
                     lm, layer, x, originalY, regressY, true, flipAwareAngle,
-                    solidityBit, secondaryCollisionPath);
+                    solidityBit, secondaryCollisionPath, sprite);
             if (regress != null) {
                 return regress;
             }
@@ -612,7 +712,7 @@ public final class ObjectTerrainUtils {
             int regressY = checkY + FULL_TILE;
             TerrainCheckResult regress = scanCeilingTile(
                     lm, layer, x, originalY, regressY, true, flipAwareAngle,
-                    solidityBit, secondaryCollisionPath);
+                    solidityBit, secondaryCollisionPath, sprite);
             if (regress != null) {
                 return regress;
             }
@@ -652,6 +752,13 @@ public final class ObjectTerrainUtils {
                                                             int x, int y,
                                                             boolean checkingLeft,
                                                             boolean flipAwareAngle) {
+        if (checkingLeft && com.openggf.game.internal.ObjectLeftWallProbeEntry.forHost(lm.getGameModule())
+                == com.openggf.game.internal.ObjectLeftWallProbeEntry.RAW) {
+            // The wall read below models the eori.w #$F the other games' left probe applies;
+            // a host whose probe passes X unflipped (Sonic CD's ObjGetLWallDist / CheckBlockLeft,
+            // scddisasm src/Level/Collision Check.asm:401-409, FixBugs = 0) undoes it here.
+            x ^= 0x0F;
+        }
 
         TerrainCheckResult foreground = checkWallDistAtPoint(
                 lm, (byte) 0, x, y, checkingLeft, flipAwareAngle, secondaryCollisionPath);
@@ -671,6 +778,10 @@ public final class ObjectTerrainUtils {
                                                             int x, int y, boolean checkingLeft,
                                                             boolean flipAwareAngle,
                                                             boolean secondaryCollisionPath) {
+        if (com.openggf.game.internal.ObjectWallProbeWidth.forHost(lm.getGameModule())
+                == com.openggf.game.internal.ObjectWallProbeWidth.NEGATE) {
+            return signedWidthWallDist(lm, layer, x, y, checkingLeft, flipAwareAngle, secondaryCollisionPath, null);
+        }
 
         ChunkDesc desc = lm.getChunkDescAt(layer, x, y);
         SolidTile tile = getSolidTile(lm, desc, SOLIDITY_ALL, secondaryCollisionPath);
@@ -689,6 +800,73 @@ public final class ObjectTerrainUtils {
         }
 
         return createWallResult(tile, desc, metric, x, checkingLeft, 0, flipAwareAngle);
+    }
+
+    /**
+     * {@code FindLevelWall}/{@code FindLevelWall2} with the signed width (scddisasm
+     * src/Level/Collision Floor.asm:874-1028), entered as the object probes enter it: the right
+     * probe at X with {@code a3 = $10}, {@code d6 = 0}; the left probe at {@code X ^ $F} with
+     * {@code a3 = -$10}, {@code d6 = $800}, which flips the H-flip test. A flipped width is negated;
+     * zero or a blank block reads the next block (+16), a full width or a probe inside a negative
+     * width regresses to the previous block (-16), and the regress block's negative width returns
+     * {@code ~(x & $F)} (:1021-1027). The angle is the last solid block's, as each read writes it.
+     */
+    private static TerrainCheckResult signedWidthWallDist(LevelManager lm, byte layer, int x, int y,
+                                                          boolean checkingLeft, boolean flipAwareAngle,
+                                                          boolean secondaryCollisionPath, SpriteState sprite) {
+        int probeX = checkingLeft ? x ^ 0x0F : x;
+        int step = checkingLeft ? -FULL_TILE : FULL_TILE;
+        SignedWidthRead first = signedWidthRead(lm, layer, probeX, y, checkingLeft, secondaryCollisionPath, sprite);
+        int xInTile = probeX & 0x0F;
+        int width = first.width();
+        SignedWidthRead last = first;
+        int distance;
+        if (width == 0 || width < 0 && xInTile + width >= 0) {
+            last = signedWidthRead(lm, layer, probeX + step, y, checkingLeft, secondaryCollisionPath, sprite);
+            distance = signedWidthNextBlock(last, (probeX + step) & 0x0F) + FULL_TILE;
+            if (last.tile() == null) last = first;
+        } else if (width < 0 || width == FULL_TILE) {
+            last = signedWidthRead(lm, layer, probeX - step, y, checkingLeft, secondaryCollisionPath, sprite);
+            distance = signedWidthNextBlock(last, (probeX - step) & 0x0F) - FULL_TILE;
+            if (last.tile() == null) last = first;
+        } else {
+            distance = 15 - (xInTile + width);
+        }
+        if (last.tile() == null) {
+            return new TerrainCheckResult(distance, (byte) 0, -1);
+        }
+        return new TerrainCheckResult(distance, getAngle(last.tile(), last.desc(), flipAwareAngle),
+                getTileIndex(last.desc()));
+    }
+
+    /** {@code FindLevelWall2}: the distance from the next or previous block, with no further step. */
+    private static int signedWidthNextBlock(SignedWidthRead read, int xInTile) {
+        int width = read.width();
+        if (width > 0) {
+            return 15 - (xInTile + width);
+        }
+        if (width < 0 && xInTile + width < 0) {
+            return ~xInTile;
+        }
+        return 15 - xInTile;
+    }
+
+    private record SignedWidthRead(SolidTile tile, ChunkDesc desc, int width) { }
+
+    /** One block's row width: Y flipped by the block's V-flip, negated when its H-flip differs from the probe's. */
+    private static SignedWidthRead signedWidthRead(LevelManager lm, byte layer, int x, int y,
+                                                   boolean checkingLeft, boolean secondaryCollisionPath, SpriteState sprite) {
+        ChunkDesc desc = readProbeBlock(lm, layer, x, y, sprite);
+        SolidTile tile = getSolidTile(lm, desc, SOLIDITY_ALL, secondaryCollisionPath);
+        if (tile == null) {
+            return new SignedWidthRead(null, desc, 0);
+        }
+        int row = desc.getVFlip() ? ~y : y;
+        int width = tile.getWidthAt((byte) (row & 0x0F));
+        if (desc.getHFlip() != checkingLeft) {
+            width = -width;
+        }
+        return new SignedWidthRead(tile, desc, width);
     }
 
     private static TerrainCheckResult checkWallExtension(LevelManager lm, byte layer,

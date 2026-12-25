@@ -41,6 +41,9 @@ public final class TimeAttackRuntime implements RunHost {
         /** Called after every executed step. */
         void afterStep();
 
+        /** Adds the companion's room state to the runtime's local race snapshot. */
+        default CompetitionHudState competitionHud(CompetitionHudState local) { return local; }
+
         /** The run's level is loaded (launch or retry). */
         default void levelReady(RunLevelStart start) {
         }
@@ -70,6 +73,7 @@ public final class TimeAttackRuntime implements RunHost {
 
         /** A chat shortcut handled this tick; the same edge must not restart the act. */
         default boolean consumesRetryKey() { return false; }
+        default void openRaceChat() { }
 
         /** The companion's own countdown digit now on screen (a round's start), or 0 for none. */
         default int countdownDigit() {
@@ -89,14 +93,65 @@ public final class TimeAttackRuntime implements RunHost {
                                AttemptInputRecording recording);
 
         void onAttemptVoided(int attemptOrdinal);
+        default void onAttemptVoided(int attemptOrdinal, String reason) { onAttemptVoided(attemptOrdinal); }
+        default void onCheckpoint(int attemptOrdinal, int frame, int progress, int x, int y) { }
+        default void onTeleportRequest(int attemptOrdinal, int frame) { }
+        default void onTeleportOutcome(long swapId, int frame, String outcome) { }
     }
 
+    private int reportedCheckpointAttempt = Integer.MIN_VALUE, reportedCheckpoint = -1;
     private final GhostStore store;
     private final java.nio.file.Path identityDir;
     private final java.util.function.BooleanSupplier launchBlocked;
     private com.openggf.net.identity.PlayerIdentity identity;
     private TimeAttackLaunchRequest launch;
     private TimeAttackAttempt attempt;
+    private com.openggf.game.arena.TrackGeometry geometry = com.openggf.game.arena.TrackGeometry.ACT;
+    private com.openggf.game.arena.RaceClock raceClock = com.openggf.game.arena.RaceClock.ACT;
+    private int localCentreY;
+    private int localProgressOrdinal;
+    public double progressEstimate() {
+        return RaceProgressEstimate.progress(localProgressOrdinal, localCentreX, levelWidth,
+                geometry.wrapWidthPx(), geometry.lapLineX());
+    }
+    public double progressEstimate(int ordinal, int x) {
+        return RaceProgressEstimate.progress(ordinal, x, levelWidth, geometry.wrapWidthPx(), geometry.lapLineX());
+    }
+    private openggf.timeattack.mp.RaceLobbyScreen.RaceMenu liveRaceMenu;
+    private com.openggf.mods.ModMessages messages;
+
+    public void setMessages(com.openggf.mods.ModMessages messages) {
+        this.messages = messages;
+    }
+    private CompetitionHudState.SwapNotice swapNotice = CompetitionHudState.SwapNotice.none();
+    private final java.util.Map<Long, String> swapPartners = new java.util.HashMap<>();
+    private final java.util.Set<Long> queuedSwaps = new java.util.HashSet<>();
+    private final java.util.Set<Long> expiredSwaps = new java.util.HashSet<>();
+    private final java.util.Set<Long> refusedSwaps = new java.util.HashSet<>();
+    public void queueRefusedSwap(long id) {
+        if (queueSwap(new com.openggf.game.arena.RaceEvent.SwapFallback(id), "")) refusedSwaps.add(id);
+    }
+    public void queueExpiredSwap(long id) {
+        if (queueSwap(new com.openggf.game.arena.RaceEvent.SwapFallback(id), "")) expiredSwaps.add(id);
+    }
+    public boolean queueSwap(com.openggf.game.arena.RaceEvent event, String partner) {
+        if (!competition() || !launch.swapEnabled() || !isAttemptActive() || handle == null) return false;
+        long id = event instanceof com.openggf.game.arena.RaceEvent.SwapApply a ? a.swapId()
+                : ((com.openggf.game.arena.RaceEvent.SwapFallback)event).swapId();
+        if (id != 0 && !queuedSwaps.add(id)) return false;
+        swapPartners.put(id, partner);
+        handle.queueRaceEvent(event);
+        return true;
+    }
+    public boolean competition() { return launch != null && launch.competition(); }
+    /** The launch races an arena (a room's, or a solo arena: design D19, Time Attack v2). */
+    public boolean arena() { return launch != null && launch.arena(); }
+    /** A solo arena race: saves bests and restarts by relaunching (arena runs cannot retry in place). */
+    private boolean soloArena() { return arena() && !competition(); }
+    public int nextStepIndex() { return inputRecording == null ? 0 : inputRecording.frameCount(); }
+    public int[] lapFrames() { return attempt == null ? new int[0] : attempt.lapFrames(); }
+    public int[] splitFrames() { return attempt == null ? new int[0] : attempt.splitFrames(); }
+
     private AttemptInputRecording inputRecording;
     private final GhostCaptureBuffer capture = new GhostCaptureBuffer();
     private final List<GhostPlaybackCursor> opponents = new ArrayList<>();
@@ -106,6 +161,17 @@ public final class TimeAttackRuntime implements RunHost {
     private boolean newBest;
     private String saveNotice="";
     private boolean retryRequested;
+    /**
+     * A solo arena asked to restart: the run leaves and the scene launches the same request again
+     * (hosted arena runs have no in-place retry). Survives {@link #deactivate()}.
+     */
+    private boolean relaunchRequested;
+    /** Level frames a finished solo arena still shows its result before the run leaves. */
+    private int finishLingerFrames;
+    /** The latest run finished its attempt before ending; survives {@link #deactivate()}. */
+    private boolean lastRunFinished;
+    /** Frames a finished solo arena keeps its finish strip on screen before returning to the menu. */
+    public static final int ARENA_FINISH_LINGER_FRAMES = 3 * 60;
     private RunHandle handle;
     private java.util.function.IntSupplier retryKey;
     private FrameCompanion companion;
@@ -125,6 +191,7 @@ public final class TimeAttackRuntime implements RunHost {
     private int leadInSteps;
     /** The step just admitted runs with the player's input held (the lead-in). */
     private boolean holdInputThisStep;
+    private boolean pendingRespawnReset;
     /**
      * Frames sampled before the player had control, and any queued behind them, waiting for
      * the attempt listener. A room's {@code AttemptStart} goes out with the first frame, so it
@@ -195,18 +262,28 @@ public final class TimeAttackRuntime implements RunHost {
 
     /** Spawn hook: level for an armed run is loaded. Fingerprint captured by caller. */
     void beginAttemptForTest(String fingerprint) {
-        attempt = new TimeAttackAttempt();
+        attempt = new TimeAttackAttempt(timingRuleFor(launch.kind(), launch.mode(),
+                launch.gameId(), launch.zone(), launch.act()));
         inputRecording = new AttemptInputRecording(new AttemptStartDescriptor(
-                launch.gameId(), launch.zone(), launch.act(), launch.character(), fingerprint));
+                launch.gameId(), launch.zone(), launch.act(), launch.character(), fingerprint,
+                launch.kind(), launch.mode(), launch.monitors(), runSpec().policy().deathRestart(), launch.swapEnabled(),
+                launch.arenaOptions()));
+        finishLingerFrames = 0;
+        raceClock = com.openggf.game.arena.RaceClock.ACT;
+        swapNotice = CompetitionHudState.SwapNotice.none();
+        queuedSwaps.clear();
+        swapPartners.clear();
+        liveRaceMenu = null;
+        localProgressOrdinal = 0;
         capture.reset();
         tainted = false;
         newBest = false;
         saveNotice="";
         opponents.clear();
         opponentRecordings.clear();
+        bestGhost = null;
         try {
-            bestGhost = store.loadBest(launch.gameId(), launch.zone(), launch.act(),
-                    launch.character()).orElse(null);
+            bestGhost = competition() ? null : store.loadBest(launch.recordKey()).orElse(null);
             if (bestGhost != null) {
                 opponents.add(new GhostPlaybackCursor(bestGhost));
                 opponentRecordings.add(bestGhost);
@@ -218,11 +295,10 @@ public final class TimeAttackRuntime implements RunHost {
             try {
                 GhostRecording imported = GhostFileCodec.read(extra);
                 GhostHeader h = imported.header();
-                if (!h.gameId().equals(launch.gameId())
-                        || h.zone() != launch.zone() || h.act() != launch.act()) {
+                if (!matchesTrack(h, launch)) {
                     LOGGER.warning("Skipping import " + extra + ": recorded for "
-                            + h.gameId() + " " + h.zone() + "-" + h.act()
-                            + ", room is " + launch.gameId() + " " + launch.zone() + "-" + launch.act());
+                            + h.gameId() + " " + h.trackKind() + " " + h.zone() + "-" + h.act()
+                            + ", run is " + launch.gameId() + " " + launch.kind() + " " + launch.zone() + "-" + launch.act());
                     continue;
                 }
                 opponents.add(new GhostPlaybackCursor(imported));
@@ -237,14 +313,46 @@ public final class TimeAttackRuntime implements RunHost {
         }
     }
 
+    /**
+     * True when an imported ghost raced {@code launch}'s track: the same act, or the same arena
+     * with the same lap total and items setting (any character may be raced against).
+     */
+    public static boolean matchesTrack(GhostHeader h, TimeAttackLaunchRequest launch) {
+        if (!h.gameId().equals(launch.gameId()) || h.trackKind() != launch.kind()
+                || h.zone() != launch.zone() || h.act() != launch.act()) return false;
+        return !launch.arena() || h.lapFrames().length == launch.arenaOptions().laps()
+                && h.monitors() == launch.monitors();
+    }
+
     public void markTainted() { tainted = true; }
 
     public void requestRetry() {
+        if (competition()) return;
         voidCurrentAttempt();
         retryRequested = true;
         if (handle != null) {
-            handle.retry();
+            if (soloArena()) {
+                // Hosted arena runs cannot restart in place: leave, and the scene relaunches.
+                relaunchRequested = true;
+                handle.leave();
+            } else {
+                handle.retry();
+            }
         }
+    }
+
+    /** True once after a solo arena asked to restart (the scene launches the same request again). */
+    public boolean consumeRelaunchRequested() {
+        boolean r = relaunchRequested;
+        relaunchRequested = false;
+        return r;
+    }
+
+    /** True once when the run that just ended had finished its attempt. */
+    public boolean consumeLastRunFinished() {
+        boolean r = lastRunFinished;
+        lastRunFinished = false;
+        return r;
     }
 
     /** The run handle the engine returned when it began hosting this runtime's run. */
@@ -299,6 +407,7 @@ public final class TimeAttackRuntime implements RunHost {
 
     /** Asks the engine to end the run and return to the host at the next safe boundary. */
     public void leaveRun() {
+        if (competition()) voidCurrentAttempt();
         if (handle != null) {
             handle.leave();
         }
@@ -353,9 +462,49 @@ public final class TimeAttackRuntime implements RunHost {
      * death reloads the act from its start as a fresh attempt with no lives and no title card,
      * and without intro cutscenes, so the clock measures the race alone.
      */
+    public static GameplayRunPolicy competitionPolicy(com.openggf.game.arena.MonitorRule monitors) {
+        GameplayRunPolicy p = GameplayRunPolicy.competition();
+        return new GameplayRunPolicy(p.specialStageEntry(), p.bonusStageEntry(), p.actCompletion(),
+                p.liveRewind(), p.editorEntry(), p.deathRestart(), p.livesCounter(), p.zoneIntros(), monitors);
+    }
+
+    /**
+     * The policy a launch runs under: a room's Competition rules, and every arena (a solo arena
+     * included) with its monitor rule, which the hosted arena path requires; solo acts run
+     * {@link #runPolicy()}. The verifier replays recordings under the same choice.
+     */
+    public static GameplayRunPolicy policyFor(com.openggf.mods.run.TrackKind kind,
+            CompetitionRoomSettings.Mode mode, com.openggf.game.arena.MonitorRule monitors) {
+        return kind == com.openggf.mods.run.TrackKind.ARENA || mode == CompetitionRoomSettings.Mode.COMPETITION
+                ? competitionPolicy(monitors) : runPolicy();
+    }
+
+    /**
+     * When an attempt's clock starts: an arena at its native GO (a solo arena too; a first input
+     * during the native countdown does not start it), a Competition act at the room's release, a
+     * solo act at the first input, except an act that carries the player to its finish
+     * ({@link TimeAttackTrackCatalog#clockStartsAtRelease}), which is timed from its release.
+     */
+    public static TimeAttackAttempt.TimingRule timingRuleFor(com.openggf.mods.run.TrackKind kind,
+            CompetitionRoomSettings.Mode mode) {
+        if (kind == com.openggf.mods.run.TrackKind.ARENA) return TimeAttackAttempt.TimingRule.RACE_CLOCK;
+        return mode == CompetitionRoomSettings.Mode.COMPETITION ? TimeAttackAttempt.TimingRule.RELEASE
+                : TimeAttackAttempt.TimingRule.FIRST_INPUT;
+    }
+
+    /** {@link #timingRuleFor(com.openggf.mods.run.TrackKind, CompetitionRoomSettings.Mode)} for one act. */
+    public static TimeAttackAttempt.TimingRule timingRuleFor(com.openggf.mods.run.TrackKind kind,
+            CompetitionRoomSettings.Mode mode, String gameId, int zone, int act) {
+        TimeAttackAttempt.TimingRule rule = timingRuleFor(kind, mode);
+        return rule == TimeAttackAttempt.TimingRule.FIRST_INPUT
+                && TimeAttackTrackCatalog.clockStartsAtRelease(gameId, zone, act)
+                ? TimeAttackAttempt.TimingRule.RELEASE : rule;
+    }
+
     public RunSpec runSpec() {
         return new RunSpec(launch.gameId(), launch.zone(), launch.act(), launch.character(),
-                runPolicy());
+                policyFor(launch.kind(), launch.mode(), launch.monitors()), null, launch.kind(), launch.swapEnabled(),
+                launch.arenaOptions());
     }
 
     /**
@@ -371,7 +520,7 @@ public final class TimeAttackRuntime implements RunHost {
      * lead-in: the digits appear only once the reloaded level is visible and frozen.
      */
     public int countdownDigit() {
-        return restartCountdownFrames > 0 ? (restartCountdownFrames + 59) / 60 : 0;
+        return launch != null && launch.kind() == com.openggf.mods.run.TrackKind.ARENA ? 0 : restartCountdownFrames > 0 ? (restartCountdownFrames + 59) / 60 : 0;
     }
 
     /** True while a death restart's lead-in steps run with the player's input held. */
@@ -427,7 +576,7 @@ public final class TimeAttackRuntime implements RunHost {
         }
         attempt.voidAttempt();
         if (attemptListener != null) {
-            attemptListener.onAttemptVoided(attemptOrdinal);
+            attemptListener.onAttemptVoided(attemptOrdinal, competition() ? "LEFT" : "RETRY");
         }
     }
     public boolean consumeRetryRequested() {
@@ -440,30 +589,37 @@ public final class TimeAttackRuntime implements RunHost {
                      GhostFrame sampledFrame) {
         if (!isAttemptActive()) return;
         if (capture.frameCount() >= GhostFileCodec.MAX_FRAMES) {
-            voidCurrentAttempt(); // ROM 10:00 time-over cap — over-cap ghosts can never exist
+            voidCurrentAttempt(); // Recording bound includes countdown; RaceClock owns the ROM cap.
             return;
         }
         TimeAttackAttempt.Phase before = attempt.phase();
-        attempt.onFrame(heldMask, endOfLevel, checkpointIndex);
-        if (attempt.phase() == TimeAttackAttempt.Phase.VOID) return;
-        inputRecording.appendFrame(heldMask, startHeld);
+        attempt.onFrame(heldMask, endOfLevel, checkpointIndex, raceClock);
+        if (attempt.phase() == TimeAttackAttempt.Phase.VOID) {
+            if (attemptListener != null) attemptListener.onAttemptVoided(attemptOrdinal,
+                    attempt.failure() == com.openggf.game.arena.RaceClock.Failure.NONE ? "LEFT" : attempt.failure().name());
+            return;
+        }
+        inputRecording.appendFrame(heldMask, !competition() && startHeld);
         GhostFrame streamed = new GhostFrame(sampledFrame.x(), sampledFrame.y(),
                 sampledFrame.mappingFrame(), sampledFrame.hFlip(), sampledFrame.vFlip(),
                 false,
-                sampledFrame.priorityBucket(), sampledFrame.highPriority(), sampledFrame.hurt());
+                sampledFrame.priorityBucket(), sampledFrame.highPriority(), sampledFrame.hurt(), sampledFrame.progress(),
+                sampledFrame.secondaryPath(), sampledFrame.shoeKind(), pendingRespawnReset);
+        pendingRespawnReset = false;
         capture.capture(attempt.phase() == TimeAttackAttempt.Phase.FINISHED
                 ? new GhostFrame(streamed.x(), streamed.y(), streamed.mappingFrame(), streamed.hFlip(),
                         streamed.vFlip(), true, streamed.priorityBucket(), streamed.highPriority(),
-                        streamed.hurt()) : streamed);
+                        streamed.hurt(), streamed.progress(), streamed.secondaryPath(), streamed.shoeKind(), streamed.respawnReset()) : streamed);
         offerFrame(streamed);
         if (before != TimeAttackAttempt.Phase.FINISHED
                 && attempt.phase() == TimeAttackAttempt.Phase.FINISHED) {
             // The finish needs its whole stream; a backlog only outlives the first seconds.
             holdingFrames = false;
             deliverPending(pendingFrames.size());
-            if (!tainted) {
+            if (!tainted && !competition()) {
                 persistIfBest();
             }
+            if (soloArena()) finishLingerFrames = ARENA_FINISH_LINGER_FRAMES;
             if (attemptListener != null) {
                 attemptListener.onAttemptFinished(attemptOrdinal, attempt.finalTimeFrames(),
                         attempt.firstInputFrame(), attempt.finishFrame(), inputRecording.sha256(),
@@ -474,13 +630,25 @@ public final class TimeAttackRuntime implements RunHost {
 
     private void persistIfBest() {
         String displayName = identity != null ? identity.fingerprint().substring(0, 8) : "";
+        // An arena record carries its laps (their count is the lap total) and its items setting.
         GhostHeader header = new GhostHeader(GhostFileCodec.FORMAT_VERSION, launch.gameId(),
                 launch.zone(), launch.act(), launch.character(), displayName,
                 attempt.firstInputFrame(), attempt.finishFrame(), attempt.splitFrames(),
-                inputRecording.sha256());
+                inputRecording.sha256(), launch.kind(), launch.mode(), launch.monitors(),
+                launch.arena() ? attempt.lapFrames() : new int[0]);
         GhostStore.SaveResult result=store.saveBest(new GhostRecording(header,capture.toFrameData()),inputRecording);
         newBest=result.saved();
-        saveNotice=result.notice();
+        saveNotice=result.localizedNotice(messages);
+    }
+
+    public CompetitionHudState competitionHudState() {
+        if (!competition() && !arena() || attempt == null) return CompetitionHudState.inactive();
+        CompetitionHudState local = new CompetitionHudState(launch.mode(), launch.kind(), raceClock.currentLap(), geometry.lapCount(),
+                launch.kind() == com.openggf.mods.run.TrackKind.ARENA ? attempt.currentLapFrames() : 0,
+                java.util.Arrays.stream(attempt.lapFrames()).boxed().toList(),
+                attempt.bestLapFrames(), 0, 0, false, 0, CompetitionHudState.MassStartPhase.RELEASED,
+                0, swapNotice, List.of(), false);
+        return companion == null ? local : companion.competitionHud(local);
     }
 
     public TimeAttackHudState hudState() {
@@ -495,8 +663,10 @@ public final class TimeAttackRuntime implements RunHost {
         if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED && bestGhost != null) {
             lastDelta = attempt.finalTimeFrames() - best;
         }
+        List<Integer> bestLaps = bestGhost == null || !arena() ? List.of()
+                : java.util.Arrays.stream(bestGhost.header().lapFrames()).boxed().toList();
         return new TimeAttackHudState(true, attempt.elapsedDisplayFrames(), best, lastDelta,
-                attempt.phase() == TimeAttackAttempt.Phase.FINISHED, newBest,saveNotice);
+                attempt.phase() == TimeAttackAttempt.Phase.FINISHED, newBest,saveNotice, competitionHudState(), bestLaps);
     }
 
     int attemptFrameCountForPlayback() { return attempt == null ? 0 : attempt.frameCount(); }
@@ -510,6 +680,14 @@ public final class TimeAttackRuntime implements RunHost {
     @Override
     public void onLevelReady(RunLevelStart start) {
         levelWidth = start.levelWidth();
+        geometry = start.geometry();
+        if (attempt != null && attempt.continuesAcross(start.cause())) {
+            pendingRespawnReset = true;
+            if (start.debugAssisted()) markTainted();
+            if (companion != null) companion.levelReady(start);
+            return;
+        }
+        pendingRespawnReset = false;
         localCentreX = -1;
         // A death restart reloads the act under a still-running attempt; it can never finish.
         voidCurrentAttempt();
@@ -557,6 +735,7 @@ public final class TimeAttackRuntime implements RunHost {
 
     /** The countdown digit drawn over the run: a fast restart's, else the companion's round start. */
     private int shownCountdownDigit() {
+        if (launch != null && launch.kind() == com.openggf.mods.run.TrackKind.ARENA) return 0;
         int digit = countdownDigit();
         return digit == 0 && companion != null ? companion.countdownDigit() : digit;
     }
@@ -566,12 +745,30 @@ public final class TimeAttackRuntime implements RunHost {
         // the retry key.
         FrameCompanion partner = companion;
         boolean admitted = partner == null || partner.admit(input);
+        // Arenas give Start to the host: a room's race menu, or a solo arena's restart/leave menu.
+        if ((competition() || soloArena()) && input.input() != null) {
+            if (input.input().menuStart() || input.keyPressed(com.openggf.mods.scene.SceneKeys.ESCAPE)) {
+                if (liveRaceMenu == null) liveRaceMenu = new openggf.timeattack.mp.RaceLobbyScreen.RaceMenu(soloArena(), messages);
+                else if (liveRaceMenu.update(false, false, false, true)
+                        == openggf.timeattack.mp.RaceLobbyScreen.RaceMenu.Outcome.CLOSE) liveRaceMenu = null;
+            } else if (liveRaceMenu != null) {
+                switch (liveRaceMenu.update(input.input().menuUp(), input.input().menuDown(),
+                        input.input().menuAccept(), false)) {
+                    case FORFEIT -> { leaveRun(); liveRaceMenu = null; }
+                    case CHAT -> { if (partner != null) partner.openRaceChat(); liveRaceMenu = null; }
+                    case RETRY -> { liveRaceMenu = null; requestRetry(); }
+                    case CLOSE -> liveRaceMenu = null;
+                    case NONE -> { }
+                }
+            }
+        }
         if (retryKey != null && (partner == null || !partner.consumesRetryKey())
                 && input.keyPressed(retryKey.getAsInt())
                 && (partner == null || partner.mayRetry())) {
             requestRetry();
         }
         holdInputThisStep = false;
+        if (soloArena() && finishLingerFrames > 0 && --finishLingerFrames == 0) leaveRun();
         if (restartLeadIn) {
             // Lead-in: the spawn step, then every step in which the reloaded level is still
             // fading its own palette in (S3K Level/loc_64DC arms Palette_fade_timer,
@@ -595,13 +792,13 @@ public final class TimeAttackRuntime implements RunHost {
     /** Lead-in steps run with the player's input held. */
     @Override
     public boolean holdsPlayerInput() {
-        return holdInputThisStep;
+        return holdInputThisStep || (competition() || soloArena()) && liveRaceMenu != null;
     }
 
     /** Solo runs return to their host; a multiplayer companion may keep an open window going. */
     @Override
     public boolean retryOnActCompletion() {
-        return companion != null && companion.continueAfterActCompletion();
+        return !competition() && companion != null && companion.continueAfterActCompletion();
     }
 
     @Override
@@ -609,10 +806,49 @@ public final class TimeAttackRuntime implements RunHost {
         if (step.debugAssisted()) {
             markTainted();
         }
+        // Runway pictures and rest-stop controls are outside the attempt.
+        // Do not append their inputs, ghosts, checkpoints or race events.
+        if (step.race().suspended()) return;
+        if (swapNotice.remainingFrames() > 0) swapNotice = new CompetitionHudState.SwapNotice(
+                swapNotice.partnerName(), swapNotice.remainingFrames() - 1);
+        if (isAttemptActive() && step.applied().outcome() != com.openggf.game.arena.RaceEventResult.Outcome.NONE) {
+            var result = step.applied();
+            long id = result.event() instanceof com.openggf.game.arena.RaceEvent.SwapApply a ? a.swapId()
+                    : ((com.openggf.game.arena.RaceEvent.SwapFallback)result.event()).swapId();
+            boolean applied = result.outcome() == com.openggf.game.arena.RaceEventResult.Outcome.APPLIED;
+            // Record what the engine actually applied, including deterministic admissibility fallback.
+            inputRecording.appendEvent(inputRecording.frameCount(), applied ? result.event()
+                    : new com.openggf.game.arena.RaceEvent.SwapFallback(id));
+            swapNotice = applied ? CompetitionHudState.SwapNotice.applied(swapPartners.getOrDefault(id, "?"))
+                    : CompetitionHudState.SwapNotice.fallback();
+            if (attemptListener != null) attemptListener.onTeleportOutcome(id, inputRecording.frameCount(),
+                    expiredSwaps.remove(id) ? "EXPIRED" : refusedSwaps.remove(id) ? "REFUSED" : applied ? "APPLIED" : "FALLBACK");
+        }
+        if (isAttemptActive() && step.signal() == com.openggf.game.arena.RaceSignal.SWAP_REQUEST
+                && competition() && launch.swapEnabled() && attemptListener != null) {
+            attemptListener.onTeleportRequest(attemptOrdinal, inputRecording.frameCount());
+        }
+        if (arena() && step.signal() == com.openggf.game.arena.RaceSignal.ARENA_DEATH_RESPAWN)
+            pendingRespawnReset = true;
+        if (competition() && launch.kind() == com.openggf.mods.run.TrackKind.ACT && isAttemptActive()) {
+            if (reportedCheckpointAttempt != attemptOrdinal) {
+                reportedCheckpointAttempt = attemptOrdinal; reportedCheckpoint = -1;
+            }
+            if (step.checkpointIndex() >= 0 && step.checkpointIndex() != reportedCheckpoint) {
+                reportedCheckpoint = step.checkpointIndex();
+                if (attemptListener != null) attemptListener.onCheckpoint(attemptOrdinal, inputRecording.frameCount(),
+                        Math.clamp(step.checkpointIndex()+1,1,15), step.checkpointCentreX(), step.checkpointCentreY());
+            }
+        }
         PlayerPose pose = step.player();
         localCentreX = pose.centreX();
+        localCentreY = pose.centreY();
+        raceClock = step.race();
+        int progress = launch.kind() == com.openggf.mods.run.TrackKind.ARENA
+                ? raceClock.currentLap() : step.checkpointIndex() + 1;
+        localProgressOrdinal = Math.clamp(progress, 0, 15);
         tickForTest(step.heldMask(), step.startHeld(), step.actComplete(), step.checkpointIndex(),
-                pose.toGhostFrame(false));
+                pose.toGhostFrame(false, Math.clamp(progress, 0, 15)));
         localHurt = pose.hurt();
         if (restartLeadIn) {
             leadInSteps++;
@@ -633,10 +869,11 @@ public final class TimeAttackRuntime implements RunHost {
         // A round's count also runs over the title card, when the run takes no steps: sound each
         // digit as it is drawn. Only a released step (admitStep) says go.
         countdownCues.observe(launch == null ? null : launch.gameId(), shownCountdownDigit(), false);
-        TimeAttackHud.draw(canvas, hudState());
+        TimeAttackHud.draw(canvas, hudState(), messages);
         if (companion != null) {
             companion.drawOverlay(canvas, levelWidth, localCentreX);
         }
+        if (liveRaceMenu != null) liveRaceMenu.draw(canvas);
         int digit = countdownDigit();
         if (digit > 0) {
             openggf.timeattack.mp.MultiplayerHudRenderer.drawCountdown(canvas, digit);
@@ -645,35 +882,76 @@ public final class TimeAttackRuntime implements RunHost {
 
     @Override
     public void onRunEnded(RunEndReason reason) {
+        lastRunFinished = isAttemptFinished();
         deactivate();
     }
 
-    /** The engine draws at most eight ghosts: opponents first, then any multiplayer extras. */
+    /** The live room stream has first claim on the engine's live ghost slots. */
     private List<GhostPose> assembleGhosts() {
-        int cursorFrame = attemptFrameCountForPlayback();
-        List<GhostPose> active = new ArrayList<>(Math.min(8, opponents.size() + 1));
-        for (int i = 0; i < opponents.size(); i++) {
-            if (active.size() >= 8) {
-                break;
-            }
-            GhostFrame frame = opponents.get(i).frameFor(cursorFrame);
-            active.add(new GhostPose("ghost" + i, opponentRecordings.get(i).header().character(),
-                    poseOf(frame), null, 1f));
-        }
-        if (extraGhostSupplier != null && active.size() < 8) {
+        List<GhostPose> active = new ArrayList<>();
+        int live = 0;
+        RunHandle.Viewport viewport = competition() ? null : viewport();
+        int referenceX = viewport == null ? localCentreX : viewport.left() + viewport.width() / 2;
+        int referenceY = viewport == null ? localCentreY : viewport.top() + viewport.height() / 2;
+        if (extraGhostSupplier != null) {
             List<GhostPose> extras = extraGhostSupplier.get();
             if (extras != null) {
+                List<GhostPose> outside = new ArrayList<>();
                 for (GhostPose extra : extras) {
-                    if (active.size() >= 8) {
-                        break;
+                    if (extra == null) {
+                        continue;
                     }
-                    if (extra != null) {
-                        active.add(extra);
+                    PlayerPose p = extra.pose();
+                    PlayerPose wrapped = localCentreX < 0 ? p : new PlayerPose(
+                            RaceProgressEstimate.nearestImage(p.centreX(), referenceX, geometry.wrapWidthPx()),
+                            RaceProgressEstimate.nearestImage(p.centreY(), referenceY, geometry.wrapHeightPx()),
+                            p.mappingFrame(), p.hFlip(), p.vFlip(), p.priorityBucket(), p.highPriority(),
+                            p.hurt(), p.secondaryPath(), p.shoeKind());
+                    GhostPose ghost = new GhostPose(extra.slotId(), extra.characterCode(), wrapped,
+                            extra.nameplate(), extra.opacity(), extra.appearance(), extra.retiring());
+                    if (ghost.retiring()) {
+                        active.add(ghost);
+                    } else if (!insideViewport(viewport, wrapped)) {
+                        outside.add(ghost);
+                    } else if (live < 8) {
+                        active.add(ghost);
+                        live++;
                     }
                 }
+                // A departed stream can still be draining its last buffered poses.
+                // Those off-screen poses cannot spend slots needed by live, visible peers.
+                int count = Math.min(8 - live, outside.size());
+                active.addAll(outside.subList(0, count));
+                live += count;
             }
         }
+        int cursorFrame = attemptFrameCountForPlayback();
+        for (int i = 0; i < opponents.size() && live < 8; i++, live++) {
+            GhostFrame frame = opponents.get(i).frameFor(cursorFrame);
+            PlayerPose pose = poseOf(frame);
+            if (arena() && localCentreX >= 0) {
+                // A wrapping arena draws a recorded ghost at its image nearest the player.
+                pose = new PlayerPose(
+                        RaceProgressEstimate.nearestImage(pose.centreX(), referenceX, geometry.wrapWidthPx()),
+                        RaceProgressEstimate.nearestImage(pose.centreY(), referenceY, geometry.wrapHeightPx()),
+                        pose.mappingFrame(), pose.hFlip(), pose.vFlip(), pose.priorityBucket(), pose.highPriority(),
+                        pose.hurt(), pose.secondaryPath(), pose.shoeKind());
+            }
+            active.add(new GhostPose("ghost" + i, opponentRecordings.get(i).header().character(),
+                    pose, null, 1f));
+        }
         return active;
+    }
+
+    private static boolean insideViewport(RunHandle.Viewport viewport, PlayerPose pose) {
+        return viewport == null || (pose.centreX() >= viewport.left()
+                && pose.centreX() < viewport.left() + viewport.width()
+                && pose.centreY() >= viewport.top()
+                && pose.centreY() < viewport.top() + viewport.height());
+    }
+
+    public RunHandle.Viewport viewport() {
+        return handle == null ? null : handle.viewport();
     }
 
     /** A recorded ghost frame as the engine's presentation pose. */
@@ -696,6 +974,7 @@ public final class TimeAttackRuntime implements RunHost {
         attemptListener = null;
         extraGhostSupplier = null;
         restartCountdownFrames = 0;
+        finishLingerFrames = 0;
         countdownCues.reset();
         restartLeadIn = false;
         holdInputThisStep = false;

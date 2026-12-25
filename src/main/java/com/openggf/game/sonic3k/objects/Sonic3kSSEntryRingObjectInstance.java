@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.camera.Camera;
+import com.openggf.game.sonic3k.Sonic3kCartridgePolicy;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
@@ -204,11 +205,12 @@ public class Sonic3kSSEntryRingObjectInstance extends AbstractObjectInstance imp
             this.state = State.MARKED_DELETE;
             return;
         }
-        // Obj_SSEntryRing loc_616C6: a negative subtype is always presented
+        // SSEntryRing_Init (sonic3k.asm:128292-128314): a negative subtype is always presented
         // as a Super Emerald ring. In locked-on S3K, an ordinary ring also
         // gets that presentation on the SK side once all Chaos Emeralds exist.
         this.superEmeraldRing = forcedSanctuaryRoute
-                || (Sonic3kZoneIds.isSkSideZone(services().currentZone()) && gameState.hasAllEmeralds());
+                || (gameState.hasAllEmeralds() && Sonic3kZoneIds.isSkSideZone(services().currentZone())
+                && !Sonic3kCartridgePolicy.isStandaloneSk(services()));
     }
 
     @Override
@@ -245,6 +247,12 @@ public class Sonic3kSSEntryRingObjectInstance extends AbstractObjectInstance imp
                 || isWithinRenderSpriteBounds(OFFSCREEN_HALF_EXTENT, OFFSCREEN_HALF_EXTENT)) {
             return;
         }
+        // SSEntryRing_Display takes loc_61928 while render_flags bit 7 is clear. Near or far, that
+        // branch writes the three colours the rotation script changes back to their normal values
+        // (move.l #$EE0088,(Normal_palette_line_2+$A).w / move.w #$44,(Normal_palette_line_2+$1E).w,
+        // sonic3k.asm:128477-128478 and 128483-128484). The HUD draws with the first two, so without
+        // this it keeps the ring's last colours once the player has run past a Super Emerald ring.
+        restoreRingPalette();
         Camera camera = services().camera();
         if (camera == null) {
             return;
@@ -260,7 +268,7 @@ public class Sonic3kSSEntryRingObjectInstance extends AbstractObjectInstance imp
     private void retireRing() {
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager != null
-                && renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             if (!provider.tryQueueRingExplosionRestoration()) {
                 // loc_6196A restores explosion art then deletes the ring. A wide
                 // viewport can reach this during the startup enemy-art batch.
@@ -306,7 +314,12 @@ public class Sonic3kSSEntryRingObjectInstance extends AbstractObjectInstance imp
             releasedThisFrame = true;
             return;
         }
-        updateSuperEmeraldPalette();
+        // SSEntryRing_Display runs Run_PalRotationScript only on the branch taken while the ring is on
+        // screen (tst.b 4(a0) / bpl.s loc_61928, sonic3k.asm:128452-128456): off screen the script
+        // stands still and the display pass restores the colours.
+        if (isWithinRenderSpriteBounds(OFFSCREEN_HALF_EXTENT, OFFSCREEN_HALF_EXTENT)) {
+            updateSuperEmeraldPalette();
+        }
 
         // ROM: jsr (Animate_Raw).l — advance animation using down-counter
         advanceAnimation();
@@ -442,7 +455,7 @@ public class Sonic3kSSEntryRingObjectInstance extends AbstractObjectInstance imp
         services().playSfx(Sonic3kSfx.BIG_RING.id);
 
         if (awardRings) {
-            // Path B: ROM loc_61794 (sonic3k.asm:128379-128387) marks the ring
+            // Path B: ROM loc_61794 (sonic3k.asm:128373-128382) marks the ring
             // collected, sets the retirement bit and awards 50 rings. It does
             // not delete here — the following display pass sees
             // btst #5,$38 and retires through loc_6196A, which re-queues
@@ -463,39 +476,17 @@ public class Sonic3kSSEntryRingObjectInstance extends AbstractObjectInstance imp
     }
 
     /**
-     * ROM {@code SSEntryRing_Main}'s collision branch
-     * (skdisasm/sonic3k.asm:128337-128345):
-     * <pre>
-     *   cmpi.b  #7,(Chaos_emerald_count).w
-     *   bne.s   loc_6173A          ; fewer than 7 Chaos Emeralds -> capture sequence
-     *   tst.w   (SK_alone_flag).w
-     *   bne.s   loc_61794          ; S&amp;K alone -> award 50 rings
-     *   bsr.w   SSEntry_CheckLevel
-     *   beq.s   loc_61794          ; d1 = 0, an S3 level -> award 50 rings
-     *   cmpi.b  #7,(Super_emerald_count).w
-     *   beq.s   loc_61794          ; S&amp;K level with all Super Emeralds -> 50 rings
-     *   ; falls through to loc_6173A: capture sequence for the Super Emerald stage
-     * </pre>
-     * The previous engine predicate stopped at "all Chaos Emeralds collected",
-     * so an S&amp;K-half level ring was awarding 50 rings where the ROM starts the
-     * Super Emerald capture sequence.
-     * <p>
-     * {@code SK_alone_flag} is always zero here: the engine only models the
-     * locked-on Sonic 3 &amp; Knuckles ROM (see {@code Sonic3k.java:424-427}),
-     * so the S&amp;K-alone branch is unreachable and is not modelled.
-     * <p>
-     * The ROM's touch branch does not test {@code subtype} at all — the
-     * Hidden-Palace/arena decision belongs to {@code SSEntryFlash_GoSS}
-     * (sonic3k.asm:128442-128454), after the capture sequence. The engine's
-     * so a subtype-bit-7 ring is not a 50-ring award here either. MHZ's ring is
-     * one of those, which is why the fixture shows it entering the capture
-     * sequence with fewer than 7 Super Emeralds.
+     * loc_6170A (sonic3k.asm:128331-128345) tests the Chaos count first.
+     * With seven, standalone S&amp;K and locked-on S3 levels branch to
+     * loc_61794 (sonic3k.asm:128373-128382). A locked-on S&amp;K level requires
+     * seven Super Emeralds to take that path.
      */
     private boolean awardsFiftyRingsInsteadOfCapture(com.openggf.game.GameStateManager gameState) {
         if (!gameState.hasAllEmeralds()) {
             return false;
         }
-        return isSonic3HalfLevel() || gameState.hasAllSuperEmeralds();
+        return isSonic3HalfLevel() || gameState.hasAllSuperEmeralds()
+                || Sonic3kCartridgePolicy.isStandaloneSk(services());
     }
 
     /**

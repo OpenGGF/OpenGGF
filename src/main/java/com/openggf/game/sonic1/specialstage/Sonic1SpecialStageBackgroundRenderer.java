@@ -1,7 +1,8 @@
 package com.openggf.game.sonic1.specialstage;
 
-import com.openggf.Engine;
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsProjectionAccess;
 import com.openggf.graphics.HScrollBuffer;
 import com.openggf.graphics.ParallaxShaderProgram;
 import com.openggf.graphics.QuadRenderer;
@@ -15,10 +16,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 import static com.openggf.game.sonic1.constants.Sonic1Constants.ARTTILE_SS_BG_FISH;
 
 /**
@@ -79,8 +77,9 @@ public class Sonic1SpecialStageBackgroundRenderer {
 
     // State
     private boolean initialized = false;
-    private final int[] savedViewport = new int[4];
-    private final int[] shaderViewport = new int[4];
+    private final float[] fboProjection = new float[16];
+    private final GraphicsProjectionAccess.Engine projection;
+    private BackgroundPass backgroundPass;
     private float backdropR;
     private float backdropG;
     private float backdropB;
@@ -92,7 +91,8 @@ public class Sonic1SpecialStageBackgroundRenderer {
     private boolean quadRendererOwned;
 
     public Sonic1SpecialStageBackgroundRenderer(GraphicsManager graphicsManager) {
-        this.graphicsManager = java.util.Objects.requireNonNull(graphicsManager, "graphicsManager");
+        this.graphicsManager = Objects.requireNonNull(graphicsManager, "graphicsManager");
+        this.projection = GraphicsProjectionAccess.engine(graphicsManager);
     }
 
     public void setSpecialStageViewport(SpecialStageViewport viewport) {
@@ -171,7 +171,7 @@ public class Sonic1SpecialStageBackgroundRenderer {
      * Call BEFORE creating the pattern batch.
      */
     public void beginFBOProjection() {
-        fboProjectionStates.push(new ProjectionState(copyProjectionBuffer()));
+        fboProjectionStates.push(new ProjectionState(projection.matrixOverride()));
         graphicsManager.setProjectionMatrixBuffer(fboProjectionBuffer());
     }
 
@@ -193,19 +193,8 @@ public class Sonic1SpecialStageBackgroundRenderer {
     public void beginTilePass(int displayHeight) {
         if (!initialized) return;
 
-        int[] viewport = new int[4];
-        int[] scissor = new int[4];
-        float[] clearColor = new float[4];
-        glGetIntegerv(GL_VIEWPORT, viewport);
-        glGetIntegerv(GL_SCISSOR_BOX, scissor);
-        glGetFloatv(GL_COLOR_CLEAR_VALUE, clearColor);
-        TilePassState state = new TilePassState(
-                glGetInteger(GL_FRAMEBUFFER_BINDING), viewport, scissor, clearColor,
-                glIsEnabled(GL_SCISSOR_TEST), glIsEnabled(GL_BLEND),
-                glGetInteger(GL_BLEND_SRC_RGB), glGetInteger(GL_BLEND_DST_RGB),
-                glGetInteger(GL_BLEND_SRC_ALPHA), glGetInteger(GL_BLEND_DST_ALPHA),
-                glGetInteger(GL_BLEND_EQUATION_RGB), glGetInteger(GL_BLEND_EQUATION_ALPHA),
-                copyProjectionBuffer());
+        TilePassState state = backgroundPass == null
+                ? TilePassState.capture(TargetState.capture(null), projection) : backgroundPass.tileState(projection);
         tilePassStates.push(state);
         try {
             graphicsManager.setProjectionMatrixBuffer(fboProjectionBuffer());
@@ -276,14 +265,7 @@ public class Sonic1SpecialStageBackgroundRenderer {
     }
 
     private float[] fboProjectionBuffer() {
-        float[] buffer = new float[16];
-        new org.joml.Matrix4f().ortho2D(0, FBO_WIDTH, 0, FBO_HEIGHT).get(buffer);
-        return buffer;
-    }
-
-    private float[] copyProjectionBuffer() {
-        float[] current = graphicsManager.getProjectionMatrixBuffer();
-        return current == null ? null : current.clone();
+        return OrthoMatrix.ortho2D(fboProjection, 0, FBO_WIDTH, 0, FBO_HEIGHT);
     }
 
     private Throwable finishTilePassState(TilePassState state, Throwable failure) {
@@ -295,15 +277,13 @@ public class Sonic1SpecialStageBackgroundRenderer {
     }
 
     private Throwable restoreTilePassState(TilePassState state, Throwable failure) {
-        failure = attempt(failure, () -> glBindFramebuffer(GL_FRAMEBUFFER, state.framebuffer()));
-        failure = attempt(failure, () -> glViewport(state.viewport()[0], state.viewport()[1],
-                state.viewport()[2], state.viewport()[3]));
-        failure = attempt(failure, () -> glScissor(state.scissor()[0], state.scissor()[1],
-                state.scissor()[2], state.scissor()[3]));
-        failure = attempt(failure, () -> {
-            if (state.scissorEnabled()) glEnable(GL_SCISSOR_TEST);
-            else glDisable(GL_SCISSOR_TEST);
-        });
+        failure = attempt(failure, () -> glBindFramebuffer(GL_FRAMEBUFFER, state.drawFramebuffer()));
+        if (state.readFramebuffer() != state.drawFramebuffer()) {
+            failure = attempt(failure, () -> glBindFramebuffer(GL_READ_FRAMEBUFFER, state.readFramebuffer()));
+        }
+        int[] viewport = state.target().viewport();
+        failure = attempt(failure, () -> glViewport(viewport[0], viewport[1], viewport[2], viewport[3]));
+        failure = state.target().restoreScissor(failure);
         failure = attempt(failure, () -> glBlendEquationSeparate(
                 state.blendEquationRgb(), state.blendEquationAlpha()));
         failure = attempt(failure, () -> glBlendFuncSeparate(state.blendSrcRgb(), state.blendDstRgb(),
@@ -341,10 +321,79 @@ public class Sonic1SpecialStageBackgroundRenderer {
     private record ProjectionState(float[] projectionBuffer) {
     }
 
-    private record TilePassState(int framebuffer, int[] viewport, int[] scissor, float[] clearColor,
-            boolean scissorEnabled, boolean blendEnabled,
+    /**
+     * Both layers restore the same target between consecutive passes. Share their snapshots
+     * only inside the manager's deferred native clip. Standalone draws always capture fresh
+     * state. The pattern batch can change bindings, so capture shader state after both FBOs.
+     */
+    static final class BackgroundPass {
+        private final Sonic1SpecialStageBackgroundRenderer rear;
+        private final Sonic1SpecialStageBackgroundRenderer front;
+        private TargetState target;
+        private TilePassState tileState;
+        private ShaderState shaderState;
+
+        BackgroundPass(Sonic1SpecialStageBackgroundRenderer rear, Sonic1SpecialStageBackgroundRenderer front) {
+            this.rear = rear;
+            this.front = front;
+        }
+
+        void open(int x, int y, int width, int height) {
+            target = TargetState.capture(new int[] {x, y, width, height});
+            tileState = null;
+            shaderState = null;
+            rear.backgroundPass = front.backgroundPass = this;
+        }
+
+        void close() {
+            rear.backgroundPass = front.backgroundPass = null;
+        }
+
+        private TilePassState tileState(GraphicsProjectionAccess.Engine projection) {
+            if (tileState == null) tileState = TilePassState.capture(target, projection);
+            return tileState;
+        }
+
+        private ShaderState shaderState() {
+            if (shaderState == null) shaderState = ShaderState.capture(target);
+            return shaderState;
+        }
+    }
+
+    private record TargetState(int[] viewport, int[] scissor, boolean scissorEnabled) {
+        private static TargetState capture(int[] nativeClip) {
+            // A foreign framebuffer can have a different viewport from GraphicsManager's.
+            int[] viewport = new int[4];
+            glGetIntegerv(GL_VIEWPORT, viewport);
+            if (nativeClip != null) return new TargetState(viewport, nativeClip, true);
+            int[] scissor = new int[4];
+            glGetIntegerv(GL_SCISSOR_BOX, scissor);
+            return new TargetState(viewport, scissor, glIsEnabled(GL_SCISSOR_TEST));
+        }
+
+        private Throwable restoreScissor(Throwable failure) {
+            failure = attempt(failure, () -> glScissor(scissor[0], scissor[1], scissor[2], scissor[3]));
+            return attempt(failure, () -> {
+                if (scissorEnabled) glEnable(GL_SCISSOR_TEST);
+                else glDisable(GL_SCISSOR_TEST);
+            });
+        }
+    }
+
+    private record TilePassState(int drawFramebuffer, int readFramebuffer, TargetState target, float[] clearColor,
+            boolean blendEnabled,
             int blendSrcRgb, int blendDstRgb, int blendSrcAlpha, int blendDstAlpha,
             int blendEquationRgb, int blendEquationAlpha, float[] projectionBuffer) {
+        private static TilePassState capture(TargetState target, GraphicsProjectionAccess.Engine projection) {
+            float[] clearColor = new float[4];
+            glGetFloatv(GL_COLOR_CLEAR_VALUE, clearColor);
+            return new TilePassState(glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING), glGetInteger(GL_READ_FRAMEBUFFER_BINDING),
+                    target, clearColor, glIsEnabled(GL_BLEND),
+                    glGetInteger(GL_BLEND_SRC_RGB), glGetInteger(GL_BLEND_DST_RGB),
+                    glGetInteger(GL_BLEND_SRC_ALPHA), glGetInteger(GL_BLEND_DST_ALPHA),
+                    glGetInteger(GL_BLEND_EQUATION_RGB), glGetInteger(GL_BLEND_EQUATION_ALPHA),
+                    projection.matrixOverride());
+        }
     }
 
     /**
@@ -355,29 +404,31 @@ public class Sonic1SpecialStageBackgroundRenderer {
     public void renderWithShader(float vScroll) {
         if (!initialized) return;
 
-        ShaderState prior = ShaderState.capture();
+        ShaderState prior = backgroundPass == null
+                ? ShaderState.capture(TargetState.capture(null)) : backgroundPass.shaderState();
         boolean hScrollBound = false;
         boolean shaderInUse = false;
         Throwable primaryFailure = null;
         try {
+            // Upload also binds a texture. Never clobber a foreign caller's active unit.
+            glActiveTexture(GL_TEXTURE1);
             hScrollBuffer.upload(hScrollData);
 
-            // Bind 1D sampler texture before shader use; macOS may validate samplers
+            // Bind the scanline texture before shader use; macOS may validate samplers
             // at program-use time.
             hScrollBuffer.bind(1);
             hScrollBound = true;
 
             shader.use();
             shaderInUse = true;
-            shader.cacheUniformLocations();
 
             shader.setBackgroundTexture(0);
             shader.setHScrollTexture(1);
 
-            int fullViewportX = prior.viewport()[0];
-            int fullViewportY = prior.viewport()[1];
-            int fullViewportWidth = prior.viewport()[2];
-            int fullViewportHeight = prior.viewport()[3];
+            int fullViewportX = prior.target().viewport()[0];
+            int fullViewportY = prior.target().viewport()[1];
+            int fullViewportWidth = prior.target().viewport()[2];
+            int fullViewportHeight = prior.target().viewport()[3];
             int logicalWidth = Math.max(SpecialStageViewport.NATIVE_WIDTH,
                     specialStageViewport.logicalWidth());
             int outerPhysicalX = Math.round(
@@ -397,7 +448,6 @@ public class Sonic1SpecialStageBackgroundRenderer {
             shader.setFillTransparentWithBackdrop(fillTransparentWithBackdrop);
 
             glDisable(GL_BLEND);
-            glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
 
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, fboTextureId);
@@ -432,61 +482,39 @@ public class Sonic1SpecialStageBackgroundRenderer {
         return failure;
     }
 
-    private record ShaderState(int[] viewport, int[] scissor, float[] clearColor,
-            boolean scissorEnabled, boolean blendEnabled,
-            int blendSrcRgb, int blendDstRgb, int blendSrcAlpha, int blendDstAlpha,
-            int blendEquationRgb, int blendEquationAlpha, int activeTexture,
+    // The quad disables blending, leaving the blend function, equation, clear colour
+    // and viewport intact. Only save state the draw actually writes.
+    private record ShaderState(TargetState target, boolean blendEnabled, int activeTexture,
             int texture0, int texture1, int program, int vertexArray) {
-        private static ShaderState capture() {
-            int[] viewport = new int[4];
-            int[] scissor = new int[4];
-            float[] clearColor = new float[4];
-            glGetIntegerv(GL_VIEWPORT, viewport);
-            glGetIntegerv(GL_SCISSOR_BOX, scissor);
-            glGetFloatv(GL_COLOR_CLEAR_VALUE, clearColor);
-            boolean scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
-            boolean blendEnabled = glIsEnabled(GL_BLEND);
+        private static ShaderState capture(TargetState target) {
             int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
-            glActiveTexture(GL_TEXTURE0);
-            int texture0 = glGetInteger(GL_TEXTURE_BINDING_2D);
-            glActiveTexture(GL_TEXTURE1);
-            int texture1 = glGetInteger(GL_TEXTURE_BINDING_1D);
-            glActiveTexture(activeTexture);
-            return new ShaderState(viewport, scissor, clearColor, scissorEnabled, blendEnabled,
-                    glGetInteger(GL_BLEND_SRC_RGB), glGetInteger(GL_BLEND_DST_RGB),
-                    glGetInteger(GL_BLEND_SRC_ALPHA), glGetInteger(GL_BLEND_DST_ALPHA),
-                    glGetInteger(GL_BLEND_EQUATION_RGB), glGetInteger(GL_BLEND_EQUATION_ALPHA),
-                    activeTexture, texture0, texture1,
-                    org.lwjgl.opengl.GL20.glGetInteger(org.lwjgl.opengl.GL20.GL_CURRENT_PROGRAM),
-                    org.lwjgl.opengl.GL30.glGetInteger(org.lwjgl.opengl.GL30.GL_VERTEX_ARRAY_BINDING));
+            try {
+                glActiveTexture(GL_TEXTURE0);
+                int texture0 = glGetInteger(GL_TEXTURE_BINDING_2D);
+                glActiveTexture(GL_TEXTURE1);
+                int texture1 = glGetInteger(GL_TEXTURE_BINDING_2D);
+                return new ShaderState(target, glIsEnabled(GL_BLEND), activeTexture, texture0, texture1,
+                        glGetInteger(GL_CURRENT_PROGRAM), glGetInteger(GL_VERTEX_ARRAY_BINDING));
+            } finally {
+                glActiveTexture(activeTexture);
+            }
         }
 
         private Throwable restore() {
-            Throwable failure = null;
-            failure = attempt(failure, () -> glViewport(viewport[0], viewport[1], viewport[2], viewport[3]));
-            failure = attempt(failure, () -> glScissor(scissor[0], scissor[1], scissor[2], scissor[3]));
-            failure = attempt(failure, () -> {
-                if (scissorEnabled) glEnable(GL_SCISSOR_TEST);
-                else glDisable(GL_SCISSOR_TEST);
-            });
-            failure = attempt(failure, () -> glBlendEquationSeparate(blendEquationRgb, blendEquationAlpha));
-            failure = attempt(failure, () -> glBlendFuncSeparate(blendSrcRgb, blendDstRgb,
-                    blendSrcAlpha, blendDstAlpha));
+            Throwable failure = target.restoreScissor(null);
             failure = attempt(failure, () -> {
                 if (blendEnabled) glEnable(GL_BLEND);
                 else glDisable(GL_BLEND);
             });
-            failure = attempt(failure, () -> glClearColor(clearColor[0], clearColor[1],
-                    clearColor[2], clearColor[3]));
             failure = attempt(failure, () -> {
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, texture0);
                 glActiveTexture(GL_TEXTURE1);
-                glBindTexture(GL_TEXTURE_1D, texture1);
+                glBindTexture(GL_TEXTURE_2D, texture1);
                 glActiveTexture(activeTexture);
             });
-            failure = attempt(failure, () -> org.lwjgl.opengl.GL20.glUseProgram(program));
-            failure = attempt(failure, () -> org.lwjgl.opengl.GL30.glBindVertexArray(vertexArray));
+            failure = attempt(failure, () -> glUseProgram(program));
+            failure = attempt(failure, () -> glBindVertexArray(vertexArray));
             return failure;
         }
     }

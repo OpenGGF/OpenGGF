@@ -1,7 +1,12 @@
 package com.openggf.game;
 
+import com.openggf.game.internal.CampaignPauseControls.Continuation;
+import com.openggf.game.internal.LevelLifePolicy;
+import com.openggf.game.internal.ScoreAdditionPolicy;
 import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.rewind.snapshot.GameStateSnapshot;
+import com.openggf.game.session.SessionManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
@@ -20,7 +25,10 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     private static final int DEFAULT_SPECIAL_STAGE_COUNT = 7;
     private static final int DEFAULT_CHAOS_EMERALD_COUNT = 7;
 
+    private static final int SCORE_LIFE_STEP = 50_000;
+
     private int score;
+    private int nextScoreLife;
     private int lives;
     private int continues;
 
@@ -75,6 +83,12 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      */
     private boolean bossDefeatedFlag;
 
+    @RewindTransient(reason = "Hosted run observation, cleared before every executed step and never read by gameplay")
+    private boolean bossDefeatConfirmedThisStep;
+
+    @RewindTransient(reason = "Run host observation reset at level entry, never consulted by native gameplay")
+    private Boolean hostedBossArena;
+
     /**
      * Screen-lock flag (ROM: {@code f_lockscreen} at $FFFFF7AA).
      *
@@ -93,7 +107,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     private boolean screenLocked;
 
     /**
-     * Screen shake flag (ROM: Screen_Shaking_Flag at $FFFFF72C).
+     * Screen shake flag (ROM: Screen_Shaking_Flag).
      * When active, scroll handlers should apply shake offsets from ripple data.
      * Used by boss fights and events like pillar rising in ARZ.
      */
@@ -185,7 +199,8 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * running past the signpost with no such clamp. This separate signal lets
      * game-agnostic consumers such as a run host observe act completion across all
      * three games without perturbing physics. Cleared on level load via
-     * {@link #resetForLevel()}.
+     * {@link #resetForLevel()} and captured/restored across rewind snapshots by
+     * the {@code act-completion-signal} adapter.
      */
     private boolean actCompletionSignalActive;
 
@@ -193,23 +208,33 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * In-game pause flag (ROM: Game_paused at $FFFFF63A for S3K, $FFFFFE5C for
      * S1, $FFFFFF7E for S2). Distinct from the loop/timing-level window-focus and
      * keyboard-toggle pauses in {@link com.openggf.GameLoop}: when this flag is
-     * set the whole level update (objects, physics, camera, scroll) is skipped for
-     * the frame while the V-int / frame counter still advances, exactly matching
-     * the ROM {@code Pause_Loop} which only runs the V-int routine while paused.
+     * set, the pause loop services V-int without an ordinary level update. A
+     * slow-motion continuation can admit one level frame with the flag still set.
      * <p>
-     * ROM pause routines (universal across all three games — the trigger and
-     * unpause are a Start-press edge in every case; per-game divergences are
-     * debug-only cheats gated by Slow_motion_flag and are inert in normal play):
+     * The cartridge pause routines use a Start-press edge for ordinary pause
+     * and resume. The campaign and Competition pause loops dispatch A/B/C
+     * through their slow-motion continuations.
      * <ul>
      *   <li>S1 {@code PauseGame} / {@code Pause_Loop} —
      *       {@code docs/s1disasm/_inc/PauseGame.asm:5-54}</li>
      *   <li>S2 {@code PauseGame} / {@code Pause_Loop} —
      *       {@code docs/s2disasm/s2.asm:1585-1633}</li>
      *   <li>S3K {@code Pause_Game} / {@code Pause_Loop} —
-     *       {@code docs/skdisasm/s3.asm:1713-1784}</li>
+     *       {@code docs/skdisasm/sonic3k.asm:1550-1625}</li>
      * </ul>
      */
     private boolean gamePaused;
+    private Continuation campaignPause = Continuation.NONE;
+
+    boolean hasCampaignPauseContinuation() { return campaignPause != Continuation.NONE; }
+
+    Continuation campaignPauseContinuation() { return campaignPause; }
+
+    void setCampaignPauseContinuation(Continuation next) {
+        campaignPause = next;
+    }
+    final LevelDebugPlacement levelDebugPlacement = new LevelDebugPlacement();
+
 
     public GameStateManager() {
         configureSpecialStageProgress(DEFAULT_SPECIAL_STAGE_COUNT, DEFAULT_CHAOS_EMERALD_COUNT);
@@ -220,7 +245,9 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * Resets the game session state to defaults (Score: 0, Lives: 3, no emeralds).
      */
     public void resetSession() {
+        levelDebugPlacement.resetForMissingSnapshot();
         this.score = 0;
+        this.nextScoreLife = SCORE_LIFE_STEP;
         this.lives = 3;
         this.continues = 0;
 
@@ -238,6 +265,8 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
 
         this.currentBossId = 0;
         this.bossDefeatedFlag = false;
+        this.bossDefeatConfirmedThisStep = false;
+        hostedBossArena = null;
         this.screenLocked = false;
         this.screenShakeActive = false;
         this.backgroundCollisionFlag = false;
@@ -250,6 +279,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         this.endOfLevelFlag = false;
         this.actCompletionSignalActive = false;
         this.gamePaused = false;
+        campaignPause = Continuation.NONE;
     }
 
     /**
@@ -267,15 +297,22 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * Session-persistent state (score, lives, emeralds) is NOT reset.
      */
     public void resetForLevel() {
+        levelDebugPlacement.resetLevel();
         endOfLevelActive = false;
         endOfLevelFlag = false;
         actCompletionSignalActive = false;
         gamePaused = false;
+        campaignPause = Continuation.NONE;
         // ROM clears f_lockscreen at level load; the per-act boss DLE re-sets it
         // when the boss spawns. Resetting here prevents a prior act's screen lock
         // from leaking into the next act's free-scroll approach.
         screenLocked = false;
+        // LevelSizeLoad (s2.asm:14682-14688) clears the outgoing shake before
+        // the destination's first background deformation.
+        screenShakeActive = false;
         bossDefeatedFlag = false;
+        bossDefeatConfirmedThisStep = false;
+        hostedBossArena = null;
         // Current_Boss_ID is cleared by the same level-load RAM wipe as the two
         // flags above: S2 Level_ClrRam runs `clearRAM Misc_Variables,Misc_Variables_End`
         // (docs/s2disasm/s2.asm:4810) and Current_Boss_ID (s2.constants.asm:1597) lies
@@ -317,12 +354,50 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
 
     public void addScore(int amount) {
         if (amount > 0) {
-            var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
-            var policy = world == null ? null : world.getGameModule().getGameService(
-                    com.openggf.game.internal.ScoreAdditionPolicy.class);
+            var policy = scoreAdditionPolicy();
             this.score = policy == null ? score + amount
                     : (int) Math.min(policy.maximumScore(), (long) score + amount);
+            if (policy != null) policy.scoreAdded(this, score);
         }
+    }
+
+    private ScoreAdditionPolicy scoreAdditionPolicy() {
+        var world = SessionManager.getCurrentWorldSession();
+        return world == null ? null : world.getGameModule().getGameService(ScoreAdditionPolicy.class);
+    }
+
+    boolean advanceScoreLifeThreshold(int score) {
+        if (score < nextScoreLife) return false;
+        nextScoreLife += SCORE_LIFE_STEP;
+        return true;
+    }
+
+    int scoreLifeThreshold() {
+        return nextScoreLife;
+    }
+
+    void restoreScoreLifeThreshold(int threshold) {
+        nextScoreLife = threshold;
+    }
+
+    RewindSnapshottable<Integer> scoreLifeRewindAdapter() {
+        return new RewindSnapshottable<>() {
+            @Override public String key() { return "score-life-threshold"; }
+            @Override public Integer capture() { return nextScoreLife; }
+            @Override public void restore(Integer threshold) { nextScoreLife = threshold; }
+            @Override public void resetForMissingSnapshot() { nextScoreLife = SCORE_LIFE_STEP; }
+        };
+    }
+
+    RewindSnapshottable<Boolean> actCompletionSignalRewindAdapter() {
+        return new RewindSnapshottable<>() {
+            @Override public String key() { return "act-completion-signal"; }
+            @Override public Boolean capture() { return actCompletionSignalActive; }
+            @Override public void restore(Boolean active) {
+                actCompletionSignalActive = java.util.Objects.requireNonNull(active, "active");
+            }
+            @Override public void resetForMissingSnapshot() { actCompletionSignalActive = false; }
+        };
     }
 
     public int getLives() {
@@ -346,11 +421,23 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         continues--;
         lives = 3;
         score = 0;
+        var policy = scoreAdditionPolicy();
+        if (policy != null && policy.resetsLifeThresholdOnContinue()) {
+            nextScoreLife = SCORE_LIFE_STEP;
+        }
         return true;
     }
 
     public void addContinue() {
-        this.continues++;
+        continues = (continues + 1) & 0xFF;
+    }
+
+    void restoreContinues(int value) {
+        continues = value & 0xFF;
+    }
+
+    void capContinues(int maximum) {
+        continues = Math.min(continues & 0xFF, maximum);
     }
 
     public void restoreSaveProgress(int lives, int continues, List<Integer> chaosEmeralds, List<Integer> superEmeralds) {
@@ -444,9 +531,17 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     }
 
     public void loseLife() {
-        if (this.lives > 0) {
-            this.lives--;
+        var policy = levelLifePolicy();
+        if (policy != null) {
+            lives = policy.livesAfterDeath(lives);
+        } else if (lives > 0) {
+            lives--;
         }
+    }
+
+    private static LevelLifePolicy levelLifePolicy() {
+        var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        return world == null ? null : world.getGameModule().getGameService(LevelLifePolicy.class);
     }
 
     /**
@@ -498,6 +593,10 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
             return !hasSuperEmerald(index);
         }
         return !hasEmerald(index);
+    }
+
+    void restoreEmeraldCount(int value) {
+        emeraldCount = value & 0xFF;
     }
 
     /**
@@ -646,6 +745,10 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         return collectedSpecialRings;
     }
 
+    void restoreScore(int score) {
+        this.score = score;
+    }
+
     void restoreLives(int lives) {
         this.lives = Math.max(0, lives);
     }
@@ -706,6 +809,31 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      */
     public void setBossDefeatedFlag(boolean bossDefeatedFlag) {
         this.bossDefeatedFlag = bossDefeatedFlag;
+    }
+
+    /** Some fights use other native locks, or share one boss ID across successive fights. */
+    @EngineOnly
+    public boolean hostedBossArenaActive() {
+        return hostedBossArena != null ? hostedBossArena : isBossFightActive();
+    }
+
+    @EngineOnly
+    public void setHostedBossArena(boolean active) {
+        hostedBossArena = active;
+    }
+
+    /** The native defeat entry was confirmed during the hosted step. */
+    @EngineOnly
+    public boolean isBossDefeatConfirmedThisStep() {
+        return bossDefeatConfirmedThisStep;
+    }
+
+    @EngineOnly
+    public void setBossDefeatConfirmedThisStep(boolean confirmed) {
+        bossDefeatConfirmedThisStep = confirmed;
+        // A hosted lock ends at its own defeat even when the cartridge keeps
+        // its boss ID set through escape. Unmodified native ID gates stay native.
+        if (confirmed && hostedBossArena != null) hostedBossArena = false;
     }
 
     /**
@@ -896,56 +1024,29 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     /**
      * Whether the game is currently in-game paused (ROM {@code Game_paused != 0}).
      *
-     * @return true if the level update should be skipped this frame
+     * @return whether the cartridge pause flag remains set
      */
     public boolean isGamePaused() { return gamePaused; }
 
     /**
-     * Sets the in-game pause flag directly. Prefer {@link #applyPauseToggle(boolean)}
-     * from the frame loop so the Start-edge toggle semantics are modelled in one
-     * place; this setter exists for tests and bootstrap.
+     * Sets the in-game pause flag for native continuations and snapshot restoration.
+     * Ordinary Start edges use {@link #applyPauseToggle(boolean)}.
      */
     public void setGamePaused(boolean paused) { this.gamePaused = paused; }
 
     /**
-     * Applies one frame of ROM {@code Pause_Game} toggle logic and reports whether
-     * the level update should run this frame.
-     * <p>
-     * Mirrors the universal Start-edge toggle (S1 {@code PauseGame}
-     * {@code docs/s1disasm/_inc/PauseGame.asm:5-54}; S2 {@code PauseGame}
-     * {@code docs/s2disasm/s2.asm:1585-1633}; S3K {@code Pause_Game}
-     * {@code docs/skdisasm/s3.asm:1713-1784}):
-     * <ul>
-     *   <li>{@code tst.b (v_lives).w; beq.s .unpauseGame}: with no lives left
-     *       the ROM clears the pause flag and returns without looking at Start,
-     *       so the GAME OVER card can never be paused and a pause held at the
-     *       moment the last life goes releases on the next frame
-     *       (docs/s1disasm/_inc/PauseGame.asm:8-9 and :47-52,
-     *       docs/s2disasm/s2.asm:1573-1574, docs/skdisasm/s3.asm:1715-1716).</li>
-     *   <li>{@code Pause_Game} sits at the very top of {@code LevelLoop}
-     *       ({@code docs/skdisasm/sonic3k.asm:7916-7926}). On the press frame it
-     *       enters {@code Pause_Loop}, which runs only the V-int until Start is
-     *       pressed again, so the rest of the level update never runs while
-     *       paused. On the unpause-press frame it clears {@code Game_paused} and
-     *       {@code rts}, and the remainder of {@code LevelLoop} (objects, physics,
-     *       camera, scroll) <em>does</em> run that frame.</li>
-     * </ul>
-     * Therefore: the level update is skipped this frame iff the game is paused
-     * <em>after</em> applying this frame's toggle.
+     * Ordinary Start-edge pause and resume. Campaign cheat continuations
+     * use the same life gate but can admit an ordinary frame while paused.
      *
-     * @param startEdgePressed true on the single frame Start transitions from
-     *                         released to pressed (ROM {@code Ctrl_x_pressed} &
-     *                         Start). Held Start across multiple frames must
-     *                         report false except on the leading edge.
-     * @return true if the level update should be skipped this frame (game is
-     *         paused), false if it should run normally.
+     * @return whether the native pause flag is set after applying the edge
      */
     public boolean applyPauseToggle(boolean startEdgePressed) {
-        if (lives == 0) {
+        var policy = levelLifePolicy();
+        if (policy == null && lives == 0) {
             gamePaused = false;
             return false;
         }
-        if (startEdgePressed) {
+        if (startEdgePressed && (policy == null || policy.canTogglePause())) {
             gamePaused = !gamePaused;
         }
         return gamePaused;
@@ -965,9 +1066,11 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * neither a module nor one of its providers.
      */
     public void startNewGameFromTitle() {
+        levelDebugPlacement.clearCheatForTitle();
         this.lives = 3;
         this.continues = 0;
         this.score = 0;
+        this.nextScoreLife = SCORE_LIFE_STEP;
         GameServices.currentOrBootstrapGameModule().onNewGameFromTitle(this);
     }
 
@@ -992,14 +1095,17 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         this.lives = snapshot.lives();
         this.continues = snapshot.continues();
         this.currentSpecialStageIndex = snapshot.currentSpecialStageIndex();
+        // The native emerald count can differ from the collection flags
+        // after a sound-test award. Both values are captured independently.
         this.emeraldCount = snapshot.emeraldCount();
         this.gotEmeralds = snapshot.gotEmeralds().clone();
         this.gotSuperEmeralds = snapshot.gotSuperEmeralds().clone();
         this.emeraldsConverted = snapshot.emeraldsConverted()
                 || getS3kEmeraldStates().stream().anyMatch(state -> state >= 2);
-        synchronizeEmeraldCount();
         this.currentBossId = snapshot.currentBossId();
         this.bossDefeatedFlag = snapshot.bossDefeatedFlag();
+        this.bossDefeatConfirmedThisStep = false;
+        hostedBossArena = null;
         this.screenShakeActive = snapshot.screenShakeActive();
         this.backgroundCollisionFlag = snapshot.backgroundCollisionFlag();
         this.bigRingCollected = snapshot.bigRingCollected();

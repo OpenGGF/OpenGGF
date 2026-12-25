@@ -48,6 +48,8 @@ public final class SszSwingingCarrierArcObjectInstance extends AbstractObjectIns
     private static final int PRIORITY_BIAS = 0x40;
     private static final int PRIORITY_BEHIND = 0x180;
     private static final int PRIORITY_IN_FRONT = 0x100;
+    private static final int OBJECT_RAM_BASE = 0xB000;
+    private static final int OBJECT_SLOT_BYTES = 0x4A;
 
     private final int baseX;
     private final int baseY;
@@ -122,7 +124,12 @@ public final class SszSwingingCarrierArcObjectInstance extends AbstractObjectIns
         // X, d0 is the sine and steps Y.
         int stepX = TrigLookupTable.cosHex(angle & 0xFF) << 12;
         int stepY = TrigLookupTable.sinHex(angle & 0xFF) << 12;
-        int accumulatorX = baseX << 16;
+        // loc_461A8 (sonic3k.asm:92141-92155) stores the bar's slot word at x_pos+2.
+        // loc_46234 (sonic3k.asm:92182-92194) reads the whole X longword,
+        // so the live child slot contributes to each X position.
+        int barSlot = bar == null ? -1 : bar.getSlotIndex();
+        int xFraction = barSlot < 0 ? 0 : OBJECT_RAM_BASE + barSlot * OBJECT_SLOT_BYTES;
+        int accumulatorX = (baseX << 16) | xFraction;
         // move.l y_pos(a0),d2 / clr.w d2: the Y accumulator starts with its fraction cleared.
         int accumulatorY = baseY << 16;
         for (int index = 0; index < segmentCount; index++) {

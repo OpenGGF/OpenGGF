@@ -1,13 +1,17 @@
 package paradise.ui;
 
+import com.openggf.audio.AudioManager;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.mods.ModMessages;
 import paradise.model.RewindAllowance;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 
@@ -53,11 +57,14 @@ public final class GolfMenu implements TitleScreenProvider {
         }
     }
 
-    private final GraphicsManager graphics;
-    private final IntSupplier logicalWidth;
+    private GraphicsManager graphics;
+    private IntSupplier logicalWidth;
     private final Consumer<Selection> launchConsumer;
     private final GolfTitleArt titleArt;
-    private final Consumer<Cue> cues;
+    private final BiConsumer<AudioManager, Cue> cues;
+    private final ModMessages messages;
+    private AudioManager audio;
+    private boolean musicPending;
     private long animationTick;
     // Presentation-only easing anchors: when the panel last changed page and the highlight last moved.
     private long pageTick = -100, rowTick = -100;
@@ -67,6 +74,7 @@ public final class GolfMenu implements TitleScreenProvider {
     private boolean setup;
     private int selectedMode;
     private int row;
+    private int setupScroll;
     private int pointerX = Integer.MIN_VALUE, pointerY = Integer.MIN_VALUE;
     private CharacterChoice playerOne = CharacterChoice.SONIC;
     private CharacterChoice playerTwo = CharacterChoice.TAILS;
@@ -79,8 +87,11 @@ public final class GolfMenu implements TitleScreenProvider {
     private boolean editing;
     private String editBuffer = "";
     private boolean replaceOnType;
-    private String error = "";
-    private String controlsHint = "ARROWS / MOUSE  ENTER SELECT  ESC BACK";
+    private String errorKey = "";
+    private boolean gamepadHint;
+    private String dirLabel = "", confirmLabel = "", backLabel = "";
+    private String measuredLang = "";
+    private GolfCanvas.Lettering lettering = GolfCanvas.Lettering.compact();
     private Selection selected;
     private TitleScreenAction exitAction = TitleScreenAction.OTHER;
 
@@ -93,24 +104,49 @@ public final class GolfMenu implements TitleScreenProvider {
     }
     public GolfMenu(GraphicsManager graphics, IntSupplier logicalWidth, Consumer<Selection> launchConsumer,
                     GolfTitleArt titleArt, Consumer<Cue> cues) {
+        this(graphics, logicalWidth, launchConsumer, titleArt, (ignored, cue) -> cues.accept(cue), GolfMessages.fallback());
+    }
+    public GolfMenu(GraphicsManager graphics, IntSupplier logicalWidth, Consumer<Selection> launchConsumer,
+                    GolfTitleArt titleArt, Consumer<Cue> cues, ModMessages messages) {
+        this(graphics, logicalWidth, launchConsumer, titleArt, (ignored, cue) -> cues.accept(cue), messages);
+    }
+    private GolfMenu(GraphicsManager graphics, IntSupplier logicalWidth, Consumer<Selection> launchConsumer,
+                     GolfTitleArt titleArt, BiConsumer<AudioManager, Cue> cues, ModMessages messages) {
         this.graphics = graphics;
         this.logicalWidth = Objects.requireNonNull(logicalWidth, "logicalWidth");
         this.launchConsumer = Objects.requireNonNull(launchConsumer, "launchConsumer");
         this.titleArt = titleArt;
         this.cues = Objects.requireNonNull(cues, "cues");
+        this.messages = messages == null ? GolfMessages.fallback() : messages;
+    }
+    /** Factory for runtime title screens receiving injected graphics and audio from the host. */
+    public static GolfMenu create(Consumer<Selection> launchConsumer, GolfTitleArt titleArt,
+                                  BiConsumer<AudioManager, Cue> cues) {
+        return create(launchConsumer, titleArt, cues, GolfMessages.fallback());
+    }
+    public static GolfMenu create(Consumer<Selection> launchConsumer, GolfTitleArt titleArt,
+                                  BiConsumer<AudioManager, Cue> cues, ModMessages messages) {
+        return new GolfMenu(null, () -> 320, launchConsumer, titleArt, cues, messages);
     }
     public GolfMenu(GraphicsManager graphics, Consumer<Selection> launchConsumer) { this(graphics, () -> 320, launchConsumer); }
 
     @Override public void initialize() {
         if (titleArt != null) titleArt.initialize();
         animationTick = 0; pageTick = rowTick = -100; fromRow = 0;
-        cues.accept(Cue.MUSIC);
-        state = State.ACTIVE; setup = false; row = 0; editing = false; error = "";
+        musicPending = audio == null;
+        if (!musicPending) cues.accept(audio, Cue.MUSIC);
+        state = State.ACTIVE; setup = false; row = 0; setupScroll = 0; editing = false; errorKey = "";
         selected = null; exitAction = TitleScreenAction.OTHER;
         pointerX = pointerY = Integer.MIN_VALUE;
-        controlsHint = "ARROWS / MOUSE  ENTER SELECT  ESC BACK";
+        gamepadHint = false; dirLabel = confirmLabel = backLabel = "";
     }
-    @Override public void reset() { state = State.INACTIVE; editing = false; selected = null; exitAction = TitleScreenAction.OTHER; }
+    @Override public void reset() {
+        state = State.INACTIVE;
+        editing = false;
+        // GolfModule reads the chosen viewport when the level starts, after this
+        // title has closed. initialize() clears the selection on the next visit.
+        exitAction = TitleScreenAction.OTHER;
+    }
     @Override public State getState() { return state; }
     @Override public boolean isExiting() { return state == State.EXITING; }
     @Override public boolean isActive() { return state != State.INACTIVE; }
@@ -120,39 +156,107 @@ public final class GolfMenu implements TitleScreenProvider {
         TitleScreenAction action = exitAction; exitAction = TitleScreenAction.OTHER; return action;
     }
     public Selection getSelection() { return selected; }
-    public String errorMessage() { return error; }
+    public String errorMessage() { return errorKey.isEmpty() ? "" : messages.text(errorKey); }
     public boolean editing() { return editing; }
-    public String controlsHint() { return controlsHint; }
+    public String controlsHint() {
+        return gamepadHint
+                ? messages.text("menu.controls.gamepad", Map.of("directions", dirLabel, "confirm", confirmLabel, "back", backLabel))
+                : messages.text("menu.controls.keyboard");
+    }
     public Field focusedField() { return setup ? fields().get(row) : Field.MODE; }
+
+    private void refreshMetrics() {
+        String tag = messages.languageTag();
+        if (tag.equals(measuredLang)) return;
+        measuredLang = tag;
+        lettering = GolfMessages.lettering(messages);
+    }
+
+    /** One where lines keep room for accents above seven-pixel capitals, otherwise zero. */
+    private int accented() { return lettering.letters() == GolfCanvas.Letters.NAME ? 1 : 0; }
+
+    private record PanelLayout(int panelTop, int panelHeight, int listTop, int rowPitch, int rowHeight, int visibleRows, int footerTop, int footerHeight) { }
+
+    private PanelLayout panelLayout() {
+        refreshMetrics();
+        if (lettering.letters() == GolfCanvas.Letters.COMPACT) {
+            return setup
+                    ? new PanelLayout(107, 101, 122, 9, 9, fields().size(), 212, 10)
+                    : new PanelLayout(107, 101, 126, 17, 13, 4, 212, 10);
+        }
+        if (lettering.capitals()) {
+            if (!setup) return new PanelLayout(107, 100, 126, 17, 13, 4, 209, 13);
+            // The panel grows upwards until every option shows.
+            int listTop = 194 - 12 * fields().size();
+            return new PanelLayout(listTop - 18, 225 - listTop, listTop, 12, 12, fields().size(), 209, 13);
+        }
+        int lineH = lettering.shapedLine();
+        int footerH = lineH + 2;
+        int footerTop = 224 - footerH;
+        int headerH = lineH + 4;
+        int helpH = lineH + 3;
+        if (!setup) {
+            int rowPitch = Math.max(17, lineH + 2);
+            int needed = 4 + headerH + 4 * rowPitch + helpH + 4;
+            int panelTop = Math.max(54, footerTop - 2 - needed);
+            int panelH = footerTop - 2 - panelTop;
+            int listTop = panelTop + 4 + headerH;
+            return new PanelLayout(panelTop, panelH, listTop, rowPitch, lineH + 1, 4, footerTop, footerH);
+        }
+        int rowPitch = Math.max(12, lineH + 2);
+        int panelTop = Math.max(66, Math.min(107, footerTop - 2 - (4 + headerH + 5 * rowPitch + helpH + 4)));
+        int panelH = footerTop - 2 - panelTop;
+        int listTop = panelTop + 4 + headerH;
+        int avail = Math.max(rowPitch, panelH - 8 - headerH - helpH);
+        int visible = Math.max(1, Math.min(fields().size(), avail / rowPitch));
+        return new PanelLayout(panelTop, panelH, listTop, rowPitch, lineH + 1, visible, footerTop, footerH);
+    }
+
+    private void clampScroll(int visibleRows, int total) {
+        if (row < setupScroll) setupScroll = row;
+        if (row >= setupScroll + visibleRows) setupScroll = row - visibleRows + 1;
+        setupScroll = Math.clamp(setupScroll, 0, Math.max(0, total - visibleRows));
+    }
+
+    @Override public void update(InputHandler input, AudioManager audio) {
+        this.audio = audio;
+        if (musicPending && audio != null && state == State.ACTIVE) {
+            musicPending = false;
+            cues.accept(audio, Cue.MUSIC);
+        }
+        update(input);
+    }
 
     @Override public void update(InputHandler input) {
         if (state == State.ACTIVE) animationTick++;
         if (input == null || state != State.ACTIVE) return;
         boolean wasSetup = setup, wasEditing = editing;
         int oldRow = setup ? row : selectedMode;
-        String oldValues = values(), oldError = error;
+        String oldValues = values(), oldError = errorKey;
         handle(input);
         int newRow = setup ? row : selectedMode;
-        if (setup != wasSetup) { pageTick = animationTick; fromRow = 0; rowTick = -100; }
+        if (setup != wasSetup) { pageTick = animationTick; fromRow = 0; rowTick = -100; setupScroll = 0; }
         else if (newRow != oldRow) { fromRow = oldRow; rowTick = animationTick; }
         // Sonic 2's title menu blips on each selection change (s2.asm Obj0F); the adapter maps cues to ROM sounds.
-        if (state == State.EXITING) cues.accept(Cue.LAUNCH);
-        else if (!error.isEmpty() && !error.equals(oldError)) cues.accept(Cue.ERROR);
-        else if (setup && !wasSetup || editing && !wasEditing) cues.accept(Cue.ENTER);
-        else if (setup != wasSetup || newRow != oldRow || !values().equals(oldValues) || wasEditing && !editing) cues.accept(Cue.MOVE);
+        if (state == State.EXITING) cues.accept(audio, Cue.LAUNCH);
+        else if (!errorKey.isEmpty() && !errorKey.equals(oldError)) cues.accept(audio, Cue.ERROR);
+        else if (setup && !wasSetup || editing && !wasEditing) cues.accept(audio, Cue.ENTER);
+        else if (setup != wasSetup || newRow != oldRow || !values().equals(oldValues) || wasEditing && !editing) cues.accept(audio, Cue.MOVE);
     }
 
     private String values() { return playerOne + "/" + playerTwo + "/" + practiceAct + "/" + viewport + "/" + rewinds + "/" + address + "/" + portText + "/" + lanHost; }
 
     private void handle(InputHandler input) {
-        controlsHint = MenuInput.controller(input)
-                ? MenuInput.directionLabel(input) + "  " + MenuInput.confirmLabel(input) + " SELECT  "
-                    + MenuInput.backLabel(input) + " BACK"
-                : "ARROWS / MOUSE  ENTER SELECT  ESC BACK";
+        gamepadHint = MenuInput.controller(input);
+        if (gamepadHint) {
+            dirLabel = MenuInput.directionLabel(input);
+            confirmLabel = MenuInput.confirmLabel(input);
+            backLabel = MenuInput.backLabel(input);
+        }
         String text = MenuInput.consumeText(input); // Discard typing outside the editor; never replay it on later focus.
         if (editing) { updateEditor(input, text); return; }
         if (MenuInput.back(input)) {
-            if (setup) { setup = false; row = 0; error = ""; }
+            if (setup) { setup = false; row = 0; setupScroll = 0; errorKey = ""; }
             return;
         }
         int vertical = (MenuInput.down(input) ? 1 : 0) - (MenuInput.up(input) ? 1 : 0);
@@ -161,11 +265,11 @@ public final class GolfMenu implements TitleScreenProvider {
         if (vertical == 0 && horizontal == 0 && !accept
                 && updatePointer(MenuInput.pointer(input, logicalWidth.getAsInt(), 224))) return;
         if (!setup) {
-            if (vertical != 0 || horizontal != 0) selectedMode = Math.floorMod(selectedMode + (vertical != 0 ? vertical : horizontal), 4);
-            if (accept) { mode = Mode.values()[selectedMode]; setup = true; row = 0; error = ""; }
+            if (vertical != 0 || horizontal != 0) selectedMode = Math.floorMod(selectedMode + (vertical != 0 ? vertical : horizontal), modeCount());
+            if (accept) { mode = Mode.values()[selectedMode]; setup = true; row = 0; setupScroll = 0; errorKey = ""; }
             return;
         }
-        if (vertical != 0) { row = Math.floorMod(row + vertical, fields().size()); error = ""; }
+        if (vertical != 0) { row = Math.floorMod(row + vertical, fields().size()); errorKey = ""; }
         Field field = focusedField();
         if (horizontal != 0) change(field, horizontal);
         if (accept) activate(field);
@@ -176,10 +280,10 @@ public final class GolfMenu implements TitleScreenProvider {
             case PLAYER_ONE, PLAYER_TWO, ACT, VIEWPORT, REWINDS_HOLE, REWINDS_TURN, EXPOSURE -> change(field, 1);
             case ADDRESS, PORT -> {
                 editing = true; editBuffer = field == Field.ADDRESS ? address : portText;
-                replaceOnType = true; error = "";
+                replaceOnType = true; errorKey = "";
             }
             case START -> launch();
-            case BACK -> { setup = false; row = 0; }
+            case BACK -> { setup = false; row = 0; setupScroll = 0; }
             default -> { }
         }
     }
@@ -188,7 +292,7 @@ public final class GolfMenu implements TitleScreenProvider {
     boolean updatePointer(MenuInput.Pointer pointer) {
         if (state != State.ACTIVE || editing || !pointer.inside()) return false;
         if (pointer.rightPressed()) {
-            if (setup) { setup = false; row = 0; error = ""; }
+            if (setup) { setup = false; row = 0; setupScroll = 0; errorKey = ""; }
             return true;
         }
         boolean moved = pointer.x() != pointerX || pointer.y() != pointerY;
@@ -196,15 +300,23 @@ public final class GolfMenu implements TitleScreenProvider {
         if (!moved && !pointer.leftPressed()) return false;
         int width = Math.clamp(logicalWidth.getAsInt(), 320, 800);
         int panelWidth = Math.min(width - 24, 376), left = (width - panelWidth) / 2;
-        int count = setup ? fields().size() : Mode.values().length;
-        for (int index = 0; index < count; index++) {
-            int top = setup ? 122 + index * 9 : 126 + index * 17;
-            if (!pointer.over(left + 7, top, panelWidth - 14, setup ? 9 : 13)) continue;
+        var layout = panelLayout();
+        int total = setup ? fields().size() : modeCount();
+        int firstIndex = 0;
+        if (setup) {
+            clampScroll(layout.visibleRows(), total);
+            firstIndex = setupScroll;
+        }
+        int visible = Math.min(layout.visibleRows(), total - firstIndex);
+        for (int slot = 0; slot < visible; slot++) {
+            int index = firstIndex + slot;
+            int top = layout.listTop() + slot * layout.rowPitch();
+            if (!pointer.over(left + 7, top, panelWidth - 14, layout.rowHeight())) continue;
             if (setup) row = index; else selectedMode = index;
-            error = "";
+            errorKey = "";
             if (pointer.leftPressed()) {
                 if (setup) activate(focusedField());
-                else { mode = Mode.values()[selectedMode]; setup = true; row = 0; }
+                else { mode = Mode.values()[selectedMode]; setup = true; row = 0; setupScroll = 0; }
                 return true;
             }
             break;
@@ -231,14 +343,14 @@ public final class GolfMenu implements TitleScreenProvider {
     }
 
     private void updateEditor(InputHandler input, String text) {
-        if (MenuInput.textBack(input)) { editing = false; error = ""; return; }
+        if (MenuInput.textBack(input)) { editing = false; errorKey = ""; return; }
         if (MenuInput.textKeyRepeated(input, GLFW_KEY_BACKSPACE)) {
             if (!editBuffer.isEmpty()) editBuffer = editBuffer.substring(0, editBuffer.length() - 1);
-            replaceOnType = false; error = "";
+            replaceOnType = false; errorKey = "";
         }
         if (!text.isEmpty()) {
             if (replaceOnType) editBuffer = "";
-            replaceOnType = false; error = "";
+            replaceOnType = false; errorKey = "";
             int limit = focusedField() == Field.PORT ? 6 : 253;
             for (int i = 0; i < text.length() && editBuffer.length() < limit; i++) {
                 char c = text.charAt(i);
@@ -247,13 +359,13 @@ public final class GolfMenu implements TitleScreenProvider {
         }
         if (!MenuInput.textAccept(input)) return;
         if (focusedField() == Field.ADDRESS) {
-            if (editBuffer.isBlank()) { error = "ENTER AN IP OR HOSTNAME"; replaceOnType = true; return; }
+            if (editBuffer.isBlank()) { errorKey = "setup.error.address"; replaceOnType = true; return; }
             address = editBuffer.trim();
         } else {
-            if (!validPort(editBuffer)) { error = "PORT MUST BE 1-65535"; replaceOnType = true; return; }
+            if (!validPort(editBuffer)) { errorKey = "setup.error.port"; replaceOnType = true; return; }
             portText = editBuffer;
         }
-        editing = false; error = "";
+        editing = false; errorKey = "";
     }
 
     private static boolean validPort(String text) {
@@ -263,7 +375,7 @@ public final class GolfMenu implements TitleScreenProvider {
     }
 
     private void launch() {
-        if (address.isBlank() || !validPort(portText)) { error = "CHECK ADDRESS AND PORT"; return; }
+        if (address.isBlank() || !validPort(portText)) { errorKey = "setup.error.launch"; return; }
         Selection choice = new Selection(mode, playerOne, playerTwo, mode == Mode.PRACTICE ? practiceAct : 0,
                 address, Integer.parseInt(portText), viewport, rewinds, mode == Mode.HOST && lanHost);
         launchConsumer.accept(choice);
@@ -282,43 +394,64 @@ public final class GolfMenu implements TitleScreenProvider {
     /** The ROM-backed backdrop covers the viewport without a direct GL clear-color call. */
     @Override public void setClearColor() { }
 
+    @Override public void draw(GraphicsManager injectedGraphics) {
+        if (injectedGraphics != null) {
+            this.graphics = injectedGraphics;
+            this.logicalWidth = injectedGraphics::getProjectionWidth;
+        }
+        draw();
+    }
+
     @Override public void draw() {
         if (state == State.INACTIVE) return;
         Objects.requireNonNull(graphics, "Rendering the menu requires injected graphics");
+        refreshMetrics();
         int width = Math.clamp(logicalWidth.getAsInt(), 320, 800);
-        if (titleArt != null) titleArt.draw(width, animationTick);
+        if (titleArt != null) titleArt.draw(graphics, width, animationTick);
         else backdrop(width); // Geometry-only preview and input fixtures need no ROM.
-        var c = new GolfCanvas(graphics, width, 224);
+        var c = new GolfCanvas(graphics, width, 224, lettering);
+        var layout = panelLayout();
         // The banner drops in and settles; the menu panel rises after it.
         float banner = GolfMotion.easeOutBack(GolfMotion.progress(animationTick, 22));
         var top = c.offset(0, GolfMotion.lerp(-30, 0, banner));
-        int bannerLeft = (width - 236) / 2;
-        top.rect(bannerLeft + 2, 4, 236, 22, 0x3A0A1A, 0.6f);
-        top.rect(bannerLeft, 2, 236, 22, 0xAC2638);
-        top.rect(bannerLeft, 2, 236, 2, 0xE0505E);
-        top.frame(bannerLeft, 2, 236, 22, GolfText.GOLD);
-        top.centered("PUTT PUTT PARADISE", 8, 2, 0x641B36);
-        top.centered("PUTT PUTT PARADISE", 7, 2, GolfText.GOLD);
+        String bannerText = messages.text("title.banner");
+        int bannerW = Math.min(width - 12, Math.max(236, c.textWidth(bannerText, 2) + 20));
+        int bannerLeft = (width - bannerW) / 2;
+        top.rect(bannerLeft + 2, 4, bannerW, 22, 0x3A0A1A, 0.6f);
+        top.rect(bannerLeft, 2, bannerW, 22, 0xAC2638);
+        top.rect(bannerLeft, 2, bannerW, 2, 0xE0505E);
+        top.frame(bannerLeft, 2, bannerW, 22, GolfText.GOLD);
+        if (c.scale(bannerText, 2, width - 32) == 2) {
+            top.centered(bannerText, 8, 2, 0x641B36);
+            top.centered(bannerText, 7, 2, GolfText.GOLD);
+        } else {
+            top.centered(bannerText, 2 + Math.max(1, (22 - c.textHeight(bannerText, 1)) / 2), 1, GolfText.GOLD);
+        }
         // A glint sweeps across the title every few seconds.
         long glint = Math.floorMod(animationTick, 240);
-        if (glint < 30) top.rect(bannerLeft + (int) (glint * 236 / 30) - 6, 3, 4, 20, GolfOverlay.WHITE, 0.35f);
+        if (glint < 30) top.rect(bannerLeft + (int) (glint * bannerW / 30) - 6, 3, 4, 20, GolfOverlay.WHITE, 0.35f);
         var subtitle = c.fade(GolfMotion.progress(animationTick - 10, 14));
-        subtitle.rect((width - 112) / 2, 24, 112, 10, 0x15254F);
-        subtitle.centered("SONIC 2 MINI GOLF", 26, 1, GolfText.CREAM);
+        String subText = messages.text("title.subtitle");
+        int subW = Math.min(width - 12, Math.max(112, c.textWidth(subText, 1) + 12));
+        int subH = Math.max(10, c.textHeight(subText, 1) + 3) + c.accents();
+        subtitle.rect((width - subW) / 2, 24, subW, subH, 0x15254F);
+        subtitle.centered(subText, 24 + Math.max(1, (subH + c.accents() - c.textHeight(subText, 1)) / 2), 1, GolfText.CREAM);
         int panelWidth = Math.min(width - 24, 376), left = (width - panelWidth) / 2;
         var panel = c.offset(0, GolfMotion.lerp(130, 0, GolfMotion.easeOut(GolfMotion.progress(animationTick - 6, 24))));
-        panel.rect(left + 2, 109, panelWidth, 101, 0x06112B, 0.8f);
-        panel.rect(left, 107, panelWidth, 101, 0x15254F, 0.96f);
-        panel.rect(left, 107, panelWidth, 1, 0x3D5FA8);
-        panel.frame(left, 107, panelWidth, 101, GolfText.GOLD);
+        panel.rect(left + 2, layout.panelTop() + 2, panelWidth, layout.panelHeight(), 0x06112B, 0.8f);
+        panel.rect(left, layout.panelTop(), panelWidth, layout.panelHeight(), 0x15254F, 0.96f);
+        panel.rect(left, layout.panelTop(), panelWidth, 1, 0x3D5FA8);
+        panel.frame(left, layout.panelTop(), panelWidth, layout.panelHeight(), GolfText.GOLD);
         // Page changes slide the contents in from the side they lead to.
         float page = GolfMotion.easeOut(GolfMotion.progress(animationTick - pageTick, 12));
         var content = panel.offset(Math.round((1 - page) * (setup ? 18 : -18)), 0).fade(page);
-        if (setup) drawSetup(content, left, panelWidth);
-        else drawModes(content, left, panelWidth);
+        if (setup) drawSetup(content, left, panelWidth, layout);
+        else drawModes(content, left, panelWidth, layout);
         var footer = c.fade(GolfMotion.progress(animationTick - 20, 12));
-        footer.rect((width - 222) / 2, 212, 222, 10, 0x15254F, 0.96f);
-        footer.centered(controlsHint, 214, 1, GolfText.CREAM);
+        String hintText = c.fit(controlsHint(), width - 12, 1);
+        int footW = Math.min(width - 8, Math.max(222, c.textWidth(hintText, 1) + 12));
+        footer.rect((width - footW) / 2, layout.footerTop(), footW, layout.footerHeight(), 0x15254F, 0.96f);
+        footer.centered(hintText, layout.footerTop() + Math.max(1, (layout.footerHeight() - c.textHeight(hintText, 1)) / 2), 1, GolfText.CREAM);
     }
 
     /** Highlight bar eases from the previous row; the selected label's cursor nudges in time. */
@@ -343,56 +476,110 @@ public final class GolfMenu implements TitleScreenProvider {
         GolfText.panel(graphics, 28, 67, 1, 1, 0xB4C9BD, 1);
     }
 
-    private static String modeLabel(Mode mode) {
-        return switch (mode) { case PRACTICE -> "PRACTICE"; case LOCAL -> "LOCAL TWO PLAYERS"; case HOST -> "HOST ONLINE MATCH"; case JOIN -> "JOIN ONLINE MATCH"; };
+    private String modeLabel(Mode mode) {
+        return switch (mode) {
+            case PRACTICE -> messages.text("mode.practice");
+            case LOCAL -> messages.text("mode.local");
+            case HOST -> messages.text("mode.host");
+            case JOIN -> messages.text("mode.join");
+        };
     }
 
-    private void drawModes(GolfCanvas c, int left, int panelWidth) {
-        c.text("FULL EMERALD HILL ACTS 1 + 2", left + 12, 113, 1, GolfText.CREAM);
-        c.rect(left + 7, highlightY(selectedMode, 126, 17), panelWidth - 14, 13, 0xAC2638);
+    private void drawModes(GolfCanvas c, int left, int panelWidth, PanelLayout layout) {
+        String heading = c.fit(messages.text("menu.modes.heading"), panelWidth - 24, 1);
+        c.text(heading, left + 12, layout.panelTop() + 6, 1, GolfText.CREAM);
+        c.rect(left + 7, highlightY(selectedMode, layout.listTop(), layout.rowPitch()), panelWidth - 14, layout.rowHeight(), 0xAC2638);
         int nudge = Math.round(GolfMotion.pulse(animationTick, 30));
-        for (int i = 0; i < 4; i++) {
-            int y = 129 + i * 17;
+        for (int i = 0; i < modeCount(); i++) {
+            String label = c.fit(modeLabel(Mode.values()[i]), panelWidth - 36, 1);
+            int textOffset = Math.max(0, (layout.rowHeight() - c.textHeight(label, 1)) / 2);
+            int y = layout.listTop() + i * layout.rowPitch() + textOffset;
             boolean on = i == selectedMode;
-            c.text((on ? ">" : " "), left + 12 + (on ? nudge : 0), y, 1, GolfText.GOLD);
-            c.text(modeLabel(Mode.values()[i]), left + 24, y, 1, on ? GolfText.GOLD : GolfText.CREAM);
+            c.text((on ? ">" : " "), left + 12 + (on ? nudge : 0), layout.listTop() + i * layout.rowPitch() + Math.max(1, (layout.rowHeight() - 7) / 2), 1, GolfText.GOLD);
+            c.text(label, left + 24, y, 1, on ? GolfText.GOLD : GolfText.CREAM);
         }
-        c.text("PUTT. CHIP. ROLL TO THE FINISH.", left + 12, 197, 1, 0x90B9E7);
+        String tagline = c.fit(messages.text("menu.modes.tagline"), panelWidth - 24, 1);
+        int tagY = lettering.capitals() ? 197 - accented() : layout.panelTop() + layout.panelHeight() - c.textHeight(tagline, 1) - 3;
+        c.text(tagline, left + 12, tagY, 1, 0x90B9E7);
     }
 
-    private void drawSetup(GolfCanvas c, int left, int panelWidth) {
-        c.text(modeLabel(mode), left + 12, 113, 1, GolfText.GOLD);
+    private void drawSetup(GolfCanvas c, int left, int panelWidth, PanelLayout layout) {
         List<Field> fields = fields();
-        c.rect(left + 7, highlightY(row, 122, 9), panelWidth - 14, 9, 0xAC2638);
-        for (int i = 0; i < fields.size(); i++) {
+        clampScroll(layout.visibleRows(), fields.size());
+        String header = c.fit(modeLabel(mode), panelWidth - 24, 1);
+        c.text(header, left + 12, layout.panelTop() + 6, 1, GolfText.GOLD);
+        int selectedSlot = row - setupScroll;
+        int highlightTop = layout.visibleRows() == fields.size()
+                ? highlightY(row, layout.listTop(), layout.rowPitch())
+                : layout.listTop() + selectedSlot * layout.rowPitch();
+        c.rect(left + 7, highlightTop, panelWidth - 14, layout.rowHeight(), 0xAC2638);
+        int end = Math.min(fields.size(), setupScroll + layout.visibleRows());
+        for (int i = setupScroll; i < end; i++) {
+            int slot = i - setupScroll;
             Field field = fields.get(i);
-            int y = 124 + i * 9;
+            int rowTop = layout.listTop() + slot * layout.rowPitch();
             String label = switch (field) {
-                case PLAYER_ONE -> mode == Mode.HOST || mode == Mode.JOIN ? "YOUR CHARACTER" : "PLAYER 1"; case PLAYER_TWO -> "PLAYER 2"; case ACT -> "PRACTICE ACT";
-                case VIEWPORT -> "VIEWPORT"; case ADDRESS -> "HOST/IP#CODE"; case PORT -> "PORT"; case EXPOSURE -> "HOST ACCESS";
-                case REWINDS_HOLE -> "REWINDS / HOLE"; case REWINDS_TURN -> "REWINDS / TURN";
-                case START -> "READY - START"; case BACK -> "BACK TO MODES"; default -> "";
+                case PLAYER_ONE -> messages.text(mode == Mode.HOST || mode == Mode.JOIN ? "setup.your_character" : "setup.player_one");
+                case PLAYER_TWO -> messages.text("setup.player_two");
+                case ACT -> messages.text("setup.practice_act");
+                case VIEWPORT -> messages.text("setup.viewport");
+                case ADDRESS -> messages.text("setup.address");
+                case PORT -> messages.text("setup.port");
+                case EXPOSURE -> messages.text("setup.host_access");
+                case REWINDS_HOLE -> messages.text("setup.rewinds_hole");
+                case REWINDS_TURN -> messages.text("setup.rewinds_turn");
+                case START -> messages.text("setup.start");
+                case BACK -> messages.text("setup.back");
+                default -> "";
             };
             String value = switch (field) {
-                case PLAYER_ONE -> playerOne.name(); case PLAYER_TWO -> playerTwo.name(); case ACT -> "EHZ " + (practiceAct + 1);
-                case VIEWPORT -> viewport.pixelWidth() + " PX"; case ADDRESS -> address; case PORT -> portText; default -> "";
-                case REWINDS_HOLE -> rewinds.holeLabel(); case REWINDS_TURN -> rewinds.turnLabel();
-                case EXPOSURE -> lanHost ? "LAN + INVITE" : "LOOPBACK ONLY";
+                case PLAYER_ONE -> playerOne.name();
+                case PLAYER_TWO -> playerTwo.name();
+                case ACT -> messages.text("setup.value.act", Map.of("act", practiceAct + 1));
+                case VIEWPORT -> messages.text("setup.value.viewport", Map.of("width", viewport.pixelWidth()));
+                case ADDRESS -> address;
+                case PORT -> portText;
+                case REWINDS_HOLE -> rewinds.perHole() == 0 ? messages.text("setup.value.off") : RewindAllowance.Rules.label(rewinds.perHole());
+                case REWINDS_TURN -> RewindAllowance.Rules.label(rewinds.perTurn());
+                case EXPOSURE -> messages.text(lanHost ? "setup.value.lan_invite" : "setup.value.loopback_only");
+                default -> "";
             };
             boolean on = i == row;
             if (editing && on) value = editBuffer + (GolfMotion.blink(animationTick, 30) ? "_" : " ");
             else if (on && !value.isEmpty() && field != Field.ADDRESS && field != Field.PORT) value = "< " + value + " >";
-            value = GolfText.fit(value, panelWidth - 120, 1);
-            c.text(label, left + 12, y, 1, on ? GolfText.GOLD : GolfText.CREAM);
+            int maxValueW = Math.max(72, panelWidth / 2 - 16);
+            value = c.fit(value, maxValueW, 1);
+            int valueW = c.textWidth(value, 1);
+            int labelRoom = Math.max(40, panelWidth - 28 - valueW - (value.isEmpty() ? 0 : 12));
+            label = c.fit(label, labelRoom, 1);
+            int labelY = rowTop + (lettering.capitals() ? 2 + accented() : Math.max(0, (layout.rowHeight() - c.textHeight(label, 1)) / 2));
+            int valueY = rowTop + (lettering.capitals() ? 2 + accented() : Math.max(0, (layout.rowHeight() - c.textHeight(value, 1)) / 2));
+            c.text(label, left + 12, labelY, 1, on ? GolfText.GOLD : GolfText.CREAM);
             int valueColour = field == Field.PLAYER_ONE || field == Field.PLAYER_TWO
                     ? GolfOverlay.characterColour(field == Field.PLAYER_ONE ? playerOne.name() : playerTwo.name()) : GolfText.CREAM;
             if (field == Field.PLAYER_ONE || field == Field.PLAYER_TWO)
-                c.rect(left + panelWidth - 16 - GolfText.width(value, 1) - 6, y + 1, 4, 5, valueColour);
-            c.text(value, left + panelWidth - 12 - GolfText.width(value, 1), y, 1, GolfText.CREAM);
+                c.rect(left + panelWidth - 16 - valueW - 6, valueY + 1, 4, 5, valueColour);
+            c.text(value, left + panelWidth - 12 - valueW, valueY, 1, GolfText.CREAM);
         }
-        String help = !error.isEmpty() ? error : editing ? "TYPE TO REPLACE  BACKSPACE TO EDIT"
-                : focusedField() == Field.REWINDS_HOLE || focusedField() == Field.REWINDS_TURN ? "* UNLIMITED  BUDGET PER GOLFER"
-                : mode == Mode.JOIN || mode == Mode.HOST ? "MATCH ROM, VIEWPORT + REWIND RULES" : "LEFT/RIGHT CHANGES OPTIONS";
-        c.text(GolfText.fit(help, panelWidth - 24, 1), left + 12, 198, 1, error.isEmpty() ? 0x90B9E7 : GolfText.GOLD);
+        if (setupScroll > 0) c.text("^", left + panelWidth - 12, layout.panelTop() + 6, 1, GolfText.GOLD);
+        if (end < fields.size()) c.text("v", left + panelWidth - 12, layout.panelTop() + layout.panelHeight() - 12, 1, GolfText.GOLD);
+        String help = !errorKey.isEmpty() ? messages.text(errorKey)
+                : editing ? messages.text("setup.help.editing")
+                : focusedField() == Field.REWINDS_HOLE || focusedField() == Field.REWINDS_TURN ? messages.text("setup.help.rewinds")
+                : mode == Mode.JOIN || mode == Mode.HOST ? messages.text("setup.help.online")
+                : messages.text("setup.help.options");
+        String fittedHelp = c.fit(help, panelWidth - 28, 1);
+        int helpY = lettering.capitals() ? 198 - accented() : layout.panelTop() + layout.panelHeight() - c.textHeight(fittedHelp, 1) - 3;
+        c.text(fittedHelp, left + 12, helpY, 1, errorKey.isEmpty() ? 0x90B9E7 : GolfText.GOLD);
+    }
+
+    /** Host and Join need a typed address and give no message when nobody answers, so Android shows only Practice and Local. */
+    private static int modeCount() {
+        return onlineModesShown(System.getProperty("java.vm.name")) ? Mode.values().length : 2;
+    }
+
+    /** Only a runtime positively identified as Android (ART reports the Dalvik VM name) hides online play. */
+    static boolean onlineModesShown(String vmName) {
+        return !"Dalvik".equals(vmName);
     }
 }

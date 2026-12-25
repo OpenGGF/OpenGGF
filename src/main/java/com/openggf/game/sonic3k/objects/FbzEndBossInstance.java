@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.difficulty.FlyingBatteryBossRecipe;
@@ -226,7 +228,11 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         exitHallArtOrdinal = serviceExitArt(exitHallArtOrdinal);
         if (!nativeStarted) {
             nativeStarted = true;
-            if (services().gameState() != null) services().gameState().setCurrentBossId(OBJECT_ID);
+            if (services().gameState() != null) {
+                services().gameState().setCurrentBossId(OBJECT_ID);
+                // Obj_FBZEndBoss (sonic3k.asm:148766-148768) re-locks the same act.
+                services().gameState().setHostedBossArena(true);
+            }
             if (services().levelEventProvider() instanceof AbstractLevelEventManager events) events.setBossActive(true);
             loadArtAndPalette();
             if (services().audioManager() != null) services().audioManager().fadeOutMusic(0x28, 6);
@@ -258,7 +264,7 @@ public final class FbzEndBossInstance extends AbstractBossInstance
                 // on the same root update that recognizes collision_property == 0.
                 if (services().levelGamestate() != null) services().levelGamestate().pauseTimer();
                 services().gameState().addScore(1000);
-                onDefeatStarted();
+                beginDefeat();
                 return;
             }
             state.invulnerable = true;
@@ -292,7 +298,9 @@ public final class FbzEndBossInstance extends AbstractBossInstance
     }
 
     private void initializeNativeGraph() {
-        Position p = initialPosition(services().camera().getXCopy(), services().camera().getYCopy());
+        var camera = services().camera();
+        Position p = initialPosition(NativeViewportFraming.nativeLeft(camera.getXCopy(), camera.getWidth()),
+                camera.getYCopy());
         state.x = p.x(); state.y = p.y(); state.xFixed = state.x << 16; state.yFixed = state.y << 16;
         state.yVel = nativeInitialDescentVelocity();
         spawnNativeGraph();
@@ -420,7 +428,7 @@ public final class FbzEndBossInstance extends AbstractBossInstance
 
     private void loadArtAndPalette() {
         if (services().renderManager() != null
-                && services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.FBZ_END_BOSS);
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.FBZ_ROBOTNIK_HEAD);
             if (resolveCharacter() == PlayerCharacter.KNUCKLES) {
@@ -443,9 +451,15 @@ public final class FbzEndBossInstance extends AbstractBossInstance
     }
 
     private void updateCapsuleWait() {
-        // loc_708AA writes Camera_min_X_pos before testing _unkFAA8, including
-        // the exact update on which the capsule clears it.
-        services().camera().setMinXCurrent(services().camera().getX());
+        // loc_708AA (sonic3k.asm:148990-148993) writes Camera_min_X_pos before
+        // testing _unkFAA8, including the exact update on which the capsule
+        // clears it. S3K never reads Camera_target_min_X_pos, so the last write
+        // stays put after loc_7092A takes over; keep the engine's easing target
+        // on it so the stale target cannot drag the left boundary afterwards.
+        var camera = services().camera();
+        short cameraX = NativeViewportFraming.ratchetX(camera);
+        camera.setMinXCurrent(cameraX);
+        if (camera.getMinXTarget() != cameraX) camera.setMinXTarget(cameraX);
         if (services().gameState().isEndOfLevelActive()) return;
         restorePlayersAndMusic();
         relockPlayersForExitReady();
@@ -467,7 +481,7 @@ public final class FbzEndBossInstance extends AbstractBossInstance
     private boolean publishExitArtConsumers() {
         if (exitArtConsumersPublished) return true;
         if (services().renderManager()==null
-                || !(services().renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider)
+                || !(Sonic3kObjectArtProvider.of(services().renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider)
                 || services().currentLevel()==null) {
             exitArtConsumersPublished=true;
             return true;
@@ -509,7 +523,10 @@ public final class FbzEndBossInstance extends AbstractBossInstance
             int mask = AbstractPlayableSprite.INPUT_RIGHT
                     | (input == ForcedExitInput.RIGHT ? 0 : AbstractPlayableSprite.INPUT_JUMP);
             boolean jumpPress = input == ForcedExitInput.A_RIGHT;
-            visualControlOwners.acquire(main).setForcedInputMask(mask);
+            // loc_86334 (sonic3k.asm:181382-181396): A is pressed only on a pushing
+            // frame; the $1F hold that follows keeps A held with no press.
+            PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(main), mask,
+                    jumpPress ? AbstractPlayableSprite.INPUT_JUMP : 0);
             // loc_86358 runs after Sonic_RecordPos in the player SST slot.
             // Publish the next logical word without rewriting that earlier sample.
             main.setLogicalInputState(false, false, false, true,
@@ -759,4 +776,9 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         return phase() == Phase.DESCEND || (byte) angle >= 0;
     }
     @Override public boolean isPersistent() { return true; }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && phaseOrdinal < Phase.CAPSULE_WAIT.ordinal();
+    }
 }

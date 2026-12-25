@@ -3,6 +3,7 @@ package com.openggf.audio.presentation;
 import com.openggf.audio.rewind.AudioSourceDescriptor;
 import com.openggf.audio.smps.SmpsSequencerConfig;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -72,6 +73,11 @@ public final class StreamedMusicVoice implements PcmPresentationVoice {
     }
 
     @Override
+    public boolean music() {
+        return true;
+    }
+
+    @Override
     public long voiceId() {
         return voiceId;
     }
@@ -95,6 +101,9 @@ public final class StreamedMusicVoice implements PcmPresentationVoice {
             // Grown only when the packet size grows, never per frame: this is the
             // presentation hot path and the port's own mixInto is allocation-free.
             scratch = new short[samples];
+        } else {
+            // The port adds to what is already there, so the last packet must go first.
+            Arrays.fill(scratch, 0, samples, (short) 0);
         }
         int mixedFrames = cursor.mixInto(scratch, stereoFrames);
         for (int frame = 0; frame < mixedFrames; frame++) {

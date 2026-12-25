@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -12,6 +13,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.difficulty.AizMinibossAttackPolicy;
 import com.openggf.game.sonic3k.difficulty.S3kDifficultyRules;
 import com.openggf.game.sonic3k.events.S3kAizEventWriteSupport;
+import com.openggf.game.sonic3k.runtime.AizZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.Palette;
@@ -60,7 +62,6 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
 
     private static final int HIT_COUNT = 6;
     private static final int COLLISION_SIZE = 0x0F;
-    private static final int TRIGGER_X = 0x10E0;
     private static final int WAIT_AFTER_TRIGGER = 3 * 60;
     private static final int DESCEND_VEL = 0x100;
     private static final int DESCEND_TIME = 0xAF;
@@ -77,7 +78,6 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
     private static final int PARENT_BIT_BARREL_ACTIVATE = 1 << 1;
     private static final int PARENT_BIT_ALT_VERTICAL = 1 << 2;
     private static final int PARENT_BIT_ALT_HORIZONTAL = 1 << 3;
-    private static final int TRIGGER_X_KNUCKLES = 0x10C0;
 
     private static final int[] BREATH_FLAME_X_OFFSETS = {-0x64, -0x54, -0x44, -0x2C};
     private static final int[] BREATH_FLAME_Y_OFFSETS = {4, 4, 4, 3};
@@ -223,7 +223,7 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
         fatalTouchPending = false;
         state.defeated = true;
         services().gameState().addScore(1000);
-        onDefeatStarted();
+        beginDefeat();
     }
 
     @Override
@@ -343,12 +343,18 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
 
     private void updateWaitTrigger() {
         var camera = services().camera();
-        PlayerCharacter character = currentPlayerCharacter();
-        int triggerX = (character == PlayerCharacter.KNUCKLES) ? TRIGGER_X_KNUCKLES : TRIGGER_X;
-        if (camera.getX() < triggerX) {
+        int triggerX = AizZoneRuntimeState.minibossCameraX(currentPlayerCharacter());
+        // AIZMiniboss_CheckCameraThreshold (sonic3k.asm:137328-137336)
+        // compares the native window, not the left edge of a wider picture.
+        // Stop the next scroll at that edge so a fast approach cannot
+        // overshoot and snap backwards on the frame the walls close.
+        int left = NativeViewportFraming.visibleLeft(triggerX, camera.getWidth());
+        if (camera.getX() < left) {
+            if (left != triggerX) camera.setViewportMaxX((short) left);
             return;
         }
 
+        if (left != triggerX) camera.setViewportMaxX(Short.MAX_VALUE);
         lockArenaCamera(triggerX);
         services().fadeOutMusic();
 
@@ -360,15 +366,12 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
         if (state.routine < ROUTINE_WAIT) {
             return;
         }
-        int triggerX = currentPlayerCharacter() == PlayerCharacter.KNUCKLES
-                ? TRIGGER_X_KNUCKLES
-                : TRIGGER_X;
-        lockArenaCamera(triggerX);
+        lockArenaCamera(AizZoneRuntimeState.minibossCameraX(currentPlayerCharacter()));
     }
 
     private void lockArenaCamera(int triggerX) {
         var camera = services().camera();
-        // ROM loc_68556 (sonic3k.asm:136839-136845) writes both
+        // ROM AIZMiniboss_LockCameraAndFade (sonic3k.asm:136844-136850) writes both
         // Camera_min_X_pos and Camera_max_X_pos to d5 before the miniboss wait
         // and fight routines. Reasserting preserves that lock across the
         // engine's seamless AIZ1->AIZ2 reload bookkeeping.
@@ -560,11 +563,8 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
     private void startDefeatHandoff() {
         if (defeatRenderComplete) return;
         defeatRenderComplete = true;
-        // Wait_FadeToLevelMusic allocates its independent music owner, then
-        // tail-calls loc_68C02. That callback installs Obj_EndSignControl in
-        // the SAME physical SST (044fa46:179742-179759,137455-137458).
-        // Wait_FadeToLevelMusic uses global AllocateObject (sonic3k.asm:179754),
-        // so a lower free SST first dispatches on the following Process_Sprites pass.
+        // Wait_FadeToLevelMusic (sonic3k.asm:179747-179762) allocates the
+        // music owner globally. A lower slot first dispatches on the next pass.
         spawnDynamicObjectLowestFreeSlot(SongFadeTransitionInstance.toLevelMusic(Sonic3kMusic.AIZ1.id));
         var retainedHeader = S3kChildDrawParentHeader.fromBoss(this);
         int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
@@ -578,6 +578,14 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
         // auxiliary flow's displaced-entry/13-entry delays have no ROM owner.
         flow.retainChildDrawHeader(retainedHeader);
         flow.beginNativeReplacement(slot);
+        // AIZMiniboss_SpawnEndSign (sonic3k.asm:137460-137463) installs control first.
+        // CreateChild1_Normal then scans after that same physical slot, stopping on exhaustion.
+        for (int index = 0; index < AizMinibossDefeatDebrisChild.COUNT; index++) {
+            int fragment = index;
+            var child = flow.spawnHandoffChild(
+                    () -> new AizMinibossDefeatDebrisChild(state.x, state.y, fragment));
+            if (child.isDestroyed()) break;
+        }
     }
 
     private void setWait(int frames, WaitCallback callback) {

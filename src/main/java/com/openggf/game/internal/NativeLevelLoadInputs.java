@@ -1,5 +1,6 @@
 package com.openggf.game.internal;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.data.RomByteReader;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -7,7 +8,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -15,7 +15,8 @@ import java.util.Set;
 /** Frozen, independently selected cartridge inputs of one native initialization operation. */
 public final class NativeLevelLoadInputs {
     private static final Set<String> PHASES = Set.of(
-            "display_clear", "level_data_decode", "level_setup", "initial_placement", "initial_objects", "initial_presentation");
+            "display_clear", "level_data_decode", "level_setup", "initial_placement",
+            "initial_objects", "initial_presentation", "special_stage_setup", "special_stage_entry_tail");
     private final byte[] romDigest;
     private final List<FrozenRegion> regions;
     private final List<Integer> recipeChoices;
@@ -59,7 +60,7 @@ public final class NativeLevelLoadInputs {
             }
             output.writeInt(recipeChoices.size());
             for (int choice : recipeChoices) output.writeInt(choice);
-            return "sha256:" + HexFormat.of().formatHex(sha256(bytes.toByteArray()));
+            return "sha256:" + HexBytes.format(sha256(bytes.toByteArray()));
         } catch (IOException impossibleForMemoryOutput) {
             throw new IllegalStateException(impossibleForMemoryOutput);
         }

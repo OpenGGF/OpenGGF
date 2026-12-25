@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -36,6 +37,7 @@ public final class MhzEndBossHitProxyChild extends AbstractObjectInstance
     private int collisionFlags = ACTIVE_COLLISION_FLAGS;
     private int collisionProperty = COLLISION_PROPERTY;
     private PlayableEntity lastHitPlayer;
+    private boolean pendingDelete;
 
     private MhzEndBossHitProxyChild() {
         this(new ObjectSpawn(0, 0, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
@@ -70,17 +72,18 @@ public final class MhzEndBossHitProxyChild extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        if (pendingDelete || (parent != null && parent.isDestroyed())) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         if (parent == null) {
             return; // An unhydrated recreation shell has no native authority yet.
         }
-        // Child_AddToTouchList tests native parent status bit7, which loc_76164
-        // publishes before the still-live escape body waits for its music fade.
-        if (parent.hasRetiredTouchChildren() || parent.isDestroyed()) {
-            setDestroyed(true);
-            return;
-        }
         refreshFromParent();
         updateDynamicSpawn(x, y);
+        // Child_AddToTouchList (sonic3k.asm:178159-178163) skips publication
+        // and calls Go_Delete_Sprite when loc_76164 sets parent status bit 7.
+        pendingDelete = parent.hasRetiredTouchChildren();
     }
 
     @Override
@@ -127,7 +130,12 @@ public final class MhzEndBossHitProxyChild extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        return parent == null || isDestroyed() || parent.getState().defeated ? 0 : collisionFlags;
+        return parent == null || pendingDelete || isDestroyed() || parent.getState().defeated ? 0 : collisionFlags;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return parent != null && !pendingDelete && !isDestroyed();
     }
 
     void disableCollision() {

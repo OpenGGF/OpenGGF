@@ -3,6 +3,8 @@
 // user display shader so a CRT preset displays the damaged "signal".
 // Simulates the tape, not the TV: no scanlines, no curvature.
 
+out vec4 FragColor;
+
 uniform sampler2D Texture;
 uniform vec2 TextureSize;
 uniform vec2 OutputSize;
@@ -69,9 +71,9 @@ void main() {
     // chroma fringing: R and B sampled with opposite ~1.5 px offsets
     float fringe = k * 1.5 / TextureSize.x;
     vec3 col;
-    col.r = texture2D(Texture, suv + vec2(fringe, 0.0)).r;
-    col.g = texture2D(Texture, suv).g;
-    col.b = texture2D(Texture, suv - vec2(fringe, 0.0)).b;
+    col.r = texture(Texture, suv + vec2(fringe, 0.0)).r;
+    col.g = texture(Texture, suv).g;
+    col.b = texture(Texture, suv - vec2(fringe, 0.0)).b;
 
     // global tape desaturation (~12%)
     float luma = dot(col, vec3(0.299, 0.587, 0.114));
@@ -97,5 +99,5 @@ void main() {
         }
     }
 
-    gl_FragColor = vec4(col, 1.0);
+    FragColor = vec4(col, 1.0);
 }

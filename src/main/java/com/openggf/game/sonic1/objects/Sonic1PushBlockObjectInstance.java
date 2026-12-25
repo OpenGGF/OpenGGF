@@ -331,19 +331,24 @@ public class Sonic1PushBlockObjectInstance extends AbstractObjectInstance
         } else if (enteringSolidState == 2) {
             int halfWidth = getSolidParams().halfWidth();
             int relativeX = player.getCentreX() - x;
-            boolean nativeStandingBitSurvives = player.isOnObject()
-                    && !player.getAir()
-                    && relativeX >= -halfWidth
-                    && relativeX < halfWidth;
-            if (!nativeStandingBitSurvives) {
+            boolean exited = player.getAir() || relativeX < -halfWidth || relativeX >= halfWidth;
+            if (exited || !player.isOnObject()) {
                 // PushB_SolidAction.sonicOnBlock calls ExitPlatform, then tests
                 // Sonic's live global Status_OnObj. ExitPlatform clears that bit
                 // for air/range exits, then Obj33 returns without a same-slot
                 // Solid_ChkCollision, leaving its Status_Push bit for the next
                 // state-0 checkpoint.
                 player.setOnObject(false);
-                if (isPlayerRidingThisBlock() && services().objectManager() != null) {
-                    services().objectManager().clearRidingObject(player);
+                var objects = services().objectManager();
+                if (objects != null) {
+                    if (exited) {
+                        // ExitPlatform2 (_incObj/sub ExitPlatform.asm:31-34)
+                        // clears this block's bit even after another platform
+                        // removed the rider from the manager on its own turn.
+                        objects.releaseRidingObject(player, this);
+                    } else if (objects.isRidingObject(player, this)) {
+                        objects.clearRidingObject(player);
+                    }
                 }
                 solidState = 0;
                 pushReleasePendingAfterRideExit = true;
@@ -877,9 +882,8 @@ public class Sonic1PushBlockObjectInstance extends AbstractObjectInstance
      * <p>
      * In MZ Act 2, at X=$DD0/$CC0/$BA0, spawns geyser at X-$20.
      * In MZ Act 3, at X=$560/$5C0, spawns geyser at X+$20.
-     * <p>
-     * Note: GeyserMaker (id_GeyserMaker = 0x4C) is not yet implemented.
-     * This method is a placeholder that will work once the geyser object is added.
+     * Each admitted {@link Sonic1LavaGeyserMakerObjectInstance} retains the block
+     * so it can launch the same platform.
      */
     private void checkLavaGeyser() {
         if (!isMZ) {
@@ -918,8 +922,9 @@ public class Sonic1PushBlockObjectInstance extends AbstractObjectInstance
 
         // No de-duplication here. PushB_SpawnLavaGeysers runs every frame from
         // PushB_LavaPlatform and spawns a GeyserMaker whenever obX equals one of
-        // the hardcoded X-positions exactly (docs/s1disasm/_incObj/33 MZ, LZ
-        // Pushable Blocks.asm:229-269). A block drifting on lava moves at
+        // the hardcoded X-positions exactly.
+        // PushB_SpawnLavaGeysers (_incObj/33 MZ, LZ Pushable Blocks.asm:229-269).
+        // A block drifting on lava moves at
         // pblock_lavaspeed>>3 = +/-$80 (half a pixel per frame, same file
         // lines 157-159/329-331), so obX holds each integer value for two
         // consecutive frames and the ROM spawns a maker on both of them. The

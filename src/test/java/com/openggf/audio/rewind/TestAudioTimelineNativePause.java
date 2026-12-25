@@ -1,9 +1,11 @@
 package com.openggf.audio.rewind;
 
 import com.openggf.audio.presentation.AudioPresentationForwardService;
+import com.openggf.audio.presentation.AudioPresentationSnapshot;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -121,6 +123,30 @@ class TestAudioTimelineNativePause {
         assertEquals(command(3), events.getLast().command());
         assertEquals(1, events.getLast().publicEntryIndex());
         assertEquals(0, replacementCommand.order());
+    }
+
+    @Test
+    void shelfDiscardWithoutSmpsKeepsNativeEventsThroughTheSavedFrame() {
+        var timeline = new AudioCommandTimeline();
+        var paused = new ForwardSnapshot(1);
+        var resumed = new ForwardSnapshot(2);
+        timeline.beginFrame(8);
+        AudioTimelineInternalAccess.prepareNativePause(timeline, true, paused).commit();
+        timeline.beginFrame(9);
+        AudioTimelineInternalAccess.prepareNativePause(timeline, false, resumed).commit();
+        var snapshot = new AudioLogicalSnapshot(true, timeline.currentFrame(), timeline.nextOrder(),
+                timeline.entryCount(), AudioPresentationSnapshot.empty(), Set.of(), Set.of());
+
+        timeline.record(command(3)); // The shelf fade can share the capture frame.
+        timeline.beginFrame(10);
+        AudioTimelineInternalAccess.prepareNativePause(timeline, true, new ForwardSnapshot(4)).commit();
+        timeline.restoreCursor(snapshot.commandTimelineFrame(), snapshot.commandTimelineNextOrder());
+        timeline.discardShelfEvents(snapshot);
+
+        assertTrue(timeline.entries().isEmpty());
+        var retained = AudioTimelineInternalAccess.eventsFrom(timeline, 0, 10);
+        assertEquals(List.of(paused, resumed), retained.stream()
+                .map(AudioTimelineInternalAccess.Event::forwardSnapshot).toList());
     }
 
     @Test

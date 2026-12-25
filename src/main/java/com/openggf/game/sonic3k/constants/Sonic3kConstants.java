@@ -574,6 +574,7 @@ public class Sonic3kConstants {
     public static final int PLC_ENTRY_SIZE = 6; // 4-byte ROM addr + 2-byte VRAM dest
 
     public static final int ART_NEM_SONIC_LIFE_ICON_ADDR = 0x190D34;
+    public static final int ART_NEM_MILES_LIFE_ICON_ADDR = 0x18A110;   // ArtNem_MilesLifeIcon (PLC_52)
     public static final int ART_NEM_KNUCKLES_LIFE_ICON_ADDR = 0x190E4C; // ArtNem_KnucklesLifeIcon
     public static final int ART_NEM_TAILS_LIFE_ICON_ADDR = 0x35CFFE;   // ArtNem_TailsLifeIcon (LockOn S3 data in combined S3&K ROM)
     public static final int ART_NEM_MONITORS_ADDR = 0x190F4A;
@@ -1209,12 +1210,17 @@ public class Sonic3kConstants {
     // matches for the include mapping tables.
     public static final int ART_KOSM_MHZ_MINIBOSS_ADDR = 0x1680CA;
     public static final int ART_KOSM_MHZ_MINIBOSS_LOG_ADDR = 0x16908C;
+    public static final int ARTTILE_MHZ_MINIBOSS = 0x03AD;
+    public static final int ARTTILE_MHZ_MINIBOSS_LOG = 0x049F;
     public static final int ART_KOSM_MHZ_END_BOSS_SPIKES_ADDR = 0x16942E;
+    public static final int ART_TILE_MHZ_END_BOSS_SPIKES = 0x03AF;
     public static final int ART_KOSM_MHZ_KNUX_PEER_ADDR = 0x1695C0;
     public static final int ART_UNC_MHZ_KNUX_PRESS_ADDR = 0x169812;
     public static final int ART_UNC_MHZ_KNUX_PRESS_SIZE = 0x0860;
     public static final int ART_KOSM_MHZ_KNUX_SWITCH_ADDR = 0x16A072;
+    public static final int ART_TILE_MHZ_KNUX_SWITCH = 0x0528;
     public static final int ART_KOSM_MHZ_END_BOSS_ADDR = 0x16A104;
+    public static final int ART_TILE_MHZ_END_BOSS = 0x03EC;
     public static final int ART_UNC_KNUX_INTRO_LAYING_ADDR = 0x1649A0;
     public static final int ART_UNC_KNUX_INTRO_LAYING_SIZE = 0x0660;
     public static final int MAP_KNUX_INTRO_LAYING_ADDR = 0x067352;
@@ -2018,6 +2024,15 @@ public class Sonic3kConstants {
     /** Native ArtTile_EggRoboBadnik, used by PLCKosM_SSZ and loc_91570. */
     public static final int ARTTILE_EGG_ROBO_BADNIK = 0x0500;
     public static final int MAP_EGG_ROBO_ADDR = 0x184F34;
+    /** {@code ArtScaled_EggRoboFly} (sonic3k.asm:201910-201912), bound by loc_91874. */
+    public static final int ART_SCALED_EGG_ROBO_FLY_ADDR = 0x17B6E0;
+    public static final int ART_SCALED_EGG_ROBO_FLY_SIZE = 0x1000;
+    /** Initial index and decrement in loc_91874 (sonic3k.asm:198842-198862)
+     * and loc_91526 (sonic3k.asm:198552-198563). */
+    public static final int EGG_ROBO_FLY_SCALE_START = 0x7F;
+    public static final int EGG_ROBO_FLY_SCALE_STEP = 3;
+    public static final int EGG_ROBO_FLY_SCALE_FLOOR = 4;
+
 
     // ===== DDZ (Doomsday) =====
     /** {@code ArtKosM_DDZMisc}: missiles, asteroids, boss parts (queued at {@code ArtTile_DDZMisc}). */
@@ -2192,6 +2207,7 @@ public class Sonic3kConstants {
     // Verified with RomOffsetFinder against the S&K-side label:
     //   ArtKosM_CNZTeleport -> 0x159CAE, 512-byte decompressed payload.
     public static final int ART_KOSM_CNZ_TELEPORT_ADDR = 0x159CAE;
+    public static final int ARTTILE_CNZ_TELEPORT = 0x0500; // ArtTile_CNZTeleport, sonic3k.constants.asm:1253
 
     // Map_SSZHPZTeleporter - shared mapping table used by both Obj_CNZTeleporterMain
     // and Obj_TeleporterBeam for the CNZ teleporter route. The include file exposes

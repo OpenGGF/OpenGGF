@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -84,7 +85,7 @@ public final class S3kDezTunnelLauncherObjectInstance extends AbstractObjectInst
         player.setDirection((spawn.renderFlags() & 1) == 0 ? Direction.RIGHT : Direction.LEFT);
         touchFloor(player);
         ObjectControlState.nativeBit7FullControl().applyTo(player);
-        player.setAnimationId(9);
+        player.setAnimationId(player.resolveAnimationId(CanonicalAnimation.SPINDASH));
         captured[slot] = 2;
         if (digit != 0) return;
         services().playSfx(Sonic3kSfx.LAUNCH_GRAB.id);

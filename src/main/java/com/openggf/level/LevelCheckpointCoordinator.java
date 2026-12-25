@@ -4,8 +4,10 @@ import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.game.CheckpointState;
 import com.openggf.game.GameModule;
 import com.openggf.game.LevelLoadContext;
+import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.RespawnState;
+import com.openggf.game.session.GameplayModeContext;
 import com.openggf.level.objects.PersistentRespawnState;
 
 /**
@@ -43,10 +45,41 @@ final class LevelCheckpointCoordinator {
         }
     }
 
-    void restartFromStartAfterDeath() {
+    void restartFromStartAfterDeath(GameplayModeContext run) {
         clear();
+        // An act can swap in the next layout without ending the attempt. Restart
+        // at the host's current entrance, just like a manual retry. An encounter
+        // handoff, unlike a layout swap, updates that entrance along with the map.
+        if (run != null && run.getLevelManager() == levelManager && run.getRunPolicy().fastDeathRestart()
+                && run.getRunZone() >= 0 && run.getRunAct() >= 0
+                && (run.getRunZone() != levelManager.getCurrentZone() || run.getRunAct() != levelManager.getCurrentAct())) {
+            levelManager.writeCurrentZone(run.getRunZone());
+            levelManager.writeCurrentAct(run.getRunAct());
+            levelManager.writeApparentAct(run.getRunAct());
+        }
         levelManager.restartCurrentLevelAfterDeath();
         levelManager.skipPendingInitialTitleCardPresentation();
+    }
+
+    /** Resolves an identified native checkpoint from the current act's authored objects. */
+    void snapshotForLoad(LevelLoadContext context, Integer post) {
+        if (post == null || (checkpointState != null && checkpointState.isActive()
+                && checkpointState.getLastCheckpointIndex() == post)) {
+            context.snapshotCheckpoint(checkpointState);
+            return;
+        }
+        GameModule module = levelManager.activeGameModule();
+        Level level = levelManager.getCurrentLevel();
+        var posts = level.getObjects().stream()
+                .filter(spawn -> spawn.objectId() == module.getCheckpointObjectId() && spawn.subtype() == post)
+                .toList();
+        if (posts.size() != 1) {
+            throw new IllegalArgumentException("Expected one authored checkpoint with ID " + post);
+        }
+        var spawn = posts.getFirst();
+        // Obj79_SaveData (s2.asm:44734-44739) saves the post centre.
+        // LevelSizeLoad (s2.asm:14774-14814) derives the restart camera from it.
+        LevelLoadRuntimeAccess.snapshotAuthoredCheckpoint(context, spawn.x(), spawn.y(), post);
     }
 
     RespawnState state() {

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "lane": "aiz-hcz-native-route-pilot",
-  "scope": "Independent native Sonic+Tails AIZ1/HCZ1 routes, selected rewind spots and outgoing act reloads. Not a joined continuous AIZ-to-HCZ campaign or full act/configuration certification.",
+  "scope": "Independent Sonic + Tails AIZ1 and HCZ1 routes, the AIZ1 fast restart after the forest fire, rewind windows and outgoing reloads. HCZ1 arena admission uses the five menu widths. This is not continuous campaign certification.",
   "roms": [
     "s3k"
   ],
@@ -13,7 +13,7 @@
     "src/test/resources/traces/s3k/hcz_completerun/metadata.json",
     "src/test/resources/traces/s3k/hcz_completerun/physics.csv.gz",
     "src/test/resources/traces/s3k/hcz_completerun/aux_state.jsonl.gz",
-    "src/test/resources/traces/s3k/hcz_completerun/hardware_timing.jsonl",
+    "src/test/resources/traces/s3k/hcz_completerun/hardware_timing.jsonl.gz",
     "src/test/resources/traces/s3k/aiz1_to_hcz_fullrun/s3-aiz1-2-sonictails.bk2",
     "src/test/resources/traces/s3k/_movies/s3k-complete-sonic-tails.bk2"
   ],
@@ -24,6 +24,14 @@
       "method": "act1RouteReachesTheAct2Reload",
       "obligations": [
         "AIZ1.native320.sonic-tails.route"
+      ]
+    },
+    {
+      "class": "com.openggf.game.sonic3k.objects.TestS3kAiz1RoutePilot",
+      "name": "fastDeathRestartReturnsToTheSelectedActAfterTheForestCatchesFire",
+      "method": "fastDeathRestartReturnsToTheSelectedActAfterTheForestCatchesFire",
+      "obligations": [
+        "AIZ1.native320.sonic-tails.fast-restart-after-forest-fire"
       ]
     },
     {
@@ -191,7 +199,7 @@
       "name": "horizontalArenaAdmissionRestoresAndReplaysTwice(int)[2]",
       "method": "horizontalArenaAdmissionRestoresAndReplaysTwice",
       "obligations": [
-        "HCZ1.width400.native.sonic-tails.arena-admission-rewind"
+        "HCZ1.width352.native.sonic-tails.arena-admission-rewind"
       ]
     },
     {
@@ -199,7 +207,7 @@
       "name": "horizontalArenaAdmissionRestoresAndReplaysTwice(int)[3]",
       "method": "horizontalArenaAdmissionRestoresAndReplaysTwice",
       "obligations": [
-        "HCZ1.width512.native.sonic-tails.arena-admission-rewind"
+        "HCZ1.width400.native.sonic-tails.arena-admission-rewind"
       ]
     },
     {
@@ -207,7 +215,7 @@
       "name": "horizontalArenaAdmissionRestoresAndReplaysTwice(int)[4]",
       "method": "horizontalArenaAdmissionRestoresAndReplaysTwice",
       "obligations": [
-        "HCZ1.width640.native.sonic-tails.arena-admission-rewind"
+        "HCZ1.width528.native.sonic-tails.arena-admission-rewind"
       ]
     },
     {
@@ -267,9 +275,9 @@
       "kind": "ints",
       "values": [
         320,
+        352,
         400,
-        512,
-        640,
+        528,
         800
       ]
     }

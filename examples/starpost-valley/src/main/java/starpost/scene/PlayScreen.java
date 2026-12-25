@@ -36,6 +36,15 @@ public final class PlayScreen implements Screen {
     public boolean gateLocked;
     /** Everything else in the world, and what each valley doorway does. */
     public final List<Actor> actors = new ArrayList<>();
+    /**
+     * Set while the valley act is suspended for a doorway's menu or the night: the scene's own
+     * side-view valley is not what the player was in, so the world draws black (the act's fade)
+     * until the act relaunches or the farmer comes home.
+     */
+    private boolean awaitingAct;
+    /** The overnight faint on the farm: ticks until the day ends, or -1 while awake. */
+    private int faint = -1;
+    private static final int FAINT_TICKS = 150;
     public final Map<String, Consumer<Shell>> places = new LinkedHashMap<>();
 
     public PlayScreen(Shell shell) {
@@ -50,14 +59,14 @@ public final class PlayScreen implements Screen {
         places.put("workshop", s -> s.push(new WorkshopMenu()));
         places.put("robomart", s -> {
             if (s.game.calendar.dayNumber() < 4) {
-                s.toast("ROBOMART: GRAND OPENING SPRING 5!");
+                s.toast(s.t("place.robomart_opening"));
             } else {
                 s.push(new RobomartMenu());
             }
         });
         places.put("capsule", s -> s.push(new CapsuleMenu()));
-        places.put("ruins", s -> s.toast("THE RUINS ARE DARK. PUD WON'T GO IN."));
-        places.put("lake", s -> s.toast("BARNABY'S JETTY. NO ROD YET."));
+        places.put("ruins", s -> s.toast(s.t("place.ruins_locked")));
+        places.put("lake", s -> s.toast(s.t("place.lake_no_rod")));
         Systems.install(shell, this, actors, places);
     }
 
@@ -121,6 +130,9 @@ public final class PlayScreen implements Screen {
     /** Debug: stand at a spot on the farm (x, depth) or in the valley (x). */
     void debugPlace(boolean toFarm, float x, float depth) {
         onFarm = toFarm;
+        if (toFarm) {
+            awaitingAct = false;
+        }
         fold = 0;
         if (toFarm) {
             farm.arrive(false);
@@ -133,6 +145,20 @@ public final class PlayScreen implements Screen {
             valley.pose.y = valley.valley.floorBelow(Math.round(x), 0);
             valley.snapCamera();
         }
+    }
+
+    /** The town act is suspended behind this screen (see {@link #awaitingAct}). */
+    public void awaitAct() {
+        awaitingAct = !onFarm;
+    }
+
+    public boolean awaitingAct() {
+        return awaitingAct && !onFarm;
+    }
+
+    /** The scene's own side-view valley for debug views: stops drawing the act's black. */
+    void showSceneValley() {
+        awaitingAct = false;
     }
 
     /** The soundtrack for the place and hour (design doc §8). */
@@ -177,6 +203,23 @@ public final class PlayScreen implements Screen {
             }
             return;
         }
+        if (faint >= 0) {
+            faint--;
+            farm.stepPassOut();
+            if (faint == FAINT_TICKS - FarmView.PASS_OUT_FALL) {
+                shell.toast(shell.t("play.passed_out", Map.of("farmer",
+                        starpost.core.Msg.farmerName(shell.messages(), game.farmer))));
+                starpost.people.PeopleSystem people = starpost.people.PeopleSystem.of(this);
+                if (people != null) {
+                    people.farmerEmote("zzz", faint + 40, farm.passOutStyle == 1 ? 40 : 26);
+                }
+            }
+            if (faint == 0) {
+                faint = -1;
+                shell.go(new DayEndScreen(true));
+            }
+            return;
+        }
         hotbar(shell);
         if (shell.in.menu) {
             shell.push(new InventoryMenu());
@@ -185,8 +228,19 @@ public final class PlayScreen implements Screen {
         if (!clockStopped && game.calendar.tick()) {
             chooseMusic(shell);
         }
+        if (!clockStopped && game.calendar.overtime() && onFarm) {
+            // Past two on the farm: a "zzz", then he drops where he stands, then the fade.
+            faint = FAINT_TICKS;
+            farm.passOut();
+            starpost.people.PeopleSystem people = starpost.people.PeopleSystem.of(this);
+            if (people != null) {
+                people.farmerEmote("zzz", FAINT_TICKS + 40, 40);
+            }
+            return;
+        }
         if (!clockStopped && game.calendar.overtime()) {
-            shell.toast(game.farmer.toUpperCase() + " PASSED OUT...");
+            shell.toast(shell.t("play.passed_out", Map.of("farmer",
+                    starpost.core.Msg.farmerName(shell.messages(), game.farmer))));
             shell.go(new DayEndScreen(true));
             return;
         }
@@ -195,7 +249,7 @@ public final class PlayScreen implements Screen {
         }
         if (onFarm) {
             switch (farm.update(shell.in)) {
-                case SLEEP -> shell.push(new ConfirmMenu("GO TO BED FOR THE NIGHT?", () -> shell.go(new DayEndScreen(false))));
+                case SLEEP -> shell.push(new ConfirmMenu(shell.t("play.sleep_confirm"), () -> shell.go(new DayEndScreen(false))));
                 case SHIP -> shell.push(new ShipMenu());
                 case CHEST -> shell.push(new ChestMenu(farm.openedChest));
                 case TO_VALLEY -> {
@@ -237,13 +291,30 @@ public final class PlayScreen implements Screen {
         Game game = shell.game;
         Art.Seasonal look = shell.art.season(game.calendar.season());
         int light = game.calendar.light();
-        SceneDraw tint = lightTint(light);
+        // The day's light (Daylight): continuous weights, so sky and tint never cut.
+        float dusk = starpost.core.Daylight.dusk(game.calendar), night = starpost.core.Daylight.night(game.calendar);
+        look.relight(dusk, night);
+        SceneDraw tint = lightTint(dusk, night);
+        if (awaitingAct && !onFarm) {
+            canvas.fill(0, 0, canvas.width(), canvas.height(), 0xFF000000);
+            return;
+        }
         if (onFarm) {
             farm.draw(canvas, look, light, tint);
         } else {
             valley.draw(canvas, look, light, tint);
         }
-        WorldWeather.draw(game, shell.ticks, canvas);
+        WorldWeather.draw(game, shell.ticks, canvas, onFarm ? farm.camera() : 0);
+        // Night's partial fade (NightShade's seasonal schedule): over the world, under the HUD.
+        int shade = starpost.core.NightShade.alpha(game.calendar);
+        if (shade > 0) {
+            canvas.fill(0, 0, canvas.width(), canvas.height(), shade << 24);
+        }
+        if (onFarm) {
+            farm.drawOverlay(canvas);
+        } else {
+            valley.drawOverlay(canvas);
+        }
         drawFold(canvas);
         if (!hudHidden) {
             drawHud(shell, canvas);
@@ -253,6 +324,15 @@ public final class PlayScreen implements Screen {
     /** The world's tint at a light (0 day, 1 dusk, 2 night), for anything drawn into the valley from outside it. */
     public static SceneDraw lightTint(int light) {
         return SceneDraw.plain().withTint(light == 0 ? 0xFFFFFFFF : light == 1 ? 0xFFFFC8A0 : 0xFF6D80C8);
+    }
+
+    /** The world's tint under Daylight's weights: white, the dusk tint and the night tint, mixed. */
+    public static SceneDraw lightTint(float dusk, float night) {
+        float day = Math.max(0, 1 - dusk - night);
+        int r = Math.round(day * 0xFF + dusk * 0xFF + night * 0x6D);
+        int g = Math.round(day * 0xFF + dusk * 0xC8 + night * 0x80);
+        int b = Math.round(day * 0xFF + dusk * 0xA0 + night * 0xC8);
+        return SceneDraw.plain().withTint(0xFF000000 | Math.min(255, r) << 16 | Math.min(255, g) << 8 | Math.min(255, b));
     }
 
     /** The fold: Green Hill's checker closes from top and bottom like a shutter, then opens on the other view. */
@@ -279,18 +359,26 @@ public final class PlayScreen implements Screen {
         var hud = shell.art.hud;
         boolean flash = ticks / 8 % 2 == 0;
         boolean late = cal.minutes() >= 24 * 60;
-        hud.timeRow(canvas, late && flash, cal.minutes() / 60 % 24, cal.minutes() % 60, 8);
-        hud.ringsRow(canvas, game.rings == 0 && flash, game.rings, 24);
-        String date = Calendar.seasonName(cal.season()) + " " + cal.day() + " " + Calendar.weekdayName(cal.weekday());
-        Text.right(canvas, date, canvas.width() - 8, 6, Text.WHITE);
+        // The player's HUD anchor: the centred native frame, or the screen edges.
+        var frame = starpost.ui.HudFrame.of(canvas, shell);
+        hud.timeRow(canvas, late && flash, cal.minutes() / 60 % 24, cal.minutes() % 60, frame.left(), 8);
+        hud.ringsRow(canvas, game.rings == 0 && flash, game.rings, frame.left(), 24);
+        String date = shell.t("hud.date", Map.of(
+                "season", starpost.core.Msg.season(shell.messages(), cal.season()),
+                "day", cal.day(),
+                "weekday", starpost.core.Msg.weekday(shell.messages(), cal.weekday())));
+        Text.right(canvas, date, frame.right() - 8, 6, Text.WHITE);
         // Momentum: a bar that drains with chores and refills with Sonic things.
-        int bw = 72, bx = canvas.width() - 8 - bw, by = 19;
+        int dateH = Math.max(11, canvas.textHeight(date));
+        int bw = 72, bx = frame.right() - 8 - bw, by = Math.max(19, 6 + dateH + 2);
         canvas.fill(bx - 1, by - 1, bw + 2, 8, 0xFF000000);
         int fillW = Math.round(bw * game.momentum / (float) game.maxMomentum);
         int colour = game.momentum < game.maxMomentum / 5 ? 0xFFFF4924 : 0xFF24B6FF;
         canvas.fill(bx, by, fillW, 6, colour);
         canvas.fill(bx, by, fillW, 2, 0x60FFFFFF);
-        Text.right(canvas, "MOMENTUM", bx - 4, 18, Text.YELLOW);
+        String momLabel = shell.t("hud.momentum");
+        int momY = by + (6 - Math.max(8, canvas.textHeight(momLabel))) / 2;
+        Text.right(canvas, momLabel, bx - 4, momY, Text.YELLOW);
         drawHotbar(shell, canvas,ticks);
     }
 
@@ -319,7 +407,10 @@ public final class PlayScreen implements Screen {
         String id = inv.selectedId();
         if (id != null && ticks - shell.hotbarChangedAt < 120) {
             Item item = game.item(id);
-            String label = item.name() + (id.equals("water_shield") ? "  " + game.waterCharges + "/" + game.waterCapacity : "");
+            String name = starpost.core.Msg.itemName(shell.messages(), item);
+            String label = id.equals("water_shield")
+                    ? shell.t("hud.water_charges", Map.of("name", name, "charges", game.waterCharges, "capacity", game.waterCapacity))
+                    : name;
             Text.centred(canvas, label, y - 14, Text.WHITE);
         }
     }

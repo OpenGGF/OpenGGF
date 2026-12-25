@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Method;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -15,6 +16,76 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class TestObjectTerrainUtils {
+
+    @Test
+    void reverseGravityRingMeasuresPenetrationUpwardFromTheMirroredHeight() {
+        LevelManager level = mock(LevelManager.class);
+        int x = 0x2345, y = 0x1234;
+        ChunkDesc flipped = new ChunkDesc(7 | 0x1800);
+        when(level.getChunkDescAt((byte) 0, x, y)).thenReturn(flipped);
+        when(level.getSolidTileForChunkDesc(flipped, 0x0C, false))
+                .thenReturn(createFlatHeightTile(7, (byte) 8, (byte) 0x20));
+
+        assertEquals(-4, ObjectTerrainUtils.checkReverseGravityRingDist(level, x, y).distance());
+    }
+
+    @Test
+    void reverseGravityRingRegressesDownOneBlockWhenAlreadyInsideSolidTerrain() {
+        LevelManager level = mock(LevelManager.class);
+        int x = 0x2345, y = 0x1234;
+        ChunkDesc full = new ChunkDesc(3 | 0x1800);
+        ChunkDesc partial = new ChunkDesc(7 | 0x1800);
+        when(level.getChunkDescAt((byte) 0, x, y)).thenReturn(full);
+        when(level.getChunkDescAt((byte) 0, x, y + 16)).thenReturn(partial);
+        when(level.getSolidTileForChunkDesc(full, 0x0C, false))
+                .thenReturn(createFlatHeightTile(3, (byte) 16, (byte) 0));
+        when(level.getSolidTileForChunkDesc(partial, 0x0C, false))
+                .thenReturn(createFlatHeightTile(7, (byte) 5, (byte) 0x20));
+
+        assertEquals(-17, ObjectTerrainUtils.checkReverseGravityRingDist(level, x, y).distance());
+    }
+
+    @Test
+    void reverseGravityRingOutsideUprightPartialTileDoesNotBounce() {
+        LevelManager level = mock(LevelManager.class);
+        int x = 0x2345, y = 0x1234;
+        ChunkDesc upright = new ChunkDesc(7 | 0x1000);
+        when(level.getChunkDescAt((byte) 0, x, y)).thenReturn(upright);
+        when(level.getSolidTileForChunkDesc(upright, 0x0C, false))
+                .thenReturn(createFlatHeightTile(7, (byte) 8, (byte) 0x20));
+
+        assertFalse(ObjectTerrainUtils.checkReverseGravityRingDist(level, x, y).foundSurface());
+    }
+
+    @Test
+    void reverseGravityRingOverlappingBothBlocksSubtractsTheRegressionStride() {
+        LevelManager level = mock(LevelManager.class);
+        int x = 0x2345, y = 0x1234;
+        ChunkDesc upright = new ChunkDesc(7 | 0x1000);
+        when(level.getChunkDescAt((byte) 0, x, y)).thenReturn(upright);
+        when(level.getChunkDescAt((byte) 0, x, y + 16)).thenReturn(upright);
+        when(level.getSolidTileForChunkDesc(upright, 0x0C, false))
+                .thenReturn(createFlatHeightTile(7, (byte) 14, (byte) 0x20));
+
+        assertEquals(-28, ObjectTerrainUtils.checkReverseGravityRingDist(level, x, y).distance());
+    }
+
+    @Test
+    void reverseGravityRingAppliesThePlaneOffsetToTheMirroredProbe() {
+        LevelManager level = mock(LevelManager.class);
+        int x = 0x2345, y = 0x1234;
+        BackgroundPlaneCollisionProvider background =
+                () -> new BackgroundPlaneCollisionProvider.State(true, 2, 3);
+        ChunkDesc ceiling = new ChunkDesc(7 | 0x1800);
+        // d2 = $123B after EOR. Subtracting three produces $1238,
+        // equivalent to an upward probe at $1237.
+        when(level.getChunkDescAt((byte) 1, x - 2, 0x1237)).thenReturn(ceiling);
+        when(level.getSolidTileForChunkDesc(ceiling, 0x0C, true))
+                .thenReturn(createFlatHeightTile(7, (byte) 9, (byte) 0));
+
+        assertEquals(-2, ObjectTerrainUtils.checkReverseGravityRingDist(
+                level, background, true, x, y).distance());
+    }
 
     @Test
     void getAngle_ignoresChunkFlipFlagsToPreserveObjectTerrainConvention() throws Exception {

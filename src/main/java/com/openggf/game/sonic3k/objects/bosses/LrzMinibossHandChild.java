@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects.bosses;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.objects.FlickyAttackTarget;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -50,7 +51,7 @@ import java.util.List;
  * instead is what makes shots appear to leave the drill rather than the end of the arm.
  */
 final class LrzMinibossHandChild extends LrzMinibossRingChildBase
-        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable {
+        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable, FlickyAttackTarget {
 
     /** {@code word_78D6C}: priority 0, {@code $10 $10} size, mapping frame 6, collision 6. */
     private static final int BASE_MAPPING_FRAME = 6;
@@ -126,6 +127,8 @@ final class LrzMinibossHandChild extends LrzMinibossRingChildBase
     private boolean staggerElapsed;
     /** Whether this frame's routine reached a {@code Draw_Sprite}. See the class comment. */
     private boolean drawnThisFrame;
+    /** Whether this frame's routine reached {@code loc_789BE}'s collision-list add. */
+    private boolean touchPublished;
 
     /** Restore construction uses the live concrete boss; snapshot fields restore the phase. */
     private LrzMinibossHandChild(LrzMinibossInstance parent) {
@@ -165,6 +168,10 @@ final class LrzMinibossHandChild extends LrzMinibossRingChildBase
         if (!shouldUpdate(vIntRunCount)) {
             return;
         }
+        // The last loc_7897A pass can still list the hand after sub_78B46
+        // switches it to Wait_Draw. Subsequent parked passes only draw
+        // (sonic3k.asm:160483-160507,160644-160668,179742-179746).
+        touchPublished = false;
         if (retirementTick()) {
             // Wait_Draw: Obj_Wait then Draw_Sprite. A parked hand is drawn even though an idle
             // one is not, because it is no longer running loc_78946.
@@ -216,7 +223,20 @@ final class LrzMinibossHandChild extends LrzMinibossRingChildBase
         sub78CF4();
         // move.b $20(a0),d0 / beq -> collision list + draw; btst #0,d0 / bne -> rts.
         drawnThisFrame = hitWindowTimer == 0 || (hitWindowTimer & 1) == 0;
+        touchPublished = hitWindowTimer == 0;
         updateDynamicSpawn();
+    }
+
+    /**
+     * Only {@code loc_7897A} adds the hand to {@code Collision_response_list}, at
+     * {@code loc_789BE} when {@code $20} is clear (sonic3k.asm:160483-160508). {@code loc_78946}
+     * (160464-160481) ends {@code bra.w sub_78B46} with no add, so an idle hand is not an entry
+     * that Super Tails's birds step over in {@code Obj_SuperTailsBirds_FindTarget}
+     * (35333-35386).
+     */
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return touchPublished;
     }
 
     /**
@@ -349,11 +369,20 @@ final class LrzMinibossHandChild extends LrzMinibossRingChildBase
      */
     @Override
     public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+        registerDamage(LrzMinibossInstance.attackerMarkerFor(player));
+    }
+
+    @Override
+    public void onFlickyAttack() {
+        registerDamage(LrzMinibossInstance.ATTACKER_MARKER_SIDEKICK);
+    }
+
+    private void registerDamage(int marker) {
         if (collisionFlagsByte == 0) {
             return;
         }
         savedCollisionFlags = collisionFlagsByte;
-        attackerMarker = LrzMinibossInstance.attackerMarkerFor(player);
+        attackerMarker = marker;
         collisionFlagsByte = 0;
         if (hitsRemaining > 0) {
             hitsRemaining--;

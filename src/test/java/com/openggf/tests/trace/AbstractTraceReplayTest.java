@@ -4,8 +4,12 @@ import com.openggf.Engine;
 import com.openggf.debug.DebugOverlayToggle;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameId;
 import com.openggf.game.GameMode;
+import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
+import com.openggf.game.session.EngineServices;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.Sonic2ZoneFeatureProvider;
 import com.openggf.game.sonic2.objects.TornadoObjectInstance;
 import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
@@ -26,6 +30,8 @@ import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.tests.HeadlessTestFixture;
+import com.openggf.tests.HeadlessTestRunner;
+import com.openggf.tests.TestTempFiles;
 import com.openggf.tests.SharedLevel;
 import com.openggf.tests.SessionInvocationExtension;
 import com.openggf.tests.TestSessionOutputPaths;
@@ -36,6 +42,7 @@ import com.openggf.tests.trace.s3k.S3kCheckpointProbe;
 import com.openggf.tests.trace.s3k.S3kSidekickCylinderDiagnostics;
 import com.openggf.trace.DivergenceGroup;
 import com.openggf.trace.DivergenceReport;
+import com.openggf.trace.DivergenceReport.ReplayGate;
 import com.openggf.trace.EngineDiagnostics;
 import com.openggf.trace.EngineSnapshot;
 import com.openggf.trace.EngineSidekickCpuState;
@@ -53,12 +60,20 @@ import com.openggf.trace.TraceEventFormatter;
 import com.openggf.trace.TraceExecutionPhase;
 import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
+import com.openggf.trace.catalog.TraceCatalog;
 import com.openggf.trace.TraceReplayBootstrap;
 import com.openggf.trace.TraceVerificationScope;
+import com.openggf.trace.live.LiveTraceComparator;
+import com.openggf.trace.replay.CdStageReplaySession;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
+import com.openggf.trace.replay.TraceSegmentCarriedState;
+import com.openggf.trace.timing.InitializationTimingReplayPort;
+import com.openggf.trace.timing.InitializationTimingStreamLoader;
+import com.openggf.trace.DivergenceReport.CarriedEntryDiagnostics;
 import com.openggf.trace.replay.TraceReplayEngineSnapshot;
 import com.openggf.tests.trace.s3k.S3kRequiredCheckpointGuard;
 import com.openggf.tests.trace.s3k.S3kReplayCheckpointDetector;
+import com.openggf.physics.GroundSensor;
 import com.openggf.physics.Sensor;
 import com.openggf.physics.SensorResult;
 import org.junit.jupiter.api.Assumptions;
@@ -103,8 +118,12 @@ public abstract class AbstractTraceReplayTest {
      */
     private SlotOccupancyProbe slotOccupancyProbe;
 
-    /** Which game ROM this test requires. */
-    protected abstract SonicGame game();
+    /** Which cartridge this test requires. Hosted suites provide their media game instead. */
+    protected SonicGame game() {
+        throw new UnsupportedOperationException("A cartridge replay must declare its game");
+    }
+
+    protected GameId hostedGame() { return null; }
 
     private static void quietJavaUtilLogging() {
         Logger root = Logger.getLogger("");
@@ -140,6 +159,11 @@ public abstract class AbstractTraceReplayTest {
         return TestSessionOutputPaths.traceReports();
     }
 
+    /** Test observer invoked after the report and its owner metadata have been published. */
+    protected void onReportPublished(TestSessionOutputPaths.ReportAllocation allocation) {
+        // test observer hook
+    }
+
     /** Override only for explicitly diagnostic trace fixtures that are not release gates. */
     protected boolean allowDiagnosticOnlyTraceReplay() {
         return false;
@@ -156,6 +180,7 @@ public abstract class AbstractTraceReplayTest {
     }
 
     /** Independent trace gate selected with {@code -Dtrace.verification}. */
+    // Resolved once before fixture assembly; stopping, assertions and publication share it.
     protected TraceVerificationScope verificationScope() {
         return TraceVerificationScope.fromSystemProperty();
     }
@@ -303,6 +328,10 @@ public abstract class AbstractTraceReplayTest {
 
     @Test
     public void replayMatchesTrace() throws Exception {
+        TraceVerificationScope verificationScope = verificationScope();
+        Path reportDirectory = reportOutputDir();
+        TraceReportWriter.retireStandaloneAttemptReports(reportDirectory,
+                SessionInvocationExtension.SessionInvocation.current(), verificationScope);
         // 0. Skip if trace directory or required files are missing
         Path traceDir = TraceFixtureRoot.resolve(traceDirectory());
         Assumptions.assumeTrue(Files.isDirectory(traceDir), "Trace directory not found: " + traceDir);
@@ -312,7 +341,6 @@ public abstract class AbstractTraceReplayTest {
         // 1. Load trace data (metadata is needed to resolve a shared, deduplicated BK2)
         TraceData trace = TraceData.load(traceDir);
         TraceMetadata meta = trace.metadata();
-        TraceVerificationScope verificationScope = verificationScope();
         if (verificationScope == TraceVerificationScope.ANIMATION
                 && !meta.hasPerFrameCharacterAnimation()) {
             fail("Animation-only verification requires CSV v7 character animation fields: "
@@ -329,6 +357,10 @@ public abstract class AbstractTraceReplayTest {
         Path bk2Path = resolveBk2File(traceDir, meta);
         Assumptions.assumeTrue(bk2Path != null,
                 "No BK2 found for " + traceDir + " (no _movies/<source_bk2> and no .bk2 in dir)");
+        if (hostedGame() != null) {
+            replayHostedStage(trace, bk2Path, reportDirectory, verificationScope);
+            return;
+        }
         boolean requiresFreshLevelLoad =
                 TraceReplayBootstrap.requiresFreshLevelLoadForTraceReplay(trace)
                         || trace.hardwareTimingSchedule().hasRecordedInput();
@@ -351,11 +383,11 @@ public abstract class AbstractTraceReplayTest {
             // leave the session untouched.
             TraceReplayTestSession.reopenForRecordedTeam(meta);
         }
-        // Hoisted so the finally block can always regenerate the report, even when
-        // the run short-circuits via fail() (e.g. input-alignment) before the
-        // normal report-write at step 7. Previously such failures left a STALE
-        // *_report.json from an earlier run, silently masking the real result.
+        // Once a binder exists, finally publishes its comparison prefix even
+        // when replay fails. Earlier method exits rely on entry retirement;
+        // conditions/extensions that prevent method entry cannot retire here.
         TraceBinder binder = null;
+        TraceSegmentCarriedState carriedEntry = null;
         HeadlessTestFixture fixture = null;
         boolean hardwareTimingReplayClosed = false;
         boolean comparisonGateReached = false;
@@ -417,7 +449,12 @@ public abstract class AbstractTraceReplayTest {
             // (sonic3k.asm:7927-7928) after Process_Sprites. Apply the ground
             // snap/camera reset first so any bonus-entry object injection
             // survives it, matching production's load-then-inject order.
-            TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+            carriedEntry = TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(
+                    trace, fixture);
+            boolean preparedNativeEntry = carriedEntry != null;
+            if (!preparedNativeEntry) {
+                carriedEntry = TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+            }
             afterFixtureBuild(trace);
 
             if (GameServices.debugOverlay() != null) {
@@ -426,8 +463,9 @@ public abstract class AbstractTraceReplayTest {
 
             // 4. Shared replay bootstrap: timing prelude, read-only snapshot
             //    reporting, and replay cursor selection.
-            TraceReplaySessionBootstrap.BootstrapResult boot =
-                    TraceReplaySessionBootstrap.applyBootstrap(trace, fixture,
+            TraceReplaySessionBootstrap.BootstrapResult boot = preparedNativeEntry
+                    ? TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false)
+                    : TraceReplaySessionBootstrap.applyBootstrap(trace, fixture,
                             overridePreTraceOscFrames());
             // This driver owns a comparison report, so it takes reporting
             // responsibility for close-time leftover hardware submissions
@@ -464,131 +502,23 @@ public abstract class AbstractTraceReplayTest {
             EngineSnapshot frameZero = captureEngineSnapshot(fixture);
             binder.compareBootstrapFrame0(trace, frameZero);
 
-            FrontierReplayStopper frontierStopper = FrontierReplayStopper.fromSystemProperties();
+            FrontierReplayStopper frontierStopper = FrontierReplayStopper.fromSystemProperties(verificationScope);
             if ("s3k".equals(meta.game())) {
-                hardwareTimingReplayClosed = replayS3kTrace(
-                        trace, meta, fixture, binder, replayStart, frontierStopper);
-            } else {
-                int startTraceIndex = replayStart.startingTraceIndex();
-                for (int i = startTraceIndex; i < trace.frameCount(); i++) {
-                    TraceFrame expected = trace.getFrame(i);
-                    fixture.beginTraceRow(i, expected.frame());
-
-                    // Drive replay from recorded ROM counters instead of inferring
-                    // lag from unchanged physics state.
-                    int bk2Input;
-                    TraceFrame previous = i > 0 ? trace.getFrame(i - 1) : null;
-                    TraceExecutionPhase phase =
-                        TraceReplayBootstrap.phaseForReplay(trace, previous, expected);
-                    TraceReplayBootstrap.markVblankStarvedIterationForReplay(previous, expected);
-                    int validationTraceIndex = i;
-                    bk2Input = TraceReplayFrameClosureDriver.driveGeneral(
-                            phase,
-                            fixture::stepFrameFromRecording,
-                            fixture::skipFrameFromRecording,
-                            () -> {
-                                if (shouldValidateRewindReferenceClosure(game())) {
-                                    TraceReplayFrameClosureDriver.validateCurrentObjectManager(
-                                            () -> {
-                                                var level = GameServices.levelOrNull();
-                                                return level != null
-                                                        ? new TraceReplayFrameClosureDriver.CurrentLevelContext(
-                                                                level.getObjectManager(),
-                                                                level.getCurrentZone(),
-                                                                level.getCurrentAct())
-                                                        : null;
-                                            },
-                                            meta.game(), meta.zone(), meta.act(),
-                                            validationTraceIndex, expected, phase);
-                                    onRewindReferenceClosureValidated(
-                                            validationTraceIndex, expected, phase);
-                                }
-                            });
-
-                    if (!binder.validateInput(expected, bk2Input)) {
-                        fail(String.format(
-                            "Input alignment error at trace frame %d: " +
-                            "BK2 input=0x%04X, trace input=0x%04X. " +
-                            "Check bk2_frame_offset in metadata.json.",
-                            i, bk2Input, expected.input()));
-                    }
-                    if (slotOccupancyProbe != null && GameServices.level() != null) {
-                        slotOccupancyProbe.observe(
-                                i, GameServices.level().getObjectManager());
-                    }
-                    if (!TraceReplayBootstrap.shouldCompareGameplayStateForReplay(phase)) {
-                        compareDynamicArtIfAdvertised(
-                                trace, binder, expected.frame());
-                        if (observeFrontierAndShouldStop(
-                                frontierStopper, binder, expected.frame())) {
-                            break;
-                        }
-                        continue;
-                    }
-                    TraceFrame comparisonExpected =
-                            TraceReplayBootstrap.frameForGameplayComparison(
-                                    trace, i, previous, expected, phase);
-
-                    // ROM stores centre coordinates at $D008/$D00C. With startPositionIsCentre(),
-                    // the sprite's xPixel/yPixel are set to the correct top-left position,
-                    // so getCentreX()/getCentreY() now return the actual ROM centre values.
-                    var sprite = comparedSprite(fixture);
-
-                    // Capture engine-side diagnostic state for context window
-                    EngineDiagnostics engineDiag = captureEngineDiagnostics(sprite, comparisonExpected);
-                    TraceCharacterState actualSidekick = captureFirstSidekickState();
-                    String secondaryCharacterLabel = meta.recordedSidekicks().isEmpty()
-                            ? "sidekick"
-                            : meta.recordedSidekicks().getFirst();
-                    String romDiag = combineDiagnostics(
-                            comparisonExpected.hasExtendedData() ? comparisonExpected.formatDiagnostics() : "",
-                            formatCharacterDiagnostics(secondaryCharacterLabel, expected.sidekick()));
-                    romDiag = combineDiagnostics(
-                            romDiag,
-                            TraceEventFormatter.summariseFrameEvents(trace.getEventsForFrame(i)));
-                    String engineDiagText = combineDiagnostics(
-                            engineDiag.format(),
-                            formatCharacterDiagnostics(secondaryCharacterLabel, actualSidekick));
-                    TraceEvent.CpuState expectedSidekickCpu =
-                            trace.cpuStateForFrame(comparisonExpected.frame(), secondaryCharacterLabel);
-                    TraceEvent.TailsCpuNormalStep expectedSidekickNormalStep =
-                            trace.tailsCpuNormalStepForFrame(comparisonExpected.frame(), secondaryCharacterLabel);
-                    EngineSidekickCpuState actualSidekickCpu = captureFirstSidekickCpuState();
-                    binder.compareFrame(comparisonExpected,
-                        sprite.getCentreX(), sprite.getCentreY(),
-                        sprite.getXSpeed(), sprite.getYSpeed(), sprite.getGSpeed(),
-                        sprite.getAngle(),
-                        sprite.getAir(), sprite.getRolling(),
-                        sprite.getGroundMode().ordinal(), romDiag,
-                        EngineDiagnostics.formattedWithCameraAnimationAndRings(
-                                engineDiag.cameraX(), engineDiag.cameraY(),
-                                engineDiag.animationId(), engineDiag.mappingFrame(),
-                                engineDiag.rings(), engineDiagText)
-                                .withLives(engineDiag.lives()),
-                        secondaryCharacterLabel, actualSidekick,
-                        expectedSidekickCpu, actualSidekickCpu, expectedSidekickNormalStep);
-                    compareLoadQueuesIfAdvertised(
-                            trace, binder, comparisonExpected.frame());
-                    compareCnzSlotMachineIfRecorded(
-                            trace, binder, comparisonExpected.frame());
-                    compareS2TornadoIfRecorded(
-                            trace, binder, comparisonExpected.frame());
-                    compareDynamicArtIfAdvertised(
-                            trace, binder, expected.frame());
-                    recordUnmatchedHardwareCompletions(
-                            fixture, binder, expected.frame());
-                    if (compareObjectNearEvents()) {
-                        binder.compareObjectNear(
-                                comparisonExpected.frame(),
-                                objectNearEventsForPrimary(trace, comparisonExpected.frame()),
-                                captureEngineNearbyObjects(sprite));
-                    }
-                    if (observeFrontierAndShouldStop(
-                            frontierStopper, binder, comparisonExpected.frame())) {
-                        break;
-                    }
-
+                var schedule = InitializationTimingStreamLoader.loadStandaloneLevel(
+                        traceDir, meta, fixture.recordedMovie());
+                var initialization = schedule.hasRecordedInput()
+                        ? new InitializationTimingReplayPort(schedule)
+                        : null;
+                if (initialization != null) fixture.installInitializationTimingReplay(initialization);
+                try {
+                    hardwareTimingReplayClosed = replayS3kTrace(
+                            trace, meta, fixture, binder, replayStart, frontierStopper, initialization);
+                } finally {
+                    if (initialization != null) fixture.clearInitializationTimingReplay();
                 }
+            } else {
+                replayGeneralTrace(
+                        trace, meta, fixture, binder, replayStart, frontierStopper);
             }
 
             finishDynamicArtComparison(
@@ -611,38 +541,28 @@ public abstract class AbstractTraceReplayTest {
 
             // 6. Build report
             DivergenceReport report = buildDivergenceReport(binder, meta, trace);
-            // Asserted here rather than inside writeReport: the finally block below
-            // rewrites the report best-effort and only swallows RuntimeException, so
-            // an AssertionError thrown from there would replace the real divergence
-            // failure instead of adding to it.
+            // Check accounting before the replay assertion. Publication in finally
+            // attaches any later failure to the primary replay failure.
             TraceReportWriter.assertGroupAccountingHolds(report);
 
-            // 7. Write report if there are any divergences
-            if (report.hasErrors() || report.hasWarnings()) {
-                writeReport(report, meta, new TraceReportWriter.ReplayGate(
-                        trace.frameCount(), comparisonGateReached, verificationScope));
-            }
-
-            // 8. Log summary only when explicitly requested. Failing assertions
+            // 7. Log summary only when explicitly requested. Failing assertions
             // still carry the compact frontier summary.
             TraceReplayConsole.printSummary(report, verificationScope);
 
-            // 9. Assert no errors
+            // 8. Assert no errors
             if (report.hasErrors(verificationScope) && TraceReplayConsole.shouldPrintContext()) {
                 System.err.println("\n=== Context window around first error ===");
                 System.err.println(report.getContextWindow(
                         report.firstErrorFrame(verificationScope), TraceReplayConsole.contextRadius()));
             }
-            assertReportHasNoReleaseBlockingDivergences(report);
+            assertReportHasNoReleaseBlockingDivergences(report, verificationScope);
         } catch (Exception | Error failure) {
             replayFailure = failure;
             throw failure;
         } finally {
-            // Always (re)write the report from the latest binder state so a stale
-            // *_report.json from a prior run can never mask the current result.
-            // Equivalent publication is idempotent. A real publication failure
-            // is attached to the primary replay failure, or fails a run that
-            // otherwise had no primary failure.
+            // Publish once from the final binder state, including clean prefixes
+            // whose replay aborted. Publication precedes fixture closure; its
+            // failure is suppressed onto the primary failure or fails this run.
             Throwable reportFailure = null;
             if (binder != null) {
                 try {
@@ -651,10 +571,14 @@ public abstract class AbstractTraceReplayTest {
                     // has zero divergences, and a divergence-gated write left no
                     // report at all -- indistinguishable from a run that never
                     // started. Preserve whether the prescribed gate was reached;
-                    // total_frames counts only gameplay comparisons.
-                    writeReport(buildDivergenceReport(binder, meta, trace), meta,
-                            new TraceReportWriter.ReplayGate(
-                                    trace.frameCount(), comparisonGateReached, verificationScope));
+                    // total_frames counts retained rows, including structural-only comparisons.
+                    TestSessionOutputPaths.ReportAllocation allocation = writeReport(reportDirectory,
+                            buildDivergenceReport(binder, meta, trace), trace,
+                            new ReplayGate(
+                                    trace.frameCount(), comparisonGateReached, verificationScope), carriedEntry);
+                    TraceReplayConsole.printDiagnosticRoute(
+                            SessionInvocationExtension.SessionInvocation.current(),
+                            traceDir, allocation, replayFailure != null);
                 } catch (Exception | Error failure) {
                     if (replayFailure != null) {
                         replayFailure.addSuppressed(failure);
@@ -687,9 +611,52 @@ public abstract class AbstractTraceReplayTest {
         }
     }
 
-    protected void assertReportHasNoReleaseBlockingDivergences(DivergenceReport report) {
+    private void replayHostedStage(TraceData trace, Path movie, Path reportDirectory,
+                                   TraceVerificationScope verificationScope) throws Exception {
+        var host = GameModuleRegistry.createStockModule(hostedGame());
+        var session = CdStageReplaySession.prepare(trace, movie, host);
+        assertEquals(zone(), session.level().zone(), "Hosted trace zone mismatch");
+        assertEquals(act(), session.level().act(), "Hosted trace act mismatch");
+
+        var previous = EngineServices.current();
+        List<FrameComparison> comparisons = new ArrayList<>();
+        var source = TraceReplayRomCatalogueExtension.openHostedMedia(host);
+        try (AutoCloseable closeSource = () -> { if (source instanceof AutoCloseable c) c.close(); }) {
+            TestEnvironment.resetAll();
+            try {
+                var sprite = HostedTraceTestBoot.boot(
+                        TestTempFiles.createTempDirectory("hosted-trace-"), host, source, session.level(), "NONE",
+                        loadHost -> session.prepareStageLoad(loadHost, source));
+                session.validateLoadedStage();
+                var runner = new HeadlessTestRunner(sprite);
+                runner.setBk2Movie(session.movie(), session.movieOffset());
+                var comparator = LiveTraceComparator.forCdStage(session, () -> sprite, null, comparisons::add);
+                while (!session.isComplete()) {
+                    var row = session.step(runner::stepFrameFromRecording, runner::skipFrameFromRecording,
+                            runner::consumeRecordingFrameInputOnly);
+                    comparator.acceptCdStageRow(row);
+                }
+                assertTrue(comparator.isComplete(), "Hosted trace comparison cursor did not reach the end");
+            } finally {
+                GroundSensor.setLevelManager(null);
+                SessionManager.clear();
+                GameModuleRegistry.reset();
+                if (previous != null) EngineServices.configure(previous);
+                TestEnvironment.resetAll();
+            }
+        }
+        var report = new DivergenceReport(comparisons, trace);
+        TraceReportWriter.assertGroupAccountingHolds(report);
+        writeReport(reportDirectory, report, trace,
+                new ReplayGate(trace.frameCount(), true, verificationScope), null);
+        TraceReplayConsole.printSummary(report, verificationScope);
+        assertReportHasNoReleaseBlockingDivergences(report, verificationScope);
+    }
+
+    protected void assertReportHasNoReleaseBlockingDivergences(
+            DivergenceReport report, TraceVerificationScope verificationScope) {
         TraceReplayDiagnostics.assertNoReleaseBlockingDivergences(
-                report, verificationScope(), allowDiagnosticOnlyWarnings());
+                report, verificationScope, allowDiagnosticOnlyWarnings());
     }
 
     /**
@@ -734,64 +701,141 @@ public abstract class AbstractTraceReplayTest {
         return TraceReplayBootstrap.shouldApplyMetadataStartPositionForTraceReplay(trace);
     }
 
-    private boolean replayS3kTrace(TraceData trace, TraceMetadata meta,
-                                HeadlessTestFixture fixture, TraceBinder binder,
-                                TraceReplayBootstrap.ReplayStartState replayStart,
-                                FrontierReplayStopper frontierStopper) {
-        int driveTraceIndex = replayStart.startingTraceIndex();
-        TraceFrame previousDriveFrame = replayStart.hasSeededTraceState()
-                ? trace.getFrame(replayStart.seededTraceIndex())
-                : driveTraceIndex > 0 ? trace.getFrame(driveTraceIndex - 1) : null;
-        S3kReplayCheckpointDetector detector = new S3kReplayCheckpointDetector();
-        S3kRequiredCheckpointGuard checkpointGuard = new S3kRequiredCheckpointGuard();
-        Integer semanticTimingPrefixLastRawFrame = semanticTimingPrefixLastRawFrame(trace);
+    private void replayGeneralTrace(TraceData trace, TraceMetadata meta,
+                                    HeadlessTestFixture fixture, TraceBinder binder,
+                                    TraceReplayBootstrap.ReplayStartState replayStart,
+                                    FrontierReplayStopper frontierStopper) {
+        int startTraceIndex = replayStart.startingTraceIndex();
+        for (int i = startTraceIndex; i < trace.frameCount(); i++) {
+            TraceFrame expected = trace.getFrame(i);
+            fixture.beginTraceRow(i, expected.frame());
 
-        if (replayStart.hasSeededTraceState()) {
-            TraceFrame seededFrame = trace.getFrame(replayStart.seededTraceIndex());
-            TraceReplayBootstrap.ReplayPrimaryState seededPrimary =
-                    TraceReplayBootstrap.capturePrimaryReplayStateForComparison(
-                            trace, seededFrame, comparedSprite(fixture));
-            EngineDiagnostics engineDiag = captureEngineDiagnostics(comparedSprite(fixture), seededFrame);
-            String romDiag = combineDiagnostics(
-                    seededFrame.hasExtendedData() ? seededFrame.formatDiagnostics() : "",
-                    TraceEventFormatter.summariseFrameEvents(
-                            trace.getEventsForFrame(replayStart.seededTraceIndex())));
-            TraceCharacterState seededSidekick = captureFirstSidekickState();
+            // Drive replay from recorded ROM counters instead of inferring
+            // lag from unchanged physics state.
+            int bk2Input;
+            TraceFrame previous = i > 0 ? trace.getFrame(i - 1) : null;
+            TraceExecutionPhase phase =
+                TraceReplayBootstrap.phaseForReplay(trace, previous, expected);
+            TraceReplayBootstrap.markVblankStarvedIterationForReplay(previous, expected);
+            int validationTraceIndex = i;
+            bk2Input = TraceReplayFrameClosureDriver.driveGeneral(
+                    phase,
+                    fixture::stepFrameFromRecording,
+                    fixture::skipFrameFromRecording,
+                    () -> {
+                        if (shouldValidateRewindReferenceClosure(game())) {
+                            TraceReplayFrameClosureDriver.validateCurrentObjectManager(
+                                    () -> {
+                                        var level = GameServices.levelOrNull();
+                                        return level != null
+                                                ? new TraceReplayFrameClosureDriver.CurrentLevelContext(
+                                                        level.getObjectManager(),
+                                                        level.getCurrentZone(),
+                                                        level.getCurrentAct())
+                                                : null;
+                                    },
+                                    meta.game(), meta.zone(), meta.act(),
+                                    validationTraceIndex, expected, phase);
+                            onRewindReferenceClosureValidated(
+                                    validationTraceIndex, expected, phase);
+                        }
+                    });
+
+            if (!binder.validateInput(expected, bk2Input)) {
+                fail(String.format(
+                    "Input alignment error at trace frame %d: " +
+                    "BK2 input=0x%04X, trace input=0x%04X. " +
+                    "Check bk2_frame_offset in metadata.json.",
+                    i, bk2Input, expected.input()));
+            }
+            if (slotOccupancyProbe != null && GameServices.level() != null) {
+                slotOccupancyProbe.observe(
+                        i, GameServices.level().getObjectManager());
+            }
+            if (!TraceReplayBootstrap.shouldCompareGameplayStateForReplay(phase)) {
+                compareDynamicArtIfAdvertised(
+                        trace, binder, expected.frame());
+                if (observeFrontierAndShouldStop(
+                        frontierStopper, binder, expected.frame())) {
+                    break;
+                }
+                continue;
+            }
+            TraceFrame comparisonExpected =
+                    TraceReplayBootstrap.frameForGameplayComparison(
+                            trace, i, previous, expected, phase);
+
+            // ROM stores centre coordinates at $D008/$D00C. With startPositionIsCentre(),
+            // the sprite's xPixel/yPixel are set to the correct top-left position,
+            // so getCentreX()/getCentreY() now return the actual ROM centre values.
+            var sprite = comparedSprite(fixture);
+
+            TraceCharacterState actualSidekick = captureFirstSidekickState();
             String secondaryCharacterLabel = meta.recordedSidekicks().isEmpty()
                     ? "sidekick"
                     : meta.recordedSidekicks().getFirst();
-
+            String romDiag = combineDiagnostics(
+                    comparisonExpected.hasExtendedData() ? comparisonExpected.formatDiagnostics() : "",
+                    formatCharacterDiagnostics(secondaryCharacterLabel, expected.sidekick()));
+            romDiag = combineDiagnostics(
+                    romDiag,
+                    TraceEventFormatter.summariseFrameEvents(trace.getEventsForFrame(i)));
+            // Pass the complete observed state to the same binder as the S3K
+            // path. Formatting the context cannot drop routine or contact flags.
+            EngineDiagnostics engineDiag = captureEngineDiagnostics(sprite, comparisonExpected,
+                    formatCharacterDiagnostics(secondaryCharacterLabel, actualSidekick));
             TraceEvent.CpuState expectedSidekickCpu =
-                    trace.cpuStateForFrame(seededFrame.frame(), secondaryCharacterLabel);
+                    trace.cpuStateForFrame(comparisonExpected.frame(), secondaryCharacterLabel);
             TraceEvent.TailsCpuNormalStep expectedSidekickNormalStep =
-                    trace.tailsCpuNormalStepForFrame(seededFrame.frame(), secondaryCharacterLabel);
+                    trace.tailsCpuNormalStepForFrame(comparisonExpected.frame(), secondaryCharacterLabel);
             EngineSidekickCpuState actualSidekickCpu = captureFirstSidekickCpuState();
-            binder.compareFrame(seededFrame,
-                    seededPrimary.x(), seededPrimary.y(),
-                    seededPrimary.xSpeed(), seededPrimary.ySpeed(), seededPrimary.gSpeed(),
-                    seededPrimary.angle(),
-                    seededPrimary.air(), seededPrimary.rolling(),
-                    seededPrimary.groundMode(), romDiag,
-                    engineDiag,
-                    secondaryCharacterLabel,
-                    seededSidekick,
-                    expectedSidekickCpu,
-                    actualSidekickCpu,
-                    expectedSidekickNormalStep);
+            binder.compareFrame(comparisonExpected,
+                sprite.getCentreX(), sprite.getCentreY(),
+                sprite.getXSpeed(), sprite.getYSpeed(), sprite.getGSpeed(),
+                sprite.getAngle(),
+                sprite.getAir(), sprite.getRolling(),
+                sprite.getGroundMode().ordinal(), romDiag,
+                engineDiag,
+                secondaryCharacterLabel, actualSidekick,
+                expectedSidekickCpu, actualSidekickCpu, expectedSidekickNormalStep);
+            compareLoadQueuesIfAdvertised(
+                    trace, binder, comparisonExpected.frame());
+            compareCnzSlotMachineIfRecorded(
+                    trace, binder, comparisonExpected.frame());
+            compareS2TornadoIfRecorded(
+                    trace, binder, comparisonExpected.frame());
             compareDynamicArtIfAdvertised(
-                    trace, binder, seededFrame.frame());
+                    trace, binder, expected.frame());
             recordUnmatchedHardwareCompletions(
-                    fixture, binder, seededFrame.frame());
-            observeFrontierAndShouldStop(frontierStopper, binder, seededFrame.frame());
-
-            for (int frame = 0; frame <= replayStart.seededTraceIndex(); frame++) {
-                for (TraceEvent event : trace.getEventsForFrame(frame)) {
-                    if (event instanceof TraceEvent.Checkpoint traceCheckpoint) {
-                        detector.seedCheckpoint(traceCheckpoint.name());
-                    }
-                }
+                    fixture, binder, expected.frame());
+            if (compareObjectNearEvents()) {
+                binder.compareObjectNear(
+                        comparisonExpected.frame(),
+                        objectNearEventsForPrimary(trace, comparisonExpected.frame()),
+                        captureEngineNearbyObjects(sprite));
             }
-        } else if (driveTraceIndex > 0) {
+            if (observeFrontierAndShouldStop(
+                    frontierStopper, binder, comparisonExpected.frame())) {
+                break;
+            }
+
+        }
+    }
+
+    private boolean replayS3kTrace(TraceData trace, TraceMetadata meta,
+                                HeadlessTestFixture fixture, TraceBinder binder,
+                                TraceReplayBootstrap.ReplayStartState replayStart,
+                                FrontierReplayStopper frontierStopper,
+                                InitializationTimingReplayPort initialization) throws IOException {
+        int driveTraceIndex = replayStart.startingTraceIndex();
+        TraceFrame previousDriveFrame = driveTraceIndex > 0
+                ? trace.getFrame(driveTraceIndex - 1) : null;
+        S3kReplayCheckpointDetector detector = new S3kReplayCheckpointDetector();
+        S3kRequiredCheckpointGuard checkpointGuard = new S3kRequiredCheckpointGuard();
+        Integer semanticTimingPrefixLastRawFrame = semanticTimingPrefixLastRawFrame(trace);
+        int destinationSourceRow = -1;
+
+        if (driveTraceIndex > 0) {
             // Seed only the diagnostic checkpoint detector for trace prefix
             // frames that the replay policy intentionally starts after.
             for (int frame = 0; frame < driveTraceIndex; frame++) {
@@ -836,6 +880,21 @@ public abstract class AbstractTraceReplayTest {
                 driveTraceIndex < trace.frameCount() ? trace.getFrame(driveTraceIndex) : null);
         while (driveTraceIndex < trace.frameCount()) {
             TraceFrame driveFrame = trace.getFrame(driveTraceIndex);
+            if (initialization != null) {
+                var unbegun = initialization.unbegunLoadBefore(driveFrame.frame());
+                if (unbegun != null) {
+                    // The engine never reached the ROM's Level entry (loc_6000,
+                    // sonic3k.asm:7531-7573), as with an unmatched hardware
+                    // completion. Report it on its row so an earlier divergence
+                    // stays first, then detach: no phase was ever admitted.
+                    binder.compareUnbegunInitializationLoad(unbegun.rawFrame(), unbegun.toString());
+                    initialization.abort();
+                    fixture.clearInitializationTimingReplay();
+                    initialization = null;
+                } else {
+                    initialization.beginRawFrame(driveFrame.frame());
+                }
+            }
             fixture.beginTraceRow(driveTraceIndex, driveFrame.frame());
             TraceExecutionPhase phase =
                     TraceReplayBootstrap.phaseForReplay(trace, previousDriveFrame, driveFrame);
@@ -845,6 +904,7 @@ public abstract class AbstractTraceReplayTest {
                     driveFrame,
                     driveTraceIndex + 1 < trace.frameCount()
                             ? trace.getFrame(driveTraceIndex + 1) : null);
+            boolean alreadyDrivingDestination = initialization != null && fixture.drivesProductionDestination();
             int validationTraceIndex = driveTraceIndex;
             int bk2Input = TraceReplayFrameClosureDriver.driveS3k(
                     phase,
@@ -873,6 +933,10 @@ public abstract class AbstractTraceReplayTest {
                                     validationTraceIndex, driveFrame, phase);
                         }
                     });
+
+            if (initialization != null && !alreadyDrivingDestination && fixture.drivesProductionDestination()) {
+                destinationSourceRow = driveFrame.frame();
+            }
 
             if (phase == TraceExecutionPhase.VBLANK_ONLY
                     && driveTraceIndex == replayStart.startingTraceIndex()
@@ -913,7 +977,7 @@ public abstract class AbstractTraceReplayTest {
                         TraceReplayBootstrap.capturePrimaryReplayStateForComparison(
                                 trace, comparisonExpected, comparedSprite(fixture));
                 EngineDiagnostics engineDiag =
-                        captureEngineDiagnostics(comparedSprite(fixture), comparisonExpected);
+                        captureEngineDiagnostics(comparedSprite(fixture), comparisonExpected, "");
                 String romDiag = combineDiagnostics(
                         comparisonExpected.hasExtendedData()
                                 ? comparisonExpected.formatDiagnostics() : "",
@@ -922,10 +986,18 @@ public abstract class AbstractTraceReplayTest {
                 String secondaryCharacterLabel = meta.recordedSidekicks().isEmpty()
                         ? "sidekick"
                         : meta.recordedSidekicks().getFirst();
+                TraceFrame completedPass = trace.completedObjectPassFrame(driveFrame.frame());
+                int sidekickSample = completedPass == null ? driveFrame.frame() : completedPass.frame();
                 TraceEvent.CpuState expectedSidekickCpu =
-                        trace.cpuStateForFrame(driveFrame.frame(), secondaryCharacterLabel);
+                        trace.cpuStateForFrame(sidekickSample, secondaryCharacterLabel);
+                // The normal-step hook reports execution, so keep an event
+                // already observed before the interrupted object pass resumed.
                 TraceEvent.TailsCpuNormalStep expectedSidekickNormalStep =
                         trace.tailsCpuNormalStepForFrame(driveFrame.frame(), secondaryCharacterLabel);
+                if (expectedSidekickNormalStep == null && completedPass != null) {
+                    expectedSidekickNormalStep =
+                            trace.tailsCpuNormalStepForFrame(sidekickSample, secondaryCharacterLabel);
+                }
                 EngineSidekickCpuState actualSidekickCpu = captureFirstSidekickCpuState();
                 binder.compareFrame(comparisonExpected,
                         actualPrimary.x(), actualPrimary.y(),
@@ -966,17 +1038,50 @@ public abstract class AbstractTraceReplayTest {
             if (semanticTimingPrefixLastRawFrame != null) {
                 if (validateSemanticTimingPrefix(
                         driveFrame.frame(), semanticTimingPrefixLastRawFrame)) {
+                    if (initialization != null) initialization.verifyRunComplete();
                     fixture.closeHardwareTimingReplayPrefix(semanticTimingPrefixLastRawFrame);
                     return true;
                 }
             } else if (replayTerminalReached()) {
+                if (initialization != null) initialization.verifyRunComplete();
                 return false;
             }
 
             driveTraceIndex++;
             previousDriveFrame = driveFrame;
         }
+        var unbegunAtEnd = initialization == null ? null
+                : initialization.unbegunLoadBefore(meta.traceFrameCount());
+        if (unbegunAtEnd != null) {
+            binder.compareUnbegunInitializationLoad(unbegunAtEnd.rawFrame(), unbegunAtEnd.toString());
+            initialization.abort();
+            fixture.clearInitializationTimingReplay();
+        } else if (initialization != null) {
+            if (destinationSourceRow >= 0 && fixture.drivesProductionDestination()) {
+                boolean presentationHeld = initialization.verifyStandaloneLeafComplete(
+                        destinationSourceRow, meta.traceFrameCount() - 1);
+                if (presentationHeld && verifyDestinationArtHandoff(fixture, binder, trace)) return true;
+            } else {
+                initialization.verifyRunComplete();
+            }
+        }
         return false;
+    }
+
+    private boolean verifyDestinationArtHandoff(HeadlessTestFixture fixture, TraceBinder binder,
+                                                 TraceData trace) throws IOException {
+        TraceMetadata metadata = trace.metadata();
+        var expected = S3kHpzEntryArtHandoff.expected(trace.sourceDirectory().orElseThrow(), metadata);
+        if (expected.isEmpty()) return false;
+        fixture.verifyHardwareTimingSegmentEdges();
+        recordUnmatchedHardwareCompletions(fixture, binder, metadata.traceFrameCount() - 1);
+        verifyExpectedPendingHardwareTiming(fixture, expected);
+        assertTrue(fixture.gameplayMode().recordedCompletionAuthority().pendingSubmissions().stream()
+                .allMatch(com.openggf.game.timing.PendingRecordedSubmission::exportableAcrossSegment),
+                "destination art must be exportable across the segment boundary");
+        // The leaf has no authority to service the next segment's two edges.
+        fixture.abortHardwareTimingReplayRun();
+        return true;
     }
 
     protected boolean validateSemanticTimingPrefix(
@@ -994,12 +1099,6 @@ public abstract class AbstractTraceReplayTest {
     }
 
     /**
-     * Records recorded hardware-completion edges the engine never submitted as
-     * an error on the row that produced them. The edge itself released
-     * nothing; only its severity and ordering change, so an earlier physics
-     * divergence stays the first reported error.
-     */
-    /**
      * Records production submissions the recorded stream never completed as an
      * error on the closing row. Nothing was admitted or released; only the
      * severity and ordering of the complaint change, so an earlier physics
@@ -1014,6 +1113,12 @@ public abstract class AbstractTraceReplayTest {
                 fixture.drainPendingRecordedHardwareSubmissions());
     }
 
+    /**
+     * Records recorded hardware-completion edges the engine never submitted as
+     * an error on the row that produced them. The edge itself released
+     * nothing; only its severity and ordering change, so an earlier physics
+     * divergence stays the first reported error.
+     */
     private static void recordUnmatchedHardwareCompletions(
             HeadlessTestFixture fixture, TraceBinder binder, int frame) {
         if (fixture == null) {
@@ -1023,18 +1128,6 @@ public abstract class AbstractTraceReplayTest {
                 frame, fixture.drainUnmatchedRecordedHardwareCompletions());
     }
 
-    /**
-     * Compares the ROM's recorded {@code SlotMachineVariables} against the
-     * engine's whenever the fixture carries the event and this session has a
-     * CNZ slot manager. A no-op on every other fixture and game.
-     *
-     * <p>The recording has always carried this block on every row of both CNZ
-     * captures and nothing read it. It is the instrument that makes a clock or
-     * call-ordering error at the slot site show up as a field mismatch on the
-     * frame it happens, instead of surfacing thousands of rows later as a ring
-     * or speed divergence: see the 2026-08-21 tick-ownership entries in
-     * docs/status/trace-frontier-log.md, where exactly that cost three rounds.
-     */
     /**
      * Compares ObjB2's recorded SST against the engine's whenever the fixture
      * carries the event. Identity is by content, not by the recorded slot index:
@@ -1066,6 +1159,18 @@ public abstract class AbstractTraceReplayTest {
         binder.compareS2Tornado(frame, expected, found.snapshot());
     }
 
+    /**
+     * Compares the ROM's recorded {@code SlotMachineVariables} against the
+     * engine's whenever the fixture carries the event and this session has a
+     * CNZ slot manager. A no-op on every other fixture and game.
+     *
+     * <p>The recording has always carried this block on every row of both CNZ
+     * captures and nothing read it. It is the instrument that makes a clock or
+     * call-ordering error at the slot site show up as a field mismatch on the
+     * frame it happens, instead of surfacing thousands of rows later as a ring
+     * or speed divergence: see the 2026-08-21 tick-ownership entries in
+     * docs/status/trace-frontier-log.md, where exactly that cost three rounds.
+     */
     private static void compareCnzSlotMachineIfRecorded(
             TraceData trace, TraceBinder binder, int frame) {
         TraceEvent.CnzSlotMachineState expected =
@@ -1226,33 +1331,30 @@ public abstract class AbstractTraceReplayTest {
             case DATA_SELECT -> 0x18;
             case CREDITS_TEXT, CREDITS_DEMO, TRY_AGAIN_END, ENDING_CUTSCENE, EDITOR,
                     BONUS_STAGE, LEGAL_DISCLAIMER, NATIVE_MOD_NOTICE, MOD_SCENE,
-                    OPTIONS, COMPETITION_MENU, COMPETITION, COMPETITION_RESULTS -> null;
+                    OPTIONS, COMPETITION_MENU, COMPETITION, COMPETITION_RESULTS, BLUE_SPHERES -> null;
         };
     }
 
-    /**
-     * Resolve the BK2 movie for a trace. Prefers a shared, deduplicated movie named by
-     * {@code metadata.source_bk2} and stored once under {@code <game>/_movies/} (sibling to the
-     * per-act trace dirs) — so a complete-run movie used by 18 acts is committed once, not 18×.
-     * Falls back to the retained per-directory {@code .bk2} movie placement
-     * for v5 fixtures; this is not legacy trace-schema support.
-     */
     private Path resolveBk2File(Path traceDir, TraceMetadata meta) throws IOException {
-        if (meta != null && meta.sourceBk2() != null && !meta.sourceBk2().isBlank()) {
-            Path shared = traceDir.getParent().resolve("_movies").resolve(meta.sourceBk2());
-            if (Files.exists(shared)) {
-                return shared;
-            }
-            // Run-segment placement: a segment directory of a multi-segment run
-            // sits directly under the run root, and the run's single movie is
-            // committed once at that root (sibling to the segment dirs and to
-            // run_manifest.json) rather than in a game-level _movies/ pool.
-            Path runRoot = traceDir.getParent().resolve(meta.sourceBk2());
-            if (Files.exists(runRoot)) {
-                return runRoot;
-            }
+        Path declared = declaredMovie(traceDir, meta);
+        return declared != null ? declared : findBk2File(traceDir);
+    }
+
+    /** Resolve from the selected fixture root, including a scratch candidate. */
+    static Path declaredMovie(Path directory, TraceMetadata metadata) throws IOException {
+        Path parent = directory.getParent();
+        if (parent == null) return null;
+        if (!Files.notExists(parent.resolve("run_manifest.json"))) {
+            // Use the same validated path as the standalone clock bootstrap.
+            // A second, byte-identical copy can otherwise lose the power-on epoch.
+            Path movie = TraceCatalog.resolveRunSegmentBk2(directory, metadata);
+            if (movie == null) throw new IOException("Unresolved run recording for " + directory);
+            return movie;
         }
-        return findBk2File(traceDir);
+        String source = metadata.sourceBk2();
+        if (source == null || source.isBlank()) return null;
+        Path shared = parent.resolve("_movies").resolve(source);
+        return Files.isRegularFile(shared) ? shared : null;
     }
 
     protected Path findBk2File(Path dir) throws IOException {
@@ -1313,7 +1415,8 @@ public abstract class AbstractTraceReplayTest {
      * matching state; the rest appear alongside ROM diagnostics for
      * cross-referencing.
      */
-    private EngineDiagnostics captureEngineDiagnostics(AbstractPlayableSprite sprite, TraceFrame expected) {
+    private EngineDiagnostics captureEngineDiagnostics(
+            AbstractPlayableSprite sprite, TraceFrame expected, String characterContext) {
         // Routine: S1 uses 0=init, 2=control, 4=hurt, 6=death
         int routine = TraceCharacterState.routineFromSprite(sprite);
 
@@ -1441,9 +1544,10 @@ public abstract class AbstractTraceReplayTest {
                 : EngineDiagnostics.LIVES_ABSENT;
 
         return new EngineDiagnostics(routine, standOnSlot, standOnType, rings, statusByte,
-                camX, camY, cursorIdx, leftCursorIdx, fwdCtr, bwdCtr, solidEvent, xSub, ySub,
-                ridingObject, standingSnapshot, sprite.getAnimationId(), sprite.getMappingFrame(),
-                lives);
+                camX, camY, cursorIdx, leftCursorIdx, fwdCtr, bwdCtr,
+                combineDiagnostics(solidEvent, characterContext), xSub, ySub,
+                ridingObject, standingSnapshot, sprite.getAnimationId(), sprite.getMappingFrame())
+                .withLives(lives);
     }
 
     private List<TraceEvent.ObjectNear> objectNearEventsForPrimary(TraceData trace, int frame) {
@@ -1662,17 +1766,21 @@ public abstract class AbstractTraceReplayTest {
         return sidekick.getCpuController().formatLatestNormalStepDiagnostics();
     }
 
-    private void writeReport(DivergenceReport report, TraceMetadata meta,
-                             TraceReportWriter.ReplayGate replayGate) throws IOException {
-        String prefix = meta.game() + "_" + meta.zone() + meta.act();
-        TraceVerificationScope scope = verificationScope();
-        String scopeSuffix = scope == TraceVerificationScope.ALL
-                ? ""
-                : "_" + scope.name().toLowerCase();
-        TraceReportWriter.writeReport(reportOutputDir(), report, "trace",
-                SessionInvocationExtension.SessionInvocation.current(),
-                "single", prefix + scopeSuffix, scope,
-                TraceReplayConsole.contextRadius(), replayGate);
+    private TestSessionOutputPaths.ReportAllocation writeReport(
+            Path outputDirectory, DivergenceReport report, TraceData trace,
+            ReplayGate replayGate, TraceSegmentCarriedState carriedEntry) throws IOException {
+        TraceMetadata meta = trace.metadata();
+        TraceVerificationScope scope = replayGate.verification();
+        TestSessionOutputPaths.ReportAllocation allocation = TraceReportWriter.writeReport(
+                outputDirectory, report, "trace", SessionInvocationExtension.SessionInvocation.current(),
+                "single", TraceReportWriter.standaloneLogicalKey(meta, scope), scope,
+                TraceReplayConsole.contextRadius(), replayGate,
+                carriedEntry == null ? null : new CarriedEntryDiagnostics(
+                        carriedEntry.provenance(), carriedEntry.disagreements(), carriedEntry.unresolved()));
+        TraceFleetCoverage.replay(trace.sourceDirectory().orElseThrow(), report,
+                replayGate.comparisonGateReached(), scope);
+        onReportPublished(allocation);
+        return allocation;
     }
 
 }

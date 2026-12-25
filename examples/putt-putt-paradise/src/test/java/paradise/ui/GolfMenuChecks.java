@@ -84,6 +84,32 @@ public final class GolfMenuChecks {
         f.tap(GLFW_KEY_ENTER); same(1, f.launches.size(), "exiting title cannot double launch");
     }
 
+    public static void viewportSurvivesTitleExitUntilTheNextVisit() {
+        var f = new Fixture();
+        f.mode(0);
+        f.focus(GolfMenu.Field.VIEWPORT);
+        f.tap(GLFW_KEY_RIGHT);
+        f.tap(GLFW_KEY_RIGHT);
+        same(GolfMenu.Viewport.WIDE_16_9, f.launch().viewport(), "choose a wide course");
+        f.menu.reset();
+        require(f.menu.getSelection() != null, "the engine reads the viewport after title reset");
+        same(GolfMenu.Viewport.WIDE_16_9, f.menu.getSelection().viewport(), "level launch uses that choice");
+
+        f.menu.initialize();
+        require(f.menu.getSelection() == null, "a fresh title has no course requirement");
+        f.mode(0);
+        f.focus(GolfMenu.Field.VIEWPORT);
+        f.tap(GLFW_KEY_LEFT);
+        f.tap(GLFW_KEY_ESCAPE);
+        require(f.menu.getSelection() == null, "backing out cannot publish a partial choice");
+        f.mode(0);
+        f.focus(GolfMenu.Field.VIEWPORT);
+        f.tap(GLFW_KEY_LEFT);
+        same(GolfMenu.Viewport.NATIVE_4_3, f.launch().viewport(), "return to a 4:3 course");
+        f.menu.reset();
+        same(GolfMenu.Viewport.NATIVE_4_3, f.menu.getSelection().viewport(), "the wide choice is gone");
+    }
+
     public static void characters() {
         for (boolean tailsOne : List.of(false, true)) for (boolean tailsTwo : List.of(false, true)) {
             var f = new Fixture(); f.mode(1);
@@ -219,11 +245,11 @@ public final class GolfMenuChecks {
         var aim = meter.snapshot();
         var hostShot = GolfHud.shot(aim, false, true, GolfHud.RemotePhase.WATCH, false, false, "R/LB");
         same("WATCH", hostShot.stage(), "observer uses authoritative host phase");
-        require(!hostShot.showShotControls() && !hostShot.hint().contains("A SHOT"), "observer must not advertise unavailable controls");
+        require(!hostShot.showShotControls() && !hostShot.hint().equals("hint.aim"), "observer must not advertise unavailable controls");
         var waitingHost = GolfHud.shot(aim, false, false, GolfHud.RemotePhase.AIM, false, false, "R/LB");
         same("WAITING", waitingHost.stage(), "host waiting for guest must not show its stale aim meter");
         var guestFlight = GolfHud.shot(aim, true, true, GolfHud.RemotePhase.WATCH, false, true, "T/LB");
-        require(guestFlight.hint().contains("T/LB REWIND") && !guestFlight.showShotControls(), "accepted guest shot uses authoritative flight and remapped rewind hint");
+        require(guestFlight.hint().equals("hint.rewind_control") && !guestFlight.showShotControls(), "accepted guest shot uses authoritative flight and rewind hint");
         var guestCharge = GolfHud.shot(aim, true, true, GolfHud.RemotePhase.CHARGING, false, false, "R/LB");
         same("CHARGING", guestCharge.stage(), "guest charge is authoritative");
         var undo = GolfHud.shot(aim, true, true, GolfHud.RemotePhase.REWINDING, false, true, "R/LB");
@@ -231,8 +257,8 @@ public final class GolfMenuChecks {
         var view = GolfHud.overlay("JOIN", hostShot, aim, 0, 0,
                 List.of(new GolfOverlay.PlayerScore("SONIC", 3, 1, false, false)), 0, hostShot.hint(), false, false);
         same(0, view.power(), "unknown remote power is neutralized");
-        same("P1 4 (+1 PEN)", GolfHud.scoreLabel(0, view.players().getFirst()), "score names included penalty instead of an arithmetic puzzle");
-        same("P1 3", GolfHud.scoreLabel(0, new GolfOverlay.PlayerScore("SONIC", 3, 0, false, false)), "ordinary score is simple");
+        same("hud.score_label.pen", GolfHud.scoreLabel(0, view.players().getFirst()), "score names included penalty instead of an arithmetic puzzle");
+        same("hud.score_label", GolfHud.scoreLabel(0, new GolfOverlay.PlayerScore("SONIC", 3, 0, false, false)), "ordinary score is simple");
         same("LB", GolfHud.rewindControl(-1), "an unbound key never advertises R");
         same("SPACE/LB", GolfHud.rewindControl(GLFW_KEY_SPACE), "space binding is named");
     }
@@ -247,13 +273,13 @@ public final class GolfMenuChecks {
         var menu = new GolfMenu(null, ignored -> { }); menu.initialize();
         devices.set(List.of(com.openggf.control.GamepadStateSource.DeviceState.connected(0, "Xbox test", new boolean[15], 0, 0)));
         input.refreshLogicalSnapshot(); menu.update(input); input.update();
-        require(menu.controlsHint().contains("ENTER"), "connection alone does not select controller hints");
+        same("menu.controls.keyboard", menu.controlsHint(), "connection alone does not select controller hints");
         var buttons = new boolean[15]; buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] = true;
         devices.set(List.of(com.openggf.control.GamepadStateSource.DeviceState.connected(0, "Xbox test", buttons, 0, 0)));
         input.refreshLogicalSnapshot(); menu.update(input); input.update();
-        same("D-Pad  A SELECT  B BACK", menu.controlsHint(), "menu uses shared controller button labels");
+        same("menu.controls.gamepad", menu.controlsHint(), "menu uses shared controller button labels");
         input.handleKeyEvent(GLFW_KEY_UP, GLFW_PRESS); input.refreshLogicalSnapshot(); menu.update(input); input.update();
-        require(menu.controlsHint().contains("ENTER") && menu.controlsHint().contains("MOUSE"), "intentional keyboard edge restores keyboard/pointer hints");
+        same("menu.controls.keyboard", menu.controlsHint(), "intentional keyboard edge restores keyboard/pointer hints");
     }
 
     public static void scorecardHasNoStaleShotMeter() {
@@ -324,21 +350,25 @@ public final class GolfMenuChecks {
     public static void handoffPromptsNameTheIncomingPlayersBinding() {
         var local = GolfHud.handoff(true, false, "RIGHT SHIFT", 1, "TAILS");
         same("HANDOFF", local.stage(), "owner sees the ready stage");
-        require(!local.showShotControls() && local.hint().startsWith("RIGHT SHIFT WHEN READY"), "owner prompt uses their binding");
+        require(!local.showShotControls() && local.hint().equals("hint.handoff_ready"), "owner prompt uses ready message");
         var spectator = GolfHud.handoff(false, false, "SPACE", 1, "TAILS");
         same("WAITING", spectator.stage(), "spectator waits");
-        require(spectator.hint().contains("WAITING FOR P2 TAILS") && !spectator.hint().contains("SPACE"),
-                "a spectator is never told to press their own key");
-        require(GolfHud.handoff(true, true, "SQUARE", 1, "SONIC").hint().contains("WAITING FOR THE HOST"), "a sent request waits for the host");
+        same("hint.handoff_waiting", spectator.hint(), "a spectator is never told to press their own key");
+        same("hint.handoff_requested", GolfHud.handoff(true, true, "SQUARE", 1, "SONIC").hint(), "a sent request waits for the host");
         var card = new GolfCards.Handoff(1, "TAILS", true, "RIGHT SHIFT", false, false, 1);
-        same("TAILS' TURN", card.title(), "apostrophe after S");
-        same("SONIC'S TURN", new GolfCards.Handoff(0, "SONIC", true, "SPACE", false, true, 1).title(), "possessive");
-        same("PRESS RIGHT SHIFT WHEN READY", card.prompt(), "incoming player's own key");
-        same("WAITING FOR P2 TAILS", new GolfCards.Handoff(1, "TAILS", false, "SPACE", false, false, 1).prompt(), "spectator prompt");
-        same("PRESS A WHEN READY", new GolfCards.Handoff(0, "SONIC", true, "", false, false, 1).prompt(), "unbound fallback names the logical button");
-        same("R REWIND  START PAUSE", GolfHud.shot(new paradise.model.ShotMeter.State(paradise.model.ShotMeter.Stage.WATCH, 1, 0, 0, 500, 0, 0, 0,
+        same("card.handoff.turn", card.title(), "handoff title uses message ID");
+        same("card.handoff.turn", new GolfCards.Handoff(0, "SONIC", true, "SPACE", false, true, 1).title(), "possessive message ID");
+        same("card.handoff.press_ready", card.prompt(), "incoming player's own key");
+        same("card.handoff.waiting", new GolfCards.Handoff(1, "TAILS", false, "SPACE", false, false, 1).prompt(), "spectator prompt");
+        same("card.handoff.press_ready", new GolfCards.Handoff(0, "SONIC", true, "", false, false, 1).prompt(), "unbound fallback names the logical button");
+        same("PRESS ".length(), new GolfCards.Handoff(1, "TAILS", true, "E", false, false, 1).buttonAt(new com.openggf.mods.ModMessages() {
+            @Override public String text(String id) { return id; }
+            @Override public String text(String id, java.util.Map<String, ?> arguments) { return "PRESS " + arguments.get("button") + " WHEN READY"; }
+            @Override public String languageTag() { return "en"; }
+        }), "the keycap marks the button, not an earlier letter like it");
+        same("hint.rewind_control", GolfHud.shot(new paradise.model.ShotMeter.State(paradise.model.ShotMeter.Stage.WATCH, 1, 0, 0, 500, 0, 0, 0,
                 false, false, new paradise.model.GolfShot(1, 0, 500, 0), false), true, false, null, false, true, "R").hint(), "derived rewind label");
-        same("START MENU TO REWIND", GolfHud.shot(new paradise.model.ShotMeter.State(paradise.model.ShotMeter.Stage.WATCH, 1, 0, 0, 500, 0, 0, 0,
+        same("hint.rewind_menu", GolfHud.shot(new paradise.model.ShotMeter.State(paradise.model.ShotMeter.Stage.WATCH, 1, 0, 0, 500, 0, 0, 0,
                 false, false, new paradise.model.GolfShot(1, 0, 500, 0), false), true, false, null, false, true, "").hint(), "unbound rewind keeps the menu path");
     }
 
@@ -405,8 +435,15 @@ public final class GolfMenuChecks {
         var menu = new GolfMenu(null, () -> 320, launches::add, null, cues::add);
         var input = new InputHandler();
         menu.initialize();
-        same(List.of(GolfMenu.Cue.MUSIC), cues, "menu music starts with the menu"); cues.clear();
-        Runnable tick = () -> { input.refreshLogicalSnapshot(); menu.update(input); input.update(); };
+        require(cues.isEmpty(), "initialization waits for the host audio service");
+        menu.update(input, null);
+        require(cues.isEmpty(), "a device-free update leaves music pending");
+        var audio = com.openggf.audio.AudioManager.createSilent();
+        Runnable tick = () -> { input.refreshLogicalSnapshot(); menu.update(input, audio); input.update(); };
+        tick.run();
+        same(List.of(GolfMenu.Cue.MUSIC), cues, "the first active update with audio starts menu music");
+        tick.run();
+        same(List.of(GolfMenu.Cue.MUSIC), cues, "later updates do not restart menu music"); cues.clear();
         java.util.function.IntConsumer tap = key -> {
             input.handleKeyEvent(key, GLFW_PRESS); tick.run(); input.handleKeyEvent(key, GLFW_RELEASE); tick.run();
         };

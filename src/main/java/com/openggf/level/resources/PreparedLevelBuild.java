@@ -16,4 +16,12 @@ public interface PreparedLevelBuild {
 
     /** The built level, not yet installed or published to graphics. */
     Level level();
+
+    /** Detached presentation for a hosted runway, when the loader supplies one. */
+    default com.openggf.level.render.PreparedRunwayBackground runwayBackground() { return null; }
+
+    /** Whether this build contains the post-transition layout for tilemap adoption. */
+    default boolean hasPostMutationLayout() {
+        return true;
+    }
 }

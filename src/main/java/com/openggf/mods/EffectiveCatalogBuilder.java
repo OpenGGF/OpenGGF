@@ -101,8 +101,10 @@ public final class EffectiveCatalogBuilder {
             for (String claim : new java.util.TreeSet<>(manifest.composition().exclusiveContributions())) {
                 boolean unused = claim.startsWith("audio:")
                         && !manifest.audioOverrides().containsKey(Integer.parseInt(claim.substring(6)));
-                boolean unknownArt = claim.startsWith("art:") && (!manifest.artOverrides().containsKey(claim.substring(4))
-                        || !StockArtOverrideCatalog.contains(manifest.baseGame(), claim.substring(4)));
+                String artKey = claim.startsWith("art:") ? claim.substring(4) : null;
+                boolean unknownArt = artKey != null && (!manifest.artOverrides().containsKey(artKey)
+                        || (!StockArtOverrideCatalog.contains(manifest.baseGame(), artKey)
+                        && !com.openggf.game.PlayableSkinValidation.isValidKey(manifest.baseGame(), artKey)));
                 if (unused || unknownArt) resolved.put(owner, blocked(owner, "MOD_COMPOSITION_REJECTED",
                         "Unused or unknown exclusive contribution claim: " + claim, List.of(owner)));
             }
@@ -188,8 +190,7 @@ public final class EffectiveCatalogBuilder {
     }
 
     private static ModDescriptor withFindings(ModDescriptor descriptor, List<ModFinding> findings) {
-        return new ModDescriptor(descriptor.jarPath(), descriptor.manifest(), descriptor.sha256(),
-                descriptor.containsCode(), findings, descriptor.retainedSource());
+        return descriptor.withFindings(findings);
     }
 
     private ModEligibility evaluate(ModDescriptor descriptor, Map<String, ModDescriptor> descriptors,

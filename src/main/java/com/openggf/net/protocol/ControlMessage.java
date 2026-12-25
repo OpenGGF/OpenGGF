@@ -8,7 +8,12 @@ public sealed interface ControlMessage {
     @com.openggf.game.ModApi
     record RoomDescriptor(String name, String gameId, int zone, int act, String characterPolicy,
                           String lockedCharacter, int maxPlayers, boolean verified,
+                          RoomAccessPolicy accessPolicy, String chatMode, String trackKind, String mode) {
+        public RoomDescriptor(String name, String gameId, int zone, int act, String characterPolicy,
+                          String lockedCharacter, int maxPlayers, boolean verified,
                           RoomAccessPolicy accessPolicy, String chatMode) {
+            this(name, gameId, zone, act, characterPolicy, lockedCharacter, maxPlayers, verified, accessPolicy, chatMode, "ACT", "TIME_ATTACK");
+        }
         public RoomDescriptor {
             java.util.Objects.requireNonNull(accessPolicy, "access policy");
             validatedChatMode(chatMode);
@@ -45,15 +50,47 @@ public sealed interface ControlMessage {
     }
 
     @com.openggf.game.ModApi
+    /**
+     * One round's frozen rules. {@code laps} is the room's arena lap total (1 to
+     * {@link #MAX_ARENA_LAPS}); it races only on an {@code ARENA} track and stays with the room
+     * across act rounds so a later arena vote keeps the host's choice.
+     */
     record RoundConfig(String gameId, int zone, int act, int windowSeconds,
+                       String characterPolicy, String lockedCharacter, String trackKind, String mode, String monitors,
+                       int cutoffSeconds, int startInSeconds, int laps) {
+        /** The native Competition total (S3K's menu always sets five). */
+        public static final int DEFAULT_ARENA_LAPS = 5;
+        public static final int MIN_ARENA_LAPS = 1;
+        /** Matches the engine's ArenaOptions.MAX_LAPS; the net stack stays engine-free. */
+        public static final int MAX_ARENA_LAPS = 9;
+
+        public RoundConfig(String gameId, int zone, int act, int windowSeconds, String characterPolicy,
+                String lockedCharacter, String trackKind, String mode, String monitors, int cutoffSeconds,
+                int startInSeconds) {
+            this(gameId, zone, act, windowSeconds, characterPolicy, lockedCharacter, trackKind, mode, monitors,
+                    cutoffSeconds, startInSeconds, DEFAULT_ARENA_LAPS);
+        }
+        public RoundConfig(String gameId, int zone, int act, int windowSeconds, String characterPolicy,
+                String lockedCharacter, String trackKind, String mode, String monitors, int cutoffSeconds) {
+            this(gameId, zone, act, windowSeconds, characterPolicy, lockedCharacter, trackKind, mode, monitors, cutoffSeconds, 10);
+        }
+        public RoundConfig(String gameId, int zone, int act, int windowSeconds,
                        String characterPolicy, String lockedCharacter) {
+            this(gameId, zone, act, windowSeconds, characterPolicy, lockedCharacter, "ACT", "TIME_ATTACK", "NORMAL", 60);
+        }
     }
 
     @com.openggf.game.ModApi
     record RaceLaunch(long roundId, long planRevision, RoundConfig config,
                       String participantId, int slot, String fingerprint,
                       String effectiveCharacter, long countdownEndsAtHubMillis,
+                      long deadlineHubMillis, boolean swapEnabled) {
+        public RaceLaunch(long roundId, long planRevision, RoundConfig config,
+                      String participantId, int slot, String fingerprint,
+                      String effectiveCharacter, long countdownEndsAtHubMillis,
                       long deadlineHubMillis) {
+            this(roundId, planRevision, config, participantId, slot, fingerprint, effectiveCharacter, countdownEndsAtHubMillis, deadlineHubMillis, false);
+        }
     }
 
     @com.openggf.game.ModApi
@@ -68,13 +105,27 @@ public sealed interface ControlMessage {
 
     @com.openggf.game.ModApi
     record StandingsRow(int slot, String displayName, String character,
+                        int bestTimeFrames, int rank, String verifyState, String outcome, int bestLapFrames, List<Integer> lapFrames, boolean taintedSwap) {
+        public StandingsRow(int slot, String displayName, String character, int bestTimeFrames, int rank,
+                String verifyState, String outcome, int bestLapFrames, List<Integer> lapFrames) {
+            this(slot, displayName, character, bestTimeFrames, rank, verifyState, outcome, bestLapFrames, lapFrames, false);
+        }
+        public StandingsRow { lapFrames = List.copyOf(lapFrames); }
+        public StandingsRow(int slot, String displayName, String character,
                         int bestTimeFrames, int rank, String verifyState) {
+            this(slot, displayName, character, bestTimeFrames, rank, verifyState, "FINISHED", 0, List.of());
+        }
     }
 
     @com.openggf.game.ModApi
     record RoomSummary(String roomId, String name, String gameId, int zone, int act,
                        String characterPolicy, int playerCount, int maxPlayers,
+                       String routing, boolean verified, String chatMode, String trackKind, String mode) {
+        public RoomSummary(String roomId, String name, String gameId, int zone, int act,
+                       String characterPolicy, int playerCount, int maxPlayers,
                        String routing, boolean verified, String chatMode) {
+            this(roomId, name, gameId, zone, act, characterPolicy, playerCount, maxPlayers, routing, verified, chatMode, "ACT", "TIME_ATTACK");
+        }
         public RoomSummary {
             validatedChatMode(chatMode);
         }
@@ -92,17 +143,14 @@ public sealed interface ControlMessage {
      * com.openggf.net.identity.PlayerAppearance} wire form for the player's current character
      * ({@code ""} for the stock look); it is part of the signed transcript.
      */
-    @com.openggf.game.ModApi
     record Hello(int protocolVersion, String pubKeyBase64, String displayName,
                  String determinismFingerprint, String appearance,
                  String grantReference, long routeGeneration) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record Welcome(int protocolVersion, String nonceBase64, String serverId)
             implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record AuthProof(String signatureBase64) implements ControlMessage {
     }
 
@@ -213,7 +261,11 @@ public sealed interface ControlMessage {
     /** Host to clients: authoritative sender identity and current track context. */
     @com.openggf.game.ModApi
     record QuickChatBroadcast(int slot, String displayName, String phraseId,
-                              String gameId, int zone, int act) implements ControlMessage {
+                              String gameId, int zone, int act, String trackKind) implements ControlMessage {
+        public QuickChatBroadcast(int slot, String displayName, String phraseId,
+                              String gameId, int zone, int act) {
+            this(slot, displayName, phraseId, gameId, zone, act, "ACT");
+        }
     }
 
     @com.openggf.game.ModApi
@@ -261,13 +313,22 @@ public sealed interface ControlMessage {
     }
 
     @com.openggf.game.ModApi
-    record AttemptFinish(int attemptId, int timeFrames, int firstInputFrame, int finishFrame,
+    record AttemptFinish(int attemptId, int timeFrames, int clockStartFrame, int finishFrame,
+                         List<Integer> lapFrames, List<Integer> splitFrames,
+                         String inputRecordingHashHex, String ghostStreamHashHex, String inputRecordingRef) implements ControlMessage {
+        public AttemptFinish { lapFrames = List.copyOf(lapFrames); splitFrames = List.copyOf(splitFrames); }
+        public AttemptFinish(int attemptId, int timeFrames, int clockStartFrame, int finishFrame,
                          String inputRecordingHashHex, String ghostStreamHashHex,
-                         String inputRecordingRef) implements ControlMessage {
+                         String inputRecordingRef) {
+            this(attemptId, timeFrames, clockStartFrame, finishFrame, List.of(), List.of(), inputRecordingHashHex, ghostStreamHashHex, inputRecordingRef);
+        }
     }
 
     @com.openggf.game.ModApi
-    record AttemptReset(int attemptId) implements ControlMessage {
+    record AttemptReset(int attemptId, String reason) implements ControlMessage {
+        public AttemptReset(int attemptId) {
+            this(attemptId, "RETRY");
+        }
     }
 
     @com.openggf.game.ModApi
@@ -419,16 +480,13 @@ public sealed interface ControlMessage {
     record RoomJoinRejected(String reason) implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record RoomGrantRedeem(String roomId, String instanceId, String grantReference,
                            long routeGeneration, String fingerprint) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomGrantDecision(String roomId, String instanceId, String grantReference,
                              long routeGeneration, String fingerprint,
                              boolean allowed) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomRouteRetire(String roomId, String instanceId, String grantReference,
                            long routeGeneration, boolean renew) implements ControlMessage {
         public RoomRouteRetire(String roomId, String instanceId, String grantReference,
@@ -437,24 +495,19 @@ public sealed interface ControlMessage {
         }
     }
 
-    @com.openggf.game.ModApi
     record RoomRouteRetireNotice(String roomId, String instanceId, String grantReference,
                                  long routeGeneration, long retirementId)
             implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomRouteRetireAck(String roomId, String instanceId, String grantReference,
                               long routeGeneration, long retirementId)
             implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomRouteRenewed(RoomJoinResult join) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomRouteRetired(String roomId, String instanceId, String grantReference,
                             long routeGeneration) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomRouteUnavailable(String reason) implements ControlMessage { }
 
     @com.openggf.game.ModApi
@@ -465,53 +518,59 @@ public sealed interface ControlMessage {
     record Heartbeat(String roomId, int playerCount) implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record PowChallenge(String kind, String prefixBase64, int difficultyBits)
             implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record PowSolution(String kind, long nonce) implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record RelayAttach(String roomId, String grantReference,
                        long routeGeneration) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RelayGuestOpen(int guestId, String roomId, String instanceId,
                           String fingerprint, String grantReference,
                           long routeGeneration, long registrationGeneration)
             implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RelayGuestClose(int guestId, String reason) implements ControlMessage {
     }
 
-    @com.openggf.game.ModApi
     record RelayGuestText(int guestId, String text) implements ControlMessage {
         @Override
         public String toString() { return "RelayGuestText[redacted]"; }
     }
 
     @com.openggf.game.ModApi
-    record StandingsPageRequest(int page) implements ControlMessage {
+    record StandingsPageRequest(int page, String board) implements ControlMessage {
+        public StandingsPageRequest(int page) {
+            this(page, "TOTAL");
+        }
     }
 
     @com.openggf.game.ModApi
-    record StandingsPage(List<StandingsRow> rows, int page, int totalPages)
+    record StandingsPage(List<StandingsRow> rows, int page, int totalPages, String board)
             implements ControlMessage {
+        public StandingsPage(List<StandingsRow> rows, int page, int totalPages) {
+            this(rows, page, totalPages, "TOTAL");
+        }
         public StandingsPage {
             rows = List.copyOf(rows);
         }
     }
 
     @com.openggf.game.ModApi
-    record RankUpdate(int rank, int bestTimeFrames) implements ControlMessage {
+    record RankUpdate(int rank, int bestTimeFrames, String board) implements ControlMessage {
+        public RankUpdate(int rank, int bestTimeFrames) {
+            this(rank, bestTimeFrames, "TOTAL");
+        }
     }
 
     @com.openggf.game.ModApi
-    record RoomTrackUpdate(String roomId, int zone, int act) implements ControlMessage {
+    record RoomTrackUpdate(String roomId, int zone, int act, String trackKind) implements ControlMessage {
+        public RoomTrackUpdate(String roomId, int zone, int act) {
+            this(roomId, zone, act, "ACT");
+        }
         public RoomTrackUpdate {
             if (roomId == null || roomId.isBlank() || zone < 0 || zone > 999
                     || act < 0 || act > 999) {
@@ -520,11 +579,9 @@ public sealed interface ControlMessage {
         }
     }
 
-    @com.openggf.game.ModApi
     record RoomAccessChallenge(String challengeId, String instanceId, long accessEpoch,
                                RoomAccessPolicy accessPolicy) implements ControlMessage { }
 
-    @com.openggf.game.ModApi
     record RoomAccessSubmit(String challengeId, RoomPassword password) implements ControlMessage {
         @Override
         public String toString() { return "RoomAccessSubmit[redacted]"; }
@@ -608,6 +665,25 @@ public sealed interface ControlMessage {
         }
     }
 
+    @com.openggf.game.ModApi
+    record RaceCutoff(long roundId, long endsAtHubMillis) implements ControlMessage { }
+    @com.openggf.game.ModApi
+    record TeleportRequest(int attemptId, int requestFrame) implements ControlMessage { }
+    @com.openggf.game.ModApi
+    record CheckpointReached(int attemptId, int frame, int progress, int centreX, int centreY) implements ControlMessage { }
+    @com.openggf.game.ModApi
+    record TeleportSwap(long swapId, long roundId, int slotA, int slotB, SwapTarget targetA, SwapTarget targetB, int sentAtFrameA, int sentAtFrameB) implements ControlMessage { }
+    @com.openggf.game.ModApi
+    record TeleportNoPartner(long swapId, int attemptId, int requestFrame, String reason) implements ControlMessage {
+        public TeleportNoPartner(long swapId, int attemptId, int requestFrame) {
+            this(swapId, attemptId, requestFrame, "NO_PARTNER");
+        }
+    }
+    @com.openggf.game.ModApi
+    record TeleportOutcome(long swapId, int applyFrame, String outcome) implements ControlMessage { }
+    @com.openggf.game.ModApi
+    record SwapTarget(int centreX, int centreY, int xVel, int yVel, boolean facingLeft, boolean secondaryPath, int priorityBucket, boolean highPriority, int shoeKind, int shoeTimer, int progress) { }
+
     private static void validatedChatMode(String mode) {
         if (ChatMode.parse(mode) == null) {
             throw new IllegalArgumentException("invalid chat mode");
@@ -624,9 +700,6 @@ public sealed interface ControlMessage {
     }
 
     private static void validatedTrackKey(String key) {
-        if (key == null || key.length() > 32
-                || !key.matches("[a-z0-9]{1,8}:[0-9]{1,3}:[0-9]{1,3}")) {
-            throw new IllegalArgumentException("invalid track key");
-        }
+        TrackKey.parse(key);
     }
 }

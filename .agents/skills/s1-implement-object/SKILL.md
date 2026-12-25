@@ -49,7 +49,7 @@ Check the existing object checklist/profile when implementation coverage changes
 
 - For label/address lookup, use `../s1disasm-guide/SKILL.md`.
 - Search [ROM pitfalls](rom-pitfalls.md) by symptom or routine before reading matching
-  entries: `rg -n '^##|standing|timer|child|touch|slot' <skill-dir>/rom-pitfalls.md`.
+  entries: `rg -n '^##|standing|timer|child|touch|slot' .agents/skills/s1-implement-object/rom-pitfalls.md`.
   These are source-cited examples, not a requirement to read the full catalog or
   apply an S2 convention to another game without checking its routine.
 - For art queues or PLC parsing, use `../plc-system/SKILL.md`;

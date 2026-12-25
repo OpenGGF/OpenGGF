@@ -24,7 +24,7 @@ import java.util.logging.Logger;
 /** Boot-scoped, immutable ownership registry for enabled compiled-mod loaders. */
 public final class ModRuntime implements AutoCloseable {
     private static final Logger LOG = Logger.getLogger(ModRuntime.class.getName());
-    private final Map<String, ModDependencyClassLoader> loaders;
+    private final Map<String, ModClasses> loaders;
     private final List<String> owners;
     private final Map<String, SnapshotModAssetRoot> snapshots;
     private final Map<String, ModDescriptor> descriptors;
@@ -44,7 +44,7 @@ public final class ModRuntime implements AutoCloseable {
     private java.util.function.BiConsumer<ModContributionReport, Map<String, Throwable>>
             preparationObserver = (report, failures) -> {};
 
-    ModRuntime(Map<String, ModDependencyClassLoader> loaders,
+    ModRuntime(Map<String, ? extends ModClasses> loaders,
                Map<String, SnapshotModAssetRoot> snapshots,
                Map<String, ModDescriptor> descriptors,
                Map<String, Rejection> rejectedOwners) {
@@ -52,7 +52,7 @@ public final class ModRuntime implements AutoCloseable {
                 new java.util.LinkedHashSet<>(descriptors.keySet()), rejectedOwners);
     }
 
-    ModRuntime(Map<String, ModDependencyClassLoader> loaders,
+    ModRuntime(Map<String, ? extends ModClasses> loaders,
                Map<String, SnapshotModAssetRoot> snapshots,
                Map<String, ModDescriptor> descriptors,
                Set<String> availableOwners,
@@ -111,6 +111,7 @@ public final class ModRuntime implements AutoCloseable {
                     ModContext context = new ModContext(owner, descriptor.manifest().baseGame(), assets,
                             descriptor.manifest().insertAfter(),
                             descriptor.manifest().type() == com.openggf.mods.ModType.STANDALONE, storageRoot);
+                    context.installMessages(descriptor.messages());
                     descriptor.manifest().artOverrides().forEach((key, path) ->
                             context.registerManifestArtOverride(key, new BakedSheetRef(path)));
                     ModCampaignRegistration.register(descriptor.manifest(), context);
@@ -131,7 +132,8 @@ public final class ModRuntime implements AutoCloseable {
                                     "Title entry requires an installed fault boundary");
                         }
                         currentTitleEntries.put(owner, new OwnedTitleEntry(owner, entry.label(),
-                                new OwnedSceneFactory(owner, entry.factory(), faultBoundary)));
+                                new OwnedSceneFactory(owner, entry.factory(), faultBoundary,
+                                        descriptor.messages())));
                     }
                 }
                 PatchOwner.Mod patchOwner = new PatchOwner.Mod(owner);
@@ -155,6 +157,7 @@ public final class ModRuntime implements AutoCloseable {
                                 ? new ModBackedGamePatch(stockPlan, faultBoundary, saveFindingSink,
                                         "content-" + stockPlan.baseGameId())
                                 : new ModBackedGamePatch(stockPlan, faultBoundary, saveFindingSink);
+                        backing.installMessages(descriptor.messages());
                         ownerRegistrations.addAll(ModPatchPlanAssembler.backingFirst(patchOwner, backing,
                                 stockPlan.explicitPatches().stream()
                                         .map(patch -> OwnerBoundGamePatch.wrap(owner, patch, faultBoundary)).toList(),
@@ -193,10 +196,14 @@ public final class ModRuntime implements AutoCloseable {
         Map<String, String> rejectedClaims = new java.util.TreeMap<>();
         currentPlans.forEach((owner, plan) -> {
             Set<String> published = ModContributionReport.contributions(plan, descriptors.get(owner));
-            for (String claim : new java.util.TreeSet<>(descriptors.get(owner).manifest().composition().exclusiveContributions()))
-                if (!published.contains(claim) || claim.startsWith("art:")
-                        && !com.openggf.mods.StockArtOverrideCatalog.contains(plan.baseGameId(), claim.substring(4)))
+            for (String claim : new java.util.TreeSet<>(descriptors.get(owner).manifest().composition().exclusiveContributions())) {
+                String artKey = claim.startsWith("art:") ? claim.substring(4) : null;
+                boolean unknownArt = artKey != null
+                        && !com.openggf.mods.StockArtOverrideCatalog.contains(plan.baseGameId(), artKey)
+                        && !com.openggf.game.PlayableSkinValidation.isValidKey(plan.baseGameId(), artKey);
+                if (!published.contains(claim) || unknownArt)
                     rejectedClaims.put(owner, "Unused exclusive contribution claim or unknown target: " + claim);
+            }
         });
         // Multiple successful contributions retain the ordinary arbitration policy.
         // Author-declared exclusivity alone does not prove an unsafe combination.
@@ -273,6 +280,15 @@ public final class ModRuntime implements AutoCloseable {
     /** Master-title entries from the latest registration pass, in owner order. */
     public synchronized List<OwnedTitleEntry> titleEntries() {
         return titleEntries;
+    }
+
+    /** Read the latest successful transactions each time Settings opens, including runtime disables. */
+    public synchronized List<OwnedModSettings> settingsPages() {
+        return registrationPlans.keySet().stream()
+                .filter(owner -> descriptors.get(owner).settings() != null)
+                .map(owner -> new OwnedModSettings(descriptors.get(owner),
+                        com.openggf.mods.scene.host.ModStorageFactory.forOwner(storageRoot, owner)))
+                .toList();
     }
 
     public synchronized Map<String, ModRegistrationPlan> registrationPlans() {
@@ -363,22 +379,21 @@ public final class ModRuntime implements AutoCloseable {
         return Map.copyOf(result);
     }
 
-    /** Resolves a dynamic class through exactly the loader that owns its snapshot. */
+    /** Resolves a class through the code source registered for this owner. */
     public synchronized Class<?> loadOwned(String ownerModId, String binaryName)
             throws ClassNotFoundException {
         Objects.requireNonNull(ownerModId, "ownerModId");
         Objects.requireNonNull(binaryName, "binaryName");
         if (closed) throw new ClassNotFoundException("Mod runtime is closed");
-        ModDependencyClassLoader loader = loaders.get(ownerModId);
+        ModClasses loader = loaders.get(ownerModId);
         if (loader == null) throw new ClassNotFoundException("No compiled-mod loader for " + ownerModId);
         return loader.loadClass(binaryName);
     }
 
     synchronized Optional<String> ownerOf(Class<?> type) {
         if (closed) return Optional.empty();
-        ClassLoader definingLoader = type.getClassLoader();
         return loaders.entrySet().stream()
-                .filter(entry -> entry.getValue() == definingLoader)
+                .filter(entry -> entry.getValue().owns(type))
                 .map(Map.Entry::getKey)
                 .findFirst();
     }
@@ -403,7 +418,7 @@ public final class ModRuntime implements AutoCloseable {
         titleEntries = List.of();
         contributionReport = new ModContributionReport(List.of());
         IOException failure = null;
-        List<ModDependencyClassLoader> reverse = new ArrayList<>(loaders.values());
+        List<ModClasses> reverse = new ArrayList<>(loaders.values());
         for (int index = reverse.size() - 1; index >= 0; index--) {
             try {
                 reverse.get(index).close();

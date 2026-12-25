@@ -70,7 +70,6 @@ public final class Mhz1CutsceneKnucklesInstance extends AbstractObjectInstance
     private int workspaceRoutine = ROUTINE_INIT;
     private int timer;
     private boolean playerTwoStopperSpawned;
-    private boolean levelMusicTransitionSpawned;
     @RewindTransient(reason = "Derived cleanup cache copied from the level palette before Pal_CutsceneKnux is loaded")
     private Palette savedPaletteLine1;
 
@@ -226,8 +225,8 @@ public final class Mhz1CutsceneKnucklesInstance extends AbstractObjectInstance
         if (camera != null) {
             camera.setFrozen(false);
         }
-        fadeBackToLevelMusicOnce();
-        restorePaletteLine1();
+        // loc_62D70 restores controls and the restart point. The running
+        // actor's exit owns the music and palette (sonic3k.asm:130050-130062).
         savePostCutsceneRestartPoint(camera);
         setDestroyed(true);
     }
@@ -240,7 +239,7 @@ public final class Mhz1CutsceneKnucklesInstance extends AbstractObjectInstance
         savedPaletteLine1 = level.getPalette(CUTSCENE_PALETTE_LINE).deepCopy();
     }
 
-    private void restorePaletteLine1() {
+    void restorePaletteLine1() {
         if (savedPaletteLine1 == null) {
             return;
         }
@@ -319,14 +318,6 @@ public final class Mhz1CutsceneKnucklesInstance extends AbstractObjectInstance
 
     void forceReadyForButtonForTest() {
         workspaceRoutine = ROUTINE_WAIT_BUTTON;
-    }
-
-    private void fadeBackToLevelMusicOnce() {
-        if (levelMusicTransitionSpawned) {
-            return;
-        }
-        levelMusicTransitionSpawned = true;
-        spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(Sonic3kMusic.MHZ1.id));
     }
 
     @Override

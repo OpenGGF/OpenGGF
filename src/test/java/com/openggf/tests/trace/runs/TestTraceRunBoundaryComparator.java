@@ -1,13 +1,30 @@
 package com.openggf.tests.trace.runs;
 
+import com.openggf.tests.trace.TraceV5RunFixture;
 import com.openggf.trace.FrameComparison;
 import com.openggf.trace.TraceFrame;
+import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.runs.TraceRunBoundaryComparator;
 import com.openggf.trace.replay.runs.TraceRunBoundaryComparator.ActualBoundary;
 import com.openggf.trace.replay.runs.TraceRunBoundaryComparator.ExpectedBoundary;
+import com.openggf.trace.replay.runs.TraceRunReplayWalker;
+import com.openggf.trace.replay.runs.TraceRunSegmentDescriptor;
+import com.openggf.trace.timing.HardwareTimingSchedule;
+import com.openggf.trace.replay.runs.TraceRunBoundaryComparator.RecordedSuperEmeraldReward;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.BitSet;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -125,6 +142,126 @@ class TestTraceRunBoundaryComparator {
                 "run_boundary.emeralds.recorded_progression"));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "0, 0",  // missing event
+            "ff, 1", // observed one row late
+            "0, 2"   // duplicate event
+    })
+    void s2ReturnRequiresOneFinishEventAtTheFlagRise(
+            String previousFlag, int events, @TempDir Path root) throws IOException {
+        var run = writeS2Finish(root, previousFlag, "0", events);
+        var comparison = compareS2Return(run, 3, 3);
+        assertTrue(comparison.hasErrorInField("run_boundary.emeralds.recorded_outcome_available"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"18, 2", "0, 3"})
+    void s2ReturnChecksBothTheObservedRingShortfallAndTheLiveBank(
+            String ringsToGo, int after, @TempDir Path root) throws IOException {
+        var run = writeS2Finish(root, "0", ringsToGo, 1);
+        var correct = compareS2Return(run, after, after);
+        assertFalse(correct.hasError(), correct.divergentFields()::toString);
+        int wrong = after == 2 ? 3 : 2;
+        assertTrue(compareS2Return(run, wrong, wrong)
+                .hasErrorInField("run_boundary.emeralds.recorded_progression"));
+        assertTrue(compareS2Return(run, after, wrong)
+                .hasErrorInField("run_boundary.emeralds.live"));
+    }
+
+    private static Path writeS2Finish(Path root, String previousFlag, String ringsToGo, int events)
+            throws IOException {
+        var run = TraceV5RunFixture.writeS2SpecialStageRun(root);
+        // The observed row is a lag frame after the logical finish.
+        Path physics = run.resolve("ss/physics.csv");
+        var rows = Files.readAllLines(physics);
+        var columns = List.of(rows.getFirst().split(","));
+        var previous = rows.get(1).split(",");
+        previous[columns.indexOf("check_rings_flag")] = previousFlag;
+        rows.set(1, String.join(",", previous));
+        var observed = rows.getLast().split(",");
+        observed[columns.indexOf("lag")] = "1";
+        observed[columns.indexOf("check_rings_flag")] = "ff";
+        observed[columns.indexOf("rings_togo_bcd")] = ringsToGo;
+        rows.set(2, String.join(",", observed));
+        Files.write(physics, rows);
+        Files.writeString(run.resolve("ss/aux_state.jsonl"), """
+                {"frame":0,"observed_frame":1,"type":"stage_finished","check_rings_flag":"0xff"}
+                """.repeat(events), StandardOpenOption.APPEND);
+        return run;
+    }
+
+    private static FrameComparison compareS2Return(Path run, int after, int live) throws IOException {
+        var manifest = TraceRunManifest.load(run.resolve("run_manifest.json"));
+        var interior = TraceRunReplayWalker.planDescriptors(manifest, run).get(1);
+        var expected = expected(transition("starpost_special", 320, 170, null, 50, 2, null),
+                stageExit(0, after), level(0, 1), level(0, 1), frame(320, 173), 0);
+        var actual = new ActualBoundary(320, 173, 0, 0, 0, 0, live, true, ROW_ZERO_RUN);
+        return TraceRunBoundaryComparator.compare(200, expected, actual, interior);
+    }
+
+    @Test
+    void recordedS3kLossExpectsTheChaosBankToStayUnchanged() throws IOException {
+        assertRecordedS3kReturn("ss_5", 4, 4, false);
+        assertRecordedS3kReturn("ss_5", 4, 5, true);
+    }
+
+    @Test
+    void recordedS3kClearRequiresAChaosAwardBeforeTheBankIsFull() throws IOException {
+        assertRecordedS3kReturn("ss_6", 4, 5, false);
+        assertRecordedS3kReturn("ss_6", 4, 4, true);
+    }
+
+    @Test
+    void recordedS3kSuperClearKeepsTheFullChaosBank() throws IOException {
+        assertRecordedS3kReturn("ss_11", 7, 7, false);
+    }
+
+    private static void assertRecordedS3kReturn(
+            String directory, int before, int after, boolean hasError) throws IOException {
+        Path segmentDir = Path.of("src/test/resources/traces/s3k/runs",
+                "s3k-tails-full-chain-all-emeralds", directory);
+        TraceMetadata metadata = TraceMetadata.load(segmentDir.resolve("metadata.json"));
+        var stage = new TraceRunManifest.Segment(
+                directory, "special_stage", metadata.traceProfile(), 0, 0,
+                0, 0, metadata.specialStageIndex(), null);
+        ExpectedBoundary expected = expected(
+                transition("giant_ring", 800, 300, null, 20, before, null),
+                stageExit(0, after), level(1, 1), level(1, 1), frame(800, 300), 1);
+        var interior = new TraceRunSegmentDescriptor(
+                stage, segmentDir, metadata, 0, null, List.of(), new BitSet(),
+                HardwareTimingSchedule.empty(), List.of(), expected.entry(), expected.exit(),
+                0, TraceRunReplayWalker.SegmentExecutionPolicy.SPECIAL_LOCAL);
+        var actual = new ActualBoundary(800, 300, 0, 1, 0, 0, after, false, ROW_ZERO_RUN);
+        FrameComparison comparison = TraceRunBoundaryComparator.compare(200, expected, actual, interior);
+        assertTrue(comparison.fields().containsKey("run_boundary.emeralds.recorded_progression"));
+        assertFalse(comparison.fields().containsKey("run_boundary.emeralds.live"));
+        var wrongLiveCount = new ActualBoundary(800, 300, 0, 1, 0, 0, after - 1, true, ROW_ZERO_RUN);
+        var live = TraceRunBoundaryComparator.compare(200, expected, wrongLiveCount, interior);
+        assertTrue(live.hasErrorInField("run_boundary.emeralds.live"));
+        assertEquals(hasError, live.hasErrorInField("run_boundary.emeralds.recorded_progression"));
+        if (hasError) {
+            assertTrue(comparison.hasErrorInField("run_boundary.emeralds.recorded_progression"));
+        } else {
+            assertFalse(comparison.hasError(), comparison.divergentFields()::toString);
+        }
+    }
+
+    @Test
+    void sanctuaryReturnVerifiesSuperAwardAndPreservesRecordedChaosBank() {
+        var entry = transition("giant_ring", 320, 170, null, 42, 7, null);
+        var actual = new ActualBoundary(320, 173, 0, 0, 0, 0, 0, false, ROW_ZERO_RUN);
+        var correct = new ExpectedBoundary(entry, stageExit(0, 7), level(23, 2), level(7, 1),
+                frame(320, 173), 7, ARM_X, ARM_Y, new RecordedSuperEmeraldReward(0, 1));
+        var wrongBank = new ExpectedBoundary(entry, stageExit(0, 8), level(23, 2), level(7, 1),
+                frame(320, 173), 7, ARM_X, ARM_Y, new RecordedSuperEmeraldReward(0, 0));
+
+        assertFalse(TraceRunBoundaryComparator.compare(200, correct, actual).hasError());
+        var mismatch = TraceRunBoundaryComparator.compare(200, wrongBank, actual);
+        assertTrue(mismatch.hasErrorInField("run_boundary.emeralds.recorded_progression"));
+        assertTrue(mismatch.hasErrorInField("run_boundary.emeralds.recorded_chaos_carry"));
+    }
+
     @Test
     void boundarySampledOnTheArmFrameComparesTheRecordedArmFramePosition() {
         // Same expectation record; only the number of destination rows the
@@ -165,7 +302,7 @@ class TestTraceRunBoundaryComparator {
             TraceFrame returnFrameZero,
             int resolvedReturnZone) {
         return new ExpectedBoundary(entry, exit, preEntry, returned,
-                returnFrameZero, resolvedReturnZone, ARM_X, ARM_Y);
+                returnFrameZero, resolvedReturnZone, ARM_X, ARM_Y, null);
     }
 
     private static TraceRunManifest.Transition transition(

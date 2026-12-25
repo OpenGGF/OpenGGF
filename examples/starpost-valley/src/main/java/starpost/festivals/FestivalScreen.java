@@ -104,7 +104,7 @@ abstract class FestivalScreen implements Screen {
             int n = (ticksLeft + total / 3 - 1) / (total / 3);
             shell.art.hud.number(canvas, Integer.toString(Math.min(3, n)), canvas.width() / 2f - 12, 70, 3);
         } else if (ticksLeft > -45) {
-            shell.art.cardFont.centred(canvas, "GO!", 74, SceneDraw.plain());
+            shell.art.cardFont.centred(canvas, shell.t("fest.go"), 74, SceneDraw.plain());
         }
     }
 
@@ -154,6 +154,25 @@ abstract class FestivalScreen implements Screen {
         if (v != null && people.speaksInPictures(v, shell.game)) {
             captionPics = pictures != null ? pictures : Pictures.fromText(text, shell.catalog, people.cast);
         }
+    }
+
+    /** Localised caption with optional picture tokens (falls back to English {@code picHint} for picture speech). */
+    void captionKey(String who, String key, java.util.Map<String, ?> args, String picHint, String... pictures) {
+        captionWho = who;
+        var m = shell.messages();
+        caption = (args == null || args.isEmpty()) ? m.text(key) : m.text(key, args);
+        captionAt = ticks;
+        captionPics = null;
+        People people = people();
+        VillagerDef v = people == null || who == null ? null : people.cast.get(who);
+        if (v != null && people.speaksInPictures(v, shell.game)) {
+            captionPics = pictures != null && pictures.length > 0 ? pictures
+                    : Pictures.fromText(picHint != null ? picHint : "", shell.catalog, people.cast);
+        }
+    }
+
+    void captionKey(String who, String key, String... pictures) {
+        captionKey(who, key, null, "", pictures);
     }
 
     private String[] captionPics;
@@ -239,7 +258,8 @@ abstract class FestivalScreen implements Screen {
     void finish(String headline, List<String> lines) {
         this.headline = headline;
         this.lines = new ArrayList<>(lines);
-        this.lines.removeIf("+0 RINGS"::equals);          // nothing paid: nothing to say
+        String zeroRings = shell.t("fest.plus_rings", java.util.Map.of("count", 0));
+        this.lines.removeIf(s -> "+0 RINGS".equals(s) || zeroRings.equals(s)); // nothing paid: nothing to say
         results = true;
         resultsAt = ticks;
         shell.sfx(Sfx.PERFECT);
@@ -304,17 +324,24 @@ abstract class FestivalScreen implements Screen {
             canvas.draw(shell.art.cardBanner, w / 2f - 130, -in * 0.7f, SceneDraw.plain().withAlpha(alpha / 255f));
         }
         var font = shell.art.cardFont;
-        String[] words = festival.name.split(" ");
-        String top = words.length > 2 ? words[0] + " " + words[1] : words[0];
-        String bottom = festival.name.substring(top.length()).trim();
-        font.draw(canvas, top, w / 2f - 50 + in, 66, SceneDraw.plain());
-        if (!bottom.isEmpty()) {
-            font.draw(canvas, bottom, w / 2f - 30 + in * 1.4f, 96, SceneDraw.plain());
+        String festName = shell.t("fest." + festival.id + ".name");
+        if (font.supports(festName)) {
+            String[] words = festName.split(" ");
+            String top = words.length > 2 ? words[0] + " " + words[1] : words[0];
+            String bottom = festName.substring(top.length()).trim();
+            font.draw(canvas, top, w / 2f - 50 + in, 66, SceneDraw.plain());
+            if (!bottom.isEmpty()) {
+                font.draw(canvas, bottom, w / 2f - 30 + in * 1.4f, 96, SceneDraw.plain());
+            }
+        } else {
+            font.draw(canvas, festName, w / 2f - 50 + in, 78, SceneDraw.plain());
         }
         if (age > 24 && out > 12) {
-            Text.shadow(canvas, festival.where, (int) (w / 2f - 50 + in), 132, Text.WHITE);
-            Text.shadow(canvas, Calendar.seasonName(festival.season) + " " + festival.day, (int) (w / 2f - 50 + in),
-                    146, Text.YELLOW);
+            Text.shadow(canvas, shell.t("fest." + festival.id + ".where"), (int) (w / 2f - 50 + in), 132, Text.WHITE);
+            String date = shell.t("fest.card_date", java.util.Map.of(
+                    "season", starpost.core.Msg.season(shell.messages(), festival.season),
+                    "day", festival.day));
+            Text.shadow(canvas, date, (int) (w / 2f - 50 + in), 146, Text.YELLOW);
         }
     }
 
@@ -335,12 +362,14 @@ abstract class FestivalScreen implements Screen {
      */
     private void drawCaption(SceneCanvas canvas) {
         int w = canvas.width(), h = canvas.height();
-        int boxH = 40, y = h - BAR_BOTTOM - boxH - 4, x = 8, bw = w - 16;
+        int boxH = 44, y = h - BAR_BOTTOM - boxH - 4, x = 8, bw = w - 16;
         long age = ticks - captionAt;
         SceneSprite face = captionWho == null ? null : sys.peopleArt().portrait(bodyOf(captionWho), ticks);
         int textX = face != null ? x + 40 : x + 8;
-        List<String> wrapped = captionPics != null ? List.of() : Text.wrap(canvas, caption, bw - (textX - x) - 8);
-        int pages = Math.max(1, (wrapped.size() + 2) / 3);
+        List<String> wrapped = captionPics != null ? List.of() : Text.wrap(canvas, caption, bw - (textX - x) - 10, shell.langTag());
+        int pitch = Math.max(11, Text.lineHeight(canvas, wrapped));
+        int linesPerPage = Math.max(1, (boxH - 10) / pitch);
+        int pages = Math.max(1, (wrapped.size() + linesPerPage - 1) / linesPerPage);
         int shownFor = captionPics != null ? Math.max(captionTicks, captionPics.length * 16 + 120)
                 : Math.max(captionTicks, pages * CAPTION_PAGE);
         if (age >= shownFor) {
@@ -363,8 +392,8 @@ abstract class FestivalScreen implements Screen {
             return;
         }
         int page = (int) Math.min(pages - 1, age / CAPTION_PAGE);
-        for (int i = page * 3; i < Math.min(page * 3 + 3, wrapped.size()); i++) {
-            Text.shadow(canvas, wrapped.get(i), textX, y + 6 + (i - page * 3) * 11, Text.WHITE);
+        for (int i = page * linesPerPage; i < Math.min((page + 1) * linesPerPage, wrapped.size()); i++) {
+            Text.shadow(canvas, wrapped.get(i), textX, y + 5 + (i - page * linesPerPage) * pitch, Text.WHITE);
         }
         if (page < pages - 1 && ticks / 12 % 2 == 0) {
             canvas.fill(x + bw - 14, y + boxH - 9, 6, 2, Text.YELLOW);       // more to come
@@ -373,7 +402,7 @@ abstract class FestivalScreen implements Screen {
         }
     }
 
-    /** Ticks each page of three caption lines stays up. */
+    /** Ticks each page of caption lines stays up. */
     private static final int CAPTION_PAGE = 170;
 
     /**
@@ -382,23 +411,25 @@ abstract class FestivalScreen implements Screen {
      */
     private void drawResults(SceneCanvas canvas) {
         int w = canvas.width();
-        int pw = 376, px = (w - pw) / 2, py = 36;
+        int pw = 376, px = (w - pw) / 2;
         List<String> rows = new ArrayList<>();
         List<Integer> colours = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
-            for (String row : Text.wrap(canvas, lines.get(i), pw - 20)) {
+            for (String row : Text.wrap(canvas, lines.get(i), pw - 20, shell.langTag())) {
                 rows.add(row);
                 colours.add(i == 0 ? Text.YELLOW : Text.WHITE);
             }
         }
-        int ph = 44 + rows.size() * 12 + 16;
+        int pitch = Text.lineHeight(canvas, rows);
+        int ph = Math.min(canvas.height() - 16, 44 + rows.size() * pitch + 20);
+        int py = Math.max(8, (canvas.height() - ph) / 2);
         solidPanel(canvas, px, py, pw, ph);
         shell.art.cardFont.centred(canvas, headline, py + 8, SceneDraw.plain());
-        for (int i = 0; i < rows.size(); i++) {
-            Text.centred(canvas, rows.get(i), py + 40 + i * 12, colours.get(i));
+        for (int i = 0; i < rows.size() && py + 40 + i * pitch < py + ph - 18; i++) {
+            Text.centred(canvas, rows.get(i), py + 40 + i * pitch, colours.get(i));
         }
         if (ticks - resultsAt > 40 && ticks / 20 % 2 == 0) {
-            Text.centred(canvas, "PRESS JUMP", py + ph - 14, Text.GREY);
+            Text.centred(canvas, shell.t("fest.press_jump"), py + ph - 16, Text.GREY);
         }
     }
 
@@ -413,7 +444,7 @@ abstract class FestivalScreen implements Screen {
 
     /** The festival's name in the top bar, for events without a HUD of their own. */
     void title(SceneCanvas canvas) {
-        Text.shadow(canvas, festival.name, 16, 10, Text.YELLOW);
+        Text.shadow(canvas, shell.t("fest." + festival.id + ".name"), 16, 10, Text.YELLOW);
     }
 
     /** The People lane's body key for a villager id (the hero bodies are "hero:" + id). */
@@ -442,6 +473,16 @@ abstract class FestivalScreen implements Screen {
             case 4 -> "FOURTH";
             default -> "FIFTH";
         };
+    }
+
+    String placeWordLocal(int place) {
+        int clamped = Math.max(1, Math.min(5, place));
+        return shell.t("fest.place." + clamped);
+    }
+
+    String ordinalLocal(int place) {
+        int clamped = Math.max(1, Math.min(5, place));
+        return shell.t("fest.ordinal." + clamped);
     }
 
     static String clock(int ticks) {

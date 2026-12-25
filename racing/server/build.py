@@ -12,10 +12,12 @@ Usage:
 
 The server is not part of the engine artifact. It compiles the Time Attack replay
 implementation (racing/time-attack) and racing/server against the engine's shared networking
-library, with Netty, Bouncy Castle and SQLite from the engine's test-scoped dependencies,
-and writes a launcher whose classpath points at
-target/classes, the compiled racing classes and the resolved dependency jars. The verifier embeds
-the engine to replay attempts, so the engine build must match the clients' engine.
+library and the server's runtime closure: the engine's runtime dependencies plus Netty, Bouncy
+Castle and SQLite, which the pom's racing-server-runtime profile lifts out of the test scope.
+Test frameworks (JUnit, Mockito, ArchUnit, Byte Buddy) are never on that classpath. It writes a
+launcher whose classpath points at target/classes, the compiled racing classes and the resolved
+dependency jars. The verifier embeds the engine to replay attempts, so the engine build must
+match the clients' engine.
 The optional distribution copies compiled classes/resources and the resolved dependency
 jars, including the original version.properties, and runs without the checkout or Maven.
 
@@ -39,14 +41,23 @@ TOOLS = {
     "master": "openggf.racing.server.master.MasterServerMain",
     "verifier": "openggf.racing.server.verifier.VerifierMain",
     "healthcheck": "openggf.racing.server.master.MasterHealthCheckMain",
+    "host-admission": "openggf.racing.server.master.HostAdmissionMain",
+    "verifier-enrollment": "openggf.racing.server.master.VerifierEnrollmentMain",
+    "official-rooms": "openggf.racing.server.master.OfficialRoomsMain",
+    "moderation": "openggf.racing.server.master.ModerationMain",
     "deployment-smoke": "openggf.racing.server.tools.RacingDeploymentSmokeTool",
     "load-test": "openggf.racing.server.tools.GhostLoadTestTool",
     "socket-stress": "openggf.racing.server.tools.RacingSocketStressTool",
     "scale-test": "openggf.racing.server.tools.RacingScaleTool",
     "capture-video": "openggf.racing.server.tools.TimeAttackCapacityVideoTool",
     "capture-lobby": "openggf.racing.server.tools.TimeAttackLobbyVideoTool",
+    "rehearse": "openggf.racing.server.tools.MultiplayerRehearsalTool",
     "track-profiles": "openggf.racing.server.tools.TrackProfileExportTool",
+    "fingerprint": "openggf.racing.server.tools.DeterminismFingerprintTool",
 }
+# Package roots of test frameworks that must never reach a server runtime. Maven's runtime scope
+# keeps them out; this check makes a regression (a stale or test-scope classpath) fail loudly.
+TEST_FRAMEWORK_PACKAGES = ("org/junit/", "org/mockito/", "com/tngtech/archunit/", "net/bytebuddy/")
 
 
 def java_tool(tool):
@@ -106,15 +117,31 @@ def distribution_platform():
     return f"{platform.system().lower()}/{arch}"
 
 
+def bundled_test_framework(dependency):
+    """The first test-framework class entry in a dependency jar, or None."""
+    with zipfile.ZipFile(dependency) as jar:
+        return next((name for name in jar.namelist()
+                     if name.endswith(".class") and name.startswith(TEST_FRAMEWORK_PACKAGES)), None)
+
+
 def write_distribution(engine_classes, server_classes, dependencies, destination):
     """Build a self-contained runtime; preserve the compiled engine identity verbatim.
 
-    The engine's test dependency closure is intentional: Netty, Bouncy Castle and
-    SQLite currently live there. Do not infer a runtime closure by jar-name filtering.
+    The dependencies are Maven's runtime closure under the racing-server-runtime profile.
+    Do not infer a runtime closure by jar-name filtering; a jar that carries a test
+    framework is refused instead of dropped.
     """
     version = engine_classes / "version.properties"
     if not version.is_file():
         raise ValueError(f"Missing compiled build identity: {version}; rebuild the engine")
+    for dependency in dependencies:
+        dependency = Path(dependency)
+        if dependency.suffix != ".jar" or not dependency.is_file():
+            raise ValueError(f"Expected resolved dependency jar: {dependency}")
+        found = bundled_test_framework(dependency)
+        if found:
+            raise ValueError(f"Test framework in the server runtime: {dependency.name} ({found}); "
+                             "resolve dependencies with -Pracing-server-runtime -DincludeScope=runtime")
     if destination.exists():
         shutil.rmtree(destination)
     (destination / "bin").mkdir(parents=True)
@@ -124,8 +151,6 @@ def write_distribution(engine_classes, server_classes, dependencies, destination
     # Indexes preserve distinct artifacts even when their filenames coincide.
     for index, dependency in enumerate(dependencies):
         dependency = Path(dependency)
-        if dependency.suffix != ".jar" or not dependency.is_file():
-            raise ValueError(f"Expected resolved dependency jar: {dependency}")
         shutil.copyfile(dependency, destination / "lib" / "deps" / f"{index:04d}-{dependency.name}")
     launcher = destination / "bin" / "racing-server"
     launcher.write_text(launcher_source(None, portable=True))
@@ -142,11 +167,13 @@ def write_distribution(engine_classes, server_classes, dependencies, destination
 
 
 def build(skip_engine=False, distribution=False):
-    classpath_file = ROOT / "target" / "racing-server-classpath.txt"
+    # Named for its scope: a classpath file from the earlier test-scope build is never reused.
+    classpath_file = ROOT / "target" / "racing-server-runtime-classpath.txt"
     if not skip_engine or not classpath_file.exists():
         subprocess.run([sys.executable, "tools/testing/maven_queue.py", "-B", "-q", "-Dmse=off", "-DskipTests",
-                        "compile", "dependency:build-classpath", "-Dmdep.includeScope=test",
-                        f"-Dmdep.outputFile={classpath_file}"], cwd=ROOT, check=True)
+                        "-Pracing-server-runtime", "compile", "dependency:build-classpath",
+                        "-DincludeScope=runtime", f"-Dmdep.outputFile={classpath_file}"],
+                       cwd=ROOT, check=True)
     classes = OUT / "classes"
     if classes.exists():
         shutil.rmtree(classes)

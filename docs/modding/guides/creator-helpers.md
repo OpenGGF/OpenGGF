@@ -1,10 +1,17 @@
 # Shared creator helpers
 
 Use these helpers for the repeated mechanics in a mod, then keep its rules,
-styling and choreography in the project. They belong to the mutable Mod API
-candidate. Build against the SDK and engine from the same creator kit; start with
+styling and choreography in the project. Build against the SDK and engine
+from the same creator kit. Start with
 [setup](../getting-started.md), [scene lifecycle](mod-scenes.md) and
 [production-backed tests](../testing.md).
+
+| I need help with… | Start here |
+| --- | --- |
+| A label, border, meter or translation | [Drawing](#scene-ui-and-level-overlays) and [text](#text-in-every-script) |
+| A new object or a change to a level | [Object recipes](#native-object-recipes-and-callback-composition) and [applying edits](#gameplay-assembly-and-immutable-edits) |
+| Art or a title card | [Reading the player's ROM](#rom-art-without-repeated-decoding), [showing a title](#provider-title-card-presentation) and [animating](#choose-an-animation-policy-explicitly) |
+| A setting or a change that should rewind | [Saving state](#captured-state-and-persistent-settings) and [recreating objects](#object-lookup-reconstruction-and-save-inputs) |
 
 ## Scene UI and level overlays
 
@@ -26,6 +33,94 @@ UiPrimitives.frame(ui, 8, 8, 120, 24, 0xFFFFFFFF);
 CompactFont.shadowed(ui, "READY", 16, 16, 1, 0xFFFFFFFF, 0xFF000000);
 UiPrimitives.meter(ui, 8, 36, 120, 6, health, maximumHealth,
         0xFF222222, 0xFF44DD66);
+```
+
+### Text in every script
+
+`canvas.text(text, x, y, argb)` and `textWidth(text)` work on every `PixelCanvas`:
+scene canvases, `LevelOverlayCanvas` and the canvases of `drawOverlay` callbacks.
+Text that the engine's outlined menu font covers (A–Z, a–z, 0–9 and common
+punctuation) draws in its 9×10 cells exactly as before. Any other string
+(accented Latin, Cyrillic, Japanese, Chinese, Korean, Arabic, Urdu, Hindi, Bengali,
+Thai) is shaped as a whole in the player's interface language with the host
+menus' fonts, joining, right-to-left order and fallback, and drawn with the same
+one-pixel dark outline. A scene canvas draws each string as one cached image;
+other canvases fill its pixel runs, so prefer a scene for long text.
+
+On a `SceneCanvas`, text draws inside `[x, x + textWidth) × [y, y + textHeight)`.
+`textHeight` is 10 for menu-font text, about 12 for accented Latin and Cyrillic,
+15 for CJK and 20–22 for Arabic, Urdu, Devanagari, Bengali and Thai, whose marks
+sit above and below the letters. Stack translated lines with it: a fixed 8–12
+pixel pitch makes those marks collide with the neighbouring line.
+
+A mod with its own ASCII bitmap font keeps it for what it can draw and falls back
+to the canvas for the rest. The mod already knows its glyph set: the `= A`
+headers of its `AtlasFont` text, the alphabet it passed to `BitmapFont.binary`,
+or `CompactFont`'s documented characters (`NativeLettering.has` and
+`NameFont.covers` check one character). Collect it once and route each string:
+
+```java
+private final java.util.Set<Character> glyphs = new java.util.HashSet<>();
+
+SmallFont(byte[] fontText) {
+    font = AtlasFont.parse(fontText, HEIGHT);
+    for (String line : new String(fontText, java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+        String header = line.strip();
+        if (header.length() == 3 && header.startsWith("= ")) glyphs.add(Character.toUpperCase(header.charAt(2)));
+    }
+}
+
+boolean ownFont(String text) {
+    for (int i = 0; i < text.length(); i++) {
+        char c = text.charAt(i);
+        if (c != ' ' && !glyphs.contains(Character.toUpperCase(c))) return false;
+    }
+    return true;
+}
+
+void draw(SceneCanvas canvas, String text, int x, int y, int argb) {
+    if (ownFont(text)) font.draw(canvas, text, x, y, argb, 1);
+    else canvas.text(text, x, y, argb);
+}
+
+int width(SceneCanvas canvas, String text) {
+    return ownFont(text) ? font.width(text) : canvas.textWidth(text);
+}
+
+int lineHeight(SceneCanvas canvas, String text) {
+    return ownFont(text) ? LINE : Math.max(LINE, canvas.textHeight(text));
+}
+```
+
+Measure and wrap with the same choice (`TextLayout.wrap(text, width, s ->
+width(canvas, s))`). `TextLayout.wrap` breaks at spaces, so pre-break Chinese,
+Japanese and Thai text where it should wrap.
+
+`NativeLettering` draws the host game's own lettering from the ROM onto any
+`PixelCanvas` inside a level. Pick a face: `MENU` (the 8x8 level-select font:
+digits, `*`, `:`, `.` and A–Z, with `@` for the copyright sign), `TITLE_CARD`
+(16-tall title-card letters), `HUD_DIGITS` (the 8x16 counter digits and colon) or
+`HUD_LABELS` (the letters of SCORE, TIME and RINGS). `load` returns null when the
+host supplies no lettering; Sonic 2 and Sonic 3 & Knuckles supply all four faces
+(S3K's title-card letters are those its act cards carry, so J, Q, W and X are absent; check
+`has`). Glyph pixels are palette
+indices. Pass sixteen ARGB colours (index 0 is always transparent, and alpha-0 entries
+are skipped); `levelColours` reads a live palette line of the current level. Text keeps
+the game's own spacing: Sonic 2 title-card words sit 16 pixels apart, its hand-kerned
+pairs overlap as on the stock cards, and an earlier letter lies over a later one.
+
+```java
+NativeLettering menu = NativeLettering.load(services, NativeLettering.Face.MENU);
+if (menu != null) menu.draw(canvas, "WAVE 3", 16, 40, 1, menu.levelColours(services));
+```
+
+A mod scene loads the same faces from its ROM art with `load(SceneRomArt, Face)`. A
+scene has no live level palette, so it reads colours from the ROM, for example S3K's
+title-card letters in `Pal_SonicTails` line 0:
+
+```java
+NativeLettering card = NativeLettering.load(ctx.art().rom(), NativeLettering.Face.TITLE_CARD);
+if (card != null) card.draw(canvas, "YOUR TURN", 120, 80, 1, ctx.art().rom().palette(0x0A8A3C, 16));
 ```
 
 `CompactFont` is a code-drawn 5×7 font with six-pixel advance and scale 1–8.
@@ -279,8 +374,9 @@ it no longer needs a parallel copy of every forwarding method.
 `withMax(speed)` edits only maximum speed, and the builder groups movement,
 slopes, rolling, shape and balance settings. Profile speeds use the engine's
 fixed-point units. `PhysicsProvider.transform(predicate, edit)` scopes an edit
-to selected characters and preserves the source's modifiers, semantic rules and
-optional initialization profile:
+to selected characters and preserves the source's modifiers and optional
+initialization profile. Game-wide rules are not physics; they stay with the
+module's `getPolicies()`:
 
 ```java
 PhysicsProvider physics = base.getPhysicsProvider().transform(
@@ -310,14 +406,24 @@ and decoded-load contract. Golf uses this path for course placement changes
 while preserving stock geometry and loading.
 
 For native campaigns that depend on a concrete decoded level (such as AIZ's fire
-reload), opt into `nativePlacements()`. This path admits verified factory bindings
-and `retainRings((rings, objects) -> ...)` while keeping the same native level.
+reload), opt into `nativePlacements()`. This path admits verified factory bindings,
+`addObject(localKey, x, y, subtype, renderFlags, respawnTracked)` and
+`retainRings((rings, objects) -> ...)` while keeping the same native level.
+For a new enemy near the start of a Sonic 2 or S3&K act,
+[use a placement plan](../quickstarts/object.md). `addObject` appends an entry.
+If earlier entries in the list are far ahead of the camera, a newly appended
+enemy can miss its chance to appear when the game scans in order.
+
+Additions use registered local factories and engine-assigned unique identities,
+allocated after the source inventory in declaration order. The source game
+encodes their native placement flags; no stock numeric object ID is needed.
 Retain only an ordered subset of the exact offered ring records: never reconstruct,
 move, duplicate or reorder them. `forZone(index)` and `whenInventory(predicate)`
 gate admission before edits. Binding and retention are validated before either
 table is published, inside the registered owner boundary. Moves/removals/replacements
-remain the legacy snapshot path; native ring-object mappings and creator-defined
-level implementations cannot use this opt-in path. The
+remain the legacy snapshot path. Object-backed ring mappings forbid ring retention,
+while ordinary owned additions preserve those mappings. Creator-defined level
+implementations cannot use this opt-in path. The
 [Second Strike example](../../../examples/second-strike/README.md) shows separate
 forest/fire inventory plans and preserves later Act 2 content.
 
@@ -461,7 +567,7 @@ Native player-bound objects can retain deferred reconstruction through
 `enqueuePendingPlayerBoundEntry`. Flappy and the gameplay examples show this
 path. The existing expert reconstruction hook remains available to native
 subclasses, but its host context and whole-manager snapshots are engine-internal
-shapes, outside the candidate creator compatibility promise.
+shapes, outside the creator compatibility promise.
 
 Save providers receive one immutable `RuntimeSaveContext` with the current zone
 key, act, lives, continues, emerald state and selected save/team information.

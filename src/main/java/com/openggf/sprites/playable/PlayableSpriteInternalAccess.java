@@ -1,9 +1,108 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.level.objects.ObjectInstance;
 
 /** Engine-only cross-package access to playable controller internals. */
 public final class PlayableSpriteInternalAccess {
+    /** Original team position, independent of the current Heroes leader. Scripted bodies have no slot. */
+    public static int launchTeamSlot(AbstractPlayableSprite player) {
+        return player.launchTeamSlot;
+    }
+
+    /** Run an uncounted CPU slot without converting epoch zero to an object ordinal. */
+    public static void updateCpuAtLevelEpoch(SidekickCpuController controller, int levelEpoch) {
+        controller.updateAtLevelEpoch(levelEpoch);
+    }
+
+    /** Arms or clears the transient controller-directed attack row (see CourseControl#directAttack). */
+    public static void setDirectedAttack(AbstractPlayableSprite player, boolean armed) {
+        player.directedAttack = armed;
+    }
+
+    public static boolean isDirectedAttack(AbstractPlayableSprite player) {
+        return player.directedAttack;
+    }
+
+    /** Freezes the native hardware-to-logical copy while ordinary control reads the logical word. */
+    public static void lockControllerCopy(AbstractPlayableSprite player) {
+        player.writeControlLocked(true, true);
+    }
+
+    public static boolean retainsLockedControllerInput(AbstractPlayableSprite player) {
+        return player.controller.retainsLockedControllerInput();
+    }
+
+    public static boolean isFlyingAfterIntroRelease(AbstractPlayableSprite player) {
+        return player.getTailsCarryController().isFlyingAfterIntroRelease();
+    }
+
+    /** Bind ordinary resources before temporary native presentation or rewind reconciliation. */
+    public static void bindNormalAnimationProfile(AbstractPlayableSprite player) {
+        var controller = player.getSuperStateController();
+        if (controller != null) controller.bindNormalAnimationProfile(player.getAnimationProfile());
+    }
+
+    /** Structural semantic owner. Null means the ordinary inferred status remains authoritative. */
+    public interface SecondaryInvincibility {
+        Boolean read();
+        void write(boolean value);
+        com.openggf.game.PowerUpObject grantShield();
+        com.openggf.game.PowerUpObject grantInvincibilityStars();
+        void restoreCapturedEffects();
+    }
+
+    public static Boolean nativeSecondaryInvincibility(com.openggf.game.PlayableEntity player) {
+        if (!(player instanceof AbstractPlayableSprite actor)) return null;
+        var owner = actor.nativeSecondaryInvincibilityOwner();
+        return owner != null ? owner.read() : null;
+    }
+
+    public static void bindNativeSecondaryInvincibility(AbstractPlayableSprite player, SecondaryInvincibility owner) {
+        player.bindNativeSecondaryInvincibility(owner);
+    }
+
+    public static void writeNativeSecondaryInvincibility(AbstractPlayableSprite player, boolean value) {
+        player.writeNativeSecondaryInvincibility(value);
+    }
+
+    /**
+     * Continue the outgoing art on a private, unregistered animation body.
+     * Callers supply live motion only. They cannot select the write target,
+     * feed recorded rows, read the body or restore a gameplay snapshot.
+     */
+    public static final class DetachedAnimation {
+        private final AbstractPlayableSprite copy;
+
+        public DetachedAnimation(PlayableCharacterRegistry registry, AbstractPlayableSprite source) {
+            copy = registry.find(source.characterKey()).orElseThrow()
+                    .spriteFactory().create(source.getCode(), 0, 0);
+            if (copy == source || copy.getAnimationManager().hasDynamicArtDecisionOwner()) {
+                throw new IllegalStateException("The animation needs an unregistered body");
+            }
+            copy.setAnimationProfile(source.getAnimationProfile());
+            copy.setAnimationFrameCount(source.getAnimationFrameCount());
+            copy.setAnimationSet(source.getAnimationSet());
+        }
+
+        /** Sample again at publication, after the last outgoing movement step. */
+        public void seedFrom(AbstractPlayableSprite source) {
+            copy.restoreGhostPresentation(source.captureGhostPresentation());
+        }
+
+        public void advanceFrom(AbstractPlayableSprite live, int frame) {
+            copy.applyGhostPresentationInput(new GhostPresentationInput(
+                    live.getCentreX(), live.getCentreY(), live.getXSubpixelRaw(), live.getYSubpixelRaw(),
+                    live.getXSpeed(), live.getYSpeed(), live.getGSpeed(), live.getAngle(), live.getAir(),
+                    live.getRolling(), live.getGroundMode(), live.getDirection(), live.isMovementInputActive()));
+            copy.getAnimationManager().update(frame);
+        }
+
+        public int mappingFrame() { return copy.getMappingFrame(); }
+        public boolean horizontalFlip() { return copy.getRenderHFlip(); }
+        public boolean verticalFlip() { return copy.getRenderVFlip(); }
+    }
+
     /** Fixed-size private ghost state: no gameplay/controller owners or rewind payloads. */
     public record GhostPresentationState(
             short xPixel, short yPixel, short xSubpixel, short ySubpixel,
@@ -56,7 +155,143 @@ public final class PlayableSpriteInternalAccess {
         player.nativeSpeedWords.forget();
     }
 
-    /** Primitive only: the currently unavailable native teleport transaction must own its eventual call. */
+    /**
+     * Heroes mode: detaches the CPU controller from a body about to take the controlled-leader
+     * role. The body keeps its position and per-body state; only the controller leaves. Returns
+     * the detached controller so the caller can park it until the body follows again.
+     */
+    public static SidekickCpuController detachLeaderController(AbstractPlayableSprite body) {
+        SidekickCpuController detached = body.getCpuController();
+        body.setCpuController(null);
+        body.setCpuControlled(false);
+        body.setForcedJumpPress(false);
+        return detached;
+    }
+
+    /**
+     * Heroes mode: gives a former leader a follower controller entering NORMAL follow toward
+     * {@code leader}. {@code parked} is the body's own previously detached controller, or
+     * {@code null} to build a fresh one.
+     */
+    public static void attachFollowerController(AbstractPlayableSprite body, SidekickCpuController parked,
+            AbstractPlayableSprite leader, int chainLength) {
+        SidekickCpuController controller = bindController(body, parked, leader);
+        controller.adoptFollowerRole(leader, chainLength);
+    }
+
+    /**
+     * Rewind: re-attaches a controller without resetting its state; the per-body restore that
+     * follows writes the captured CPU state into it.
+     */
+    public static void reattachController(AbstractPlayableSprite body, SidekickCpuController parked,
+            AbstractPlayableSprite leader) {
+        bindController(body, parked, leader).setLeader(leader);
+    }
+
+    private static SidekickCpuController bindController(AbstractPlayableSprite body,
+            SidekickCpuController parked, AbstractPlayableSprite leader) {
+        if (parked != null && parked.ownerBody() != body) {
+            throw new IllegalArgumentException("parked controller belongs to another body");
+        }
+        SidekickCpuController controller = parked != null ? parked : new SidekickCpuController(body, leader);
+        body.setCpuController(controller);
+        body.setCpuControlled(true);
+        body.setForcedJumpPress(false);
+        return controller;
+    }
+
+    /**
+     * Heroes mode: the shield follows control. Exchanges the two bodies' shields (either may
+     * have none) without the pickup side effects; a moved bubble shield does not refill air.
+     */
+    public static void exchangeShields(AbstractPlayableSprite oldLeader, AbstractPlayableSprite newLeader) {
+        com.openggf.game.ShieldType oldShield = oldLeader.hasShield() ? oldLeader.getShieldType() : null;
+        com.openggf.game.ShieldType newShield = newLeader.hasShield() ? newLeader.getShieldType() : null;
+        if (oldShield == newShield) return;
+        oldLeader.removeShield();
+        newLeader.removeShield();
+        if (newShield != null) oldLeader.grantShield(newShield, false);
+        if (oldShield != null) newLeader.grantShield(oldShield, false);
+    }
+
+    /**
+     * Heroes mode: the drowning countdown music belongs to the leader (S2
+     * {@code Obj0A_Countdown} tests the P1 identity; S1 {@code Drown_Countdown} addresses only
+     * {@code v_player}). Hands it from the old leader's countdown to the new leader's.
+     */
+    public static void handOverCountdownAudio(AbstractPlayableSprite oldLeader, AbstractPlayableSprite newLeader) {
+        DrowningController from = oldLeader.getDrowningController();
+        DrowningController to = newLeader.getDrowningController();
+        if (to != null) to.takeCountdownAudio(from, newLeader.isInWater());
+    }
+
+    /** Actor-only primitive; the world owner validates routines and performs the rest of the table. */
+    public static void swapNativeTeleportActors(AbstractPlayableSprite first, AbstractPlayableSprite second) {
+        var a = first.captureNativeTeleportState();
+        var b = second.captureNativeTeleportState();
+        var am = first.controller.getMovement().captureRewindState();
+        var bm = second.controller.getMovement().captureRewindState();
+        first.controller.getMovement().restoreRewindState(withTeleportTilt(am, bm));
+        second.controller.getMovement().restoreRewindState(withTeleportTilt(bm, am));
+        first.applyNativeTeleportState(b);
+        second.applyNativeTeleportState(a);
+        // super_shoes (s2.asm:25924-25949) writes the effective bank.
+        // Obj01_ChkShoes (s2.asm:36307-36329) restores Sonic's bank at expiry.
+        // Obj02_ChkShoes (s2.asm:39043-39056) restores Tails' bank at expiry.
+        // fixBugs=0: transfer effective WORDs, never recompute them from the receiving character.
+        swapNativeSpeedWords(first, second);
+        installTransferredShoes(first, b.shoes(), b.shoeTime());
+        installTransferredShoes(second, a.shoes(), a.shoeTime());
+    }
+
+    private static com.openggf.sprites.managers.PlayableSpriteMovement.RewindState withTeleportTilt(
+            com.openggf.sprites.managers.PlayableSpriteMovement.RewindState own,
+            com.openggf.sprites.managers.PlayableSpriteMovement.RewindState incoming) {
+        return new com.openggf.sprites.managers.PlayableSpriteMovement.RewindState(
+                own.jumpPressed(),
+                own.jumpPrevious(),
+                own.jumpReleasedSinceJump(),
+                own.testKeyPressed(),
+                own.inputUp(),
+                own.inputDown(),
+                own.inputLeft(),
+                own.inputRight(),
+                own.inputJump(),
+                own.inputJumpPress(),
+                own.inputRawLeft(),
+                own.inputRawRight(),
+                own.facingFlipForcesPushClearAfterGroundWall(),
+                own.wasCrouching(),
+                own.preMoveBalanceEvaluated(),
+                own.preMoveBalanceState(),
+                own.preMoveBalanceDirection(),
+                incoming.latchedNextTilt(),
+                incoming.latchedTilt(),
+                own.deathElapsedFrames(),
+                own.chargeTimer(),
+                own.lookMode(),
+                own.upPrevious(),
+                own.downPrevious(),
+                own.pseudo3dRamp(),
+                own.stageControlState());
+    }
+
+    public static void applyNativeTeleportEffects(AbstractPlayableSprite player,
+            com.openggf.game.PowerUpObject shield, com.openggf.game.PowerUpObject stars) {
+        player.applyNativeTeleportEffects(shield, stars);
+    }
+
+    private static void installTransferredShoes(AbstractPlayableSprite player, boolean active, int ticks) {
+        String code = "SpeedShoes-" + player.getCode();
+        if (!active || ticks == 0) player.currentTimerManager().removeTimerForCode(code);
+        else {
+            var timer = new com.openggf.timer.timers.SpeedShoesTimer(code, player);
+            timer.setTicks(ticks);
+            player.currentTimerManager().registerTimer(timer);
+        }
+    }
+
+    /** Primitive used only within a complete native teleport transaction. */
     public static void swapNativeSpeedWords(AbstractPlayableSprite first, AbstractPlayableSprite second) {
         var firstWords = first.nativeSpeedPolicy() != null ? first.nativeSpeedWords.capture() : null;
         var secondWords = second.nativeSpeedPolicy() != null ? second.nativeSpeedWords.capture() : null;
@@ -92,6 +327,12 @@ public final class PlayableSpriteInternalAccess {
         var policy = player.nativeSpeedPolicy();
         if (policy != null) policy.giveSpeedShoes(player);
         else player.nativeSpeedWords.forget();
+    }
+
+    /** Native flag clear outside the expiry routine. Discard the inactive countdown without applying expiry effects. */
+    public static void clearSpeedShoesFlag(AbstractPlayableSprite player) {
+        player.speedShoes = false;
+        PlayableSpeedShoesLifecycle.restoreTimer(player, false, 0);
     }
 
     static void expireNativeSpeedShoes(AbstractPlayableSprite player) {
@@ -133,6 +374,39 @@ public final class PlayableSpriteInternalAccess {
     }
 
     /**
+     * Forces the held and pressed bytes of the logical pad word separately
+     * (Ctrl_*_held_logical / Ctrl_*_pressed_logical). Only the pressed jump bit
+     * is consumed; it supplies the frame's logical jump press.
+     */
+    public static void setForcedInputMasks(AbstractPlayableSprite sprite, int heldMask, int pressedMask) {
+        // The held word goes through the public setter (as restoreForcedInput);
+        // the write that follows replaces only the pressed byte.
+        sprite.setForcedInputMask(heldMask);
+        PlayableForcedInput.write(sprite, heldMask, pressedMask);
+    }
+
+    public static int forcedPressedMask(AbstractPlayableSprite sprite) {
+        return sprite.forcedPressedMask;
+    }
+
+    /**
+     * Saves the forced held/pressed bytes, then clears the forced word and its
+     * one-shot latches (as {@link AbstractPlayableSprite#clearForcedInputMask}).
+     */
+    public static int takeForcedInput(AbstractPlayableSprite sprite) {
+        int packed = sprite.getForcedInputMask() | (sprite.forcedPressedMask << 8);
+        sprite.clearForcedInputMask();
+        return packed;
+    }
+
+    /** Restores the held word through the public setter, then its separate pressed byte. */
+    public static void restoreForcedInput(AbstractPlayableSprite sprite, int packed) {
+        int held = packed & 0xFF;
+        sprite.setForcedInputMask(held);
+        PlayableForcedInput.write(sprite, held, (packed >>> 8) & 0xFF);
+    }
+
+    /**
      * Writes a native scripted logical word without rewriting the follower history
      * already recorded by the player slot. Unlike legacy forced-right steering,
      * a logical word can retain both horizontal buttons (Sonic_ChgJumpDir,
@@ -140,8 +414,26 @@ public final class PlayableSpriteInternalAccess {
      */
     public static void writeScriptedLogicalInput(AbstractPlayableSprite sprite, int heldMask, boolean jumpPress) {
         sprite.setForcedInputMask(heldMask);
+        PlayableForcedInput.write(sprite, heldMask, jumpPress ? AbstractPlayableSprite.INPUT_JUMP : 0);
         sprite.forceInputRight = false;
         sprite.logicalInputStateForScript(heldMask, jumpPress);
+    }
+
+    /** Publishes a logical word that the next ordinary player pass reads under the copy lock. */
+    public static void writeRetainedLogicalInput(AbstractPlayableSprite sprite, int heldMask, boolean jumpPress) {
+        lockControllerCopy(sprite);
+        sprite.setForcedInputMask(0);
+        sprite.logicalInputStateForScript(heldMask, jumpPress);
+    }
+
+    /** Writes a level object's signed P2 lock and its separate logical held and press bytes. */
+    public static void lockController2WithScriptedLogicalInput(
+            AbstractPlayableSprite sidekick, int heldMask, int pressedMask) {
+        writeScriptedLogicalInput(sidekick, heldMask, (pressedMask & AbstractPlayableSprite.INPUT_JUMP) != 0);
+        SidekickCpuController cpu = sidekick.getCpuController();
+        if (cpu != null) {
+            cpu.lockController2WithScriptedLogicalInput(heldMask, pressedMask);
+        }
     }
 
     /**
@@ -168,7 +460,21 @@ public final class PlayableSpriteInternalAccess {
     }
 
     public static boolean fixedCountdownOwnsDrowning(AbstractPlayableSprite sprite) {
-        return sprite.fixedLevelObjectOwnsDrowningBubbleCadence();
+        return PlayerStageHooks.fixedObjectOwnsDrowningCadence(sprite);
+    }
+
+    /**
+     * Engine-only: the standing and rolling radii (and the box heights derived from them) that
+     * the player's later radius writes use, for a stage that changes the player's size (Sonic
+     * CD's shrunk player). The current radii are not changed.
+     */
+    public static void setBodyRadii(AbstractPlayableSprite sprite, int standX, int standY, int rollX, int rollY) {
+        sprite.standXRadius = (short) standX;
+        sprite.standYRadius = (short) standY;
+        sprite.rollXRadius = (short) rollX;
+        sprite.rollYRadius = (short) rollY;
+        sprite.runHeight = (short) (standY * 2);
+        sprite.rollHeight = (short) (rollY * 2);
     }
 
     /** The fixed countdown is the sole lifetime owner for the native player slots. */
@@ -192,9 +498,23 @@ public final class PlayableSpriteInternalAccess {
         sprite.mutatorPolicySource = source;
     }
 
+    public static void movementTick(AbstractPlayableSprite sprite) {
+        sprite.dispatchMovementTick();
+    }
+
     public static com.openggf.game.mutators.HomingAttackRuntime homingAttack(AbstractPlayableSprite sprite) {
         PlayableMutatorPolicySource source = sprite.mutatorPolicySource;
-        return source == null ? null : source.homingAttack();
+        var level = sprite.currentLevelManagerIfAvailable();
+        return level == null ? (source == null ? null : source.homingAttack())
+                : com.openggf.game.session.WorldSessionPolicyAccess.getService(level.getWorldSession(),
+                        com.openggf.game.mutators.HomingAttackRuntime.class);
+    }
+
+    /** The world's beta-flight runtime, or null outside a level world. */
+    public static com.openggf.game.mutators.BetaFlightRuntime betaFlight(AbstractPlayableSprite sprite) {
+        var level = sprite.currentLevelManagerIfAvailable();
+        return level == null ? null : com.openggf.game.session.WorldSessionPolicyAccess.getService(
+                level.getWorldSession(), com.openggf.game.mutators.BetaFlightRuntime.class);
     }
 
     public static PlayableMutatorPolicy mutatorPolicy(AbstractPlayableSprite sprite) {
@@ -210,6 +530,15 @@ public final class PlayableSpriteInternalAccess {
     /** Runs the native display expiry before Sonic_Super can install a fresh timer. */
     public static void tickNativeDisplayInvincibility(AbstractPlayableSprite sprite) {
         sprite.tickInvincibilityDisplayTimer();
+    }
+
+    public static void tickStatus(AbstractPlayableSprite sprite,
+            com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl) {
+        if (ordinarySuperControl == null) {
+            sprite.tickStatus();
+        } else {
+            sprite.tickStatus(ordinarySuperControl);
+        }
     }
 
     /**

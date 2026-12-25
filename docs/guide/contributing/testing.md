@@ -4,58 +4,46 @@ This page covers the engine's test infrastructure and how to write tests for new
 
 All new or updated tests must use JUnit 5 / Jupiter. Do not add JUnit 4 tests, rules, runners, or `org.junit.*` imports.
 
-Published Sonic TAS tricks are indexed in the
-[representative verdict record](../../architecture/validation/2026-10-26-tas-trick-verdicts.md).
-Each completed assessment records an independent native expectation, an executed
-production scenario, a relevant control and a supported or unsupported verdict.
-The record explicitly identifies any remaining named mechanism under investigation.
-A passing
-current-limitation regression confirms an engine mismatch; it is not proof that
-the trick works. Broad families retain their original IDs and can contain
-different named tricks with different outcomes. Publication-route and whole-movie
-synchronization remain separate from representative mechanism support. The
-[first regression pass](../../architecture/validation/2026-10-26-tas-trick-regressions.md)
-preserves the earlier component-evidence assessment.
+Pick the check from what you changed:
+
+| Change | Run |
+|---|---|
+| One class or a bounded fix | The focused test: `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=<TestClass> test` |
+| Shared code, or impact you are unsure of | Main suite + guards + i18n checks: `python3 tools/testing/maven_queue.py --suite all --forks 2` |
+| Structural rules (guards) | `python3 tools/testing/maven_queue.py --suite guards` |
+| UI localization & translation gaps | `python3 tools/testing/maven_queue.py --suite i18n` |
+| Canonical trace accuracy | `python3 tools/testing/maven_queue.py --suite trace` |
+| Full trace fleet torture (442 fixtures / 3.31M frames) | `python3 tools/testing/maven_queue.py --suite trace-torture --forks 2` |
+| A public release | `-Pfull-suite`, through the [release workflow](#release-builds-in-github) only |
 
 ## Running Tests
 
 ```bash
-# Routine broad coverage: all smoke candidates, yielding admission between batches.
-python3 tools/testing/run_categories.py --category all --run
-# Focused regression (reviewed small classes select lean automatically).
+# Main regression suite (2 forks, Linux surfaceless EGL, auto-discovered ROMs):
+python3 tools/testing/maven_queue.py --suite main --forks 2
+# Main suite + structural guards + i18n checks (compile once; add --no-roms to mirror CI):
+python3 tools/testing/maven_queue.py --suite all --forks 2
+# Focused regression:
 python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestCollisionLogic test
-# Single method.
-python3 tools/testing/maven_queue.py -Dmse=off '-Dtest=TestCollisionLogic#testCollisionLogic' test
-# Public release preparation ONLY: the former complete ordinary suite.
+# Single method:
+python3 tools/testing/maven_queue.py -Dmse=off '-Dtest=TestCollisionLogic#decodesRetailEhzAndHtzPrimaryCollisionIndices' test
+# Structural guards:
+python3 tools/testing/maven_queue.py --suite guards
+# Public release preparation ONLY:
 python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B
 ```
 
-Plain Maven `test` and `package` default to the existing `smoke` exclusions;
-`-Psmoke` is an explicit alias. Full-suite validation is reserved for new public
-releases, never routine development, integration, baseline or post-integration
-checks. Add focused regressions, affected ROM/trace checks and separate guards
-as needed. Category `all` is all smoke categories, not the exhaustive full suite.
-ROM-heavy smoke coverage can still take an hour overall. The category runner
-queues at most 50 candidate classes per ordinary batch, releases shared admission
-between batches and before guards, and retains the worktree lock throughout.
-Queue waits do not consume its execution timeout. Raw unfiltered Maven runs remain
-monolithic; use the runner for broad local coverage and package with `-DskipTests`.
+`tools/testing/maven_queue.py` schedules Linux builds and tests through
+`agent-run`, guards the current worktree's `target/` directory with an
+`fcntl.flock`, strips display variables for Mesa `surfaceless-egl`, and
+discovers verified ROMs/CHD automatically. Package without tests via
+`python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests`.
 
-Every category `--run` checks tool prerequisites automatically. Its final
-`VERDICT` states the tested source, executed coverage and allowed/unexplained skip
-counts. Unexplained or required skips mean incomplete validation (exit 1). Passing
-runs clean up automatically; failed or incomplete runs retain bounded diagnostics.
-Inspect their `results.json`, then remove them with
-`python3 tools/testing/run_categories.py --acknowledge <run-id>`.
+See [testing utilities](../../../tools/testing/README.md#build-only-maven-execution-and-queued-tests).
 
-See [testing utilities](../../../tools/testing/README.md#default-suite-and-release-only-validation).
-
-Tests use one reused 3 GiB JVM by default. `test-concurrent` opts into two forks;
-Jupiter execution remains serial inside each fork. The category runner groups
-reviewed low-heap classes separately and caps Maven and each such fork at 1 GiB.
-Selection stays complete; qualified two-fork batches use shared 5 GiB / 8-core
-admission. Heavy two-fork batches retain normal exclusive admission.
-Guards use a separate normal one-worker JVM.
+Tests use one reused 3 GiB JVM by default, or two forks with `--forks 2`
+(`-Ptest-concurrent`); Jupiter execution remains serial inside each fork.
+Guards run in their own JVM under `-Pguards`.
 
 ### Short survival witnesses and manual soaks
 
@@ -89,15 +77,32 @@ python3 tools/testing/maven_queue.py -Dmse=off -Ptracechaser-integration \
   '-Dtest=com.openggf.trace.TestTraceChaserV5ConsumerContract#initializedCheckoutPreservesConsumerCopiesFromDeclaredImmutableOrigin' test -B
 ```
 
+### TAS trick verdicts
+
+Published Sonic TAS tricks are indexed in the
+[representative verdict record](../../architecture/validation/2026-10-26-tas-trick-verdicts.md).
+Each completed assessment records an independent native expectation, an executed
+production scenario, a relevant control and a supported or unsupported verdict.
+The record explicitly identifies any remaining named mechanism under investigation.
+A passing current-limitation regression confirms an engine mismatch; it is not
+proof that the trick works. Broad families retain their original IDs and can contain
+different named tricks with different outcomes. Publication-route and whole-movie
+synchronization remain separate from representative mechanism support. The
+[first regression pass](../../architecture/validation/2026-10-26-tas-trick-regressions.md)
+preserves the earlier component-evidence assessment.
+
 ## CI in GitHub
 
 | Event | What runs |
 |---|---|
-| Push to `develop` or `next` | Basic CI: the `smoke` profile, once the branch has had no push for 30 minutes. Branch policy runs at once in its own workflow and checks every commit since its last successful run. |
+| Push to `develop` or `next` | Basic CI in the Integration smoke workflow (`integration-smoke.yml`): the `smoke` profile, once the branch has had no push for 30 minutes. Branch policy runs at once in its own workflow and checks every commit since its last successful run. |
 | Non-draft pull request, any base | Routine CI: branch policy, the bounded smoke suite and `-Pguards`. Draft PRs run nothing until marked ready; a newer push cancels the older run. |
 | Push to `master` | The Release workflow below: full validation, native packaging, publication. |
 | Push to a feature or bugfix branch | Nothing. Open a pull request, or run CI by hand. |
-| Manual dispatch | Smoke and guards on the chosen ref. `trace_replay` adds the ROM-fixture develop trace replay on the self-hosted runner. |
+| Manual dispatch | The CI workflow (`ci.yml`) runs smoke and guards on the chosen ref. The ROM-fixture develop trace replay is its own manual workflow, Develop trace replay (`trace-replay.yml`), on the self-hosted runner. |
+
+<details>
+<summary>How the 30-minute quiet period works</summary>
 
 The 30-minute quiet period is the `ci-quiet-period` environment's wait timer
 (repository Settings -> Environments). The smoke job waits there without using a
@@ -105,6 +110,8 @@ runner, and a newer push to the same branch cancels the wait and starts another,
 so a burst of pushes produces one smoke run for its last commit. Edit the timer
 there to change the delay. Deleting the environment removes the delay: GitHub
 recreates it on the next run without a timer.
+
+</details>
 
 Guards are not part of push CI, so run `-Pguards` locally before pushing
 straight to `develop` or `next`. Pull requests do not build native packages;
@@ -119,7 +126,7 @@ on these runners, so ROM-dependent skips remain visible in the uploaded test
 evidence; a successful cloud build does not establish ROM replay parity.
 
 A push to `master` validates, builds and publishes a release with a new
-version tag; see [publishing a GitHub release](../../project/release-publishing.md).
+version tag; see [publishing an OpenGGF release](../../project/release-publishing.md).
 Manual Release dispatch is for release preparation; it runs full-suite and builds
 without publishing. Routine manual CI uses smoke.
 
@@ -130,6 +137,9 @@ input also enables the unchanged strict checks on a separately configured
 cloud builds. The no-regression policy in
 [release 6 trace scope](../../status/trace-scope-release-6.md) still applies to
 ROM-backed sign-off.
+
+<details>
+<summary>History boundary and content audit for release checks</summary>
 
 Release checks use the fixed reviewed `develop` snapshot
 `45cecf566825aa50612f5e687b2682fc9681aed1` as the 0.6 history boundary, as
@@ -145,10 +155,75 @@ The baseline is an immutable commit, not a moving branch name. Existing
 trailer debt is preserved without rewriting published history. Future
 baseline changes require explicit review; an audit failure is never ignored.
 
+</details>
+
 ## Rewind Tests And Benchmark
 
 The rewind system has both ordinary regression tests and an opt-in benchmark. See
 [Rewind System](rewind-system.md) for usage, limitations, and architecture details.
+
+### Object population and contact boundaries
+
+For contact retirement, start with the real landing/pushing, equal-key survivor,
+occurrence and removal-callback boundaries:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off \
+  '-Dtest=TestDynamicSolidContactRetirement,TestSolidContactMemory,TestObjectSolidContactController,TestObjectManagerRewindSnapshot,TestObjectRemovalCallbackOwnership' test
+```
+
+`TestDynamicSolidContactRetirement` covers explicit/destroyed dynamic retirement
+and a placed range-unload/reentry. Its placed case calls both object execution
+and post-camera placement: counter-mode `update()` alone does not advance the
+loader. Removing a platform must end every ride on that instance and clear its
+standing and pushing bits. The player keeps the native interaction slot, status
+and movement. Occupy the freed slot with another solid, capture, restore and
+check that the new solid still has no rider. When two objects share a spawn
+key, also check the surviving object's ride independently.
+
+For retained-SST transfer, snapshot round trips or late player effects, use:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off \
+  '-Dtest=TestSolidContactMemory,TestObjectSolidContactController,TestSolidObjectManager,TestObjectManagerRewindSnapshot,TestShieldRewindPendingRestore,TestObjectManagerDynamicChainRewindRestore' test
+```
+
+The first three classes cover contact memory, real solid calls and retained-SST
+transfer; the manager snapshot class covers population round trips. The last pair
+exercises late player-bound admission and children that precede their parents in
+capture order. For a transfer walkthrough, start at
+`TestObjectSolidContactController#transitionContactsRetainLiveCarriedPieceWithoutRecreatingClearedOrNoncarriedBits`:
+real landings establish the bits, an object release and continued ride leave one
+piece live, then the production transition carries only the surviving owner.
+`TestSolidObjectManager` supplies the non-surviving-object control. For late
+effects, follow reverse player-refresh/identity and retry in
+`TestShieldRewindPendingRestore`. Snapshot piece-key restoration is a separate
+boundary from live-manager transfer.
+
+For ordinary graph reconstruction, constructor-child families and forward
+references, use:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off \
+  '-Dtest=TestConstructorChildFamilyRewind,TestObjectManagerDynamicChainRewindRestore,TestTwoPhaseRestoreOrdering,TestObjectManagerRewindSnapshot,TestModOwnedDynamicObjectRewind' test
+```
+
+`TestConstructorChildFamilyRewind` distinguishes interleaved same-class families,
+moving children and deferred/absent parents. `TestObjectRewindExactAdoption`
+instead exercises event-owned exact SST-slot adoption and rollback; add it when
+changing that separate surface. It is not the ordinary constructor-child witness.
+
+The late-effect witness calls actual player refresh hooks in reverse order and
+compares captured identities and the complete object snapshot. It covers the
+deferred scalar restore path; `TestTwoPhaseRestoreOrdering` covers references
+between actors reconstructed in the ordinary graph pass.
+
+Use the [ownership map](architecture.md#finding-an-object-lifecycle-owner) to find
+the production entry. Check which cases executed and why any skipped. This
+bounded command does not replace change-based smoke, guards or affected ROM/trace
+checks required by the change.
+
+### General rewind coverage
 
 Run the regular rewind suite:
 
@@ -336,6 +411,21 @@ export SONIC_2_ROM_PATH="/absolute/s2.gen"
 export SONIC_3K_ROM_PATH="/absolute/s3k.gen"
 ```
 
+The wrappers also discover the Sonic CD (USA) disc as a CHD v5 file (`*.chd`)
+in the same places and pass it as `-Dsoniccd.disc.path=<the .chd>`. The CHD is
+recognised by its header's raw-data SHA-1 rather than by hashing the whole file;
+the engine verifies the whole disc against the USA release when a test opens
+it. Name a `.cue` sheet or another CHD yourself with `-Dsoniccd.disc.path=`.
+`-Dsoniccd.media.root=<directory holding USA/<disc>.cue>` (with `Europe/` and
+`Japan/` beside it) wins over the disc path; the regional and CUE-layout checks
+need it and skip without it. Native Sonic CD recordings are user-local and never
+committed; tests read them from `-Dsoniccd.native.root` (default
+`<media root>/../native` when a media root is set) and skip without them. A
+category run sees the media and native roots only through `MAVEN_ARGS` or a JVM
+option variable, and declares those inputs present only when the property is
+set. See
+[configuration](../../../CONFIGURATION.md#sonic-cd-disc-and-native-captures).
+
 ## HeadlessTestFixture
 
 The `HeadlessTestFixture` provides a builder-pattern API for setting up a test level
@@ -492,12 +582,143 @@ Current examples:
 - `TestS1Ghz1TraceReplay`
 - `TestS1Mz1TraceReplay`
 
-Run them with:
+Run these release-6 examples with the replay profile:
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off \
+python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dsurefire.forkCount=1 \
   -Dtest=TestS1Ghz1TraceReplay,TestS1Mz1TraceReplay test
 ```
+
+### Diagnose one trace replay
+
+1. **Run one concrete segment with fresh output.** Use Java 25 and the
+   parameterized segment localizer (`TestTraceSegmentLocalizer`, `-Ptrace-segment`)
+   with unused output directories (here `hcz-attempt-1`):
+
+   ```bash
+   python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segment \
+     -Dsurefire.forkCount=1 -Dtrace.print.summary=true \
+     -Dopenggf.surefire.reports=target/hcz-attempt-1/surefire \
+     -Dopenggf.trace.reports=target/hcz-attempt-1/trace-reports \
+     -Dtrace.segment=s3k/runs/s3k-sonic-tails-complete-emeralds/hcz test
+   ```
+
+2. **Check prerequisites and this invocation's result.** Check the wrapper's
+   verified-ROM discovery line, fixture payload and referenced movie (lookup
+   below). Read this class's fresh Surefire result in
+   `target/hcz-attempt-1/surefire/`. Confirm the invocation executed without
+   errors or skips. Setup failures and prerequisite skips before a new trace
+   report is published may leave an older trace artifact in a reused directory.
+
+3. **Execute the printed triage command.** The standalone
+   `AbstractTraceReplayTest` driver prints its concrete test, resolved fixture,
+   exact report and a copyable triage command; `trace.print.summary=true` prints
+   that route on success too. Execute the actual command to inspect the report,
+   sibling context and fixture's plain or compressed auxiliary evidence without
+   finding hashed report names yourself.
+
+4. **Interpret the gate and coverage limits.** Confirm in the published report
+   or triage brief that this invocation reached its intended gate. The brief
+   distinguishes a completed comparison gate, an incomplete prefix and reports with no published
+   gate, whose completion is UNKNOWN. Triage reads saved evidence and does not
+   certify freshness or process success. Planned trace rows and retained
+   comparison rows count different boundaries, so totals need not match.
+   The report's optional `recorded_fields` lists retained per-frame result keys
+   across all verification groups, including MATCHes and exemptions. Absent
+   metadata means unknown; an empty list means no field results were retained.
+   Names do not prove strict equality, comparator execution or bootstrap coverage.
+   Indexed object/art fields can make the literal brief list long; the JSON
+   retains the full list. Auxiliary availability is best effort: an absent or
+   unrecognised optional field does not establish full reference coverage.
+   Standalone segments are instrumentation;
+   run chains supply release-gate evidence. A completed leaf does not establish
+   run-chain parity.
+
+   For a real divergence, read the
+   [trace diagnosis procedure](../../../.agents/skills/trace-replay-bug-fixing/SKILL.md)
+   and its linked measurement hazards before reporting counts or changing code.
+   Comparison spans use the loaded `TraceFrame.frame()` key from the CSV; the
+   replay loop's row ordinal and ROM counters are separate. Check each auxiliary
+   lookup's key rather than assuming the numbers coincide. Trace comparisons do
+   not authorise copying observed gameplay state into the engine. Record new
+   measured frontiers in the existing [frontier log](../../status/trace-frontier-log.md),
+   with the tested commit and command.
+
+#### Scope controls and shortened runs
+
+`-Dtrace.verification=all|physics|animation` selects the verification scope
+(default `all`); animation-only requires CSV v7 character-animation fields.
+The driver resolves that scope once before fixture assembly; frontier stopping,
+release assertions and publication share it, including a subclass override.
+Standalone reports use a separate scope suffix for physics and animation.
+Triage uses the scope saved in the report's gate for its first divergence,
+bootstrap diagnosis, context/auxiliary focus and frontier-log hint. Bootstrap
+discrepancies belong to physics. The published totals and summary still cover
+all verification groups, so a narrow brief can select a later mismatch or show
+no selected divergence while the global error count remains positive.
+Changing a JVM property while reading a saved report does not change that scope.
+
+Narrow diagnosis requires every published error/warning group to carry a
+canonical `verification_group` (`physics` or `animation`). Unclassifiable groups
+fail evidence reading instead of appearing clean. ALL and absent-gate reports
+retain their global diagnosis and accept older unclassified groups; absence of
+a replay gate still means UNKNOWN completion.
+
+For a shorter diagnostic run, `-Dtrace.frontierOnly=true` stops after the first
+selected error and its context window; an early stop publishes an INCOMPLETE
+gate. `-Dtrace.print.context=true` prints the first error's context to stderr.
+`-Dtrace.context.radius=<frames>` sets the context radius (default 2), used by
+both report windows and frontier stopping. These switches do not relax assertions
+or make a shortened prefix complete.
+
+#### Fixture lookup, producer differences and freshness exceptions
+
+The concrete test's `game()`, `zone()`, `act()` and `traceDirectory()` identify
+the engine entry and fixture. Read its `metadata.json` for the recorded team,
+row count and `source_bk2`. The replay loader first checks the fixture parent's
+`_movies/<source_bk2>`, then the run-root movie beside the segment directories,
+then a retained `.bk2` in the fixture directory. Sonic/Tails run segments use
+the run-root placement; not every movie lives in the game's `_movies/` pool.
+A missing movie can skip the test.
+
+Find current lane membership in the `trace-replay`, `trace-replay-r7` and
+`trace-segment` profiles in [root pom.xml](../../../pom.xml).
+The [release-scope record](../../status/trace-scope-release-6.md) describes historical
+scope; its status table and a test's comments are not current results.
+The first HCZ leaf ends at the giant-ring transition into `ss_5`. For the
+act-spanning neighbour, pass `-Dtrace.segment=s3k/runs/s3k-sonic-tails-complete-emeralds/hcz_2`
+with the same command and fresh output directories. `hcz_2` is the second HCZ segment,
+not an act-2-only test. It enters engine act
+index 0 and crosses the act transition. Use metadata and recorded
+`zone_act_state` events to locate the mismatch's act; copied run-wide notes and
+the report's initial logical key are insufficient.
+
+Some current special-stage/credits producers omit gate metadata and do not
+print the standalone diagnostic route; inspect their own publication and
+Surefire evidence. Credits currently publish only on divergence, so even a
+clean rerun can leave an older failing report. UNKNOWN does not by itself mean
+an old file.
+
+Standalone level reports may also publish `carried_entry_diagnostics`: the
+provenance, disagreements and unresolved notes from the entry evaluation that
+was already computed by the one carried-state import. Triage lists those strings
+separately from mismatches and completion. Presence means an evaluation was
+reported; it does not establish which gameplay values were imported, complete
+entry provenance or run-chain parity, even when both note lists are empty.
+Absent metadata means not reported/unknown, including paths that never computed
+that evaluation. Special-stage, credits and continuous drivers do not acquire
+this standalone diagnostic claim. Malformed present diagnostics fail evidence
+reading with CLI status 1 and no brief; older reports without them remain readable.
+
+On method entry, the standalone driver retires earlier report/context/owner files
+only when their sidecar verifies this invocation, lane and verification scope.
+It preserves unverified or foreign artifacts, and leaves the whole triple when
+the context path is a link or directory. Retirement is also disabled if the report
+path or any ancestor is symbolic, even though publication can follow that link.
+Conditions and extensions that prevent method entry cannot use retirement, so
+it does not replace fresh output directories and Surefire evidence. An owner
+hash distinguishes tests, not freshness. Preserve prior evidence before clearing
+generated reports, and keep output in this worktree's `target/`.
 
 For the full workflow, including recording traces and reading divergence reports, see
 [Trace Replay Testing](trace-replay.md).
@@ -508,7 +729,11 @@ Visual regression tests capture rendered frames and compare them against referen
 They verify that changes to the rendering pipeline or art loading do not introduce visual
 regressions.
 
-These tests require ROM files and a GPU context. They typically:
+These tests require ROM files and a GPU context. On Linux, add
+`-Dopenggf.headless.gl=surfaceless-egl` to the queued Maven command so they render
+offscreen without a display; see
+[offscreen rendering prerequisites](headless-testing.md#offscreen-rendering-prerequisites).
+They typically:
 1. Load a level and set the camera to a known position.
 2. Render one or more frames.
 3. Compare the rendered output against a stored reference image.

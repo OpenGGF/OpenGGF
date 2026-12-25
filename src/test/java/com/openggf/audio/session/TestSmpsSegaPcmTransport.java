@@ -132,7 +132,13 @@ class TestSmpsSegaPcmTransport {
         recording.session.beginSegaPcmTransport(new byte[] {0x10, 0x20});
 
         assertTrue(recording.session.segaPcmTransportActive());
-        assertEquals(List.of("YM:0:2B:80"), recording.writes.events());
+        // zPlaySegaSound (Sound/Z80 Sound Driver.asm:2703-2719) calls
+        // zStopAllSound before the PCM loop enables the DAC.
+        List<String> entryWrites = recording.writes.events();
+        assertEquals(Sonic3kSmpsPhysicalPolicy.INSTANCE.stopAll().writes().size() + 1,
+                entryWrites.size());
+        assertEquals(List.of("YM:0:2B:00", "YM:0:27:00", "YM:0:2B:80"),
+                entryWrites.subList(entryWrites.size() - 3, entryWrites.size()));
         assertEquals(SmpsServiceOutcome.SEGA_PCM_TRANSPORT,
                 recording.session.serviceForward());
         assertEquals(SmpsServiceOutcome.SEGA_PCM_TRANSPORT,

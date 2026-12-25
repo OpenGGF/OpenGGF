@@ -13,7 +13,8 @@ public record HardwareTimingSnapshot(
         boolean recordedAdmissionActive,
         boolean hasSubmitted,
         HardwareServiceBoundary lastServicedBoundary,
-        Set<HardwareWorkHandle> unrepresentedSubmissions) {
+        Set<HardwareWorkHandle> unrepresentedSubmissions,
+        Set<HardwareWorkHandle> retiredRecordedClaims) {
 
     public HardwareTimingSnapshot {
         Objects.requireNonNull(nextOrdinals, "nextOrdinals");
@@ -25,6 +26,19 @@ public record HardwareTimingSnapshot(
         jobs = List.copyOf(jobs);
         unrepresentedSubmissions = Set.copyOf(Objects.requireNonNull(
                 unrepresentedSubmissions, "unrepresentedSubmissions"));
+        retiredRecordedClaims = Set.copyOf(retiredRecordedClaims);
+    }
+
+    public HardwareTimingSnapshot(
+            Map<HardwareWorkKind, Long> nextOrdinals,
+            List<HardwareTimingJob.Snapshot> jobs,
+            Map<HardwareWorkKind, HardwareReadinessAdmissionPolicy> admissionPolicies,
+            boolean recordedAdmissionActive,
+            boolean hasSubmitted,
+            HardwareServiceBoundary lastServicedBoundary,
+            Set<HardwareWorkHandle> unrepresentedSubmissions) {
+        this(nextOrdinals, jobs, admissionPolicies, recordedAdmissionActive,
+                hasSubmitted, lastServicedBoundary, unrepresentedSubmissions, Set.of());
     }
 
     /** Legacy shape for callers predating unrepresented-submission tracking. */
@@ -36,7 +50,7 @@ public record HardwareTimingSnapshot(
             boolean hasSubmitted,
             HardwareServiceBoundary lastServicedBoundary) {
         this(nextOrdinals, jobs, admissionPolicies, recordedAdmissionActive,
-                hasSubmitted, lastServicedBoundary, Set.of());
+                hasSubmitted, lastServicedBoundary, Set.of(), Set.of());
     }
 
     /** Compatibility summary for callers that only distinguish active replay from live mode. */

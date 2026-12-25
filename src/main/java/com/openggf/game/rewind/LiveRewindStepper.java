@@ -3,9 +3,11 @@ package com.openggf.game.rewind;
 import com.openggf.LevelFrameContext;
 import com.openggf.LevelFrameResult;
 import com.openggf.LevelFrameStep;
+import com.openggf.NativeTitleCardIteration;
 import com.openggf.control.InputHandler;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.RecordedInputSnapshots;
+import com.openggf.game.internal.BonusStageFrameLifecycle;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.session.GameplayModeContext;
@@ -61,12 +63,21 @@ final class LiveRewindStepper implements RewindSeekAwareEngineStepper {
             InputHandler liveInput,
             LevelFrameContext context,
             PlcLifecycleFrame lifecycleFrame) {
-        com.openggf.game.internal.BonusStageFrameLifecycle.beforeReplayFrame(owner);
-        // Live history contains completed gameplay ticks, not the paused host
-        // presentations between them. The first recorded tick after gamepad
-        // unpause still holds Start; applying it as another ROM pause would
-        // suppress the tick being reconstructed. Preserve the original pad
-        // sample for gameplay below, but only re-admit the initial sprite pass.
+        var metadata = inputs.pacingFrame(input.frameIndex());
+        if (metadata != null && metadata.isCampaignPauseWait(owner)) {
+            try {
+                metadata.restoreBeforeTick(owner, null);
+                LevelFrameStep.serviceVBlankOnly(context, lifecycleFrame, PlcLifecyclePhase.NORMAL_PAUSE);
+                metadata.restoreAfterTick(owner, null);
+                return LevelFrameResult.PAUSED;
+            } finally {
+                metadata.endReplay(owner);
+            }
+        }
+        boolean bonusOwnsOverlay = BonusStageFrameLifecycle.beforeReplayFrame(owner);
+        // The remaining history rows are admitted level ticks. A frame
+        // released by native B/C still carries Game_paused inside the body.
+        // Bypass pause admission here, then restore its recorded body state.
         if (context.gameStateManager() != null) {
             context.gameStateManager().setGamePaused(false);
         }
@@ -80,9 +91,16 @@ final class LiveRewindStepper implements RewindSeekAwareEngineStepper {
         if (admission.result() == LevelFrameResult.SETUP_ONLY) {
             return admission.result();
         }
+        // Like GameLoop.updateLevelMode, advance the overlay before the level
+        // events. Its exit can submit art on the same frame as a terrain swap.
+        if (!bonusOwnsOverlay && admission.result() == LevelFrameResult.GAMEPLAY_FRAME) {
+            var title = context.gameModule().getTitleCardProvider();
+            if (title != null) {
+                NativeTitleCardIteration.updateLevelOverlay(owner, title);
+            }
+        }
         Bk2FrameInput previous =
                 inputs.read(Math.max(inputs.earliestFrame(), input.frameIndex() - 1));
-        var metadata = inputs.pacingFrame(input.frameIndex());
         var gameplayMode = owner;
         var recorded = RecordedInputSnapshots.fromBk2(input, previous);
         liveInput.setLogicalOverride(metadata == null ? recorded : metadata.admitted(recorded, gameplayMode, null));
@@ -93,7 +111,7 @@ final class LiveRewindStepper implements RewindSeekAwareEngineStepper {
                     context, lifecycleFrame, PlcLifecyclePhase.ORDINARY_LEVEL,
                     level, camera, () -> sprites.update(liveInput),
                     LevelFrameStep.DIRECT_WRAPPER);
-            com.openggf.game.internal.BonusStageFrameLifecycle.afterReplayFrame(gameplayMode);
+            BonusStageFrameLifecycle.afterReplayFrame(gameplayMode);
             if (metadata != null) metadata.restoreAfterTick(gameplayMode, null);
             return result;
         } finally {

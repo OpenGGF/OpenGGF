@@ -1,5 +1,7 @@
 package com.openggf.game.rewind;
 
+import com.openggf.platform.Records;
+
 import com.openggf.game.rewind.snapshot.GenericObjectSnapshot;
 import com.openggf.game.rewind.snapshot.LevelSnapshot;
 import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot;
@@ -66,6 +68,14 @@ public final class RewindSnapshotDiff {
                 || !(bv instanceof ObjectManagerSnapshot ob)) {
             collectDiffs(path, av, bv, diffs);
             return;
+        }
+        if (!Arrays.equals(oa.overflowUsedSlotsBits(), ob.overflowUsedSlotsBits())) {
+            collectUsedSlotBitDiffs(path + ".overflowUsedSlotsBits",
+                    oa.overflowUsedSlotsBits(), ob.overflowUsedSlotsBits(), diffs);
+        }
+        if (!oa.pendingAnimationSteps().equals(ob.pendingAnimationSteps())) {
+            diffs.add(path + ".pendingAnimationSteps: A=" + oa.pendingAnimationSteps()
+                    + " B=" + ob.pendingAnimationSteps());
         }
         if (!Arrays.equals(oa.usedSlotsBits(), ob.usedSlotsBits())) {
             diffs.add(path + ".usedSlotsBits differs");
@@ -225,19 +235,19 @@ public final class RewindSnapshotDiff {
             collectRewindObjectStateBlobDiffs(path, ba, bb, diffs);
             return;
         }
-        if (cls.isRecord()) {
-            for (var c : cls.getRecordComponents()) {
+        if (Records.isRecord(cls)) {
+            for (var c : Records.components(cls)) {
                 try {
-                    var accessor = c.getAccessor();
+                    var accessor = c.accessor();
                     accessor.setAccessible(true);
                     Object aV = accessor.invoke(av);
                     Object bV = accessor.invoke(bv);
                     if (!fieldContentEqual(aV, bV)) {
-                        collectDiffs(path + "." + c.getName(), aV, bV, diffs);
+                        collectDiffs(path + "." + c.name(), aV, bV, diffs);
                     }
                 } catch (ReflectiveOperationException | RuntimeException failure) {
                     throw new IllegalStateException("Cannot inspect snapshot component "
-                            + path + "." + c.getName(), failure);
+                            + path + "." + c.name(), failure);
                 }
             }
             return;
@@ -411,17 +421,17 @@ public final class RewindSnapshotDiff {
         if (a == null || b == null) return false;
         if (a.getClass() != b.getClass()) return false;
         Class<?> cls = a.getClass();
-        if (!cls.isRecord()) return Objects.equals(a, b);
-        for (var component : cls.getRecordComponents()) {
+        if (!Records.isRecord(cls)) return Objects.equals(a, b);
+        for (var component : Records.components(cls)) {
             try {
-                var accessor = component.getAccessor();
+                var accessor = component.accessor();
                 accessor.setAccessible(true);
                 Object av = accessor.invoke(a);
                 Object bv = accessor.invoke(b);
                 if (!fieldContentEqual(av, bv)) return false;
             } catch (ReflectiveOperationException e) {
                 throw new RuntimeException(
-                        "Failed to read record component " + component.getName(), e);
+                        "Failed to read record component " + component.name(), e);
             }
         }
         return true;
@@ -468,7 +478,7 @@ public final class RewindSnapshotDiff {
             }
             return true;
         }
-        if (cls.isRecord()) return recordsContentEqual(av, bv);
+        if (Records.isRecord(cls)) return recordsContentEqual(av, bv);
         if (av instanceof List<?> al && bv instanceof List<?> bl) {
             if (al.size() != bl.size()) return false;
             for (int i = 0; i < al.size(); i++) {
@@ -549,6 +559,8 @@ public final class RewindSnapshotDiff {
             return fieldContentEqual(a, b);
         }
         if (!Arrays.equals(oa.usedSlotsBits(), ob.usedSlotsBits())) return false;
+        if (!Arrays.equals(oa.overflowUsedSlotsBits(), ob.overflowUsedSlotsBits())) return false;
+        if (!oa.pendingAnimationSteps().equals(ob.pendingAnimationSteps())) return false;
         if (oa.frameCounter() != ob.frameCounter()) return false;
         if (oa.vblaCounter() != ob.vblaCounter()) return false;
         // Restore invalidates render buckets intentionally; allocator peak is

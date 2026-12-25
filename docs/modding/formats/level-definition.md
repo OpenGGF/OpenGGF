@@ -136,6 +136,19 @@ canonical placement encoding, palette ownership, and selected game-host checks;
 a successful project save alone does not establish that it can be exported.
 
 
+A native-source `.ogfproject` also retains a bounded `nativeSource` in its
+checksummed payload: media identity, stage, zone, act, period, program and block
+grid side. It contains no filesystem path or executable provider name. Missing
+`nativeSource` in older flat projects means the original flat contract; it does
+not authorize native collision remaps. Source-backed runtime materialization must
+validate the reference against opened media and reload native stage data before
+applying edits. Directory/ZIP level exports have no such contract and cannot
+represent these projects. Internal CD replay now reloads through the native game
+owner and applies the saved authored state, retaining source loop/layout semantics
+and object secondary bytes by placement ID. New object IDs use second subtype
+zero and the current period mask. Layout resizing is explicitly refused by replay.
+Creator-facing playtest integration remains under development.
+
 ## Editor palette authoring
 
 The level editor edits creator-owned palette cells using exact Genesis 9-bit
@@ -161,10 +174,11 @@ Both baked versions accept optional `settings` (omitting it gives the default):
 Each member may be null. `background` uses an unsigned-byte stock zone/act from
 the target host's `ModLevelSettingsProvider` catalogue. No arbitrary handler class
 is loaded. `waterHeight` is a signed 16-bit fixed surface, using the host's ROM
-water palette provider. `team` uses persisted character keys and at most 16
-sidekicks; unavailable characters and unsupported required sidekick teams fail
-rather than falling back. Unknown members,
-coercions and unsupported sources fail. Default settings preserve flat/dry,
+water palette provider. `team` uses persisted character keys with sidekicks in
+follow order. Unavailable characters and unsupported required sidekick teams
+fail validation. At launch, the team must fit the host scene's available
+character art space. Teams above 32 sidekicks may slow the game down.
+Unknown members, coercions and unsupported sources fail. Default settings preserve flat/dry,
 unrestricted launches. Explicit runtime factories cannot also own scroll/water
 when these settings supply those services.
 

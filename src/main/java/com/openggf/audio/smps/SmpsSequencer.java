@@ -56,6 +56,8 @@ public class SmpsSequencer implements CoordFlagContext {
     private final DacData dacData;
     private final int tempoModBase;
     private final List<Track> tracks = new ArrayList<>();
+    // Derived from the immutable SFX program when the sequencer is constructed.
+    private int heldFmSfxChannels;
     /** Immutable ROM-header-order projection into {@link #tracks}. */
     private int[] sfxHeaderOrderIndices = new int[0];
 
@@ -98,7 +100,7 @@ public class SmpsSequencer implements CoordFlagContext {
     public void setSampleRate(double sampleRate) {
         if (sampleRate > 0.0) {
             this.sampleRate = sampleRate;
-            this.samplesPerFrame = sampleRate / region.frameRate;
+            this.samplesPerFrame = sampleRate / serviceRate();
         }
     }
 
@@ -197,6 +199,7 @@ public class SmpsSequencer implements CoordFlagContext {
         private int fadeAddPsg;
         private boolean fadeActive;
         private boolean fadeOut;
+        private boolean deferFirstFadeStep;
         private double sampleRate;
         private double samplesPerFrame;
         private double sampleCounter;
@@ -267,6 +270,7 @@ public class SmpsSequencer implements CoordFlagContext {
         token.fadeAddPsg = fadeState.addPsg;
         token.fadeActive = fadeState.active;
         token.fadeOut = fadeState.fadeOut;
+        token.deferFirstFadeStep = fadeState.deferFirstStep;
         token.sampleRate = sampleRate;
         token.samplesPerFrame = samplesPerFrame;
         token.sampleCounter = sampleCounter;
@@ -328,6 +332,7 @@ public class SmpsSequencer implements CoordFlagContext {
         fadeState.addPsg = token.fadeAddPsg;
         fadeState.active = token.fadeActive;
         fadeState.fadeOut = token.fadeOut;
+        fadeState.deferFirstStep = token.deferFirstFadeStep;
         sampleRate = token.sampleRate;
         samplesPerFrame = token.samplesPerFrame;
         sampleCounter = token.sampleCounter;
@@ -398,6 +403,7 @@ public class SmpsSequencer implements CoordFlagContext {
         to.voiceData = from.voiceData;
         System.arraycopy(from.voiceScratch, 0, to.voiceScratch, 0, to.voiceScratch.length);
         to.voiceId = from.voiceId;
+        to.s3kTlPointerInitialized = from.s3kTlPointerInitialized;
         to.baseFnum = from.baseFnum;
         to.baseBlock = from.baseBlock;
         if (to.loopCounters.length != from.loopCounters.length) {
@@ -432,6 +438,7 @@ public class SmpsSequencer implements CoordFlagContext {
         to.modEnvMult = from.modEnvMult;
         to.modEnvCache = from.modEnvCache;
         to.modEnvHold = from.modEnvHold;
+        to.sustainFmFrequency = from.sustainFmFrequency;
         to.rawFreqMode = from.rawFreqMode;
         to.rawFrequency = from.rawFrequency;
         to.instrumentId = from.instrumentId;
@@ -474,6 +481,7 @@ public class SmpsSequencer implements CoordFlagContext {
         int addPsg;
         boolean active;
         boolean fadeOut; // true = Fade Out, false = Fade In
+        boolean deferFirstStep;
     }
 
     private final FadeState fadeState = new FadeState();
@@ -558,7 +566,7 @@ public class SmpsSequencer implements CoordFlagContext {
         public int rawDuration;
         public int scaledDuration;
         public int fill; // note-off shortening in ticks
-        public int fillCounter; // live S1/S2 NoteTimeout countdown
+        public int fillCounter; // live note-fill countdown
         public boolean resting; // S1/S2 PlaybackControl bit 1
         /**
          * Withholds the PSG attenuation byte while the envelope is stepped.
@@ -579,6 +587,7 @@ public class SmpsSequencer implements CoordFlagContext {
         // Scratch buffer for voice data modification (avoids allocation in refreshInstrument)
         public final byte[] voiceScratch = new byte[25];
         public int voiceId;
+        public boolean s3kTlPointerInitialized;
         public int baseFnum;
         public int baseBlock;
         public int[] loopCounters = new int[8]; // Increased from 4 to reduce runtime reallocation
@@ -613,6 +622,7 @@ public class SmpsSequencer implements CoordFlagContext {
         public int modEnvMult;
         public int modEnvCache;
         public boolean modEnvHold;
+        private boolean sustainFmFrequency;
         public boolean rawFreqMode;
         public int rawFrequency;
         public int instrumentId;
@@ -743,7 +753,7 @@ public class SmpsSequencer implements CoordFlagContext {
         this.tempoModBase = this.config.getTempoModBase();
         this.dacData = dacData;
         dividingTiming = smpsData.getDividingTiming();
-        if (dividingTiming == 0) {
+        if (dividingTiming == 0 && !usesS3kZ80Rules()) {
             dividingTiming = 1;
         }
         normalTempo = smpsData.getTempo();
@@ -957,15 +967,30 @@ public class SmpsSequencer implements CoordFlagContext {
         }
     }
 
+    /** Video-frame cadence of the region unless the configuration names a timer-clocked driver. */
+    private double serviceRate() {
+        int clock = config.getServiceClockNumerator();
+        int clocksPerService = config.getServiceClockDenominator();
+        return clock > 0 && clocksPerService > 0 ? (double) clock / clocksPerService : region.frameRate;
+    }
+
     public void setRegion(Region region) {
         this.region = region;
-        this.samplesPerFrame = sampleRate / region.frameRate;
+        this.samplesPerFrame = sampleRate / serviceRate();
         calculateTempo();
     }
 
     public void setSpeedShoes(boolean active) {
         this.speedShoes = active;
         calculateTempo();
+    }
+
+    /** Seeds a newly activated classic package after the session applies its speed-shoes state. */
+    public void seedPackageTempoOnActivation() {
+        var parameters = SmpsMusicParameters.of(smpsData);
+        if (speedShoes && parameters.tempoEffects() && parameters.speedUpTempo() != null) {
+            tempoAccumulator = tempoWeight;
+        }
     }
 
     public void setFm6DacOff(boolean active) {
@@ -991,6 +1016,13 @@ public class SmpsSequencer implements CoordFlagContext {
         }
     }
 
+    /** Applies one dispatch's key adjustment to the fresh tracks before snapshotting. */
+    public void transposeSfxHeader(int semitones) {
+        for (Track track : tracks) {
+            track.keyOffset = wrapSignedByte(track.keyOffset + semitones);
+        }
+    }
+
     public void setSfxMode(boolean active) {
         this.sfxMode = active;
         int div = smpsData.getDividingTiming();
@@ -1007,7 +1039,7 @@ public class SmpsSequencer implements CoordFlagContext {
         }
         // SFX tick every tempo frame; keep frame pacing tied to region to avoid
         // double-speed playback.
-        this.samplesPerFrame = sampleRate / region.frameRate;
+        this.samplesPerFrame = sampleRate / serviceRate();
         calculateTempo();
 
         // Safety: cap SFX to a reasonable tick budget so bad data doesn't hang forever.
@@ -1199,6 +1231,11 @@ public class SmpsSequencer implements CoordFlagContext {
         return Collections.unmodifiableList(ordered);
     }
 
+    public boolean holdsFmState(Track track) {
+        return heldFmSfxChannels != 0 && track.type == TrackType.FM
+                && (heldFmSfxChannels & (1 << track.channelId)) != 0;
+    }
+
     public int trackCount() {
         return tracks.size();
     }
@@ -1238,27 +1275,43 @@ public class SmpsSequencer implements CoordFlagContext {
         }
         List<? extends SmpsSfxData.SmpsSfxTrack> entries =
                 sfxData.getTrackEntries();
-        if (entries.size() != tracks.size()) {
-            throw new IllegalArgumentException(
-                    "SFX contains an invalid channel or pointer");
-        }
         int z80Start = smpsData.getZ80StartAddress();
         for (int index = 0; index < entries.size(); index++) {
             SmpsSfxData.SmpsSfxTrack entry = entries.get(index);
             int pointer = relocate(entry.pointer(), z80Start);
-            if (pointer < 0 || pointer >= programView.dataLength()) {
-                throw new IllegalArgumentException(
-                        "SFX track pointer is outside the program");
-            }
             int channel = entry.channelMask();
+            if (entry.holdsFmState()) {
+                if (mapFmChannel(channel) < 0) {
+                    throw new IllegalArgumentException(
+                            sfxAdmissionError("Only an FM track can hold chip state", index, entry, pointer));
+                }
+            } else if (pointer < 0 || pointer >= programView.dataLength()) {
+                throw new IllegalArgumentException(
+                        sfxAdmissionError("SFX track pointer is outside the program", index, entry, pointer));
+            }
             boolean valid = channel == 0x16 || channel == 0x10
                     || mapFmChannel(channel) >= 0
                     || mapPsgChannel(channel) >= 0;
             if (!valid) {
                 throw new IllegalArgumentException(
-                        "SFX track has an invalid channel mask");
+                        sfxAdmissionError("SFX track has an invalid channel mask", index, entry, pointer));
             }
         }
+        if (entries.size() != tracks.size()) {
+            int index = Math.min(tracks.size(), entries.size() - 1);
+            SmpsSfxData.SmpsSfxTrack entry = index >= 0 ? entries.get(index) : null;
+            throw new IllegalArgumentException(sfxAdmissionError(
+                    "SFX contains an invalid channel or pointer", index, entry,
+                    entry == null ? -1 : relocate(entry.pointer(), z80Start)));
+        }
+    }
+
+    private String sfxAdmissionError(String reason, int index,
+            SmpsSfxData.SmpsSfxTrack entry, int pointer) {
+        return "%s: sfxId=0x%02X entry=%d channel=0x%02X rawPointer=0x%04X relocatedPointer=%d programLength=%d"
+                .formatted(reason, smpsData.getId(), index,
+                        entry == null ? -1 : entry.channelMask(),
+                        entry == null ? -1 : entry.pointer(), pointer, programView.dataLength());
     }
 
     /** Adds a track to this sequencer's track list. */
@@ -1275,7 +1328,14 @@ public class SmpsSequencer implements CoordFlagContext {
         int base = normalTempo;
 
         if (speedShoes) {
-            base = config.getSpeedUpTempos().getOrDefault(smpsData.getId(), base);
+            var parameters = SmpsMusicParameters.of(smpsData);
+            if (SmpsMusicParameters.isCreatorMusic(smpsData)) {
+                if (parameters.tempoEffects() && parameters.speedUpTempo() != null) {
+                    base = parameters.speedUpTempo();
+                }
+            } else {
+                base = config.getSpeedUpTempos().getOrDefault(smpsData.getId(), base);
+            }
         }
 
         // PAL compensation belongs to the ROM driver's update counter, not to
@@ -1322,7 +1382,7 @@ public class SmpsSequencer implements CoordFlagContext {
 
         for (SmpsSfxData.SmpsSfxTrack entry : sfxData.getTrackEntries()) {
             int ptr = relocate(entry.pointer(), z80Start);
-            if (ptr < 0 || ptr >= programView.dataLength()) {
+            if (!entry.holdsFmState() && (ptr < 0 || ptr >= programView.dataLength())) {
                 continue;
             }
 
@@ -1358,7 +1418,11 @@ public class SmpsSequencer implements CoordFlagContext {
                 t.pan = 0xC0;
                 t.ams = 0;
                 t.fms = 0;
-                primeVoice(t, 0);
+                if (entry.holdsFmState()) {
+                    heldFmSfxChannels |= 1 << linearCh;
+                } else {
+                    primeVoice(t, 0);
+                }
             }
             tracks.add(t);
         }
@@ -1518,6 +1582,8 @@ public class SmpsSequencer implements CoordFlagContext {
             nextEvent = Math.min(nextEvent, getSamplesUntilNextTempoFrame());
         }
 
+        boolean fillOnTies = usesS3kZ80Rules() || usesS2Z80Rules();
+        boolean countsFill = config.isDirect68kDriver() || fillOnTies;
         for (Track t : tracks) {
             if (!t.active) {
                 continue;
@@ -1529,10 +1595,9 @@ public class SmpsSequencer implements CoordFlagContext {
 
             nextEvent = Math.min(nextEvent, samplesUntilTempoTicks(t.duration));
 
-            boolean fillPending = config.isDirect68kDriver() ? t.fillCounter > 0 : t.fill > 0;
-            if (fillPending && !t.tieNext && t.type != TrackType.DAC) {
-                int fillTicks = config.isDirect68kDriver()
-                        ? t.fillCounter : Math.max(0, t.fill + t.duration - t.scaledDuration);
+            boolean fillPending = countsFill ? t.fillCounter > 0 : t.fill > 0;
+            if (fillPending && (!t.tieNext || fillOnTies) && t.type != TrackType.DAC) {
+                int fillTicks = countsFill ? t.fillCounter : Math.max(0, t.fill + t.duration - t.scaledDuration);
                 nextEvent = Math.min(nextEvent, samplesUntilTempoTicks(fillTicks));
             }
         }
@@ -1693,9 +1758,16 @@ public class SmpsSequencer implements CoordFlagContext {
     private static final int SPECIAL_SFX_SLOT_WALK_BASE = 32;
 
     private void finishSfxTempoFrame() {
+        if (maxTicks == 0 && heldFmSfxChannels != 0) {
+            return;
+        }
         maxTicks--;
         if (maxTicks <= 0) {
             for (Track track : tracks) {
+                // A held slot has no bytecode to cap. Its retired siblings no longer own their channels.
+                if (heldFmSfxChannels != 0 && (!track.active || holdsFmState(track))) {
+                    continue;
+                }
                 track.active = false;
                 stopNote(track);
             }
@@ -1710,7 +1782,7 @@ public class SmpsSequencer implements CoordFlagContext {
 
     private void tickTrack(Track t) {
         {
-            if (!t.active)
+            if (!t.active || holdsFmState(t))
                 return;
             // Note: In SMPS, overridden tracks continue to process (tick) in the
             // background,
@@ -1746,41 +1818,47 @@ public class SmpsSequencer implements CoordFlagContext {
                     // .notegoing (s2.sounddriver.asm:832-834) and S1 from
                     // FMUpdateTrack's .notegoing (s1.sounddriver.asm:358-361).
                     // An expired timer goes to the next stream unit instead.
-                    if (!t.tieNext && t.type != TrackType.DAC) {
+                    boolean s3kTrackTiming = usesS3kZ80Rules();
+                    if (s3kTrackTiming && t.type != TrackType.DAC) {
+                        // Continuing FM notes update the volume envelope before
+                        // fill in zUpdateFMorPSGTrack (Sound/Z80 Sound Driver.asm:784-792).
+                        // HOLD preserves the live timeout in zFinishTrackUpdate
+                        // (:1056-1068). Expiry skips the rest of the pass even
+                        // when HOLD or ownership suppresses FM key-off.
+                        if (t.type == TrackType.FM) processFmVolEnvelope(t);
+                        if (t.fillCounter > 0 && --t.fillCounter == 0) {
+                            if (t.type == TrackType.PSG) {
+                                restTrack(t);
+                            } else if (!t.tieNext && !t.overridden) {
+                                stopNote(t);
+                            }
+                            return;
+                        }
+                    } else if (t.type != TrackType.DAC && usesS2Z80Rules()) {
+                        // zNoteFillUpdate (s2.sounddriver.asm:968-979) runs on
+                        // each continuing pass, even when TempoWait held the
+                        // duration or a tie preserved the live countdown.
+                        if (t.fillCounter > 0 && --t.fillCounter == 0) {
+                            t.resting = true;
+                            // zFMNoteOff (s2.sounddriver.asm:2814-2827) honours
+                            // both bits. zPSGNoteOff (s2.sounddriver.asm:1357-1368)
+                            // only honours the SFX override. Either way the
+                            // caller skips the envelope and modulation tails.
+                            if (!t.overridden && (t.type == TrackType.PSG || !t.tieNext)) {
+                                stopNote(t);
+                            }
+                            return;
+                        }
+                    } else if (!t.tieNext && t.type != TrackType.DAC) {
                         if (config.isDirect68kDriver()) {
                             if (t.fillCounter > 0 && --t.fillCounter == 0) {
-                                // S1/S2 NoteTimeoutUpdate tampers with the return address:
+                                // S1 NoteTimeoutUpdate tampers with the return address:
                                 // after note-off, the rest of this track update is skipped.
                                 stopNote(t);
                                 t.resting = true;
                                 return;
                             }
-                        } else if (config.getNoteFillTail()
-                                == SmpsSequencerConfig.NoteFillTail.S3K_SPLIT) {
-                            if (t.fillCounter > 0 && --t.fillCounter == 0) {
-                            // S3K's note fill is the same per-pass countdown,
-                            // armed unscaled from NoteFillMaster at note start
-                            // (Sound/Z80 Sound Driver.asm:1067-1068), but its two
-                            // tails differ by track type and both are tail jumps,
-                            // so the rest of the pass is skipped either way.
-                            // zUpdatePSGTrack's `jp z, zRestTrack` only sets the
-                            // rest bit and writes nothing (:4070-4074,
-                            // :2160-2164), while zUpdateFMorPSGTrack's
-                            // `jp z, zKeyOffIfActive` keys the channel off
-                            // (:786-790, :2148-2152).
-                                if (t.type == TrackType.PSG) {
-                                    restTrack(t);
-                                } else {
-                                    stopNote(t);
-                                }
-                                return;
-                            }
                         } else if (t.fill > 0 && (t.scaledDuration - t.duration) >= t.fill) {
-                            // S2's zNoteFillUpdate is a per-pass countdown that
-                            // rests the track and sends a note off
-                            // (s2.sounddriver.asm:1153-1163). The engine models it
-                            // as an elapsed comparison instead. That difference is
-                            // unverified against the S2 oracle and is left alone.
                             stopNote(t);
                         }
                     }
@@ -1798,7 +1876,7 @@ public class SmpsSequencer implements CoordFlagContext {
                         if (!psgFrequencyFirst) {
                             processPsgEnvelope(t);
                         }
-                    } else if (t.type == TrackType.FM) {
+                    } else if (t.type == TrackType.FM && !s3kTrackTiming) {
                         processFmVolEnvelope(t);
                     }
                     if (t.type == TrackType.FM || t.type == TrackType.PSG) {
@@ -1811,9 +1889,18 @@ public class SmpsSequencer implements CoordFlagContext {
                         // moved the frequency.
                         boolean resendEveryPass = config.getNoteGoingFreqSend()
                                 == SmpsSequencerConfig.NoteGoingFreqSend.EVERY_PASS;
+                        // zUpdateFMorPSGTrack's .keep_going (Sound/Z80 Sound
+                        // Driver.asm:794-799) tests PlaybackControl bit 6
+                        // after the envelope and note fill.
+                        if (t.type == TrackType.FM && t.sustainFmFrequency) {
+                            return;
+                        }
                         int freqDelta = t.modEnabled
                                 ? applyModulation(t, !resendEveryPass)
                                 : 0;
+                        if (modulationAbortsTrackPass(t)) {
+                            return;
+                        }
                         // S3K's FM .note_going returns on the rest bit before
                         // it reaches the send (Sound/Z80 Sound
                         // Driver.asm:781-783), but zUpdatePSGTrack's rest check
@@ -1855,8 +1942,17 @@ public class SmpsSequencer implements CoordFlagContext {
                 // (:3212-3221).
                 t.tieNext = false;
             }
+            int creatorCommandBudget = 1024;
+            boolean creatorMusic = SmpsMusicParameters.isCreatorMusic(smpsData);
             while (t.duration == 0 && t.active) {
-                if (t.pos >= programView.dataLength()) {
+                if (creatorMusic && --creatorCommandBudget < 0) {
+                    // An external bank can jump forever without yielding a note or duration.
+                    t.active = false;
+                    stopNote(t);
+                    LOGGER.warning("Stopped non-yielding SMPS package channel");
+                    break;
+                }
+                if (t.pos < 0 || t.pos >= programView.dataLength()) {
                     // Running off the end of the data has no ROM counterpart,
                     // since every stream ends with a track-end flag. Keep the
                     // engine's safety stop here rather than after the loop, so
@@ -1921,8 +2017,7 @@ public class SmpsSequencer implements CoordFlagContext {
                     break;
                 } else {
                     t.pos++;
-                    // 0x00 is not a valid SMPS command/note in standard mode.
-                    if (cmd == 0x00) {
+                    if (cmd == 0x00 && !usesS3kZ80Rules()) {
                         t.active = false;
                         break;
                     }
@@ -1933,6 +2028,7 @@ public class SmpsSequencer implements CoordFlagContext {
             }
 
             if (t.active && t.type == TrackType.PSG && !t.resting && t.tieNext
+                    && !modulationAbortsTrackPass(t)
                     && config.getPsgEnvRestCmd()
                             == SmpsSequencerConfig.PsgEnvRestCmd.Z80_81_AND_83) {
                 // zUpdatePSGTrack's note-start entry falls through to the same
@@ -2085,9 +2181,12 @@ public class SmpsSequencer implements CoordFlagContext {
         tempoAccumulator += tempoWeight;
         if (tempoAccumulator >= tempoModBase) {
             tempoAccumulator -= tempoModBase;
-            // Carry → delay: the pre-increment cancels this update's decrement.
+            // TempoWait (Sound/Z80 Sound Driver.asm:2607-2621) increments
+            // the native byte before the track timer decrements it.
+            // A saved zero is represented by 256. Native INC wraps that
+            // stored byte to one, and DEC then expires the note on this pass.
             for (Track t : tracks) {
-                t.duration++;
+                t.duration = usesS3kZ80Rules() ? (t.duration & 0xFF) + 1 : t.duration + 1;
             }
         } else {
             applyMusicTempoPercent();
@@ -2146,6 +2245,11 @@ public class SmpsSequencer implements CoordFlagContext {
         }
         processObservedFadeStep();
         fadeStepConsumedThisService = true;
+    }
+
+    /** The override replaces this song before its track walk, so it needs no skip flag. */
+    public void serviceRestoreFadeBeforeOverride() {
+        if (isFadingIn()) processObservedFadeStep();
     }
 
     private void processObservedFadeStep() {
@@ -2247,13 +2351,19 @@ public class SmpsSequencer implements CoordFlagContext {
     }
 
     private void processFade() {
-        if (fadeArmedOutsideService) {
+        if (fadeArmedOutsideService || fadeState.deferFirstStep) {
             fadeArmedOutsideService = false;
+            fadeState.deferFirstStep = false;
             return;
         }
-        // ROM: Check if fade counter is already 0 BEFORE processing
-        // This happens after all steps have been applied
         if (fadeSteps() == 0) {
+            // zUpdateFadeIn (s2.sounddriver.asm:2725-2745) still consumes
+            // every wait reloaded by the last volume step.
+            if (!fadeState.fadeOut && fadeDelayCounter() > 0
+                    && host.restoreFadeRules(sourceDescriptor).keepDelay()) {
+                setFadeDelayCounter(fadeDelayCounter() - 1);
+                return;
+            }
             if (fadeState.fadeOut) {
                 // Stop all tracks
                 for (Track t : tracks) {
@@ -2324,6 +2434,8 @@ public class SmpsSequencer implements CoordFlagContext {
         }
 
         int dir = fadeState.fadeOut ? 1 : -1;
+        boolean usePsgTrackVolume = !fadeState.fadeOut
+                && host.restoreFadeRules(sourceDescriptor).usePsgTrackVolume();
 
         for (Track t : tracks) {
             if (!t.active)
@@ -2352,7 +2464,7 @@ public class SmpsSequencer implements CoordFlagContext {
                     t.volumeOffset = 0x7F;
                 }
             }
-            refreshVolume(t);
+            refreshVolume(t, usePsgTrackVolume);
         }
     }
 
@@ -2552,6 +2664,7 @@ public class SmpsSequencer implements CoordFlagContext {
             fadeState.delayCounter = fadeState.delayInit;
             fadeState.active = true;
             fadeState.fadeOut = true;
+            fadeState.deferFirstStep = false;
         }
     }
 
@@ -2764,6 +2877,10 @@ public class SmpsSequencer implements CoordFlagContext {
     private void setFill(Track t) {
         if (t.pos < programView.dataLength()) {
             t.fill = programView.dataByteAt(t.pos++) & 0xFF;
+            // cfNoteFill (s2.sounddriver.asm:3191-3194) writes both bytes.
+            // A following tie skips the usual reload in zFinishTrackUpdate
+            // (s2.sounddriver.asm:947-957), so the command itself must rearm.
+            if (usesS2Z80Rules()) t.fillCounter = t.fill;
         }
     }
 
@@ -2790,10 +2907,10 @@ public class SmpsSequencer implements CoordFlagContext {
     private void setPsgVolume(Track t) {
         if (t.pos < programView.dataLength()) {
             t.volumeOffset += programView.dataByteAt(t.pos++);
-            // S1 cfChangePSGVolume only mutates track RAM. The subsequent
-            // PSGDoVolFX in the same track update owns the one visible write
-            // (SD:2276-2279, 1813-1821).
-            if (!config.isDirect68kDriver()) {
+            // cfChangePSGVolume (s1.sounddriver.asm:2276-2279, s2.sounddriver.asm:3243-3246)
+            // only mutates track RAM in both drivers.
+            // The next PSG volume service writes the resulting attenuation.
+            if (!config.isDirect68kDriver() && !usesS2Z80Rules()) {
                 refreshVolume(t);
             }
         }
@@ -2837,10 +2954,29 @@ public class SmpsSequencer implements CoordFlagContext {
     private int scaleDuration(Track track, int rawDuration) {
         int factor = track.dividingTiming;
         int scaled = rawDuration * factor;
+        if (usesS3kZ80Rules()) {
+            // zComputeNoteDuration (Sound/Z80 Sound Driver.asm:1082-1091)
+            // multiplies in an 8-bit register. A zero timeout expires after 256 decrements.
+            scaled &= 0xFF;
+            return scaled == 0 ? 256 : scaled;
+        }
         if (scaled == 0) {
             return 65536; // Emulate SMPS wrap-around behavior (0 ticks -> 65536 ticks)
         }
         return scaled;
+    }
+
+    private boolean usesS2Z80Rules() {
+        // OVERFLOW2 holds duration on no carry and still walks the track.
+        // Preserve the separate direct-68k and split-tail driver rules.
+        return config.getTempoMode() == SmpsSequencerConfig.TempoMode.OVERFLOW2
+                && !config.isDirect68kDriver() && !usesS3kZ80Rules();
+    }
+
+    private boolean usesS3kZ80Rules() {
+        // The S3K profile selects the native split FM/PSG timer tails.
+        // The CD FM driver shares the Z80 voice writes and keeps its own timers.
+        return config.getNoteFillTail() == SmpsSequencerConfig.NoteFillTail.S3K_SPLIT;
     }
 
     private int[] getFmFreqTable() {
@@ -2901,10 +3037,9 @@ public class SmpsSequencer implements CoordFlagContext {
 
     @Override
     public void loadVoice(Track t, int voiceId) {
-        if (selectVoice(t, voiceId) && !t.tieNext) {
-            // Continuous SFX (cfx_*) loop back through smpsSetvoice while tied.
-            // Preserve the existing Z80 HOLD behavior rather than refreshing the
-            // live channel mid-sustain.
+        if (selectVoice(t, voiceId) && (!t.tieNext || usesS3kZ80Rules())) {
+            // The S3K cfSetVoice upload still runs during HOLD. Other profiles
+            // retain their voice-selection rule for tied continuous effects.
             refreshInstrument(t);
         }
     }
@@ -2978,14 +3113,10 @@ public class SmpsSequencer implements CoordFlagContext {
     }
 
     /**
-     * @param noteByteRead whether this stream unit actually carried a note
-     *     byte. A duration-only unit does not: {@code zGetNextNote} cleared
-     *     the rest bit on entry (Sound/Z80 Sound Driver.asm:910-911) and a
-     *     positive byte goes straight to {@code zStoreDuration} (:917-919),
-     *     which touches neither the rest bit nor the saved note. Only a note
-     *     byte of 80h reaches {@code zRestTrack}. Re-deriving the rest bit
-     *     from the previous unit's note would keep a track resting through a
-     *     duration that follows a rest.
+     * @param noteByteRead whether the stream unit carried a note byte.
+     *     A bare duration clears the rest flag and reuses the saved frequency.
+     *     Drivers that clear the frequency on a rest can reassert the flag
+     *     when preparing that saved frequency for playback.
      */
     private void playNote(Track t, boolean noteByteRead) {
         boolean preventAttack = shouldPreventNoteAttack(t);
@@ -3019,6 +3150,9 @@ public class SmpsSequencer implements CoordFlagContext {
                 if (t.customModEnabled) {
                     prepareCustomModulation(t);
                 }
+            }
+            if (t.note != 0x80 || config.isDirect68kDriver()
+                    || config.isNoteResetAliasesModulationState()) {
                 resetModEnvelopeState(t);
             }
         }
@@ -3035,11 +3169,8 @@ public class SmpsSequencer implements CoordFlagContext {
             t.resting = false;
         }
 
-        // The whole rest branch belongs to a note byte of 80h, never to a
-        // duration-only unit that leaves the previous unit's note in place.
-        // zGetNextNote sends a positive byte to zStoreDuration (Sound/Z80
-        // Sound Driver.asm:917-919), which silences nothing; only a real rest
-        // byte reaches zRestTrack.
+        // Only an explicit rest byte can replace the saved frequency with
+        // the driver's rest sentinel.
         if (noteByteRead && t.note == 0x80) {
             if (t.type != TrackType.DAC) {
                 stopNote(t);
@@ -3055,6 +3186,28 @@ public class SmpsSequencer implements CoordFlagContext {
                 // (S2 sd:1123-1131, 1276-1312).
                 primePsgRestEnvelope(t);
             }
+            return;
+        }
+        if (t.type == TrackType.DAC && t.note == 0x80
+                && config.isDacNoteKeysOffFm6AndRestoresFm3()) {
+            // zUpdateDACTrack's bare duration reuses SavedDAC. A saved
+            // rest goes straight to the duration update without FM writes
+            // (Sound/Z80 Sound Driver.asm:2885-2898).
+            return;
+        }
+
+        if (!noteByteRead && t.type == TrackType.FM
+                && config.getDelayFreq() == SmpsSequencerConfig.DelayFreq.RESET
+                && t.baseFnum == 0 && t.baseBlock == 0) {
+            // FMDoNext (s1.sounddriver.asm:366-392) and zFMDoNext
+            // (s2.sounddriver.asm:842-869) clear rest and key off before
+            // decoding the duration. FMPrepareNote (s1.sounddriver.asm:524-528)
+            // and zFMPrepareNote (s2.sounddriver.asm:1079-1086) then restore
+            // rest for a zero frequency word, skipping the new attack.
+            if (!preventAttack) {
+                stopNote(t);
+            }
+            t.resting = true;
             return;
         }
 
@@ -3205,6 +3358,9 @@ public class SmpsSequencer implements CoordFlagContext {
             if (modulationSendsNoteFrequency) {
                 t.forceModulationWrite = true;
                 applyModulation(t);
+                if (modulationAbortsTrackPass(t)) {
+                    return;
+                }
             }
 
             // S1/S2 smpsNoAttack suppresses FMNoteOff and the per-note state
@@ -3288,6 +3444,9 @@ public class SmpsSequencer implements CoordFlagContext {
                 t.forceModulationWrite = config.getNoteGoingFreqSend()
                         == SmpsSequencerConfig.NoteGoingFreqSend.EVERY_PASS;
                 applyModulation(t);
+                if (modulationAbortsTrackPass(t)) {
+                    return;
+                }
                 // Claim the shared ROM tail only when this pass necessarily
                 // emitted it: S3K forces every-pass sends, and only a live,
                 // unowned tone channel reaches writeTrackFrequency's PSG pair.
@@ -3562,13 +3721,17 @@ public class SmpsSequencer implements CoordFlagContext {
 
     @Override
     public void refreshVolume(Track t) {
+        refreshVolume(t, false);
+    }
+
+    private void refreshVolume(Track t, boolean usePsgTrackVolume) {
         if (t.type == TrackType.FM) {
             updateFmTotalLevel(t);
         } else if (t.type == TrackType.PSG) {
             if (t.suppressPsgVolumeWrite) {
                 return;
             }
-            if (t.envAtRest || t.resting) {
+            if (t.resting || (t.envAtRest && !usePsgTrackVolume)) {
                 return;
             }
             // Every SMPS driver withholds the PSG attenuation byte while an SFX
@@ -3583,16 +3746,29 @@ public class SmpsSequencer implements CoordFlagContext {
             if (t.overridden) {
                 return;
             }
-            // The rest test is the track's rest BIT, not the last note byte
-            // read. zUpdatePSGTrack's volume tail adds Volume to the envelope
-            // value and only forces 0Fh when that addition sets bit 4
-            // (Sound/Z80 Sound Driver.asm:4098-4112); the rest bit gates
-            // whether the write happens at all, one line above. Keying on the
-            // note byte instead silenced a track whose last byte was a rest
-            // but which a later duration-only unit had already brought back.
-            int vol = t.resting ? 0x0f
-                    : Math.min(0x0F, Math.max(0, t.volumeOffset + t.envValue));
+            // FixDriverBugs=0: zUpdateFadeIn (s2.sounddriver.asm:2725-2780)
+            // calls zPSGUpdateVol directly even on a held envelope. The fixed
+            // branch only does so for tone zero. The tie/fill gate still applies
+            // in zPSGCheckNoteFill (s2.sounddriver.asm:1307-1336).
+            if (usePsgTrackVolume && t.tieNext && t.fill != 0 && t.fillCounter == 0) return;
+            int sum = usePsgTrackVolume ? t.volumeOffset & 0xFF : t.volumeOffset + t.envValue;
             int ch = t.channelId;
+            if (config.getPsgEnvRestCmd() == SmpsSequencerConfig.PsgEnvRestCmd.Z80_81_AND_83) {
+                // zUpdatePSGTrack (Sound/Z80 Sound Driver.asm:4108-4135)
+                // tests bit 4 of the byte sum. Other high bits can survive
+                // the OR with VoiceControl and change the command on the bus.
+                if (ch <= 3) {
+                    int attenuation = (sum & 0x10) == 0 ? sum & 0xFF : 0x0F;
+                    int latch = (0x80 | (ch << 5) | attenuation) + 0x10;
+                    if (t.noiseMode) {
+                        latch += 0x20;
+                    }
+                    int sourceChannel = t.noiseMode && ch == 2 ? 3 : ch;
+                    synth.writePsgDriverVolume(this, sourceChannel, latch & 0xFF);
+                }
+                return;
+            }
+            int vol = Math.min(0x0F, Math.max(0, sum));
             if (t.noiseMode && ch == 2) {
                 ch = 3;
             }
@@ -3761,8 +3937,9 @@ public class SmpsSequencer implements CoordFlagContext {
         if (t.envData == null || t.envHold)
             return;
 
-        // Loop to handle envelope commands that may require immediate progression
-        while (true) {
+        // Immediate commands are deterministic at each cursor. More visits
+        // than there are bytes indicate a malformed non-yielding cycle.
+        for (int step = 0; step < t.envData.length; step++) {
             if (t.envPos >= t.envData.length) {
                 t.envHold = true;
                 t.envAtRest = true;
@@ -3857,6 +4034,8 @@ public class SmpsSequencer implements CoordFlagContext {
                 }
             }
         }
+        t.envHold = true;
+        t.envAtRest = true;
     }
 
     private void processFmVolEnvelope(Track t) {
@@ -3961,7 +4140,10 @@ public class SmpsSequencer implements CoordFlagContext {
         switch (config.getFmVoiceWriteProfile()) {
             case S1_68K -> write68kInstrument(t, voice);
             case S2_Z80 -> writeS2Instrument(t, voice, hasTl);
-            case S3K_Z80 -> writeS3kInstrument(t, voice, hasTl);
+            case S3K_Z80 -> {
+                writeS3kInstrument(t, voice, hasTl);
+                if (usesS3kZ80Rules()) t.s3kTlPointerInitialized = hasTl;
+            }
         }
 
         // S3K's coordination flag owns SSG-EG independently of its voice table.
@@ -4060,7 +4242,8 @@ public class SmpsSequencer implements CoordFlagContext {
         int port = (hwCh < 3) ? 0 : 1;
         int ch = (hwCh % 3);
         int reg = 0xB4 + ch;
-        int val = (t.pan & 0xC0) | ((t.ams & 0x3) << 4) | (t.fms & 0x7);
+        int panMask = usesS3kZ80Rules() ? 0xC8 : 0xC0;
+        int val = (t.pan & panMask) | ((t.ams & 0x3) << 4) | (t.fms & 0x7);
         synth.writeFm(this, port, reg, val);
     }
 
@@ -4106,7 +4289,7 @@ public class SmpsSequencer implements CoordFlagContext {
         int freqDelta = t.modStepDelta + t.modEnvStepDelta;
         boolean changed = t.modStepChanged || t.modEnvStepChanged || t.forceModulationWrite;
         t.forceModulationWrite = false;
-        if (!write || !changed) {
+        if (!write || !changed || modulationAbortsTrackPass(t)) {
             return freqDelta;
         }
         writeTrackFrequency(t, freqDelta, true);
@@ -4274,6 +4457,16 @@ public class SmpsSequencer implements CoordFlagContext {
         t.modStepDelta = t.modAccumulator;
     }
 
+    private boolean modulationAbortsTrackPass(Track t) {
+        if (!usesS3kZ80Rules()
+                || !t.modEnabled || !t.modEnvHold || t.modEnvData == null
+                || t.modEnvPos >= t.modEnvData.length) {
+            return false;
+        }
+        int command = t.modEnvData[t.modEnvPos] & 0xFF;
+        return command == 0x81 || command == 0x83;
+    }
+
     private void stepModEnvelope(Track t) {
         if (t.modEnvId == 0 || t.modEnvData == null || t.modEnvData.length == 0) {
             t.modEnvStepInEffect = false;
@@ -4298,7 +4491,10 @@ public class SmpsSequencer implements CoordFlagContext {
             int value = t.modEnvData[t.modEnvPos] & 0xFF;
             t.modEnvPos++;
 
-            if (value < 0x80) {
+            // zlocApplyModEnvMod (Sound/Z80 Sound Driver.asm:1411-1420)
+            // sign-extends bytes above the reserved 80h–84h
+            // commands. DJNZ treats a zero loop count as 256 iterations.
+            if (value < 0x80 || (value > 0x84 && usesS3kZ80Rules())) {
                 int envVal = (byte) value;
                 int multiplier = t.modEnvMult + 1; // S3K DefDrv: EnvMult = Z80
                 t.modEnvCache = (short) (envVal * multiplier);
@@ -4316,6 +4512,13 @@ public class SmpsSequencer implements CoordFlagContext {
                 case 0x83: // VOLSTOP_MODHOLD => HOLD for modulation envelopes
                     t.modEnvPos--;
                     t.modEnvHold = true;
+                    // zDoModEnvelope_cont (Sound/Z80 Sound Driver.asm:1361-1372)
+                    // sets the sustain bit and discards the caller's return.
+                    // With fix_sndbugs=0, zKeyOnOff (:1168-1176) leaves it set.
+                    // The fixed branch would clear it on each key write.
+                    if (t.type == TrackType.FM && usesS3kZ80Rules()) {
+                        t.sustainFmFrequency = true;
+                    }
                     t.modEnvStepInEffect = true;
                     t.modEnvStepChanged = false;
                     t.modEnvStepDelta = t.modEnvCache;
@@ -4398,15 +4601,14 @@ public class SmpsSequencer implements CoordFlagContext {
     }
 
     private void handleFadeIn(Track t) {
-        // E4 is "Fade in to previous song" in Sonic 2.
-        // It's used at the end of the 1-up jingle.
-        // This command should stop ALL tracks in this sequence and restore the previous
-        // music.
+        // cfFadeInToPrevious replaces the jingle's tracks outright, without
+        // keying them off first (s2.sounddriver.asm:3084-3095,3156-3163).
+        boolean inService = !isSfx && host.requestInServiceRestore(sourceDescriptor);
         for (Track track : tracks) {
             track.active = false;
-            stopNote(track);
+            if (!inService) stopNote(track);
         }
-        audioManager.restoreMusic();
+        if (!inService) audioManager.restoreMusic();
     }
 
     /**
@@ -4436,6 +4638,7 @@ public class SmpsSequencer implements CoordFlagContext {
         fadeState.active = false;
         fadeState.steps = 0;
         fadeState.delayCounter = 0;
+        fadeState.deferFirstStep = false;
         // The clear covers the driver's variables too, so the master tempo and
         // its timeout are both zeroed alongside the track RAM.
         normalTempo = 0;
@@ -4444,9 +4647,22 @@ public class SmpsSequencer implements CoordFlagContext {
         speedShoes = false;
     }
 
+    /** A local test-before-decrement fade reaches zero on the next service. */
+    public boolean localFadeOutIsTerminalNextService() {
+        return fadeState.active && fadeState.fadeOut
+                && !fadeState.deferFirstStep
+                && fadeState.steps == 1 && fadeState.delayCounter <= 0;
+    }
+
     /** Whether a fade in armed by {@link #triggerFadeIn} is still running. */
     public boolean isFadingIn() {
         return fadeState.active && !fadeState.fadeOut;
+    }
+
+    public boolean restoreFadeClearsBeforeNextRequest() {
+        return isFadingIn() && !fadeArmedOutsideService && !fadeState.deferFirstStep
+                && fadeSteps() == 0 && fadeDelayCounter() == 0
+                && host.restoreFadeRules(sourceDescriptor).stepBeforeDispatch();
     }
 
     public void triggerFadeIn(int steps, int delay) {
@@ -4459,8 +4675,12 @@ public class SmpsSequencer implements CoordFlagContext {
         // the saved song's own fade state here, because that is what the
         // restore brought back. S3K adds a fixed 40h.
         int restDelta = steps;
+        int savedDelay = 0;
         if (restTracks && fadeState.active && !fadeState.fadeOut) {
             restDelta = steps - fadeSteps();
+            // cfFadeInToPrevious (s2.sounddriver.asm:3084-3155)
+            // restores FadeInDelay with the song and reloads only the step count.
+            if (host.restoreFadeRules(sourceDescriptor).keepDelay()) savedDelay = fadeDelayCounter();
         }
         // Start a fade in from current volume (silence) to normal
         fadeState.addFm = 1;
@@ -4468,13 +4688,13 @@ public class SmpsSequencer implements CoordFlagContext {
         fadeState.fadeOut = false;
         setFadeSteps(steps);
         setFadeDelayReload(delay);
-        // S1 and S2 leave the fade-in delay uninitialised, so their first step
-        // happens at once. S3K's zFadeInToPrevious writes the same value to
-        // both halves of its driver pair, exactly as zFadeOutMusic does
+        // A fresh S1/S2 fade starts without a wait. S3K's zFadeInToPrevious
+        // writes both halves of its driver pair, exactly as zFadeOutMusic does
         // (Sound/Z80 Sound Driver.asm:2784-2789 against :2306-2312).
-        setFadeDelayCounter(config.isDriverOwnedFadeDelay() ? delay : 0);
+        setFadeDelayCounter(config.isDriverOwnedFadeDelay() ? delay : savedDelay);
         fadeState.active = true;
         fadeState.fadeOut = false; // Fade IN
+        fadeState.deferFirstStep = false;
 
         // Add steps to existing volumeOffset (attenuate by 'steps'), then fade
         // decreases it.
@@ -4564,6 +4784,10 @@ public class SmpsSequencer implements CoordFlagContext {
      * @param delay frames between each volume step (ROM default: 3)
      */
     public void triggerFadeOut(int steps, int delay) {
+        triggerFadeOut(steps, delay, false);
+    }
+
+    public void triggerFadeOut(int steps, int delay, boolean deferFirstStep) {
         if (steps <= 0) {
             return;
         }
@@ -4573,6 +4797,10 @@ public class SmpsSequencer implements CoordFlagContext {
         setFadeSteps(steps);
         setFadeDelayReload(delay);
         setFadeDelayCounter(delay);
+        // UpdateMusic (s1.sounddriver.asm:179-203) runs DoFadeOut before
+        // handling requests. Forward presentation applies requests before
+        // it enters the driver, so defer the new fade past that old phase.
+        fadeState.deferFirstStep = deferFirstStep;
         fadeState.active = true;
 
         // Stop DAC track immediately (can't fade it) - matches ROM zFadeOutMusic
@@ -4609,7 +4837,7 @@ public class SmpsSequencer implements CoordFlagContext {
      */
     public void refreshAllVoices() {
         for (Track t : tracks) {
-            if (!t.active)
+            if (!t.active || holdsFmState(t))
                 continue;
             if (t.type == TrackType.FM) {
                 refreshInstrument(t);
@@ -4707,7 +4935,7 @@ public class SmpsSequencer implements CoordFlagContext {
     // -----------------------------------------------------------------------
 
     public void setSpeedMultiplier(int multiplier) {
-        this.speedMultiplier = Math.max(1, multiplier);
+        this.speedMultiplier = SmpsMusicParameters.of(smpsData).tempoEffects() ? Math.max(1, multiplier) : 1;
         if (this.speedMultiplier <= 1) {
             this.speedupTimeout = 0;
         }
@@ -4778,7 +5006,8 @@ public class SmpsSequencer implements CoordFlagContext {
                         fadeState.addFm,
                         fadeState.addPsg,
                         fadeState.active,
-                        fadeState.fadeOut),
+                        fadeState.fadeOut,
+                        fadeState.deferFirstStep),
                 sampleRate,
                 samplesPerFrame,
                 sampleCounter,
@@ -4818,6 +5047,7 @@ public class SmpsSequencer implements CoordFlagContext {
         fadeState.addPsg = snapshot.fade().addPsg();
         fadeState.active = snapshot.fade().active();
         fadeState.fadeOut = snapshot.fade().fadeOut();
+        fadeState.deferFirstStep = snapshot.fade().deferFirstStep();
         sampleRate = snapshot.sampleRate();
         samplesPerFrame = snapshot.samplesPerFrame();
         sampleCounter = snapshot.sampleCounter();
@@ -4886,6 +5116,7 @@ public class SmpsSequencer implements CoordFlagContext {
                 track.modEnvMult,
                 track.modEnvCache,
                 track.modEnvHold,
+                track.sustainFmFrequency,
                 track.rawFreqMode,
                 track.rawFrequency,
                 track.instrumentId,
@@ -4917,7 +5148,8 @@ public class SmpsSequencer implements CoordFlagContext {
                 track.customSsgEgPayload,
                 track.customSsgEgPayloadKnown,
                 track.rawPsgNoise,
-                track.rawPsgNoiseKnown);
+                track.rawPsgNoiseKnown,
+                track.s3kTlPointerInitialized);
     }
 
     private static Track restoreTrack(SmpsTrackSnapshot snapshot) {
@@ -4980,6 +5212,7 @@ public class SmpsSequencer implements CoordFlagContext {
         track.modEnvMult = snapshot.modEnvMult();
         track.modEnvCache = snapshot.modEnvCache();
         track.modEnvHold = snapshot.modEnvHold();
+        track.sustainFmFrequency = snapshot.sustainFmFrequency();
         track.rawFreqMode = snapshot.rawFreqMode();
         track.rawFrequency = snapshot.rawFrequency();
         track.instrumentId = snapshot.instrumentId();
@@ -5012,6 +5245,7 @@ public class SmpsSequencer implements CoordFlagContext {
         track.customSsgEgPayloadKnown = snapshot.customSsgEgPayloadKnown();
         track.rawPsgNoise = snapshot.rawPsgNoise();
         track.rawPsgNoiseKnown = snapshot.rawPsgNoiseKnown();
+        track.s3kTlPointerInitialized = snapshot.s3kTlPointerInitialized();
     }
 
     private static byte[] copy(byte[] values) {

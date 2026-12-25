@@ -4,7 +4,7 @@ import com.openggf.control.InputActionMasks;
 import com.openggf.control.PlayerInputState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
-/** TailsNameCheat's KiS2 branch: directional press edges unlock A+Start level select. */
+/** TailsNameCheat's KiS2 branch unlocks level select and slow motion together. */
 final class Kis2TitleInput {
     private static final int U = AbstractPlayableSprite.INPUT_UP, D = AbstractPlayableSprite.INPUT_DOWN;
     private static final int L = AbstractPlayableSprite.INPUT_LEFT, R = AbstractPlayableSprite.INPUT_RIGHT;
@@ -26,6 +26,8 @@ final class Kis2TitleInput {
         unlocked = true;
         return true;
     }
+
+    boolean isSlowMotionUnlocked() { return unlocked; }
 
     boolean requestsLevelSelect(PlayerInputState player) {
         return unlocked && (player.actionHeldMask() & InputActionMasks.ACTION_A) != 0;

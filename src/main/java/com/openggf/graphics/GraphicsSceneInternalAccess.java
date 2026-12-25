@@ -1,0 +1,47 @@
+package com.openggf.graphics;
+
+/** Engine access to the stock level queue's default framebuffer and viewport. */
+public final class GraphicsSceneInternalAccess {
+    private GraphicsSceneInternalAccess() { }
+
+    /** The last submitted terrain colour, or zero before a row is resident. */
+    public static int terrainColour(GraphicsManager graphics, int line, int index, boolean submerged) {
+        return graphics.paletteTextures().terrainColour(line, index, submerged);
+    }
+
+    public static void noteLevelViewport(GraphicsManager graphics, int[] viewport, boolean foreignTarget) {
+        graphics.noteLevelViewport(viewport, foreignTarget);
+    }
+
+    public static void flushHostScene(GraphicsManager graphics) {
+        graphics.flushHostScene();
+    }
+
+    public static void flushHostSceneWithCamera(GraphicsManager graphics, short x, short y, short width, short height) {
+        graphics.flushHostSceneWithCamera(x, y, width, height);
+    }
+
+    public static int[] ownedSceneViewport(GraphicsManager graphics) {
+        return graphics.ownedSceneViewport();
+    }
+
+    /**
+     * A captured tile draw that samples the same logical pixels as the visible
+     * planes. Drawing it early retains its queue lease. Its ordinary turn must
+     * then release the command without drawing it again.
+     */
+    public interface TerrainOverlay extends GLCommandable {
+        boolean canDrawInTerrain(GraphicsManager graphics, int width, int height);
+        void drawInTerrain();
+    }
+
+    /** Inspect adjacency without removing commands or crossing a capture boundary. */
+    public static GLCommandable queuedFromEnd(GraphicsManager graphics, int offset) {
+        var queue = graphics.activeCommandQueue();
+        return queue != null && offset >= 0 && offset < queue.size() ? queue.get(queue.size() - 1 - offset) : null;
+    }
+
+    public static void beginSceneTilePriorityPass(GraphicsManager graphics, TilePriorityFBO fbo) {
+        graphics.beginSceneTilePriorityPass(fbo);
+    }
+}

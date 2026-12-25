@@ -5,7 +5,10 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameServices;
 import com.openggf.game.recording.RecordingMainPlayerResolver;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.LevelIntroPlayerRunInstance;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesHpzInstance;
 import com.openggf.mods.run.RunArea;
 import com.openggf.mods.run.RunEndReason;
@@ -21,6 +24,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.EnumMap;
 
@@ -29,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The Time Attack lobby levels through the real level loop: a death reload places the
+ * The Time Attack lobby levels through the real level loop. A death reload places the
  * character at the fence's spawn, the camera stays inside the fence while the act's own level
  * events run, held controls keep the character still, and the released character cannot leave
  * the fence in either direction. In Hidden Palace the Knuckles fight never starts.
@@ -58,7 +63,48 @@ class TestLobbyAreaRunHeadless {
 
     @Nested
     @RequiresRom(SonicGame.SONIC_3K)
+    class AutomaticEntrances {
+        @ParameterizedTest
+        @ValueSource(ints = {Sonic3kZoneIds.ZONE_CNZ, Sonic3kZoneIds.ZONE_LRZ, Sonic3kZoneIds.ZONE_DEZ})
+        void theActKeepsItsOrdinaryRunInUntilTheHostOptsOut(int zone) {
+            String character = zone == Sonic3kZoneIds.ZONE_DEZ ? "sonic" : "knuckles";
+            config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, character);
+            var fixture = HeadlessTestFixture.builder().withZoneAndAct(zone, 0)
+                    .withFreshLevelStartLifecycle().build();
+            assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+            fixture.stepFrame(false, false, false, false, false);
+            assertFalse(GameServices.level().getObjectManager()
+                    .activeObjectsOfType(LevelIntroPlayerRunInstance.class).isEmpty());
+            assertEquals(AbstractPlayableSprite.INPUT_RIGHT, fixture.sprite().getForcedInputMask());
+
+            var policy = GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros();
+            fixture.gameplayMode().beginGameplayRun(policy, zone, 0);
+            GameServices.level().respawnPlayer();
+            fixture.stepFrame(false, false, false, false, false);
+            var player = RecordingMainPlayerResolver.resolve(config, GameServices.sprites());
+            assertTrue(GameServices.level().getObjectManager()
+                    .activeObjectsOfType(LevelIntroPlayerRunInstance.class).isEmpty());
+            assertFalse(player.isControlLocked());
+            assertEquals(0, player.getForcedInputMask());
+        }
+    }
+
+    @Nested
+    @RequiresRom(SonicGame.SONIC_3K)
     class HiddenPalace {
+        @Test
+        void ordinaryPlayStillRunsIntoHiddenPalace() {
+            var lobby = LobbyAreas.forGame("s3k");
+            var fixture = HeadlessTestFixture.builder().withZoneAndAct(lobby.zone(), lobby.act())
+                    .withFreshLevelStartLifecycle().build();
+            assertTrue(GameServices.level().consumePendingInitialProcessSpritesPass());
+            fixture.stepFrame(false, false, false, false, false);
+            assertFalse(GameServices.level().getObjectManager()
+                    .activeObjectsOfType(LevelIntroPlayerRunInstance.class).isEmpty());
+            assertTrue(fixture.sprite().isControlLocked());
+            assertEquals(AbstractPlayableSprite.INPUT_RIGHT, fixture.sprite().getForcedInputMask());
+        }
+
         @Test
         void theArenaFenceHoldsAndTheKnucklesFightNeverStarts() {
             playFenced("s3k", 0x128, true);
@@ -100,7 +146,10 @@ class TestLobbyAreaRunHeadless {
         }
         HeadlessTestFixture fixture = builder.build();
         HostedRunController controller = new HostedRunController(config);
-        RunHandle handle = controller.begin(LobbyAreas.runSpec(lobby, "sonic"), new RunHost() { });
+        var spec = LobbyAreas.runSpec(lobby, "sonic");
+        // Production installs the run policy on the gameplay session before loading.
+        fixture.gameplayMode().beginGameplayRun(spec.policy(), spec.zone(), spec.act());
+        RunHandle handle = controller.begin(spec, new RunHost() { });
         try {
             // A death reload (the act's own respawn) uses the fence's spawn, as launch and retry do.
             if (throughRespawn) {
@@ -117,15 +166,18 @@ class TestLobbyAreaRunHeadless {
             handle.holdControls(true);
             handle.setLevelCovered(true);
             long timerBefore = GameServices.level().getLevelGamestate().getTimerFrames();
-            for (int frame = 0; frame < 40; frame++) step(controller, fixture, input, false, true, false);
+            for (int frame = 0; frame < 180; frame++) {
+                step(controller, fixture, input, false, frame >= 90, false);
+                assertTrue(Math.abs((player.getCentreX() & 0xFFFF) - area.spawnX()) <= 2,
+                        "held player moved on input " + frame);
+            }
             assertTrue(com.openggf.level.LevelHudCoverAccess.covered(GameServices.level()), "the menu hides the stock HUD");
             assertTrue(GameServices.level().getLevelGamestate().getTimerFrames() > timerBefore,
-                    "covering is presentation only: the level timer keeps running");
+                    "the level timer keeps running under a menu");
             handle.setLevelCovered(false);
             controller.admitStep(input);
             assertFalse(com.openggf.level.LevelHudCoverAccess.covered(GameServices.level()));
             int heldX = player.getCentreX() & 0xFFFF;
-            assertTrue(Math.abs(heldX - area.spawnX()) <= 2, "held controls keep the character still: " + heldX);
 
             handle.holdControls(false);
             int furthestRight = 0;
@@ -147,6 +199,7 @@ class TestLobbyAreaRunHeadless {
             assertTrue(furthestLeft < furthestRight - 0x100, "the character came back left: " + furthestLeft);
         } finally {
             controller.end(RunEndReason.LEFT);
+            fixture.gameplayMode().endGameplayRun();
         }
     }
 

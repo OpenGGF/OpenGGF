@@ -3,10 +3,12 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.events.S3kCnzEventWriteSupport;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -14,6 +16,7 @@ import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidContact;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
@@ -99,8 +102,8 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
     private static final int[] TOP_MAIN_FRAMES = {7, 8, 9};
     private static final int TOP_COLLISION_FLAGS = 0xAA;
     private static final int TOP_Y_RADIUS = 8;
-    // Obj_CNZMinibossTopMain passes d1=$13,d2=$C,d3=8 to SolidObjectFull
-    // after MoveSprite2 (sonic3k.asm:145122-145128).
+    // Obj_CNZMinibossTopMain (sonic3k.asm:145123-145134) passes
+    // d1=$13,d2=$C,d3=8 to SolidObjectFull after MoveSprite2.
     private static final SolidObjectParams SOLID_PARAMS = new SolidObjectParams(0x13, 0x0C, 0x08);
     private static final int PLAYER_BOUNCE_Y_OFFSET = 0x0C;
     private static final int PLAYER_BOUNCE_HALF_SIZE = 0x10;
@@ -133,7 +136,6 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
     private String diagnosticLastMainBranch = "none";
     private boolean diagnosticHitBaseThisFrame;
     private boolean diagnosticPlayerBounceThisFrame;
-    private boolean nativeP2BounceUsesPreUpdateSolidPosition;
     private boolean diagnosticArenaImpactThisFrame;
     private int diagnosticArenaImpactX;
     private int diagnosticArenaImpactY;
@@ -151,6 +153,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
     private int diagnosticCurrentVIntRunCount;
 
     // ---- Arena collision seam preserved from Task 7 scaffold ----
+    private boolean pendingDelete;
     private boolean arenaCollisionPending;
     private int pendingChunkWorldX;
     private int pendingChunkWorldY;
@@ -254,12 +257,11 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        if (pendingDelete) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         diagnosticCurrentVIntRunCount = vIntRunCount;
-        // The saved x_pos passed to SolidObjectFull belongs only to this
-        // object's current dispatch. A P2 rebound below may arm the folded
-        // post-update solid checkpoint again for this frame; it must not leak
-        // into the next dispatch while P2 is still travelling upward.
-        nativeP2BounceUsesPreUpdateSolidPosition = false;
         resetTraceFrameFlags();
         // Arena collision seam is still driven by forceArenaCollisionForTest —
         // run it before the state machine so the Task-7 contract (attachBossForTest
@@ -568,9 +570,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
         // when the parent has entered CNZMiniboss_BossDefeated
         // (sonic3k.asm:145118-145122, 145255-145264).
         diagnosticLastMainBranch = "parent_destroyed";
-        CnzMinibossBlockExplosionControllerChild controller = spawnChild(
-                () -> new CnzMinibossBlockExplosionControllerChild(motion.x, motion.y));
-        controller.dispatchCreation();
+        spawnChild(() -> new CnzMinibossBlockExplosionControllerChild(motion.x, motion.y));
         // loc_6DDD2 clears collision_flags, calls Displace_PlayerOffObject
         // ($8594E), then Go_Delete_Sprite. Each native standing bit releases
         // its player without changing position or velocity. Apply the same
@@ -585,12 +585,17 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
                 rider.setAir(true);
             }
         }
-        setDestroyed(true);
+        // loc_6DDD2 (sonic3k.asm:145263-145269) ends contact now.
+        // Go_Delete_Sprite (sonic3k.asm:179227-179230) frees the slot on its next turn.
+        pendingDelete = true;
         recordTraceBranchIfNotable();
     }
 
     private void updateMainRom(PlayableEntity player) {
         SubpixelMotion.moveSprite2(motion);
+        // Obj_CNZMinibossTopMain (sonic3k.asm:145123-145134) calls
+        // SolidObjectFull immediately after MoveSprite2, using the entry X for carry.
+        checkpointAll();
         animateMainTop();
 
         if (motion.xVel >= 0) {
@@ -731,51 +736,31 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
     }
 
     private boolean checkPlayerBounce(PlayableEntity player) {
-        return checkPlayerBounce(player, false);
-    }
-
-    private boolean checkPlayerBounce(PlayableEntity player, boolean projectPendingMovement) {
-        if (player == null || player.getYSpeed() >= 0 || motion.yVel <= 0 || !player.getRolling()) {
+        if (player == null || player.getYSpeed() >= 0 || player.getAnimationId() != Sonic3kAnimationIds.ROLL.id()) {
             return false;
         }
-        int playerX = player.getCentreX() & 0xFFFF;
-        int playerY = player.getCentreY() & 0xFFFF;
-        if (projectPendingMovement) {
-            playerX = (playerX + (player.getXSpeed() >> 8)) & 0xFFFF;
-            playerY = (playerY + (player.getYSpeed() >> 8)) & 0xFFFF;
-        }
-        int dx = playerX - motion.x;
-        int dy = playerY - motion.y;
-        if (Math.abs(dx) > PLAYER_BOUNCE_HALF_SIZE
-                || Math.abs(dy - PLAYER_BOUNCE_Y_OFFSET) > PLAYER_BOUNCE_HALF_SIZE) {
+        // sub_6E1A8 (sonic3k.asm:145606-145645) compares the published
+        // coordinates from the player slots, with exclusive upper bounds.
+        int dx = motion.x - (player.getCentreX() & 0xFFFF);
+        int dy = motion.y + PLAYER_BOUNCE_Y_OFFSET - (player.getCentreY() & 0xFFFF);
+        if (dx < -PLAYER_BOUNCE_HALF_SIZE || dx >= PLAYER_BOUNCE_HALF_SIZE
+                || dy < -PLAYER_BOUNCE_HALF_SIZE || dy >= PLAYER_BOUNCE_HALF_SIZE) {
             return false;
         }
-        if ((player.getXSpeed() < 0 && motion.xVel > 0)
-                || (player.getXSpeed() > 0 && motion.xVel < 0)) {
+        if ((player.getXSpeed() < 0) != (motion.xVel < 0)) {
             motion.xVel = (short) -motion.xVel;
         }
-        return (player.getYSpeed() < 0 && motion.yVel > 0)
-                || (player.getYSpeed() > 0 && motion.yVel < 0);
+        return motion.yVel >= 0;
     }
 
     private boolean checkNativePlayerBounce(PlayableEntity player) {
-        // CNZMinibossTop_CheckPlayerBounce probes Player_1 first, then the
-        // single native Player_2 slot when P1 did not rebound the top.
+        // CNZMinibossTop_CheckPlayerBounce (sonic3k.asm:145595-145599)
+        // tries Player_2 only when Player_1 did not rebound the top.
         if (checkPlayerBounce(player)) {
             return true;
         }
         PlayableEntity nativeP2 = services().playerQuery().nativeP2OrNull();
-        boolean nativeP2Bounce = nativeP2 != null && nativeP2 != player
-                && checkPlayerBounce(nativeP2, true);
-        if (nativeP2Bounce) {
-            // The native top SST performs SolidObjectFull before the bounce
-            // probe. Its following P2 checkpoint still sees the top's prior
-            // publication; the folded engine checkpoint otherwise samples
-            // the already-advanced upward position.
-            nativeP2BounceUsesPreUpdateSolidPosition = true;
-            return true;
-        }
-        return false;
+        return nativeP2 != player && checkPlayerBounce(nativeP2);
     }
 
     private boolean isTerrainHit(TerrainCheckResult result) {
@@ -830,9 +815,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
         diagnosticArenaImpactThisFrame = true;
         diagnosticArenaImpactX = worldX;
         diagnosticArenaImpactY = worldY;
-        CnzMinibossBlockExplosionControllerChild controller =
-                spawnChild(() -> new CnzMinibossBlockExplosionControllerChild(worldX, worldY));
-        controller.dispatchCreation();
+        spawnChild(() -> new CnzMinibossBlockExplosionControllerChild(worldX, worldY));
         S3kCnzEventWriteSupport.queueArenaChunkDestruction(
                 services(), worldX, worldY);
     }
@@ -881,7 +864,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        return isDestroyed() ? 0 : TOP_COLLISION_FLAGS;
+        return pendingDelete || isDestroyed() ? 0 : TOP_COLLISION_FLAGS;
     }
 
     @Override
@@ -890,8 +873,19 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
     }
 
     @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
+    }
+
+    @Override
     public SolidObjectParams getSolidParams() {
         return SOLID_PARAMS;
+    }
+
+    @Override
+    public int getBalanceWidthPixels() {
+        // ObjDat3_CNZMinibossTop.width_pixels (sonic3k.asm:145727-145729).
+        return 0x18;
     }
 
     @Override
@@ -901,28 +895,27 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
         // width_pixels = $18 (sonic3k.asm:145727-145729) while
         // Obj_CNZMinibossTopMain passes d1 = $13 (sonic3k.asm:145129-145133),
         // so the default d1 - $B = $8 heuristic is $10px too narrow.
-        return 0x18;
+        return getBalanceWidthPixels();
     }
 
     @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return routine == ROUTINE_MAIN && !isDestroyed();
-    }
-
-    @Override
-    public boolean usesPreUpdatePositionForSolidContact(PlayableEntity player) {
-        if (!nativeP2BounceUsesPreUpdateSolidPosition) {
-            return false;
-        }
-        PlayableEntity nativeP2 = services().playerQuery().nativeP2OrNull();
-        return player == nativeP2;
+        return routine == ROUTINE_MAIN && !pendingDelete && !isDestroyed();
     }
 
     @Override
     public boolean skipsCpuSidekickWhenRenderFlagOffScreen() {
-        // Obj_CNZMinibossTopMain calls SolidObjectFull (sonic3k.asm:145122-145128),
-        // whose wrapper skips Player_2 when render_flags bit 7 is clear
+        // Obj_CNZMinibossTopMain (sonic3k.asm:145123-145134) calls
+        // SolidObjectFull, whose wrapper skips Player_2 when render_flags bit 7 is clear
         // (sonic3k.asm:41043-41048).
+        return true;
+    }
+
+    @Override
+    public boolean clearsStandingBitOnContinuedRideExit(PlayableEntity player) {
+        // SolidObjectFull_1P rejects the right edge at exactly +d1. loc_1DC98
+        // (sonic3k.asm:41061-41080) clears the top's own bit with the rider's.
+        // The next update can resolve a fresh side contact straight away.
         return true;
     }
 
@@ -936,7 +929,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
 
     @Override
     public boolean groundedSquashEdgeSideContactSetsPush() {
-        // Obj_CNZMinibossTopMain calls SolidObjectFull (sonic3k.asm:145122-145128).
+        // Obj_CNZMinibossTopMain (sonic3k.asm:145123-145134) calls SolidObjectFull.
         // Its lower-half squash escape branches to loc_1E042 when |d0| < $10,
         // then loc_1E06E sets Status_Push for grounded side contact regardless
         // of movingInto (sonic3k.asm:41604-41608, 41513-41535).
@@ -997,6 +990,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (pendingDelete) return;
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.CNZ_MINIBOSS);
         if (renderer == null) {
             return;

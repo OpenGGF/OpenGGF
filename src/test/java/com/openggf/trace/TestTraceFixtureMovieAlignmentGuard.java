@@ -8,6 +8,7 @@ import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.SourceScanExecutor;
+import com.openggf.trace.catalog.TraceCatalog;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.AfterAll;
@@ -35,6 +36,7 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -60,33 +62,22 @@ import static org.junit.jupiter.api.Assertions.fail;
  * offset and lose several hundred rows at either neighbouring offset.
  *
  * <h2>What is compared</h2>
- * The fixture's {@code input} column is the ROM's P1 controller hold byte
- * (S1 {@code Ctrl_1_Held} / S2 {@code Ctrl_1_Held}, written by
- * {@code ReadJoypads} — s1disasm {@code sonic.asm} / s2disasm {@code s2.asm}),
- * whose low nibble is direction bits U/D/L/R (bit 0..3) and whose bit 7 is
- * Start. Those bits are compared exactly.
- *
- * <p>The three face-button bits (4..6) are compared only as "some face button
- * is held". BizHawk's Genesis log key names its three face columns A/B/C, but
- * no fixed permutation of those columns onto ROM bits 4/5/6 reproduces every
- * committed fixture (the best single permutation explains 782147 of 789086
- * rows, none explains all), so the column-to-ROM-bit identity is a BizHawk core
- * detail this guard deliberately does not assert. Collapsing them costs nothing
- * for the invariant under test — this guard is about frame <em>alignment</em>,
- * not button identity — and it still discriminates strongly: with the collapse,
- * every committed fixture matches its movie on 100% of rows at the published
- * offset, and loses 2-6% of rows at plus or minus one.
+ * Each observation must equal the byte the recorder emits for that profile.
+ * S1InputMask folds A/B/C into jump. S2SpecialStageCsvWriter also keeps Start.
+ * ScdSpecialRunCapture keeps all three face buttons in B/C/A order and Start.
+ * These are distinct encodings of a single movie row.
  *
  * <p>Consequently the guard demands an exact 100% at the published offset, and
  * separately demands that the published offset strictly beat both neighbours
  * wherever the movie window is not constant. A window with no input changes
- * (a few short S1 title-card segments) cannot discriminate at all; those are
- * exempted from the neighbour check by measurement of the movie, never by name.
+ * across the available rows of the three candidate offsets cannot discriminate.
+ * A neighbour that falls partially outside the movie has fewer available rows,
+ * but its missing row is not evidence of an input change. The complete
+ * published window is still required to match.
  *
- * <p>Fixtures with no committed source BK2 are skipped — a movie is a large
- * binary and not every fixture ships one — so the guard also asserts a floor on
- * how many segments it actually covered, to fail loudly rather than vacuously
- * if the fixture tree is rearranged.
+ * <p>Check local movies, shared recordings and every run member. S1 credits
+ * use the ROM's demo program. CD title rows contain interrupt observations
+ * only and have a separate window check below.
  *
  * <p>Comparison-only (hard rule 4): this reads fixture bytes and movie bytes and
  * compares them to each other. No engine is constructed and no engine state is
@@ -107,13 +98,10 @@ class TestTraceFixtureMovieAlignmentGuard {
             PROJECT_ROOT.resolve("src/test/resources/traces");
 
     /**
-     * 124 segments were covered when the guard landed: 22 standalone fixture
-     * directories plus the segments of the five runs that ship their movie
-     * (two S3K runs reference a movie that is not committed and are skipped).
-     * A drop below this means fixtures or movies were removed and the guard
-     * quietly stopped guarding.
+     * The 442 installed fixtures include eight ROM demos and seven CD title
+     * services. Keep a floor in case a complete directory disappears.
      */
-    private static final int MINIMUM_COVERED_SEGMENTS = 124;
+    private static final int MINIMUM_COVERED_SEGMENTS = 427;
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     // Immutable, preconfigured reader shared by aux tasks; they never configure MAPPER.
@@ -132,32 +120,30 @@ class TestTraceFixtureMovieAlignmentGuard {
         for (Segment segment : segments) {
             List<Bk2FrameInput> movie = movie(segment.bk2());
             int[] rowInputs = readInputColumn(segment.dir());
-            if (rowInputs.length == 0) {
-                failures.add(segment.label() + ": physics payload has no rows");
+            if (rowInputs.length == 0 || rowInputs.length != segment.count()) {
+                failures.add(segment.label() + ": physics payload has " + rowInputs.length
+                        + " rows, metadata declares " + segment.count());
                 continue;
             }
             covered++;
 
-            int atOffset = matches(rowInputs, movie, segment.offset());
+            PadEncoding encoding = segment.encoding();
+            int atOffset = matches(encoding, rowInputs, movie, segment.offset());
             if (atOffset != rowInputs.length) {
                 failures.add(segment.label() + ": input column matches the movie on only "
                         + atOffset + "/" + rowInputs.length
                         + " rows at the published bk2_frame_offset=" + segment.offset()
                         + " (first mismatch at trace frame "
-                        + firstMismatch(rowInputs, movie, segment.offset())
-                        + "); minus one=" + matches(rowInputs, movie, segment.offset() - 1)
-                        + ", plus one=" + matches(rowInputs, movie, segment.offset() + 1));
+                        + firstMismatch(encoding, rowInputs, movie, segment.offset())
+                        + "); minus one=" + matches(encoding, rowInputs, movie, segment.offset() - 1)
+                        + ", plus one=" + matches(encoding, rowInputs, movie, segment.offset() + 1));
                 continue;
             }
 
-            int before = matches(rowInputs, movie, segment.offset() - 1);
-            int after = matches(rowInputs, movie, segment.offset() + 1);
-            if (before == atOffset && after == atOffset) {
-                // A window in which the recorded input never changes matches at
-                // every shift; it carries no alignment evidence either way.
-                continue;
-            }
-            if (before >= atOffset || after >= atOffset) {
+            int before = matches(encoding, rowInputs, movie, segment.offset() - 1);
+            int after = matches(encoding, rowInputs, movie, segment.offset() + 1);
+            if ((before == atOffset || after == atOffset)
+                    && !constantMovieWindow(encoding, movie, segment.offset(), rowInputs.length)) {
                 failures.add(segment.label() + ": a neighbouring offset explains the input"
                         + " column at least as well as the published one"
                         + " (minus one=" + before + ", offset=" + atOffset
@@ -172,8 +158,31 @@ class TestTraceFixtureMovieAlignmentGuard {
         }
         assertTrue(covered >= MINIMUM_COVERED_SEGMENTS,
                 "Alignment guard covered only " + covered + " segments, below the "
-                        + MINIMUM_COVERED_SEGMENTS + " it covered when it landed — fixtures or"
-                        + " their movies moved and the guard has stopped guarding.");
+                        + MINIMUM_COVERED_SEGMENTS + " expected movie-backed fixtures.");
+    }
+
+    @Test
+    void constantInputWindowUsesOnlyAvailableMovieRows() {
+        var neutral = new Bk2FrameInput(0, 0, 0, false, "");
+        var right = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
+        var constantMovie = List.of(neutral, neutral, neutral);
+        assertTrue(constantMovieWindow(PadEncoding.FOLDED, constantMovie, 0, 2));
+        assertTrue(constantMovieWindow(PadEncoding.FOLDED, constantMovie, 1, 2));
+        assertFalse(constantMovieWindow(PadEncoding.FOLDED, List.of(neutral, neutral, right), 0, 2));
+        assertFalse(constantMovieWindow(PadEncoding.FOLDED, List.of(right, neutral, neutral), 1, 2));
+    }
+
+    @Test
+    void inputEncodingRetainsOnlyTheButtonsRecordedByEachProfile() {
+        var a = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_DOWN, 1, true, "");
+        var b = new Bk2FrameInput(0, 0, 2, false, "");
+        var c = new Bk2FrameInput(0, 0, 4, false, "");
+        assertEquals(0x12, PadEncoding.forProfile("scd_stage").encode(a));
+        assertEquals(0x92, PadEncoding.forProfile("s2_special_stage").encode(a));
+        assertEquals(0xC2, PadEncoding.forProfile("scd_special_stage").encode(a));
+        assertEquals(0x10, PadEncoding.forProfile("scd_special_results").encode(b));
+        assertEquals(0x20, PadEncoding.forProfile("scd_special_results").encode(c));
+        assertEquals(0, matches(PadEncoding.CD_SPECIAL, new int[] {0x20}, List.of(b), 0));
     }
 
     // ---------------------------------------------------------------- (b)
@@ -470,11 +479,16 @@ class TestTraceFixtureMovieAlignmentGuard {
                             + " (which ends at " + cursor + ")");
                 }
                 Path payload = manifest.resolveSibling(dir);
-                int rows = readInputColumn(payload).length;
-                if (rows > 0 && rows != count) {
-                    failures.add(manifest + " [" + dir + "]: manifest states"
-                            + " trace_frame_count=" + count + " but the payload has "
-                            + rows + " rows");
+                if (isCdTitle(root, segment)) {
+                    Path bk2 = runMovie(manifest);
+                    checkTitlePhysicalWindow(payload, bk2, offset, count);
+                } else {
+                    int rows = readInputColumn(payload).length;
+                    if (rows > 0 && rows != count) {
+                        failures.add(manifest + " [" + dir + "]: manifest states"
+                                + " trace_frame_count=" + count + " but the payload has "
+                                + rows + " rows");
+                    }
                 }
                 cursor = offset + count;
                 previous = dir;
@@ -490,55 +504,113 @@ class TestTraceFixtureMovieAlignmentGuard {
 
     // ---------------------------------------------------------------- helpers
 
-    private record Segment(Path dir, Path bk2, int offset, String label) {
+    private record Segment(Path dir, Path bk2, int offset, String label, int count, PadEncoding encoding) {
+        Segment(Path dir, Path bk2, int offset, String label) {
+            this(dir, bk2, offset, label, 0, PadEncoding.FOLDED);
+        }
     }
 
-    /**
-     * Standalone fixture directories carry their own {@code metadata.json};
-     * run directories carry one {@code run_manifest.json} naming a shared movie
-     * and every segment's window into it. Only segments whose movie is actually
-     * committed can be checked.
-     */
+    private static Path runMovie(Path manifest) throws IOException {
+        Path movie = TraceCatalog.resolveRunBk2(manifest.getParent(), TraceRunManifest.load(manifest));
+        if (movie == null) throw new IOException("Missing source recording for " + manifest);
+        return movie;
+    }
+
+    private static Path standaloneMovie(Path dir, String source) throws IOException {
+        if (!source.isBlank()) {
+            if (Path.of(source).getNameCount() != 1 || Path.of(source).isAbsolute()) {
+                throw new IOException("Expected a movie name in " + dir);
+            }
+            Path shared = dir.getParent().resolve("_movies").resolve(source);
+            if (Files.isRegularFile(shared)) return shared;
+            if (Files.isRegularFile(dir.resolve(source))) return dir.resolve(source);
+            throw new IOException("Missing declared recording " + source + " in " + dir);
+        }
+        try (var files = Files.list(dir)) {
+            List<Path> movies = files.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().endsWith(".bk2")).toList();
+            if (movies.size() != 1) throw new IOException("Expected one recording in " + dir);
+            return movies.getFirst();
+        }
+    }
+
+    @Test
+    void missingSharedMovieCannotFallBackToAnUnrelatedLocalFile(@TempDir Path game) throws IOException {
+        Path dir = Files.createDirectory(game.resolve("slice"));
+        Path local = Files.createFile(dir.resolve("local.bk2"));
+        assertEquals(local, standaloneMovie(dir, ""));
+        assertThrows(IOException.class, () -> standaloneMovie(dir, "run.bk2"));
+        Path shared = Files.createDirectory(game.resolve("_movies")).resolve("run.bk2");
+        Files.createFile(shared);
+        assertEquals(shared, standaloneMovie(dir, "run.bk2"));
+    }
+
     private List<Segment> discoverSegments() throws IOException {
         List<Segment> segments = new ArrayList<>();
-
-        try (var tree = Files.walk(FIXTURE_ROOT)) {
-            List<Path> metadata = tree.filter(Files::isRegularFile)
-                    .filter(p -> "metadata.json".equals(p.getFileName().toString()))
-                    .sorted()
-                    .toList();
-            for (Path meta : metadata) {
-                JsonNode root = MAPPER.readTree(meta.toFile());
-                JsonNode source = root.get("source_bk2");
-                JsonNode offset = root.get("bk2_frame_offset");
-                if (source == null || offset == null) {
-                    continue;
-                }
-                Path bk2 = meta.resolveSibling(source.asText());
-                if (!Files.isRegularFile(bk2)) {
-                    continue;
-                }
-                Path dir = meta.getParent();
-                segments.add(new Segment(dir, bk2, offset.asInt(), relativize(dir)));
+        Map<Path, Path> members = new HashMap<>();
+        for (Path manifest : listManifests()) {
+            JsonNode run = MAPPER.readTree(manifest.toFile());
+            Path bk2 = runMovie(manifest);
+            for (JsonNode member : run.path("segments")) {
+                Path dir = manifest.resolveSibling(member.path("dir").asText());
+                assertTrue(members.putIfAbsent(dir, bk2) == null, () -> "Duplicate member " + dir);
+                JsonNode meta = MAPPER.readTree(dir.resolve("metadata.json").toFile());
+                assertEquals(run.path("source_bk2"), meta.path("source_bk2"), dir.toString());
+                assertEquals(member.path("bk2_frame_offset"), meta.path("bk2_frame_offset"), dir.toString());
+                assertEquals(member.path("trace_frame_count"), meta.path("trace_frame_count"), dir.toString());
+                assertEquals(isCdTitle(run, member), "scd_title".equals(meta.path("trace_profile").asText()),
+                        dir.toString());
             }
         }
 
-        for (Path manifest : listManifests()) {
-            JsonNode root = MAPPER.readTree(manifest.toFile());
-            Path bk2 = manifest.resolveSibling(root.path("source_bk2").asText());
-            if (!Files.isRegularFile(bk2)) {
-                continue;
-            }
-            for (JsonNode segment : root.path("segments")) {
-                Path dir = manifest.resolveSibling(segment.path("dir").asText());
-                if (!Files.isDirectory(dir)) {
+        try (var tree = Files.walk(FIXTURE_ROOT)) {
+            for (Path file : tree.filter(p -> "metadata.json".equals(p.getFileName().toString()))
+                    .sorted().toList()) {
+                JsonNode meta = MAPPER.readTree(file.toFile());
+                Path dir = file.getParent();
+                Path bk2 = members.get(dir);
+                if (bk2 == null) {
+                    assertFalse(Files.exists(dir.getParent().resolve("run_manifest.json")),
+                            () -> "Unlisted member " + dir);
+                    if ("s1".equals(meta.path("game").asText())
+                            && "credits_demo".equals(meta.path("trace_type").asText())
+                            && "rom_ending_demo".equals(meta.path("input_source").asText())
+                            && !meta.has("source_bk2")) continue;
+                    bk2 = standaloneMovie(dir, meta.path("source_bk2").asText());
+                } else if ("scd_title".equals(meta.path("trace_profile").asText())) {
                     continue;
                 }
-                segments.add(new Segment(dir, bk2,
-                        segment.path("bk2_frame_offset").asInt(), relativize(dir)));
+                int offset = meta.path("bk2_frame_offset").asInt(-1);
+                assertTrue(offset >= 0, () -> "Missing movie offset for " + dir);
+                segments.add(new Segment(dir, bk2, offset, relativize(dir), meta.path("trace_frame_count").asInt(-1),
+                        PadEncoding.forProfile(meta.path("trace_profile").asText())));
             }
         }
         return segments;
+    }
+
+    private static boolean isCdTitle(JsonNode manifest, JsonNode segment) {
+        return "scd".equals(manifest.path("game").asText())
+                && "title_screen".equals(segment.path("kind").asText())
+                && "scd_title".equals(segment.path("trace_profile").asText());
+    }
+
+    private void checkTitlePhysicalWindow(Path dir, Path bk2, int offset, int count) throws IOException {
+        assertTrue((long) offset + count <= movie(bk2).size(),
+                () -> "TITLEM member is outside its movie window: " + dir);
+        JsonNode metadata = MAPPER.readTree(dir.resolve("metadata.json").toFile());
+        assertEquals(offset, metadata.path("bk2_frame_offset").asInt(-1), "TITLEM metadata movie offset");
+        assertEquals(count, metadata.path("trace_frame_count").asInt(-1), "TITLEM metadata row count");
+        Path physics = TraceFiles.resolve(dir, "physics.csv");
+        assertTrue(physics != null, () -> "Missing TITLEM observations: " + dir);
+        try (BufferedReader reader = openText(physics)) {
+            assertEquals("frame,vint_counter,vint_routine", reader.readLine(), "TITLEM observation fields");
+            int row = 0;
+            for (String line; (line = reader.readLine()) != null; row++) {
+                assertTrue(line.startsWith(row + ","), "TITLEM physical row " + row);
+            }
+            assertEquals(count, row, "TITLEM physical row count");
+        }
     }
 
     private List<Path> listManifests() throws IOException {
@@ -626,61 +698,80 @@ class TestTraceFixtureMovieAlignmentGuard {
         return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8), 1 << 16);
     }
 
-    private static int matches(int[] rowInputs, List<Bk2FrameInput> movie, int offset) {
+    private static int matches(PadEncoding encoding, int[] rowInputs, List<Bk2FrameInput> movie, int offset) {
         int matched = 0;
         for (int i = 0; i < rowInputs.length; i++) {
             int index = offset + i;
             if (index < 0 || index >= movie.size()) {
                 continue;
             }
-            if (alignmentKey(rowInputs[i]) == alignmentKey(movie.get(index))) {
+            if (rowInputs[i] == encoding.encode(movie.get(index))) {
                 matched++;
             }
         }
         return matched;
     }
 
-    private static int firstMismatch(int[] rowInputs, List<Bk2FrameInput> movie, int offset) {
+    private static int firstMismatch(PadEncoding encoding, int[] rowInputs, List<Bk2FrameInput> movie, int offset) {
         for (int i = 0; i < rowInputs.length; i++) {
             int index = offset + i;
             if (index < 0 || index >= movie.size()
-                    || alignmentKey(rowInputs[i]) != alignmentKey(movie.get(index))) {
+                    || rowInputs[i] != encoding.encode(movie.get(index))) {
                 return i;
             }
         }
         return -1;
     }
 
-    /**
-     * Direction bits and Start exactly, face buttons collapsed to one bit — see
-     * the class comment for why the A/B/C column identity is deliberately not
-     * asserted. Bit layout of the ROM hold byte: 0=Up, 1=Down, 2=Left, 3=Right,
-     * 4..6 face, 7=Start (s2disasm {@code ReadJoypads}).
-     */
-    private static int alignmentKey(int romHoldByte) {
-        return (romHoldByte & 0x0F)
-                | ((romHoldByte & 0x70) != 0 ? 0x10 : 0)
-                | ((romHoldByte & 0x80) != 0 ? 0x20 : 0);
+    /** The union of the published window and its immediate neighbours, clipped to the movie. */
+    private static boolean constantMovieWindow(PadEncoding encoding, List<Bk2FrameInput> movie,
+                                               int offset, int rows) {
+        int first = Math.max(0, offset - 1);
+        int end = Math.min(movie.size(), offset + rows + 1);
+        int input = encoding.encode(movie.get(first));
+        for (int index = first + 1; index < end; index++) {
+            if (encoding.encode(movie.get(index)) != input) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    private static int alignmentKey(Bk2FrameInput frame) {
-        int mask = frame.p1InputMask();
-        int directions = 0;
-        if ((mask & AbstractPlayableSprite.INPUT_UP) != 0) {
-            directions |= 0x01;
+    private enum PadEncoding {
+        FOLDED, FOLDED_WITH_START, CD_SPECIAL;
+
+        static PadEncoding forProfile(String profile) {
+            return switch (profile) {
+                case "s2_special_stage" -> FOLDED_WITH_START;
+                case "scd_special_stage", "scd_special_results" -> CD_SPECIAL;
+                default -> FOLDED;
+            };
         }
-        if ((mask & AbstractPlayableSprite.INPUT_DOWN) != 0) {
-            directions |= 0x02;
+
+        int encode(Bk2FrameInput frame) {
+            int mask = frame.p1InputMask();
+            int directions = 0;
+            if ((mask & AbstractPlayableSprite.INPUT_UP) != 0) {
+                directions |= 0x01;
+            }
+            if ((mask & AbstractPlayableSprite.INPUT_DOWN) != 0) {
+                directions |= 0x02;
+            }
+            if ((mask & AbstractPlayableSprite.INPUT_LEFT) != 0) {
+                directions |= 0x04;
+            }
+            if ((mask & AbstractPlayableSprite.INPUT_RIGHT) != 0) {
+                directions |= 0x08;
+            }
+            int buttons = frame.p1ActionMask(); // BK2 loader uses A=1, B=2, C=4.
+            int start = frame.p1StartPressed() ? 0x80 : 0;
+            int jump = buttons == 0 ? 0 : 0x10;
+            return directions | switch (this) {
+                case FOLDED -> jump;
+                case FOLDED_WITH_START -> jump | start;
+                case CD_SPECIAL -> ((buttons & 1) << 6) | ((buttons & 6) << 3) | start;
+            };
         }
-        if ((mask & AbstractPlayableSprite.INPUT_LEFT) != 0) {
-            directions |= 0x04;
-        }
-        if ((mask & AbstractPlayableSprite.INPUT_RIGHT) != 0) {
-            directions |= 0x08;
-        }
-        return directions
-                | (frame.p1ActionMask() != 0 ? 0x10 : 0)
-                | (frame.p1StartPressed() ? 0x20 : 0);
     }
 
     private static String relativize(Path path) {

@@ -9,6 +9,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
@@ -26,6 +27,7 @@ import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.SecondaryAbility;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -251,7 +253,10 @@ public class HCZCGZFanObjectInstance extends AbstractObjectInstance implements R
         // ROM: move.b $34(a0),anim_frame_timer(a0) — high byte as frame delay
         animFrameTimer = (speedRamp >> 8) & 0xFF;
 
+        // HCZCGZFan_SpinUp branches to HCZCGZFan_AdvanceFrame, which falls through
+        // the sound and bubble gates (sonic3k.asm:65429-65492).
         advanceFanFrame();
+        runFanSideEffects();
     }
 
     /**
@@ -281,7 +286,10 @@ public class HCZCGZFanObjectInstance extends AbstractObjectInstance implements R
             animFrameTimer = 0;
             advanceFanFrame();
         }
+        runFanSideEffects();
+    }
 
+    private void runFanSideEffects() {
         // Both native side-effect gates read Level_frame_counter+1, not the
         // V_int_run_count supplied to update. A detached object has no level clock.
         var levelManager = services().levelManager();
@@ -296,11 +304,7 @@ public class HCZCGZFanObjectInstance extends AbstractObjectInstance implements R
             // ROM: move.b (Level_frame_counter+1).w,d0 / addq.b #1,d0 / andi.b #$F,d0
             int fc = (levelFrameCounter & 0xFF) + 1;
             if ((fc & SFX_INTERVAL_MASK) == 0) {
-                try {
-                    services().playSfx(Sonic3kSfx.FAN_SMALL.id);
-                } catch (Exception e) {
-                    // Audio not available
-                }
+                services().playSfx(Sonic3kSfx.FAN_SMALL.id);
             }
         }
 
@@ -373,7 +377,17 @@ public class HCZCGZFanObjectInstance extends AbstractObjectInstance implements R
         player.setRollingJump(false);
         // ROM: move.w #0,y_vel(a1)
         player.setYSpeed((short) 0);
-        // ROM: move.b #0,double_jump_flag(a1) — cancel shield abilities
+        // HCZCGZFan_AdjustPlayerY clears the ability before writing the
+        // flip/float animation (sonic3k.asm:65521-65552). Release the raw
+        // glide pose with its dispatch byte. The fan leaves the radii and
+        // double_jump_property alone.
+        if (player.getSecondaryAbility() == SecondaryAbility.GLIDE && player.getDoubleJumpFlag() != 0) {
+            player.setAbilityMappingFrameControl(false);
+            int forced = player.getForcedAnimationId();
+            if (forced == Sonic3kAnimationIds.GLIDE.id() || forced == Sonic3kAnimationIds.GLIDE_DROP.id()) {
+                player.setForcedAnimationId(-1);
+            }
+        }
         player.setDoubleJumpFlag(0);
         // ROM: move.b #0,jumping(a1)
         player.setJumping(false);
@@ -383,7 +397,7 @@ public class HCZCGZFanObjectInstance extends AbstractObjectInstance implements R
             // ROM: move.w #1,ground_vel(a1)
             player.setGSpeed((short) 1);
             // ROM: move.b #$F,anim(a1) — special underwater animation
-            player.setAnimationId(0x0F);
+            player.setAnimationId(Sonic3kAnimationIds.FLOAT2);
             return;
         }
 

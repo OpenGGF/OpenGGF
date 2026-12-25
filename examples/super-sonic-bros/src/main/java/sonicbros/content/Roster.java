@@ -165,7 +165,7 @@ public final class Roster {
         int[] ball = a(0x96, 0x97, 0x98);
         int[] fly = a(0xBD, 0xBE, 0xBF, 0xC0, 0xC1);
         int[] swipe = a(0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA);
-        Poses p = new Poses(a(0xAD), a(7, 8, 1, 2, 3, 4, 5, 6), a(0x21, 0x22, 0x23, 0x24), ball, a(0xA7, 0xA8), fly, a(0x99),
+        Poses p = new Poses(a(0xAD), a(7, 8, 1, 2, 3, 4, 5, 6), a(0x21, 0x22, 0x23, 0x24), ball, ball, fly, a(0x99),
                 a(0x99), a(0x9C), a(0x9C, 0x9F), a(0x99), a(0x80), ball, a(0x9A, 0x9B),
                 a(0xB0, 0xB1, 0xB2, 0xB3), a(0xC2, 0xCD, 0xCE), a(0xA4), a(0x8E | FLIP, 0x8F | FLIP), a(0xB6 | FLIP), 4);
         Map<Slot, Move> m = new EnumMap<>(Slot.class);
@@ -193,14 +193,14 @@ public final class Roster {
         m.put(Slot.NAIR, Move.of("tails.nair", "Spin Ball", 30).cycle(30, 2, ball)
                 .hit(h(3, 18, 0, 0, 12, 1.6, 361, 8, 15).rehit(4)).hit(h(19, 20, 0, 0, 13, 4, 361, 40, 70).group(1))
                 .landingLag(7).build());
-        m.put(Slot.FAIR, Move.of("tails.fair", "Tail Fan", 30).cycle(14, 2, swipe).pose(0xA7, 16)
+        m.put(Slot.FAIR, Move.of("tails.fair", "Tail Fan", 30).cycle(14, 2, swipe).pose(0x96, 16)
                 .hit(h(4, 9, 14, 0, 13, 9, 45, 28, 98)).landingLag(10).build());
-        m.put(Slot.BAIR, Move.of("tails.bair", "Back Lash", 28).cycle(12, 2, 0xC5 | FLIP, 0xC6 | FLIP, 0xC7 | FLIP).pose(0xA7, 16)
+        m.put(Slot.BAIR, Move.of("tails.bair", "Back Lash", 28).cycle(12, 2, 0xC5 | FLIP, 0xC6 | FLIP, 0xC7 | FLIP).pose(0x96, 16)
                 .hit(h(5, 8, -15, 0, 12, 10, 40, 28, 98)).landingLag(9).build());
-        m.put(Slot.UAIR, Move.of("tails.uair", "Rotor", 30).cycle(22, 2, 0xC3, 0xC4).pose(0xA7, 8)
+        m.put(Slot.UAIR, Move.of("tails.uair", "Rotor", 30).cycle(22, 2, 0xC3, 0xC4).pose(0x96, 8)
                 .hit(h(3, 16, 0, -18, 14, 1.5, 90, 20, 15).rehit(4)).hit(h(17, 18, 0, -20, 15, 6, 85, 44, 104).group(1))
                 .landingLag(8).build());
-        m.put(Slot.DAIR, Move.of("tails.dair", "Drill Tail", 32).cycle(22, 2, ball).pose(0xA7, 10)
+        m.put(Slot.DAIR, Move.of("tails.dair", "Drill Tail", 32).cycle(22, 2, ball).pose(0x96, 10)
                 .hit(h(4, 16, 0, 14, 10, 1.4, 280, 10, 10).rehit(4)).hit(h(17, 18, 0, 14, 11, 4, 280, 30, 60).group(1))
                 .landingLag(14).build());
         Projectile.Def ringBomb = shot(Projectile.K_RING, 2.6, -2.8, 0.18, 110, 7, h(0, 0, 0, 0, 7, 3, 60, 20, 20),
@@ -219,7 +219,7 @@ public final class Roster {
         addCommon(m, "tails", 0xA4, ball);
         return new FighterDef("tails", "TAILS", "Featherweight flyer: three jumps, a long Flight recovery and Dummy Ring Bombs.",
                 s, p, m, throwOf(8, 22, 7, 45, 55, 55, 0xA4), throwOf(10, 26, 9, 45, 60, 65, 0xA4),
-                throwOf(8, 24, 6, 90, 70, 55, 0xA7), throwOf(10, 26, 5, 75, 55, 35, 0x99), 230, 120);
+                throwOf(8, 24, 6, 90, 70, 55, 0xB0), throwOf(10, 26, 5, 75, 55, 35, 0x99), 230, 120);
     }
 
     // ------------------------------------------------------------------ Knuckles

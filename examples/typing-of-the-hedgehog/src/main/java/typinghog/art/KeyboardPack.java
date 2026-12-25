@@ -1,12 +1,15 @@
 package typinghog.art;
 
 import com.openggf.mods.ui.PixelCanvas;
+import typinghog.core.KeyLayout;
 import typinghog.hub.model.TextArt;
 
 /**
- * Sonic's keyboard (the Dreamcast nod), worn sideways along his back: a QWERTY board about his
- * height, its rows running down his back (number row outermost, space bar against him). Keys glow
- * as the player types: gold for a hit, red for a miss, fading over {@link #GLOW_ROWS} rows.
+ * Sonic's keyboard (the Dreamcast nod), worn sideways along his back: a board about his height,
+ * its rows running down his back (number row outermost, space bar against him). Keys glow as the
+ * player types, on the key that types the character in the player's {@link KeyLayout} (so an
+ * AZERTY player's A lights the key where QWERTY has Q): gold for a hit, red for a miss, fading
+ * over {@link #GLOW_ROWS} rows.
  *
  * <p>Drawn for a Sonic facing right; {@code mirrored} flips it for one facing left.
  */
@@ -27,23 +30,35 @@ public final class KeyboardPack {
     static final int HIT = 0xFFFFD84A;
     static final int MISS = 0xFFFF4A4A;
 
-    /** Keyboard rows, number row first; each is staggered one pixel further down the board. */
-    private final String[] rows = {"1234567890", "qwertyuiop", "asdfghjkl;", "zxcvbnm,./"};
-    private final int[] glow = new int[128];
-    private final boolean[] missed = new boolean[128];
+    /**
+     * Keys per drawn row, number row first: the digits 1 to 0 of the number row (the key left of
+     * 1 is not drawn) and the first ten keys of each letter row.
+     */
+    static final int COLUMNS = 10;
+    private final int[] glow = new int[ROW_COUNT * COLUMNS];
+    private final boolean[] missed = new boolean[ROW_COUNT * COLUMNS];
     private int spaceGlow;
     private boolean spaceMissed;
+    private KeyLayout layout = KeyLayout.us();
 
-    /** A key the player pressed: {@code hit} when it was right. */
+    /** The layout whose keys light up (US QWERTY until set). */
+    public void layout(KeyLayout value) { layout = value == null ? KeyLayout.us() : value; }
+
+    /** A key the player pressed: {@code hit} when it was right. Characters no key types stay dark. */
     public void press(int codePoint, boolean hit) {
-        int c = Character.toLowerCase(codePoint);
-        if (c == ' ') {
+        if (codePoint == ' ') {
             spaceGlow = GLOW_ROWS;
             spaceMissed = !hit;
-        } else if (c >= 0 && c < glow.length) {
-            glow[c] = GLOW_ROWS;
-            missed[c] = !hit;
+            return;
         }
+        int at = layout.find(codePoint);
+        if (at < 0) at = layout.find(Character.toLowerCase(codePoint));
+        if (at < 0) return;
+        int row = KeyLayout.row(at), column = KeyLayout.column(at) - (row == 0 ? 1 : 0);
+        if (column < 0 || column >= COLUMNS) return;
+        int key = row * COLUMNS + column;
+        glow[key] = GLOW_ROWS;
+        missed[key] = !hit;
     }
 
     /** Fades the glow one row. */
@@ -73,15 +88,15 @@ public final class KeyboardPack {
         fill.fill(1, 1, WIDTH - 2, HEIGHT - 2, CASE);
         fill.fill(WIDTH - 2, 2, 1, HEIGHT - 3, CASE_SHADE);
         fill.fill(2, HEIGHT - 2, WIDTH - 3, 1, CASE_SHADE);
-        for (int row = 0; row < rows.length; row++) {
+        for (int row = 0; row < ROW_COUNT; row++) {
             int cx = 2 + row * PITCH;
-            for (int k = 0; k < rows[row].length(); k++) {
+            for (int k = 0; k < COLUMNS; k++) {
                 int cy = 2 + row + k * PITCH;
                 if (cy + KEY > HEIGHT - 2) break;
-                char c = rows[row].charAt(k);
-                int colour = keyColour(glow[c], missed[c]);
+                int key = row * COLUMNS + k;
+                int colour = keyColour(glow[key], missed[key]);
                 fill.fill(cx, cy, KEY, KEY, colour);
-                if (glow[c] <= 0) fill.fill(cx, cy, 1, 1, KEY_TOP);
+                if (glow[key] <= 0) fill.fill(cx, cy, 1, 1, KEY_TOP);
             }
         }
         // The space bar runs most of the board's length against Sonic's back, Enter beside the top.

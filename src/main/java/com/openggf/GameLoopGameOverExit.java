@@ -53,6 +53,12 @@ final class GameLoopGameOverExit {
     static void exitToTitleScreen(SpriteManager spriteManager, LevelManager levelManager, Camera camera,
             Runnable enterTitleScreenMode, TitleScreenProvider titleScreen, FadeManager fadeManager,
             GameplayModeContext context) {
+        exitToTitleScreen(spriteManager, levelManager, camera, enterTitleScreenMode, titleScreen, fadeManager, context, false);
+    }
+
+    static void exitToTitleScreen(SpriteManager spriteManager, LevelManager levelManager, Camera camera,
+            Runnable enterTitleScreenMode, TitleScreenProvider titleScreen, FadeManager fadeManager,
+            GameplayModeContext context, boolean direct) {
         spriteManager.setInputSuppressed(false);
         levelManager.setForceHudSuppressed(false);
         levelManager.setLevelInactiveForTransition(false);
@@ -62,9 +68,13 @@ final class GameLoopGameOverExit {
 
         enterTitleScreenMode.run();
         if (titleScreen != null) {
-            titleScreen.initialize();
+            if (direct && titleScreen instanceof com.openggf.game.internal.TitleAttractDemo.TitleClock clock) {
+                clock.initializeDirectTitle();
+            } else {
+                titleScreen.initialize();
+            }
         }
 
-        GameLoopPlcLifecycle.startFromBlack(context, fadeManager, null);
+        if (!direct) GameLoopPlcLifecycle.startFromBlack(context, fadeManager, null);
     }
 }

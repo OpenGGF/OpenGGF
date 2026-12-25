@@ -43,7 +43,7 @@ class TestPsgVolumeChangeSemantics {
     void s3kIgnoresPsgVolumeCommandOnAnFmTrack() {
         CaptureSynth synth = new CaptureSynth();
         SmpsSequencer sequencer = new SmpsSequencer(
-                new ProgramData(new byte[] {(byte) 0xEC, 3, 0}),
+                new ProgramData(new byte[] {(byte) 0xEC, 3}),
                 AudioTestFixtures.EMPTY_DAC, synth, () -> { },
                 Sonic3kSmpsSequencerConfig.CONFIG);
         sequencer.setSampleRate(60.0);
@@ -75,10 +75,9 @@ class TestPsgVolumeChangeSemantics {
             SmpsSequencer.TrackType type, int volume,
             int envPos, boolean resting, int delta) {
         SmpsSequencer sequencer = new SmpsSequencer(
-                // Terminate immediately after EC: this isolates the command's
-                // RAM mutation and deliberately does not claim how a later
-                // zDoVolEnv consumes the wrapped FF cursor.
-                new ProgramData(new byte[] {(byte) 0xEC, (byte) delta, 0}),
+                // End the fixture after EC's operand so the sequencer's
+                // bounds check stops before the note update tail.
+                new ProgramData(new byte[] {(byte) 0xEC, (byte) delta}),
                 AudioTestFixtures.EMPTY_DAC, synth, () -> { }, config);
         sequencer.setSampleRate(60.0);
         SmpsSequencer.Track track = new SmpsSequencer.Track(

@@ -7,6 +7,7 @@ import com.openggf.audio.smps.AbstractSmpsData;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.SmpsLogicalWriteTarget;
 import com.openggf.audio.smps.SmpsSequencer;
+import com.openggf.audio.smps.SmpsConfigBinding;
 import com.openggf.audio.smps.SmpsSequencerConfig;
 import com.openggf.audio.smps.SmpsSfxData;
 import com.openggf.audio.smps.SmpsSequencerHost;
@@ -107,6 +108,8 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
 
     private ReadMode readMode = ReadMode.HYBRID;
     private int hybridChunkCountForTesting;
+    // Sample-clock phase of the isolated direct-read adapter only.
+    private double directReadServiceSamples;
 
     // --- Continuous SFX state (Z80: zContinuousSFX, zContinuousSFXFlag, zContSFXLoopCnt) ---
     // S3K continuous SFX (0xBC+) loop via the 0xFC coord flag (cfLoopContinuousSFX).
@@ -128,7 +131,8 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
      * exactly as the ROM's global does rather than track a live sequencer.
      */
     private AbstractSmpsData s1SpecialVoicePointer;
-    /** Shared Z80 PAL cadence byte: zPALUpdTick / zPalDblUpdCounter. */
+    // S3/S&K zInitAudioDriver (Sound/Z80 Sound Driver.asm:548-549) seeds the divider at 5.
+    // The post-repeat reload is selected separately by the active music config.
     private int palUpdateCounter = 5;
     /**
      * Whether a DAC sample has been queued since the idle loop last looked.
@@ -178,6 +182,11 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
         private final int contSfxLoopCnt;
         private final int palUpdateCounter;
         private final AbstractSmpsData s1SpecialVoicePointer;
+        private final int fadeDelay;
+        private final int fadeDelayTimeout;
+        private final int fadeOutTimeout;
+        private final int fadeInTimeout;
+        private final boolean driverOwnedFade;
 
         private LiveCommandMutationToken(
                 SmpsDriver owner,
@@ -220,6 +229,11 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
             this.contSfxLoopCnt = contSfxLoopCnt;
             this.palUpdateCounter = palUpdateCounter;
             this.s1SpecialVoicePointer = s1SpecialVoicePointer;
+            fadeDelay = owner.fadeDelay;
+            fadeDelayTimeout = owner.fadeDelayTimeout;
+            fadeOutTimeout = owner.fadeOutTimeout;
+            fadeInTimeout = owner.fadeInTimeout;
+            driverOwnedFade = owner.driverOwnedFade;
         }
     }
 
@@ -396,6 +410,18 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
     public boolean fadeOutCompletesWithGlobalStop() {
         return synthesizer instanceof SmpsDriverSessionAccess access
                 && access.fadeOutCompletesWithGlobalStop();
+    }
+
+    @Override
+    public RestoreFadeRules restoreFadeRules(SmpsSourceDescriptor source) {
+        return synthesizer instanceof SmpsDriverSessionAccess access
+                ? access.restoreFadeRules(source) : RestoreFadeRules.DEFAULT;
+    }
+
+    @Override
+    public boolean requestInServiceRestore(SmpsSourceDescriptor source) {
+        return synthesizer instanceof SmpsDriverSessionAccess access
+                && access.requestInServiceRestore(source);
     }
 
     /** Installs the disabled-by-default complete-service diagnostic observer. */
@@ -845,7 +871,7 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
             if (track.type != SmpsSequencer.TrackType.FM || !initializeFm) {
                 continue;
             }
-            if (track.overridden) {
+            if (track.overridden || sequencer.holdsFmState(track)) {
                 continue;
             }
             int channel = track.channelId;
@@ -1756,6 +1782,11 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
             contSfxLoopCnt = token.contSfxLoopCnt;
             palUpdateCounter = token.palUpdateCounter;
             s1SpecialVoicePointer = token.s1SpecialVoicePointer;
+            fadeDelay = token.fadeDelay;
+            fadeDelayTimeout = token.fadeDelayTimeout;
+            fadeOutTimeout = token.fadeOutTimeout;
+            fadeInTimeout = token.fadeInTimeout;
+            driverOwnedFade = token.driverOwnedFade;
             if (serviceSequencerOrdinals != null) {
                 serviceSequencerOrdinals.keySet().retainAll(sequencers);
             }
@@ -2339,6 +2370,21 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
         armFadeDelay(delay);
     }
 
+    /**
+     * Arms a songless fade with a positive number of services per step.
+     * The initial count includes the arming service when dispatch precedes
+     * the engine's service boundary.
+     */
+    public void armSonglessFadeOut(int steps, int servicesPerStep, boolean beforeService) {
+        setFadeStepCounter(true, steps);
+        fadeDelay = servicesPerStep;
+        fadeDelayTimeout = servicesPerStep + (beforeService ? 1 : 0);
+    }
+
+    public boolean songlessFadeOutIsTerminalNextService() {
+        return fadeOutTimeout == 1 && fadeDelayTimeout == 1 && hasSonglessFade();
+    }
+
     @Override
     public int fadeStepCounter(boolean fadeOut) {
         return fadeOut ? fadeOutTimeout : fadeInTimeout;
@@ -2355,14 +2401,6 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
     }
 
     /**
-     * Runs {@code zDoMusicFadeOut}'s delay step for a driver with no song
-     * loaded (skdisasm Sound/Z80 Sound Driver.asm:2331-2346). The routine is
-     * called from {@code zUpdateMusic} every service and tests only
-     * {@code zFadeOutTimeout}, so the counters keep moving with nothing to
-     * apply the volume change to. A song of its own drives this through
-     * {@code SmpsSequencer.processFade} instead.
-     */
-    /**
      * {@code zUpdateMusic} runs {@code TempoWait} and both fade handlers
      * before it reaches {@code zFillSoundQueue} (skdisasm Sound/Z80 Sound
      * Driver.asm:659-701), so a fade armed by this service's own request is
@@ -2371,16 +2409,19 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
      * none to drive it.
      */
     private void stepSonglessFadeIfNoSong() {
-        if (firstMusicSequencerLocked() == null) {
+        if (hasSonglessFade()) {
             stepSonglessFade();
         }
     }
 
+    private boolean hasSonglessFade() {
+        return driverOwnedFade && fadeOutTimeout != 0 && firstMusicSequencerLocked() == null;
+    }
+
     private void stepSonglessFade() {
-        if (!driverOwnedFade || fadeOutTimeout == 0) {
-            return;
-        }
-        fadeDelayTimeout = (fadeDelayTimeout - 1) & 0xFF;
+        // A zero byte in the Z80 decrement-first cadence wraps to 255.
+        // Test-before-decrement hosts arm a normalized positive service count.
+        fadeDelayTimeout = (fadeDelayTimeout == 0 ? 256 : fadeDelayTimeout) - 1;
         if (fadeDelayTimeout != 0) {
             return;
         }
@@ -2397,17 +2438,28 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
     }
 
     public void stopAllSfx() {
+        stopAllSfx(false);
+    }
+
+    public void stopAllSfx(boolean inChannelOrder) {
         synchronized (sequencersLock) {
             sfxRemovalBuffer.clear();
             sfxRemovalBuffer.addAll(sfxSequencers);
+            if (inChannelOrder) {
+                // A single effect can own non-adjacent channels. Walking the
+                // lock table preserves the order even for interleaved owners.
+                releaseChannelLocks(null);
+            }
             for (int i = 0; i < sfxRemovalBuffer.size(); i++) {
                 SmpsSequencer sfx = sfxRemovalBuffer.get(i);
                 sequencers.remove(sfx);
-                releaseLocks(sfx);
+                if (!inChannelOrder) {
+                    releaseChannelLocks(sfx);
+                }
+                forgetLockState(sfx);
                 sfxSequencers.remove(sfx);
                 sfxSequencersById.remove(sfx.getSmpsData().getId(), sfx);
                 forgetSfxClaims(sfx);
-                sfxAdmissionOrdinals.remove(sfx);
                 forgetSequencerServiceIdentity(sfx);
             }
             pendingConflictOwners.clear();
@@ -2452,6 +2504,7 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
     public int readDirect(
             short[] buffer,
             int length,
+            double outputSampleRate,
             DirectPcmRenderer renderer) {
         Objects.requireNonNull(buffer, "buffer");
         Objects.requireNonNull(renderer, "renderer");
@@ -2459,58 +2512,61 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
             throw new IllegalArgumentException(
                     "length must be an even count within the target buffer");
         }
-        return readMode == ReadMode.HYBRID
-                ? readDirectHybrid(buffer, length, renderer)
-                : readDirectSampleAccurate(buffer, length, renderer);
+        synchronized (sequencersLock) {
+            double samplesPerService = outputSampleRate / region.frameRate;
+            return readMode == ReadMode.HYBRID
+                    ? readDirectHybrid(buffer, length, samplesPerService, renderer)
+                    : readDirectSampleAccurate(buffer, length, samplesPerService, renderer);
+        }
     }
 
     private int readDirectSampleAccurate(
-            short[] buffer, int length, DirectPcmRenderer renderer) {
+            short[] buffer, int length, double samplesPerService, DirectPcmRenderer renderer) {
         int frames = length / 2;
-        synchronized (sequencersLock) {
-            for (int frame = 0; frame < frames; frame++) {
-                advanceSequencersBatch(1);
-                removeCompletedSequencers();
-                renderer.render(buffer, frame, 1);
-            }
+        for (int frame = 0; frame < frames; frame++) {
+            advanceDirectRead(1, samplesPerService);
+            renderer.render(buffer, frame, 1);
         }
         return length;
     }
 
     private int readDirectHybrid(
-            short[] buffer, int length, DirectPcmRenderer renderer) {
+            short[] buffer, int length, double samplesPerService, DirectPcmRenderer renderer) {
         int frames = length / 2;
         hybridChunkCountForTesting = 0;
-        synchronized (sequencersLock) {
-            int frameIndex = 0;
-            while (frameIndex < frames) {
-                if (requiresSampleAccurateFallback()) {
-                    renderDirectSample(buffer, frameIndex++, renderer);
-                    continue;
+        int frameIndex = 0;
+        while (frameIndex < frames) {
+            int chunk = 1;
+            if (!requiresSampleAccurateFallback()) {
+                int safeChunk = computeSafeChunkSamples(frames - frameIndex);
+                if (hasSonglessFade()) {
+                    // Keep the boundary sample out of a batch of pre-fade PCM.
+                    int beforeService = (int) Math.ceil(samplesPerService - directReadServiceSamples) - 1;
+                    safeChunk = Math.min(safeChunk, beforeService);
                 }
-                int safeChunk = computeSafeChunkSamples(
-                        frames - frameIndex);
-                if (safeChunk < MIN_BATCH_SAMPLES) {
-                    renderDirectSample(buffer, frameIndex++, renderer);
-                    continue;
+                if (safeChunk >= MIN_BATCH_SAMPLES) {
+                    chunk = safeChunk;
+                    hybridChunkCountForTesting++;
                 }
-                advanceSequencersBatch(safeChunk);
-                removeCompletedSequencers();
-                renderer.render(buffer, frameIndex, safeChunk);
-                hybridChunkCountForTesting++;
-                frameIndex += safeChunk;
             }
+            advanceDirectRead(chunk, samplesPerService);
+            renderer.render(buffer, frameIndex, chunk);
+            frameIndex += chunk;
         }
         return length;
     }
 
-    private void renderDirectSample(
-            short[] buffer,
-            int frameIndex,
-            DirectPcmRenderer renderer) {
-        advanceSequencersBatch(1);
+    private void advanceDirectRead(int frames, double samplesPerService) {
+        directReadServiceSamples += frames;
+        if (directReadServiceSamples >= samplesPerService) {
+            while (directReadServiceSamples >= samplesPerService && hasSonglessFade()) {
+                directReadServiceSamples -= samplesPerService;
+                stepSonglessFade();
+            }
+            directReadServiceSamples %= samplesPerService;
+        }
+        advanceSequencersBatch(frames);
         removeCompletedSequencers();
-        renderer.render(buffer, frameIndex, 1);
     }
 
     // Ephemeral service receipt, cleared before each presentation; not rewind state.
@@ -2541,10 +2597,10 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
             if (palMode == SmpsSequencerConfig.PalUpdateMode.EXTRA_FULL) {
                 serviceSfxThenMusic();
                 if (region == SmpsSequencer.Region.PAL) {
-                    // S&K fix_sndbugs=0: test before decrement; zero reloads 5,
-                    // repeats zUpdateEverything, then the re-check stores 4.
+                    // zVInt tests before decrement. A zero reloads the divider,
+                    // repeats zUpdateEverything, then decrements the reload.
                     if (palUpdateCounter == 0) {
-                        palUpdateCounter = 5;
+                        palUpdateCounter = SmpsConfigBinding.fullPalUpdateReload(music.getConfig());
                         serviceSfxThenMusic();
                     }
                     palUpdateCounter--;
@@ -2936,23 +2992,30 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
     }
 
     private void releaseLocks(SmpsSequencer seq) {
-        boolean isSfx = isSfx(seq);
-        for (int i = 0; i < 6; i++) {
-            if (fmLocks[i] == seq) {
+        releaseChannelLocks(seq);
+        forgetLockState(seq);
+    }
+
+    /** Release one owner, or all SFX owners in channel order when owner is null. */
+    private void releaseChannelLocks(SmpsSequencer owner) {
+        for (int i = 0; i < fmLocks.length; i++) {
+            SmpsSequencer seq = fmLocks[i];
+            if (seq != null && (owner == null ? seq.isSfx() : seq == owner)) {
                 // If this was an SFX, ensure the channel is silenced before handing it back.
-                if (isSfx && seq.getConfig().getFmSfxReleaseMode()
+                if (seq.isSfx() && seq.getConfig().getFmSfxReleaseMode()
                         == SmpsSequencerConfig.FmSfxReleaseMode.LEGACY_FULL_RESTORE) {
                     seq.forceSilence(SmpsSequencer.TrackType.FM, i);
-                } else if (isSfx) {
+                } else if (seq.isSfx()) {
                     keyOffTornDownSfxTrack(seq, i);
                 }
                 fmLocks[i] = null;
                 updateOverrides(SmpsSequencer.TrackType.FM, i, false);
             }
         }
-        for (int i = 0; i < 4; i++) {
-            if (psgLocks[i] == seq) {
-                if (isSfx && seq.getConfig().getPsgSfxReleaseMode()
+        for (int i = 0; i < psgLocks.length; i++) {
+            SmpsSequencer seq = psgLocks[i];
+            if (seq != null && (owner == null ? seq.isSfx() : seq == owner)) {
+                if (seq.isSfx() && seq.getConfig().getPsgSfxReleaseMode()
                         != SmpsSequencerConfig.PsgSfxReleaseMode.ROM_REST_RESTORE) {
                     // Preserve the established wholesale-teardown silence for
                     // profiles whose ROM-specific policy is scoped to F2.
@@ -2962,6 +3025,9 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
                 updateOverrides(SmpsSequencer.TrackType.PSG, i, false);
             }
         }
+    }
+
+    private void forgetLockState(SmpsSequencer seq) {
         // Clear cached PSG latch channel and remove from fallback HashMap
         seq.setPsgLatchChannel(-1);
         psgLatches.remove(seq);
@@ -3203,8 +3269,8 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
         }
     }
 
-    @Override
-    public void writeFm(Object source, int port, int reg, int val) {
+    /** The linear FM channel (0-5) a register write addresses, or -1 for global registers. */
+    public static int fmWriteChannel(int port, int reg, int val) {
         int ch = -1;
         int rawReg = reg & 0xFF;
 
@@ -3231,6 +3297,12 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
                 c -= 1;
             ch = c;
         }
+        return ch;
+    }
+
+    @Override
+    public void writeFm(Object source, int port, int reg, int val) {
+        int ch = fmWriteChannel(port, reg, val);
 
         if (ch >= 0 && ch < 6) {
             if (isSfx(source)) {
@@ -3359,8 +3431,33 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
                     "PSG frequency transaction must start with a tone latch");
         }
 
+        if (!admitPsgTrackWrite(source, hardwareChannel)) {
+            return;
+        }
+
+        // zUpdatePSGTrack gates the source track once, then writes both bytes
+        // without another ownership check (:4085-4095). Keep both physical
+        // bytes verbatim: S3K's unmasked second byte can itself be a latch.
+        synthesizer.writePsg(source, first);
+        synthesizer.writePsg(source, second);
+        int physicalLatchChannel = (second & 0x80) != 0
+                ? (second >> 5) & 0x03 : hardwareChannel;
+        cachePsgLatchChannel(source, physicalLatchChannel);
+    }
+
+    @Override
+    public void writePsgDriverVolume(Object source, int sourceChannel, int value) {
+        if (!admitPsgTrackWrite(source, sourceChannel)) {
+            return;
+        }
+        synthesizer.writePsg(source, value);
+        if ((value & 0x80) != 0) {
+            cachePsgLatchChannel(source, (value >> 5) & 0x03);
+        }
+    }
+
+    private boolean admitPsgTrackWrite(Object source, int hardwareChannel) {
         int ownershipChannel = psgOwnershipChannel(hardwareChannel, source);
-        boolean admitted;
         if (isSfx(source)) {
             LockDecision decision = decideLock(SfxContentionObserver.Bus.PSG,
                     ownershipChannel, psgLocks[ownershipChannel],
@@ -3376,25 +3473,16 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
                         ownershipChannel, true);
             }
             reportLockDecision(decision);
-            admitted = psgLocks[ownershipChannel] == source;
-        } else {
-            admitted = psgLocks[ownershipChannel] == null;
+            return psgLocks[ownershipChannel] == source;
         }
-        if (!admitted) {
-            return;
-        }
+        return psgLocks[ownershipChannel] == null;
+    }
 
-        // zUpdatePSGTrack gates the source track once, then writes both bytes
-        // without another ownership check (:4085-4095). Keep both physical
-        // bytes verbatim: S3K's unmasked second byte can itself be a latch.
-        synthesizer.writePsg(source, first);
-        synthesizer.writePsg(source, second);
-        int physicalLatchChannel = (second & 0x80) != 0
-                ? (second >> 5) & 0x03 : hardwareChannel;
+    private void cachePsgLatchChannel(Object source, int hardwareChannel) {
         if (source instanceof SmpsSequencer sequencer) {
-            sequencer.setPsgLatchChannel(physicalLatchChannel);
+            sequencer.setPsgLatchChannel(hardwareChannel);
         } else {
-            psgLatches.put(source, physicalLatchChannel);
+            psgLatches.put(source, hardwareChannel);
         }
     }
 
@@ -3413,11 +3501,7 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
             synthesizer.writePsg(source, 0xFF);
         }
         synthesizer.writePsg(source, 0xFF);
-        if (source instanceof SmpsSequencer sequencer) {
-            sequencer.setPsgLatchChannel(PSG_NOISE_CHANNEL);
-        } else {
-            psgLatches.put(source, PSG_NOISE_CHANNEL);
-        }
+        cachePsgLatchChannel(source, PSG_NOISE_CHANNEL);
     }
 
     /** PSG3, the tone channel a noise track's own slot names. */

@@ -15,22 +15,19 @@ import com.openggf.util.PatternDecompressor;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.util.Arrays;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
  * Loads level select screen graphics and data from the Sonic 3&amp;K ROM.
  *
- * <p>Loads art, mappings, and palettes matching the S3K disassembly init flow
- * (s3.asm MenuScreen_LevelSelect, lines 7700-8444). Also loads the SONICMILES
- * background art for the animated Plane B background.
- *
- * <p>The screen layout is modified in-memory to replace S2/S3 zone names with
- * the full S3K zone list (including S&amp;K zones).
+ * <p>The locked-on menu builds plane A from its own list text and uses the
+ * ROM's animated SONICMILES plane B. Standalone cartridges retain the legacy
+ * layout and save-card previews.
  */
 public class Sonic3kLevelSelectDataLoader {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kLevelSelectDataLoader.class.getName());
@@ -59,6 +56,7 @@ public class Sonic3kLevelSelectDataLoader {
     // Menu palettes (4 palette lines from ROM Pal_S2Menu)
     private Palette[] menuPalettes;
 
+    private boolean lockedOn;
     private boolean dataLoaded = false;
     private boolean artCached = false;
 
@@ -90,11 +88,16 @@ public class Sonic3kLevelSelectDataLoader {
             // Load Nemesis-compressed art
             Pattern[] fontPatterns = PatternDecompressor.nemesis(rom,
                     Sonic3kConstants.ART_NEM_S22P_OPTIONS_ADDR, "S22POptions");
-            Pattern[] menuBoxPatterns = PatternDecompressor.nemesis(rom,
-                    Sonic3kConstants.ART_NEM_S2_MENU_BOX_ADDR, "S2MenuBox");
-            S3kDataSelectDataLoader saveCards = new S3kDataSelectDataLoader(RomByteReader.fromRom(rom));
-            saveCards.loadData();
-            Pattern[] levelSelectPicsPatterns = buildZonePreviews(saveCards);
+            lockedOn = rom.getSize() >= 0x400000;
+            Pattern[] menuBoxPatterns = null;
+            Pattern[] levelSelectPicsPatterns = null;
+            if (!lockedOn) {
+                menuBoxPatterns = PatternDecompressor.nemesis(rom,
+                        Sonic3kConstants.ART_NEM_S2_MENU_BOX_ADDR, "S2MenuBox");
+                S3kDataSelectDataLoader saveCards = new S3kDataSelectDataLoader(RomByteReader.fromRom(rom));
+                saveCards.loadData();
+                levelSelectPicsPatterns = buildZonePreviews(saveCards);
+            }
 
 
             LOGGER.info("Loaded patterns: Font=" + (fontPatterns != null ? fontPatterns.length : 0) +
@@ -107,13 +110,14 @@ public class Sonic3kLevelSelectDataLoader {
             // Combine all patterns into VRAM-style array
             combinePatternsToVram(fontPatterns, menuBoxPatterns, levelSelectPicsPatterns);
 
-            // Load Enigma-compressed mappings
-            loadScreenLayout(rom);
             loadBackgroundLayout(rom);
-
-
-            // Modify screen layout with S3K zone names
-            buildZoneText();
+            if (lockedOn) {
+                // LevelSelect_S2Options clears all of plane A on S&K (sonic3k.asm:9962-9984).
+                screenLayout = Sonic3kLockedOnLevelSelect.screenLayout();
+            } else {
+                loadScreenLayout(rom);
+                buildZoneText();
+            }
 
             // Load palettes
             loadMenuPalettes(rom);
@@ -122,9 +126,8 @@ public class Sonic3kLevelSelectDataLoader {
             dataLoaded = true;
             return true;
 
-        } catch (IOException | RuntimeException e) {
-            LOGGER.log(Level.WARNING, "Failed to load S3K level select data", e);
-            return false;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to load S3K level select data", e);
         }
     }
 
@@ -486,6 +489,8 @@ public class Sonic3kLevelSelectDataLoader {
         }
         return null;
     }
+
+    boolean isLockedOn() { return lockedOn; }
 
     public boolean isDataLoaded() { return dataLoaded; }
     public boolean isArtCached() { return artCached; }

@@ -47,6 +47,20 @@ class TestMasterTitleHub {
         assertEquals(1, opened.get());
     }
 
+    @Test void extrasIncludeAvailableDiscEvenWithoutACartridgeAndIgnoreStandaloneGames() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var screen = new MasterTitleScreen(config, new LaunchProfileStore(config), List.of(
+                MasterTitleEntry.Hosted.of(GameId.SCD),
+                new MasterTitleEntry.Standalone("example", "Example", false)));
+        var observed = new java.util.ArrayList<List<String>>();
+        screen.setTitleEntries(List.of("Practice"), (games, index) -> observed.add(games));
+        screen.setHostedAvailabilityForTest(GameId.SCD, false, "Missing disc");
+        screen.openExtrasRowForTest(0);
+        screen.setHostedAvailabilityForTest(GameId.SCD, true, null);
+        screen.openExtrasRowForTest(0);
+        assertEquals(List.of(List.of(), List.of("scd")), observed);
+    }
+
     @Test void leftRightChangesGameOnTheCardAndUpDownMovesBetweenRows() {
         var screen = screen();
         assertEquals(TitleHubNavigation.Zone.CARD, screen.hubZoneForTest(), "the hub opens on the game card");
@@ -144,6 +158,58 @@ class TestMasterTitleHub {
                 "chips never take focus; pointer clicks are covered by TestMasterTitleMouse");
     }
 
+    @Test void developmentLaunchUsesTheAvailableDiscCard() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var disc = MasterTitleEntry.Hosted.of(GameId.SCD);
+        var screen = new MasterTitleScreen(config, new LaunchProfileStore(config), List.of(
+                new MasterTitleEntry.Suspended(disc, "Palmtree Panic", true), disc));
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+        screen.setHostedAvailabilityForTest(GameId.SCD, false, "Missing disc");
+        assertThrows(IllegalStateException.class, () -> screen.selectEntry(MasterTitleScreen.GameEntry.SONIC_CD));
+        assertFalse(screen.isGameSelected());
+
+        screen.setHostedAvailabilityForTest(GameId.SCD, true, null);
+        screen.selectEntry(MasterTitleScreen.GameEntry.SONIC_CD);
+        assertTrue(screen.isProgrammaticSelection());
+        assertEquals(new MasterTitleEntry.Launch(disc, MasterTitleEntry.Action.NEW_GAME), screen.getSelectedLaunch());
+    }
+
+    @Test void hostedDiscWithS3kDonorShowsItsConfiguredTeam() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var store = new LaunchProfileStore(config);
+        store.save(MasterTitleScreen.GameEntry.SONIC_CD, s3kDonorProfile());
+        var screen = new MasterTitleScreen(config, store, List.of(MasterTitleEntry.Hosted.of(GameId.SCD)));
+        screen.setHostedAvailabilityForTest(GameId.SCD, true, "");
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+
+        assertAll(
+                () -> assertEquals(List.of("FROM SONIC 3&K", "KNUCKLES & TAILS"),
+                        screen.visibleHubChips().stream().limit(2).map(HubSetupChips.Chip::label).toList()),
+                () -> assertTrue(screen.hubStatus().isEmpty(), "the card shows the configured team"));
+        press(screen, GLFW_KEY_DOWN);
+        assertTrue(screen.hubStatus().isEmpty(), "Start also uses the configured team");
+    }
+
+    @Test void cartridgeWithS3kSaveScreenStillHidesTheTeamChip() {
+        var game = MasterTitleScreen.GameEntry.SONIC_2;
+        var config = SonicConfigurationService.createStandalone(directory);
+        var store = new LaunchProfileStore(config);
+        store.save(game, s3kDonorProfile());
+        var screen = new MasterTitleScreen(config, store, List.of(new MasterTitleEntry.Stock(game)));
+        screen.setRomAvailableForTest(game, true);
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+
+        assertEquals("FROM SONIC 3&K", screen.visibleHubChips().getFirst().label());
+        assertTrue(screen.hubChips().stream().noneMatch(chip -> chip.row() == LaunchProfile.Row.MAIN_CHARACTER));
+        assertEquals(HubSetupChips.SAVE_SCREEN_TEAM, HubSetupChips.plain(screen.hubStatus()));
+        press(screen, GLFW_KEY_DOWN);
+        assertEquals(HubSetupChips.SAVE_SCREEN_TEAM, HubSetupChips.plain(screen.hubStatus()));
+    }
+
+    private static LaunchProfile s3kDonorProfile() {
+        return new LaunchProfile(LaunchToggle.DEFAULT, "s3k", LaunchToggle.DEFAULT, "global", "knuckles", "tails");
+    }
+
     @Test void cancelledLaunchDraftDoesNotWriteAndFailedSaveCanBeRetried() {
         var config = SonicConfigurationService.createStandalone(directory);
         var store = new LaunchProfileStore(config) {
@@ -160,7 +226,7 @@ class TestMasterTitleHub {
         screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
         screen.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_2, true);
         press(screen, GLFW_KEY_TAB);
-        for (int i = 0; i < 4; i++) press(screen, GLFW_KEY_DOWN); // Borrow from, Character, Sidekick, Aspect, Rewind
+        for (int i = 0; i < 3; i++) press(screen, GLFW_KEY_DOWN); // Borrow from, Team, Aspect, Rewind
         press(screen, GLFW_KEY_RIGHT);
         press(screen, GLFW_KEY_ESCAPE);
         press(screen, GLFW_KEY_RIGHT);
@@ -169,7 +235,7 @@ class TestMasterTitleHub {
         assertEquals(LaunchToggle.DEFAULT, store.load(MasterTitleScreen.GameEntry.SONIC_2).rewind());
 
         press(screen, GLFW_KEY_TAB);
-        for (int i = 0; i < 4; i++) press(screen, GLFW_KEY_DOWN); // Borrow from, Character, Sidekick, Aspect, Rewind
+        for (int i = 0; i < 3; i++) press(screen, GLFW_KEY_DOWN); // Borrow from, Team, Aspect, Rewind
         press(screen, GLFW_KEY_RIGHT);
         press(screen, GLFW_KEY_ESCAPE);
         press(screen, GLFW_KEY_ENTER);
@@ -189,6 +255,51 @@ class TestMasterTitleHub {
             assertEquals((double) source[0] / source[1], (double) logo.width() / logo.height(), .03);
             assertTrue(logo.x() >= 100 && logo.x() + logo.width() <= 224, "centred inside the card");
         }
+    }
+
+    @Test void teamArtLimitOffersToReduceAnEditableTeamAndSavesItOnConfirm() {
+        var screen = screen();
+        var applied = new java.util.concurrent.atomic.AtomicInteger();
+        screen.showTeamArtCapacityError("s3k", new com.openggf.game.launch.TeamCapacityReduction.Offer(5,
+                com.openggf.game.launch.TeamCapacityReduction.Source.CONFIGURED_TEAM, applied::incrementAndGet));
+        assertTrue(screen.errorPageOpenForTest());
+        assertNotNull(screen.errorPageLayout().locate(), "the reduce button takes the action slot");
+        assertTrue(String.join(" ", screen.errorPageLayout().detail()).contains("first 5 sidekicks"));
+        press(screen, GLFW_KEY_ENTER);
+        assertEquals(1, applied.get());
+        assertFalse(screen.errorPageOpenForTest(), "the card is ready to launch the smaller team");
+        assertEquals("s3k", screen.getSelectedGameId());
+    }
+
+    @Test void backingOutOfTheTeamArtLimitKeepsTheTeam() {
+        var screen = screen();
+        var applied = new java.util.concurrent.atomic.AtomicInteger();
+        screen.showTeamArtCapacityError("s3k", new com.openggf.game.launch.TeamCapacityReduction.Offer(5,
+                com.openggf.game.launch.TeamCapacityReduction.Source.SAVE_SLOT, applied::incrementAndGet));
+        press(screen, GLFW_KEY_ESCAPE);
+        assertEquals(0, applied.get());
+        assertFalse(screen.errorPageOpenForTest());
+    }
+
+    @Test void aTeamThePlayerCannotEditGetsNoReduceButton() {
+        var screen = screen();
+        screen.showTeamArtCapacityError("s3k", new com.openggf.game.launch.TeamCapacityReduction.Offer(5,
+                com.openggf.game.launch.TeamCapacityReduction.Source.FIXED, null));
+        assertNull(screen.errorPageLayout().locate());
+        assertTrue(String.join(" ", screen.errorPageLayout().detail()).contains("can't be reduced here"));
+        press(screen, GLFW_KEY_ENTER);
+        assertFalse(screen.errorPageOpenForTest());
+    }
+
+    @Test void aFailedReductionStaysOnThePageAndSaysSo() {
+        var screen = screen();
+        screen.showTeamArtCapacityError("s3k", new com.openggf.game.launch.TeamCapacityReduction.Offer(2,
+                com.openggf.game.launch.TeamCapacityReduction.Source.CONFIGURED_TEAM,
+                () -> { throw new java.io.IOException("read-only"); }));
+        press(screen, GLFW_KEY_ENTER);
+        assertTrue(screen.errorPageOpenForTest());
+        assertNull(screen.errorPageLayout().locate(), "the failed offer is withdrawn");
+        assertTrue(String.join(" ", screen.errorPageLayout().detail()).contains("could not be saved"));
     }
 
     static void press(MasterTitleScreen screen, int key) {

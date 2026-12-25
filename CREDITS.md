@@ -21,7 +21,7 @@ This project uses documentation, tools, and reference implementations from many 
 | **Maxim**            | SN76489 PSG documentation (SMS Power!) <br/> <br/> https://www.smspower.org/Development/SN76489                                                                             |
 | **Stephan Dittrich** | Gens YM2612 Java port (`YM2612.java.example`), an earlier development reference                                                                                     |
 | **Xeeynamo**         | SMPSPlay contributions (wave output, channel muting)                                                                            |
-| **Eke-Eke**          | Genesis Plus GX - historical FM/PSG implementations used by OpenGGF, since replaced; reference emulation through BizHawk, and modifications to the blip_buf implementation used by `BlipDeltaBuffer` <br/><br/> https://github.com/ekeeke/Genesis-Plus-GX |
+| **Eke-Eke**          | Genesis Plus GX - historical FM/PSG implementations used by OpenGGF, since replaced; reference emulation through BizHawk (for Sonic CD, the only use: native measurements of PCM, stamp graphics, CD drive and FMV, never a source for its code), and modifications to the blip_buf implementation used by `BlipDeltaBuffer` <br/><br/> https://github.com/ekeeke/Genesis-Plus-GX |
 | **Jarek Burczynski, Tatsuyuki Satoh (MAME)** | Original `fm.c` YM2612 implementation underlying the Genesis Plus GX / libvgm core formerly ported in OpenGGF |
 | **Nemesis, Sauraen** | YM2612 hardware tests and die-shot analysis; Nemesis's published envelope and phase research also informs the fast FM core <br/><br/> http://gendev.spritesmind.net/forum/viewtopic.php?t=386 |
 | **Alexey Khokholov (Nuke.YKT)** | Nuked OPN2 - cycle-accurate YM3438/YM2612 emulator from the die shot (LGPL 2.1+), ported as `NukedOpn2` (see *Emulation cores* below) <br/><br/> https://github.com/nukeykt/Nuked-OPN2 |
@@ -46,7 +46,7 @@ and the supporting resamplers, based on repository history and source headers.
 | Engine class | Origin | Notes |
 |--------------|--------|-------|
 | `Ym2612Chip` | Facade over `nuked.NukedOpn2` (below); no other emulator source consulted. | Engine glue only: write queue and bus pacing, per-frame pin sum and output scale, internal-rate resampling, SMPS voice unpack, Z80-driver DAC streaming, output-stage mutes and the rewind snapshot, all written from `docs/architecture/designs/2026-08-29-nuked-opn2-port-contract.md`. |
-| `nuked.NukedOpn2` | `ym3438.c` / `ym3438.h` from Nuked OPN2 (Copyright 2017-2022 Alexey Khokholov), upstream commit `335747d7`, pinned in `tools/audio/nuked-opn2/PIN.md`. | A function-for-function port with `ym3438.c` line citations; every table and per-cycle stage is upstream's. LGPL 2.1 or later (`LICENSES/LGPL-2.1.txt`); the package NOTICE in `package-info.java` records how it combines with the GPL-3 engine. |
+| `nuked.NukedOpn2` | `ym3438.c` / `ym3438.h` from Nuked OPN2 (Copyright 2017-2022 Alexey Khokholov), upstream commit `335747d7`, pinned in `tools/audio/nuked-opn2/PIN.md`. | A function-for-function port with `ym3438.c` line citations; every table and per-cycle stage is upstream's. `clocks`, an OpenGGF addition, runs the same stages for several cycles in one loop and is tested against the per-cycle port. LGPL 2.1 or later (`LICENSES/LGPL-2.1.txt`); the package NOTICE in `package-info.java` records how it combines with the GPL-3 engine. |
 | `FastYm2612Chip` / `fast.FastYm2612Dsp` | OpenGGF's register-level FM implementation, developed from public hardware documentation and the [fast FM design](docs/architecture/designs/2026-09-06-fast-fm-core-design.md). | Sources include Yamaha manuals and Nemesis's envelope/phase research. The initial author used prose summaries of ymfm (Aaron Giles) and fmgen (cisc) techniques in the design; later timing corrections used public-facade PCM probes and published pipeline research. See the [validation record](docs/architecture/validation/audio/2026-09-06-fast-fm-release.md) for the source-exposure boundary. |
 | `PsgChip` | None. Clean-room implementation written from the public SN76489 specification in `docs/architecture/research/audio/2026-08-29-sn76489-clean-room-spec.md` (Maxim's SMS Power! notes, the TI datasheet, the Sega hardware manual). | No emulator source was consulted: not the previous Genesis Plus GX-derived body of this class, not `psg.c`, libvgm, MAME or BizHawk. Output is band-limited through `BlipDeltaBuffer` (below). |
 | `BlipDeltaBuffer` | `blip_buf.c` by Shay Green, as modified for Genesis Plus GX. | Library is LGPL 2.1 or later. |
@@ -60,6 +60,14 @@ the contributor acknowledgements above preserve that history. Genesis Plus GX
 remains part of the external reference toolchain, and its modifications to
 Shay Green's LGPL blip_buf remain credited separately above.
 
+## Doom, for the Will It Run? mod
+
+| Contributor | Contribution |
+|---|---|
+| **id Software** | Doom, and its source code under the GPL <br/><br/> https://github.com/id-Software/DOOM |
+| **Simon Howard** and the Chocolate Doom contributors | Chocolate Doom 3.1.0, which `examples/will-it-run` is translated from and checked against (GPL-2.0-or-later) <br/><br/> https://www.chocolate-doom.org |
+| **The Freedoom project** | Free WADs that stood in for the commercial games in testing; not included <br/><br/> https://freedoom.github.io |
+
 ## Libraries and tools
 
 ### Runtime dependencies
@@ -69,8 +77,8 @@ Shay Green's LGPL blip_buf remain credited separately above.
 | **LWJGL 3** (core, OpenGL, GLFW, OpenAL, stb, FreeType, HarfBuzz) <br/> https://www.lwjgl.org | BSD 3-Clause | Window, input, rendering, audio output, and host text |
 | **FreeType** 2.14.1 (in LWJGL's FreeType natives) <br/> https://freetype.org | FreeType License | Rasterizing bundled OpenType fonts for host text |
 | **HarfBuzz** 12.3.2 (in LWJGL's FreeType natives) <br/> https://harfbuzz.github.io | Old MIT | OpenType shaping for Arabic, Urdu, Indic and Thai host text |
-| **JOML** <br/> https://github.com/JOML-CI/JOML | MIT | Vector and matrix maths for the renderer |
 | **ICU4J** 78.3 <br/> https://icu.unicode.org | Unicode-3.0 | Host interface message grammar, CLDR plural rules and locale negotiation |
+| **QR Code generator library** 1.8.0 (Project Nayuki) <br/> https://www.nayuki.io/page/qr-code-generator-library | MIT | The crash page's QR code of the issue form |
 | **Jackson** (`jackson-databind`, `jackson-dataformat-yaml`) <br/> https://github.com/FasterXML/jackson | Apache License 2.0 | `config.yaml`, trace metadata, and manifest parsing |
 | **Apache Commons Lang** (`commons-lang3`) <br/> https://commons.apache.org/proper/commons-lang/ | Apache License 2.0 | General utilities |
 
@@ -89,7 +97,7 @@ Shay Green's LGPL blip_buf remain credited separately above.
 |---------|--------------|
 | **BizHawk** <br/> https://tasvideos.org/BizHawk | Emulator and BK2 movie format behind the optional pinned TraceChaser recorder in `tools/tracechaser/bizhawk-headless/`; its Genesis Plus GX core produces the reference physics, aux-state, and audio traces the `*TraceReplay` suites compare against. OpenGGF does not distribute BizHawk; TraceChaser verifies the official 2.11 release. |
 | **TASVideos** <br/> https://tasvideos.org | Hosts BizHawk and the movie-format documentation the recorder relies on |
-| **Genesis Plus GX** (Eke-Eke) | Emulation core inside BizHawk used for reference trace capture |
+| **Genesis Plus GX** (Eke-Eke) | Emulation core inside BizHawk used for reference trace capture. Sonic CD's native PCM probe instruments a local build of it. The `tools/soniccd/pcm_native_patch.py` generator inserts OpenGGF-written hooks at short anchors. The generated core patch is kept outside the repository |
 
 ## Physics & Collision
 
@@ -142,12 +150,25 @@ https://github.com/sonicretro/skdisasm
 | **clownacy**       | Disassembly contributions                                                           |
 | **Natsumi**        | Disassembly contributions                                                           |
 
+### Sonic CD Disassembly (scddisasm)
+
+https://git.openggf.com/OpenGGF/scddisasm (pinned at `1ecc5f3af7ccfbe26c6c58c96e6e5bcfdd15d6ff`)
+
+| Contributor        | Contribution                                                                        |
+|--------------------|-------------------------------------------------------------------------------------|
+| **Devon (DevonArtmeier)** | Created the Sonic CD disassembly                                             |
+| **flamewing**      | Disassembly help and contributions, especially R11A in its early stages (2015)      |
+| **TheStoneBanana** | Disassembly help and contributions, especially R11A in its early stages (2015)      |
+| **jamesj999**      | Completion and annotation of the disassembly in the OpenGGF repository              |
+
 ### General ROM & Hardware Research
 
 | Contributor        | Contribution                                                                         |
 |--------------------|--------------------------------------------------------------------------------------|
 | **Sonic Retro**    | SCHG documentation and community disassembly hosting <br/><br/> https://info.sonicretro.org |
 | **Brett Kosinski** | Kosinski compression research <br/><br/> https://segaretro.org/Kosinski_compression  |
+| **MAME (Olivier Galibert, Aaron Giles; David Haywood)** | RF5C68/RF5C164 PCM controller and Mega-CD graphics (stamp rotation) emulation (BSD-3-Clause). Sonic CD's `CdPcmDevice`, `CdStampGraphics` and `CdStampGeometry` translate parts of `rf5c68.cpp` and `megacd.cpp`; see `NOTICE.md` <br/><br/> https://github.com/mamedev/mame |
+| **Ian Karlsson (superctr)** | buram, the Mega CD backup-RAM tool (MIT). Sonic CD's `CdBramEcc` and `CdBackupRamVolume` translate its protected-block and file-system code; see `NOTICE.md` <br/><br/> https://github.com/superctr/buram |
 
 ## Compression & Tools
 

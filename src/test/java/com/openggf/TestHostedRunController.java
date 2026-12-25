@@ -1,5 +1,9 @@
 package com.openggf;
 
+import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.GameSound;
+import com.openggf.game.GameServices;
+import com.openggf.game.recording.RecordingMainPlayerResolver;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
@@ -10,17 +14,26 @@ import com.openggf.control.PhysicalGamepad;
 import com.openggf.control.PhysicalInput;
 import com.openggf.control.PhysicalInputEvent;
 import com.openggf.control.PlayerInputState;
+import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.game.GameModule;
+import com.openggf.game.RomDataSource;
 import com.openggf.game.ghost.GhostRenderRegistry;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.WorldSession;
 import com.openggf.mods.run.GhostPose;
 import com.openggf.mods.run.PlayerPose;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
 import com.openggf.mods.run.RunInput;
+import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunSpec;
 import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.version.AppVersion;
 import org.junit.jupiter.api.Test;
 
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -36,11 +49,119 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_A;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 
 class TestHostedRunController {
     private static final RunSpec SPEC = new RunSpec("s3k", 0, 0, "sonic", GameplayRunPolicy.isolatedAct());
 
     private final HostedRunController controller = new HostedRunController(mock(SonicConfigurationService.class));
+
+    @Test
+    void lobbyReacquiresAudioAfterProducerResetAndSurvivesPreparationFailure() {
+        var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
+        var player = mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);
+        var input = new InputHandler();
+        try (var services = org.mockito.Mockito.mockStatic(GameServices.class);
+             var players = org.mockito.Mockito.mockStatic(RecordingMainPlayerResolver.class)) {
+            services.when(GameServices::audio).thenReturn(audio);
+            var level = mock(com.openggf.level.LevelManager.class);
+            var sprites = mock(com.openggf.sprites.managers.SpriteManager.class);
+            services.when(GameServices::levelOrNull).thenReturn(level);
+            services.when(GameServices::spritesOrNull).thenReturn(sprites);
+            players.when(() -> RecordingMainPlayerResolver.resolve(org.mockito.Mockito.any(), org.mockito.Mockito.any()))
+                    .thenReturn(player);
+            var spec = new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.competition());
+            var handle = controller.begin(spec, new RunHost() { });
+            controller.onLevelReady(false);
+            handle.enableGhostMovementAudio();
+            controller.beforeStep(input);
+            var replacement = mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);
+            players.when(() -> RecordingMainPlayerResolver.resolve(org.mockito.Mockito.any(), org.mockito.Mockito.any()))
+                    .thenReturn(replacement);
+            audio.observeMovementSound(player, GameSound.SKID);
+            assertNull(handle.localMovementSound());
+            audio.observeMovementSound(replacement, GameSound.JUMP);
+            assertEquals(GameSound.JUMP, handle.localMovementSound());
+            audio.resetState();
+            controller.beforeStep(input);
+            audio.observeMovementSound(replacement, GameSound.ROLLING);
+            assertEquals(GameSound.ROLLING, handle.localMovementSound());
+
+            controller.onLevelReady(false);
+            try (var setup = org.mockito.Mockito.mockStatic(AudioManagerInternalAccess.class)) {
+                setup.when(() -> AudioManagerInternalAccess.prepareMovementAudio(
+                        org.mockito.Mockito.eq(audio), org.mockito.Mockito.any()))
+                        .thenThrow(new IllegalStateException("cue"));
+                handle.enableGhostMovementAudio();
+                setup.verify(() -> AudioManagerInternalAccess.prepareMovementAudio(
+                        org.mockito.Mockito.eq(audio), org.mockito.Mockito.any()));
+                controller.beforeStep(input);
+                controller.beforeStep(input);
+                setup.verifyNoMoreInteractions();
+            }
+            assertNull(handle.localMovementSound());
+            assertTrue(handle.isActive());
+            assertNull(controller.consumeLeave());
+            controller.end(RunEndReason.LEFT);
+        } finally {
+            audio.destroy();
+        }
+    }
+
+    @Test
+    void levelReadyFingerprintsOnlyTheCartridgePinnedToTheRun() {
+        var fingerprints = new ArrayList<String>();
+        controller.begin(SPEC, new RunHost() {
+            @Override public void onLevelReady(RunLevelStart start) {
+                fingerprints.add(start.determinismFingerprint());
+            }
+        });
+        var module = mock(GameModule.class);
+        var bootstrap = new WorldSession(module);
+        try (var sessions = mockStatic(SessionManager.class);
+             var services = mockStatic(GameServices.class)) {
+            sessions.when(SessionManager::getCurrentWorldSession).thenReturn(bootstrap);
+            controller.onLevelReady(false);
+            services.verify(GameServices::configuration, never());
+            assertEquals(List.of(AppVersion.get() + ":0"), fingerprints);
+
+            // One word after the cartridge header gives the run a non-zero checksum.
+            byte[] bytes = new byte[0x202];
+            bytes[0x200] = 0x12;
+            bytes[0x201] = 0x34;
+            try (var rom = Rom.fromReader(RomByteReader.fromBytes(bytes), "run")) {
+                var pinned = new WorldSession(module, module, new RomDataSource(rom, "run"), null);
+                sessions.when(SessionManager::getCurrentWorldSession).thenReturn(pinned);
+                controller.onLevelReady(false);
+                assertEquals(List.of(AppVersion.get() + ":0", AppVersion.get() + ":1234"), fingerprints);
+            }
+            assertThrows(UncheckedIOException.class, () -> controller.onLevelReady(false, true));
+            assertEquals(2, fingerprints.size(), "a broken cartridge must not announce another start");
+        }
+    }
+
+    @Test
+    void competitionContinuesAcrossFocusLossButOrdinaryRunCanSuspend() {
+        assertFalse(controller.continuesWithoutFocus());
+        controller.begin(new RunSpec("s2",0,0,"sonic",GameplayRunPolicy.competition()), new RunHost() { });
+        assertTrue(controller.continuesWithoutFocus());
+        controller.end(RunEndReason.LEFT);
+        controller.begin(SPEC, new RunHost() { });
+        assertFalse(controller.continuesWithoutFocus());
+    }
+
+    @Test
+    void anArenaHasNoActDefeatToObserve() {
+        var spec = new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.competition(),
+                null, com.openggf.mods.run.TrackKind.ARENA);
+        var handle = controller.begin(spec, new RunHost() { });
+        controller.onArenaReady(new com.openggf.game.arena.TrackGeometry(1024, 0, 0, 3));
+        assertFalse(handle.bossDefeatPlaying());
+        controller.onLevelReady(false);
+        assertFalse(handle.bossDefeatPlaying());
+        controller.end(RunEndReason.LEFT);
+    }
 
     @Test
     void pausedInputIsReportedOnceOnResumeAndDoesNotLeakIntoTheNextRun() {
@@ -464,6 +585,43 @@ class TestHostedRunController {
         assertFalse(controller.retryOnActCompletion());
         assertTrue(controller.isActive(), "the abort ends the run at the caller's boundary");
         assertEquals(RunEndReason.ABORTED, controller.consumeLeave());
+    }
+
+    @Test
+    void routeLinksOnceBeforeReadyWithoutPublishingADetachedModule() {
+        var original = com.openggf.game.GameModuleRegistry.getCurrent();
+        var callbacks = new ArrayList<String>();
+        var spec = new RunSpec("s1", 0, 0, "sonic", GameplayRunPolicy.isolatedAct().withoutZoneIntros());
+        controller.begin(spec, ownedFactory(new java.util.concurrent.atomic.AtomicReference<>()).guard(new RunHost() {
+            @Override public List<RunHandle.Destination> routeEntries() {
+                callbacks.add("route");
+                var start = new RunHandle.Encounter(0, 0, 128, 128, -1);
+                var first = new RunHandle.Destination("s1", start);
+                return List.of(first, new RunHandle.Destination("s3k", start), first);
+            }
+            @Override public void onLevelReady(com.openggf.mods.run.RunLevelStart start) {
+                assertSame(original, com.openggf.game.GameModuleRegistry.getCurrent());
+                callbacks.add("ready");
+            }
+        }));
+        controller.onLevelReady(false);
+        controller.onLevelReady(false, true);
+        assertEquals(List.of("route", "ready", "ready"), callbacks);
+    }
+
+    @Test
+    void anInvalidRouteListRetiresTheOwningSceneBeforePlay() {
+        var disabled = new java.util.concurrent.atomic.AtomicReference<java.util.Set<String>>();
+        var spec = new RunSpec("s1", 0, 0, "sonic", GameplayRunPolicy.isolatedAct().withoutZoneIntros());
+        RunHandle handle = controller.begin(spec, ownedFactory(disabled).guard(new RunHost() {
+            @Override public List<RunHandle.Destination> routeEntries() {
+                return java.util.Collections.singletonList(null);
+            }
+        }));
+        assertThrows(com.openggf.mods.code.ModFaultBoundary.CallbackAborted.class,
+                () -> controller.onLevelReady(false));
+        assertEquals(java.util.Set.of("racer"), disabled.get());
+        assertFalse(handle.isActive());
     }
 
     @Test

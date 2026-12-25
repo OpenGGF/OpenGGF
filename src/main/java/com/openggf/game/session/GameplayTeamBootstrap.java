@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameModule;
 import com.openggf.game.CharacterDefinition;
+import com.openggf.game.CharacterConstructionScope;
 import com.openggf.game.CharacterAvailability;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableCharacterRegistry;
@@ -35,6 +36,19 @@ public final class GameplayTeamBootstrap {
     private static final int SIDEKICK_Y_OFFSET = 4;
 
     private GameplayTeamBootstrap() {
+    }
+
+    /**
+     * Whether a team on {@code module} may field sidekicks: the game has its own, or active
+     * cross-game donation supplies them. Configured sidekicks are dropped otherwise.
+     */
+    public static boolean sidekicksAvailable(GameModule module) {
+        return sidekicksAvailable(module, CrossGameFeatureProvider.isActive());
+    }
+
+    /** {@link #sidekicksAvailable(GameModule)} with the donation state given rather than read. */
+    public static boolean sidekicksAvailable(GameModule module, boolean donationActive) {
+        return Objects.requireNonNull(module, "module").supportsSidekick() || donationActive;
     }
 
     public static BootstrappedTeam registerActiveTeam(GameModule module,
@@ -90,16 +104,16 @@ public final class GameplayTeamBootstrap {
 
         String mainCharacter = ActiveGameplayTeamResolver.resolveMainCharacterCode(configService);
         ResolvedCharacter main = resolve(registry, availability, mainCharacter, findingSink);
-        List<String> configuredSidekickNames = ActiveGameplayTeamResolver.resolveSidekicks(configService);
         if (!main.key().isBuiltin() && main.definition().behavesLike()
-                == com.openggf.game.PlayerCharacter.SONIC_ALONE && !configuredSidekickNames.isEmpty()) {
+                == com.openggf.game.PlayerCharacter.SONIC_ALONE
+                && !ActiveGameplayTeamResolver.requestedSidekicks(configService).isEmpty()) {
             throw new IllegalArgumentException("SONIC_ALONE mod main cannot be configured with sidekicks: "
                     + mainCharacter);
         }
-        List<String> sidekickNames = (module.supportsSidekick() || CrossGameFeatureProvider.isActive())
-                ? configuredSidekickNames : List.of();
-        AbstractPlayableSprite mainSprite = main.definition().spriteFactory()
-                .create(mainCharacter, mainX, mainY);
+        List<String> sidekickNames = sidekicksAvailable(module)
+                ? ActiveGameplayTeamResolver.resolveSidekicks(module, configService) : List.of();
+        AbstractPlayableSprite mainSprite = CharacterConstructionScope.inTeamSlot(0,
+                () -> main.definition().spriteFactory().create(mainCharacter, mainX, mainY));
 
         List<AbstractPlayableSprite> sidekicks = new ArrayList<>();
         List<String> resolvedSidekickNames = new ArrayList<>();
@@ -114,8 +128,9 @@ public final class GameplayTeamBootstrap {
                 int spawnX = Math.max(0, desiredX);
                 boolean offScreen = desiredX < 0;
 
-                AbstractPlayableSprite sidekick = resolved.definition().spriteFactory().create(
-                        code, spawnX, mainSprite.getY() + SIDEKICK_Y_OFFSET);
+                AbstractPlayableSprite sidekick = CharacterConstructionScope.inTeamSlot(i + 1,
+                        () -> resolved.definition().spriteFactory().create(
+                                code, spawnX, mainSprite.getY() + SIDEKICK_Y_OFFSET));
                 sidekick.setCpuControlled(true);
 
                 SidekickCpuController controller = new SidekickCpuController(sidekick, previousLeader);

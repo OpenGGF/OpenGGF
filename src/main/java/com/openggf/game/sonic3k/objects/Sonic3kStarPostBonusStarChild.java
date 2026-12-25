@@ -12,7 +12,15 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.TouchActorContextPolicy;
+import com.openggf.level.objects.TouchAttackBouncePolicy;
+import com.openggf.level.objects.TouchCategoryDecodeMode;
+import com.openggf.level.objects.TouchOverlapStopPolicy;
+import com.openggf.level.objects.TouchResponseProfile;
+import com.openggf.level.objects.TouchResponseProvider;
+import com.openggf.level.objects.TouchShieldDeflectCapability;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -50,8 +58,21 @@ import java.util.logging.Logger;
  * On player touch, determines bonus stage type based on ring count formula
  * and triggers special stage entry.
  */
-public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implements RewindRecreatable {
+public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance
+        implements RewindRecreatable, TouchResponseProvider {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kStarPostBonusStarChild.class.getName());
+    // Declares the hooks below: S3K special-property decode with collision $D8
+    // (loc_2D574, sonic3k.asm:62024-62025) and no render-flag gate.
+    private static final TouchResponseProfile TOUCH_RESPONSE_PROFILE = new TouchResponseProfile(
+            TouchCategoryDecodeMode.S3K_SPECIAL_PROPERTY,
+            false,
+            false,
+            false,
+            TouchShieldDeflectCapability.NONE,
+            0,
+            TouchAttackBouncePolicy.STANDARD_ENEMY_KILL,
+            TouchActorContextPolicy.MAIN_FULL_SIDEKICK_HURT_ONLY,
+            TouchOverlapStopPolicy.STOP_AFTER_FIRST_OVERLAP_FOR_ALL_ACTORS);
 
     // ROM lifecycle constants
     private static final int COLLISION_START = 0x80;  // Enable collision at this lifetime
@@ -80,6 +101,8 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
     private int currentY;
     private int mappingFrame;
     private boolean collisionEnabled;
+    /** Previous {@code Render_Sprites} result, read by the player's touch gate. */
+    private boolean renderedOnScreen;
 
     public Sonic3kStarPostBonusStarChild(Sonic3kStarPostObjectInstance parent, int angleOffset,
                                          BonusStarVariant variant) {
@@ -122,11 +145,15 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        // Check if checkpoint was used for special stage entry already
-        var checkpointState = services().checkpointState();
-        if (checkpointState instanceof CheckpointState cs && cs.isUsedForSpecialStage()) {
-            setDestroyed(true);
-            return;
+        boolean used = services().checkpointState() instanceof CheckpointState cs && cs.isUsedForSpecialStage();
+        if (used) {
+            // Later stars in this Process_Sprites pass still move and list themselves.
+            // LevelLoop consumes the restart only after the pass (sonic3k.asm:7921-7928).
+            var level = services().levelManager();
+            if (level == null || level.getTransitions().peekBonusStageRequest() == null) {
+                setDestroyed(true);
+                return;
+            }
         }
 
         // ROM ORDER (loc_2D47E, sonic3k.asm:61931-61972): the object tests
@@ -139,7 +166,7 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
         // ahead of updatePosition(), is what reproduces that one-frame ordering;
         // testing it after the move (as this object used to) fires the bonus
         // entry one LevelLoop iteration early.
-        if (collisionEnabled && player != null && touchesPlayer(player)) {
+        if (!used && collisionEnabled && player != null && touchesPlayer(player)) {
             // ROM: loc_2D47E — S3K lampposts enter bonus stages via Restart_level_flag.
             // Engine: request bonus stage entry through LevelTransitionCoordinator.
             // loc_2D47E (sonic3k.asm:61931-61952) has no current-ring
@@ -153,17 +180,14 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
                         com.openggf.game.mutators.StageEntryKind.BONUS, permit, () -> {
                     services().requestBonusStageEntry(variant.bonusStageType);
                     if (parentStarPost != null) parentStarPost.markUsedForSpecialStage();
-                    setDestroyed(true);
                 });
-                return;
+                // loc_2D4CA falls through to the orbit and Sprite_CheckDeleteTouch3
+                // (sonic3k.asm:61959-62053). A late Flicky can still read this slot.
             }
         }
 
         // loc_2D50A: addi.w #$A,$34(a0)
         angle = (angle + ANGLE_INCREMENT) & 0xFFFF;
-
-        // Calculate orbital position
-        updatePosition();
 
         // addq.w #1,$36(a0)
         lifetime++;
@@ -174,21 +198,17 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
             // ROM: move.b #$D8,collision_flags(a0)
         }
 
-        // Check deletion: cmpi.w #$180,d1 / ble.s loc_2D58C
-        if (lifetime > SHRINK_START) {
-            int adjusted = -lifetime + DELETE_AT;
-            if (adjusted < 0) {
-                // loc_2D5C0: jmp (Delete_Current_Sprite).l
-                setDestroyed(true);
-                return;
-            }
+        // loc_2D57A deletes once the shrinking scale is negative.
+        if (lifetime > DELETE_AT) {
+            setDestroyed(true);
+            return;
         }
 
-        // Update animation
+        updatePosition();
         updateAnimation();
 
-        // loc_2D5B6 tail-calls Sprite_CheckDeleteTouch3 with the star's own x_pos
-        // against Camera_X_pos_coarse_back (sonic3k.asm:37399-37412), so an
+        // loc_2D5B6 (sonic3k.asm:62051-62053) tail-calls Sprite_CheckDeleteTouch3
+        // (sonic3k.asm:37409-37418) with the star's own coarse X position. An
         // orbiting star leaves on its own once its side of the orbit scrolls out.
         var camera = services().camera();
         if (camera != null) {
@@ -211,45 +231,26 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
      * 5. Apply to center position
      */
     private void updatePosition() {
-        int angleForCalc = angle & 0xFF;
-        double radians = angleForCalc * Math.PI * 2 / 256.0;
-        double sinVal = Math.sin(radians);
-        double cosVal = Math.cos(radians);
-
-        // ROM: asr.w #5,d0 (sin), asr.w #3,d1 (cos)
-        int d0 = (int) (sinVal * 256) >> 5;  // Y base offset
-        int d3 = (int) (cosVal * 256) >> 3;  // X base offset
-
-        // ROM: Complex bit manipulation for figure-8/spiral effect
-        // move.w $34(a0),d2 / andi.w #$3E0,d2 / lsr.w #5,d2
-        int d2 = (angle >> 5) & 0x1F;  // bits 5-9 of angle
-        int d4 = 0;
-        int d5 = 2;
-        int d1 = d3;
-
-        // ROM: cmpi.w #$10,d2 / ble.s + / neg.w d1
-        if (d2 > 0x10) {
-            d1 = -d1;
+        // loc_2D50A and loc_2D53A (sonic3k.asm:61974-62017) fold the orbit term.
+        int offsetY = TrigLookupTable.sinHex(angle) >> 5;
+        int offsetX = TrigLookupTable.cosHex(angle) >> 3;
+        int phase = (angle >>> 5) & 0x1F;
+        int step = phase > 0x10 ? -offsetX : offsetX;
+        phase &= 0xF;
+        if (phase > 8) {
+            phase = (-phase) & 7;
         }
 
-        // ROM: andi.w #$F,d2 / cmpi.w #8,d2 / ble.s loc_2D54A / neg.w d2 / andi.w #7,d2
-        d2 &= 0xF;
-        if (d2 > 8) {
-            d2 = -(d2 & 7);
-        }
-
-        // ROM loop at loc_2D54A: lsr.w #1,d2 / beq.s + / add.w d1,d4 / asl.w #1,d1 / dbf d5,...
-        for (int i = 0; i <= d5; i++) {
-            d2 >>= 1;
-            if (d2 != 0) {
-                d4 += d1;
+        int orbitTerm = 0;
+        for (int bit = 0; bit < 3; bit++) {
+            phase >>>= 1;
+            if (phase == 0) {
+                break;
             }
-            d1 <<= 1;
+            orbitTerm += step;
+            step <<= 1;
         }
-
-        // ROM: asr.w #4,d4 / add.w d4,d0
-        d4 >>= 4;
-        d0 += d4;
+        offsetY += orbitTerm >> 4;
 
         // Apply lifetime-based scaling (growing/full/shrinking)
         int scaleFactor;
@@ -262,18 +263,11 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
         } else {
             // Shrinking phase: neg.w d1 / addi.w #$200,d1
             scaleFactor = DELETE_AT - lifetime;
-            if (scaleFactor < 0) {
-                scaleFactor = 0;
-            }
         }
 
         // ROM: muls.w d1,d0 / muls.w d1,d3 / asr.w #7,d0 / asr.w #7,d3
-        d0 = (d0 * scaleFactor) >> 7;
-        d3 = (d3 * scaleFactor) >> 7;
-
-        // Apply to center position
-        currentX = centerX + d3;
-        currentY = centerY + d0;
+        currentX = centerX + ((offsetX * scaleFactor) >> 7);
+        currentY = centerY + ((offsetY * scaleFactor) >> 7);
     }
 
     /**
@@ -355,6 +349,60 @@ public class Sonic3kStarPostBonusStarChild extends AbstractObjectInstance implem
         commands.add(new GLCommand(GLCommand.CommandType.VERTEX2I, -1, GLCommand.BlendType.SOLID,
                 r, g, b, currentX, currentY + half, 0, 0));
     }
+
+    @Override
+    public int getX() { return currentX; }
+
+    @Override
+    public int getY() { return currentY; }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        // loc_2D3CC sets width_pixels=$08 and leaves height_pixels cleared
+        // (sonic3k.asm:61877-61898). loc_1AD54 tests both before setting bit 7
+        // (sonic3k.asm:36376-36410).
+        renderedOnScreen = lifetime > 0 && isWithinRenderSpriteBounds(8, 0);
+    }
+
+    /**
+     * loc_2D3CC sets width_pixels=$08 (sonic3k.asm:61877-61898). Render_Sprites
+     * tests it when it writes render_flags bit 7 (sonic3k.asm:36376-36410), the
+     * bit the Super Tails Flickies read (sonic3k.asm:35182-35184,35365-35367).
+     */
+    @Override
+    public int getOnScreenHalfWidth() { return 8; }
+
+    /** loc_2D3CC leaves height_pixels cleared (sonic3k.asm:61877-61898). */
+    @Override
+    public int getOnScreenHalfHeight() { return 0; }
+
+    @Override
+    public boolean isOnScreenForTouch() { return renderedOnScreen; }
+
+    @Override
+    public boolean requiresRenderFlagForTouch() { return false; }
+
+    @Override
+    public int getCollisionFlags() {
+        // loc_2D574 (sonic3k.asm:62024-62025) arms the star with $D8.
+        return collisionEnabled ? 0xD8 : 0;
+    }
+
+    @Override
+    public int getCollisionProperty() {
+        // loc_2D47E (sonic3k.asm:61931-61936) branches on the player's bit 0.
+        // loc_2D506 (sonic3k.asm:61973-61974) discards the Flickies' bit 1.
+        return 0;
+    }
+
+    @Override
+    public boolean usesS3kTouchSpecialPropertyResponse() { return true; }
+
+    @Override
+    public TouchResponseProfile getTouchResponseProfile() { return TOUCH_RESPONSE_PROFILE; }
+
+    @Override
+    public TouchResponseProfile getTouchResponseProfile(boolean multiRegionSource) { return TOUCH_RESPONSE_PROFILE; }
 
     @Override
     public int getPriorityBucket() {

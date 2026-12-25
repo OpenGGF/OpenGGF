@@ -2,6 +2,7 @@ package com.openggf.game.sonic1.events;
 
 import com.openggf.game.ShieldType;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.playable.DrowningController;
 
 import java.util.function.Supplier;
@@ -10,11 +11,10 @@ import java.util.function.Supplier;
  * Sonic 1 fixed {@code v_sonicbubbles} sidecar for Obj0A drowning bubbles.
  *
  * <p>S1 installs {@code id_DrownCount/$81} in fixed object RAM when Sonic
- * enters LZ water (docs/s1disasm/s1disasm/_incObj/01 Sonic.asm:236-241).
+ * enters LZ water in Sonic_Water (_incObj/01 Sonic.asm:238-257).
  * That sidecar owns {@code drown_time}, {@code objoff_34}, {@code objoff_36},
- * and {@code objoff_3A}; visible mouth bubbles are still allocated through
- * {@code FindFreeObj} (docs/s1disasm/s1disasm/_incObj/0A LZ Drowning
- * Countdown.asm:181-296).
+ * and {@code objoff_3A}. It allocates visible bubbles through
+ * {@code FindFreeObj} (_incObj/0A LZ Drowning Countdown.asm:305-312).
  */
 final class Sonic1FixedAirCountdownManager {
     static final int REWIND_STATE_BYTES = FixedController.REWIND_STATE_BYTES;
@@ -31,12 +31,29 @@ final class Sonic1FixedAirCountdownManager {
         this.primaryPlayerSupplier = primaryPlayerSupplier;
     }
 
+    private final com.openggf.game.rules.FixedSlotBodyStates bodies =
+            new com.openggf.game.rules.FixedSlotBodyStates(1);
+
     void reset() {
         p1.reset();
+        bodies.forget();
     }
 
     void update() {
-        p1.update(primaryPlayer());
+        AbstractPlayableSprite player = primaryPlayer();
+        // Heroes mode: a switch moves the leader's slot to another body; its state stays with the
+        // body it counted for, and the new leader takes back its own.
+        bodies.follow(java.util.Collections.singletonList(player),
+                () -> Sonic1ZoneEvents.participants(player), p1);
+        p1.update(player);
+    }
+
+    void onAirReplenished(AbstractPlayableSprite owner) {
+        // ResumeMusic .replenishAir (_incObj/sub ResumeMusic.asm:30-32)
+        // clears bub_time, the same byte as drown_displaytime
+        // (_incObj/0A LZ Drowning Countdown.asm:23-30). Leave the ongoing
+        // second and the burst's pending extra bubbles alone.
+        if (ownsCadenceFor(owner)) p1.obj32 = 0;
     }
 
     boolean ownsCadenceFor(AbstractPlayableSprite owner) {
@@ -49,13 +66,14 @@ final class Sonic1FixedAirCountdownManager {
 
     void readRewindState(java.nio.ByteBuffer buf) {
         p1.readRewindState(buf);
+        bodies.forget();
     }
 
     private AbstractPlayableSprite primaryPlayer() {
         return primaryPlayerSupplier.get();
     }
 
-    private static final class FixedController {
+    private static final class FixedController implements com.openggf.game.rules.FixedSlotBodyStates.SlotState {
         private static final int REWIND_STATE_BYTES = 14;
 
         private boolean installed;
@@ -69,7 +87,7 @@ final class Sonic1FixedAirCountdownManager {
         private int obj3a;
         private int obj2c;
 
-        void reset() {
+        public void reset() {
             installed = false;
             routine = 0;
             subtype = 0;
@@ -82,7 +100,7 @@ final class Sonic1FixedAirCountdownManager {
             obj2c = 0;
         }
 
-        void writeRewindState(java.nio.ByteBuffer buf) {
+        public void writeRewindState(java.nio.ByteBuffer buf) {
             buf.put((byte) (installed ? 1 : 0));
             buf.put((byte) routine);
             buf.put((byte) subtype);
@@ -95,7 +113,7 @@ final class Sonic1FixedAirCountdownManager {
             buf.putShort((short) obj2c);
         }
 
-        void readRewindState(java.nio.ByteBuffer buf) {
+        public void readRewindState(java.nio.ByteBuffer buf) {
             installed = buf.get() != 0;
             routine = buf.get() & 0xFF;
             subtype = buf.get() & 0xFF;
@@ -109,7 +127,7 @@ final class Sonic1FixedAirCountdownManager {
         }
 
         void update(AbstractPlayableSprite owner) {
-            if (owner == null) {
+            if (owner == null || LevelFrameRuntimeAccess.airClockPaused(owner)) {
                 return;
             }
             if (!installed) {
@@ -204,13 +222,10 @@ final class Sonic1FixedAirCountdownManager {
         }
 
         private void makeItem(AbstractPlayableSprite owner) {
-            // ROM Drown_Countdown .makenum (docs/s1disasm/_incObj/0A LZ Drowning
-            // Countdown.asm:280-282): RandomNumber & $F -> objoff_3A. Consumed
-            // ALWAYS, BEFORE the FindFreeObj test below.
+            // .spawnExtraBubbles (_incObj/0A LZ Drowning Countdown.asm:305-311)
+            // consumes RandomNumber for the delay before looking for space.
             obj3a = owner.currentRng().nextRaw() & 0x0F;
 
-            // ROM .makenum (0A LZ Drowning Countdown.asm:283-284):
-            //   jsr (FindFreeObj).l / bne.w .nocountdown
             // When the dynamic SST is full, the ROM has already reset obj3A
             // (consuming one RandomNumber) but then bails: it does NOT spawn a
             // bubble, does NOT consume the large-bubble RandomNumber, does NOT

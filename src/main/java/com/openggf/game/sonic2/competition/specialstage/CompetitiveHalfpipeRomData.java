@@ -5,6 +5,7 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.compression.NemesisReader;
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageConstants;
 import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageDataLoader;
 import com.openggf.level.Palette;
@@ -43,6 +44,7 @@ public final class CompetitiveHalfpipeRomData {
     }
 
     private final RomByteReader rom;
+    final Sonic2TailsName tailsName;
     private final Sonic2SpecialStageDataLoader loader;
     private final List<List<Segment>> stages;
     private final Palette[][] palettes;
@@ -67,7 +69,12 @@ public final class CompetitiveHalfpipeRomData {
     private final Pattern[] playerVsPlayerPatterns;
 
     public CompetitiveHalfpipeRomData(Rom rom) throws IOException {
+        this(rom, true);
+    }
+
+    public CompetitiveHalfpipeRomData(Rom rom, boolean overseas) throws IOException {
         Objects.requireNonNull(rom, "rom");
+        tailsName = Sonic2TailsName.forOverseas(overseas);
         this.rom = RomByteReader.fromRom(rom);
         loader = new Sonic2SpecialStageDataLoader(rom);
         stages = decodeStages(loader.getLevelLayouts(), loader.getObjectLocations());

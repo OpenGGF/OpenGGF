@@ -12,6 +12,20 @@ public final class RoomRoundAccess {
 
     private RoomRoundAccess() { }
 
+    public static void configureIdentity(RoomHost room, ControlMessage.RoomDescriptor descriptor) {
+        room.configureIdentity(descriptor);
+    }
+    /**
+     * Plans the next round's track as a closed vote would and tells the room; only between rounds
+     * in the lobby. Read and called on the owning room thread.
+     */
+    public static boolean planNextRound(RoomHost room, ControlMessage.RoundConfig next) {
+        return room.round().planNextRound(next);
+    }
+
+    public static void publishUnverifiedTimeAttack(RoomHost room, boolean publish) {
+        room.round().setPublishUnverifiedStandings(publish);
+    }
     public static List<Result> results(RoomHost room) {
         return room.round().results().stream()
                 .map(result -> new Result(result.slot(), result.participantId(),
@@ -22,6 +36,9 @@ public final class RoomRoundAccess {
     public static void onVerdictForParticipant(RoomHost room, String participantId,
                                                 int attemptId, String recordingHash,
                                                 boolean pass) {
+        if (!pass) room.round().results().stream().filter(r -> r.participantId().equals(participantId)
+                && r.finish().attemptId() == attemptId && r.finish().inputRecordingHashHex().equals(recordingHash))
+                .findFirst().ifPresent(r -> room.taintSwaps(r.slot()));
         room.round().onVerdictForParticipant(participantId, attemptId,
                 recordingHash, pass);
     }
@@ -33,9 +50,29 @@ public final class RoomRoundAccess {
                 result.character(), result.finish())));
     }
 
+    /** Read on the owning room thread; never substitutes the current round for a missing launch. */
+    public static ControlMessage.RaceLaunch frozenLaunchForParticipant(RoomHost room, int slot, String participantId) {
+        return room.frozenLaunchForParticipant(slot, participantId);
+    }
+
     public static String participantIdForSlot(RoomHost room, int slot,
                                                String fingerprint) {
         return room.participantIdForSlot(slot, fingerprint);
+    }
+
+    /**
+     * Lets the master refuse readying to identities it no longer lets race: {@code refusal}
+     * returns the reason, or null to allow. Called before the room is published; the
+     * function is read on the owning room thread.
+     */
+    public static void refuseParticipation(RoomHost room,
+                                           java.util.function.Function<String, String> refusal) {
+        room.setParticipationRefusal(refusal);
+    }
+
+    /** Kicks every connection of {@code fingerprint} with {@code reason}; on the room thread. */
+    public static int removeIdentity(RoomHost room, String fingerprint, String reason) {
+        return room.removeIdentity(fingerprint, reason);
     }
 
     public static void sendToParticipantInSlot(RoomHost room, int slot,

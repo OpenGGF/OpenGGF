@@ -1,6 +1,9 @@
 package com.openggf.game.rewind;
 
+import java.util.Arrays;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * Strip cache between RewindController and KeyframeStore. Expands one
@@ -36,7 +39,9 @@ public final class SegmentCache {
     /** Drops any currently-cached segment. */
     public void invalidate() {
         currentBaseFrame = -1;
-        strip = null;
+        if (strip != null) {
+            Arrays.fill(strip, 0, Math.min(validUpTo + 1, strip.length), null);
+        }
         validUpTo = -1;
     }
 
@@ -108,10 +113,7 @@ public final class SegmentCache {
             return cached;
         }
         // Otherwise expand the segment.
-        currentBaseFrame = keyframeFrame;
-        strip = new CompositeSnapshot[intervalFrames];
-        strip[0] = keyframeAt;
-        validUpTo = 0;
+        prepareStrip(keyframeFrame, keyframeAt);
         try {
             restoreKeyframe.run();
             for (int offset = 1; offset <= requestedOffset; offset++) {
@@ -124,5 +126,77 @@ public final class SegmentCache {
             invalidate();
             throw failure;
         }
+    }
+
+    /**
+     * Expands segment {@code [keyframeFrame, frame]} directly onto the live
+     * engine for monotonic backward stepping. Intermediate frames
+     * {@code [keyframeFrame, frame - 1]} are captured into the strip so
+     * subsequent backward steps hit cache in O(1); the final tick to
+     * {@code frame} leaves the live engine at {@code frame} without capturing
+     * a throwaway snapshot unless the final frame is fade-poisoned (in which
+     * case the poisoned snapshot is cached so repeated clamps remain O(1)).
+     *
+     * @return {@code true} if the live engine landed cleanly at {@code frame},
+     *     or {@code false} if {@code frame} is fade-poisoned and must be rolled back
+     */
+    boolean expandToLiveTarget(
+            int frame,
+            CompositeSnapshot keyframeAt,
+            int keyframeFrame,
+            Runnable restoreKeyframe,
+            Stepper stepAndCaptureIntermediate,
+            Runnable stepFinal,
+            BooleanSupplier isFinalPoisoned,
+            Supplier<CompositeSnapshot> capturePoisonedFinal) {
+        Objects.requireNonNull(keyframeAt, "keyframeAt");
+        Objects.requireNonNull(restoreKeyframe, "restoreKeyframe");
+        Objects.requireNonNull(stepAndCaptureIntermediate, "stepAndCaptureIntermediate");
+        Objects.requireNonNull(stepFinal, "stepFinal");
+        Objects.requireNonNull(isFinalPoisoned, "isFinalPoisoned");
+        Objects.requireNonNull(capturePoisonedFinal, "capturePoisonedFinal");
+        if (keyframeFrame < 0) {
+            throw new IllegalArgumentException("keyframeFrame must be >= 0, got " + keyframeFrame);
+        }
+        long requestedOffset = (long) frame - keyframeFrame;
+        if (requestedOffset < 0 || requestedOffset >= intervalFrames) {
+            throw new IllegalArgumentException(
+                    "frame " + frame + " outside keyframe segment [" + keyframeFrame
+                            + ", " + ((long) keyframeFrame + intervalFrames) + ")");
+        }
+        prepareStrip(keyframeFrame, keyframeAt);
+        try {
+            restoreKeyframe.run();
+            if (requestedOffset == 0) {
+                return true;
+            }
+            for (int offset = 1; offset < requestedOffset; offset++) {
+                strip[offset] = Objects.requireNonNull(
+                        stepAndCaptureIntermediate.stepAndCapture(), "stepper snapshot");
+                validUpTo = offset;
+            }
+            stepFinal.run();
+            if (isFinalPoisoned.getAsBoolean()) {
+                strip[(int) requestedOffset] = Objects.requireNonNull(
+                        capturePoisonedFinal.get(), "poisoned snapshot");
+                validUpTo = (int) requestedOffset;
+                return false;
+            }
+            return true;
+        } catch (RuntimeException | Error failure) {
+            invalidate();
+            throw failure;
+        }
+    }
+
+    private void prepareStrip(int keyframeFrame, CompositeSnapshot keyframeAt) {
+        if (strip == null) {
+            strip = new CompositeSnapshot[intervalFrames];
+        } else if (validUpTo >= 0) {
+            Arrays.fill(strip, 0, Math.min(validUpTo + 1, strip.length), null);
+        }
+        currentBaseFrame = keyframeFrame;
+        strip[0] = keyframeAt;
+        validUpTo = 0;
     }
 }

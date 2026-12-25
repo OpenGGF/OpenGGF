@@ -7,6 +7,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.boss.AbstractBossChild;
 import com.openggf.level.render.PatternSpriteRenderer;
 
@@ -48,6 +49,12 @@ public class AizEndBossArmChild extends AbstractBossChild implements RewindRecre
     private int routine;
     private int mappingFrame;
     private int waitTimer;
+    private int breakOffWait = -1;
+    private boolean breakingOff;
+    private boolean flicker;
+    private boolean pendingDelete;
+    private boolean breakOffFlip;
+    private final SubpixelMotion.State motion = new SubpixelMotion.State(0, 0, 0, 0, 0, 0);
 
     // Propeller child
     private AizEndBossPropellerChild propeller;
@@ -82,17 +89,43 @@ public class AizEndBossArmChild extends AbstractBossChild implements RewindRecre
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (!shouldUpdate(vIntRunCount)) return;
+        if (pendingDelete) {
+            setDestroyed(true);
+            return;
+        }
+        if (breakingOff) {
+            pendingDelete = AizEndBossDebrisChild.moveOutsideWindow(motion,
+                    services().camera().getX(), services().camera().getY());
+            setPosition(motion.x, motion.y);
+            flicker = !flicker;
+            return;
+        }
+        if (breakOffWait >= 0) {
+            if (--breakOffWait < 0) {
+                // AIZEndBossChild_BreakOff passes $C to Set_IndexedVelocity
+                // (sonic3k.asm:138536-138542,179254-179278). The two arm
+                // subtypes select rows 3 and 4, mirrored by render_flags.
+                int xVelocity = subtype == 0 ? 0x200 : -0x300;
+                motion.x = getX();
+                motion.y = getY();
+                motion.xVel = breakOffFlip ? -xVelocity : xVelocity;
+                motion.yVel = -0x200;
+                breakingOff = true;
+            }
+            return;
+        }
 
         // ROM Refresh_ChildPositionAdjusted negates child_dx when the parent is X-flipped.
         int signedOffsetX = boss.isFacingRight() ? -offsetX : offsetX;
         setPosition(boss.getX() + signedOffsetX, boss.getY() + offsetY);
 
-        // Check parent defeat
         if (boss.isDefeatSignal()) {
-            setDestroyed(true);
-            if (propeller != null) {
-                propeller.setDestroyed(true);
-            }
+            // AIZEndBossChild_StartDefeatBreakOff (sonic3k.asm:139052-139066)
+            // keeps both slots in Wait_Draw for another 32 dispatches.
+            // The propeller sees the defeated arm in its own later slot.
+            breakOffWait = 0x1F;
+            breakOffFlip = boss.isFacingRight();
+            mappingFrame = 1;
             return;
         }
 
@@ -148,7 +181,8 @@ public class AizEndBossArmChild extends AbstractBossChild implements RewindRecre
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed() || boss.isHidden()) return;
+        if (isDestroyed() || pendingDelete || flicker
+                || (breakOffWait < 0 && !breakingOff && boss.isHidden())) return;
 
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager == null) return;
@@ -156,7 +190,7 @@ public class AizEndBossArmChild extends AbstractBossChild implements RewindRecre
         PatternSpriteRenderer renderer = renderManager.getRenderer(Sonic3kObjectArtKeys.AIZ_END_BOSS);
         if (renderer == null || !renderer.isReady()) return;
 
-        boolean hFlip = boss.isFacingRight();
+        boolean hFlip = breakingOff || breakOffWait >= 0 ? breakOffFlip : boss.isFacingRight();
         renderer.drawFrameIndex(mappingFrame, getX(), getY(), hFlip, false);
     }
 

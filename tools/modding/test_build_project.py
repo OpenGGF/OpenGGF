@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 import struct
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -65,6 +66,47 @@ class BuildProjectTest(unittest.TestCase):
         self.assertEqual(rom, kwargs["roms"]["sonic2"])
         self.assertEqual(self.testkit, kwargs["testkit"])
         self.assertTrue(kwargs["run"])
+
+    def test_direct_act_is_only_passed_to_dev_run(self):
+        self.settings()
+        with patch.object(launcher.subprocess, "run", side_effect=self.probe) as calls:
+            result, output = self.invoke("--run", "--zone", "Angel Island", "--act", "2")
+        self.assertEqual(0, result, output)
+        self.assertEqual(["--zone", "Angel Island", "--act", "2"], calls.call_args.args[0][-4:])
+        self.assertEqual(self.project / "target/play", calls.call_args.kwargs["cwd"])
+        self.assertTrue(all("--zone" not in call.args[0] for call in calls.call_args_list[:-1]))
+        for flags in (("--zone", "Angel Island"), ("--run", "--act", "1"),
+                      ("--run", "--zone", "Angel Island", "--act", "0")):
+            with contextlib.redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(1, self.invoke(*flags)[0])
+            self.assertIn("Use --run with both --zone", error.getvalue())
+
+    def test_run_writes_explicit_sonic_cd_disc_to_isolated_config(self):
+        self.settings(scd="missing-local.chd")
+        disc = Path(self.temp.name) / "Sonic CD (USA).chd"
+        disc.touch()
+        with patch.object(launcher.subprocess, "run", side_effect=self.probe):
+            result, _ = self.invoke("--run", "--scd", disc)
+        self.assertEqual(0, result)
+        config = self.project / "target/play/config.yaml"
+        self.assertIn(f"  soniccd: {json.dumps(str(disc))}", config.read_text().splitlines())
+
+    def test_sonic_cd_disc_is_passed_to_junit_launcher(self):
+        self.settings(scd="missing-local.chd", testkit="../testkit.jar")
+        disc = Path(self.temp.name) / "Sonic CD (USA).chd"
+        disc.touch()
+        source = self.project / "src/test/java/ModTest.java"
+        source.parent.mkdir(parents=True)
+        source.write_text("class ModTest {}")
+        console = self.project / "target/test-libs/junit-platform-console-standalone-1.10.3.jar"
+        console.parent.mkdir(parents=True)
+        console.touch()
+        with patch.object(launcher.subprocess, "run", side_effect=self.probe) as run:
+            result, _ = self.invoke("--test", "--scd", disc)
+        self.assertEqual(0, result)
+        command = next(call.args[0] for call in run.call_args_list
+                       if "com.openggf.mods.testing.CreatorTestLauncher" in call.args[0])
+        self.assertIn(f"-Dsoniccd.disc.path={disc.resolve()}", command)
 
     def test_supported_default_and_expert_opt_out(self):
         source = self.project / "src/main/java/Probe.java"
@@ -270,6 +312,63 @@ class BuildProjectTest(unittest.TestCase):
         launcher.copy_resources(self.project, target)
         self.assertFalse((target / launcher.LOCAL_CONFIG).exists())
         self.assertTrue((target / "META-INF/openggf-mod.yaml").is_file())
+
+    def test_resource_generator_receives_converter_classpath(self):
+        (self.project / "generate_resources.py").write_text(
+            "import os, pathlib, sys\n"
+            "pathlib.Path(sys.argv[1], 'cp.txt').write_text(os.environ.get('OPENGGF_CLI_CLASSPATH', 'unset'))\n")
+        target = self.project / "target/classes"
+        launcher.copy_resources(self.project, target, "engine.jar" + os.pathsep + "sdk.jar")
+        self.assertEqual("engine.jar" + os.pathsep + "sdk.jar", (target / "cp.txt").read_text())
+        launcher.copy_resources(self.project, target)
+        self.assertEqual(os.environ.get("OPENGGF_CLI_CLASSPATH", "unset"), (target / "cp.txt").read_text())
+
+    def test_starpost_build_keeps_every_message_and_review_stamp(self):
+        project = Path(__file__).resolve().parents[2] / "examples/starpost-valley"
+        target = self.project / "target/classes"
+        launcher.copy_resources(project, target)
+        source = project / "src/main/resources/i18n"
+        files = sorted(source.rglob("*.arb"))
+        self.assertTrue(files)
+        total = 0
+        for file in files:
+            packed = target / "i18n" / file.relative_to(source)
+            total += packed.stat().st_size
+            expected = json.loads(file.read_bytes())
+            actual = json.loads(packed.read_bytes())
+            self.assertEqual(expected.keys(), actual.keys(), file)
+            for key, value in expected.items():
+                if file.parent.name == "locales" and key.startswith("@") and not key.startswith("@@"):
+                    before = value["x-openggf"]
+                    after = actual[key]["x-openggf"]
+                    self.assertEqual(before["sourceHash"], after["sourceHash"], key)
+                    self.assertEqual(before.get("reviewed", False), after.get("reviewed", False), key)
+                    self.assertEqual(before.get("translationHash"), after.get("translationHash"), key)
+                else:
+                    self.assertEqual(value, actual[key], key)
+        self.assertLessEqual(total, 8 * 1024 * 1024, "mod catalog budget")
+
+    def test_starpost_compaction_keeps_parent_overrides_and_rejects_duplicate_keys(self):
+        generator = Path(__file__).resolve().parents[2] / "examples/starpost-valley/generate_resources.py"
+        (self.project / generator.name).write_bytes(generator.read_bytes())
+        root = self.project / "src/main/resources/i18n"
+        (root / "source").mkdir(parents=True)
+        (root / "locales").mkdir()
+        (root / "source/base.arb").write_text('{"name":"Starpost Valley"}')
+        # The regional catalog can deliberately override its parent's translation with English.
+        stamp = {"reviewed": True, "sourceHash": "source", "translationHash": "translation"}
+        entries = {"@@locale": "es-419", "@@parents": ["es", "en"], "name": "Starpost Valley",
+                   "@name": {"x-openggf": stamp}}
+        file = root / "locales/es-419.arb"
+        file.write_text(json.dumps(entries))
+        target = self.project / "target/classes"
+        launcher.copy_resources(self.project, target)
+        self.assertEqual(entries, json.loads((target / "i18n/locales/es-419.arb").read_bytes()))
+        (target / "i18n/locales/es-419.arb").write_text('{"name":"one","name":"two"}')
+        result = subprocess.run([sys.executable, str(generator), str(target)],
+                                capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("Duplicate catalog key", result.stderr)
 
 
 if __name__ == "__main__":

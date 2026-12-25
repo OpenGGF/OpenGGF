@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestMultiplayerHudLayout {
     @Test
     void nativeAndWidePanelsKeepStockHudClearAndContainAllText() {
-        for (int width : new int[]{320, 424, 640, 800}) {
+        for (int width : new int[]{320, 352, 400, 528, 800}) {
             var clock = TimeAttackHud.layout(width, 224,
                     new TimeAttackHudState(true, 3210, 3500, -120, false, false));
             var room = MultiplayerHudRenderer.layout(width, 224, state("RUNNING", 129), 8192, false);
@@ -24,7 +24,11 @@ class TestMultiplayerHudLayout {
             assertEquals((width - 320) / 2 + HudTextLayout.NATIVE_LABEL_X - HudTextLayout.TEXT_INSET, clock.x(),
                     "the best/split panel's text lines up with the native HUD labels");
             assertTrue(clock.y() >= 40, "below the native TIME and RINGS rows");
-            assertTrue(room.x() >= 120, "stock time/rings must remain visible");
+            for (int hudOrigin : new int[] {0, (width - 320) / 2}) {
+                assertTrue(room.x() > hudOrigin + com.openggf.game.MenuChrome.GAMEPLAY_HUD_RIGHT,
+                        "stock time and rings must remain visible at either HUD anchor");
+            }
+            assertEquals(width - 4, room.x() + room.width());
             assertEquals(4, room.y(), "the room panel takes the top-right corner");
             assertTrue(clock.x() + clock.width() <= room.x() || clock.y() >= room.y() + room.height(),
                     "clock and room must not overlap");
@@ -58,7 +62,7 @@ class TestMultiplayerHudLayout {
 
     @Test
     void finishRoundAndVoteStayBelowTheActClearCardAndAboveTheRunStrip() {
-        for (int width : new int[]{320, 800}) {
+        for (int width : new int[]{320, 352, 400, 528, 800}) {
             var clock = TimeAttackHud.layout(width, 224,
                     new TimeAttackHudState(true, 3210, 3500, -120, true, true));
             assertEquals(1, clock.lines().size());
@@ -66,6 +70,8 @@ class TestMultiplayerHudLayout {
                 var room = MultiplayerHudRenderer.layout(width, 224, state(phase, 129), 8192, true);
                 assertContained(clock, width);
                 assertContained(room, width);
+                assertEquals(width - 4, room.x() + room.width());
+                assertEquals(width - 4, clock.x() + clock.width());
                 assertTrue(room.y() >= 150, "stock act-clear title and bonus rows need the centre");
                 assertTrue(room.y() + room.height() <= clock.y(), "room and finish strips must not collide");
             }

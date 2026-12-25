@@ -16,6 +16,8 @@ public abstract class GravityDebrisChild extends AbstractObjectInstance {
 
     protected final SubpixelMotion.State motionState;
     protected int gravity;
+    private boolean pendingRangeRetirement;
+    private boolean initialDispatchPending = true;
 
     /**
      * @param spawn   spawn point (initial position)
@@ -34,10 +36,42 @@ public abstract class GravityDebrisChild extends AbstractObjectInstance {
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        if (pendingRangeRetirement) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
+        boolean deferredRangeRetirement = usesDeferredRangeRetirement();
+        if (deferredRangeRetirement && initialDispatchPending) {
+            // The initialization routine installs AnimateRaw_MoveChkDel and
+            // returns through Set_IndexedVelocity without moving or testing range.
+            initialDispatchPending = false;
+            return;
+        }
+        beforeDebrisMotion();
         SubpixelMotion.moveSprite(motionState, gravity);
-        if (!isOnScreen()) {
+        if (deferredRangeRetirement) {
+            // Sprite_CheckDeleteXY (sonic3k.asm:179072-179084) branches to
+            // Go_Delete_Sprite (sonic3k.asm:179227-179231), which installs
+            // Delete_Current_Sprite for the next dispatch of this slot.
+            int cameraDeltaY = (getY() - cameraTop() + 0x80) & 0xFFFF;
+            pendingRangeRetirement =
+                    ObjectRangeOps.outOfRangeX(getX(), cameraLeft()) || cameraDeltaY > 0x200;
+        } else if (!isOnScreen()) {
             ObjectLifetimeOps.expireDynamic(this);
         }
+    }
+
+    /** Optional animation or other work executed before movement in the live routine. */
+    protected void beforeDebrisMotion() {
+    }
+
+    /** Selects the setup-only first dispatch and the deferred coarse XY deletion routine. */
+    protected boolean usesDeferredRangeRetirement() {
+        return false;
+    }
+
+    protected final boolean isPendingRangeRetirement() {
+        return pendingRangeRetirement;
     }
 
     @Override

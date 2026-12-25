@@ -299,6 +299,17 @@ public class IczTensionPlatformObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean usesPlatformObjectLandingSnap() {
+        // sub_8BA1C (sonic3k.asm:190430-190438) calls SolidObjectTop.
+        // loc_1E45A (sonic3k.asm:42044-42060) seats upright players with
+        // their incoming radius before TouchFloor. The reverse face still
+        // uses the shared landing snap for loc_1E4D6.
+        var objectServices = tryServices();
+        var state = objectServices != null ? objectServices.gameState() : null;
+        return state != null && state.isReverseGravityActive();
+    }
+
+    @Override
     public boolean rejectsZeroDistanceTopSolidLanding() {
         // At d0 == 0, the preceding bhi does not branch, but the unsigned
         // cmpi.w #-$10,d0 / blo still rejects the contact at loc_1E45A.

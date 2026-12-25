@@ -13,7 +13,7 @@ import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
 
 import java.util.List;
 
-/** Child6_CreateBossExplosion subtypes4/$C/$1E used by SSZ defeat graphs. */
+/** Child6_CreateBossExplosion subtypes 0, 4, $C and $1E used by SSZ. */
 public final class SszBossExplosionController extends AbstractObjectInstance
         implements SpawnCoordinateRewindRecreatable {
     /** Semantic view of the parent's native $38 bit 5, read by Obj_WaitForParent. */
@@ -31,6 +31,17 @@ public final class SszBossExplosionController extends AbstractObjectInstance
         super(new ObjectSpawn(x, y, 0, 4, 0, false, 0), "SSZBossExplosionControl");
     }
 
+    /**
+     * CreateBossExp00 (sonic3k.asm:176798) gives CreateBossExpRoutineSet
+     * (sonic3k.asm:176756-176768) a $20 count and the wait selector.
+     */
+    public static SszBossExplosionController atSpawner(int x, int y) {
+        var controller = new SszBossExplosionController(x, y);
+        controller.followParent = false;
+        controller.remaining = 0x20;
+        return controller;
+    }
+
     SszBossExplosionController(int x, int y, int parentSlot) {
         this(x, y);
         this.parentSlot = parentSlot;
@@ -42,7 +53,7 @@ public final class SszBossExplosionController extends AbstractObjectInstance
 
     static boolean spawnFor(ObjectServices services, int parentSlot, int x, int y, int subtype) {
         if (services.renderManager() != null
-                && services.renderManager().getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+                && Sonic3kObjectArtProvider.of(services.renderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureBossExplosionArtLoaded();
         }
         var manager = services.objectManager();

@@ -22,10 +22,11 @@ public final class SpriteMotionProjection {
         this.weight = weight;
         this.camera = camera;
     }
-    public Offset offset(SpritePresentation.Tile tile) {
-        if (tile.layer().isHud() || packet.screen(tile)) return camera;
-        var owner = packet.owner(tile);
-        if (owner == null || tile.ghost()) return Offset.ZERO;
+    public Offset offset(SpritePresentation.Frame frame, int index) {
+        if (frame.layer(index).isHud()) return camera;
+        var binding = packet.binding(frame, index);
+        if (binding == MotionPacket.Screen.INSTANCE) return camera;
+        if (!(binding instanceof MotionPacket.Owner owner) || frame.ghost(index)) return Offset.ZERO;
         return switch (owner.anchoring()) {
             case WORLD -> Offset.ZERO;
             case SCREEN -> camera;

@@ -2,9 +2,7 @@ package com.openggf.graphics;
 
 import com.openggf.game.rewind.RewindSnapshottable;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL14.*;
-import static org.lwjgl.opengl.GL20.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Manages screen fade effects for transitions.
@@ -147,7 +145,10 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
             } else if (state == FadeState.FADING_TO_WHITE || state == FadeState.HOLD_WHITE
                     || state == FadeState.NONE && fadeR == 1f && fadeG == 1f && fadeB == 1f) {
                 mode = PaletteFadePresentation.Mode.TO_WHITE;
-                steps = state == FadeState.FADING_TO_WHITE ? frameCount : PaletteFadePresentation.COLOR_STEPS;
+                steps = state == FadeState.FADING_TO_WHITE
+                        ? (frameCount / effectiveFPC) * FRAMES_PER_CHANNEL
+                                + Math.min(frameCount % effectiveFPC, FRAMES_PER_CHANNEL)
+                        : PaletteFadePresentation.COLOR_STEPS;
             }
         }
         if (mode != PaletteFadePresentation.Mode.NONE) {
@@ -196,6 +197,13 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
      * @param holdFrames   Number of frames to hold at full white before completing
      */
     public void startFadeToWhite(Runnable onComplete, int holdFrames) {
+        startFadeToWhite(onComplete, holdFrames, FRAMES_PER_CHANNEL);
+    }
+
+    void startFadeToWhite(Runnable onComplete, int holdFrames, int passesPerChannel) {
+        effectiveFPC = passesPerChannel;
+        effectiveDuration = 3 * passesPerChannel;
+        exactToFadeDuration = passesPerChannel != FRAMES_PER_CHANNEL;
         this.holdRestoredFrameForNextUpdate = false;
         this.state = FadeState.FADING_TO_WHITE;
         this.fadeType = FadeType.WHITE;
@@ -215,6 +223,14 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
      * @param onComplete Callback to execute when fade completes (can be null)
      */
     public void startFadeFromWhite(Runnable onComplete) {
+        startFadeFromWhite(onComplete, 0);
+    }
+
+    /** Optional final waits after the colour changes, as in S1 PaletteWhiteIn. */
+    void startFadeFromWhite(Runnable onComplete, int terminalNoOpFrames) {
+        if (terminalNoOpFrames < 0) {
+            throw new IllegalArgumentException("terminalNoOpFrames must not be negative");
+        }
         this.holdRestoredFrameForNextUpdate = false;
         this.state = FadeState.FADING_FROM_WHITE;
         this.fadeType = FadeType.WHITE;
@@ -223,7 +239,7 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         this.fadeG = 1f;
         this.fadeB = 1f;
         this.onFadeComplete = onComplete;
-        this.holdDuration = 0;
+        this.holdDuration = terminalNoOpFrames;
         this.holdFrameCount = 0;
         syncWhitePalettePresentation();
     }
@@ -246,6 +262,11 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         this.holdRestoredFrameForNextUpdate = true;
     }
 
+    /** Whether the next update holds the current fade step. */
+    boolean isNextUpdateDeferred() {
+        return holdRestoredFrameForNextUpdate;
+    }
+
     /** Holds a fully opaque white overlay until another fade is started or cancelled. */
     public void holdWhite() {
         holdOpaque(FadeState.HOLD_WHITE, FadeType.WHITE);
@@ -254,6 +275,13 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
     /** Holds a fully opaque black overlay until another fade is started or cancelled. */
     public void holdBlack() {
         holdOpaque(FadeState.HOLD_BLACK, FadeType.BLACK);
+    }
+
+    void releaseHeldOverlayForImmediatePaletteLoad() {
+        if ((state == FadeState.HOLD_BLACK || state == FadeState.HOLD_WHITE)
+                && holdDuration == Integer.MAX_VALUE && onFadeComplete == null) {
+            clearOverlayForImmediatePaletteLoad();
+        }
     }
 
     private void holdOpaque(FadeState holdState, FadeType type) {
@@ -429,27 +457,26 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
     private void updateFadeToWhite() {
         frameCount++;
 
-        // Determine which channel to increment based on frame count
-        // Frames 1-7: Red, Frames 8-14: Green, Frames 15-21: Blue
-        if (frameCount <= FRAMES_PER_CHANNEL) {
-            // Increment red
+        // A native channel can keep servicing VSync after its colour saturates.
+        if (frameCount <= effectiveFPC) {
             fadeR = Math.min(1f, fadeR + CHANNEL_INCREMENT);
-        } else if (frameCount <= FRAMES_PER_CHANNEL * 2) {
-            // Increment green
+        } else if (frameCount <= effectiveFPC * 2) {
             fadeG = Math.min(1f, fadeG + CHANNEL_INCREMENT);
-        } else if (frameCount <= FADE_DURATION) {
-            // Increment blue
+        } else if (frameCount <= effectiveDuration) {
             fadeB = Math.min(1f, fadeB + CHANNEL_INCREMENT);
         }
 
         // Check if fade is complete
-        if (frameCount >= FADE_DURATION) {
+        if (frameCount >= effectiveDuration) {
             // Ensure we're at full white
             fadeR = 1f;
             fadeG = 1f;
             fadeB = 1f;
 
-            if (holdDuration > 0) {
+            if (exactToFadeDuration && onFadeComplete != null) {
+                state = FadeState.HOLD_WHITE;
+                completeFade();
+            } else if (holdDuration > 0) {
                 // Transition to hold state
                 state = FadeState.HOLD_WHITE;
                 holdFrameCount = 0;
@@ -499,6 +526,10 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
             fadeR = 0f;
             fadeG = 0f;
             fadeB = 0f;
+            if (holdFrameCount < holdDuration) {
+                holdFrameCount++;
+                return;
+            }
             completeFade();
         }
     }

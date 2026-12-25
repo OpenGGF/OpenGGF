@@ -21,6 +21,7 @@ import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -29,11 +30,13 @@ import java.util.List;
  * ROM object {@code Obj_LRZDashElevator} - object id {@code $1E} in the {@code SKL} pointer set
  * (sonic3k.asm:88427-88541, ROM {@code $42F2C}).
  *
- * <p>A solid platform that riders drive themselves. A player only latches on while its
+ * <p>A solid platform that riders drive themselves. A native player only latches on while its
  * {@code anim} is {@code 9} (spindash) and it is already standing on the platform; once latched it
  * keeps riding while {@code anim} is {@code 2} (roll) or {@code 9}, and any other animation, or
  * leaving the ground, releases it with {@code x_vel = 0} ({@code sub_4301C},
- * sonic3k.asm:88515-88540). A character with no spindash can therefore never start a ride.
+ * sonic3k.asm:88515-88540). Timed-dash donors latch on their timed spin charge and can finish
+ * the ride in a ground roll. Donors without a dash can drive the lift by holding Down and a
+ * horizontal direction while standing on it.
  *
  * <p>Each rider contributes {@code 8 + spin_dash_counter}, negated when it faces right
  * ({@code Status_Facing} clear), to a per-frame accumulator. {@code loc_42F78} swaps that word into
@@ -66,6 +69,8 @@ public final class LrzDashElevatorObjectInstance extends AbstractObjectInstance
     private static final int HIGH_BIT_START_OFFSET = 0x20;
     /** {@code moveq #8,d0 / add.b spin_dash_counter(a1),d0} (:88529-88530), a byte add. */
     private static final int RIDER_BASE_PUSH = 8;
+    /** The timed spin dash reaches full charge after 45 frames (Sonic CD Main.asm:1366-1427). */
+    private static final int TIMED_DASH_FULL_CHARGE = 45;
     /** {@code addi.w #$40,d0} / {@code subi.w #$40,d0} (:88518-88523). */
     private static final int GROUND_VELOCITY_DRAIN = 0x40;
     /** {@code cmpi.b #3,mapping_frame(a0)} (:88487): three walking frames. */
@@ -220,12 +225,22 @@ public final class LrzDashElevatorObjectInstance extends AbstractObjectInstance
             return 0;
         }
         boolean riding = isPlayerOne ? p1Riding : p2Riding;
+        boolean standing = isPlayerOne ? p1StandingLatched : p2StandingLatched;
+        var rules = player.getGameRules();
+        var capability = rules == null ? null : rules.playerCapability();
+        boolean revDash = capability == null || capability.spindashEnabled();
+        boolean timedDash = !revDash && capability.timedChargeMoves();
+        boolean noDash = !revDash && !timedDash;
+        int chargeFrames = timedDash ? SpinDashState.timedChargeFrames(player) : 0;
+        boolean fallbackInput = noDash && standing && !player.getAir() && player.isDownPressed()
+                && player.isLeftPressed() != player.isRightPressed();
+        int animation = player.getAnimationId();
+        boolean charging = timedDash ? chargeFrames != 0 && !player.getAir()
+                : revDash && animation == Sonic3kAnimationIds.SPINDASH.id();
 
         if (!riding) {
-            // tst.b (a2) / beq: not yet riding. The standing bit and a spindash animation are both
-            // required, so a character without a spindash never starts a ride.
-            boolean standing = isPlayerOne ? p1StandingLatched : p2StandingLatched;
-            if (!standing || player.getAnimationId() != Sonic3kAnimationIds.SPINDASH.id()) {
+            // sub_4301C latches from the previous solid pass, then pushes on the next frame.
+            if (!standing || !(charging || fallbackInput)) {
                 return 0;
             }
             NativePositionOps.writeXPosPreserveSubpixel(player, getCentreX());
@@ -233,12 +248,10 @@ public final class LrzDashElevatorObjectInstance extends AbstractObjectInstance
             return 0;
         }
 
-        // loc_4303A (:88535-88538): leaving the ground, or any animation but roll and spindash,
-        // releases the rider with a cleared x_vel.
-        int animation = player.getAnimationId();
-        boolean keepsRiding = !player.getAir()
-                && (animation == Sonic3kAnimationIds.ROLL.id()
-                || animation == Sonic3kAnimationIds.SPINDASH.id());
+        // loc_4303A keeps a native rider in animations 2 and 9. A timed dash uses the rolling
+        // state for both charge and release. A no-dash rider must keep holding the controls.
+        boolean rolling = timedDash ? player.getRolling() : animation == Sonic3kAnimationIds.ROLL.id();
+        boolean keepsRiding = !player.getAir() && (noDash ? fallbackInput : charging || rolling);
         if (!keepsRiding) {
             player.setXSpeed((short) 0);
             setRiding(isPlayerOne, false);
@@ -248,7 +261,8 @@ public final class LrzDashElevatorObjectInstance extends AbstractObjectInstance
         // loc_4305E (:88540-88556).
         NativePositionOps.writeXPosPreserveSubpixel(player, getCentreX());
         int groundVelocity = player.getGSpeed();
-        if (groundVelocity != 0) {
+        // Timed charge uses ground_vel as its accumulator. Leave that charge to player movement.
+        if (chargeFrames == 0 && groundVelocity != 0) {
             player.setGSpeed((short) drainGroundVelocity(groundVelocity));
         }
 
@@ -256,10 +270,12 @@ public final class LrzDashElevatorObjectInstance extends AbstractObjectInstance
         // bits moveq already cleared. On the big-endian 68000 this reads the
         // HIGH byte of the 8.8 counter, not its fractional decay byte. The
         // player's API exposes the complete word used by Sonic_SpinDash.
-        int push = (RIDER_BASE_PUSH + ((player.getSpindashCounter() >>> 8) & 0xFF)) & 0xFF;
+        int extraPush = timedDash ? RIDER_BASE_PUSH * chargeFrames / TIMED_DASH_FULL_CHARGE
+                : noDash ? 0 : (player.getSpindashCounter() >>> 8) & 0xFF;
+        int push = (RIDER_BASE_PUSH + extraPush) & 0xFF;
         // btst #Status_Facing,status(a1) / bne skips the negate, so facing left drives the
         // platform down and facing right drives it up.
-        if (player.getDirection() != Direction.LEFT) {
+        if (noDash ? player.isRightPressed() : player.getDirection() != Direction.LEFT) {
             push = -push;
         }
         return push;

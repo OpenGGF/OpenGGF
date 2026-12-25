@@ -6,14 +6,20 @@ import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameSound;
 import com.openggf.game.GameModule;
+import com.openggf.game.internal.SpriteTableBuildProfile;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelState;
+import com.openggf.game.internal.LostRingDisplayProfile;
+import com.openggf.game.internal.RingExtraLifeReplacesPickupSound;
+import com.openggf.game.internal.VerticalRingPlacement;
 import com.openggf.physics.BackgroundPlaneCollisionProvider;
 import com.openggf.physics.Direction;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.SpritePresentation;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SolidTile;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.spawn.AbstractPlacementManager;
 import com.openggf.level.ChunkDesc;
@@ -31,20 +37,23 @@ import com.openggf.physics.TrigLookupTable;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.snapshot.RingSnapshot;
 
+import java.util.logging.Logger;
+import java.util.logging.Level;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 /**
  * Handles ring collection state, sparkle animation, rendering, and lost-ring behavior.
  */
 @ModApi
 public class RingManager implements RewindSnapshottable<RingSnapshot> {
-    private static final System.Logger LOG = System.getLogger(RingManager.class.getName());
-    private static final int MAX_ATTRACTED_RINGS = 32;
+    private static final Logger LOG = Logger.getLogger(RingManager.class.getName());
+    private static final int SLOTLESS_ATTRACTION_CAPACITY = 32;
     // ROM: AttractedRing_Move — base acceleration is $30 subpixels/frame²
     private static final int ATTRACT_ACCEL = 0x30;
     // ROM: attraction detection uses a 128×128 box (±$40 from player centre)
@@ -57,16 +66,21 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     private static final int ATTRACT_TOUCH_RADIUS = 6;
 
     private final RingPlacement placement;
+    private final Camera verticalPlacementCamera;
     private NativeCompetitionRingStreaming nativeCompetitionStreaming;
     private final RingRenderer renderer;
+    private PlacedRingDraw placedDrawScratch;
     private final LostRingPool lostRings;
+    /** The spilled ring's object ID ({@link com.openggf.game.internal.LostRingObjectId}, else Sonic 1's $37). */
+    private final int lostRingObjectId;
     private final LevelManager levelManager;
     private final com.openggf.game.session.WorldSession mutatorWorld;
     private final com.openggf.game.mutators.RingAcquisitionDomain acquisitionDomain;
     private final BackgroundPlaneCollisionProvider backgroundPlaneCollisionProvider;
     private final AudioManager audioManager;
     private final boolean stageRingsUseObjectTouchCollection;
-    private final com.openggf.game.internal.SpriteTableBuildProfile spriteTableProfile;
+    private final boolean ringExtraLifeReplacesPickupSound;
+    private final SpriteTableBuildProfile spriteTableProfile;
     private PatternSpriteRenderer.FrameBounds spinBounds;
     private final AttractedRing[] attractedRings;
     private int attractedRingTargetX;
@@ -90,11 +104,19 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         // S1 routes stage rings through Obj25's touch-response pipeline (Touch_Rings);
         // S2/S3K collect them via the bounding-box sweep (Touch_Rings_Test).
         GameModule module = GameServices.currentOrBootstrapGameModule();
-        this.spriteTableProfile = module instanceof com.openggf.game.internal.SpriteTableBuildProfile profile
-                ? profile : null;
+        this.spriteTableProfile = SpriteTableBuildProfile.forModule(module);
+        var lostRingId = module != null
+                ? module.getGameService(com.openggf.game.internal.LostRingObjectId.class) : null;
+        this.lostRingObjectId = lostRingId != null
+                ? lostRingId.lostRingObjectId() : LostRingObjectInstance.DEFAULT_OBJECT_ID;
         RingRules ringRules = moduleRingRules(module);
+        var verticalPlacement = module != null ? module.getGameService(VerticalRingPlacement.class) : null;
+        var level = levelManager != null ? levelManager.getCurrentLevel() : null;
+        this.verticalPlacementCamera = verticalPlacement != null && level != null
+                && verticalPlacement.appliesTo(level.getZoneIndex()) ? GameServices.camera() : null;
         this.placement = new RingPlacement(spawns,
-                ringRules != null && ringRules.stageRingSweepUsesRawCameraWindow());
+                ringRules != null && ringRules.stageRingSweepUsesRawCameraWindow(),
+                verticalPlacementCamera != null);
         this.renderer = (spriteSheet != null && spriteSheet.getFrameCount() > 0)
                 ? new RingRenderer(spriteSheet)
                 : null;
@@ -109,10 +131,22 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         this.audioManager = audioManager;
         this.lostRings = new LostRingPool(levelManager, this.renderer, touchResponseTable, audioManager,
                 backgroundPlaneCollisionProvider);
+        this.lostRings.objectId = lostRingObjectId;
+        this.lostRings.spillAtOwnerTurn = module != null
+                && module.getGameService(com.openggf.game.internal.LostRingSpillAtOwnerTurn.class) != null;
+        this.lostRings.continuousSpin = module != null
+                && module.getGameService(LostRingDisplayProfile.Spin.class) == LostRingDisplayProfile.Spin.CONTINUOUS;
         this.stageRingsUseObjectTouchCollection =
                 ringRules != null && ringRules.stageRingsUseObjectTouchCollection();
-        this.attractedRings = new AttractedRing[MAX_ATTRACTED_RINGS];
-        for (int i = 0; i < MAX_ATTRACTED_RINGS; i++) {
+        this.ringExtraLifeReplacesPickupSound = module != null
+                && module.getGameService(RingExtraLifeReplacesPickupSound.class) != null;
+        // Test_Ring_Collisions_AttractRing allocates an ordinary object
+        // (sonic3k.asm:18580-18594). Storage must cover the entire dynamic
+        // range. The shared slot allocator still decides each admission.
+        var objects = nativeSlotObjectManager();
+        int capacity = objects == null ? 0 : objects.getObjectSlotCapacity();
+        this.attractedRings = new AttractedRing[capacity > 0 ? capacity : SLOTLESS_ATTRACTION_CAPACITY];
+        for (int i = 0; i < attractedRings.length; i++) {
             attractedRings[i] = new AttractedRing();
         }
         bindNativeSlots();
@@ -155,19 +189,30 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private boolean ringsAllowed() {
-        return com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(mutatorWorld, acquisitionDomain);
+        // The repeated strip has replaced the arena. Layout rings have a
+        // separate draw and touch window from ordinary object placement.
+        return !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager)
+                && com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(mutatorWorld, acquisitionDomain);
     }
 
     public void reset(int cameraX) {
-        placement.reset(cameraX);
+        releaseAttractedRingSlots();
+        initializeActPlacement(cameraX);
+        resetNativeRingPhase();
+    }
+
+    void initializeActPlacement(int cameraX) {
+        placement.reset(placementCameraCoordinate(cameraX));
         if (nativeCompetitionStreamingActive()) {
             nativeCompetitionStreaming.reset(placement.getAllSpawns(), cameraX);
             refreshNativeCompetitionRingInterest();
         }
-        lostRings.reset();
+        lostRings.resetStage();
         spinBounds = null;
-        releaseAttractedRingSlots();
-        resetNativeRingPhase();
+    }
+
+    private int placementCameraCoordinate(int cameraX) {
+        return verticalPlacementCamera != null ? Short.toUnsignedInt(verticalPlacementCamera.getY()) : cameraX;
     }
 
     /**
@@ -198,7 +243,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             var roster = nativeCompetitionRoster();
             nativeCompetitionStreaming.update(roster.camera(0).getX(), roster.camera(1).getX());
             refreshNativeCompetitionRingInterest();
-        } else placement.update(cameraX);
+        } else placement.update(placementCameraCoordinate(cameraX));
         if (nativeCompetitionStreamingActive()) {
             if (collectStageRingsInUpdate && !stageRingsUseObjectTouchCollection) {
                 // Native RunObjects reaches MainCharacter before Sidekick.
@@ -286,6 +331,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         RingRules ringRules = playerRingRules(player);
         int pcx = player.getCentreX();
         int pcy = player.getCentreY();
+        int ringHalf = ringRules != null ? ringRules.ringCollisionWidth() : RING_COLLISION_HALF;
+        int effectiveHalf = ATTRACT_BOX_HALF + ringHalf;
         int activeCount = placement.activeIndexCount();
         for (int i = 0; i < activeCount; i++) {
             int index = placement.activeIndexAt(i);
@@ -293,11 +340,11 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 continue;
             }
             RingSpawn ring = placement.getSpawn(index);
-            int dx = pcx - ring.x();
-            int dy = pcy - ring.y();
-            int ringHalf = ringRules != null ? ringRules.ringCollisionWidth() : RING_COLLISION_HALF;
-            int effectiveHalf = ATTRACT_BOX_HALF + ringHalf;
-            if (Math.abs(dx) <= effectiveHalf && Math.abs(dy) <= effectiveHalf) {
+            boolean overlaps = fieldMode == null
+                    ? nativeAttractionAxisOverlaps(pcx, ring.x(), ringHalf)
+                        && nativeAttractionAxisOverlaps(pcy, ring.y(), ringHalf)
+                    : Math.abs(pcx - ring.x()) <= effectiveHalf && Math.abs(pcy - ring.y()) <= effectiveHalf;
+            if (overlaps) {
                 if (!addAttractedRing(index, ring.x(), ring.y())) {
                     // Test_Ring_Collisions_AttractRing loc_EB16 rejoins
                     // loc_EAC6 when AllocateObject fails: give this ring
@@ -312,6 +359,18 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 return;
             }
         }
+    }
+
+    private static boolean nativeAttractionAxisOverlaps(int playerCentre, int ringCentre, int ringHalf) {
+        // Test_Ring_Collisions (sonic3k.asm:18488-18498) forms unsigned
+        // edges, then Test_Ring_Collisions_NextRing (18514-18542) tests
+        // the borrow from the second subtraction and the carry on add-back.
+        int playerEdge = (playerCentre - ATTRACT_BOX_HALF) & 0xFFFF;
+        int ringEdge = (ringCentre - ringHalf) & 0xFFFF;
+        int distance = ringEdge - playerEdge;
+        return distance < 0
+                ? (distance & 0xFFFF) + 2 * ringHalf > 0xFFFF
+                : distance <= 2 * ATTRACT_BOX_HALF;
     }
 
     /**
@@ -348,13 +407,39 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             if (objects != null) ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, player, 0);
             if (ring.collected || !attractedRingOverlapsPlayerTouchBox(ring, player)) continue;
             // Touch_ChkValue writes routine=4; the next actual ring SST pass owns GiveRing.
-            ring.collected = true;
             // The native collision flag survives until the actual ring slot;
             // P2 can still read its width without accepting a second pickup.
             // Acceptance attribution stays with the actual collector, including P2.
-            notifyNativeRingPickup(player);
+            acceptAttractedRing(ring, player);
             return;
         }
+    }
+
+    boolean touchRetainedAttractedRing(int slot, AbstractPlayableSprite player,
+            int playerLeft, int playerTop, int playerHeight, int playerWidth,
+            int invulnerableFrames) {
+        if (!ringsAllowed()) return false;
+        var objects = nativeSlotObjectManager();
+        if (objects != null && objects.objectIdInSlot(slot) >= 0) return false;
+        for (AttractedRing ring : attractedRings) {
+            if (!ring.active || ring.objectSlotIndex != slot || ring.sparkleStartFrame >= 0) continue;
+            if (objects != null) ObjectManagerInternalAccess.publishSineCosineInputFraction(objects, player, 0);
+            if (!ringOverlapsPlayer(playerLeft, playerTop, playerHeight, playerWidth,
+                    ring.x, ring.y, ATTRACT_TOUCH_RADIUS, ATTRACT_TOUCH_RADIUS)) return false;
+            // Touch_ChkValue (sonic3k.asm:20809-20833) returns on this overlap
+            // even if the timer prevents the routine write. The native ring
+            // slot clears collision_flags and awards the ring later.
+            if (!ring.collected && invulnerableFrames < RING_INVULNERABLE_BLOCK_THRESHOLD) {
+                acceptAttractedRing(ring, player);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void acceptAttractedRing(AttractedRing ring, AbstractPlayableSprite player) {
+        ring.collected = true;
+        notifyNativeRingPickup(player);
     }
 
     /**
@@ -368,7 +453,11 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
      * only for callers that explicitly request it.
      */
     public void collectStageRings(AbstractPlayableSprite player, int frameCounter) {
-        if (cannotCollectRings(player)) {
+        // loc_138E4 (sonic3k.asm:26302-26309) calls TouchResponse for
+        // Tails while a wire's $03 object control holds his movement.
+        // Obj02_Control_Part2 (s2.asm:38972-39001) also admits the
+        // player-slot ring scan when the object's control is nonnegative.
+        if (playerTouchSuppressesRings(player)) {
             return;
         }
         // Test_Ring_Collisions chooses its lightning-shield branch instead
@@ -435,6 +524,10 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         }
     }
 
+    int lostRingObjectId() {
+        return lostRingObjectId;
+    }
+
     public boolean usesObjectTouchCollection() {
         return stageRingsUseObjectTouchCollection;
     }
@@ -454,7 +547,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return null;
         }
         try {
-            GameRules rules = module.getRules();
+            var modulePolicies = module.getPolicies();
+            GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
             if (rules != null) {
                 return rules;
             }
@@ -499,6 +593,20 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     public boolean collectPlacedRing(RingSpawn ring, AbstractPlayableSprite player, int frameCounter) {
+        // S1 Obj25 collection is triggered from Sonic's ReactToItem slot, after
+        // this engine has already run the ring object's update for the frame.
+        // Start the Obj25 Ring_Sparkle/DeleteObject cadence on the next object
+        // execution, matching the ROM routine that owns the slot lifetime.
+        return collectPlacedRing(ring, player, frameCounter, frameCounter + 1);
+    }
+
+    /**
+     * Collects a placed ring whose first sparkle execution is {@code firstSparkleFrame}: the frame on
+     * which the ring object's own routine first runs its sparkle, from which its slot lives the
+     * sparkle script's length (see {@link #isCollectedAndSparkleDone(RingSpawn, int)}).
+     */
+    boolean collectPlacedRing(RingSpawn ring, AbstractPlayableSprite player, int frameCounter,
+                              int firstSparkleFrame) {
         if (!ringsAllowed() || ring == null || cannotCollectRings(player)) {
             return false;
         }
@@ -514,11 +622,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             if (slot < 0 || index < nativeCompetitionStreaming.start(slot)
                     || index >= nativeCompetitionStreaming.end(slot)) return false;
         }
-        // S1 Obj25 collection is triggered from Sonic's ReactToItem slot, after
-        // this engine has already run the ring object's update for the frame.
-        // Start the Obj25 Ring_Sparkle/DeleteObject cadence on the next object
-        // execution, matching the ROM routine that owns the slot lifetime.
-        collectPlacedRingAtIndex(index, player, frameCounter + 1);
+        collectPlacedRingAtIndex(index, player, firstSparkleFrame);
         return true;
     }
 
@@ -534,7 +638,18 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         if (renderer != null && renderer.getSparkleFrameCount() > 0) {
             placement.setSparkleStartFrame(index, frameCounter);
         }
-        playRingAcquisitionSound();
+        awardStageRing(player);
+    }
+
+    boolean awardDynamicStageRing(AbstractPlayableSprite player) {
+        if (!ringsAllowed()) return false;
+        awardStageRing(player);
+        return true;
+    }
+
+    private void awardStageRing(AbstractPlayableSprite player) {
+        if (!ringExtraLifeReplacesPickupSound) playRingAcquisitionSound();
+        boolean awardedExtraLife;
         var roster = nativeCompetitionStreamingActive() ? nativeCompetitionRoster() : null;
         if (roster != null) {
             int slot = roster.slotOf(player);
@@ -542,10 +657,19 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             var state = roster.levelState(slot);
             int previousLifeFlags = state.getRingExtraLifeFlags();
             state.addRings(1);
-            if ((state.getRingExtraLifeFlags() & ~previousLifeFlags) != 0) {
+            awardedExtraLife = (state.getRingExtraLifeFlags() & ~previousLifeFlags) != 0;
+            if (awardedExtraLife) {
                 com.openggf.audio.AudioManagerInternalAccess.playRingExtraLife(audioManager);
             }
-        } else player.addRings(1);
+        } else {
+            LevelState state = ringExtraLifeReplacesPickupSound ? player.currentLevelState() : null;
+            int previousLifeFlags = state != null ? state.getRingExtraLifeFlags() : 0;
+            player.addRings(1);
+            awardedExtraLife = state != null && (state.getRingExtraLifeFlags() & ~previousLifeFlags) != 0;
+        }
+        if (ringExtraLifeReplacesPickupSound && !awardedExtraLife) {
+            playRingAcquisitionSound();
+        }
         notifyNativeRingPickup(player);
     }
 
@@ -598,13 +722,12 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private static boolean cannotCollectRings(AbstractPlayableSprite player) {
-        if (player == null || player.getDead()) {
-            return true;
-        }
-        if (player.isTouchResponseSuppressedByObjectControl()) {
-            return true;
-        }
-        return player.isCpuControlled() && player.isObjectControlled();
+        return playerTouchSuppressesRings(player)
+                || (player.isCpuControlled() && player.isObjectControlled());
+    }
+
+    private static boolean playerTouchSuppressesRings(AbstractPlayableSprite player) {
+        return player == null || player.getDead() || player.isTouchResponseSuppressedByObjectControl();
     }
 
     private static boolean ringOverlapsPlayer(int playerX, int playerY, int playerHeight,
@@ -649,6 +772,19 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 levelManager != null ? levelManager.getObjectManager() : null);
     }
 
+    NativeCompetitionRingStreaming nativeDisplayStreaming() {
+        if (!nativeCompetitionStreamingActive())
+            throw new IllegalStateException("Native competition ring streaming is inactive");
+        return nativeCompetitionStreaming;
+    }
+
+    int nativeDisplayStageFrame(int frameCounter) {
+        if (levelManager != null && levelManager.getAnimatedPatternManager()
+                instanceof com.openggf.level.animation.StageRingAnimationFrameProvider provider)
+            return provider.stageRingAnimationFrame();
+        return -1; // No retained native phase owner; never substitute the ordinary presentation clock.
+    }
+
     private int stageRingFrame(int frameCounter) {
         // A provider owns retained ROM state; S1/S2 retain their existing
         // counter-derived presentation when no such provider is installed.
@@ -677,11 +813,11 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             if (index < 0) continue;
             RingSpawn ring = placement.getSpawn(index);
             var yRule = spriteTableProfile == null
-                    ? com.openggf.game.internal.SpriteTableBuildProfile.PlacedRingY.OBJECT_MAPPING
+                    ? SpriteTableBuildProfile.PlacedRingY.OBJECT_MAPPING
                     : spriteTableProfile.placedRingY();
             int drawY = ring.y();
-            if (yRule != com.openggf.game.internal.SpriteTableBuildProfile.PlacedRingY.OBJECT_MAPPING) {
-                int shifted = yRule == com.openggf.game.internal.SpriteTableBuildProfile.PlacedRingY.MASK_11_BEFORE_BIAS
+            if (yRule != SpriteTableBuildProfile.PlacedRingY.OBJECT_MAPPING) {
+                int shifted = yRule == SpriteTableBuildProfile.PlacedRingY.MASK_11_BEFORE_BIAS
                         ? ((ring.y() - cameraY) & 0x7FF) + 8
                         : (ring.y() - cameraY + 8) & screenYWrapMask;
                 // BuildRings (s2.asm:32043-32057), FixBugs=0: mask before +8;
@@ -692,6 +828,94 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             }
             drawPlacedObject(ring, frameCounter, drawY);
         }
+        drawDormantMargins(frameCounter);
+    }
+
+    /**
+     * NATIVE widescreen draw mode: layout rings in the extra display width that the native
+     * 320-pixel window has not loaded are drawn at their layout position, outside the ring
+     * window, on the same spin frame the live placed rings use for {@code frameCounter}, so a
+     * ring turning live keeps its phase. Collected rings stay gone. Presentation only: no
+     * placement, collection or touch state is read beyond the collected and active sets.
+     * See docs/architecture/designs/2026-11-13-widescreen-native-draw-mode.md (D12, D15).
+     */
+    void drawDormantMargins(int frameCounter) {
+        if (!ringsAllowed() || renderer == null) return;
+        Camera camera = GameServices.camera();
+        var style = dormantStyle(camera);
+        if (style == null) return;
+        List<RingSpawn> dormant = dormantMarginRings(camera);
+        if (dormant.isEmpty()) return;
+        boolean greyscale = style == com.openggf.configuration.WidescreenDormantStyle.GREYSCALE;
+        GraphicsManager graphics = renderer.graphics;
+        if (greyscale) {
+            graphics.flushPatternBatch();
+            graphics.beginGhostRenderEffect(1.0f, false);
+            graphics.beginPatternBatch();
+        }
+        try {
+            int spin = stageRingFrame(frameCounter);
+            for (RingSpawn ring : dormant) renderer.drawFrameIndex(spin, ring.x(), ring.y());
+        } finally {
+            if (greyscale) {
+                graphics.flushPatternBatch();
+                graphics.endGhostRenderEffect();
+                graphics.beginPatternBatch();
+            }
+        }
+    }
+
+    /** The dormant style to draw with, or null when there is no NATIVE margin or the style is HIDDEN. */
+    private static com.openggf.configuration.WidescreenDormantStyle dormantStyle(Camera camera) {
+        if (camera == null || !com.openggf.camera.CameraPresentationAccess.hasMargin(camera)) return null;
+        var config = GameServices.configuration();
+        var style = config == null ? com.openggf.configuration.WidescreenDormantStyle.NORMAL
+                : com.openggf.configuration.WidescreenDormantStyle.parse(
+                        config.getString(com.openggf.configuration.SonicConfiguration.WIDESCREEN_DORMANT_STYLE));
+        return style == com.openggf.configuration.WidescreenDormantStyle.HIDDEN ? null : style;
+    }
+
+    /**
+     * Layout rings inside the presentation viewport but outside the native window that the
+     * ring window has not loaded and that are not collected. Empty without a NATIVE margin.
+     */
+    List<RingSpawn> dormantMarginRings(Camera camera) {
+        if (camera == null || !com.openggf.camera.CameraPresentationAccess.hasMargin(camera)) return List.of();
+        int nativeLeft = camera.getX();
+        int nativeRight = nativeLeft + camera.getWidth();
+        int viewLeft = com.openggf.camera.CameraPresentationAccess.leftWithShake(camera) - DORMANT_RING_MARGIN;
+        int viewRight = viewLeft + com.openggf.camera.CameraPresentationAccess.width(camera) + 2 * DORMANT_RING_MARGIN;
+        int top = camera.getYWithShake() - DORMANT_RING_MARGIN;
+        int span = camera.getHeight() + 2 * DORMANT_RING_MARGIN;
+        int wrap = camera.isVerticalWrapEnabled() ? camera.getVerticalWrapRange() : 0;
+        List<RingSpawn> spawns = placement.getAllSpawns();
+        List<RingSpawn> dormant = null;
+        boolean vertical = placement.vertical;
+        int first = vertical ? 0 : firstSpawnAtOrAfter(spawns, viewLeft, RingSpawn::x);
+        for (int index = first; index < spawns.size(); index++) {
+            RingSpawn ring = spawns.get(index);
+            if (ring.x() >= viewRight && !vertical) break;
+            if (ring.x() < viewLeft || ring.x() >= viewRight) continue;
+            if (ring.x() >= nativeLeft && ring.x() < nativeRight) continue;
+            if (placement.activeIndexMembership.get(index) || placement.isCollected(index)) continue;
+            int dy = ring.y() - top;
+            if (wrap > 0 ? Math.floorMod(dy, wrap) >= span : dy < 0 || dy >= span) continue;
+            if (dormant == null) dormant = new ArrayList<>();
+            dormant.add(ring);
+        }
+        return dormant == null ? List.of() : dormant;
+    }
+
+    private static final int DORMANT_RING_MARGIN = 16;
+
+    private static int firstSpawnAtOrAfter(List<RingSpawn> spawns, int edge,
+                                           ToIntFunction<RingSpawn> coordinate) {
+        int low = 0, high = spawns.size();
+        while (low < high) {
+            int mid = (low + high) >>> 1;
+            if (coordinate.applyAsInt(spawns.get(mid)) < edge) low = mid + 1; else high = mid;
+        }
+        return low;
     }
 
     /** Object-slot emission uses the same resident art/collection state without a second list draw. */
@@ -701,9 +925,34 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
 
     private void drawPlacedObject(RingSpawn ring, int frameCounter, int drawY) {
         if (renderer == null) return;
-        com.openggf.graphics.SpritePresentation.withLayer(renderer.graphics,
-                com.openggf.graphics.SpritePresentation.Layer.RINGS,
-                () -> drawPlacedArt(ring, frameCounter, drawY));
+        GraphicsManager graphics = renderer.graphics;
+        if (graphics == null || !SpritePresentation.isPreparing(graphics)) {
+            drawPlacedArt(ring, frameCounter, drawY);
+            return;
+        }
+        // withLayer invokes its producer synchronously. Borrow a callback for this
+        // invocation only, so a nested draw cannot overwrite the outer arguments.
+        var draw = placedDrawScratch != null ? placedDrawScratch : new PlacedRingDraw();
+        placedDrawScratch = null;
+        draw.ring = ring;
+        draw.frameCounter = frameCounter;
+        draw.y = drawY;
+        try {
+            SpritePresentation.withLayer(graphics, SpritePresentation.Layer.RINGS, draw);
+        } finally {
+            draw.ring = null;
+            placedDrawScratch = draw;
+        }
+    }
+
+    private final class PlacedRingDraw implements Runnable {
+        RingSpawn ring;
+        int frameCounter;
+        int y;
+
+        @Override public void run() {
+            drawPlacedArt(ring, frameCounter, y);
+        }
     }
 
     private void drawPlacedArt(RingSpawn ring, int frameCounter, int drawY) {
@@ -759,6 +1008,14 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         }
     }
 
+    /** Whether {@link #dispatchNativeSlot} can find a ring for this slot; reads no other state. */
+    boolean reservesNativeSlot(int slot) {
+        for (AttractedRing ring : attractedRings) {
+            if (ring.active && !ring.slotAllocationPending && ring.objectSlotIndex == slot) return true;
+        }
+        return false;
+    }
+
     void dispatchNativeSlot(int slot, com.openggf.game.PlayableEntity target, int cameraX) {
         if (!(target instanceof AbstractPlayableSprite player)) return;
         // loc_1A88C (sonic3k.asm:35763-35787) and loc_1A920
@@ -766,8 +1023,14 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         // moving, drawing and deleting while the player's death routine runs.
         for (AttractedRing ring : attractedRings) {
             if (!ring.active || ring.slotAllocationPending || ring.objectSlotIndex != slot) continue;
+            boolean publishesTouch = !ring.collected;
             int bucket = ring.collected ? 1 : 2;
             if (updateAttractedRing(ring, player, nativeRingPassClock, cameraX)) {
+                if (publishesTouch) {
+                    // loc_1A8C6 (sonic3k.asm:35780-35787) publishes this
+                    // slot after movement, including its in-place conversion.
+                    ObjectManagerInternalAccess.publishAttractedRingTouchSlot(nativeSlotObjectManager(), slot);
+                }
                 // Draw_Sprite (sonic3k.asm:36171-36192) admits the pointer at
                 // the genuine routine tail, spilling full lists through bucket 7.
                 com.openggf.level.objects.NativeSpriteSubmissionAccess.submitSpilling(
@@ -891,6 +1154,19 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         renderer.drawFrameIndex(frameIndex, x, y);
     }
 
+    void drawLostRingSparkle(int x, int y, int elapsed) {
+        if (renderer == null || renderer.getSparkleFrameCount() <= 0) return;
+        int count = renderer.getSparkleFrameCount();
+        int delay = renderer.getSparkleFrameDelay();
+        int offset = elapsed / delay;
+        // loc_1AC68 (sonic3k.asm:36254-36260) leaves mapping_frame alone.
+        // loc_1A7D6 (sonic3k.asm:35705-35712) still draws it before the next pass deletes.
+        if (elapsed == count * delay && renderer.spriteSheet.drawsLastSparkleOnAdvance()) {
+            offset = count - 1;
+        }
+        if (offset < count) drawSparkleAt(x, y, offset);
+    }
+
     /**
      * Check if ring rendering is available.
      */
@@ -965,6 +1241,47 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                                                               boolean forceDeferredOwnerRingClear) {
         lostRings.spawnLostRings(player, ringCount, frameCounter, x, y,
                 preallocatedSlots, slotsFullyReserved, true, forceDeferredOwnerRingClear, true);
+    }
+
+    void spawnLayeredLostRingsWithInitialObjectStep(AbstractPlayableSprite player, int ringCount,
+                                                    int frameCounter, int x, int y, int[] preallocatedSlots,
+                                                    boolean slotsFullyReserved, boolean forceDeferredOwnerRingClear,
+                                                    boolean beyondNativeLimit, int touchLayer) {
+        lostRings.spawnLostRings(player, ringCount, frameCounter, x, y, preallocatedSlots,
+                slotsFullyReserved, true, forceDeferredOwnerRingClear, beyondNativeLimit, null, touchLayer);
+    }
+
+    void admitNativeSpillOwner(AbstractPlayableSprite player, int ringCount, int ownerDeltaX16_16) {
+        if (renderer == null) return;
+        var objects = levelManager.getObjectManager();
+        if (objects == null) return;
+        int slot = objects.allocateDynamicSlot();
+        if (slot < 0) return;
+        // HurtCharacter claims one slot (sonic3k.asm:21101-21121).
+        // loc_1A67A (sonic3k.asm:35588-35663) allocates the children on the owner's turn.
+        // loc_1A7B0 (sonic3k.asm:35692-35696) publishes the resulting ring.
+        var owner = LostRingObjectInstance.pendingSpillOwner(
+                lostRings.objectId, player.getCentreX(), player.getCentreY(), Math.min(ringCount, 32),
+                ownerDeltaX16_16);
+        owner.captureNativeLossOwner(player);
+        owner.setTouchLayer(com.openggf.game.internal.PlayerStageRoutines.captureLostRingTouchLayer(player));
+        objects.spawnLostRingObjectAtSlot(owner, slot);
+    }
+
+    void spillFromPendingOwner(LostRingObjectInstance owner, AbstractPlayableSprite player, int ringCount,
+                               int frameCounter, int x, int y) {
+        // ObjLostRing_Init (Level/_Objects/Ring/Main.asm:332-345) reads the bank now. A pickup
+        // can run between HurtPlayer and this slot. A configured Ringfall keeps its resolved limit.
+        if (lostRings.spillAtOwnerTurn && player.getRingCount() > 0) {
+            var source = com.openggf.game.session.WorldSessionPolicyAccess.getService(mutatorWorld,
+                    com.openggf.game.mutators.GameplayMutatorPolicySource.class);
+            var policy = source == null ? com.openggf.game.mutators.GameplayMutatorPolicy.STOCK : source.policy();
+            if (!policy.ringfallFullInventory() && policy.ringfallPercent() == 100 && policy.ringfallCap() == 0) {
+                ringCount = player.getRingCount();
+            }
+        }
+        lostRings.spawnLostRings(player, ringCount, frameCounter, x, y, new int[0], false, false, false,
+                false, owner, owner.touchLayer());
     }
 
     /** Shared spilled-ring spin owner feeding the LostRingObjectInstance object path. */
@@ -1319,7 +1636,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         }
 
         int slotIndex = ar.objectSlotIndex;
-        int phaseOffset = LostRingPool.phaseOffsetForSlot(objectManager, slotIndex);
+        int phaseOffset = RingManagerInternalAccess.spillPhaseForSlot(objectManager, slotIndex);
         if (!nativeLightningRing) lostRings.spillAnimation.restartCounter();
         LostRingObjectInstance bouncingRing = nativeLightningRing
                 ? LostRingObjectInstance.fromAttractedRing(ar.x, ar.y, ar.xSub, ar.ySub, ar.xVel, ar.yVel,
@@ -1431,7 +1748,9 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return false;
         }
 
-        ar.animationFrameTimer = renderer.getSparkleFrameDelay();
+        // loc_1AC00 (sonic3k.asm:36206-36215) reloads the script byte on
+        // underflow. A reload of 5 holds the mapping for six object passes.
+        ar.animationFrameTimer = renderer.spriteSheet.getSparkleTimerReload();
         if (ar.sparkleAnimationFrame >= renderer.getSparkleFrameCount()) {
             ar.sparkleAnimationFrame++;
             return false; // $FC advances routine; the next object pass deletes.
@@ -1548,7 +1867,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             }
         }
         int cursorIndex = placement.cursorIndex;
-        int lastCameraX = placement.lastCameraX;
+        int lastCameraCoordinate = placement.lastCameraCoordinate;
         int[] activeSpawnIndices = placement.snapshotActiveSpawnIndices();
 
         // --- Shared spilled-ring spin owner ---
@@ -1560,23 +1879,19 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
 
         // --- AttractedRing state ---
         List<RingSnapshot.AttractedRingEntry> atEntries = new ArrayList<>();
-        for (int i = 0; i < MAX_ATTRACTED_RINGS; i++) {
+        for (int i = 0; i < attractedRings.length; i++) {
             AttractedRing ar = attractedRings[i];
             if (!ar.active) {
                 continue;
             }
-            atEntries.add(new RingSnapshot.AttractedRingEntry(
-                    true, ar.sourceIndex, ar.x, ar.y,
-                    ar.xSub, ar.ySub, ar.xVel, ar.yVel, i,
-                    ar.objectSlotIndex, ar.collected, ar.sparkleStartFrame,
-                    ar.mappingFrame, ar.animationFrameTimer, ar.sparkleAnimationFrame));
+            atEntries.add(ar.snapshot(i));
         }
 
         return new RingSnapshot(
                 collectedWords,
                 sparkleTimers.toArray(RingSnapshot.SparkleEntry[]::new),
                 cursorIndex,
-                lastCameraX,
+                lastCameraCoordinate,
                 activeSpawnIndices,
                 0,                // lostRingActiveCount: per-ring pool retired (object loop owns rings)
                 spin[0],          // spillAnimCounter
@@ -1601,7 +1916,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             }
         }
         placement.cursorIndex = snap.placementCursorIndex();
-        placement.lastCameraX = snap.placementLastCameraX();
+        // The existing snapshot slot holds the active axis of this level's ring table.
+        placement.lastCameraCoordinate = snap.placementLastCameraX();
         placement.restoreActiveSpawnIndices(snap.activeSpawnIndices());
 
         // --- Shared spilled-ring spin owner ---
@@ -1622,31 +1938,51 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         for (AttractedRing ring : attractedRings) {
             clearAttractedRing(ring);
         }
-        RingSnapshot.AttractedRingEntry[] snapAt = snap.attractedRings();
-        for (int i = 0; i < snapAt.length; i++) {
-            RingSnapshot.AttractedRingEntry entry = snapAt[i];
-            int slotIndex = entry.slotIndex();
-            if (slotIndex < 0 || slotIndex >= MAX_ATTRACTED_RINGS) {
-                continue;
-            }
-            AttractedRing ar = attractedRings[slotIndex];
-            int objectSlotIndex = restoreAttractedRingObjectSlot(entry);
-            ar.active = entry.active() && (entry.objectSlotIndex() < 0 || objectSlotIndex >= 0);
-            ar.sourceIndex = entry.sourceIndex();
-            ar.x = (short) entry.x();
-            ar.y = (short) entry.y();
-            ar.xSub = entry.xSub() & 0xFFFF;
-            ar.ySub = entry.ySub() & 0xFFFF;
-            ar.xVel = (short) entry.xVel();
-            ar.yVel = (short) entry.yVel();
-            ar.objectSlotIndex = objectSlotIndex;
-            ar.collected = ar.active && entry.collected();
-            ar.sparkleStartFrame = entry.sparkleStartFrame();
-            ar.mappingFrame = entry.mappingFrame();
-            ar.animationFrameTimer = entry.animationFrameTimer();
-            ar.sparkleAnimationFrame = entry.sparkleAnimationFrame();
+        for (var entry : snap.attractedRings()) {
+            restoreAttractedRing(entry, 0, 0);
         }
         resetNativeRingPhase();
+    }
+
+    void inheritAttractedRings(RingManager previous, SeamlessLevelTransitionRequest request) {
+        if (previous == null || request == null || request.objectSurvivalPolicy()
+                != SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST) return;
+        // ScreenEvents can rebuild the manager after this pass already moved
+        // the ring. Leave Load_Rings free to re-window the new placement, but
+        // keep the completed slot walk visible to the late update.
+        nativeRingPassBegun = previous.nativeRingPassBegun;
+        nativeRingPassClock = previous.nativeRingPassClock;
+        // Once attracted, a ring lives in a dynamic world-space slot, independent of
+        // the source placement list. Offset_ObjectsDuringTransition changes only
+        // the position words (sonic3k.asm:104212-104227), including during a sparkle.
+        for (int i = 0; i < previous.attractedRings.length; i++) {
+            AttractedRing ring = previous.attractedRings[i];
+            if (!ring.active || ring.objectSlotIndex < 0) continue;
+            boolean offset = request.shouldApplyRomWorldOffset(ring.objectSlotIndex, true, true);
+            restoreAttractedRing(ring.snapshot(i), offset ? request.playerOffsetX() : 0,
+                    offset ? request.playerOffsetY() : 0);
+        }
+    }
+
+    private void restoreAttractedRing(RingSnapshot.AttractedRingEntry entry, int dx, int dy) {
+        int slotIndex = entry.slotIndex();
+        if (slotIndex < 0 || slotIndex >= attractedRings.length) return;
+        AttractedRing ar = attractedRings[slotIndex];
+        int objectSlotIndex = restoreAttractedRingObjectSlot(entry);
+        ar.active = entry.active() && (entry.objectSlotIndex() < 0 || objectSlotIndex >= 0);
+        ar.sourceIndex = entry.sourceIndex();
+        ar.x = (short) (entry.x() + dx);
+        ar.y = (short) (entry.y() + dy);
+        ar.xSub = entry.xSub() & 0xFFFF;
+        ar.ySub = entry.ySub() & 0xFFFF;
+        ar.xVel = (short) entry.xVel();
+        ar.yVel = (short) entry.yVel();
+        ar.objectSlotIndex = objectSlotIndex;
+        ar.collected = ar.active && entry.collected();
+        ar.sparkleStartFrame = entry.sparkleStartFrame();
+        ar.mappingFrame = entry.mappingFrame();
+        ar.animationFrameTimer = entry.animationFrameTimer();
+        ar.sparkleAnimationFrame = entry.sparkleAnimationFrame();
     }
 
     private int restoreAttractedRingObjectSlot(RingSnapshot.AttractedRingEntry entry) {
@@ -1675,30 +2011,43 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         int sparkleAnimationFrame;
         boolean listedForTouchThisFrame;
         boolean active;
+
+        RingSnapshot.AttractedRingEntry snapshot(int index) {
+            return new RingSnapshot.AttractedRingEntry(active, sourceIndex, x, y,
+                    xSub, ySub, xVel, yVel, index, objectSlotIndex, collected, sparkleStartFrame,
+                    mappingFrame, animationFrameTimer, sparkleAnimationFrame);
+        }
     }
 
     private static final class RingPlacement extends AbstractPlacementManager<RingSpawn> {
         private static final int EXTRA_AHEAD = 0x140; // 320; native -> 0x280 window
         private static final int UNLOAD_BEHIND = 0x300;
         private static final int RAW_WINDOW_MARGIN = 0x08;
+        private static final int VERTICAL_WINDOW_HEIGHT = 0xF0;
         private static final int NO_SPARKLE = -1;
 
         private final boolean useRawCameraWindow;
+        private final boolean vertical;
         private final BitSet collected = new BitSet();
         private int[] activeIndices = new int[256];
         private int activeIndexCount;
         private final BitSet activeIndexMembership = new BitSet();
         private int[] sparkleStartFrames;
         private int cursorIndex = 0;
-        private int lastCameraX = Integer.MIN_VALUE;
+        private int lastCameraCoordinate = Integer.MIN_VALUE;
         private long[] coordinateKeys;
         private int[] coordinateIndices;
         private boolean[] coordinateOccupied;
 
-        private RingPlacement(List<RingSpawn> spawns, boolean useRawCameraWindow) {
-            super(sortedByX(spawns), EXTRA_AHEAD, UNLOAD_BEHIND,
-                    com.openggf.level.spawn.PlacementViewportWidth::current);
+        private RingPlacement(List<RingSpawn> spawns, boolean useRawCameraWindow, boolean vertical) {
+            super(vertical ? List.of() : sortedByX(spawns), EXTRA_AHEAD, UNLOAD_BEHIND,
+                    com.openggf.level.spawn.PlacementViewportWidth::simulation);
             this.useRawCameraWindow = useRawCameraWindow;
+            this.vertical = vertical;
+            if (vertical) {
+                setStoredOrder(true);
+                replaceSpawns(sortedByY(spawns));
+            }
             this.sparkleStartFrames = new int[this.spawns.size()];
             Arrays.fill(this.sparkleStartFrames, NO_SPARKLE);
             rebuildCoordinateIndex();
@@ -1706,14 +2055,14 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
 
         /** Replaces spawns and resets all collection/sparkle state. */
         private void replaceSpawnsAndReset(List<RingSpawn> newSpawns) {
-            replaceSpawns(sortedByX(newSpawns));
+            replaceSpawns(vertical ? sortedByY(newSpawns) : sortedByX(newSpawns));
             clearActiveIndices();
             collected.clear();
             sparkleStartFrames = new int[this.spawns.size()];
             Arrays.fill(sparkleStartFrames, NO_SPARKLE);
             rebuildCoordinateIndex();
             cursorIndex = 0;
-            lastCameraX = Integer.MIN_VALUE;
+            lastCameraCoordinate = Integer.MIN_VALUE;
         }
 
         private void rebuildCoordinateIndex() {
@@ -1748,6 +2097,13 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return sorted;
         }
 
+        private static List<RingSpawn> sortedByY(List<RingSpawn> spawns) {
+            // Restore the ROM's order for equal Y after the ring decoder's X sort.
+            List<RingSpawn> sorted = new ArrayList<>(spawns);
+            sorted.sort(Comparator.comparingInt(RingSpawn::y).thenComparingInt(RingSpawn::placementId));
+            return sorted;
+        }
+
         private int findSpawnIndex(int x, int y) {
             long key = coordinateKey(x, y);
             int mask = coordinateKeys.length - 1;
@@ -1770,13 +2126,13 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return (int) key;
         }
 
-        private void reset(int cameraX) {
+        private void reset(int cameraCoordinate) {
             clearActiveIndices();
             collected.clear();
             Arrays.fill(sparkleStartFrames, NO_SPARKLE);
             cursorIndex = 0;
-            lastCameraX = cameraX;
-            refreshWindow(cameraX);
+            lastCameraCoordinate = cameraCoordinate;
+            refreshWindow(cameraCoordinate);
         }
 
         private boolean isCollected(int index) {
@@ -1810,24 +2166,26 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             sparkleStartFrames[index] = NO_SPARKLE;
         }
 
-        private void update(int cameraX) {
+        private void update(int cameraCoordinate) {
             if (spawns.isEmpty()) {
                 return;
             }
-            if (lastCameraX == Integer.MIN_VALUE) {
-                reset(cameraX);
+            if (lastCameraCoordinate == Integer.MIN_VALUE) {
+                reset(cameraCoordinate);
                 return;
             }
 
-            int delta = cameraX - lastCameraX;
-            if (delta < 0 || delta > (getLoadAhead() + getUnloadBehind())) {
-                refreshWindow(cameraX);
+            int delta = cameraCoordinate - lastCameraCoordinate;
+            if (vertical) {
+                if (delta != 0) refreshWindow(cameraCoordinate);
+            } else if (delta < 0 || delta > (getLoadAhead() + getUnloadBehind())) {
+                refreshWindow(cameraCoordinate);
             } else {
-                spawnForward(cameraX);
-                trimActive(cameraX);
+                spawnForward(cameraCoordinate);
+                trimActive(cameraCoordinate);
             }
 
-            lastCameraX = cameraX;
+            lastCameraCoordinate = cameraCoordinate;
         }
 
         private void spawnForward(int cameraX) {
@@ -1856,11 +2214,19 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             activeIndexCount = write;
         }
 
-        private void refreshWindow(int cameraX) {
-            int windowStart = ringWindowStart(cameraX);
-            int windowEnd = ringWindowEnd(cameraX);
-            int start = lowerBound(windowStart);
-            int end = upperBound(windowEnd);
+        private void refreshWindow(int cameraCoordinate) {
+            int start;
+            int end;
+            if (vertical) {
+                // loc_E904 (sonic3k.asm:18305-18328) initializes the Y window.
+                // loc_E9CA (sonic3k.asm:18424-18477) refreshes it after the player pass.
+                int top = Math.max(1, cameraCoordinate - RAW_WINDOW_MARGIN);
+                start = firstSpawnAtOrAfter(spawns, top, RingSpawn::y);
+                end = firstSpawnAtOrAfter(spawns, top + VERTICAL_WINDOW_HEIGHT, RingSpawn::y);
+            } else {
+                start = lowerBound(ringWindowStart(cameraCoordinate));
+                end = upperBound(ringWindowEnd(cameraCoordinate));
+            }
             cursorIndex = end;
             clearActiveIndices();
             for (int i = start; i < end; i++) {
@@ -1939,7 +2305,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             // S3K loc_E942 uses the equivalent native $150. Preserve that
             // eight-pixel margin at wider viewports so visible rings load.
             // The ROM end pointer is exclusive, hence the final -1.
-            return cameraX + com.openggf.level.spawn.PlacementViewportWidth.current()
+            return cameraX + com.openggf.level.spawn.PlacementViewportWidth.simulation()
                     + RAW_WINDOW_MARGIN - 1;
         }
 
@@ -2056,6 +2422,11 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         // ROM: Obj37_Init sets y_radius(a1) = 8. RingCheckFloorDist adds y_radius
         // to y_pos before probing, so it checks from the ring's bottom edge.
         private static final int RING_Y_RADIUS = 8;
+        /** The spilled ring's object ID (RingManager's {@code lostRingObjectId}). */
+        private int objectId = LostRingObjectInstance.DEFAULT_OBJECT_ID;
+        /** {@link com.openggf.game.internal.LostRingSpillAtOwnerTurn}. */
+        private boolean spillAtOwnerTurn;
+        private boolean continuousSpin;
 
         private final LevelManager levelManager;
         private final RingRenderer renderer;
@@ -2085,11 +2456,25 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             }
         }
 
+        private void resetStage() {
+            reset();
+            // GM_Level (sonic.asm:2740-2743) clears all three Sync4 values.
+            if (continuousSpin) spillAnimation.restore(new int[3]);
+        }
+
+        private void startSpill(boolean synchronizedSpin) {
+            reset();
+            // RLoss_Count (_incObj/25, 37 Rings.asm:270) writes only v_ani3_time.
+            // Sync4 (sonic.asm:3165-3175) continues from the previous accumulator.
+            if (synchronizedSpin) spillAnimation.restartCounter();
+            else spillAnimation.reset();
+        }
+
         private void reset() {
-            // Obj37 slots are owned by LostRingObjectInstance now. S1 RingLoss
-            // creates new spilled rings with FindFreeObj and resets the shared
-            // v_ani3_time, but it does not sweep existing Obj37 slots first
-            // (docs/s1disasm/_incObj/25 & 37 Rings.asm:199-219,284-313).
+            // LostRingObjectInstance owns the Obj37 slots.
+            // RingLoss (_incObj/25, 37 Rings.asm:219-229) dispatches to RLoss_Count.
+            // RLoss_Count (_incObj/25, 37 Rings.asm:234-311) uses FindFreeObj and resets
+            // v_ani3_time without sweeping existing Obj37 slots first.
             // Releasing the legacy LostRing slot here can mark a still-live or
             // later-reused SST slot free, corrupting the allocator before the
             // next ObjPosLoad.
@@ -2154,6 +2539,23 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                                     boolean applyInitialObjectStep,
                                     boolean forceDeferredOwnerRingClear,
                                     boolean beyondNativeLimit) {
+            spawnLostRings(player, ringCount, frameCounter, x, y, preallocatedSlots, slotsFullyReserved,
+                    applyInitialObjectStep, forceDeferredOwnerRingClear, beyondNativeLimit, null,
+                    com.openggf.game.internal.PlayerStageRoutines.captureLostRingTouchLayer(player));
+        }
+
+        /**
+         * {@code existingOwner}: the owner placed by an earlier hurt under
+         * {@link com.openggf.game.internal.LostRingSpillAtOwnerTurn}, now on its own turn; it becomes ring 0 in its
+         * slot and the ring count is cleared at once ({@code ObjLostRing_Init}, Ring/Main.asm:332-405).
+         */
+        private void spawnLostRings(AbstractPlayableSprite player, int ringCount, int frameCounter,
+                                    int x, int y, int[] preallocatedSlots,
+                                    boolean slotsFullyReserved,
+                                    boolean applyInitialObjectStep,
+                                    boolean forceDeferredOwnerRingClear,
+                                    boolean beyondNativeLimit,
+                                    LostRingObjectInstance existingOwner, int touchLayer) {
             if (player == null || renderer == null) {
                 return;
             }
@@ -2173,31 +2575,55 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             // HurtCharacter's failed owner allocation never enters Obj37_Init
             // (s2.asm:85615-85623), so leave existing native spills untouched.
             boolean spillInitialized = nativeSlot < 0;
-            if (spillInitialized) {
-                reset();
-                spillAnimation.reset();
-            }
             ObjectManager objectManager = levelManager != null ? levelManager.getObjectManager() : null;
             // Atomic stop-on-(-1) slot-allocation contract (ROM Obj37_Init s2.asm:25143-25144:
             // `bsr.w AllocateObject; bne.w +++` — a failed AllocateObject branches PAST the
             // spill loop, truncating the spill). S1 allocates every Obj37 from the loop. S2
-            // HurtCharacter preallocates ring 0 with AllocateObject, then Obj37_Init uses
-            // plain AllocateObject for the remainder (s2.asm:85444-85461,25125-25146). S3K
+            // HurtCharacter (s2.asm:85604-85622) preallocates ring 0 with AllocateObject.
+            // Obj37_Init (s2.asm:25125-25146) uses AllocateObject for the remaining rings. S3K
             // uses the owner slot and AllocateObjectAfterCurrent for the rest
             // (sonic3k.asm:21101-21124,35589-35631).
             boolean preallocateOwnerSlot = objectManager != null && objectManager.preallocatesLostRingOwnerSlot();
             boolean allocateRemainderAfterOwner = objectManager != null
                     && objectManager.lostRingRemainderAllocatesAfterOwnerSlot();
-            int firstReservedSlot = preallocatedSlots.length > 0 ? preallocatedSlots[0] : -1;
+            int firstReservedSlot = existingOwner != null ? existingOwner.getSlotIndex()
+                    : preallocatedSlots.length > 0 ? preallocatedSlots[0] : -1;
             if (preallocateOwnerSlot && firstReservedSlot < 0) {
                 firstReservedSlot = objectManager.allocateDynamicSlot();
             }
-            boolean deferRingCountClear = forceDeferredOwnerRingClear || (objectManager != null
-                    && firstReservedSlot >= 0
-                    && objectManager.reservedSlotWaitsForNextObjectPass(firstReservedSlot));
-            boolean ownerWaitsForNextPass = objectManager != null
+            boolean deferRingCountClear = existingOwner == null && (forceDeferredOwnerRingClear
+                    || (objectManager != null && firstReservedSlot >= 0
+                    && objectManager.reservedSlotWaitsForNextObjectPass(firstReservedSlot)));
+            boolean ownerWaitsForNextPass = existingOwner == null && objectManager != null
                     && firstReservedSlot >= 0
                     && objectManager.reservedSlotWaitsForNextObjectPass(firstReservedSlot);
+            // S3K HurtCharacter only stamps the owner (sonic3k.asm:21101-21121).
+            // Its slot dispatch runs loc_1A67A (sonic3k.asm:35588-35653) and
+            // allocates the rest with AllocateObjectAfterCurrent (sonic3k.asm:37957-37971).
+            // Direct spawns outside slot dispatch have no intervening object turns.
+            boolean directAfterOwnerSpill = allocateRemainderAfterOwner && existingOwner == null
+                    && preallocatedSlots.length == 0
+                    && com.openggf.level.objects.ObjectManagerInternalAccess.isDispatchingObjectSlots(objectManager);
+            // HurtPlayer stamps one owner (Level/Palmtree Panic/Player Object Collision.asm:229-238).
+            // This includes touches during the player's turn before the object pass starts. Earlier objects
+            // may free slots before ObjLostRing_Init takes the rest (Level/_Objects/Ring/Main.asm:332-405).
+            // An explicit reservation keeps its existing dispatch contract.
+            boolean ownerTurnSpill = spillAtOwnerTurn && existingOwner == null && objectManager != null
+                    && (ownerWaitsForNextPass || preallocatedSlots.length == 0);
+            if ((directAfterOwnerSpill || ownerTurnSpill)
+                    && !beyondNativeLimit && !applyInitialObjectStep && !forceDeferredOwnerRingClear) {
+                if (firstReservedSlot >= 0) {
+                    LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn, 0);
+                    owner.setTouchLayer(touchLayer);
+                    if (directAfterOwnerSpill) {
+                        owner.captureNativeLossOwner(player);
+                    }
+                    objectManager.spawnLostRingObjectAtSlot(owner, firstReservedSlot);
+                }
+                return;
+            }
+            boolean synchronizedSpin = continuousSpin && !beyondNativeLimit;
+            if (spillInitialized) startSpill(synchronizedSpin);
             int previousSlot = firstReservedSlot;
             int spawned = 0;
             for (int i = 0; i < toSpawn; i++) {
@@ -2225,48 +2651,38 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                     }
                 }
 
-                // Rings past the native ceiling never claim an SST slot: the native table
-                // has no room for them, and taking one would starve ObjPosLoad.
+                // Rings past the native $20 ceiling (Ringfall's full-inventory choice)
+                // allocate like any other entry; the retired mirror covers only the native 32.
                 boolean beyondNativeEntry = i >= MAX_LOST_RINGS;
                 int slotIndex = -1;
-                if (beyondNativeEntry) {
-                    slotIndex = -1;
-                } else if (i < preallocatedSlots.length) {
+                if (i < preallocatedSlots.length) {
                     slotIndex = preallocatedSlots[i];
                 } else if (slotsFullyReserved) {
                     break;
-                } else if (i == 0 && preallocateOwnerSlot) {
+                } else if (i == 0 && (preallocateOwnerSlot || existingOwner != null)) {
                     slotIndex = firstReservedSlot;
                 } else if (objectManager != null) {
-                    slotIndex = allocateRemainderAfterOwner
-                            ? objectManager.allocateSlotAfter(previousSlot)
-                            : objectManager.allocateDynamicSlot();
+                    slotIndex = com.openggf.level.objects.ObjectManagerInternalAccess
+                            .allocateLostRingSpillSlot(objectManager, previousSlot);
                 }
-                // S3K's Obj37 chain uses AllocateObjectAfterCurrent. Preserve the
-                // remaining logical entries when the engine's consolidated object
-                // model exhausts its physical slot projection; S1/S2 retain native
-                // stop-on-allocation-failure behavior.
-                boolean logicalOverflow = slotIndex < 0 && (allocateRemainderAfterOwner || beyondNativeEntry);
-                if (slotIndex < 0 && !logicalOverflow) {
-                    // ROM: no free slot → stop spilling (truncate the remainder).
+                // Truncation: the first failed allocation ends the spill and the rest is
+                // lost (ObjectManagerInternalAccess.allocateLostRingSpillSlot cites each
+                // ROM). No spill entry ever runs without an SST slot.
+                if (slotIndex < 0) {
                     int truncated = toSpawn - spawned;
-                    LOG.log(System.Logger.Level.DEBUG, () -> "spawnLostRings: dynamic slot pool "
+                    LOG.log(Level.FINE, () -> "spawnLostRings: dynamic slot pool "
                             + "exhausted; " + truncated + " of " + toSpawn + " rings truncated");
                     break;
                 }
 
                 if (!spillInitialized) {
-                    reset();
-                    // Obj37_Init resets the shared lifetime and spin owner.
-                    spillAnimation.reset();
+                    startSpill(synchronizedSpin);
                     spillInitialized = true;
                 }
 
                 // Process_Sprites' d7 countdown supplies both animation phase and
-                // floor-probe cadence. Continue that countdown across virtual entries;
-                // using -1 would collapse every overflow ring onto the same phase.
-                int phaseSlotIndex = logicalOverflow ? previousSlot + 1 : slotIndex;
-                int phase = phaseOffsetForSlot(objectManager, phaseSlotIndex);
+                // floor-probe cadence.
+                int phase = RingManagerInternalAccess.spillPhaseForSlot(objectManager, slotIndex);
                 // The retired mirror covers only the native entries; extras are object-only.
                 if (!beyondNativeEntry) {
                     LostRing ring = ringPool[activeRingCount];
@@ -2277,10 +2693,16 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 // Parallel object path: register a LostRingObjectInstance twin onto the
                 // SAME reserved slot (no second allocation). The legacy LostRing remains
                 // the OWNER of collection/rewind during this stage; the object is exec-only.
-                if (objectManager != null) {
-                    LostRingObjectInstance ringObject = LostRingObjectInstance.spawn(
+                if (objectManager != null && i == 0 && existingOwner != null) {
+                    // .DoInit with a1 = a0: the owner turns into the first ring in its own slot.
+                    existingOwner.beginSpill(x, y, xVel, yVel, phase, LIFETIME_FRAMES, spillAnimation);
+                    existingOwner.initializeNativeDisplayState(synchronizedSpin);
+                } else if (objectManager != null) {
+                    LostRingObjectInstance ringObject = LostRingObjectInstance.spawn(objectId,
                             x, y, xVel, yVel,
                             phase, LIFETIME_FRAMES, spillAnimation);
+                    // loc_208B5A (objects/ring.asm:346-354) copies the owner's layer to every ring.
+                    ringObject.setTouchLayer(touchLayer);
                     if (i == 0 && deferRingCountClear) {
                         // Obj37_Init clears Ring_count when the owner SST runs.
                         // An owner allocated behind the live Process_Sprites
@@ -2297,13 +2719,10 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                         // receive an extra movement step in the allocation pass.
                         ringObject.deferFirstUpdateUntilOwnerPass();
                     }
-                    if (logicalOverflow) {
-                        objectManager.spawnLogicalLostRingOverflow(ringObject);
-                    } else {
-                        objectManager.spawnLostRingObjectAtSlot(ringObject, slotIndex);
-                    }
+                    objectManager.spawnLostRingObjectAtSlot(ringObject, slotIndex);
+                    ringObject.initializeNativeDisplayState(synchronizedSpin);
                     if (applyInitialObjectStep
-                            && (logicalOverflow || appliesInitialObj37Step(slotIndex, firstReservedSlot))) {
+                            && appliesInitialObj37Step(slotIndex, firstReservedSlot)) {
                         ringObject.updateMovement();
                         // This deferred materialization has already consumed the
                         // same-pass Obj37_Main movement represented by its live
@@ -2332,7 +2751,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 if (!beyondNativeEntry) {
                     activeRingCount++;
                 }
-                previousSlot = phaseSlotIndex;
+                previousSlot = slotIndex;
                 spawned++;
                 xVel = -xVel;
                 angle = -angle;
@@ -2372,16 +2791,6 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             // already passed them, so only owner-or-later slots run Obj37_Main in
             // that frame (docs/s2disasm/s2.asm:85444-85461, 25125-25245).
             return ownerSlot < 0 || slotIndex >= ownerSlot;
-        }
-
-        private static int phaseOffsetForSlot(ObjectManager objectManager, int slotIndex) {
-            // Obj37 adds Process_Sprites' live d7 countdown to V_int_run_count.
-            // S3K walks all 110 Object_RAM slots, including the fixed tail after
-            // Dynamic_object_RAM (sonic3k.asm:36005-36020).
-            int lastSlotExclusive = objectManager != null
-                    ? objectManager.getLastProcessSlotExclusive()
-                    : 128;
-            return lastSlotExclusive - 1 - slotIndex;
         }
 
         /**

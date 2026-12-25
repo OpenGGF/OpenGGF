@@ -1,5 +1,6 @@
 package com.openggf.trace.replay;
 
+import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.timing.HardwareTimingReplayPort;
@@ -17,6 +18,11 @@ public interface TraceReplayFixture {
 
     GameplayModeContext gameplayMode();
 
+    /** The actual input movie, if this fixture has attached one. */
+    default Bk2Movie recordedMovie() {
+        return null;
+    }
+
     /** Registers the replay port and its stateless production-boundary observer. */
     void installHardwareTimingReplay(HardwareTimingReplayPort replayPort);
 
@@ -31,6 +37,15 @@ public interface TraceReplayFixture {
     default void clearInitializationTimingReplay() {
         com.openggf.level.NativeLevelLoadAccess.setAdmission(gameplayMode().getLevelManager(),
                 com.openggf.game.internal.NativeLevelLoadPhaseAdmission.IMMEDIATE);
+    }
+
+    default void installSpecialStageInitializationTimingReplay(
+            com.openggf.game.internal.NativeLevelLoadPhaseAdmission admission) {
+        var provider = gameplayMode().getWorldSession().getGameModule().getSpecialStageProvider();
+        if (!(provider instanceof com.openggf.game.internal.NativeSpecialStageStartup startup)) {
+            throw new IllegalStateException("No production SpecialStage startup owner");
+        }
+        startup.installSpecialStageStartupAdmission(admission);
     }
 
     /** Activates only the dedicated queue input of a currently matched production load. */

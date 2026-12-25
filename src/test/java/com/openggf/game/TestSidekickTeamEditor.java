@@ -1,11 +1,14 @@
 package com.openggf.game;
 
+import com.openggf.graphics.PixelFont;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class TestSidekickTeamEditor {
     @Test
@@ -15,19 +18,46 @@ class TestSidekickTeamEditor {
     }
 
     @Test
-    void doneJoinsTheLineInFollowOrderAndAddsStopAtTheTeamBound() {
+    void editorAddsBeyondSixteenAndWarnsOnlyAboveThirtyTwo() {
         var saved = new ArrayList<String>();
         var editor = SidekickTeamEditor.directLaunch("knuckles", "", "tails", saved::add);
-        for (int i = 0; i < SidekickTeamEditor.MAX_SIDEKICKS; i++) {
+        for (int i = 0; i < 32; i++) {
             editor.activate(editor.rows().stream().filter(r -> r.kind() == SidekickTeamEditor.Kind.ADD).findFirst().orElseThrow());
         }
-        assertEquals(SidekickTeamEditor.MAX_SIDEKICKS, editor.team().size());
-        assertTrue(editor.rows().stream().noneMatch(r -> r.kind() == SidekickTeamEditor.Kind.ADD));
+        assertEquals(32, editor.team().size());
+        assertPerformanceWarning(editor, false);
+        editor.activate(editor.rows().stream().filter(r -> r.kind() == SidekickTeamEditor.Kind.ADD).findFirst().orElseThrow());
+        assertEquals(33, editor.team().size());
+        assertPerformanceWarning(editor, true);
+        editor.activate(new SidekickTeamEditor.Row(SidekickTeamEditor.Kind.SLOT, 32));
+        editor.perform(SidekickTeamEditor.Action.REMOVE);
+        assertPerformanceWarning(editor, false);
         editor.activate(new SidekickTeamEditor.Row(SidekickTeamEditor.Kind.DEFAULT, -1));
         assertEquals(List.of("tails"), editor.team());
         editor.activate(new SidekickTeamEditor.Row(SidekickTeamEditor.Kind.DONE, -1));
         assertEquals(List.of("tails"), saved);
         assertTrue(editor.closed());
+    }
+
+    @Test
+    void longTeamKeepsSlotNumbersClearOfTheCharacterControls() {
+        String team = String.join(",", java.util.Collections.nCopies(99, "tails"));
+        var editor = SidekickTeamEditor.directLaunch("sonic", team, "tails", value -> { });
+        editor.activate(new SidekickTeamEditor.Row(SidekickTeamEditor.Kind.ADD, -1));
+        PixelFont font = mock(PixelFont.class);
+        editor.render(font, 320);
+
+        int firstClearNameX = 16 + MenuChrome.compactWidth("100") + 7;
+        verify(font).drawText(eq("Tails"), intThat(x -> x >= firstClearNameX), anyInt(), eq(MenuStyle.COMPACT),
+                eq(MenuChrome.GOLD[0]), eq(MenuChrome.GOLD[1]), eq(MenuChrome.GOLD[2]), eq(1f));
+    }
+
+    private static void assertPerformanceWarning(SidekickTeamEditor editor, boolean expected) {
+        PixelFont font = mock(PixelFont.class);
+        editor.render(font, 320);
+        verify(font, times(expected ? 1 : 0)).drawText(eq("Large teams may slow the game down."),
+                anyInt(), anyInt(), eq(MenuStyle.COMPACT),
+                eq(MenuChrome.AMBER[0]), eq(MenuChrome.AMBER[1]), eq(MenuChrome.AMBER[2]), eq(1f));
     }
 
     @Test

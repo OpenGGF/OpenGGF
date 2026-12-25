@@ -1,7 +1,10 @@
 package com.openggf.audio.session;
 
+import com.openggf.audio.driver.SmpsChannelOwnershipProjection;
+
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public interface SmpsPhysicalPolicy {
     record Identity(String value) {
@@ -59,6 +62,16 @@ public interface SmpsPhysicalPolicy {
         return Optional.empty();
     }
 
+    /** Whether entering the SEGA transport stops all active sound first. */
+    default boolean stopsAllSoundOnSegaPcmEntry() {
+        return false;
+    }
+
+    /** Whether the PCM loop consumes the pending sound requests at entry and exit. */
+    default boolean clearsSegaPcmMailbox() {
+        return false;
+    }
+
     /** Whether a new sound request makes the PCM loop leave its queue poll. */
     default boolean segaPcmInterruptedByRequest() {
         return false;
@@ -72,7 +85,15 @@ public interface SmpsPhysicalPolicy {
         return segaPcmTransport().orElseThrow().exit();
     }
 
-    /** ROM work performed when a non-immediate music load begins. */
+    /**
+     * Final writes when the driver restores a saved song inside the current
+     * service. An absent program leaves the restore with the presentation queue.
+     */
+    default Optional<SmpsWriteProgram> inServiceRestoreTail(int savedFmDacTrackCount) {
+        return Optional.empty();
+    }
+
+    /** Writes at music-load entry, before any decompression or activation. */
     default SmpsWriteProgram beginMusicLoad() {
         return SmpsWriteProgram.EMPTY;
     }
@@ -83,4 +104,14 @@ public interface SmpsPhysicalPolicy {
     }
 
     SmpsWriteProgram activateMusic(SmpsMusicActivation activation);
+
+    /**
+     * Ownership-dependent writes after the activation program and before the
+     * first track walk. The supplier captures the admitted state at this
+     * boundary only for policies that need it.
+     */
+    default SmpsWriteProgram finishMusicLoad(SmpsMusicActivation activation,
+            Supplier<SmpsChannelOwnershipProjection> ownership) {
+        return SmpsWriteProgram.EMPTY;
+    }
 }

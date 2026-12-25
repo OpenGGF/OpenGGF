@@ -1,34 +1,46 @@
 package com.openggf.game.rewind;
 
 import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.GameRng;
+import com.openggf.game.GameStateManager;
+import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.identity.ObjectRefId;
 import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot;
+import com.openggf.game.rules.GameRules;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.solid.DefaultSolidExecutionRegistry;
+import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.Sonic2ObjectRegistry;
 import com.openggf.game.sonic2.objects.bosses.ARZBossArrow;
 import com.openggf.game.sonic2.objects.bosses.ARZBossEyes;
 import com.openggf.game.sonic2.objects.bosses.Sonic2ARZBossInstance;
+import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.DynamicObjectRecreateContext;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRewindDynamicCodecs;
-import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.StubObjectServices;
+import com.openggf.level.objects.TestObjectServices;
+import com.openggf.level.objects.ZeroArgRewindRecreatable;
+import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.TestablePlayableSprite;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -37,254 +49,486 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestS2ArzArrowGraphRewind {
 
-    private static final ObjectSpawn CAPTURED_BOSS_SPAWN =
-            new ObjectSpawn(0x0100, 0x0100, Sonic2ObjectIds.ARZ_BOSS, 0, 0, false, 31, 0x0110);
-    private static final ObjectSpawn DISTRACTOR_BOSS_SPAWN =
-            new ObjectSpawn(0x0150, 0x0108, Sonic2ObjectIds.ARZ_BOSS, 0, 0, false, 32, 0x0220);
-    private static final ObjectSpawn CAPTURED_EYES_SPAWN =
-            new ObjectSpawn(0x0190, 0x0120, Sonic2ObjectIds.ARZ_BOSS, 0x08, 0, false, 41);
-    private static final ObjectSpawn DISTRACTOR_EYES_SPAWN =
-            new ObjectSpawn(0x0162, 0x0111, Sonic2ObjectIds.ARZ_BOSS, 0x08, 0, false, 42);
-    private static final ObjectSpawn ARROW_SPAWN =
-            new ObjectSpawn(0x0160, 0x0110, Sonic2ObjectIds.ARZ_BOSS, 0x06, 1, false, 43);
+    private static final ObjectSpawn BOSS_SPAWN_A =
+            new ObjectSpawn(0x2AE0, 0x388, Sonic2ObjectIds.ARZ_BOSS, 0, 0, false, 0x0110);
+    private static final ObjectSpawn BOSS_SPAWN_B =
+            new ObjectSpawn(0x2A6A, 0x458, Sonic2ObjectIds.ARZ_BOSS, 0, 0, false, 0x0220);
+    private static final ObjectSpawn EYES_SPAWN_OWNER =
+            new ObjectSpawn(0x2A6A, 0x4B8, Sonic2ObjectIds.ARZ_BOSS, 0x08, 0, false, 0x0310);
+    private static final ObjectSpawn EYES_SPAWN_DISTRACTOR =
+            new ObjectSpawn(0x2A6A, 0x458, Sonic2ObjectIds.ARZ_BOSS, 0x08, 0, false, 0x0320);
+    private static final ObjectSpawn ARROW_SPAWN_NEAR_DISTRACTOR =
+            new ObjectSpawn(0x2A6A, 0x45A, Sonic2ObjectIds.ARZ_BOSS, 0x06, 0, false, 0x0330);
 
     @BeforeEach
-    void initHeadless() {
+    void setUp() {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_2);
         GraphicsManager.getInstance().initHeadless();
     }
 
     @AfterEach
     void tearDown() {
+        AbstractObjectInstance.resetCameraBoundsForTests();
         GraphicsManager.getInstance().resetState();
+        SessionManager.clear();
+        GameModuleRegistry.reset();
     }
 
     @Test
-    void arrowGraphRestoresCapturedReferencesOverNearestFallbackAndPreservesScalars() throws Exception {
-        Harness harness = Harness.createWithLayoutBosses();
-        ObjectManager objectManager = harness.objectManager();
-        Sonic2ARZBossInstance capturedBoss = bossAt(objectManager, CAPTURED_BOSS_SPAWN);
-        Sonic2ARZBossInstance distractorBoss = bossAt(objectManager, DISTRACTOR_BOSS_SPAWN);
-        setBossPosition(capturedBoss, 0x0200, 0x0140);
-        setBossPosition(distractorBoss, 0x015F, 0x0110);
+    void restoreWithUnrelatedNullSpawnObjectRebuildsArrowMotionAndPlatformInteraction() throws Exception {
+        Harness harness = Harness.create();
+        ObjectManager om = harness.objectManager();
+        TestablePlayableSprite sonic = harness.sonic();
 
-        ARZBossEyes capturedEyes = objectManager.createDynamicObject(() -> new ARZBossEyes(CAPTURED_EYES_SPAWN));
-        ARZBossEyes distractorEyes = objectManager.createDynamicObject(() -> new ARZBossEyes(DISTRACTOR_EYES_SPAWN));
-        ARZBossArrow capturedArrow = objectManager.createDynamicObject(
-                () -> new ARZBossArrow(ARROW_SPAWN, capturedBoss, capturedEyes, false));
-        seedArrowScalars(capturedArrow);
+        // Active unrelated object whose getSpawn() is null (like SuperSonicStars/Shield in seg13_arz2).
+        NullSpawnDynamicObject nullSpawnObject = om.createDynamicObject(NullSpawnDynamicObject::new);
+        assertNull(nullSpawnObject.getSpawn());
 
-        Map<Class<?>, Integer> beforeCounts = countGraphObjects(objectManager);
-        Map<String, ObjectRefId> beforeIds = ids(objectManager, capturedBoss, capturedEyes,
-                distractorBoss, distractorEyes, capturedArrow);
+        Sonic2ARZBossInstance boss = om.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        boss.spawnArrowAndEyes(true);
 
-        RewindRegistry rewindRegistry = new RewindRegistry();
-        rewindRegistry.register(objectManager.rewindSnapshottable());
-        CompositeSnapshot snapshot = rewindRegistry.capture();
+        ARZBossEyes originalEyes = only(om, ARZBossEyes.class);
+        ARZBossArrow originalArrow = only(om, ARZBossArrow.class);
+        int expectedEyesX = originalEyes.getX();
+        int expectedEyesY = originalEyes.getY();
 
-        objectManager.removeDynamicObject(capturedArrow);
-        ARZBossArrow replacementArrow = objectManager.createDynamicObject(
-                () -> new ARZBossArrow(ARROW_SPAWN, distractorBoss, distractorEyes, true));
-        assertNotEquals(beforeIds.get("arrow"), objectManager.captureIdentityContext()
-                .requireIdentityTable()
-                .idFor(replacementArrow));
+        ObjectRefId bossId = idOf(om, boss);
+        ObjectRefId eyesId = idOf(om, originalEyes);
+        ObjectRefId arrowId = idOf(om, originalArrow);
 
-        rewindRegistry.restore(snapshot);
+        // Capture on the arrow's spawn frame (before initArrow runs).
+        CompositeSnapshot snapshot = harness.rewind().capture();
 
-        Map<Class<?>, Integer> restoredCounts = countGraphObjects(objectManager);
-        assertEquals(beforeCounts, restoredCounts,
-                "restore must keep the captured ARZ graph object counts");
+        om.removeDynamicObject(originalArrow);
+        om.removeDynamicObject(originalEyes);
 
-        ARZBossGraph restored = ARZBossGraph.fromLiveObjects(objectManager);
-        assertEquals(beforeIds, ids(objectManager, restored.capturedBoss(), restored.capturedEyes(),
-                restored.distractorBoss(), restored.distractorEyes(), restored.arrow()),
-                "restore must preserve captured ARZ graph identities");
+        // Must restore cleanly without calling getX()/getY() on unrelated null-spawn objects.
+        harness.rewind().restore(snapshot);
 
-        assertNotSame(capturedArrow, restored.arrow());
-        assertNotSame(replacementArrow, restored.arrow());
-        assertSame(restored.capturedBoss(), readObjectField(restored.arrow(), "mainBoss"));
-        assertNotSame(restored.distractorBoss(), readObjectField(restored.arrow(), "mainBoss"));
-        assertArrowScalars(restored.arrow());
+        Sonic2ARZBossInstance restoredBoss = only(om, Sonic2ARZBossInstance.class);
+        ARZBossEyes restoredEyes = only(om, ARZBossEyes.class);
+        ARZBossArrow restoredArrow = only(om, ARZBossArrow.class);
+        assertNotSame(originalArrow, restoredArrow);
+        assertEquals(bossId, idOf(om, restoredBoss));
+        assertEquals(eyesId, idOf(om, restoredEyes));
+        assertEquals(arrowId, idOf(om, restoredArrow));
+        assertSame(restoredBoss, readObjectField(restoredArrow, "mainBoss"));
+        assertSame(restoredEyes, readObjectField(restoredArrow, "eyes"));
+
+        // Frame 1: initArrow aligns to restoredEyes (x, y + 9), clears eyes, sets hurt flags and +3 velocity.
+        int frame = 1;
+        om.update(0x2A40, sonic, null, frame++, false);
+        assertEquals(expectedEyesX, restoredArrow.getX());
+        assertEquals(expectedEyesY + 9, restoredArrow.getY());
+        assertEquals(0xB0, restoredArrow.getCollisionFlags());
+        assertNull(readObjectField(restoredArrow, "eyes"));
+
+        // Step forward while flying right (+3 px/frame) until arrow sticks into right pillar at 0x2B49.
+        int prevX = restoredArrow.getX();
+        boolean stuck = false;
+        for (int i = 0; i < 120; i++) {
+            om.update(0x2A40, sonic, null, frame++, false);
+            if (restoredArrow.getX() == 0x2B49) {
+                stuck = true;
+                break;
+            }
+            assertEquals(prevX + 3, restoredArrow.getX(), "restored arrow must advance +3 px/frame");
+            prevX = restoredArrow.getX();
+        }
+        assertTrue(stuck, "restored arrow must reach right pillar stop X (0x2B49)");
+        assertTrue(harness.playedSfx().contains(Sonic2Sfx.ARROW_STICK.id),
+                "restored arrow must play ARROW_STICK SFX on sticking");
+
+        // Next stuck frame clears hurt collision flags and exposes top-solid platform.
+        om.update(0x2A40, sonic, null, frame++, false);
+        assertEquals(0, restoredArrow.getCollisionFlags());
+
+        // Place Sonic falling onto the stuck arrow top surface (y = arrow.y - 2 - halfHeight).
+        int arrowY = restoredArrow.getY();
+        sonic.setCentreX((short) restoredArrow.getX());
+        sonic.setCentreY((short) (arrowY - sonic.getYRadius() - 2));
+        sonic.setYSpeed((short) 0x0100);
+        sonic.setAir(true);
+        sonic.setOnObject(false);
+
+        om.update(0x2A40, sonic, null, frame++, false);
+        assertTrue(om.isRidingObject(sonic, restoredArrow), "player must land on recreated stuck arrow");
+        assertTrue(sonic.isOnObject());
+        assertFalse(sonic.getAir());
+
+        // Countdown is 0x1F (31 frames), already decremented once on landing -> 30 more frames to enter FALLING.
+        for (int i = 0; i < 30; i++) {
+            assertEquals(arrowY, restoredArrow.getY(), "arrow must stay stuck during countdown frame " + i);
+            om.update(0x2A40, sonic, null, frame++, false);
+        }
+
+        // Next frame runs updateArrowFalling: drops riding player and descends by yVel (+4).
+        om.update(0x2A40, sonic, null, frame++, false);
+        assertFalse(om.isRidingObject(sonic, restoredArrow), "falling arrow must release riding player");
+        assertFalse(sonic.isOnObject());
+        assertTrue(sonic.getAir());
+        assertEquals(arrowY + 4, restoredArrow.getY());
+
+        // Continue falling until destroyed past ARROW_FLOOR_Y (0x4F0).
+        int safety = 0;
+        while (!restoredArrow.isDestroyed() && safety++ < 60) {
+            om.update(0x2A40, sonic, null, frame++, false);
+        }
+        assertTrue(restoredArrow.isDestroyed(), "falling arrow must destroy itself past floor Y");
     }
 
     @Test
-    void postInitArrowSurvivesRewindAfterEyesExpire() throws Exception {
-        Harness harness = Harness.create(List.of(CAPTURED_BOSS_SPAWN));
-        ObjectManager objectManager = harness.objectManager();
-        Sonic2ARZBossInstance capturedBoss = bossAt(objectManager, CAPTURED_BOSS_SPAWN);
-        setBossPosition(capturedBoss, 0x0200, 0x0140);
+    void multipleBossOwnersPreserveCapturedBossAndEyesIdentityOverCloserDistractors() throws Exception {
+        Harness harness = Harness.create();
+        ObjectManager om = harness.objectManager();
+        om.createDynamicObject(NullSpawnDynamicObject::new);
 
-        ARZBossEyes expiredEyes = objectManager.createDynamicObject(() -> new ARZBossEyes(CAPTURED_EYES_SPAWN));
-        ARZBossArrow arrow = objectManager.createDynamicObject(
-                () -> new ARZBossArrow(ARROW_SPAWN, capturedBoss, expiredEyes, false));
-        arrow.update(0, null);
-        objectManager.removeDynamicObject(expiredEyes);
-        seedArrowScalars(arrow);
-        Map<String, ObjectRefId> beforeIds = ids(objectManager, capturedBoss, arrow);
+        Sonic2ARZBossInstance ownerBoss = om.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        Sonic2ARZBossInstance distractorBoss = om.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_B));
+        // Move ownerBoss far away and distractorBoss right onto the arrow's coordinates.
+        setBossPosition(ownerBoss, 0x2D00, 0x388);
+        setBossPosition(distractorBoss, 0x2A6A, 0x45A);
 
-        RewindRegistry rewindRegistry = new RewindRegistry();
-        rewindRegistry.register(objectManager.rewindSnapshottable());
-        CompositeSnapshot snapshot = rewindRegistry.capture();
+        // Spawn two separate owned arrows via spawnFreeChild (known construction owners).
+        ownerBoss.spawnArrowAndEyes(true);
+        distractorBoss.spawnArrowAndEyes(false);
 
-        objectManager.removeDynamicObject(arrow);
-        ARZBossArrow replacementArrow = objectManager.createDynamicObject(
-                () -> new ARZBossArrow(ARROW_SPAWN, capturedBoss, null, true));
-        assertNotEquals(beforeIds.get("arrow"), objectManager.captureIdentityContext()
-                .requireIdentityTable()
-                .idFor(replacementArrow));
+        List<ARZBossArrow> arrows = allOfType(om, ARZBossArrow.class);
+        assertEquals(2, arrows.size());
+        ARZBossArrow ownerArrow = arrows.stream()
+                .filter(a -> readObjectFieldUnchecked(a, "mainBoss") == ownerBoss)
+                .findFirst().orElseThrow();
+        ARZBossArrow distractorArrow = arrows.stream()
+                .filter(a -> readObjectFieldUnchecked(a, "mainBoss") == distractorBoss)
+                .findFirst().orElseThrow();
+        ARZBossEyes ownerEyes = (ARZBossEyes) readObjectField(ownerArrow, "eyes");
+        ARZBossEyes distractorEyes = (ARZBossEyes) readObjectField(distractorArrow, "eyes");
 
-        rewindRegistry.restore(snapshot);
+        // Place an extra closer distractor eyes right next to ownerArrow's spawn so a nearest-eyes search would pick it.
+        ARZBossEyes closeDistractorEyes = om.createDynamicObject(() -> new ARZBossEyes(
+                new ObjectSpawn(ownerArrow.getX(), ownerArrow.getY(), Sonic2ObjectIds.ARZ_BOSS, 0x08, 0, false, 0x0999)));
+        // Shift ownerEyes coordinates by shifting ownerEyes's fields so initArrow() visibly proves which eyes it read.
+        int distinctOwnerEyesY = 0x4B8;
+        setIntField(ownerEyes, "y", distinctOwnerEyesY);
+        setIntField(closeDistractorEyes, "y", 0x458);
 
-        ARZBossArrow restoredArrow = only(objectManager, ARZBossArrow.class);
-        assertNotSame(arrow, restoredArrow);
-        assertNotSame(replacementArrow, restoredArrow);
-        assertEquals(beforeIds, ids(objectManager, only(objectManager, Sonic2ARZBossInstance.class), restoredArrow));
-        assertSame(only(objectManager, Sonic2ARZBossInstance.class), readObjectField(restoredArrow, "mainBoss"));
-        assertNull(readObjectField(restoredArrow, "eyes"),
-                "post-init ARZ arrows must not keep expired eyes as a captured graph edge");
-        assertArrowScalars(restoredArrow);
+        CompositeSnapshot snapshot = harness.rewind().capture();
+        om.removeDynamicObject(ownerArrow);
+        om.removeDynamicObject(distractorArrow);
+
+        harness.rewind().restore(snapshot);
+
+        List<Sonic2ARZBossInstance> restoredBosses = allOfType(om, Sonic2ARZBossInstance.class);
+        Sonic2ARZBossInstance restoredOwnerBoss = restoredBosses.stream()
+                .filter(b -> b.getSpawn().rawYWord() == BOSS_SPAWN_A.rawYWord()).findFirst().orElseThrow();
+        Sonic2ARZBossInstance restoredDistractorBoss = restoredBosses.stream()
+                .filter(b -> b.getSpawn().rawYWord() == BOSS_SPAWN_B.rawYWord()).findFirst().orElseThrow();
+
+        List<ARZBossArrow> restoredArrows = allOfType(om, ARZBossArrow.class);
+        assertEquals(2, restoredArrows.size());
+        ARZBossArrow restoredOwnerArrow = restoredArrows.stream()
+                .filter(a -> a.getSpawn().rawYWord() == BOSS_SPAWN_A.rawYWord()).findFirst().orElseThrow();
+        ARZBossArrow restoredDistractorArrow = restoredArrows.stream()
+                .filter(a -> a.getSpawn().rawYWord() == BOSS_SPAWN_B.rawYWord()).findFirst().orElseThrow();
+
+        assertSame(restoredOwnerBoss, readObjectField(restoredOwnerArrow, "mainBoss"),
+                "owned arrow must relink to its captured construction boss, not the closer distractor");
+        assertSame(restoredDistractorBoss, readObjectField(restoredDistractorArrow, "mainBoss"));
+
+        ARZBossEyes restoredOwnerEyes = (ARZBossEyes) readObjectField(restoredOwnerArrow, "eyes");
+        assertEquals(distinctOwnerEyesY, restoredOwnerEyes.getY(),
+                "pre-init arrow must restore its exact captured eyes identity, not a closer distractor eyes");
+
+        // Behavioral check: defeat ONLY distractorBoss; ownerArrow must initialize from ownerEyes and fly right,
+        // while distractorArrow enters FALLING immediately.
+        restoredDistractorBoss.getState().routine = 0x08;
+        restoredOwnerArrow.update(1, null);
+        restoredDistractorArrow.update(1, null);
+
+        assertEquals(distinctOwnerEyesY + 9, restoredOwnerArrow.getY(),
+                "initArrow must align to captured ownerEyes, not closer distractorEyes");
+        assertEquals(0xB0, restoredOwnerArrow.getCollisionFlags());
+        int ownerXAfterInit = restoredOwnerArrow.getX();
+        restoredOwnerArrow.update(2, null);
+        assertEquals(ownerXAfterInit + 3, restoredOwnerArrow.getX(),
+                "defeating distractorBoss must not force ownerArrow into falling");
+        assertEquals(6, readIntField(restoredDistractorArrow, "routineState"),
+                "distractorArrow must respond to its own defeated boss");
+
+        // Now defeat ownerBoss; ownerArrow must immediately transition to FALLING and descend by +4.
+        restoredOwnerBoss.getState().routine = 0x08;
+        int ownerYBeforeDefeat = restoredOwnerArrow.getY();
+        restoredOwnerArrow.update(3, null);
+        assertEquals(6, readIntField(restoredOwnerArrow, "routineState"));
+        assertEquals(ownerYBeforeDefeat + 4, restoredOwnerArrow.getY());
     }
 
     @Test
-    void genericRecreateRequiresBossButAllowsMissingEyes() {
-        ObjectSpawn spawn = ARROW_SPAWN;
+    void rightPillarArrowFliesLeftSticksAndRespectsEyesAllocationFailure() throws Exception {
+        Harness harness = Harness.create();
+        ObjectManager om = harness.objectManager();
+        om.createDynamicObject(NullSpawnDynamicObject::new);
 
-        assertNull(genericRecreateArrow(Harness.create(List.of()).objectManager(), spawn),
-                "ARZ arrow cannot recreate without a boss target");
+        Sonic2ARZBossInstance boss = om.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        boss.spawnArrowAndEyes(false);
 
-        Harness bossOnly = Harness.create(List.of(CAPTURED_BOSS_SPAWN));
-        assertInstanceOf(ARZBossArrow.class, genericRecreateArrow(bossOnly.objectManager(), spawn),
-                "post-init ARZ arrows can recreate with only a boss target after eyes expire");
+        CompositeSnapshot snapshot = harness.rewind().capture();
+        om.removeDynamicObject(only(om, ARZBossArrow.class));
+        om.removeDynamicObject(only(om, ARZBossEyes.class));
+        harness.rewind().restore(snapshot);
 
-        Harness eyesOnly = Harness.create(List.of());
-        eyesOnly.objectManager().createDynamicObject(() -> new ARZBossEyes(CAPTURED_EYES_SPAWN));
-        assertNull(genericRecreateArrow(eyesOnly.objectManager(), spawn),
-                "ARZ arrow cannot recreate with only an eyes target");
+        ARZBossArrow arrow = only(om, ARZBossArrow.class);
+        int frame = 1;
+        om.update(0x2A40, harness.sonic(), null, frame++, false);
+        assertEquals(0xB0, arrow.getCollisionFlags());
+        int prevX = arrow.getX();
+        boolean stuckLeft = false;
+        for (int i = 0; i < 120; i++) {
+            om.update(0x2A40, harness.sonic(), null, frame++, false);
+            if (arrow.getX() == 0x2A77) {
+                stuckLeft = true;
+                break;
+            }
+            assertEquals(prevX - 3, arrow.getX(), "right-pillar restored arrow must advance -3 px/frame");
+            prevX = arrow.getX();
+        }
+        assertTrue(stuckLeft, "right-pillar restored arrow must stick at left pillar X (0x2A77)");
+
+        // Obj89_Pillar_Shoot draws the height between the two allocations (s2.asm:65547-65577).
+        Harness fullSst = Harness.create();
+        ObjectManager fullOm = fullSst.objectManager();
+        fullOm.enforceSlotLimit();
+        Sonic2ARZBossInstance fullBoss = fullOm.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        var filler = fullOm.createDynamicObject(NullSpawnDynamicObject::new);
+        while (fullOm.createDynamicObject(NullSpawnDynamicObject::new) != null) {
+            // Fill every remaining SST slot.
+        }
+        GameRng rng = fullOm.getObjectServices().rng();
+        long seed = rng.getSeed();
+        fullBoss.spawnArrowAndEyes(true);
+        assertEquals(seed, rng.getSeed(), "no eyes slot means no height draw");
+        assertTrue(allOfType(fullOm, ARZBossEyes.class).isEmpty());
+        assertTrue(allOfType(fullOm, ARZBossArrow.class).isEmpty());
+        fullSst.rewind().capture();
+
+        fullOm.removeDynamicObject(filler);
+        GameRng expected = new GameRng(GameRng.Flavour.S1_S2, seed);
+        int height = 0x458 + (expected.nextRaw() & 3) * 0x20;
+        fullBoss.spawnArrowAndEyes(true);
+        assertEquals(expected.getSeed(), rng.getSeed(), "the last slot still gets one height draw");
+        assertEquals(height, only(fullOm, ARZBossEyes.class).getY());
+        assertTrue(allOfType(fullOm, ARZBossArrow.class).isEmpty());
+        fullSst.rewind().capture();
     }
 
     @Test
-    void unmanagedRequiredArrowReferencesStillFailCapture() {
-        Harness harness = Harness.create(List.of());
-        ObjectManager objectManager = harness.objectManager();
-        ARZBossArrow arrow = objectManager.createDynamicObject(() -> new ARZBossArrow(
-                ARROW_SPAWN,
-                new Sonic2ARZBossInstance(CAPTURED_BOSS_SPAWN),
-                null,
-                false));
+    void knownConstructionFamilyNeverBorrowsDistractorBossWhenOwnerMissing() {
+        Harness source = Harness.create();
+        Sonic2ARZBossInstance ownerBoss = source.objectManager()
+                .createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        ownerBoss.spawnArrowAndEyes(true);
 
-        RewindRegistry rewindRegistry = new RewindRegistry();
-        rewindRegistry.register(objectManager.rewindSnapshottable());
-        IllegalStateException thrown = assertThrows(IllegalStateException.class, rewindRegistry::capture);
-        assertTrue(thrown.getMessage().contains("no registered id for object reference"));
-        assertSame(arrow, only(objectManager, ARZBossArrow.class));
+        ObjectManagerSnapshot snapshot = (ObjectManagerSnapshot) source.objectManager()
+                .rewindSnapshottable().capture();
+        ObjectManagerSnapshot.DynamicObjectEntry arrowEntry = snapshot.dynamicObjects().stream()
+                .filter(e -> ARZBossArrow.class.getName().equals(e.className()))
+                .findFirst().orElseThrow();
+        assertTrue(arrowEntry.constructionFamily() != null && arrowEntry.constructionFamily().known(),
+                "spawnFreeChild arrow must record a known construction family");
+
+        // Target manager has a null-spawn object and a distractor boss at distance 0, but NOT the captured owner.
+        Harness target = Harness.create();
+        target.objectManager().createDynamicObject(NullSpawnDynamicObject::new);
+        Sonic2ARZBossInstance distractorBoss = target.objectManager()
+                .createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_B));
+        setBossPosition(distractorBoss, arrowEntry.spawn().x(), arrowEntry.spawn().y());
+
+        ObjectInstance recreated = ObjectRewindDynamicCodecs.genericRecreate(
+                arrowEntry, new DynamicObjectRecreateContext(target.objectManager()));
+        assertNull(recreated, "known construction family must never borrow a nearby distractor boss");
     }
 
     @Test
-    void arrowAndEyesUseGenericGraphRecreateWithoutExplicitS2Codec() {
-        assertTrue(RewindRecreatable.class.isAssignableFrom(Sonic2ARZBossInstance.class),
-                "Sonic2ARZBossInstance must support generic RewindRecreatable recreate");
-        assertTrue(RewindRecreatable.class.isAssignableFrom(ARZBossArrow.class),
-                "ARZBossArrow must restore through RewindRecreatable graph recreate");
-        assertTrue(RewindRecreatable.class.isAssignableFrom(ARZBossEyes.class),
-                "ARZBossEyes must support generic RewindRecreatable recreate");
+    void postInitArrowKeepsNullEyesAcrossRewindWhileEyesLiveAndAfterEyesExpire() throws Exception {
+        Harness harness = Harness.create();
+        ObjectManager om = harness.objectManager();
+        om.createDynamicObject(NullSpawnDynamicObject::new);
+
+        Sonic2ARZBossInstance boss = om.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        boss.spawnArrowAndEyes(true);
+
+        ARZBossEyes eyes = only(om, ARZBossEyes.class);
+        ARZBossArrow arrow = only(om, ARZBossArrow.class);
+
+        // Run initArrow (frame 1) and one flight step (frame 2); eyes still has ~38 frames left.
+        om.update(0x2A40, harness.sonic(), null, 1, false);
+        om.update(0x2A40, harness.sonic(), null, 2, false);
+        assertFalse(eyes.isDestroyed());
+        assertNull(readObjectField(arrow, "eyes"));
+        int flyingX = arrow.getX();
+        int flyingY = arrow.getY();
+
+        CompositeSnapshot whileEyesAlive = harness.rewind().capture();
+
+        // Advance until eyes naturally expires (40 frames) and is removed from ObjectManager.
+        for (int f = 3; f <= 45; f++) {
+            om.update(0x2A40, harness.sonic(), null, f, false);
+        }
+        assertTrue(allOfType(om, ARZBossEyes.class).isEmpty(), "eyes should have expired after 40 frames");
+        int laterX = arrow.getX();
+
+        CompositeSnapshot afterEyesExpired = harness.rewind().capture();
+
+        // Restore while eyes is still alive: arrow.eyes must stay null (not spuriously re-linked).
+        harness.rewind().restore(whileEyesAlive);
+        ARZBossEyes restoredLiveEyes = only(om, ARZBossEyes.class);
+        ARZBossArrow restoredFlyingArrow = only(om, ARZBossArrow.class);
+        assertFalse(restoredLiveEyes.isDestroyed());
+        assertNull(readObjectField(restoredFlyingArrow, "eyes"),
+                "post-init arrow must keep eyes == null even when ARZBossEyes is still alive");
+        assertEquals(flyingX, restoredFlyingArrow.getX());
+        assertEquals(flyingY, restoredFlyingArrow.getY());
+        restoredFlyingArrow.update(3, null);
+        assertEquals(flyingX + 3, restoredFlyingArrow.getX());
+
+        // Restore after eyes expired: arrow restores with boss only and eyes == null.
+        harness.rewind().restore(afterEyesExpired);
+        assertTrue(allOfType(om, ARZBossEyes.class).isEmpty());
+        ARZBossArrow restoredPostExpiryArrow = only(om, ARZBossArrow.class);
+        assertSame(only(om, Sonic2ARZBossInstance.class), readObjectField(restoredPostExpiryArrow, "mainBoss"));
+        assertNull(readObjectField(restoredPostExpiryArrow, "eyes"));
+        assertEquals(laterX, restoredPostExpiryArrow.getX());
     }
 
-    private static ObjectInstance genericRecreateArrow(ObjectManager objectManager, ObjectSpawn spawn) {
+    @Test
+    void defeatOrEyesRemovalBeforeInitDetachesEyesLinkSoCaptureNeverDangles() throws Exception {
+        // Subcase A: boss enters defeat sequence before arrow runs initArrow().
+        Harness harnessA = Harness.create();
+        ObjectManager omA = harnessA.objectManager();
+        Sonic2ARZBossInstance bossA = omA.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        bossA.spawnArrowAndEyes(true);
+        ARZBossEyes eyesA = only(omA, ARZBossEyes.class);
+        ARZBossArrow arrowA = only(omA, ARZBossArrow.class);
+
+        bossA.getState().routine = 0x08;
+        arrowA.update(1, null);
+        assertNull(readObjectField(arrowA, "eyes"),
+                "entering defeat before initArrow must clear eyes link");
+        omA.removeDynamicObject(eyesA);
+        CompositeSnapshot snapA = harnessA.rewind().capture();
+        harnessA.rewind().restore(snapA);
+        assertNull(readObjectField(only(omA, ARZBossArrow.class), "eyes"));
+
+        // Subcase B: capture + restore in ARROW_SUB_INIT, then remove restoredEyes before restoredArrow updates.
+        Harness harnessB = Harness.create();
+        ObjectManager omB = harnessB.objectManager();
+        Sonic2ARZBossInstance bossB = omB.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        bossB.spawnArrowAndEyes(true);
+
+        CompositeSnapshot preInitSnap = harnessB.rewind().capture();
+        harnessB.rewind().restore(preInitSnap);
+
+        ARZBossEyes restoredEyesB = only(omB, ARZBossEyes.class);
+        ARZBossArrow restoredArrowB = only(omB, ARZBossArrow.class);
+        assertSame(restoredEyesB, readObjectField(restoredArrowB, "eyes"));
+
+        // Removing restoredEyes must detach arrow.eyes via onRemovedFromObjectManager (re-wired on settle).
+        omB.removeDynamicObject(restoredEyesB);
+        assertNull(readObjectField(restoredArrowB, "eyes"),
+                "removing restored eyes must detach pre-init arrow.eyes before next capture");
+        CompositeSnapshot postDetachSnap = harnessB.rewind().capture();
+        harnessB.rewind().restore(postDetachSnap);
+
+        ARZBossArrow arrowAfterDetach = only(omB, ARZBossArrow.class);
+        int spawnY = arrowAfterDetach.getY();
+        arrowAfterDetach.update(1, null);
+        assertEquals(spawnY + 9, arrowAfterDetach.getY(),
+                "detached pre-init arrow must still initialize cleanly from its spawn coordinates");
+    }
+
+    @Test
+    void legacyUnknownFamilyRecreateSkipsNullSpawnObjectsAndEnforcesManagedReferences() throws Exception {
+        // Empty manager -> null.
+        assertNull(legacyRecreateArrow(Harness.create().objectManager(), ARROW_SPAWN_NEAR_DISTRACTOR));
+
+        // Null-spawn object + eyes only (no boss) -> null, no NPE.
+        Harness eyesOnly = Harness.create();
+        eyesOnly.objectManager().createDynamicObject(NullSpawnDynamicObject::new);
+        eyesOnly.objectManager().createDynamicObject(() -> new ARZBossEyes(EYES_SPAWN_DISTRACTOR));
+        assertNull(legacyRecreateArrow(eyesOnly.objectManager(), ARROW_SPAWN_NEAR_DISTRACTOR));
+
+        // Null-spawn object + boss (no eyes) -> recreates without NPE.
+        Harness bossOnly = Harness.create();
+        bossOnly.objectManager().createDynamicObject(NullSpawnDynamicObject::new);
+        bossOnly.objectManager().createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        assertInstanceOf(ARZBossArrow.class,
+                legacyRecreateArrow(bossOnly.objectManager(), ARROW_SPAWN_NEAR_DISTRACTOR));
+
+        // Full legacy unknown-family capture+restore with closer distractor boss & eyes + null-spawn object.
+        Harness legacyGraph = Harness.create();
+        ObjectManager om = legacyGraph.objectManager();
+        om.createDynamicObject(NullSpawnDynamicObject::new);
+        Sonic2ARZBossInstance capturedBoss = om.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        Sonic2ARZBossInstance distractorBoss = om.createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_B));
+        setBossPosition(capturedBoss, 0x2D00, 0x388);
+        setBossPosition(distractorBoss, 0x2A6A, 0x45A);
+        ARZBossEyes capturedEyes = om.createDynamicObject(() -> new ARZBossEyes(EYES_SPAWN_OWNER));
+        om.createDynamicObject(() -> new ARZBossEyes(EYES_SPAWN_DISTRACTOR));
+        ARZBossArrow legacyArrow = om.createDynamicObject(
+                () -> new ARZBossArrow(ARROW_SPAWN_NEAR_DISTRACTOR, capturedBoss, capturedEyes, false));
+
+        CompositeSnapshot snap = legacyGraph.rewind().capture();
+        om.removeDynamicObject(legacyArrow);
+        legacyGraph.rewind().restore(snap);
+
+        ARZBossArrow restored = only(om, ARZBossArrow.class);
+        Sonic2ARZBossInstance restoredCapturedBoss = allOfType(om, Sonic2ARZBossInstance.class).stream()
+                .filter(b -> b.getSpawn().rawYWord() == BOSS_SPAWN_A.rawYWord()).findFirst().orElseThrow();
+        ARZBossEyes restoredCapturedEyes = allOfType(om, ARZBossEyes.class).stream()
+                .filter(e -> e.getSpawn().rawYWord() == EYES_SPAWN_OWNER.rawYWord()).findFirst().orElseThrow();
+        assertSame(restoredCapturedBoss, readObjectField(restored, "mainBoss"));
+        assertSame(restoredCapturedEyes, readObjectField(restored, "eyes"));
+
+        // Unmanaged boss reference must still fail capture strictly.
+        Harness unmanagedBossHarness = Harness.create();
+        unmanagedBossHarness.objectManager().createDynamicObject(() -> new ARZBossArrow(
+                ARROW_SPAWN_NEAR_DISTRACTOR, new Sonic2ARZBossInstance(BOSS_SPAWN_A), null, false));
+        IllegalStateException bossEx = assertThrows(IllegalStateException.class,
+                () -> unmanagedBossHarness.rewind().capture());
+        assertTrue(bossEx.getMessage().contains("no registered id for object reference"));
+
+        // Unmanaged eyes reference must also fail capture strictly.
+        Harness unmanagedEyesHarness = Harness.create();
+        Sonic2ARZBossInstance managedBoss = unmanagedEyesHarness.objectManager()
+                .createDynamicObject(() -> new Sonic2ARZBossInstance(BOSS_SPAWN_A));
+        unmanagedEyesHarness.objectManager().createDynamicObject(() -> new ARZBossArrow(
+                ARROW_SPAWN_NEAR_DISTRACTOR, managedBoss, new ARZBossEyes(EYES_SPAWN_OWNER), false));
+        IllegalStateException eyesEx = assertThrows(IllegalStateException.class,
+                () -> unmanagedEyesHarness.rewind().capture());
+        assertTrue(eyesEx.getMessage().contains("no registered id for object reference"));
+    }
+
+    private static ObjectInstance legacyRecreateArrow(ObjectManager om, ObjectSpawn spawn) {
         ObjectManagerSnapshot.DynamicObjectEntry entry = new ObjectManagerSnapshot.DynamicObjectEntry(
                 ARZBossArrow.class.getName(), spawn, -1, null);
-        return ObjectRewindDynamicCodecs.genericRecreate(entry, new DynamicObjectRecreateContext(objectManager));
+        return ObjectRewindDynamicCodecs.genericRecreate(entry, new DynamicObjectRecreateContext(om));
     }
 
-    private static void seedArrowScalars(ARZBossArrow arrow) throws Exception {
-        setIntField(arrow, "x", 0x016A);
-        setIntField(arrow, "y", 0x0118);
-        setIntField(arrow, "renderFlags", 1);
-        setIntField(arrow, "routineState", 4);
-        setIntField(arrow, "mappingFrame", 6);
-        setIntField(arrow, "collisionFlags", 0xB0);
-        setIntField(arrow, "xVel", -3);
-        setIntField(arrow, "yVel", 7);
-        setIntField(arrow, "arrowTimer", 0x1C);
-        setIntField(arrow, "arrowAnim", 1);
-        setIntField(arrow, "arrowAnimLast", 0);
-        setIntField(arrow, "arrowAnimFrame", 9);
-        setIntField(arrow, "arrowAnimTimer", 2);
+    private static ObjectRefId idOf(ObjectManager om, ObjectInstance inst) {
+        return om.captureIdentityContext().requireIdentityTable().idFor(inst);
     }
 
-    private static void assertArrowScalars(ARZBossArrow arrow) throws Exception {
-        assertEquals(0x016A, arrow.getX());
-        assertEquals(0x0118, arrow.getY());
-        assertEquals(1, readIntField(arrow, "renderFlags"));
-        assertEquals(4, readIntField(arrow, "routineState"));
-        assertEquals(6, readIntField(arrow, "mappingFrame"));
-        assertEquals(0xB0, arrow.getCollisionFlags());
-        assertEquals(-3, readIntField(arrow, "xVel"));
-        assertEquals(7, readIntField(arrow, "yVel"));
-        assertEquals(0x1C, readIntField(arrow, "arrowTimer"));
-        assertEquals(1, readIntField(arrow, "arrowAnim"));
-        assertEquals(0, readIntField(arrow, "arrowAnimLast"));
-        assertEquals(9, readIntField(arrow, "arrowAnimFrame"));
-        assertEquals(2, readIntField(arrow, "arrowAnimTimer"));
-        assertEquals(false, readBooleanField(arrow, "fromRightPillar"));
-    }
-
-    private static Map<Class<?>, Integer> countGraphObjects(ObjectManager objectManager) {
-        Map<Class<?>, Integer> counts = new LinkedHashMap<>();
-        for (ObjectInstance object : objectManager.getActiveObjects()) {
-            if (!object.isDestroyed()
-                    && (object.getClass() == Sonic2ARZBossInstance.class
-                    || object.getClass() == ARZBossEyes.class
-                    || object.getClass() == ARZBossArrow.class)) {
-                counts.merge(object.getClass(), 1, Integer::sum);
-            }
-        }
-        return counts;
-    }
-
-    private static Map<String, ObjectRefId> ids(
-            ObjectManager objectManager,
-            Sonic2ARZBossInstance capturedBoss,
-            ARZBossEyes capturedEyes,
-            Sonic2ARZBossInstance distractorBoss,
-            ARZBossEyes distractorEyes,
-            ARZBossArrow arrow) {
-        var table = objectManager.captureIdentityContext().requireIdentityTable();
-        Map<String, ObjectRefId> ids = new LinkedHashMap<>();
-        ids.put("capturedBoss", table.idFor(capturedBoss));
-        ids.put("capturedEyes", table.idFor(capturedEyes));
-        ids.put("distractorBoss", table.idFor(distractorBoss));
-        ids.put("distractorEyes", table.idFor(distractorEyes));
-        ids.put("arrow", table.idFor(arrow));
-        return ids;
-    }
-
-    private static Map<String, ObjectRefId> ids(
-            ObjectManager objectManager,
-            Sonic2ARZBossInstance capturedBoss,
-            ARZBossArrow arrow) {
-        var table = objectManager.captureIdentityContext().requireIdentityTable();
-        Map<String, ObjectRefId> ids = new LinkedHashMap<>();
-        ids.put("capturedBoss", table.idFor(capturedBoss));
-        ids.put("arrow", table.idFor(arrow));
-        return ids;
-    }
-
-    private static Sonic2ARZBossInstance bossAt(ObjectManager objectManager, ObjectSpawn spawn) {
-        List<Sonic2ARZBossInstance> matches = objectManager.getActiveObjects().stream()
-                .filter(object -> object.getClass() == Sonic2ARZBossInstance.class)
-                .map(Sonic2ARZBossInstance.class::cast)
-                .filter(object -> object.getSpawn().rawYWord() == spawn.rawYWord())
-                .toList();
-        assertEquals(1, matches.size(), "expected one ARZ boss for rawYWord " + spawn.rawYWord());
-        return matches.getFirst();
-    }
-
-    private static <T extends ObjectInstance> T only(ObjectManager objectManager, Class<T> type) {
-        List<T> matches = objectManager.getActiveObjects().stream()
-                .filter(object -> object.getClass() == type && !object.isDestroyed())
-                .map(type::cast)
-                .toList();
+    private static <T extends ObjectInstance> T only(ObjectManager om, Class<T> type) {
+        List<T> matches = allOfType(om, type);
         assertEquals(1, matches.size(), "expected exactly one live " + type.getSimpleName());
         return matches.getFirst();
+    }
+
+    private static <T extends ObjectInstance> List<T> allOfType(ObjectManager om, Class<T> type) {
+        return om.getActiveObjects().stream()
+                .filter(o -> o.getClass() == type && !o.isDestroyed())
+                .map(type::cast)
+                .toList();
     }
 
     private static void setBossPosition(Sonic2ARZBossInstance boss, int x, int y) {
@@ -294,90 +538,93 @@ class TestS2ArzArrowGraphRewind {
         boss.getState().yFixed = y << 16;
     }
 
-    private static void setIntField(Object target, String fieldName, int value) throws Exception {
-        Field field = field(target, fieldName);
-        field.setInt(target, value);
+    private static void setIntField(Object target, String name, int value) throws Exception {
+        field(target, name).setInt(target, value);
     }
 
-    private static int readIntField(Object target, String fieldName) throws Exception {
-        return field(target, fieldName).getInt(target);
+    private static int readIntField(Object target, String name) throws Exception {
+        return field(target, name).getInt(target);
     }
 
-    private static boolean readBooleanField(Object target, String fieldName) throws Exception {
-        return field(target, fieldName).getBoolean(target);
+    private static Object readObjectField(Object target, String name) throws Exception {
+        return field(target, name).get(target);
     }
 
-    private static Object readObjectField(Object target, String fieldName) throws Exception {
-        return field(target, fieldName).get(target);
+    private static Object readObjectFieldUnchecked(Object target, String name) {
+        try {
+            return readObjectField(target, name);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
-    private static Field field(Object target, String fieldName) throws NoSuchFieldException {
+    private static Field field(Object target, String name) throws NoSuchFieldException {
         Class<?> type = target.getClass();
         while (type != null) {
             try {
-                Field field = type.getDeclaredField(fieldName);
-                field.setAccessible(true);
-                return field;
+                Field f = type.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
             } catch (NoSuchFieldException ignored) {
                 type = type.getSuperclass();
             }
         }
-        throw new NoSuchFieldException(fieldName);
+        throw new NoSuchFieldException(name);
     }
 
-    private record ARZBossGraph(
-            Sonic2ARZBossInstance capturedBoss,
-            ARZBossEyes capturedEyes,
-            Sonic2ARZBossInstance distractorBoss,
-            ARZBossEyes distractorEyes,
-            ARZBossArrow arrow) {
+    /** Minimal dynamic object with getSpawn() == null, matching SuperSonicStars/Shield in ARZ2. */
+    public static final class NullSpawnDynamicObject extends AbstractObjectInstance
+            implements ZeroArgRewindRecreatable {
+        public NullSpawnDynamicObject() {
+            super(null, "NullSpawnMarker");
+        }
 
-        static ARZBossGraph fromLiveObjects(ObjectManager objectManager) {
-            List<Sonic2ARZBossInstance> bosses = objectManager.getActiveObjects().stream()
-                    .filter(object -> object.getClass() == Sonic2ARZBossInstance.class && !object.isDestroyed())
-                    .map(Sonic2ARZBossInstance.class::cast)
-                    .toList();
-            List<ARZBossEyes> eyes = objectManager.getActiveObjects().stream()
-                    .filter(object -> object.getClass() == ARZBossEyes.class && !object.isDestroyed())
-                    .map(ARZBossEyes.class::cast)
-                    .toList();
-            assertEquals(2, bosses.size(), "expected two ARZ bosses after restore");
-            assertEquals(2, eyes.size(), "expected two ARZ eyes after restore");
-            Sonic2ARZBossInstance capturedBoss = bosses.stream()
-                    .filter(boss -> boss.getSpawn().rawYWord() == CAPTURED_BOSS_SPAWN.rawYWord())
-                    .findFirst()
-                    .orElseThrow();
-            Sonic2ARZBossInstance distractorBoss = bosses.stream()
-                    .filter(boss -> boss.getSpawn().rawYWord() == DISTRACTOR_BOSS_SPAWN.rawYWord())
-                    .findFirst()
-                    .orElseThrow();
-            ARZBossEyes capturedEyes = eyes.stream()
-                    .filter(eye -> eye.getSpawn().rawYWord() == CAPTURED_EYES_SPAWN.rawYWord())
-                    .findFirst()
-                    .orElseThrow();
-            ARZBossEyes distractorEyes = eyes.stream()
-                    .filter(eye -> eye.getSpawn().rawYWord() == DISTRACTOR_EYES_SPAWN.rawYWord())
-                    .findFirst()
-                    .orElseThrow();
-            ARZBossArrow arrow = assertInstanceOf(ARZBossArrow.class, only(objectManager, ARZBossArrow.class));
-            return new ARZBossGraph(capturedBoss, capturedEyes, distractorBoss, distractorEyes, arrow);
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
         }
     }
 
-    private record Harness(ObjectManager objectManager) {
-        static Harness createWithLayoutBosses() {
-            return create(List.of(CAPTURED_BOSS_SPAWN, DISTRACTOR_BOSS_SPAWN));
-        }
+    private record Harness(
+            ObjectManager objectManager,
+            RewindRegistry rewind,
+            TestablePlayableSprite sonic,
+            List<Integer> playedSfx) {
 
-        static Harness create(List<ObjectSpawn> spawns) {
-            ObjectManager[] holder = new ObjectManager[1];
-            Camera camera = mockCameraAtOrigin();
-            ObjectServices services = new StubObjectServices() {
-                @Override public ObjectManager objectManager() { return holder[0]; }
-                @Override public Camera camera() { return camera; }
+        static Harness create() {
+            TestablePlayableSprite sonic = new TestablePlayableSprite("sonic", (short) 0x2A80, (short) 0x480);
+            sonic.setGameRulesForTest(GameRules.SONIC_2);
+            sonic.setWidth(20);
+            sonic.setHeight(38);
+
+            Camera camera = new Camera(SonicConfigurationService.createStandalone());
+            camera.setX((short) 0x2A40);
+            camera.setY((short) 0x400);
+            camera.setFocusedSprite(sonic);
+
+            List<Integer> playedSfx = new ArrayList<>();
+            GameRng rng = new GameRng(GameRng.Flavour.S1_S2);
+            TestObjectServices services = new TestObjectServices() {
+                @Override
+                public void playSfx(int soundId) {
+                    playedSfx.add(soundId);
+                }
+
+                @Override
+                public GameRng rng() {
+                    return rng;
+                }
             };
-            ObjectManager objectManager = new ObjectManager(
-                    spawns,
+            services.withCamera(camera)
+                    .withGameModule(GameModuleRegistry.getCurrent())
+                    .withGameState(new GameStateManager())
+                    .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry());
+
+            ObjectManager om = new ObjectManager(
+                    List.of(),
                     new Sonic2ObjectRegistry(),
                     0,
                     null,
@@ -385,19 +632,12 @@ class TestS2ArzArrowGraphRewind {
                     GraphicsManager.getInstance(),
                     camera,
                     services);
-            holder[0] = objectManager;
-            objectManager.reset(0);
-            return new Harness(objectManager);
-        }
-    }
+            services.withDirectObjectManager(om);
+            om.reset(0x2A40);
 
-    private static Camera mockCameraAtOrigin() {
-        return new Camera() {
-            @Override public short getX() { return 0; }
-            @Override public short getY() { return 0; }
-            @Override public short getWidth() { return 320; }
-            @Override public short getHeight() { return 224; }
-            @Override public boolean isVerticalWrapEnabled() { return false; }
-        };
+            RewindRegistry rewind = new RewindRegistry();
+            rewind.register(om.rewindSnapshottable());
+            return new Harness(om, rewind, sonic, playedSfx);
+        }
     }
 }

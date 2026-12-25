@@ -1,15 +1,20 @@
 # Configuration Reference
 
-This reference follows the **0.7 development branch**; published 0.6 packages may
+This reference follows **0.8.20261225**. Published 0.7 packages may
 have fewer settings and different menus.
 
-Settings live in `config.yaml` in the working directory, and that file
-holds **only the settings you have changed**. Every other setting reads its built-in
-default, so a default that changes in a later build applies to every install that never
-touched the key. The bundled [reference template](src/main/resources/config.yaml) documents settings with
-their defaults and is written to **`config.yaml.example`** alongside your file on every run;
-copy a line from it into `config.yaml` to change that setting. Your own `config.yaml` is
-never overwritten by the example.
+The native build keeps `config.yaml` beside the executable. On macOS
+the file sits beside `OpenGGF.app`. The universal JAR uses the working
+directory. When you move an installation, put your settings in the
+new location before the first launch. If you have only `config.json`,
+put it there for migration.
+
+The file holds **only the settings you have changed**. Each missing
+key uses its built-in default, including changes in later versions.
+Native downloads include the [reference template](src/main/resources/config.yaml)
+as **`config.yaml.example`**. OpenGGF refreshes this example on
+each launch. Copy the settings you want into `config.yaml` and keep
+your changes there.
 
 The file opens with `configFormat: 2`, which marks this sparse format. A `config.yaml`
 written by an older build (one that copied every default into it) is converted once on
@@ -20,6 +25,11 @@ the former default during the conversion; set `NONE` again afterwards if you wan
 it stays. On first run, a legacy `config.json` is migrated to `config.yaml` and backed up
 to `config.json.bak`. Keys are grouped into nested YAML sections rather than flat enum
 names.
+
+When the engine cannot read an existing configuration, it leaves the
+file in place and skips writes and legacy migration for that session.
+This includes the hub's last selection. Discord Rich Presence stays
+off until a later launch can read your preferences.
 
 For development configurations where keeping the complete editable setting list is more
 useful, set `config.preserveExplicitDefaults: true` before starting the engine. The
@@ -53,7 +63,7 @@ The `config.yaml` is organized into the following top-level sections:
 | `input` | `player1` / `player2` key bindings, `pause` key and controller settings |
 | `audio` | Enabled flag, hub music, region, FM core, DAC and FM6 settings |
 | `multiplayer` | Personal profanity filter and player-chat visibility for every multiplayer scene |
-| `characters` | Main character, sidekick, data select combos |
+| `characters` | Main character, sidekick, data select combos, Heroes mode and its switch keys |
 | `roms` | ROM filenames for S1, S2, S3K; default game selection |
 | `capture` | Trace and live video output, codecs, encoder settings and recording shortcut |
 | `startup` | Title screen, master title, legal disclaimer flags |
@@ -116,10 +126,10 @@ ui:
 | `SCREEN_WIDTH` | `display` / `debug.window.width` | int | `640` | Actual window width in OS pixels. Derived from aspect preset when `display.windowAutosize=true`. |
 | `SCREEN_HEIGHT` | `display` / `debug.window.height` | int | `448` | Actual window height in OS pixels. |
 | `SCALE` | `debug.window.scale` | double | `1.0` | **DEPRECATED** additional rendering scale factor. |
-| `FPS` | `display.fps` | AUTO or int | `AUTO` | Window rendering limit beside Interpolation in Display → Picture, applied immediately. `AUTO` (case-insensitive) follows the advertised display refresh, or the region rate if unknown. Numeric values are bounded to 1–1,000,000,000. Simulation and audio use 60 Hz NTSC or 50 Hz PAL independently of this value. VSync and rendering cost can limit actual presentation. |
-| `DISPLAY_INTERPOLATION` | `display.interpolation` | boolean | `false` | Render-only motion interpolation. Smooths pictures above the region rate with the default Auto rendering limit; adds up to one tick of visual latency. Recordings and screenshots stay exact. Applied immediately. |
-| `DISPLAY_PACING` | `display.pacing` | enum | `AUTO` | Live window cadence, applied immediately. `AUTO` locks region services to the display when its advertised refresh is within 1 Hz of a whole multiple of the region rate, `display.fps` is at least the region rate and the speaker is rate-regulated; a two-second probe must confirm that swaps block at that rate within 0.2%. Locked play runs at the measured display speed (59.94 Hz is 0.1% slow) and falls back to `EXACT` on repeated missed vblanks, non-blocking swaps or an out-of-band rate. `EXACT` keeps services on host time at nominal speed on any display. Tick-indexed gameplay, recordings, captures and traces are identical in both modes. |
-| `LOAD_TIME_SIMULATION` | `gameplay.loadTimeSimulation` | enum | `FAST` | Normal-play ROM-load timing: `NONE` completes as soon as production preparation allows; `PROFILED` uses the generator-owned measured profile data; `FAST` (default) uses the hand-tuned copy of that data (`load-time-profiles/s3k-fast-v1.json`, which also carries the S3K title-screen Sonic frame decodes taken from the original hardware capture), and warns then behaves as `NONE` for a game without a FAST manifest; `REALISTIC` is a retained reserved alias that warns when the profile is resolved and returns `PROFILED`. S1/S2 resolve through their default module factory to the supplied immediate profile; their ROM-derived PLC and dynamic-art/DPLC lifecycles remain game-owned and are not retimed by this setting. Trace replay uses its recorded hardware-timing policy and does not consume this setting; queue-state trace diagnostics are comparison-only and never alter this configuration. |
+| `FPS` | `display.fps` | AUTO or int | `AUTO` | Window rendering limit beside Interpolation in Display → Picture, applied immediately. `AUTO` (case-insensitive) follows the advertised display refresh, or the region rate if unknown. Numeric values are bounded to 1–1,000,000,000. Simulation and audio use 60 Hz NTSC or 50 Hz PAL independently of this value. VSync and rendering cost can limit actual presentation. With both controls on `AUTO`, up to four due updates can share a window picture after a delay. A numeric cap at or above the region rate keeps individual pictures on a sufficiently fast display. |
+| `DISPLAY_INTERPOLATION` | `display.interpolation` | boolean | `false` | Render-only motion interpolation. Smooths motion above the region rate with the default Auto rendering limit. Also smooths level gameplay at fractional Game Speed settings, including at the region rate and under vsync. Adds up to one native tick of visual latency (about 67 ms at 25% in NTSC). Live recordings and screenshots stay exact. Applied immediately. A module may ask for the same pixel-snapped blend for its own fractional step budget during forward level play; that request does not change this saved setting, and it does not turn on above-rate smoothing or fractional Game Speed blending. |
+| `DISPLAY_PACING` | `display.pacing` | enum | `AUTO` | Live window cadence, applied immediately. `AUTO` can lock to a display within 1 Hz of a whole multiple of the region rate when the FPS cap allows full rate and the speaker is rate-regulated. A two-second probe must confirm that swaps block at that rate within 0.2%. Locked play runs at the measured display speed (59.94 Hz is 0.1% slow). Repeated misses, non-blocking swaps or an out-of-band rate return Auto to the host clock, where it can still recover overdue updates. Selecting `EXACT` targets the nominal region rate on the host clock and disables recovery at full picture rate, so a slow draw can slow the game. Video capture keeps one picture and audio interval per admitted update in either mode. Traces use their own clock. |
+| `LOAD_TIME_SIMULATION` | `gameplay.loadTimeSimulation` | enum | `FAST` | Normal-play ROM-load timing: `NONE` completes as soon as production preparation allows; `PROFILED` uses the generator-owned measured profile data; `FAST` (default) uses the hand-tuned copy of that data (`load-time-profiles/s3k-fast-v1.json`, which also carries the S3K title-screen Sonic frame decodes taken from the original hardware capture), and warns then behaves as `NONE` for a game without a FAST manifest; `REALISTIC` is a retained reserved alias that warns when the profile is resolved and returns `PROFILED`. Sonic CD has its own pair, `load-time-profiles/soniccd-v1.json` (generator-owned, `tools/soniccd/load_time_manifest.py`, measured on the emulator) and `soniccd-fast-v1.json` (the copy FAST reads): `FAST` and `PROFILED` start each stage's `levelVIntCounter` from the measured V-INTs of its load and delay the three video streams' first sector by the measured read (16 V-ints after the request); `NONE` keeps the counter at 0 and the video's fixed 20-V-int seek. These are estimates from emulator timing; a real disc varies read to read. S1/S2 resolve through their default module factory to the supplied immediate profile; their ROM-derived PLC and dynamic-art/DPLC lifecycles remain game-owned and are not retimed by this setting. Trace replay uses its recorded hardware-timing policy and does not consume this setting; queue-state trace diagnostics are comparison-only and never alter this configuration. |
 | `CONFIG_PRESERVE_EXPLICIT_DEFAULTS` | `config.preserveExplicitDefaults` | bool | `false` | Developer override: retain explicitly listed recognized settings, including values equal to defaults, when converting an older full configuration to sparse format. |
 | `DISPLAY_COLOR_PROFILE` | `display.colorProfile` | string | `"RAW_RGB"` | Palette presentation profile. `"RAW_RGB"` keeps the current direct 8-bit expansion, `"MD_ANALOG"` applies a darker Mega Drive-style analog ramp, and `"NTSC_SOFT"` applies the analog ramp plus mild desaturation. |
 | `DISPLAY_COLOR_EXPANSION` | `display.colorExpansion` | string | `"FULL"` | Independent palette RGB output range, selectable as Full or Limited in Settings → Display. Full preserves current output (maximum 255); Limited applies rounded 238/255 gain after fades and the selected profile, including arbitrary creator palette RGB. The saved choice applies to cached normal and underwater palettes, the palette colour-0 backdrop and clear colour, and headless gameplay captures (applied at each capture boot through the same owner as the window). RAW_RGB + LIMITED matches GPGX normal digital ROM channel levels; this is not video 16–235 range or shadow/highlight emulation. |
@@ -136,9 +146,17 @@ ui:
 | `DISPLAY_SHADER_PICKER_KEY` | `display.shaderPickerKey` | key | `BACKSLASH` | Runtime key used to open the searchable display shader picker. |
 | `DISPLAY_SHADER_DEFAULT_PHASE` | `display.shaderDefaultPhase` | enum | `"PRESENTATION"` | Fallback render phase for standalone display shaders. Accepted values: `"SCENE"`, `"PRESENTATION"`, `"FINAL"`. |
 | `WIDESCREEN_DEADZONE_MODE` | `display.deadzoneMode` | string | `"PROPORTIONAL"` | Camera horizontal deadzone behaviour on wide screens: `"CENTER_SCALED"` keeps the native 16px deadzone band; `"PROPORTIONAL"` scales the band width with the screen width. **EXPERIMENTAL** — takes effect only when a widescreen preset is active. |
+| `WIDESCREEN_DORMANT_STYLE` | `display.widescreenDormantStyle` | string | `"NORMAL"` | Appearance of dormant objects and rings in the extra width when using `display.widescreenDrawMode: "NATIVE"`. Use `"GREYSCALE"` for opaque desaturation or `"HIDDEN"` to hide them. Takes effect at the next level load. |
 | `DISPLAY_HUD_ANCHOR` | `display.hudAnchor` | string | `"DEFAULT"` | Horizontal position of the score/time/rings/lives HUD on widescreen profiles: `"DEFAULT"` keeps the centered native-frame position; `"LEFT_EDGE"` anchors it to the screen's left edge. Both settings produce the same position at native 4:3. |
 | `DISPLAY_HUD_TIME_HUNDREDTHS` | `display.hudTimeHundredths` | bool | `false` | Show hundredths of a second in the HUD's TIME (`0:00.00`), as Sonic CD does, in each game's own HUD digits (the point is the lower dot of the game's colon). The original three games show whole seconds. Read when a level starts. Mods can also ask for it during a run (`RunHandle.setHudTimeHundredths`). |
 | `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit` | bool | `false` | Settings → Display → Picture: Sprite scanline limit. Enforce the original per-scanline sprite-piece and declared-pixel-width budgets (H40: 20 pieces / 320 pixels; H32: 16 / 256). Turn off to remove both per-line budgets, overflow carry and total sprite-table capacity. Explicit sprite masks still apply. Normal play defaults to off. TraceCaptureTool temporarily enables native budgets for ROM image comparisons and restores the caller preference on completion or failure. Other visual parity probes must explicitly enable it. Applies when preparing the next sprite table after saving; does not change gameplay or trace comparison state. |
+| `DISPLAY_JAPANESE_GRAPHICS` | `display.japaneseGraphics` | bool | `false` | **Settings → Display → Picture → Japanese graphics** selects the Japanese artwork in Sonic 2 and Sonic 3 & Knuckles on the next launch. The games show Miles where the international graphics say Tails and omit the corresponding trademark symbols. Menu language and PAL/NTSC timing are independent. |
+
+### Object slots
+
+| Key | YAML | Type | Default | Notes |
+|---|---|---|---|---|
+| `OBJECT_SLOT_CAPACITY` | `objects.slotCapacity` | enum | `"AUTO"` | `ROM` uses the game's native limit. `EXTENDED` adds up to 128 overflow slots for standard play. `AUTO` uses extended capacity in widescreen EDGE and when a mutator needs it, such as full-inventory Ringfall. Takes effect at the next fresh level load. Traces, timed runs and Competition use ROM capacity. |
 
 ### Display shader library
 
@@ -177,7 +195,13 @@ archive's top-level folder, stores update metadata in
 when the install/update finishes. That folder is owned by the installer; put personal
 shaders in a sibling folder such as `shaders/Custom/`.
 
-Compatibility is intentionally bounded. Fragment-only shaders can sample the current
+On macOS, OpenGGF uses OpenGL 4.1 core and GLSL 4.10. Windows and Linux also
+use GLSL 4.10 on OpenGL 4.1 and newer, with GLSL 4.00 on OpenGL 4.0 and
+GLSL 3.30 on OpenGL 3.3. A preset that explicitly requires a newer
+version than the active target is rejected. The previous selection stays active.
+If a saved preset fails during startup, the game starts with display shaders off.
+
+Fragment-only shaders can sample the current
 scene through declared samplers named `s_p`, `SceneTexture`, or `Texture`. RetroArch and
 BizHawk-style uniforms are populated by location when declared: `IN.video_size`,
 `IN.texture_size`, `IN.output_size`, `InputSize`, `TextureSize`, `OutputSize`,
@@ -211,8 +235,11 @@ disabled. Sitar Hero keeps separate player control/calibration files
 (`settings.txt`, `settings-p2.txt`), bounded story progress (`career.txt`) and
 independent score records (`profile.txt`),
 and the explicitly entered peer address (`online-address.txt`) in its owner-scoped
-scene storage. The settings menu selects the player and melodic/bongo profile;
-lefty flip, reduced flashes and highway speed are also player-specific. Network
+scene storage. With the mod enabled, **Settings → Mods → Sitar Hero** edits the
+same two files as the mod's own Settings menu. Choose a player and a profile,
+then press Enter or A on an action. The next key, button, trigger or stick
+direction replaces the matching binding. Hold B or press Escape to cancel.
+Lefty flip, reduced flashes and highway speed are also player-specific. Network
 host/join is opened only by the Direct-connect menu, using an explicit IP or
 localhost and port. See [Sitar Hero controls](examples/sitar-hero/README.md#controls).
 
@@ -242,11 +269,15 @@ costs a few header reads at startup.
 
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
-| `DEFAULT_ROM` | `roms.default` | string | `"s2"` | Which game to boot: `"s1"`, `"s2"`, or `"s3k"`. Selects the corresponding ROM key below. |
+| `DEFAULT_ROM` | `roms.default` | string | `"s2"` | Which game to boot: `"s1"`, `"s2"`, `"s3k"` or `"scd"`. Selects the corresponding ROM key below; `"scd"` boots the Sonic CD disc found in `roms.directory`. |
 | `SONIC_1_ROM` | `roms.sonic1` | string | `"s1.gen"` | Explicit image for Sonic 1. May name any image that contains it, including an S&K + Sonic 1 lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies; any other missing file is an error. |
 | `SONIC_2_ROM` | `roms.sonic2` | string | `"s2.gen"` | Explicit image for Sonic 2. May name any image that contains it, including an S&K + Sonic 2 lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies; any other missing file is an error. |
 | `SONIC_3K_ROM` | `roms.sonic3k` | string | `"s3k.gen"` | Explicit image for Sonic 3 & Knuckles: a 4 MiB lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies (including the Sonic 3 + Sonic & Knuckles composite); any other missing file is an error. |
-| `ROMS_DIRECTORY` | `roms.directory` | string | `"."` | Directory scanned for images (`*.gen`, `*.bin`, `*.md`), relative to the working directory. |
+| `SONIC_CD_DISC` | `roms.soniccd` | string | `""` | Path of the Sonic CD (USA) disc image, relative to the working directory: its `.cue` sheet with the 35 track files beside it, or a lossless `.chd` made from them with MAME's chdman (CHD v5, codecs `cdzl`, `cdlz`, `cdfl`, `cdzs` or none). Blank means the disc is found by its CHD raw-data digest or its data-track header in `roms.directory` and two sub-folders below. A path that is not the USA disc is refused, not replaced by the search. |
+| `SONIC_3_ROM` | `roms.sonic3` | string | `""` | Path to the Sonic 3 half of a split pair. Blank or unrecognized images leave normal catalogue discovery in effect. |
+| `SONIC_KNUCKLES_ROM` | `roms.sonicKnuckles` | string | `""` | Path to the Sonic & Knuckles half of a split pair. Blank or unrecognized images leave normal catalogue discovery in effect. |
+| `KNUCKLES_IN_SONIC_2_ROM` | `roms.knucklesInSonic2` | string | `""` | Path to the optional Knuckles in Sonic 2 lock-on dump. Blank or unrecognized images leave normal catalogue discovery in effect. |
+| `ROMS_DIRECTORY` | `roms.directory` | string | `"."` | Directory scanned for images (`*.gen`, `*.bin`, `*.md`), relative to the working directory. A Sonic CD disc image (`*.cue` with its tracks, or `*.chd`) is found here or up to two sub-folders down. |
 | `ROMS_PREFER_COMPOSITE` | `roms.preferComposite` | bool | `false` | When true, a Sonic 3 & Knuckles assembled from separate Sonic 3 and Sonic & Knuckles images is preferred over a single lock-on dump. |
 
 ### Image identity
@@ -281,6 +312,55 @@ engine identifies it by the size and hashes above and has no other way to obtain
 it. The catalogue only exposes the dump's windows to the engine; Knuckles in Sonic 2
 playability is tracked by the KiS2 patch design, not by this table.
 
+### Sonic CD disc and native captures
+
+The hub's **Scan a folder** recognizes cartridge ROMs, split Sonic 3 and
+Sonic & Knuckles, the optional Knuckles in Sonic 2 lock-on dump, and Sonic CD
+(USA) disc images. It records the selected paths and leaves the files in place.
+A split pair can be in different subfolders. Onboarding saves both component
+paths and clears `roms.sonic3k` so the catalogue can assemble them.
+
+A player's Sonic CD disc is resolved in this order, first match wins:
+
+1. the `soniccd.media.root` system property below (tests and tools), else the
+   `soniccd.disc.path` system property;
+2. `roms.soniccd` (`SONIC_CD_DISC`), the path of the disc's `.cue` sheet or `.chd`;
+3. when that key is blank, the ROM folder (`roms.directory`, default the working
+   directory) and up to two sub-folders below it: the `.cue` sheet or `.chd` whose data track
+   carries the USA release's header (sheets are probed before CHDs).
+
+A configured sheet that is not the USA disc is refused with the same message as a
+wrong disc found by the search. The disc is verified against the USA release when
+the game starts, and `roms.default: scd` boots it without the master title. Sonic CD
+has no launch profile. Its saves
+are `<save root>/soniccd/slot0.json`. Tests and tools name the disc, and the
+native recordings the tests compare with, by JVM system properties
+(`-D<name>=<value>`); nothing of either is committed. See
+[game status](docs/guide/playing/game-status.md#sonic-cd-development-preview).
+
+| Property | Read by | Meaning |
+|----------|---------|---------|
+| `soniccd.media.root` | Sonic CD tests; `GameplayCaptureTool --game scd`, `TraceCaptureTool` for a Sonic CD trace directory, `SonicCdEndingCaptureTool`; the launcher | Directory holding `USA/<disc>.cue` (the first `.cue` there, with its track files). When set, it wins over `roms.soniccd` and the ROM-folder search. Unset: the launcher and tools search the ROM folder; the tests skip. |
+| `soniccd.disc.path` | Sonic CD tests; the same tools and the launcher | The USA disc's `.cue` sheet or `.chd` itself. Used when `soniccd.media.root` is unset; like it, wins over `roms.soniccd` and the ROM-folder search, and a disc that is not the USA one is refused. The queued test wrappers set it from a USA CHD in the worktree, `--rom-directory` or the main checkout, identified by the CHD v5 header's raw-data SHA-1. Tests that need the regional folders or a CUE sheet still need `soniccd.media.root`. |
+| `soniccd.native.root` | Sonic CD tests | Root of the user-local BizHawk recordings (traces, movies, screenshots, RAM probes). Default `<soniccd.media.root>/../native` when a media root is set, else none (the tests skip). Absent files skip the test. |
+| `soniccd.fixtures.root` | `TestSonicCdFixtureFrontier`, `TestObj3Probe` | Fixture set to replay. Default `<native root>/rehost-fixtures` (14-second stage fixtures); `<native root>/rehost-long` holds the full-act routes. |
+| `soniccd.fixture.payloads` | `TestSonicCdFixtureFrontier` | Comma-separated stage programs (`R11A,R31B`); default all 70. |
+| `soniccd.frontier.out` | `TestSonicCdFixtureFrontier` | Also write the per-stage frontier table (Markdown) to this file. |
+| `soniccd.frontier.continue` | `TestSonicCdFixtureFrontier` | `true` reports a second-divergence view after each stage's first divergence. |
+| `soniccd.trace.frontier`, `soniccd.trace.dumpFrom`, `soniccd.trace.dumpTo` | `TestSonicCdR11aTraceReplay` | Expected first-error row, and a row range to print. |
+| `soniccd.special.native.root` | special stage native tests | Special stage recordings. Default `<native root>/rehost-special`. |
+| `soniccd.pcm.fixtures`, `soniccd.pcm.musicFixtures` | `TestCdPcmNativeContinuations`, `TestCdPcmNativeMusic` | Native PCM chip captures. Unset: skipped. |
+| `soniccd.stamp.fixtures` | `TestCdStampNativeContinuations` | Native stamp renderer captures. Unset: skipped. |
+| `obj3.probe`, `obj3.warp`, `obj3.census`, `obj3.idle` and their modifiers (`obj3.dump`, `obj3.slots`, `obj3.poke`, `obj3.warp.from`, `obj3.census.ids`, `obj6.floor`, `obj6.water`) | `TestObj3Probe` | Explicit diagnostics that print engine state beside a fixture's rows; each method skips unless its property is set. |
+| `boss1.diagRow`, `qqzboss.diagRow`, `ttzboss.arenaX`, `ttzboss.chaseRewindRow`, `ttzboss.timelineFrames` | boss native, rewind and timeline tests | Diagnostic rows and timeline overrides for one boss check. |
+
+In a category run, test JVMs see these properties only through `MAVEN_ARGS`
+or a JVM option variable; the runner itself adds only a discovered
+`soniccd.disc.path`. The runner declares the media and native roots present when
+their corresponding `soniccd.media.root` and `soniccd.native.root` properties are
+set, and classifies skips with
+`tools/testing/release-skip-policy.json`.
+
 ---
 
 ## Startup Flow
@@ -301,9 +381,57 @@ playability is tracked by the KiS2 patch design, not by this table.
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
 | `CROSS_GAME_FEATURES_ENABLED` | `crossGame.enabled` | bool | `false` | Enable cross-game feature donation. When `false`, each game uses only its own native frontend and gameplay assets. |
-| `CROSS_GAME_SOURCE` | `crossGame.source` | string | `"s2"` | Donor game for cross-game features. Currently supports `"s2"` and `"s3k"`. |
+| `CROSS_GAME_SOURCE` | `crossGame.source` | enum | `"s2"` | Direct-launch preset (`"s1"`, `"s2"`, `"s3k"`, `"scd"`) or `"custom"`. Each source needs its own media. |
+| `CROSS_GAME_DONATIONS` | `crossGame.donations` | string | `""` | Per-player sources and shared choices for direct launches with `enabled: true` and `source: "custom"`. |
 | `CROSS_GAME_S1_DATA_SELECT_IMAGE_GEN_OVERRIDE` | `debug.crossGame.s1DataSelectImageGenOverride` | bool | `false` | Force regeneration of the runtime Sonic 1 donated Data Select screenshot cache on the next eligible boot. |
 | `CROSS_GAME_S2_DATA_SELECT_IMAGE_GEN_OVERRIDE` | `debug.crossGame.s2DataSelectImageGenOverride` | bool | `false` | Force regeneration of the runtime Sonic 2 donated Data Select screenshot cache on the next eligible boot. |
+
+### Custom teams
+
+A hub profile uses `crossGameSource: "custom"` and `donations` under the
+game's own section. This example puts Sonic 2 Tails and Sonic 3&K Knuckles
+in Sonic 1 with the Sonic 3&K save screen.
+
+```yaml
+launch:
+  s1:
+    crossGameSource: "custom"
+    mainCharacter: "tails"
+    sidekick: "knuckles"
+    donations: "s2,s3k;save=s3k"
+```
+
+Use one source per player, starting with the leader, then each sidekick in
+follow order. `s1`, `s2`, `s3k` and `scd` select that game, including the
+host itself. `s2,s2+sprites=s1` gives two Sonic players the same moves with
+different artwork. Order matters even when the character codes match.
+
+| Choice | Applies to | Default |
+|---|---|---|
+| `+sprites=` | Artwork, animations and palette | Player source |
+| `+moves=` | Abilities including flight and powered forms | Player source |
+| `+sound=` | Movement and ability cues | Player source, with missing cues taken from the ability when available |
+| `+charge=` | Spin dash model and Sonic CD's super peel-out | Moves |
+| `+shield=` | Sonic's Insta-Shield | Moves |
+| `;speed=` | Keeping excess ground speed while holding a direction | Host |
+| `;steer=` | Steering after jumping from a roll | Host |
+| `;save=` | Save screen, either the host or `s3k` | Host |
+
+For example, `s1+sprites=s2+charge=scd+shield=s3k;steer=scd` gives one
+Sonic the Sonic 2 look, Sonic CD charge moves and roll-jump steering, and
+the Sonic 3&K Insta-Shield. The level, collision rules and progress belong
+to the host. Stock Tails needs `s2` or `s3k` art and moves. Knuckles needs
+`s3k` or the native Knuckles in Sonic 2 patch as lead. Creator characters
+keep their own art and moves and use the host code. Sonic 2's Super form
+keeps the selected sheet's animations when its sprites come from another
+game. An invalid hub selection falls back to native choices as a unit.
+Missing media leaves the saved team available to edit in Game Setup.
+
+New games and No Save use the configured roster. On an existing save,
+`;speed` and `;steer` still apply to the team. Each player gets individual
+overrides only when both the character and position match. If a saved
+player has no source for that position, the configured team plays this
+run without replacing the roster stored in the slot.
 
 ### Cross-Game Debug Key
 
@@ -316,7 +444,7 @@ playability is tracked by the KiS2 patch design, not by this table.
 ## Launch Profiles
 
 The master title stores per-game launch defaults under `launch.s1`, `launch.s2`,
-and `launch.s3k`, edited from **Game Setup** on the hub.
+`launch.s3k` and `launch.cd`, edited from **Game Setup** on the hub.
 
 ### The hub
 
@@ -360,23 +488,31 @@ starts it, the wheel changes game and the right button goes back.
 ### Game Setup
 
 Game Setup edits one game's launch profile. Its header reads **THIS GAME ONLY**.
-Rows are grouped as **Players** (Borrow from, then Character and Sidekick, which it
-decides), **Screen** (Aspect ratio), and **Extras** (Rewind, Debug tools, Mods). Up/Down moves between
-rows; Left/Right or `Enter` changes the value; `Backspace` (controller north
-button) returns the focused row to its default. The description box explains the
-focused row and, for switches, shows both the all-games value and this game's
-value.
+**Players** offers a **Borrow from** preset and a **Team** editor. Open
+**Team** to choose a character and game on each card. **+** adds a player.
+**Advanced** changes a player's [individual choices](#custom-teams) or
+position. **Gameplay** controls the shared rules and save screen. A gear
+marks a player with overrides. Choose **Done** to return to the draft.
+Back from the team page cancels those edits.
+
+**Screen** holds Aspect ratio. **Extras** holds Rewind, Debug tools and Mods.
+Sonic 3 & Knuckles groups these under **Options** alongside **Soundtrack**.
+Up/Down moves between rows. Left/Right or `Enter` changes the value.
+`Backspace` (controller north button) resets the focused row.
+
+**Soundtrack** defaults to **Sonic 3&K**. Choose **Sonic 3** and save to use
+the original songs from the Sonic 3 half of the same ROM, including the title,
+Data Select, Knuckles' theme, minibosses, extra lives and credits. Sound effects
+stay the same. The hub's optional title music follows the saved choice. A
+suspended game keeps its current soundtrack until you start a new game.
 
 Rewind, Debug tools and Aspect ratio follow the all-games Settings value until a
 game overrides them. Those rows show **Use global (Off)**, with the current all-games
 value in brackets; choosing On or Off overrides it for this game only and marks
-the row amber. **Borrow from** (cross-game donation) and the Players rows are
-per-game only. When Borrow from is Sonic 3&K, the donated save screen picks the
-team, so the Players rows show **Chosen on save screen** directly below it; the hub then
-shows one **FROM SONIC 3&K** chip and says "Team chosen on the Sonic 3&K save screen"
-under the buttons. The Mods row lists the
-enabled mods that change this game; `Enter` opens the mod manager, and Game Setup
-resumes when it closes.
+the row amber. **Borrow from** and **Team** apply only to this game.
+The Sonic 3&K preset on a cartridge host leaves team selection to Data Select.
+For custom teams, new slots and No Save start with the configured players.
+The Mods row lists enabled mods for this game. `Enter` opens the mod manager.
 
 Edits form a draft. A **Save changes** footer button appears while edits are unsaved;
 reach it after Mods with Down, before the first row with Up, or click it to save and close. `Esc`/B with unsaved
@@ -386,10 +522,15 @@ draft open for another try. 21:9 and 32:9 aspect ratios are marked EXPERIMENTAL.
 
 ### Engine settings from the title
 
-**Settings** holds persisted engine preferences for every game; its header reads
-**ALL GAMES**. Categories are tabs across the top: **Display**, **Sound**,
-**Controls**, **Gameplay**, **Files** and **Capture**. Up from the first row
-focuses the tab strip, where Left/Right switches tabs; Down returns to the rows.
+**Settings** holds preferences for every game under **Display**, **Sound**,
+**Controls**, **Gameplay**, **Files** and **Capture**. The **Mods** tab
+appears when an enabled mod has registered a [settings page](docs/modding/guides/mod-scenes.md#add-a-page-to-settings).
+Choose a mod, then a group. Back offers to save or discard edits to that
+group. The values live in the mod's own save folder and take effect when
+it next starts. They stay separate from the engine draft and `config.yaml`.
+
+Press Up from the first row to focus the tabs. Left and Right switch tabs.
+Down returns to the rows.
 Controls first focuses its Player 1 / Player 2 / Controllers / Shortcuts group
 strip; Up again reaches the category tabs.
 On a row, Left/Right changes booleans, enums and numbers, and `Enter`/A opens a
@@ -502,13 +643,12 @@ profile overrides and skip profile application.
 
 `crossGameSource: "off"` disables donation for that game launch and restores the built-in
 `crossGame.source` default in the session overlay so the donor choice cannot leak from a
-previous launch. Game Setup labels this key **Borrow from**. When `crossGameSource`
-is `"s3k"`, Game Setup shows the team as chosen on the save screen instead of the
-`mainCharacter` and `sidekick` rows, because the donated S3K Data Select screen owns
-team selection. When character rows are shown, their options follow the active donor:
-Sonic is always available, Tails requires Sonic 2 or Sonic 3&K data, and Knuckles
-requires Sonic 3&K data; hand-edited saved values outside that donor set are clamped
-before launch. `aspect: "global"` inherits the normal `display.aspect` setting; pinned
+previous launch. **Borrow from** selects this preset. Cartridge Data Select
+offers enabled mod characters and their available default pairs after the
+built-in and configured teams. With a custom team, the saved roster still
+belongs to the slot. See [Custom teams](#custom-teams) for per-player sources.
+
+`aspect: "global"` inherits the normal `display.aspect` setting; pinned
 aspect values such as `"WIDE_16_9"` apply only for that game session. They change the
 logical projection within the existing window, restoring the global projection
 when returning to the master title. In Game Setup, pinned aspects are amber
@@ -523,33 +663,45 @@ Stock defaults:
 | Sonic 1 | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"none"` |
 | Sonic 2 | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"tails"` |
 | Sonic 3&K | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"tails"` |
+| Sonic CD | `"global"` | `"off"` | `"global"` | `"global"` | `"sonic"` | `"none"` |
 
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
+| `LAUNCH_CD_REWIND` | `launch.cd.rewind` | enum | `"global"` | CD live rewind follows the global preference unless on/off is selected. |
+| `LAUNCH_CD_CROSS_GAME_SOURCE` | `launch.cd.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s1, s2, s3k or custom. |
+| `LAUNCH_CD_DONATIONS` | `launch.cd.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
+| `LAUNCH_CD_DEBUG_TOOLS` | `launch.cd.debugTools` | enum | `"global"` | CD debug tools follow the global preference unless on/off is selected. |
+| `LAUNCH_CD_ASPECT` | `launch.cd.aspect` | enum | `"global"` | CD display aspect follows the global preference by default. |
+| `LAUNCH_CD_MAIN_CHARACTER` | `launch.cd.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_CD_SIDEKICK` | `launch.cd.sidekick` | string | `"none"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S1_REWIND` | `launch.s1.rewind` | enum | `"global"` | Live rewind for manual Sonic 1 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
-| `LAUNCH_S1_CROSS_GAME_SOURCE` | `launch.s1.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 1 launches: `"off"`, `"s2"`, or `"s3k"`. |
+| `LAUNCH_S1_CROSS_GAME_SOURCE` | `launch.s1.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s2, s3k, scd or custom. |
+| `LAUNCH_S1_DONATIONS` | `launch.s1.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_S1_DEBUG_TOOLS` | `launch.s1.debugTools` | enum | `"global"` | Debug tools for manual Sonic 1 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S1_ASPECT` | `launch.s1.aspect` | enum | `"global"` | Display aspect for manual Sonic 1 launches: `"global"` or a `display.aspect` preset. |
-| `LAUNCH_S1_MAIN_CHARACTER` | `launch.s1.mainCharacter` | enum | `"sonic"` | Main character for manual Sonic 1 launches. |
-| `LAUNCH_S1_SIDEKICK` | `launch.s1.sidekick` | enum | `"none"` | Sidekick for manual Sonic 1 launches; `"none"` disables sidekick spawning. |
+| `LAUNCH_S1_MAIN_CHARACTER` | `launch.s1.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_S1_SIDEKICK` | `launch.s1.sidekick` | string | `"none"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S2_REWIND` | `launch.s2.rewind` | enum | `"global"` | Live rewind for manual Sonic 2 launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
-| `LAUNCH_S2_CROSS_GAME_SOURCE` | `launch.s2.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 2 launches: `"off"`, `"s1"`, or `"s3k"`. |
+| `LAUNCH_S2_CROSS_GAME_SOURCE` | `launch.s2.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s1, s3k, scd or custom. |
+| `LAUNCH_S2_DONATIONS` | `launch.s2.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_S2_DEBUG_TOOLS` | `launch.s2.debugTools` | enum | `"global"` | Debug tools for manual Sonic 2 launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S2_ASPECT` | `launch.s2.aspect` | enum | `"global"` | Display aspect for manual Sonic 2 launches: `"global"` or a `display.aspect` preset. |
-| `LAUNCH_S2_MAIN_CHARACTER` | `launch.s2.mainCharacter` | enum | `"sonic"` | Main character for manual Sonic 2 launches. |
-| `LAUNCH_S2_SIDEKICK` | `launch.s2.sidekick` | enum | `"tails"` | Sidekick for manual Sonic 2 launches; `"none"` disables sidekick spawning. |
+| `LAUNCH_S2_MAIN_CHARACTER` | `launch.s2.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_S2_SIDEKICK` | `launch.s2.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S3K_REWIND` | `launch.s3k.rewind` | enum | `"global"` | Live rewind for manual Sonic 3&K launches: `"global"` follows `rewind.liveEnabled`; `"on"`/`"off"` override it. |
-| `LAUNCH_S3K_CROSS_GAME_SOURCE` | `launch.s3k.crossGameSource` | enum | `"off"` | Cross-game donor for manual Sonic 3&K launches: `"off"`, `"s1"`, or `"s2"`. |
+| `LAUNCH_S3K_CROSS_GAME_SOURCE` | `launch.s3k.crossGameSource` | enum | `"off"` | Preset or custom team. Choose off, s1, s2, scd or custom. |
+| `LAUNCH_S3K_DONATIONS` | `launch.s3k.donations` | string | `""` | Ordered sources and shared options for [custom teams](#custom-teams). |
 | `LAUNCH_S3K_DEBUG_TOOLS` | `launch.s3k.debugTools` | enum | `"global"` | Debug tools for manual Sonic 3&K launches: `"global"` follows `debug.flags.debugView`; `"on"`/`"off"` override it. |
 | `LAUNCH_S3K_ASPECT` | `launch.s3k.aspect` | enum | `"global"` | Display aspect for manual Sonic 3&K launches: `"global"` or a `display.aspect` preset. |
-| `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | enum | `"sonic"` | Main character for manual Sonic 3&K launches. |
-| `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | enum | `"tails"` | Sidekick for manual Sonic 3&K launches; `"none"` disables sidekick spawning. |
+| `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
+| `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
+| `LAUNCH_S3K_SOUNDTRACK` | `launch.s3k.soundtrack` | enum | `"s3k"` | Use `"s3k"` for Sonic 3 & Knuckles music or `"s3"` for the Sonic 3 versions. Applies on the next manual launch. |
 
 Allowed launch profile enums:
 
 | Field | Values |
 |-------|--------|
-| `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`; the launched game cannot donate to itself and is clamped to `"off"` when hand-edited. |
+| `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`, `"scd"`, `"custom"`. A preset naming the host becomes `"off"`. |
 | `aspect` | `"global"`, `"NATIVE_4_3"`, `"WIDE_16_10"`, `"WIDE_16_9"`, `"ULTRA_21_9"`, `"SUPER_32_9"` |
 | `mainCharacter` | `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
 | `sidekick` | `"none"`, `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
@@ -562,7 +714,32 @@ Allowed launch profile enums:
 |-----|-----------|------|---------|-------------|
 | `MAIN_CHARACTER_CODE` | `characters.main` | string | `"sonic"` | Identity of the player-controlled character for direct launches. Native choices are Sonic in S1, Sonic/Tails in S2, and Sonic/Tails/Knuckles in S3K; donors and registered character patches can change availability. Hub launches use Game Setup or Data Select instead. |
 | `SIDEKICK_CHARACTER_CODE` | `characters.sidekick` | string | `"tails"` | CPU-controlled sidekicks spawned alongside the main character, comma-separated in follow order (`"tails,knuckles"`: Tails follows the player, Knuckles follows Tails). Defaults to `"tails"` (Tails AI enabled). Set to `"sonic"` to clone the player, or `""` (empty) to disable sidekicks. Settings > Advanced edits the line as an ordered list. |
+| `HEROES_MODE` | `characters.heroesMode` | bool | `false` | Heroes mode. With a sidekick team, `HEROES_SWITCH_BACK_KEY` and `HEROES_SWITCH_FORWARD_KEY` (gamepad LT and RT) hand control to the previous or next team member. It needs a native, custom, borrowed or mod team with a sidekick. Settings > Gameplay greys the row out when the selected game has none. Switching is off during trace replay and recording, Competition and Time Attack, and in special and bonus stages. Applies from the next game start. Applies to hub and direct launches. |
+| `HEROES_SWITCH_BACK_KEY` | `characters.heroesSwitchBackKey` | key | `A` | Heroes mode: hand control to the previous team member. The gamepad left trigger (LT/L2) also switches back. Edited under Settings > Controls > Shortcuts. |
+| `HEROES_SWITCH_FORWARD_KEY` | `characters.heroesSwitchForwardKey` | key | `S` | Heroes mode: hand control to the next team member. The gamepad right trigger (RT/R2) also switches forward. Edited under Settings > Controls > Shortcuts. |
 | `DATA_SELECT_EXTRA_PLAYER_COMBOS` | `characters.dataSelectExtraCombos` | string | `""` | Extra team combinations shown on the S3K Data Select screen. Format is `main,sidekick1,sidekick2;main2,sidekick1`. The first character in each group is the main character; remaining entries are sidekicks. Example: `"sonic,knuckles;sonic,tails,tails;knuckles,tails"`. This only affects Data Select team choices; normal gameplay and Level Select still use `MAIN_CHARACTER_CODE` and `SIDEKICK_CHARACTER_CODE`. Settings > Advanced > Extra character teams edits the list as teams: add, edit, reorder or remove them, choosing each team's player and sidekicks. |
+
+The direct-launch and extra-team editors warn when a team has more than 32 CPU
+sidekicks. At launch, the selected team's sprite banks must fit the available
+character art space for that scene. The main character and the first sidekick
+keep private art banks. Later followers share one resident copy of each art set
+(body, Tails' tails and, in Sonic 3 & Knuckles or with it donating, the
+insta-shield) wherever that copy takes less space than a private bank for each
+follower using it; otherwise they keep private banks, so a team never needs
+more space than with private banks alone. In Sonic 3 & Knuckles, Super Sonic
+draws from Sonic's shared copy; other powered forms and the games' spindash dust
+keep private banks. Many followers of the same
+characters therefore fit, while a few followers or many different characters
+gain little. In Sonic 3 & Knuckles (or with it donating) the check also counts
+shield art banks: one for each insta-shield user that keeps a private bank
+(113 fit, 112 with donation), plus the followers' shared insta-shield.
+With `HEROES_MODE` on, any member can become the leader, so no follower shares
+art, and every member of a Sonic 3 & Knuckles team counts for two shield banks
+(a shield that follows the leader and the gold team shield): at most 56 members
+fit.
+A refused launch offers to keep
+the team's first sidekicks that fit and saves that shorter team where it was
+chosen.
 
 ---
 
@@ -571,11 +748,13 @@ Allowed launch profile enums:
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
 | `AUDIO_ENABLED` | `audio.enabled` | bool | `true` | Master switch for all audio output (music and SFX). |
+| `AUDIO_MUSIC_VOLUME` | `audio.musicVolume` | int | `100` | Music volume, 0–100 percent. Each sound-chip channel takes the volume of the track type that last wrote to it, so sound effects that borrow a music channel keep the sound-effect volume. `0` gives game audio with sound effects and no music, for example for recordings. Presentation only: the driver, gameplay, rewind and traces are unchanged. Applies as soon as it is saved. |
+| `AUDIO_SFX_VOLUME` | `audio.sfxVolume` | int | `100` | Sound-effect volume, 0–100 percent, applied the same way. |
 | `AUDIO_HUB_MUSIC_ENABLED` | `audio.hubMusicEnabled` | bool | `false` | Play the selected stock game's ROM title theme in the hub. |
 | `AUDIO_HUB_MUSIC_VOLUME` | `audio.hubMusicVolume` | int | `20` | Hub theme volume, 0–100 percent; the theme is filtered and quieter while a child menu is open. |
 | `REGION` | `audio.region` | string | `"NTSC"` | Hardware region: `"NTSC"` (60 Hz) or `"PAL"` (50 Hz). Selects the outer simulation/audio service cadence and affects SMPS tempo timing and DAC sample rates. Under NTSC, each region service advances the sound chips by one NTSC hardware frame (896,040 master clocks), so at a 60 Hz service cadence music sounds about 1.29 per mille higher and faster than on a 59.92 Hz console. Under PAL, each region service advances the chips by 1/50 s, because PAL chip clocks are not modelled. |
 | `DAC_INTERPOLATE` | `audio.dacInterpolate` | bool | `false` | Optional smoothing with no hardware counterpart: `true` writes a linearly interpolated value between DAC (drum) samples when the chip bus is idle. Off by default to preserve the hardware's stepped output; it never changes sample pitch or length. |
-| `AUDIO_FM_CORE` | `audio.fmCore` | string | `"fast"` | Which FM synthesis core renders music and SFX. `"accurate"` is the cycle-exact Nuked-OPN2 port and the audio parity oracle; `"fast"` is the default register-level clean-room core (lower CPU cost, not bit-exact). Existing explicit selections are preserved. Unknown values fall back to `"accurate"`. Physical audio parity captures explicitly use the accurate core. |
+| `AUDIO_FM_CORE` | `audio.fmCore` | string | `"fast"` | Which FM synthesis core renders music and SFX. `"accurate"` is the cycle-exact Nuked-OPN2 port and the audio parity oracle; `"fast"` is the default register-level clean-room core (lower CPU cost, not bit-exact). Existing explicit selections are preserved. Unknown values fall back to `"accurate"`. Changes apply live via a standby warm-up and 20 ms crossfade without restarting the game (either from Settings or via the optional `debug.keys.fmCoreToggle` hotkey); rewind restores whichever core was live at that checkpoint. Physical audio parity captures remain locked to the accurate core. |
 | `AUDIO_INTERNAL_RATE_OUTPUT` | `audio.internalRateOutput` | bool | `false` | Output audio at the YM2612 internal sample rate (~53 kHz) rather than the system rate. Useful for bit-accurate captures; may cause issues on some audio drivers. |
 | `FM6_DAC_OFF` | `audio.fm6DacOff` | bool | `true` | Silence FM channel 6 whenever a DAC note is active. Matches the SMPSPlay parity hack used in Sonic 2; prevents FM bleed audible during percussion. |
 
@@ -816,6 +995,7 @@ CLI flags (all optional except `--trace`; unspecified flags fall back to the `CA
 | `--fps <n>` | `CAPTURE_FPS` | Output frame rate. |
 | `--codec <name>` | `CAPTURE_CODEC` | Capture video codec. |
 | `--no-ghosts` / `--ghosts` | `TRACE_SHOW_DESYNC_GHOSTS` | Hide / show the desync ghost(s) in the captured video (overrides the config flag for this run). |
+| `--no-sprite-limits` | Native limits on | Render without native sprite dropout (`DISPLAY_SPRITE_SCANLINE_LIMIT=false`, the normal-play default). Captures otherwise enforce the native per-line limits so frames compare with ROM images. |
 
 Desync-ghost / game-HUD / debug-HUD visibility during capture is governed by the `TRACE_SHOW_*` keys in the Debug section; `--no-ghosts`/`--ghosts` is a per-run override for the ghost flag. Game-HUD and debug-HUD visibility are set via those config keys (no CLI flag yet).
 
@@ -834,12 +1014,25 @@ act from its start by default; change **Settings > Retry key** to use another ke
 `identity/`, the same locations as before the move.
 
 The menu's **Mode** row offers **Solo**, **Host LAN**, **Join LAN** and **Browse** (rooms on a
-master server). A room admits only players whose engine build and ROM for the room's game
-match the host's, so select the room's game before joining. Each round plays as its own run;
-the lobby returns when the run ends, and leaving the lobby closes the room connection (and,
-for a host, the room).
+master server). Select the room's game before joining. The host compares the reported
+engine version and ROM checksum for compatibility. Each round plays as its own run.
+The lobby returns when the run ends. Leaving the lobby closes the room connection
+and, for a host, the room.
 
-Room creation offers **Public** and **Private**. Public rooms stay in the browser.
+**Host LAN** tries to register a DIRECT room with your configured master.
+Choose **Off (LAN only)** for the master server to stop automatic registration.
+A public DIRECT room can appear in the browser when registration succeeds.
+Room members see one another's names and finish times, including in
+private rooms. **Times shared in this room · Unverified** (**SHARED TIMES ·
+UNVERIFIED** in the browser) means the times stay in the room and nobody has
+verified them.
+In an official room, the master can ask for a recording of your inputs for a spot
+check. Rooms that players create are never spot-checked. A failed check rejects that
+time and goes to a moderator; it is not a ban. A second failed check within 30 days
+puts the account on hold until a moderator reviews both. While on hold you can still
+browse rooms, but you cannot create, join or ready in one.
+
+Room creation offers **Public** and **Private**. Listed public rooms appear in the browser.
 Private rooms are unlisted and require the creation password on every new
 connection, including joins by invite and relay fallback. Passwords contain
 15–128 Unicode code points, at most 512 UTF-8 bytes, without trimming or
@@ -911,14 +1104,19 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `port` | `27900` | Public TLS WebSocket and HTTPS listener for the browser, relay rooms, recordings and verifier API. |
 | `chatModeLimit` | `QUICK_CHAT` | Maximum communication in master-hosted relay rooms. `FULL_CHAT` permits typed and quick messages, `QUICK_CHAT` permits quick only, and `"OFF"` disables both. Quote `"OFF"` in YAML. Initial and later owner choices may restrict further. Direct player hosts retain their own policy. |
 | `tlsCertPath` / `tlsKeyPath` | required | PEM certificate chain and private key paths. Remote deployments require normal TLS validation. |
+| `plaintextForTest` | `false` | Loopback tests only: skip TLS on the public listener. Never set it on a reachable master. |
 | `dbPath` | `master-identities.db` | Identity database path; a relative path is beneath the master's `--data` directory. |
 | `adminPort` | `27901` | HTTP administration/readiness listener, bound to loopback. Do not publish it from a container. |
 | `adminToken` | required | Literal admin bearer token. Prefer `adminTokenFile` for deployment. |
 | `adminTokenFile` | unset | Read the admin token from a UTF-8 file instead of `adminToken`. Relative file paths resolve against the YAML directory. |
+| `establishedAgeHours` / `establishedCleanRounds` | `48` / `10` | Both requirements apply to ordinary room creation on this master. On a fresh installation, [admit the first host](racing/deploy/README.md#admit-the-first-host) instead of lowering them. A relay round earns at most one clean round every five minutes. In an official room it counts only when at least two admitted players finished that round; in a player's room a solo finish counts. |
+| `trustedAgeDays` / `trustedCleanRounds` | `14` / `50` | Both requirements apply to creating and joining verified rooms. Non-positive values for either tier's age or round count restore the corresponding default. |
 | `newIdentityCacheSize` | `10000` | Maximum entries in each of the anonymous identity-age cache and the creation-proof reconnect-stamp LRU cache. Stamp eviction requires another creation proof for identities without a durable row. |
 | `newIdentityCacheTtlMinutes` | `60` | Anonymous identity-age cache idle TTL and creation-proof reconnect-stamp lifetime from proof completion. Reconnects update stamp recency without extending its expiry. |
-| `verifierRegistrationToken` | disabled | Shared bootstrap token required by `openggf-verifier` workers. Keep it secret and rotate it if disclosed. |
+| `verifierRegistrationToken` | disabled | Turns worker registration on. A worker needs this shared token **and** an operator enrollment of its own key (see below); the token alone admits nobody. Keep it secret and rotate it if disclosed. Leave both forms unset for the casual relay [launch mode](racing/deploy/README.md#launch-mode); registration then answers 404. |
 | `verifierRegistrationTokenFile` | unset | File-backed alternative to `verifierRegistrationToken`, resolved like `adminTokenFile`. |
+| `officialRooms` | none | Official rooms: public relay Time Attack rooms the master opens at start-up and runs with no player host. Each entry has `id`, `name`, `game`, `tracks`, `determinismFingerprint`, and optional `maxPlayers` (16), `windowMinutes` (5) and `nextTrack` (`ROTATION` or `VOTE`). Unknown fields, invalid tracks and a fingerprint not shaped like `racing-server fingerprint` output (`0.8.0:afc7`) stop the master. See [official rooms](racing/deploy/README.md#official-rooms). |
+| `officialRoomsFile` | unset | The same list in its own YAML file, resolved like `adminTokenFile`. Configure `officialRooms` or `officialRoomsFile`, not both. |
 | `maxRecordingBytes` | `65536` | Maximum accepted input-only attempt recording size. |
 | `maxRecordingStorageBytes` | `536870912` | Maximum total bytes retained in the content-addressed recording store; new uploads receive HTTP 507 when full. |
 | `recordingUploadMinIntervalMillis` | `1000` | Minimum interval between accepted recording uploads from the same player identity. |
@@ -926,8 +1124,10 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `verifiedUploadDeadlineSeconds` | `15` | Verified-room upload deadline. |
 | `recordingRetentionDays` | `3` | Recording blob retention before scheduled deletion. |
 | `verdictGraceMillis` | `10000` | Extra verified-room result hold after the upload window. |
-| `spotCheckTopTimes` | `1` | Top unverified finish claims selected for spot-checking; claims are not published as shared standings. |
-| `cheatBanDays` | `0` | Failed-verification ban duration; `0` is permanent. |
+| `spotCheckTopTimes` | `1` | How many top claims of each official-room round to consider when a matching verifier is available. Rooms that players create are never spot-checked. Non-positive values restore the default. A spot check can trigger an input upload and a moderation item. Shared standings stay unverified. |
+| `softBanFailedChecks` | `2` | Undecided failed checks within `softBanWindowDays` that put an identity on hold (a soft ban). One failed check only opens a moderation item, so `1` stops the master; non-positive values restore the default. |
+| `softBanWindowDays` | `30` | How far back failed checks count toward `softBanFailedChecks`. Non-positive values restore the default. The hold itself has no expiry. |
+| `cheatBanDays` | `0` | Length of the ban a moderator's `confirm` decision applies. A non-positive value means permanent. A failed check never bans by itself. Missing uploads and infrastructure voids carry no ban. |
 | `verifierStaleSeconds` | `120` | Worker heartbeat/registration age after which it is unavailable; minimum 120 seconds leaves the 30-second worker heartbeat time to recover from one timed-out request. |
 | `verifierLeaseSeconds` | `300` | Job lease duration before requeue. |
 | `publicBaseUrl` | `""` | Absolute public HTTPS base for recording requests; blank sends a relative path that clients resolve against their master URL. |
@@ -941,6 +1141,41 @@ startup; recreate services after rotating files.
 The authenticated `GET /admin/health` endpoint returns 204 when the master's
 listeners are running. `racing-server healthcheck --config master.yaml` checks it
 with bounded HTTP timeouts, without exposing the token in its arguments.
+Operator host admissions use `POST /admin/host-admission/grant` (`fingerprint`,
+`approvedBy`, `identityCheck`, `reason`), `POST /admin/host-admission/withdraw`
+(`fingerprint`, `withdrawnBy`, `reason`) and `GET /admin/host-admission/list`.
+`racing-server host-admission --config master.yaml grant|withdraw|list ...` calls
+them the same way; see [admit the first host](racing/deploy/README.md#admit-the-first-host).
+Grants and withdrawals are kept in the identity database and `admin-audit.jsonl`.
+Verifier enrollments use `POST /admin/verifier-enrollment/enroll` (`fingerprint`,
+`enrolledBy`, `operatedBy`, `reason`), `POST /admin/verifier-enrollment/revoke`
+(`fingerprint`, `revokedBy`, `reason`) and `GET /admin/verifier-enrollment/list`,
+or `racing-server verifier-enrollment --config master.yaml enroll|revoke|list ...`.
+Only an enrolled worker key registers, and the worker signs its registration with
+that key; its clock must be within five minutes of the master's. Revoking a key
+stops its token at once and returns its leased jobs to the queue. The list shows
+whether each enrolled worker is registered now and which builds it advertises.
+Enrollments and revocations are kept in the identity database and `admin-audit.jsonl`.
+A worker reads a stored recording only while it holds the lease on that recording's job.
+
+A failed verification check rejects the time and opens a moderation item with the
+identity, room, track, job, recording hash, worker key and time. It does not ban
+and keeps the identity's clean rounds. When an identity has `softBanFailedChecks`
+undecided items opened within `softBanWindowDays`, it is soft-banned: it is removed
+from its rooms, cannot create, join or ready in any room (the refusal reads
+"account on hold while a moderator reviews failed verification checks"), and can
+still connect and browse. Its clean rounds are held and it earns none. The soft ban
+has no expiry and is not the `SANCTIONED` tier; it ends when no item is left open.
+Moderators use `GET /admin/moderation/list` (optional `fingerprint` and `worker`
+query filters), `POST /admin/moderation/decide` (`item`, `outcome` `clear` or
+`confirm`, `by`, `reason`) and `POST /admin/moderation/lift-ban` (`fingerprint`,
+`by`, `reason`), or `racing-server moderation --config master.yaml list|decide|lift-ban ...`.
+`clear` dismisses an item; clearing the last open one lifts the soft ban and
+restores the held clean rounds. `confirm` bans the identity for `cheatBanDays`.
+`lift-ban` lifts an identity's active bans, including bans from before moderation,
+and recomputes its tier; clean rounds held by a ban return, but bans from before
+moderation discarded theirs. Decisions are stamped, never deleted, and every one is
+written to `admin-audit.jsonl`.
 
 The verifier CLI takes `--master https://host:27900`, repeated `--rom /path/game.gen`,
 `--data /path/worker-identity`, and either `--registration-token-file /path/token`
@@ -950,6 +1185,9 @@ transport failures. `--shutdown-grace-seconds` (default 30, range 1–300) stops
 polls on shutdown and bounds the wait for an active cycle to finish; allow a longer
 container stop timeout. `--once` performs one registration/poll cycle and reports
 failure instead of retrying indefinitely. Heartbeats do not renew job leases.
+`racing-server verifier --data /path/worker-identity --print-identity` creates the
+worker key if needed and prints the fingerprint the master's operator enrolls; it
+contacts nothing.
 See [Docker deployment](racing/deploy/README.md) for the same configuration with
 standalone images or Compose, including TLS, mounts, restart limits and backups.
 
@@ -962,12 +1200,13 @@ The allowance and stage/life-loss controls are in Settings → Gameplay and are 
 
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
+| `LEVEL_DEBUG_MODE` | `debug.flags.levelDebugMode` | enum | `"rom"` | Use native item placement in Sonic 1, Sonic 2, Knuckles in Sonic 2, Sonic 3 & Knuckles and Sonic CD. Use `"engine"` for the debug movement shortcut. |
 | `DEBUG_VIEW_ENABLED` | `debug.flags.debugView` | bool | `false` | Eagerly initialise the debug overlay subsystem. Enables gameplay debug shortcuts and most overlay controls. The visible debug HUD starts hidden until toggled; performance overlay, screenshot and recording controls have their own gates. |
 | `EDITOR_ENABLED` | `debug.flags.editor` | bool | `false` | Allow gameplay entry into the experimental level editor with `Shift+Tab`; project authoring is also available from Advanced → Editor projects at the hub. |
 | `LIVE_REWIND_ENABLED` | `rewind.liveEnabled` | bool | `true` | Enable held-key rewind during ordinary live level play. Uses gameplay rewind snapshots, records live input while enabled, and presents reverse audio/fade state while held. |
-| `REWIND_BUDGET_SCOPE` | `rewind.budgetScope` | enum | `"act"` | Rewind refill scope: `off`, `checkpoint`, `act`, `zone`. Gameplay shows Off / Per checkpoint / Per act / Per zone. |
+| `REWIND_BUDGET_SCOPE` | `rewind.budgetScope` | enum | `"act"` | Rewind refill scope: `off`, `checkpoint`, `act`, `zone`, `never`. Gameplay shows Off / Per checkpoint / Per act / Per zone / Never. `off` disables rewind; `never` keeps it on and never refills the main allowance after it starts full (bonus/special-stage visits keep their own fresh pools). |
 | `REWIND_BUDGET_SECONDS` | `rewind.budgetSeconds` | enum | `"10"` | Shared allowance: `5`, `10`, `15`, `20`, `30`, `60` seconds, or `unlimited`; there is no zero option. Actual game frames rewound consume it, including speed modifiers and coast. |
-| `REWIND_REFILL_ON_LIFE_LOSS` | `rewind.refillOnLifeLoss` | bool | `true` | Refill after completed life-loss respawn, never merely entering the death animation. |
+| `REWIND_REFILL_ON_LIFE_LOSS` | `rewind.refillOnLifeLoss` | bool | `true` | Refill after completed life-loss respawn, never merely entering the death animation. No effect while `budgetScope` is `never`. |
 | `REWIND_BONUS_STAGES` | `rewind.bonusStages` | bool | `true` | Enable supported bonus-stage rewind, with an independent fresh allowance each visit. |
 | `REWIND_SPECIAL_STAGES` | `rewind.specialStages` | bool | `true` | Enable supported special-stage rewind, with an independent fresh allowance each visit. |
 | `LIVE_REWIND_DETERMINISM_AUDIT` | `debug.rewind.determinismAudit` | bool | `false` | Audit live-rewind determinism: re-simulates each completed rewind keyframe segment during live play and logs the first state divergence, pinpointing state that is missing from rewind capture. Disarms after the first divergence because replayed out-of-snapshot state cannot be rolled back. |
@@ -999,9 +1238,9 @@ The allowance and stage/life-loss controls are in Settings → Gameplay and are 
 | `TRACE_SHOW_DESYNC_GHOSTS` | `debug.traceRender.showDesyncGhosts` | bool | `true` | In Trace Test Mode and trace capture, render the desync ghost(s). |
 | `TRACE_SHOW_GAME_HUD` | `debug.traceRender.showGameHud` | bool | `true` | Render the game HUD (rings/score/time) during trace replay/capture. |
 | `TRACE_SHOW_DEBUG_HUD` | `debug.traceRender.showDebugHud` | bool | `false` | Render the debug HUD during trace replay/capture; individual panels follow the existing `DebugOverlayToggle` states. |
-| `DISCORD_RICH_PRESENCE_ENABLED` | `discord.enabled` | bool | `false` | Opt in to publishing OpenGGF menu/gameplay status through the local Discord desktop client. Disabled by default for privacy and no-ops when Discord is unavailable. |
-| `DISCORD_RICH_PRESENCE_SHOW_TIMER` | `discord.showTimer` | bool | `true` | Include the current level timer in Discord Rich Presence gameplay status when presence is enabled. |
-| `DISCORD_RICH_PRESENCE_SHOW_ZONE` | `discord.showZone` | bool | `true` | Include the current zone and act in Discord Rich Presence gameplay status when presence is enabled. |
+| `DISCORD_RICH_PRESENCE_ENABLED` | `discord.enabled` | bool | `true` | Publish OpenGGF menu and gameplay status through the local Discord desktop client when available. Set this to `false` to opt out. Tests, headless tools and launches from linked Git worktrees automatically suppress presence. |
+| `DISCORD_RICH_PRESENCE_SHOW_TIMER` | `discord.showTimer` | bool | `true` | Show the level timer in Discord. Special stages, their results and bonus stages omit the level timer. |
+| `DISCORD_RICH_PRESENCE_SHOW_ZONE` | `discord.showZone` | bool | `true` | Show the zone and act, special stage number or bonus stage name in Discord. The special stage number stays visible through results. Turn this off to hide stage details while keeping the game and character or team visible. |
 
 Live rewind stores gameplay checkpoints every 10 ticks and audio checkpoints every
 60 ticks. A cold backward step therefore replays at most nine gameplay ticks.
@@ -1015,8 +1254,8 @@ Trace playback retains its configured checkpoint interval.
 **F4** switches between level editing and the [Stageplay workspace](docs/guide/creating/stageplay.md)
 in both editor frontends. Stageplay owns its input while active: Space plays/pauses,
 left/right steps frames, Shift steps 60 frames, K directs the selected actor, C
-toggles camera direction, R records a take and F1 opens its commands. In a Puppet
-take, A/D move, S brakes and W jumps; a Poser take moves with WASD; Space or Esc
+toggles camera direction, R records a take and F1 opens its commands. In a Live
+take, A/D move, S brakes and W jumps; a Posed take moves with WASD; Space or Esc
 stops recording. Stageplay settings live in the scene file, and these shortcuts are
 currently fixed. The [Stageplay reference](docs/guide/creating/stageplay-reference.md#in-engine-editor-commands-and-keys)
 lists every key for both editors.
@@ -1192,7 +1431,7 @@ states, and the third is invisible from the config file:
 
 | State | Meaning | Bindings |
 |-------|---------|----------|
-| Chord honoured | Read as a chord and matched exactly | `CAPTURE_TOGGLE_KEY`, `SUPER_SONIC_DEBUG_KEY`, `GIVE_EMERALDS_KEY`, `HYPER_FORM_DEBUG_KEY`, `GIVE_SUPER_EMERALDS_KEY` |
+| Chord honoured | Read as a chord and matched exactly | `CAPTURE_TOGGLE_KEY`, `SUPER_SONIC_DEBUG_KEY`, `GIVE_EMERALDS_KEY`, `HYPER_FORM_DEBUG_KEY`, `GIVE_SUPER_EMERALDS_KEY`, `AUDIO_FM_CORE_TOGGLE_KEY` |
 | Modifiers ignored | Read as a bare key code; a chord resolves to its key and the modifiers are dropped, so `"CTRL+P"` fires on plain `P` | every binding not named in the other two rows |
 | Chord permanently dead | Read through a "no modifier held" check, so the modifier you must hold to type the chord is exactly what blocks the shortcut. The modifiers are still dropped, so `debug.playback.toggleKey: "CTRL+P"` binds plain `P`: the chord as written never fires, and an unmodified `P` does | the nine `PLAYBACK_*` keys; `SPECIAL_STAGE_KEY`, `SPECIAL_STAGE_COMPLETE_KEY`, `SPECIAL_STAGE_FAIL_KEY`, `SPECIAL_STAGE_SPRITE_DEBUG_KEY`, `SPECIAL_STAGE_PLANE_DEBUG_KEY`, `NEXT_ACT`, `NEXT_ZONE`, `DEBUG_LAST_CHECKPOINT_KEY`, `LEVEL_SELECT_KEY`, `CROSS_GAME_S1_DATA_SELECT_IMAGE_COORD_LOG_KEY` |
 
@@ -1250,6 +1489,12 @@ maps to Mega Drive B, and east maps to Mega Drive C. On an Xbox controller
 that is X/A/B respectively; on a PlayStation controller that is
 Square/Cross/Circle respectively.
 
+On Android, open [Settings → Touch controls](android/README.md#choose-a-side-for-each-control)
+to choose the side of the movement pad, Jump, Pause and Rewind independently.
+By default the pad and Rewind are on the left, and Jump and Pause are on the
+right. **Swap sides** mirrors all four. Android saves these choices, control
+size, opacity and vibration in the app's device preferences.
+
 | Key | YAML path | Default | Key Name | Description |
 |-----|-----------|---------|----------|-------------|
 | `UP` | `input.player1.up` | `265` | ↑ Arrow | Look up / enter tubes. |
@@ -1259,7 +1504,7 @@ Square/Cross/Circle respectively.
 | `P1_A` | `input.player1.a` | `32` | Space | Player 1 action button A / jump. |
 | `P1_B` | `input.player1.b` | `-1` | unbound | Player 1 action button B. |
 | `P1_C` | `input.player1.c` | `-1` | unbound | Player 1 action button C. |
-| `START` | `input.player1.start` | `257` | Enter | Player 1 Start. During live gameplay, keyboard and gamepad Start toggle the same visible pause as `PAUSE_KEY`, including audio. Menus retain Start semantics; recorded input retains ROM-native pause for replay accuracy. |
+| `START` | `input.player1.start` | `257` | Enter | Player 1 Start. During live gameplay, keyboard and gamepad Start toggle the same visible pause as `PAUSE_KEY`, including audio. In Sonic CD, Start finishes the special-stage results tally and exits the sound-test stage or a special-stage demo. Menus retain Start semantics. Recorded input retains ROM-native pause for replay accuracy. |
 | `P2_UP` | `input.player2.up` | `73` | I | Player 2 look up. |
 | `P2_DOWN` | `input.player2.down` | `75` | K | Player 2 crouch / roll. |
 | `P2_LEFT` | `input.player2.left` | `74` | J | Player 2 move left. |
@@ -1268,20 +1513,22 @@ Square/Cross/Circle respectively.
 | `P2_B` | `input.player2.b` | `-1` | unbound | Player 2 action button B. |
 | `P2_C` | `input.player2.c` | `-1` | unbound | Player 2 action button C. |
 | `P2_START` | `input.player2.start` | `259` | Backspace | Player 2 Start. |
-| `CONTROLLER_ENABLED` | `input.controller.enabled` | `true` | true | Enable GLFW gamepad/controller input. |
+| `CONTROLLER_ENABLED` | `input.controller.enabled` | `true` | true | Enable physical gamepad input. Android touch controls remain available when disabled. |
 | `CONTROLLER_DEADZONE` | `input.controller.deadzone` | `0.35` | 0.35 | Left-stick digital direction deadzone. |
-| `CONTROLLER_PLAYER1` | `input.controller.player1` | `"auto"` | auto | Controller assignment for Player 1 (`auto` or `none`). |
+| `CONTROLLER_PLAYER1` | `input.controller.player1` | `"auto"` | auto | Physical controller assignment for Player 1 (`auto` or `none`). The on-screen pad always controls Player 1. |
 | `CONTROLLER_PLAYER2` | `input.controller.player2` | `"auto"` | auto | Controller assignment for Player 2 (`auto` or `none`). |
 
 The gamepad Back/Select/View button on the primary connected pad is a hardcoded (not remappable, no config key) stand-in for the keyboard `Tab` key on the main-menu game-select screen (`MasterTitleScreen`) and its per-game options panel (`LaunchConfigPanel`): it opens the options panel for the selected game and closes it again, mirroring `Tab`'s role in that specific flow only. It has no effect on `Tab`'s other keyboard uses elsewhere (level editor toggle, Special Stage entry, art viewer), which are unrelated screens/modes.
 
-| `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start, from keyboard or the primary gamepad, toggles this same pause. |
+| `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. In campaign levels with the cartridge slow-motion cheat unlocked, both bindings enter the cartridge pause loop, where A exits to title, held B plays every other frame, C advances one frame, and Start resumes. |
 | `FRAME_STEP_KEY` | `debug.keys.frameStep` | `81` | Q | Advance one frame while paused. The gamepad right bumper (RB/R1) on the primary connected pad also steps a frame, unconditionally (not remappable). |
 | `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | `298` | F9 | `Shift+Record` starts/opens user recording flows; plain Record stops active recording. |
 | `TRACE_REWIND_KEY` | `debug.traceRewind.key` | `82` | R | Hold during visual Trace Test Mode replay to rewind deterministic engine state in real time, including reverse audio presentation and restored fade snapshots. |
 | `LIVE_REWIND_KEY` | `rewind.liveKey` | `82` | R | Hold during live level play to rewind deterministic gameplay state when `LIVE_REWIND_ENABLED` is true, including reverse audio presentation and restored fade snapshots. The gamepad left bumper (L1/LB) on the primary connected pad also holds rewind, unconditionally (not remappable). |
 | `LIVE_REWIND_HALF_SPEED_KEY` | `rewind.liveHalfSpeedKey` | `341` | Left Ctrl | Modifier held together with the rewind key for half-speed rewind (one engine step every other frame; reverse audio plays slow-motion). The mirrored left/right variant of a modifier key also counts. Holding both speed modifiers cancels back to normal speed. |
 | `LIVE_REWIND_DOUBLE_SPEED_KEY` | `rewind.liveDoubleSpeedKey` | `340` | Left Shift | Modifier held together with the rewind key for double-speed rewind (two engine steps per frame; reverse audio pitches up, and the VHS effect shows a third tear band). The mirrored left/right variant of a modifier key also counts. |
+| `HEROES_SWITCH_BACK_KEY` | `characters.heroesSwitchBackKey` | `65` | A | With `HEROES_MODE` on and a sidekick team present, hand control to the previous team member. The gamepad left trigger (LT/L2) also switches back. |
+| `HEROES_SWITCH_FORWARD_KEY` | `characters.heroesSwitchForwardKey` | `83` | S | With `HEROES_MODE` on and a sidekick team present, hand control to the next team member. The gamepad right trigger (RT/R2) also switches forward. |
 
 Controlled mods can consume the configured `LIVE_REWIND_KEY` shortcut and primary
 L1/LB bumper independently of `LIVE_REWIND_ENABLED`. Putt Putt Paradise uses them
@@ -1293,6 +1540,17 @@ A-operated alternative during WATCH, including for Genesis movie replay. Settled
 shots pass the turn automatically; completed turns cannot be rewound. Live shortcut input
 is suppressed while a movie owns the controller rows.
 
+### Post Two Ambush example
+
+The [Post Two Ambush example](examples/hardened-s3k/README.md) launches from an
+isolated configuration with solo Sonic, donor off, native 320px, `P` for host
+pause and Backspace for the ambush Start menu. Its module requires an explicit
+no-save session and rejects stock save-slot attachment before replacing the old
+session. These are example launch constraints, not new global YAML settings.
+Before physical Post Two contact its menu offers a full fresh attempt; afterward
+it offers native checkpoint retry. The ambush menu holds the world while ROM
+music/menu cues continue; host pause retains the engine's silent presentation.
+
 ### Debug Navigation
 
 | Key | YAML path | Default | Key Name | Description |
@@ -1303,6 +1561,7 @@ is suppressed while a movie owns the controller rows.
 | `DEBUG_LAST_CHECKPOINT_KEY` | `debug.keys.lastCheckpoint` | `67` | C | Reload at the furthest-right checkpoint, initializing destination events without losing a life. |
 | `LEVEL_SELECT_KEY` | `debug.keys.levelSelect` | `298` | F9 | Open the level select screen at runtime. |
 | `TEST` | `debug.keys.test` | `84` | T | Generic test button used during development. |
+| `AUDIO_FM_CORE_TOGGLE_KEY` | `debug.keys.fmCoreToggle` | `""` | *(unbound)* | Optional debug shortcut to flip `audio.fmCore` between `"fast"` and `"accurate"` live without restarting or overwriting `config.yaml` (requires `DEBUG_VIEW_ENABLED`; honours configured modifiers; suppressed in protected sessions). |
 
 ### Super Sonic / Emerald Debug
 
@@ -1335,13 +1594,15 @@ for the game-specific tools.
 The [Chaos Mode mod](examples/sonic3k-chaos-mode/README.md) stores its own settings
 through owner-local mod storage, separately from `config.yaml`. Its title and pause
 menus provide Available/Selected effect lists and apply settings only after a
-successful save. The interval is 5–120 seconds (default 30); effect duration is
-0.25–3× in quarter steps (default 1×). Individual effects retain their own bounded
+successful save. The interval is 1–120 seconds (default 30; the menu steps 1, 2,
+3, 5, then every 5 seconds); effect duration is 0.25–3× in quarter steps (default
+1×); MAX ACTIVE allows 1–5 effects at once (default 2). Individual effects retain their own bounded
 base duration. Five optional sidegames and five demanding context effects start
 unselected; an empty selected pool is valid.
 
 The versioned `settings.txt` and `settings-backup.txt` contain `interval`,
-`durationQuarters`, stable selected effect IDs, `enabled` and `seed`. A seed of zero
+`durationQuarters`, `maxActive` (optional; a file without it loads with 2), stable
+selected effect IDs, `enabled` and `seed`. A seed of zero
 picks a fresh seed for each run; a nonzero seed starts every run from the same random
 state. Unrecoverable corrupt or incompatible
 preferences remain preserved until explicit Reset defaults; a valid backup can be
@@ -1349,6 +1610,15 @@ recovered automatically. Gameplay rewind
 restores the admitted scheduler and effects, while saved player preferences remain
 the latest successful publication. The development launcher uses
 `target/sonic3k-chaos-mode/player-settings`, or an explicit `--save-root`.
+
+## Three Openings prototype tool
+
+The standalone JVM [Three Openings host](examples/three-openings/README.md)
+takes ROM paths with `--s1`, `--s2` and `--s3k`. Optional `--program` and
+`--capture-dir` select a held-input program and evidence directory. The host
+has its own pause, restart and sound-focus commands. Each worker runs at
+320×224, NTSC60 with REALISTIC loading, the usual intros, a fixed roster and
+no donor. It keeps these settings in memory and leaves your bindings alone.
 
 ## Install location and bundled mods
 
@@ -1358,6 +1628,32 @@ stored in `config.yaml`.
 | Property | Default | Purpose |
 | --- | --- | --- |
 | `openggf.installDir` | Directory holding the engine jar or native executable (for an exploded class directory such as `target/classes`, its parent) | Application install directory whose `bundled/` folder supplies the jars of mods bundled with this build. The working directory is never used for this. Set it only when the engine jar was moved away from its `bundled/` folder. |
+
+### Optional mod catalogue
+
+On desktop, **Mods → Discover → Online mods** opens the
+[signed data catalogue](docs/modding/formats/catalogue.md) from WebZone.
+The [desktop defaults](src/main/resources/META-INF/openggf/webzone-catalogue.properties)
+pair the service URL with its Ed25519 public key. No code feed is enabled.
+
+To browse only the bundle, start with `-Dopenggf.catalogue.url=`.
+To replace WebZone, supply one source and its independently obtained key.
+Setting any property below replaces the whole pair. An incomplete or invalid
+override leaves only the local bundle available.
+
+| Property | Value |
+| --- | --- |
+| `openggf.catalogue.url` | HTTPS directory containing `catalogue.json` and `catalogue.sig`. No credentials, query, fragment or redirects. |
+| `openggf.catalogue.directory` | Local directory for an offline rehearsal. Mutually exclusive with the URL. |
+| `openggf.catalogue.key` | Base64 Ed25519 public key in X.509 SubjectPublicKeyInfo DER. |
+
+Starting OpenGGF and browsing bundled mods work offline. Choosing **Online
+mods** requests metadata. Screenshots and packages load only on request. The preview
+limit defaults to 128 MiB. Change it or clear downloaded previews in
+**Online mods → Storage**. The cache, receipts, withdrawal history and installed
+versions live in `mods/.catalogue/`. Keep the same source and key for that
+profile. [Android builds](android/README.md#build-with-a-data-pack-catalogue)
+pin the URL and key at build time.
 
 ### Build properties for bundled mods
 
@@ -1378,6 +1674,17 @@ normal start, pruned of earlier builds' jars, and safe to delete. Native package
 the same bundled mods in `bundled/` beside the executable. Code mods use the same
 trust, validation and fault handling as the JVM. A player's enable/disable choice is stored in `mods/modstate.json`
 like any other mod's.
+
+---
+
+## Crash page
+
+An engine fault in the game window opens the crash page instead of closing
+OpenGGF, and saves its report under `crash-reports/` in the working directory
+(see [Troubleshooting](docs/guide/playing/troubleshooting.md#the-crash-page-appears)).
+The JVM property `-Dopenggf.crash.rethrow=true` lets engine faults end the
+process as before, for debugging with an attached IDE. It defaults to false and is
+separate from `config.yaml`. Tests and headless tools always rethrow.
 
 ---
 
@@ -1423,11 +1730,32 @@ Omit an override to follow the built-in default. Launch-profile `rewind` and
 The [bundled template](src/main/resources/config.yaml), also written to
 `config.yaml.example` on startup, is the maintained reference for the full example.
 
+## Settings for enabled mods
+
+**Settings → Mods** appears for enabled mods with a valid settings page.
+Changes are stored under `mods/<mod-id>/` in the active save folder,
+separately from `config.yaml`. The menu reads one declaration per mod.
+
+- [Hello Scene](examples/hello-scene/README.md) uses
+  [`META-INF/openggf-settings.yaml`](docs/modding/settings.md) for switches,
+  choices and sliders. It reads `settings.txt` when the scene opens. The menu
+  offers a repair for unreadable values and preserves the file until you save.
+- [Sitar Hero](examples/sitar-hero/README.md#controls) uses
+  [`META-INF/openggf-settings.json`](docs/modding/guides/mod-scenes.md#add-a-page-to-settings)
+  for grouped controls and two players' bindings. Reset affects the open
+  group. An unreadable file stays untouched.
+
+If a mod declares both, the menu hides its page and reports
+`MOD_SETTINGS_CONFLICT`. Other mods keep their own settings.
+
 ## Prepared mutator settings
 
 The JVM [Mutator Lab](examples/example-mutators/README.md) keeps requested choices
 in `<openggf.saveRoot>/mutators/mutator-preferences-s2.json` (`saves/` by default).
 The developer builder uses its own `target/example-mutators/player-settings` root.
+In live gameplay, press Pause or Start, then press and hold the bound Player 1
+Up control for about half a second to open the catalogue. The pause plate shows
+the binding and the hold progress when mutators are available.
 These preferences are independent of historical rewind state. Resume admits LIVE
 edits; qualifying full rebuilds admit LOAD; a new game session admits LAUNCH.
 The current playable examples only expose LIVE edits. Unsupported or unsafe
@@ -1461,7 +1789,60 @@ paused-game card to resume an exact live session. The former `hub.continueS1*`,
 `hub.continueS2*` and `hub.continueS3k*` values are retained for configuration
 compatibility but are ignored; the hub no longer records or restarts reached acts.
 
-With no games found, **Add your games** offers **Locate a game** and
+### Setup guide
+
+The first time an eligible build reaches the hub, the **setup guide** opens once:
+it opens on **Select Language**, adds games (Sonic 1, Sonic 2, Sonic 3 & Knuckles
+and Sonic CD), asks **How do you want to play?** and offers **Play**. It is eligible while `hub.setupGuide` is
+blank, never in test mode, and never twice in one run, however often the hub is
+rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always shown.
+
+- **Language** is the same list as Settings and the legal screen, with
+  Automatic first and the saved `ui.language` preselected. Choosing one saves
+  `ui.language` and switches the guide and hub at once; Back skips, as on any
+  first page.
+- **Games** are found by content, as with Add your games. A scan or a chosen file
+  only adds games that do not already work; a different file for a working game
+  asks **Keep current file** (default) or **Use the new file**. The ROM folder
+  (`roms.directory`) is set only while no game works. A Sonic CD disc (the USA
+  release's `.cue` with its 35 track files, or a lossless `.chd`) is written to
+  `roms.soniccd` when added. It shows **Found**, not Ready: discovery reads only its
+  header and layout, and the whole disc is checked when the game starts. Problem
+  discs show their kind (Incomplete, Wrong release, Can't be read) with the exact
+  diagnostic and a fix; the other games never need Sonic CD.
+- **Play styles** write only these all-games keys, and only values that differ:
+  **Stock** `display.aspect: NATIVE_4_3`, `rewind.budgetScope: off`,
+  `display.interpolation: false`, `display.spriteScanlineLimit: true`,
+  `audio.fmCore: accurate`, `gameplay.loadTimeSimulation: PROFILED`;
+  **Balanced** (recommended) uses `display.aspect: WIDE_16_9` and
+  `display.widescreenDrawMode: NATIVE` on desktop. **Enhanced** adds
+  `display.interpolation: true` and rewind on (the default `act` scope only when
+  rewind was off). **Just here for multiplayer** writes nothing and opens **Play
+  together** (Extras › Time Attack, or Sonic 2 for its own 2 PLAYER mode).
+  Native widescreen is verified frame for frame against 4:3 for Sonic 1, 2 and
+  3 & Knuckles only, and the guide says so for Sonic CD. Per-game Game Setup
+  values (`launch.*`) are never changed.
+- **Android aspect ratio** follows Balanced or Enhanced. The guide highlights
+  the preset that covers the most pixels with the current `display.scaling`
+  setting. It saves your chosen preset in `display.aspect` when you finish.
+  A wide choice sets `display.widescreenDrawMode: NATIVE`. Native 4:3 leaves
+  the widescreen mode alone. A new Android installation starts with 16:9,
+  Native widescreen and Fit scaling if you skip the guide.
+- **Upgrades** (a `config.yaml` that existed before the run) and visits from
+  Extras add **Keep my settings**, first and recommended; any other style lists
+  its before ▸ after changes and applies only after **Apply changes**.
+- **Finishing** writes the chosen style and `hub.setupGuide: done` in one save.
+  **Skip for now** writes `hub.setupGuide: skipped`. Closing the window mid-guide
+  saves only games already added, so the guide opens again next time. Clear
+  `hub.setupGuide` to see it at the next start. Design and evidence:
+  [first-run setup guide](docs/architecture/designs/2026-11-27-first-run-setup-guide.md).
+
+| Key | YAML path | Type | Default | Description |
+|-----|-----------|------|---------|-------------|
+| `SETUP_GUIDE` | `hub.setupGuide` | string | `""` | Setup guide state, owned by the hub: blank (opens once at the next start), `done` or `skipped`. |
+
+When the setup guide is finished or skipped and no game is found, or for hubs
+built by tools without the guide, **Add your games** offers **Locate a game** and
 **Scan a folder**. Discovery recognizes supported images by their contents,
 including all supported games found in the selected folder. Original files stay
 in place. The browser offers Home, Downloads and Last folder shortcuts and puts

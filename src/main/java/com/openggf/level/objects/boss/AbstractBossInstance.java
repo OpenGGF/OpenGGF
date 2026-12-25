@@ -24,7 +24,19 @@ import java.util.Map;
  */
 public abstract class AbstractBossInstance extends AbstractObjectInstance
         implements com.openggf.level.objects.observe.HitPointSource, TouchResponseProvider, TouchResponseAttackable,
-                InstagibBossTarget {
+                InstagibBossTarget, com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    /**
+     * Classic ships retire on their own off-screen test, e.g. BGHZ_Escape
+     * (_incObj/3D, 48 Boss - GHZ Main and Wrecking Ball.asm:291-318)
+     * and loc_2F46E (s2.asm:63716-63725). Bosses whose slots persist
+     * through a capsule or another fight release at their native handoff.
+     */
+    @Override
+    @com.openggf.game.EngineOnly
+    public boolean playingDefeat() {
+        return state.defeated;
+    }
+
     @Override public com.openggf.game.mutators.ObjectHeadRole headPresentationRole() {
         return com.openggf.game.mutators.ObjectHeadRole.BOSS;
     }
@@ -179,6 +191,28 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
             return 0; // No collision during invulnerability or defeat
         }
         return 0xC0 | (getCollisionSizeIndex() & 0x3F); // Category BOSS (0xC0)
+    }
+
+    /**
+     * Whether this boss's own state would accept a player attack now: its live collision is an
+     * attackable category (enemy or boss, not hurt-only) rather than cleared, as the routines
+     * leave it during post-hit invulnerability, entry, defeat and escape. Bosses struck through
+     * solid contact instead of a touch box override this with their own hit window.
+     */
+    public boolean acceptsPlayerAttack() {
+        int flags = getCollisionFlags();
+        int category = flags & 0xC0;
+        return flags != 0 && (category == 0x00 || category == 0xC0);
+    }
+
+    /**
+     * Identifies the attack this boss's own routine is running: the value changes when a new
+     * attack begins and holds for as long as one attack lasts. The default is the routine and
+     * secondary routine; a boss whose attacks repeat inside one routine overrides it with the state
+     * its routine advances per attack.
+     */
+    public int attackCycle() {
+        return (state.routine << 16) | (state.routineSecondary << 8);
     }
 
     /** Native multi-sprite boss-hit paths reflect velocity without leaving an active ability. */
@@ -430,20 +464,11 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
         }
 
         public void processHit(PlayableEntity player) {
-            // ROM: s2.asm:63124 - tst.b collision_flags(a0)
-            if (state.invulnerable || state.defeated) {
+            if (!registerHit()) {
                 return;
             }
 
-            // ROM: collision_property(a0) is hitcount, decremented by Touch_Enemy_Part2
-            state.hitCount--;
-            // Use configurable invulnerability duration
-            state.invulnerabilityTimer = getInvulnerabilityDuration();
-            state.invulnerable = true;
-
-            // ROM: s2.asm:63129 - move.w #SndID_BossHit,d0
-            services().playSfx(getBossHitSfxId());
-            paletteFlasher.startFlash();
+            startHitFeedback();
             onHitTaken(state.hitCount);
 
             if (state.hitCount == 0) {
@@ -451,7 +476,23 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
             }
         }
 
-        private void triggerDefeat() {
+        /** Records damage and closes collision while leaving feedback to the owning dispatch. */
+        public boolean registerHit() {
+            if (state.invulnerable || state.defeated) {
+                return false;
+            }
+            state.hitCount--;
+            state.invulnerable = true;
+            return true;
+        }
+
+        public void startHitFeedback() {
+            state.invulnerabilityTimer = getInvulnerabilityDuration();
+            services().playSfx(getBossHitSfxId());
+            paletteFlasher.startFlash();
+        }
+
+        public void triggerDefeat() {
             if (!prepareDefeatEntry()) {
                 defeatEntryPending = true;
                 return;
@@ -467,7 +508,7 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
                 defeatSequencer.startDefeat();
             } else {
                 services().gameState().addScore(1000);
-                onDefeatStarted();
+                beginDefeat();
                 // onDefeatStarted() switched state.routine to the defeat handler.
                 // For the S2 post-physics ordering this triggerDefeat() runs in the
                 // touch-response pass BEFORE this object's own update() this frame, so
@@ -601,7 +642,7 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
             defeatTimer = EXPLOSION_DURATION;
             // ROM: s2.asm:63150-63151 - moveq #100,d0 / jsrto JmpTo3_AddPoints (100 = 1000 points)
             services().gameState().addScore(1000);
-            onDefeatStarted();
+            beginDefeat();
         }
 
         public void update(int vIntRunCount) {
@@ -704,9 +745,17 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
         }
     }
 
-    /**
-     * Called when defeat sequence starts. Override to customize behavior.
-     */
+    /** Reports the owning routine's defeat confirmation and starts its existing sequence. */
+    @com.openggf.game.EngineOnly
+    protected final void beginDefeat() {
+        var gameState = services().gameState();
+        if (gameState != null) {
+            gameState.setBossDefeatConfirmedThisStep(true);
+        }
+        onDefeatStarted();
+    }
+
+    /** Override to customize defeat behavior. Enter through {@link #beginDefeat()}. */
     protected void onDefeatStarted() {
         // Default: no additional behavior
     }
@@ -801,7 +850,7 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
      * Called by {@link AbstractBossChild}'s constructor so indistinguishable
      * same-class siblings (e.g. EHZ's 3 {@code EHZBossWheel} instances) can carry a
      * stable per-position identity through {@link ObjectSpawn#subtype()} -- otherwise
-     * unused by boss children -- for {@code ObjectManager.adoptRewindReconstructionChild}
+     * unused by boss children -- for {@code ObjectRewindLifecycle.adoptRewindReconstructionChild}
      * to match against after a rewind restore, instead of falling back to a plain
      * FIFO-by-class-name match that silently shifts captured state onto the wrong
      * sibling once an earlier one has been destroyed and pruned before capture.

@@ -645,6 +645,25 @@ public class TestRingManager {
     }
 
     @Test
+    public void testCpuSidekickHeldByNativeObjectCanCollectPlacedRing() {
+        RingSpawn spawn = new RingSpawn(100, 118);
+        RingManager ringManager = buildRingManager(List.of(spawn));
+        ringManager.reset(0);
+
+        TestPlayableSprite tails = new TestPlayableSprite((short) 100, (short) 100);
+        tails.useGameRules(GameRules.SONIC_3K);
+        tails.setCpuControlled(true);
+        tails.applyCustomRadii(9, 15);
+        ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(tails);
+
+        ringManager.collectStageRings(tails, 0);
+
+        assertTrue(ringManager.isCollected(spawn),
+                "loc_138E4 reaches the placed-ring scan while the wire owns movement");
+        assertEquals(1, tails.getRingCount());
+    }
+
+    @Test
     public void testNativeBit7ObjectControlSuppressesStageRingCollection() {
         RingSpawn spawn = new RingSpawn(100, 100);
         RingManager ringManager = buildRingManager(List.of(spawn));
@@ -1199,7 +1218,8 @@ public class TestRingManager {
                 capability.tailsFlightEnabled(),
                 capability.jumpRepressClearsRollJumpBeforeAbility(),
                 enabled,
-                capability.superSpindashSpeedTable(), capability.glideAttacksEnabled());
+                capability.superSpindashSpeedTable(), capability.glideAttacksEnabled(),
+                capability.timedChargeMoves(), capability.rollEntryRaisesForwardSpeedToMinimum());
         return new GameRules(
                 base.playerMovement(),
                 playerCapability,

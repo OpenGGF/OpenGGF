@@ -1,6 +1,6 @@
 package com.openggf;
 
-import com.openggf.audio.StreamedMusicPort;
+import com.openggf.audio.NativeMusicOverridePort;
 import com.openggf.mods.ModMusicResolver;
 import com.openggf.mods.PreparedModMusic;
 import com.openggf.mods.PreparedTrack;
@@ -17,7 +17,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /** Mod-runtime adapter for the audio-owned streamed presentation boundary. */
-public final class ModStreamedMusicPort implements StreamedMusicPort {
+public final class ModStreamedMusicPort implements NativeMusicOverridePort {
     private final PreparedModMusic music;
     private final ModMusicResolver resolver;
     private final StreamedMusicPlayer player;
@@ -38,6 +38,33 @@ public final class ModStreamedMusicPort implements StreamedMusicPort {
     public int outputRate() {
         requireOpen();
         return music.outputRate();
+    }
+
+    @Override
+    public Song nativeMusicOverride(int musicId) {
+        requireOpen();
+        var song = music.resolveSmpsOverride(gameCode, musicId);
+        if (song == null) return null;
+        return new Song(new TrackRef(song.key().modId(), song.key().localName()), song.data(), song.dac());
+    }
+
+    @Override
+    public TrackRef characterSong(String characterKey, CharacterCue cue) {
+        requireOpen();
+        var slot = switch (cue) {
+            case TITLE -> PreparedModMusic.CharacterSlot.TITLE;
+            case ALTERNATE_TITLE -> PreparedModMusic.CharacterSlot.ALTERNATE_TITLE;
+            case SOUND_TEST -> PreparedModMusic.CharacterSlot.SOUND_TEST;
+        };
+        TrackKey key = music.characterSong(characterKey, slot);
+        return key == null ? null : new TrackRef(key.modId(), key.localName());
+    }
+
+    @Override
+    public Song nativeMusicTrack(TrackRef track) {
+        requireOpen();
+        var song = music.resolveSmpsTrack(toTrackKey(track));
+        return song == null ? null : new Song(track, song.data(), song.dac());
     }
 
     @Override

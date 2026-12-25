@@ -91,7 +91,7 @@ final class GameLoopBonusStageSession {
             return;
         }
 
-        var sprite = host.sprites().getSprite(host.mainCharacterCode());
+        var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), host.mainCharacterCode());
         AbstractPlayableSprite playable = sprite instanceof AbstractPlayableSprite candidate
                 ? candidate
                 : null;
@@ -101,7 +101,7 @@ final class GameLoopBonusStageSession {
                 host.water(),
                 playable,
                 host.module().getLevelEventProvider(),
-                encodeSavedShieldStatus(playable));
+                BonusStageShieldRestoration.encodeSavedShieldStatus(playable));
         BonusStageState savedState = capture.savedState();
         pendingBonusReturnStarPostMark = capture.pendingStarPostActivationMark();
 
@@ -110,6 +110,9 @@ final class GameLoopBonusStageSession {
 
     private void beginBonusEntryFade(BonusStageProvider provider, BonusStageType type,
                                      BonusStageState savedState) {
+        // The level can consume its request before the playback observer
+        // sees this step. Publish the admitted type while it still owns the row.
+        TraceSessionLauncher.observeRunBonusEntryIfActive(type);
         // Fade out music
         audioManager.fadeOutMusic();
 
@@ -248,9 +251,11 @@ final class GameLoopBonusStageSession {
     }
 
     void prepareBonusStageForTitleCard(BonusStageType type, BonusStageState savedState) {
-        if (savedState != null && host.level().getLevelGamestate() != null) {
+        if (host.level().getLevelGamestate() != null) {
             host.level().getLevelGamestate().pauseTimer();
-            host.level().getLevelGamestate().setRings(savedState.savedRingCount());
+            if (savedState != null) {
+                host.level().getLevelGamestate().setRings(savedState.savedRingCount());
+            }
         }
         host.level().setBonusStageHudLayout(true);
         if (savedState != null) {
@@ -342,26 +347,10 @@ final class GameLoopBonusStageSession {
 
         // Capture rewards BEFORE onExit() in case it resets counters.
         BonusStageProvider.BonusStageRewards rewards = provider.getRewards();
-
-        provider.onExit();
-        activeBonusStageProvider = null;
-        host.level().setBonusStageHudLayout(false);
-
-        var gameplayMode = host.publishedGameplayContext();
-        if (gameplayMode != null) {
-            gameplayMode.setActiveBonusStageProvider(null);
-            gameplayMode.deregisterBonusStageAdapter();
-        }
-
+        BonusStageType directType = savedState == null ? provider.getActiveType() : BonusStageType.NONE;
+        unpublishBonusStage(provider);
         if (savedState == null) {
-            LOGGER.warning("No saved state for bonus stage exit — returning to zone 0,0");
-            try {
-                host.level().loadZoneAndAct(0, 0);
-            } catch (IOException e) {
-                throw new RuntimeException("Failed to load fallback level", e);
-            }
-            host.changeMode(GameMode.LEVEL);
-            host.fade().startFadeFromBlack(null);
+            resumeWithoutBonusCheckpoint(provider, directType);
             return;
         }
 
@@ -375,7 +364,7 @@ final class GameLoopBonusStageSession {
             // captured respawn table; each write keeps its live manager lookup.
             bonusStageTransitionCoordinator.prepareReturnLoad(host::level, savedState);
             // Publish the return cause immediately before the synchronous load.
-            TraceSessionLauncher.markNextRunInteriorReturnLoad();
+            TraceSessionLauncher.markNextRunBonusReturnLoad(zone, act);
             loadBonusReturn(zone, act, savedState);
         } catch (IOException e) {
             throw new RuntimeException("Failed to reload level after bonus stage", e);
@@ -389,10 +378,10 @@ final class GameLoopBonusStageSession {
         int returnStarPostMark = pendingBonusReturnStarPostMark;
         pendingBonusReturnStarPostMark = -1;
         com.openggf.level.NativeLevelLoadAccess.afterPlayerAssembly(host.level(), () -> {
-            var sprite = host.sprites().getSprite(host.mainCharacterCode());
+            var sprite = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(host.sprites(), host.mainCharacterCode());
             AbstractPlayableSprite playable = sprite instanceof AbstractPlayableSprite candidate ? candidate : null;
             ShieldType shieldToRestore = playable != null
-                    ? resolveShieldToRestore(rewards, savedState.savedStatusSecondary()) : null;
+                    ? BonusStageShieldRestoration.resolveShieldToRestore(rewards, savedState.savedStatusSecondary()) : null;
             if (playable != null) pendingBonusStageShieldRestore = shieldToRestore;
             bonusStageTransitionCoordinator.restoreReturnState(
                     host.level(), host.camera(), host.water(), playable,
@@ -409,6 +398,34 @@ final class GameLoopBonusStageSession {
         com.openggf.level.NativeLevelLoadAccess.afterTitlePrefix(host.level(),
                 () -> initializeReturnTitle(savedState, source, oldMode));
         LOGGER.info("Exiting bonus stage, entering zone title card for zone " + zone + " act " + act);
+    }
+
+    private void unpublishBonusStage(BonusStageProvider provider) {
+        provider.onExit();
+        activeBonusStageProvider = null;
+        host.level().setBonusStageHudLayout(false);
+        var gameplayMode = host.publishedGameplayContext();
+        if (gameplayMode != null) {
+            gameplayMode.setActiveBonusStageProvider(null);
+            gameplayMode.deregisterBonusStageAdapter();
+        }
+    }
+
+    private void resumeWithoutBonusCheckpoint(BonusStageProvider provider, BonusStageType directType) {
+        // loc_4A024 (sonic3k.asm:96716-96733) and loc_4BC6A (sonic3k.asm:99035-99049)
+        // reload the saved word, which a direct menu launch set to the bonus act itself.
+        if (directType != null && directType != BonusStageType.NONE) {
+            doEnterBonusStage(provider, directType, null);
+            return;
+        }
+        LOGGER.warning("No saved state for bonus stage exit — returning to zone 0,0");
+        try {
+            host.level().loadZoneAndAct(0, 0);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to load fallback level", e);
+        }
+        host.changeMode(GameMode.LEVEL);
+        host.fade().startFadeFromBlack(null);
     }
 
     private void loadBonusReturn(int zone, int act, BonusStageState savedState) throws IOException {
@@ -443,22 +460,6 @@ final class GameLoopBonusStageSession {
             tcp.initialize(apparentZone, apparentAct);
         }
         return tcp;
-    }
-
-    static int encodeSavedShieldStatus(AbstractPlayableSprite playable) {
-        return BonusStageShieldRestoration.encodeSavedShieldStatus(playable);
-    }
-
-    static ShieldType resolveShieldToRestore(BonusStageProvider.BonusStageRewards rewards, int savedStatusSecondary) {
-        return BonusStageShieldRestoration.resolveShieldToRestore(rewards, savedStatusSecondary);
-    }
-
-    static ShieldType savedShieldType(int savedStatusSecondary) {
-        return BonusStageShieldRestoration.savedShieldType(savedStatusSecondary);
-    }
-
-    static void applyBonusStageEntryShieldRestore(AbstractPlayableSprite playable, int savedStatusSecondary) {
-        BonusStageShieldRestoration.applyBonusStageEntryShieldRestore(playable, savedStatusSecondary);
     }
 
     void applyPendingBonusStageShieldRestore(AbstractPlayableSprite playable) {

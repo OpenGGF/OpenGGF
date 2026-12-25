@@ -37,6 +37,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -68,6 +70,7 @@ class TestVerifiedRoomEndToEnd {
             String httpBase = "http://127.0.0.1:" + server.port();
             HttpClient http = HttpClient.newHttpClient();
             PlayerIdentity worker = PlayerIdentity.loadOrCreate(dir.resolve("worker"));
+            enrollWorker(http, server.adminPort(), worker);
             WorkerAuth workerAuth = registerWorker(http, httpBase, worker);
 
             PlayerIdentity host = PlayerIdentity.loadOrCreate(dir.resolve("host"));
@@ -133,13 +136,24 @@ class TestVerifiedRoomEndToEnd {
                             .PUT(HttpRequest.BodyPublishers.ofByteArray(encoded)).build(),
                     HttpResponse.BodyHandlers.discarding());
             assertEquals(204, upload.statusCode());
+            assertEquals(403, http.send(workerRequest(httpBase + "/recordings/" + hash,
+                            workerAuth).GET().build(), HttpResponse.BodyHandlers.discarding())
+                    .statusCode(), "the worker reads a recording only under its lease");
 
             HttpResponse<String> leased = http.send(
                     workerRequest(httpBase + "/verifier/jobs", workerAuth).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(200, leased.statusCode());
+            HttpResponse<byte[]> fetched = http.send(workerRequest(httpBase + "/recordings/"
+                    + hash, workerAuth).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            assertEquals(200, fetched.statusCode());
+            org.junit.jupiter.api.Assertions.assertArrayEquals(encoded, fetched.body());
             VerificationJobQueue.Job job = JSON.readValue(
                     leased.body(), VerificationJobQueue.Job.class);
+            assertNotNull(job.launchPolicy());
+            assertEquals("TIME_ATTACK",job.launchPolicy().mode());
+            assertEquals("NORMAL",job.launchPolicy().monitors());
+            assertFalse(job.launchPolicy().swapEnabled());
             byte[] signature = worker.sign(VerdictCodec.canonicalBytes(
                     job.jobId(), job.attemptRef(), job.inputRecordingHashHex(),
                     VerdictCodec.RESULT_PASS));
@@ -168,13 +182,33 @@ class TestVerifiedRoomEndToEnd {
         }
     }
 
+    private static void enrollWorker(HttpClient http, int adminPort, PlayerIdentity identity)
+            throws Exception {
+        HttpResponse<String> response = http.send(HttpRequest.newBuilder(URI.create(
+                                "http://127.0.0.1:" + adminPort + "/admin/verifier-enrollment/enroll"))
+                        .header("Authorization", "Bearer test-admin")
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(JSON.writeValueAsBytes(Map.of(
+                                "fingerprint", identity.fingerprint(),
+                                "enrolledBy", "test operator",
+                                "operatedBy", "loopback worker",
+                                "reason", "end-to-end verified room")))).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode(), response.body());
+    }
+
     private static WorkerAuth registerWorker(HttpClient http, String base,
                                              PlayerIdentity identity)
             throws Exception {
+        long issuedAt = System.currentTimeMillis();
+        byte[] proof = identity.sign(openggf.racing.server.master.VerifierRegistrationProof
+                .canonicalBytes(identity.publicKeyEncoded(), Set.of(FINGERPRINT), issuedAt));
         byte[] body = JSON.writeValueAsBytes(Map.of(
                 "pubKeyBase64", Base64.getEncoder().encodeToString(
                         identity.publicKeyEncoded()),
-                "fingerprints", Set.of(FINGERPRINT)));
+                "fingerprints", Set.of(FINGERPRINT),
+                "issuedAtMillis", issuedAt,
+                "proofBase64", Base64.getEncoder().encodeToString(proof)));
         HttpResponse<String> response = http.send(
                 HttpRequest.newBuilder(URI.create(base + "/verifier/register"))
                         .header("Authorization", "Bearer register-me")

@@ -52,10 +52,15 @@ public final class HudArt {
      * an hour of two digits reaches back to 48, the label's own right edge.
      */
     public void timeRow(SceneCanvas canvas, boolean red, int hours, int minutes, float y) {
+        timeRow(canvas, red, hours, minutes, 0, y);
+    }
+
+    /** {@link #timeRow} inside a HUD frame whose native x 0 is at {@code originX}. */
+    public void timeRow(SceneCanvas canvas, boolean red, int hours, int minutes, float originX, float y) {
         SceneImage label = red ? timeRed : time;
-        canvas.draw(label, 16, y, SceneDraw.plain());
+        canvas.draw(label, originX + 16, y, SceneDraw.plain());
         String h = Integer.toString(hours);
-        number(canvas, h + ":" + (minutes < 10 ? "0" : "") + minutes, 64 - 8 * h.length(), digitY(label, y));
+        number(canvas, h + ":" + (minutes < 10 ? "0" : "") + minutes, originX + 64 - 8 * h.length(), digitY(label, y));
     }
 
     /**
@@ -63,7 +68,12 @@ public final class HudArt {
      * as Hud_Rings writes it; a wallet of four or more digits grows rightwards from there.
      */
     public void ringsRow(SceneCanvas canvas, boolean red, int count, float y) {
-        row(canvas, red ? ringsRed : rings, Integer.toString(count), 16, y, 0x30, 3);
+        ringsRow(canvas, red, count, 0, y);
+    }
+
+    /** {@link #ringsRow} inside a HUD frame whose native x 0 is at {@code originX}. */
+    public void ringsRow(SceneCanvas canvas, boolean red, int count, float originX, float y) {
+        row(canvas, red ? ringsRed : rings, Integer.toString(count), originX + 16, y, 0x30, 3);
     }
 
     /**

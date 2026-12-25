@@ -12,12 +12,14 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.PoweredScreenAttackable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.TouchResponseAttackable;
+import com.openggf.level.objects.SpritePassSubmission;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -37,7 +39,7 @@ import java.util.List;
  * sprite at {@code y +- $18} -- the sign taken from {@code render_flags} bit 1, the placement's
  * Y flip -- and then runs {@code sub_8FF72}.
  *
- * <p>{@code sub_8FF72} plays {@code sfx_EnemyBreath}, creates the cloud through
+ * <p>{@code sub_8FF72} plays {@code sfx_EnemyBreath}, creates the cloud after the body through
  * {@code ChildObjDat_90040} at {@code (-$C, 8)} and keeps its address in {@code $44(a0)}.
  * {@code loc_8FD76} then does one thing: watch that address. The moment the cloud raises
  * {@code status} bit 7 -- any of its three endings -- the body waits {@code $1F} frames
@@ -48,7 +50,7 @@ import java.util.List;
  * the clock the ROM reads here, not the level counter.
  */
 public final class ToxomisterBadnikInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, TouchResponseAttackable, PoweredScreenAttackable,
+        implements TouchResponseProvider, TouchResponseAttackable, PoweredScreenAttackable, SpritePassSubmission,
         RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.PlacementSource {
 
     @Override public ObjectVisualFacing.Basis nativeFacing() {
@@ -64,6 +66,7 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x0280);
     /** {@code dc.b 8,8,1,$18}. */
     private static final int HALF_SIZE = 8;
+    private static final int WAIT_OFFSCREEN_HALF_SIZE = 0x20;
     private static final int MAPPING_FRAME = 1;
     private static final int COLLISION_FLAGS = 0x18;
     /** {@code moveq #$18,d1}, negated when {@code render_flags} bit 1 is set. */
@@ -76,8 +79,13 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
     /** {@code andi.b #7,d0} on {@code (V_int_run_count+3)} (sub_8FF5A). */
     private static final int FACING_PERIOD_MASK = 7;
 
-    /** ROM {@code render_flags(a0)} bit 7 as {@code Obj_WaitOffscreen} reads it. */
+    private boolean waitOffscreenSubmitted;
+    private boolean waitOffscreenReleased;
+    private boolean placeholderRenderedOnscreen;
+    /** loc_85B02's pass: it restores the code pointer and returns without Draw_Sprite. */
+    private boolean releasePass;
     private boolean awake;
+    private boolean pendingOffscreenDelete;
     /** ROM {@code render_flags(a0)} bit 0: {@code Change_FlipX} sets it toward the player. */
     private boolean facingRight;
     /** ROM {@code $2E(a0)} while {@code loc_8FDA0} waits to breathe again. */
@@ -117,31 +125,75 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        // Obj_WaitOffscreen (sonic3k.asm:180362-180393).
-        if (!awake) {
-            awake = isOnScreen();
-            if (!awake) {
-                return;
-            }
-            breathe();
+        releasePass = false;
+        if (pendingOffscreenDelete) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
             return;
         }
-        if (rebreathTimer >= 0) {
+        // Obj_WaitOffscreen queues Map_Offscreen with $20 extents. loc_85B02
+        // restores the saved code pointer and returns before Obj_Toxomister
+        // resumes on the following dispatch (sonic3k.asm:180362-180393).
+        // A detached widescreen pose probe has no Render_Sprites pass.
+        if (!waitOffscreenReleased && !ObjectConstructionContext.isProbeConstruction()) {
+            waitOffscreenSubmitted = true;
+            waitOffscreenReleased = placeholderRenderedOnscreen;
+            releasePass = waitOffscreenReleased;
+            return;
+        }
+        if (!awake) {
+            awake = true;
+            breathe();
+            faceNearestPlayer(vIntRunCount, playerEntity);
+        } else if (rebreathTimer >= 0) {
             // loc_8FDA0: Obj_Wait on $2E(a0), still turning to face the player.
             faceNearestPlayer(vIntRunCount, playerEntity);
             rebreathTimer--;
             if (rebreathTimer < 0) {
                 breathe();
             }
-            return;
-        }
-        // loc_8FD76: watch the cloud's status bit 7.
-        if (cloud == null || cloud.isDestroyed() || cloud.puffsDispersing()) {
+        } else if (cloud == null || cloud.isDestroyed() || cloud.puffsDispersing()) {
+            // loc_8FD76 watches the cloud's status bit 7.
             rebreathTimer = REBREATH_DELAY;
             cloud = null;
-            return;
+        } else {
+            faceNearestPlayer(vIntRunCount, playerEntity);
         }
-        faceNearestPlayer(vIntRunCount, playerEntity);
+        // loc_8FD96 and loc_8FDA0 finish at Sprite_CheckDeleteTouch
+        // (sonic3k.asm:196810-196818,179103-179110). loc_85088 / loc_85094
+        // (179039-179048) expose status bit 7 to later children and leave the
+        // slot occupied until Delete_Current_Sprite dispatches.
+        pendingOffscreenDelete = !isInRangeAt(getCentreX());
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // While waiting for the placeholder to be drawn, loc_85AF0 still
+        // removes it immediately (sonic3k.asm:180370-180393).
+        return awake || waitOffscreenReleased;
+    }
+
+    /**
+     * Only loc_8FD96 / loc_8FDA0 reach Sprite_CheckDeleteTouch. loc_85AD2 draws the
+     * placeholder without listing the SST, and loc_85B02 returns without either
+     * (sonic3k.asm:180370-180393).
+     */
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return awake && !pendingOffscreenDelete;
+    }
+
+    /**
+     * loc_85B02 returns without Draw_Sprite, so Render_Sprites leaves the bit the
+     * placeholder pass set; the Flickies read it on the first awake pass
+     * (sonic3k.asm:35365-35367,180391-180393).
+     */
+    @Override
+    public boolean submitsToSpritePass() {
+        return !releasePass;
+    }
+
+    boolean retirementVisibleToCloud() {
+        return pendingOffscreenDelete || isDestroyed();
     }
 
     /**
@@ -174,8 +226,10 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
         playSfx(Sonic3kSfx.ENEMY_BREATH.id);
         final int x = (getCentreX() + (facingRight ? -CLOUD_OFFSET_X : CLOUD_OFFSET_X)) & 0xFFFF;
         final int y = (getCentreY() + CLOUD_OFFSET_Y) & 0xFFFF;
-        ToxomisterCloudInstance created = spawnFreeChild(() -> new ToxomisterCloudInstance(x, y));
-        if (created == null) {
+        // sub_8FF72 (sonic3k.asm:196978-196986) reaches CreateChild10_NormalAdjusted
+        // (177330-177348), which allocates after the body in touch-list order.
+        ToxomisterCloudInstance created = spawnChild(() -> new ToxomisterCloudInstance(x, y));
+        if (created == null || created.getSlotIndex() < 0 || created.isDestroyed()) {
             return;
         }
         created.attachTo(this);
@@ -298,19 +352,32 @@ public final class ToxomisterBadnikInstance extends AbstractObjectInstance
         return true;
     }
 
+    /** Obj_WaitOffscreen (sonic3k.asm:180362-180366) sets $20 placeholder extents until the release pass. */
     @Override
     public int getOnScreenHalfWidth() {
-        return HALF_SIZE;
+        return waitingOnPlaceholder() ? WAIT_OFFSCREEN_HALF_SIZE : HALF_SIZE;
     }
 
     @Override
     public int getOnScreenHalfHeight() {
-        return HALF_SIZE;
+        return waitingOnPlaceholder() ? WAIT_OFFSCREEN_HALF_SIZE : HALF_SIZE;
+    }
+
+    private boolean waitingOnPlaceholder() {
+        return waitOffscreenSubmitted && !waitOffscreenReleased;
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (waitOffscreenSubmitted && !waitOffscreenReleased) {
+            placeholderRenderedOnscreen = isWithinRenderSpriteBounds(
+                    WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE);
+        }
     }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (!awake) {
+        if (!awake || pendingOffscreenDelete) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.TOXOMISTER);

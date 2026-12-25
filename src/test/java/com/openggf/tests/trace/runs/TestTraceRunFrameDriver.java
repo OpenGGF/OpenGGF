@@ -1,6 +1,7 @@
 package com.openggf.tests.trace.runs;
 
 import com.openggf.trace.TraceExecutionPhase;
+import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.runs.TraceRunFrameDriver;
 import com.openggf.trace.replay.runs.TraceRunFrameDriver.Disposition;
 import com.openggf.trace.replay.runs.TraceRunFrameDriver.Step;
@@ -17,6 +18,32 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestTraceRunFrameDriver {
+
+    @Test
+    void gapAdmissionAndMaskedInterruptsShareTheDestinationClock() {
+        var exit = new TraceRunManifest.Transition(0, 1, "stage_exit", 40,
+                null, null, null, null, null, null, null, null,
+                List.of(2, 3, 1), List.of(3, 1, 2));
+        var driver = new TraceRunFrameDriver();
+        var seen = new ArrayList<String>();
+        var hooks = new RecordingHooks() {
+            @Override public void runProductionLifecycle(Step step) {
+                seen.add(driver.currentGapInterruptIsMasked() ? "masked"
+                        : driver.currentRowIsObservedLag() ? "interrupt" : "admit");
+            }
+        };
+        // Production closed its source one row into the recorded interval.
+        for (int row = 35; row < 40; row++) {
+            driver.execute(TraceRunFrameDriver.gapStep(exit, 40, row), hooks);
+        }
+        assertEquals(List.of("admit", "interrupt", "masked", "interrupt", "admit"), seen);
+        assertFalse(driver.currentGapInterruptIsMasked());
+        assertFalse(TraceRunFrameDriver.gapStep(exit, 40, 33).observedLagRow());
+        assertFalse(TraceRunFrameDriver.gapStep(null, 40, 39).observedLagRow());
+        var invalid = new TraceRunManifest.Transition(0, 1, "stage_exit", 40,
+                null, null, null, null, null, null, null, null, List.of(1), List.of(0, 1));
+        assertThrows(IllegalStateException.class, () -> TraceRunFrameDriver.gapStep(invalid, 40, 39));
+    }
 
     @Test
     void productionRowOrdersHardwareBeforeLifecycleAndAdvancesBeforeComparison() {

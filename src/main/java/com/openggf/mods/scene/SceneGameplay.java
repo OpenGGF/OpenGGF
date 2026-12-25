@@ -8,15 +8,15 @@ import com.openggf.mods.run.RunSpec;
 import java.util.List;
 
 /**
- * Launches stock gameplay runs from a scene. While a run plays the scene is suspended (no
- * update or draw); when it ends the scene is resumed through
+ * Launches stock gameplay runs from a scene. A regular launch suspends scene updates
+ * and drawing. {@link #launchBehind} keeps both active. Both launches return through
  * {@link ModScene#resumed(SceneContext, com.openggf.mods.run.RunEndReason)}.
  * The capability belongs to one scene visit and must be used on the engine thread.
  * Exiting or closing that visit revokes retained references; a later visit gets a new one.
  */
 @ModApi
 public interface SceneGameplay {
-    /** Stock games whose ROMs are configured and can be launched ({@code s1}, {@code s2}, {@code s3k}). */
+    /** Stock games with configured media, including {@code scd}. Filter to the games your scene supports. */
     List<String> availableGames();
 
     /**
@@ -48,7 +48,8 @@ public interface SceneGameplay {
      * {@link RunHandle#holdControls} while the scene's menu owns the controller. When the run
      * ends the scene is resumed as after {@link #launch}.
      *
-     * @throws IllegalStateException as {@link #launch}
+     * @throws IllegalStateException as {@link #launch}, or while a
+     *                               {@link SceneContext#playStageplay} cutscene is pending or playing
      */
     default RunHandle launchBehind(RunSpec spec, RunHost host) {
         throw new UnsupportedOperationException("This scene host cannot run gameplay behind a scene");

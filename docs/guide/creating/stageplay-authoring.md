@@ -8,7 +8,7 @@ use it to direct without menus or a desktop.
 This page is the command reference and the technical detail behind it. The
 [reference](stageplay-reference.md) documents the screenplay format, and the
 [directing guide](stageplay-directing.md) explains the ideas. The tools target
-the **0.7.20261105 release**.
+**OpenGGF 0.8.20261225**.
 
 - [Set up](#set-up)
 - [A typical session](#a-typical-session)
@@ -60,13 +60,21 @@ synthesized offline and never plays through a speaker.
 
 ## A typical session
 
+Set the ROM path and a films folder outside the repository, then run the steps
+in order. `floors.json` is a query file you write first; its format is under
+[Find floors](#find-floors).
+
 ```bash
-python3 tools/stageplay/stageplay.py init --out /your/films/take1.screenplay.json
-python3 tools/stageplay/stageplay.py catalog --game s2 --rom /path/to/sonic2.gen --character tails --zone 0 --act 0
-python3 tools/stageplay/stageplay.py ground --set s2/0/0 --queries /your/films/floors.json --s2-rom /path/to/sonic2.gen
-python3 tools/stageplay/stageplay.py compile --script /your/films/take1.screenplay.json --out /your/films/take1.stageplay
-python3 tools/stageplay/stageplay.py simulate --scene /your/films/take1.stageplay --out /your/films/take1.jsonl --s2-rom /path/to/sonic2.gen
-python3 tools/stageplay/stageplay.py render --scene /your/films/take1.stageplay --out /your/films/take1.mkv --s2-rom /path/to/sonic2.gen --scale 2
+S2_ROM=/path/to/sonic2.gen
+FILMS=/your/films
+mkdir -p "$FILMS"
+
+python3 tools/stageplay/stageplay.py init --out "$FILMS/take1.screenplay.json"
+python3 tools/stageplay/stageplay.py catalog --game s2 --rom "$S2_ROM" --character tails --zone 0 --act 0
+python3 tools/stageplay/stageplay.py ground --set s2/0/0 --queries "$FILMS/floors.json" --s2-rom "$S2_ROM"
+python3 tools/stageplay/stageplay.py compile --script "$FILMS/take1.screenplay.json" --out "$FILMS/take1.stageplay"
+python3 tools/stageplay/stageplay.py simulate --scene "$FILMS/take1.stageplay" --out "$FILMS/take1.jsonl" --s2-rom "$S2_ROM"
+python3 tools/stageplay/stageplay.py render --scene "$FILMS/take1.stageplay" --out "$FILMS/take1.mkv" --s2-rom "$S2_ROM" --scale 2
 ```
 
 1. `init` writes a starter screenplay (Tails in Emerald Hill).
@@ -107,7 +115,50 @@ and act with its name, start position and `musicId`, the game's `music` list
 actions (`intents`) and its animations and sprite frames. Sound numbers are the
 game's own request IDs: Sonic 2's Emerald Hill is 130 (`$82`). With
 `--zone` and `--act` it also decodes that level and reports its playable area.
-`--character` defaults to `sonic`.
+`--character` defaults to `sonic`. `gestures` lists the names a `GESTURE` action
+accepts for that character, each with its mode, ROM animation, script entries,
+mapping frames and a short description; see
+[Poses and gestures](#poses-and-gestures).
+
+### Poses and gestures
+
+Two switches stop a Live player looking bored while it delivers lines.
+
+- `"idle": false` on a cast member holds the standing frame whenever the player
+  stands still. Each game's wait and boredom stages are later entries of one ROM
+  animation script; the switch keeps that script on its first entry. Physics,
+  input and the other animations are unchanged. Sonic CD's separate three-minute
+  give-up timer is gameplay and still runs.
+- `{"frame":120,"kind":"GESTURE","gesture":"point","holdFrames":90}` shows a
+  catalogued pose or animation for 90 frames, then hands the picture back to the
+  game. During the hold the player gets no buttons, so put it where the player
+  stands. A gesture and `"idle": false` combine: afterwards the player returns to
+  its held standing frame.
+
+Every gesture selects entries of the character's own ROM animation scripts;
+nothing is drawn by hand. A pose holds one entry, `LOOP` repeats a run of
+entries at the script's own speed, `ONCE` plays them once and holds the last,
+and `PLAY` runs the whole ROM script with its own ending.
+
+| Game | Character | Gestures |
+| --- | --- | --- |
+| `s3k` | `sonic` | `point`, `thumbs-up`, `look-back`, `foot-tap`, `face-camera`, `victory` (finger wag) |
+| `s3k` | `tails` | `face-camera`, `yawn`, `victory` |
+| `s3k` | `knuckles` | `face-camera`, `foot-tap`, `shadowbox`, `punch`, `victory` |
+| `s2` | `sonic` | `look-back`, `face-camera`, `foot-tap`, `lie-down` |
+| `s2` | `tails` | `face-camera`, `yawn` |
+| `s1` | `sonic` | `face-camera`, `foot-tap` |
+
+Knuckles' laughing and arms-crossed cutscene frames are not on his playable
+sprite sheet; they belong to the separate cutscene-Knuckles object with its own
+art, so they are not gestures. A Posed key's `animation` and `pose` fields still
+choose any script or mapping frame for hand-keyed choreography; a gesture is the
+Live-player equivalent that needs no position keys and no hand-back.
+The compiled scene stores both switches in the Live keys' `animation` and
+`pose` pair (`5`, `0` holds the idle script; a gesture's script and first entry
+select it), so the scene format is unchanged and `decompile` restores the
+screenplay form. Write new gestures in the screenplay; the editors do not set
+them.
 
 ### validate, inspect and timeline
 
@@ -116,7 +167,7 @@ check that art, sounds or levels exist; `simulate` and `render` do that.
 
 `timeline` writes one line per frame (or every `--every N` frames) with the
 time, the active set, the camera, keys, transitions, cues and `speech` (the
-voice blips, with the frame each character appears). Puppets are listed as
+voice blips, with the frame each character appears). Live players are listed as
 `UNRESOLVED` there, because their positions come from physics; use `simulate`
 for them.
 
@@ -138,10 +189,12 @@ frame, and writes JSON lines of `{frame, seconds, sample, cues}`. It needs a
 ROM flag for every game the scene uses. `--every N` only thins the output; the
 simulation still runs every frame.
 
-For each Puppet, `sample.puppets` gives its status, velocity, ground speed,
+For each Live player, `sample.puppets` gives its status, velocity, ground speed,
 whether it is airborne, and the active action's ID. Statuses are `IDLE`,
 `MOVING`, `STOPPING`, `ARRIVED` and `BLOCKED` (no progress; the action is not
-cancelled). A cast member hidden for the whole shot is `INACTIVE`.
+cancelled). A cast member hidden for the whole shot is `INACTIVE`, and a Live
+player inside a Posed interval is `POSED`: its position is the authored key's,
+and its velocity reads zero.
 
 `sample.world` adds the game's frame counters, ring placements and which have
 been collected, placed objects and their positions, and for each player:
@@ -150,6 +203,10 @@ character has in its own game, so Sonic 1 Sonic reports no insta-shield and Soni
 2 Tails no flight), ability state and timer, and the actual animation and sprite frame. Events report boarding and
 leaving objects, ring pickups and losses, hurt and recovery, ability changes
 and wait outcomes (including `WAIT_TIMED_OUT`).
+
+Props are listed among the objects as `Stageplay:<id>:PROP` at the position
+where they were drawn, so simulate shows where a held prop went
+([props and holds](stageplay-reference.md#props-and-holds)).
 
 Read actual results before rendering. A picture of a platform, a counter or a
 successful compile does not show that a character landed, rode or collected
@@ -221,7 +278,7 @@ decompile it to keep working in the screenplay.
 
 | Option | Default | Range |
 | --- | --- | --- |
-| `--frame` | 0 | A shot's first frame (objects: a visible Puppet key) |
+| `--frame` | 0 | A shot's first frame or a hand-back from Posed (objects: a visible Held key) |
 | `--start` | `WALK` | `WALK`, `JUMP`, `SPINDASH` |
 | `--travel` | `WALK` | `WALK`, `RUN` |
 | `--ending` | `GENTLE_STOP` | `GENTLE_STOP`, `HARD_STOP`, `OVERSHOOT` |
@@ -248,9 +305,24 @@ static-terrain probe proposes controller rows with the same steering as
 jumps where the terrain needs them. The live scene then replays those rows from
 the shot's first frame, and only that replay can verify the route. A verified
 player route is saved in the scene as a frozen input track (`inputTracks`,
-document version 9): the exact controller rows, replayed as recorded, with no
-commands inside its interval. A walk that fails is not retried at a run; plan
-again with `--travel RUN`. A passed check describes this exact input; later
+added in document version 9): the exact controller rows, replayed as recorded,
+with no commands inside its interval.
+
+A route may start at a hand-back from Posed as well as at a shot entry. The
+probe then starts in the air at the hand-back key's position with zero speed,
+as the scene does, and the window must end before the player's next switch to
+Posed.
+
+When a search stops without a route, the front end submits one bounded Run
+planning task of its own on the same static-terrain probe and entry, with a
+quarter of the request's node and tick budgets. Its window runs to the end of
+the shot or the actor's next key, at most 3600 frames. If running reaches and
+settles, the result message adds *terrain near x=N: needs Run* (N is where the
+stopped attempt got to), with *and more Attempt frames* when the Run route
+arrives after the request's `--frames`; a Run request that only needs more time
+says *needs more Attempt frames*. This is advice only: the rehearsal's rows are
+never offered or applied, and the shared planner itself runs no second search.
+Plan again with `--travel RUN` (and a larger `--frames`). A passed check describes this exact input; later
 edits, moving objects, water and level events can change the outcome.
 
 ### Motion details
@@ -280,16 +352,120 @@ farther destination.
 
 ### Object routes
 
-Object Puppets need a clearance box: `--half-width N --height N
+Held objects need a clearance box: `--half-width N --height N
 --foot-offset N`, with optional `--collision-path 0|1` and `--speed N` (pixels
 per frame, above 0, at most 16). An object route starts at a shot's first frame
-or at an existing visible Puppet key in the same shot, so an object can start
-**Free** for a moment before it is routed. The result, `VISUAL_TERRAIN`, is a
+or at an existing visible Held key in the same shot, so an object can start
+**Live** for a moment before it is routed. The result, `VISUAL_TERRAIN`, is a
 series of object `MOVE_TO` and `STOP` commands along the floor. It follows
 slopes and steps of up to 8 pixels, checked against the terrain on every frame;
 gaps, walls, larger steps, low ceilings, background-layer collision and moving
 solids fail. The object's own behaviour, contact and effects stay off: it is a
 visual route, not a controller.
+
+### Native two-human competition programmes
+
+The Java `StageplayRouteTool` also authors native controller programmes through
+`StageplayRoutePlanner.planNative`. This uses the existing bounded route search;
+qualification is a fresh, strictly linear replay of the frozen rows on the same
+production host. Existing scene point routes keep their current format and behaviour.
+Both editor frontends must run native programmes in an isolated worker.
+
+For S2, use `--competition-entry N --goals goals.json --s2-rom ROM --out NEW_STEM`,
+where the retail 2×2 menu entries are 0 EHZ, 1 MCZ, 2 CNZ and 3 special stage.
+Alternatively, `--native-route existing.route.json` continues its frozen rows;
+`--prefix-rows N` selects the immutable prefix and `--goals` optionally supplies a
+replacement programme. Completed prefix goals are evaluated, never reauthored.
+`--nodes` and `--ticks` bound search; `--bk2 NEW_FILE` exports exact two-pad rows.
+For a preserved traversal whose production pre-act locks changed, pass
+`--native-route FILE --retime-locks MAX_ROWS`. The Stageplay planner preserves
+every traversal row, authors bounded neutral waits from the live `input.locked`
+observation, and cold-qualifies the entire original goal program. Previous
+native stamps and anchors are discarded and need independent confirmation.
+
+Use `-Dopenggf.headless.gl=surfaceless-egl` with `DISPLAY` and
+`WAYLAND_DISPLAY` unset on Linux. Compile changed sources before running the tool.
+
+The `.route.json` manifest retains `openggf-route/1` and adds the inlet
+`{"kind":"title"}`. Its sibling `.script` holds the entire power-on/menu/controller
+sequence. `PlayerIn`/`Settled`/attachment predicates select P1 or P2; `All` combines
+both. Copied owner facts use `{"kind":"fact-equals","key":"...","value":1}`
+or `{"kind":"facts-equal","left":"...","right":"..."}` for ties.
+A host may publish `input.locked=1` while a production control lock is active.
+The planner authors neutral rows until that lock releases, preserving fresh button
+edges across witnessed native timing inlets. The S2 title card uses this contract.
+
+The S2 adapter publishes `competition.phase`, selection, act, ROM zone, results
+readiness, both ordinary actors' routines/rings/time/score/lives, zone wins, cage
+and slot-machine facts. Ordinary sprite coordinates are not special-stage avatar
+coordinates; use phase, special-stage and progress facts for special-stage entry.
+
+`--replay-native-route FILE --s2-rom ROM --out NEW_DIRECTORY` never plans: it
+replays the saved rows and writes engine pictures plus a report. Optional
+`--publish NEW_STEM` writes a freshly engine-qualified copy of those same rows.
+The CNZ flip witness matches resident art to ROM poses, excludes flat poses,
+requires a full projected cell inside a view, and checks actual framebuffer pixels.
+See `src/test/resources/routes/s2/competition/` for frozen examples.
+
+Engine qualification is not BizHawk confirmation. The title qualification override
+does not enable production `QUALIFIED_ZONES`. Native cold replay must independently
+confirm the exported movie and its goals; synchronous engine load timing can differ
+from hardware frame timing. Never insert fitted state or hand-edit traversal rows.
+
+Native programme repairs use `StageplayRoutePlanner.repairNative` with the existing
+reference-following search and copied engine observations for both participants.
+A required seam edit tries a single changed button before wider drift repair;
+qualification always replays the resulting frozen rows. Native CSV is never a
+planning reference. Goal expansion also tries the existing native-state-gated
+charge policy and moving Down/roll requests on each targeted human pad; native
+physics owns their effects, and the saved result is still just controller rows.
+
+Native BK2 export uses the verified witness prefix, then the engine gameplay suffix.
+Set `--native-witness FILE --native-anchor-rows N` during authoring or replay with
+`--publish NEW_STEM`. The manifest records `native.entry.prefixRows` (native anchor),
+`engineAnchorRows` (engine anchor), `anchorBoundary: "first-ordinary-level-lfc-zero"`,
+`movie` and the prefix `inputHash`. Counts mean completed rows: export is witness
+`[0,prefixRows)` plus engine `[engineAnchorRows,end)`. Replay verifies the observed
+engine boundary; it never derives a fitted offset or re-plans. A declared
+`native.exportBlocker` refuses export of provisional rows. Optional
+`qualification[].coverage` lists the checks a stamp actually establishes;
+a native goal pass does not claim unlisted state/pixel parity. Accepted native
+lag boundaries are recorded separately and never create input fillers. Replays also write a
+`state.csv` timeline. A menu Start carried into native pause is a gameplay frontier;
+do not insert an unpause row to work around it.
+
+`competition.presentationFrame` is the production screen's copied presentation
+counter. A fact-only menu goal with a leg `holds` invariant is an observation hold:
+the existing expander tries bounded neutral input through that leg's row limit,
+then qualifies the complete frozen rows. It never guesses missing counters or
+navigates a menu while maintaining the invariant. Other numeric fact goals use
+copied-value distance only to rank candidates; exact predicates decide success.
+This can author an intentional results dwell based on the ROM finish-grace period
+before the next Start edge, without a clock offset or native state injection.
+
+`ehz1-p1-finish-prefix` is a qualified partial programme, not zone-results or
+special-stage certification. Its earlier checkpoint instance-ID frontier was
+fixed by restoring the animal's points-child construction policy; strict identity
+equality remains mandatory. Continue frozen prefixes through the same planner.
+
+Later native loads use optional `native.inlets[]`. Each entry has `engineFromRows`
+(the first engine load/menu row replaced), plus the same anchor fields `movie`,
+`prefixRows`, `inputHash`, `engineAnchorRows`, `anchorBoundary`. The native witness
+binds its entire cold prefix through the later first ordinary Level/LFC0 boundary.
+Export verifies that all rows before the replacement equal the already-composed
+frozen input history, then substitutes the witnessed pre-level span and resumes
+engine rows at the later engine anchor. It never shifts gameplay state or inserts
+lag fillers. Changing any preceding gameplay row invalidates that witness history.
+Engine replay checks each later anchor using copied `input.levelAnchorRows` and LFC0.
+
+CLI author/replay publication can append one inlet with all four flags:
+`--native-inlet-witness FILE --native-inlet-anchor-rows N
+--engine-inlet-from-rows F --engine-inlet-anchor-rows A` (one command).
+`F` and `A` are observed engine counts; `N` is the observed native completed count.
+Do not fit them. Existing entry fields and input rows remain unchanged. Both editor
+surfaces preserve and list these imported inlets, resolve their witnesses relative
+to the route project and use the same export validation. Ordinary engine replays
+never read native witness data.
 
 ## Render
 
@@ -317,7 +493,7 @@ The editors' **Export film** runs the same exporter in a separate process. To
 run it directly:
 
 ```bash
-java --enable-native-access=ALL-UNNAMED -cp target/OpenGGF-0.7.20261105-jar-with-dependencies.jar \
+java --enable-native-access=ALL-UNNAMED -cp target/OpenGGF-0.8.20261225-jar-with-dependencies.jar \
   com.openggf.tools.StageplayCaptureTool --scene SCENE.stageplay --out FILM.mkv --s2-rom PATH
 ```
 
@@ -327,7 +503,7 @@ On macOS add `-XstartOnFirstThread` before `-cp`. On Linux, unset `DISPLAY` and
 
 ## Round trips between scene and screenplay
 
-`decompile` writes a version-7 screenplay that compiles back to the identical
+`decompile` writes a version-8 screenplay that compiles back to the identical
 scene, including unused styles, object parts, exact IDs and list order. It
 does not keep comments, formatting or your original shot names: shots come back
 as `shot0`, `shot1` and so on. Both editors' **Import screenplay** and
@@ -336,8 +512,11 @@ not change the save state or undo history.
 
 - Literal `id` fields on actions, cues and transitions keep their IDs; without
   them, IDs are generated.
-- `order` lists the IDs of `puppets`, `captions`, `audio`, `cameraEffects` and
-  `dialogue` in their saved order when that differs from shot order.
+- A `"mode": "POSED"` or `"mode": "LIVE"` field on a Live player's key records a
+  switch between Live and Posed at that frame.
+- `order` lists the IDs of `puppets` (Live players), `captions`, `audio`,
+  `cameraEffects` and `dialogue` in their saved order when that differs from
+  shot order.
 - A caption, line or shake belongs to the shot where it starts and may run into
   later shots; it is kept whole, so typing, animation and shake patterns
   survive.
@@ -354,12 +533,12 @@ python3 tools/stageplay/stageplay.py object-coverage --out coverage.json --forma
 
 `object-coverage` lists every object number for every level context of each
 game, with whether Stageplay can create it, whether its art loads, whether it
-can be directed as a Puppet or Pose, and why not. A registered object is not
+can be directed as Held or Posed, and why not. A registered object is not
 the same as one whose art is loaded and whose picture can be captured. Bosses
-that always appear at their arena show **Free: native arena position, anchor
+that always appear at their arena show **Live: native arena position, anchor
 ignored**, with the routine responsible. Objects whose directed appearance
 depends on a hardware sprite mask that cannot be kept are listed as appearance
-exclusions; direct a different appearance or keep them Free.
+exclusions; direct a different appearance or keep them Live.
 
 `--observations reviewed.json` appends reviewed samples (version-1 file, at
 most 10,000 entries, with source, ROM and scene hashes, mode, frame, evidence
@@ -371,9 +550,12 @@ covers only its exact context, frame and subtype.
 These details matter when you investigate a problem or write tools.
 
 - **One live world per shot.** Every shot starts a fresh copy of its level
-  with the real objects, rings, collision, timers and level events. Puppets get
-  controller input; nothing writes their position or velocity except the
-  shot's starting placement. Each performer uses its own game's movement rules
+  with the real objects, rings, collision, timers and level events. Live
+  players get controller input; nothing writes their position or velocity
+  except the shot's starting placement and a hand-back from Posed, which places
+  the player at its key with zero speed and lets the game's own checks decide
+  whether it lands. While Posed, the player sprite is hidden from the world and
+  the authored pose is drawn. Each performer uses its own game's movement rules
   over the shot's terrain.
 - **Isolated worlds.** Editor preview, simulation, routes, export and mod
   playback each run the scene in their own world. The editors' preview runs in
@@ -397,8 +579,9 @@ These details matter when you investigate a problem or write tools.
   parallax and deformation at the directed view, and deliberately stationary
   backgrounds (such as Death Egg's) stay still. Views taller than the game
   screen repeat the bottom row of background tiles instead of another sky.
-  Fractional zoom filters only the finished world picture; text is drawn
-  separately and stays sharp.
+  At 1×, the final camera origin rounds to the nearest native pixel after
+  easing and shake. Zoomed shots filter only the finished world picture.
+  Text is drawn separately and stays sharp.
 - **Films.** Films hide the gameplay HUD and debug overlays, and show new
   terrain at once instead of the level's load fade. Authored transitions
   control the reveal.
@@ -418,3 +601,124 @@ These details matter when you investigate a problem or write tools.
 
 Agents should also read the
 [stageplay-authoring skill](../../../.agents/skills/stageplay-authoring/SKILL.md).
+
+### Two-player programmes in both editors
+
+Open the existing Route / Tape workspace in either editor. With S2 World REV01
+loaded, New route offers the Competition title/menu host and EHZ, MCZ, CNZ or
+Special Stage entry. Both pads share a ruler; darker lanes, desaturated buttons
+and a lock mark the immutable prefix. A different level's scenery is covered by
+a neutral preview. P1 is blue, P2 purple, and joint goals teal.
+
+Add leg supports P1, P2 and Both, plus fact-equals and facts-equal with the S2
+observer key picker. Unknown/empty keys are errors. Scan copies ENGINE facts at
+the cursor; a known key absent from that observation is an inline fact-form
+error. Edit a desktop player chip, or choose an individual leg in the HUD Goals
+menu. The programme text editor preserves compound conditions and per-leg guards.
+
+Plan, replay, qualifying save, repair and scan use the isolated EGL worker and
+the shared planner. Native programmes retain their original goal cursor across
+completed prefix legs. An unchanged qualified save replays first and preserves
+both files byte for byte, including comments. Goal-only writes retain unchanged
+script spelling. Draft safety is unchanged.
+
+ENGINE qualification is distinct from BIZHAWK evidence. Native anchors records
+an observed witness, completed native/engine row counts and their shared gameplay
+boundary. Replay verifies the engine anchor; export verifies the witness hash and
+uses the shared native-prefix splice. Relative witness paths resolve from the
+route's ancestry. Changed anchors require replay before export. Provisional
+export controls are disabled, with the full reason in hover/Details; the anchor
+form preserves blockers. The frozen CNZ routes remain provisional pending lane
+F's production pause handoff correction and subsequent planner repair/native
+confirmation. These editor controls do not certify native success.
+
+### Neutral route observation holds
+
+A native goal leg may use `"goal":{"kind":"wait","rows":360}`. The planner
+supplies neutral input on both pads for that many rows and enforces the leg guard;
+replay verifies the duration. Frozen-route acceptance can also assert that the saved
+rows are neutral. This starts the hold relative to the preceding observed goal,
+without targeting an absolute timer value. `maxRows` must admit the full hold.
+S2 Competition exposes `competition.monitor.content`, `.initFrame`, `.breaker`
+and `.spawned` from the actual Obj2E owner, plus `competition.levelFrame` and
+`.levelPhase`. The player `.shield`, `.speedShoes`, `.invincibility`, `.routine`,
+`.monitors`, `.rings` and `.lives` facts can assert the award before the hold.
+The eight `routes/s2/competition/ehz-qmark-*` fixtures share a cold-title approach;
+P1 breaks the first EHZ monitor, while P2 remains near the start.
+
+### Sonic CD native scenes (development preview)
+
+Supply `--scd-rom` with your verified USA disc path. The scene game ID is `scd`;
+zone and act are registry indices, with the act index including the period
+(for example zone 0, act 1 selects R11B, Palmtree Panic 1 Past). Native terrain,
+player art and object preparation read that selected disc program. Workers
+reopen the verified media identity; disc files are not cartridge ROMs.
+
+The native entry title card finishes before Stageplay places its cast. Live
+player movement and logical `FACE_LEFT` / `FACE_RIGHT` use native controller input.
+Player-ground queries accept `scd` / `sonic`; their terrain proposals still need
+landing verification. The CD example starts at centre x=800, away from entry.
+
+CD Held/Posed object pictures retain native tile priority and foreground
+occlusion; disc-backed R11B canopy pixels include a foreground-bypass negative
+control. Posed player body, animation and accessory lookup uses the current shot
+program, including after a period change; unavailable accessory art stays absent.
+Scene `ROM_MUSIC` cues use CD native command IDs: `SCMD_R1AMUS` (15)
+selects CDDA track 3, and `SCMD_PASTMUS` uses the selected Past stage PCM bank.
+Both reach no-device production synthesis in the disc-backed scene test.
+Stageplay and route-tape game pickers include Sonic CD. The route-tape form
+uses a one-based stage number: 1–4 are act 1 Present/Past/Good/Bad Future,
+5–8 are act 2 in that order, and 9–10 are act 3 Good/Bad Future. Stageplay
+set indices remain zero-based. CD defaults to native Sonic alone.
+Native route discovery uses the configured disc locator. Route manifests bind
+a domain-separated digest of the pipeline’s verified normalized whole-disc
+identity, including audio tracks; a CUE sheet hash alone is insufficient.
+Earlier experimental CD tapes with container-byte hashes must be recreated.
+Scene route CLI `--scd-rom` uses the same media descriptor and freshness check
+as editor workers. Coverage `--game all` includes all 70 CD stage contexts;
+registry rows and supplied sample observations do not certify behavior or pixels.
+For CD observations, `romSha1` records the same verified source digest as native
+route identity, rather than the CUE sheet or container hash.
+This remains a bounded authoring preview; see the
+[validation record](../../architecture/validation/2026-11-16-sonic-cd-stageplay-editor.md).
+
+### Motion and takeoff goals
+
+A route manifest can use a `motion` goal to require a signed minimum velocity
+at a region. Set `speed` to `INERTIA` for ground speed or `HORIZONTAL` for X
+velocity. `minimumSpeed` is a raw 8.8 magnitude. Zero is treated as 1 so a
+stationary actor cannot satisfy a direction. `direction` is `LEFT` or
+`RIGHT` and refers to the signed velocity. Use `stance` to require
+`GROUNDED` or `AIRBORNE` at the destination.
+
+An airborne goal can supply `takeoffWindow` as a second
+`[left, top, right, bottom]` rectangle. The previous sample must be
+grounded in that window, and the current sample must be ascending and
+satisfy the destination. To qualify later airborne movement, follow the
+takeoff leg with another motion leg.
+
+The planner generates controller rows and replay checks the observed motion.
+The desktop and HUD editors still need structured controls for the speed
+source, threshold, direction, stance and takeoff window, plus a preview of
+both rectangles. The route manifest can express these goals now.
+
+Add an optional `landingRegion` rectangle to a motion goal with a
+`takeoffWindow` to keep that leg active until the resulting flight lands.
+Touching down outside the rectangle requires a fresh qualified takeoff. The
+planner tries the first eligible takeoff row and up to four later eligible rows
+with different jump holds. It ranks partial attempts by their progress toward
+the landing rectangle. Both editor forms will also need a landing rectangle
+control.
+
+### Target hit goals
+
+A `target-hit` leg uses the same object target as a defeat leg. It completes
+when that instance loses hit points or first reports defeat. An optional
+`hitPhase` also recognizes entry into that named provider phase, for example
+a switch reporting `pressed`. The object must be present on both sides of
+the input row in the same epoch. Spawning, disappearing, or selecting a
+different instance never counts as a hit.
+
+Search reuses the bounded encounter controller policies. Frozen replay
+checks the same state transition. A sequence can use one leg to hit a switch
+and another to damage the target it exposes.

@@ -9,6 +9,7 @@ import com.openggf.game.mode.GameplayFrameController;
 import com.openggf.game.mode.GameplayFrameDisposition;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.io.DirectoryAccess;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
@@ -57,13 +58,13 @@ public final class AuthoredStageplayServices {
 
     /** Validates declared scenes and their typed dependencies without applying or publishing services. */
     public static void validateAssets(ModAssetRoot assets, String game, List<String> resources) throws IOException {
-        if (!List.of("s1", "s2", "s3k").contains(game)) throw new IOException("Authored scenes require a stock host");
+        if (!StockGameCatalog.isStockCode(game)) throw new IOException("Authored scenes require a stock host");
         register(new ModContext("authored-scene-validation", game, assets), resources);
     }
 
     /** Fresh editor graph with the same public player registration and immutable asset preparation. */
     public static Prepared prepareForEditor(Path root, String game, List<String> resources) throws IOException {
-        if (!List.of("s1", "s2", "s3k").contains(game)) throw new IOException("Authored scenes require a stock host");
+        if (!StockGameCatalog.isStockCode(game)) throw new IOException("Authored scenes require a stock host");
         if (resources.isEmpty()) return new Prepared(blocking(resource -> null), null, List.of());
         Path source = root.toAbsolutePath().normalize();
         GameServiceBundle bundle;
@@ -195,6 +196,7 @@ public final class AuthoredStageplayServices {
         }
         @Override public boolean retainRolling() { var p = active(); return p != null && p.controller().retainRolling(); }
         @Override public boolean drawScene() { var p = active(); return p != null && p.controller().drawScene(); }
+        @Override public boolean drawScene(com.openggf.level.LevelManager levelManager) { var p = active(); return p != null && p.controller().drawScene(levelManager); }
         @Override public void drawOverlay() { var p = active(); if (p != null) p.controller().drawOverlay(); }
         @Override public com.openggf.game.presentation.RewindPresentation rewindPresentation() {
             var p = active(); return p == null ? com.openggf.game.presentation.RewindPresentation.NONE : p.controller().rewindPresentation();

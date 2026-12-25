@@ -800,9 +800,9 @@
       }
     }
   },
-  "editor.stageplay_hud.puppet_5urosi": "{value0} / Puppet",
+  "editor.stageplay_hud.puppet_5urosi": "{value0} / Live",
   "@editor.stageplay_hud.puppet_5urosi": {
-    "description": "stageplay_hud host UI: {value0} / Puppet",
+    "description": "stageplay_hud host UI: {value0} / Live",
     "placeholders": {
       "value0": {
         "type": "String",
@@ -810,9 +810,9 @@
       }
     }
   },
-  "editor.stageplay_hud.poser_rojl83": "{value0} / Poser",
+  "editor.stageplay_hud.poser_rojl83": "{value0} / Posed",
   "@editor.stageplay_hud.poser_rojl83": {
-    "description": "stageplay_hud host UI: {value0} / Poser",
+    "description": "stageplay_hud host UI: {value0} / Posed",
     "placeholders": {
       "value0": {
         "type": "String",
@@ -946,13 +946,13 @@
   "@editor.stageplay_hud.camera_take_wasd_or_arrows_pan_q_e_integer_zoom_space_s_1olj1l5": {
     "description": "stageplay_hud host UI: CAMERA TAKE / WASD or arrows pan / Q E integer zoom / Space stop"
   },
-  "editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": "PUPPET TAKE  /  A D move  /  W jump  /  release or S brake  /  Space end",
+  "editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": "LIVE TAKE  /  A D move  /  W jump  /  release or S brake  /  Space end",
   "@editor.stageplay_hud.puppet_take_a_d_move_w_jump_release_or_s_brake_space_en_12d6o0t": {
-    "description": "stageplay_hud host UI: PUPPET TAKE / A D move / W jump / release or S brake / Space end"
+    "description": "stageplay_hud host UI: LIVE TAKE  /  A D move  /  W jump  /  release or S brake  /  Space end"
   },
-  "editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": "POSER TAKE  /  WASD move  /  Space or South stop",
+  "editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": "POSED TAKE  /  WASD move  /  Space or South stop",
   "@editor.stageplay_hud.poser_take_wasd_move_space_or_south_stop_186sovq": {
-    "description": "stageplay_hud host UI: POSER TAKE / WASD move / Space or South stop"
+    "description": "stageplay_hud host UI: POSED TAKE  /  WASD move  /  Space or South stop"
   },
   "editor.stageplay_hud.camera_wasd_arrows_pan_q_e_integer_zoom_k_key_r_record_193lecu": "CAMERA  WASD/arrows pan  Q E integer zoom  K key  R record  C exit  F1 commands",
   "@editor.stageplay_hud.camera_wasd_arrows_pan_q_e_integer_zoom_k_key_r_record_193lecu": {
@@ -2006,9 +2006,57 @@
   "@editor.stageplay_workspace.remove_actor_key_action_9ry3hr": {
     "description": "Stageplay command label DELETE_KEY"
   },
-  "editor.stageplay_workspace.puppet_actions_qleqlt": "Puppet actions",
+  "editor.stageplay_workspace.puppet_actions_qleqlt": "Live actions",
   "@editor.stageplay_workspace.puppet_actions_qleqlt": {
     "description": "Stageplay command label PUPPET_ACTIONS"
+  },
+  "editor.stageplay_workspace.switch_to_posed_here": "Switch to Posed here",
+  "@editor.stageplay_workspace.switch_to_posed_here": {
+    "description": "Stageplay Live actions menu entry: stop the game at this key and hand-key the player."
+  },
+  "editor.stageplay_workspace.hand_back_to_live_here": "Hand back to Live here",
+  "@editor.stageplay_workspace.hand_back_to_live_here": {
+    "description": "Stageplay key chooser entry: return the posed player to native physics at this key with zero speed."
+  },
+  "editor.stageplay_workspace.edit_posed_key": "Edit posed key",
+  "@editor.stageplay_workspace.edit_posed_key": {
+    "description": "Stageplay key chooser entry: edit the hand-keyed pose at the playhead."
+  },
+  "editor.stageplay_workspace.remove_mode_switch_here": "Remove mode switch here",
+  "@editor.stageplay_workspace.remove_mode_switch_here": {
+    "description": "Stageplay menu entry: delete the Live/Posed switch at the playhead."
+  },
+  "editor.stageplay_workspace.mode_switch_title": "Live / Posed at this key",
+  "@editor.stageplay_workspace.mode_switch_title": {
+    "description": "Stageplay key chooser title for a player that is Posed at the playhead."
+  },
+  "editor.stageplay_workspace.mode_switch_subtitle": "Posed stops the game and shows the sprite from your keys. Hand back to Live restarts physics from the posed key with zero speed; the game decides whether the player lands or falls.",
+  "@editor.stageplay_workspace.mode_switch_subtitle": {
+    "description": "Stageplay explanation of switching a player between Live and Posed."
+  },
+  "editor.stageplay_workspace.mode_switch_needs_live_player": "Switching to Posed needs a Live player at this frame",
+  "@editor.stageplay_workspace.mode_switch_needs_live_player": {
+    "description": "Stageplay error when switching a player that is not Live."
+  },
+  "editor.stageplay_workspace.mode_switch_needs_posed_player": "Handing back to Live needs a Posed player at this frame",
+  "@editor.stageplay_workspace.mode_switch_needs_posed_player": {
+    "description": "Stageplay error when handing back a player that is not Posed."
+  },
+  "editor.stageplay_object_authoring.mode_must_be_live_held_or_posed": "Mode must be LIVE, HELD or POSED",
+  "@editor.stageplay_object_authoring.mode_must_be_live_held_or_posed": {
+    "description": "Stageplay object authoring error for an unknown object mode."
+  },
+  "editor.value.live": "Live",
+  "@editor.value.live": {
+    "description": "Display label for player mode LIVE (the game drives it). Saved form values remain unchanged."
+  },
+  "editor.value.posed": "Posed",
+  "@editor.value.posed": {
+    "description": "Display label for player mode POSED (hand-keyed). Saved form values remain unchanged."
+  },
+  "editor.value.held": "Held",
+  "@editor.value.held": {
+    "description": "Display label for object mode HELD (frozen and moved). Saved form values remain unchanged."
   },
   "editor.stageplay_workspace.plan_route_fkwmnm": "Plan route",
   "@editor.stageplay_workspace.plan_route_fkwmnm": {
@@ -2168,13 +2216,13 @@
   "@editor.stageplay_workspace.select_a_cast_member_to_edit_their_voice_17mkob7": {
     "description": "stageplay_workspace host UI: Select a cast member to edit their voice"
   },
-  "editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": "Recorded Puppet instructions. Undo removes the whole take.",
+  "editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": "Recorded Live instructions. Undo removes the whole take.",
   "@editor.stageplay_workspace.recorded_puppet_instructions_undo_removes_the_whole_tak_2p4f3p": {
-    "description": "stageplay_workspace host UI: Recorded Puppet instructions. Undo removes the whole take."
+    "description": "stageplay_workspace host UI: Recorded Live instructions. Undo removes the whole take."
   },
-  "editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": "Recorded Poser visual take. Undo removes the whole take.",
+  "editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": "Recorded Posed visual take. Undo removes the whole take.",
   "@editor.stageplay_workspace.recorded_poser_visual_take_undo_removes_the_whole_take_ikoq24": {
-    "description": "stageplay_workspace host UI: Recorded Poser visual take. Undo removes the whole take."
+    "description": "stageplay_workspace host UI: Recorded Posed visual take. Undo removes the whole take."
   },
   "editor.stageplay_workspace.playing_from_frame_seeking_is_visual_and_does_not_repla_a3odut": "Playing from frame {value0}; seeking is visual and does not replay audio.",
   "@editor.stageplay_workspace.playing_from_frame_seeking_is_visual_and_does_not_repla_a3odut": {
@@ -2186,21 +2234,21 @@
       }
     }
   },
-  "editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": "Recording Poser movement: WASD. Space stops. Undo removes the whole visual take.",
+  "editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": "Recording Posed movement: WASD. Space stops. Undo removes the whole visual take.",
   "@editor.stageplay_workspace.recording_poser_movement_wasd_space_stops_undo_removes_10mjys3": {
-    "description": "stageplay_workspace host UI: Recording Poser movement: WASD. Space stops. Undo removes the whole visual take."
+    "description": "stageplay_workspace host UI: Recording Posed movement: WASD. Space stops. Undo removes the whole visual take."
   },
-  "editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": "Recording Puppet actions: A/D move, release/S stop, W jump. Space ends the take. Goals use native acceleration.",
+  "editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": "Recording Live actions: A/D move, release/S stop, W jump. Space ends the take. Goals use native acceleration.",
   "@editor.stageplay_workspace.recording_puppet_actions_a_d_move_release_s_stop_w_jump_sje5qj": {
-    "description": "stageplay_workspace host UI: Recording Puppet actions: A/D move, release/S stop, W jump. Space ends the take. Goals use native acceleration."
+    "description": "stageplay_workspace host UI: Recording Live actions: A/D move, release/S stop, W jump. Space ends the take. Goals use native acceleration."
   },
   "editor.stageplay_workspace.select_a_cast_member_1cwgajc": "Select a cast member",
   "@editor.stageplay_workspace.select_a_cast_member_1cwgajc": {
     "description": "stageplay_workspace host UI: Select a cast member"
   },
-  "editor.stageplay_workspace.poser_x_y_i0793": "Poser x{value0} y{value1}",
+  "editor.stageplay_workspace.poser_x_y_i0793": "Posed x{value0} y{value1}",
   "@editor.stageplay_workspace.poser_x_y_i0793": {
-    "description": "stageplay_workspace host UI: Poser x{value0} y{value1}",
+    "description": "stageplay_workspace host UI: Posed x{value0} y{value1}",
     "placeholders": {
       "value0": {
         "type": "String",
@@ -2212,17 +2260,17 @@
       }
     }
   },
-  "editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": "Puppet preview unavailable",
+  "editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": "Live preview unavailable",
   "@editor.stageplay_workspace.puppet_preview_unavailable_s4kylo": {
-    "description": "stageplay_workspace host UI: Puppet preview unavailable"
+    "description": "stageplay_workspace host UI: Live preview unavailable"
   },
   "editor.stageplay_workspace.inactive_hidden_for_this_shot_12u672t": "INACTIVE / hidden for this shot",
   "@editor.stageplay_workspace.inactive_hidden_for_this_shot_12u672t": {
     "description": "stageplay_workspace host UI: INACTIVE / hidden for this shot"
   },
-  "editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": "Puppet preview must be available before recording this actor",
+  "editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": "Live preview must be available before recording this actor",
   "@editor.stageplay_workspace.puppet_preview_must_be_available_before_recording_this_na404i": {
-    "description": "stageplay_workspace host UI: Puppet preview must be available before recording this actor"
+    "description": "stageplay_workspace host UI: Live preview must be available before recording this actor"
   },
   "editor.stageplay_workspace.make_this_actor_visible_during_the_shot_before_recordin_17lixvc": "Make this actor visible during the shot before recording physics",
   "@editor.stageplay_workspace.make_this_actor_visible_during_the_shot_before_recordin_17lixvc": {
@@ -2438,9 +2486,9 @@
   "@editor.stageplay_workspace.character_1n0e4nd": {
     "description": "stageplay_workspace host UI: Character"
   },
-  "editor.stageplay_workspace.performance_puppet_poser_1l04nsq": "Performance: PUPPET / POSER",
+  "editor.stageplay_workspace.performance_puppet_poser_1l04nsq": "Mode: LIVE / POSED",
   "@editor.stageplay_workspace.performance_puppet_poser_1l04nsq": {
-    "description": "stageplay_workspace host UI: Performance: PUPPET / POSER"
+    "description": "stageplay_workspace host UI: Mode: LIVE / POSED"
   },
   "editor.stageplay_workspace.start_on_floor_true_false_kz0hnz": "Start on floor: true / false",
   "@editor.stageplay_workspace.start_on_floor_true_false_kz0hnz": {
@@ -2458,37 +2506,37 @@
   "@editor.stageplay_workspace.initial_world_centre_y_near_floor_e8m3lb": {
     "description": "stageplay_workspace host UI: Initial world centre Y (near floor)"
   },
-  "editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": "Performance must be PUPPET or POSER",
+  "editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": "Mode must be LIVE or POSED",
   "@editor.stageplay_workspace.performance_must_be_puppet_or_poser_6akrq2": {
-    "description": "stageplay_workspace host UI: Performance must be PUPPET or POSER"
+    "description": "stageplay_workspace host UI: Mode must be LIVE or POSED"
   },
   "editor.stageplay_workspace.change_actor_performance_17c2aay": "Change actor performance?",
   "@editor.stageplay_workspace.change_actor_performance_17c2aay": {
     "description": "stageplay_workspace host UI: Change actor performance?"
   },
-  "editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": "Use Puppet; replace Poser motion keys",
+  "editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": "Use Live; replace posed motion keys",
   "@editor.stageplay_workspace.use_puppet_replace_poser_motion_keys_1o5p4ap": {
-    "description": "stageplay_workspace host UI: Use Puppet; replace Poser motion keys"
+    "description": "stageplay_workspace host UI: Use Live; replace posed motion keys"
   },
-  "editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": "Use Poser; remove Puppet commands",
+  "editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": "Use Posed; remove Live actions",
   "@editor.stageplay_workspace.use_poser_remove_puppet_commands_xj5wh1": {
-    "description": "stageplay_workspace host UI: Use Poser; remove Puppet commands"
+    "description": "stageplay_workspace host UI: Use Posed; remove Live actions"
   },
   "editor.stageplay_workspace.keep_current_performance_155ccge": "Keep current performance",
   "@editor.stageplay_workspace.keep_current_performance_155ccge": {
     "description": "stageplay_workspace host UI: Keep current performance"
   },
-  "editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": "This is one undoable change. Puppet keeps shot placements and visibility; Poser starts from those placements. Undo restores all previous keys and commands.",
+  "editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": "This is one undoable change. Live keeps shot placements and visibility; Posed starts from those placements. Undo restores all previous keys and commands.",
   "@editor.stageplay_workspace.this_is_one_undoable_change_puppet_keeps_shot_placement_1ampunj": {
-    "description": "stageplay_workspace host UI: This is one undoable change. Puppet keeps shot placements and visibility; Poser starts from those placements. Undo restores all previous keys and commands."
+    "description": "stageplay_workspace host UI: This is one undoable change. Live keeps shot placements and visibility; Posed starts from those placements. Undo restores all previous keys and commands."
   },
-  "editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": "Puppet uses native movement and jumps. Floor snap attaches locally within 14 pixels of the feet; use Place on floor to search a wider band, or disable it for an airborne start. Poser controls position, animation and frames. Existing scenes keep their original mode.",
+  "editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": "Live uses native movement and jumps. Floor snap attaches locally within 14 pixels of the feet; use Place on floor to search a wider band, or disable it for an airborne start. Posed controls position, animation and frames. Switch between them at a key from the Live actions menu. Existing scenes keep their original mode.",
   "@editor.stageplay_workspace.puppet_uses_native_movement_and_jumps_floor_snap_attach_1i00qqw": {
-    "description": "stageplay_workspace host UI: Puppet uses native movement and jumps. Floor snap attaches locally within 14 pixels of the feet; use Place on floor to search a wider band, or disable it for an airborne start. Poser controls position, animation and frames. Existing scenes keep their original mode."
+    "description": "stageplay_workspace host UI: Live uses native movement and jumps. Floor snap attaches locally within 14 pixels of the feet; use Place on floor to search a wider band, or disable it for an airborne start. Posed controls position, animation and frames. Switch between them at a key from the Live actions menu. Existing scenes keep their original mode."
   },
-  "editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": "Choose PUPPET in Actor properties to direct native movement and jump actions",
+  "editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": "Choose LIVE in Actor properties, or hand back to Live at this key, to direct native movement and jump actions",
   "@editor.stageplay_workspace.choose_puppet_in_actor_properties_to_direct_native_move_rye5dk": {
-    "description": "stageplay_workspace host UI: Choose PUPPET in Actor properties to direct native movement and jump actions"
+    "description": "stageplay_workspace host UI: Choose LIVE in Actor properties, or hand back to Live at this key, to direct native movement and jump actions"
   },
   "editor.stageplay_workspace.move_to_destination_1ra2wag": "Move to destination",
   "@editor.stageplay_workspace.move_to_destination_1ra2wag": {
@@ -3580,9 +3628,9 @@
   "@editor.stageplay_workspace.place_physical_players_only_at_a_shot_boundary_use_move_1crcya9": {
     "description": "stageplay_workspace host UI: Place physical players only at a shot boundary; use movement actions inside the shot"
   },
-  "editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": "Place on floor cannot relocate FREE or release-to-FREE objects in this shot",
+  "editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": "Place on floor cannot relocate Live or release-to-Live objects in this shot",
   "@editor.stageplay_workspace.place_on_floor_cannot_relocate_free_or_release_to_free_y6c7i0": {
-    "description": "stageplay_workspace host UI: Place on floor cannot relocate FREE or release-to-FREE objects in this shot"
+    "description": "stageplay_workspace host UI: Place on floor cannot relocate Live or release-to-Live objects in this shot"
   },
   "editor.stageplay_workspace.check_inputs_and_apply_route_19uole7": "Check inputs and apply route",
   "@editor.stageplay_workspace.check_inputs_and_apply_route_19uole7": {
@@ -3760,13 +3808,13 @@
   "@editor.stageplay_workspace.apply_replaces_commands_in_the_requested_window_4bhyn7": {
     "description": "stageplay_workspace host UI: Apply replaces commands in the requested window"
   },
-  "editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": "Players start at a shot entry. Objects start at an existing visible PUPPET key in the same shot.",
+  "editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": "Players start at a shot entry or a hand-back to Live. Objects start at an existing visible HELD key in the same shot.",
   "@editor.stageplay_workspace.players_start_at_a_shot_entry_objects_start_at_an_exist_kks8rw": {
-    "description": "stageplay_workspace host UI: Players start at a shot entry. Objects start at an existing visible PUPPET key in the same shot."
+    "description": "stageplay_workspace host UI: Players start at a shot entry or a hand-back to Live. Objects start at an existing visible HELD key in the same shot."
   },
-  "editor.stageplay_workspace.puppet_actor_object_id_msp184": "Puppet actor / object ID",
+  "editor.stageplay_workspace.puppet_actor_object_id_msp184": "Live player / object ID",
   "@editor.stageplay_workspace.puppet_actor_object_id_msp184": {
-    "description": "stageplay_workspace host UI: Puppet actor / object ID"
+    "description": "stageplay_workspace host UI: Live player / object ID"
   },
   "editor.stageplay_workspace.attempt_frames_1tgqird": "Attempt frames",
   "@editor.stageplay_workspace.attempt_frames_1tgqird": {
@@ -3832,9 +3880,9 @@
   "@editor.stageplay_workspace.plan_playable_route_1s2i7e6": {
     "description": "stageplay_workspace host UI: Plan playable route"
   },
-  "editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": "Player routes start at a shot-entry frame",
+  "editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": "Player routes start at a shot-entry frame or a hand-back to Live",
   "@editor.stageplay_workspace.player_routes_start_at_a_shot_entry_frame_15kn6mb": {
-    "description": "stageplay_workspace host UI: Player routes start at a shot-entry frame"
+    "description": "stageplay_workspace host UI: Player routes start at a shot-entry frame or a hand-back to Live"
   },
   "editor.stageplay_workspace.saved_spindash_start_is_unavailable_for_this_actor_choo_u1v455": "Saved Spindash start is unavailable for this actor; choose Walk or Jump",
   "@editor.stageplay_workspace.saved_spindash_start_is_unavailable_for_this_actor_choo_u1v455": {
@@ -3942,9 +3990,9 @@
   "@editor.stageplay_object_authoring.rom_object_cast_1q2makw": {
     "description": "stageplay_object_authoring host UI: ROM object cast"
   },
-  "editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": "Free runs the native routine and its world effects. Puppet/Pose animate visual parts with AI and contacts suspended. Clear commands preserve players, attached effects and rings.",
+  "editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": "Live runs the native routine and its world effects. Held/Posed animate visual parts with AI and contacts suspended. Clear commands preserve players, attached effects and rings.",
   "@editor.stageplay_object_authoring.free_runs_the_native_routine_and_its_world_effects_pupp_ynzzmg": {
-    "description": "stageplay_object_authoring host UI: Free runs the native routine and its world effects. Puppet/Pose animate visual parts with AI and contacts suspended. Clear commands preserve players, attached effects and rings."
+    "description": "stageplay_object_authoring host UI: Live runs the native routine and its world effects. Held/Posed animate visual parts with AI and contacts suspended. Clear commands preserve players, attached effects and rings."
   },
   "editor.stageplay_object_authoring.declared_appearance_exclusions_rknmmz": "Declared appearance exclusions",
   "@editor.stageplay_object_authoring.declared_appearance_exclusions_rknmmz": {
@@ -4020,9 +4068,9 @@
   "@editor.stageplay_object_authoring.initial_anchor_y_15q49ii": {
     "description": "stageplay_object_authoring host UI: Initial anchor Y"
   },
-  "editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": "Initial mode: FREE / PUPPET / POSE",
+  "editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": "Initial mode: LIVE / HELD / POSED",
   "@editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe": {
-    "description": "stageplay_object_authoring host UI: Initial mode: FREE / PUPPET / POSE"
+    "description": "stageplay_object_authoring host UI: Initial mode: LIVE / HELD / POSED"
   },
   "editor.stageplay_object_authoring.source_anchor_properties_1nhvkc9": "Source / anchor / properties",
   "@editor.stageplay_object_authoring.source_anchor_properties_1nhvkc9": {
@@ -4032,9 +4080,9 @@
   "@editor.stageplay_object_authoring.mode_position_animation_keys_1jmj5pm": {
     "description": "stageplay_object_authoring host UI: Mode / position / animation keys"
   },
-  "editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": "Puppet move / stop commands",
+  "editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": "Held move / stop commands",
   "@editor.stageplay_object_authoring.puppet_move_stop_commands_ieiy0i": {
-    "description": "stageplay_object_authoring host UI: Puppet move / stop commands"
+    "description": "stageplay_object_authoring host UI: Held move / stop commands"
   },
   "editor.stageplay_object_authoring.remove_from_world_at_playhead_1bw5ot5": "Remove from world at playhead",
   "@editor.stageplay_object_authoring.remove_from_world_at_playhead_1bw5ot5": {
@@ -4106,9 +4154,9 @@
   "@editor.stageplay_object_authoring.frame_14kgnh": {
     "description": "stageplay_object_authoring host UI: Frame"
   },
-  "editor.stageplay_object_authoring.free_puppet_pose_1l334o9": "FREE / PUPPET / POSE",
+  "editor.stageplay_object_authoring.free_puppet_pose_1l334o9": "LIVE / HELD / POSED",
   "@editor.stageplay_object_authoring.free_puppet_pose_1l334o9": {
-    "description": "stageplay_object_authoring host UI: FREE / PUPPET / POSE"
+    "description": "stageplay_object_authoring host UI: LIVE / HELD / POSED"
   },
   "editor.stageplay_object_authoring.world_x_1gr5ctm": "World X",
   "@editor.stageplay_object_authoring.world_x_1gr5ctm": {
@@ -4216,9 +4264,9 @@
       }
     }
   },
-  "editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": "Each part path accepts up to 256 characters; up to 256 overrides are retained. Free uses native appearance and cannot have overrides.",
+  "editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": "Each part path accepts up to 256 characters; up to 256 overrides are retained. Live uses native appearance and cannot have overrides.",
   "@editor.stageplay_object_authoring.each_part_path_accepts_up_to_256_characters_up_to_256_o_186t4g4": {
-    "description": "stageplay_object_authoring host UI: Each part path accepts up to 256 characters; up to 256 overrides are retained. Free uses native appearance and cannot have overrides."
+    "description": "stageplay_object_authoring host UI: Each part path accepts up to 256 characters; up to 256 overrides are retained. Live uses native appearance and cannot have overrides."
   },
   "editor.stageplay_object_authoring.add_object_part_override_14md4zb": "Add object part override",
   "@editor.stageplay_object_authoring.add_object_part_override_14md4zb": {
@@ -4276,17 +4324,17 @@
   "@editor.stageplay_object_authoring.add_move_stop_at_playhead_1j2cd2c": {
     "description": "stageplay_object_authoring host UI: Add move / stop at playhead"
   },
-  "editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": "Visual Puppet commands",
+  "editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": "Visual Held commands",
   "@editor.stageplay_object_authoring.visual_puppet_commands_1wogw0k": {
-    "description": "stageplay_object_authoring host UI: Visual Puppet commands"
+    "description": "stageplay_object_authoring host UI: Visual Held commands"
   },
-  "editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": "MOVE_TO moves the visual anchor by speed pixels per frame. It supplies no controller input and never runs native object AI. Use Pose keys for authored frames and child part overrides.",
+  "editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": "MOVE_TO moves the visual anchor by speed pixels per frame. It supplies no controller input and never runs native object AI. Use Posed keys for authored frames and child part overrides.",
   "@editor.stageplay_object_authoring.move_to_moves_the_visual_anchor_by_speed_pixels_per_fra_18ih7i": {
-    "description": "stageplay_object_authoring host UI: MOVE_TO moves the visual anchor by speed pixels per frame. It supplies no controller input and never runs native object AI. Use Pose keys for authored frames and child part overrides."
+    "description": "stageplay_object_authoring host UI: MOVE_TO moves the visual anchor by speed pixels per frame. It supplies no controller input and never runs native object AI. Use Posed keys for authored frames and child part overrides."
   },
-  "editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": "Visual Puppet instruction",
+  "editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": "Visual Held instruction",
   "@editor.stageplay_object_authoring.visual_puppet_instruction_kry2rm": {
-    "description": "stageplay_object_authoring host UI: Visual Puppet instruction"
+    "description": "stageplay_object_authoring host UI: Visual Held instruction"
   },
   "editor.stageplay_object_authoring.move_to_stop_12zy9ii": "MOVE_TO / STOP",
   "@editor.stageplay_object_authoring.move_to_stop_12zy9ii": {
@@ -4340,17 +4388,17 @@
   "@editor.stageplay_object_authoring.delete_command_true_false_1kytt6k": {
     "description": "stageplay_object_authoring host UI: Delete command: true / false"
   },
-  "editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": "Free runs native routines and world effects; arena-bound bosses ignore the anchor. Inspect ROM object coverage before casting. Puppet/Pose suspend AI and use visual child followers.",
+  "editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": "Live runs native routines and world effects; arena-bound bosses ignore the anchor. Inspect ROM object coverage before casting. Held/Posed suspend AI and use visual child followers.",
   "@editor.stageplay_object_authoring.free_runs_native_routines_and_world_effects_arena_bound_kxjaj1": {
-    "description": "stageplay_object_authoring host UI: Free runs native routines and world effects; arena-bound bosses ignore the anchor. Inspect ROM object coverage before casting. Puppet/Pose suspend AI and use visual child followers."
+    "description": "stageplay_object_authoring host UI: Live runs native routines and world effects; arena-bound bosses ignore the anchor. Inspect ROM object coverage before casting. Held/Posed suspend AI and use visual child followers."
   },
-  "editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": "Released animal: the source set supplies native species/art. Free runs the native animal routine; Puppet/Pose use visual motion without native effects. See auxiliary routine coverage.",
+  "editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": "Released animal: the source set supplies native species/art. Live runs the native animal routine; Held/Posed use visual motion without native effects. See auxiliary routine coverage.",
   "@editor.stageplay_object_authoring.released_animal_the_source_set_supplies_native_species_1wd8ayz": {
-    "description": "stageplay_object_authoring host UI: Released animal: the source set supplies native species/art. Free runs the native animal routine; Puppet/Pose use visual motion without native effects. See auxiliary routine coverage."
+    "description": "stageplay_object_authoring host UI: Released animal: the source set supplies native species/art. Live runs the native animal routine; Held/Posed use visual motion without native effects. See auxiliary routine coverage."
   },
-  "editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": "{value0}. Puppet/Pose suspend AI; state-machine appearances use held/authored frames.",
+  "editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": "{value0}. Held/Posed suspend AI; state-machine appearances use held/authored frames.",
   "@editor.stageplay_object_authoring.puppet_pose_suspend_ai_state_machine_appearances_use_he_1gougoj": {
-    "description": "stageplay_object_authoring host UI: {value0}. Puppet/Pose suspend AI; state-machine appearances use held/authored frames.",
+    "description": "stageplay_object_authoring host UI: {value0}. Held/Posed suspend AI; state-machine appearances use held/authored frames.",
     "placeholders": {
       "value0": {
         "type": "String",
@@ -5120,9 +5168,9 @@
   "@editor.stageplay_menu_presentation.choose_a_voice_or_start_with_a_preset_68904b": {
     "description": "stageplay_menu_presentation host UI: Choose a voice or start with a preset."
   },
-  "editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": "Puppet moves with physics; Poser uses keys.",
+  "editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": "Live moves with physics; Posed uses keys.",
   "@editor.stageplay_menu_presentation.puppet_moves_with_physics_poser_uses_keys_18xi9up": {
-    "description": "stageplay_menu_presentation host UI: Puppet moves with physics; Poser uses keys."
+    "description": "stageplay_menu_presentation host UI: Live moves with physics; Posed uses keys."
   },
   "editor.stageplay_menu_presentation.actor_11kb11": "Actor",
   "@editor.stageplay_menu_presentation.actor_11kb11": {
@@ -5750,9 +5798,9 @@
   "@editor.editor_project_workspace.discard_changes_and_continue_12z0qjz": {
     "description": "editor_project_workspace host UI: Discard changes and continue"
   },
-  "editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": "Puppet preview unavailable: {value0}",
+  "editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": "Live preview unavailable: {value0}",
   "@editor.stageplay_workspace.puppet_preview_unavailable_1c1jcvp": {
-    "description": "stageplay_workspace host UI: Puppet preview unavailable: {value0}",
+    "description": "stageplay_workspace host UI: Live preview unavailable: {value0}",
     "placeholders": {
       "value0": {
         "type": "String",
@@ -5864,9 +5912,9 @@
   "@editor.stageplay_object_authoring.other_object_f2s0a7": {
     "description": "stageplay_object_authoring host UI: Other object"
   },
-  "editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": "No initialized visual graph is available at this frame. Start in Free in its native set, then switch once the native appearance has initialized.",
+  "editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": "No initialized visual graph is available at this frame. Start in Live in its native set, then switch once the native appearance has initialized.",
   "@editor.stageplay_object_authoring.no_initialized_visual_graph_is_available_at_this_frame_3zflrn": {
-    "description": "stageplay_object_authoring host UI: No initialized visual graph is available at this frame. Start in Free in its native set, then switch once the native appearance has initialized."
+    "description": "stageplay_object_authoring host UI: No initialized visual graph is available at this frame. Start in Live in its native set, then switch once the native appearance has initialized."
   },
   "mutator.mutator_configuration_screen.configure_mutators_1crs5gr": "Configure mutators",
   "@mutator.mutator_configuration_screen.configure_mutators_1crs5gr": {
@@ -5960,6 +6008,21 @@
         "type": "String",
         "example": "3"
       }
+    }
+  },
+  "mutator.pause.help": "Pause with {pause}, then hold {key} to open Mutators.",
+  "@mutator.pause.help": {
+    "description": "Mutator Lab help for opening the in-game menu after pausing.",
+    "placeholders": {
+      "pause": { "type": "String", "example": "Enter" },
+      "key": { "type": "String", "example": "Up" }
+    }
+  },
+  "mutator.pause.hold_up": "Mutators: hold {key}",
+  "@mutator.pause.hold_up": {
+    "description": "Short prompt on the pause plate for opening Mutators. Leave room for the key binding.",
+    "placeholders": {
+      "key": { "type": "String", "example": "Up" }
     }
   },
   "mutator.mutator_configuration_screen.applying_edits_m0o76l": "Applying edits",
@@ -6372,9 +6435,9 @@
   "@editor.value.fly_to": {
     "description": "Display label for canonical editor option Fly To. Saved form values remain unchanged."
   },
-  "editor.value.free": "Free",
+  "editor.value.free": "Live",
   "@editor.value.free": {
-    "description": "Display label for canonical editor option Free. Saved form values remain unchanged."
+    "description": "Display label for object mode FREE (Live: the game drives the object). Saved form values remain unchanged."
   },
   "editor.value.gentle_stop": "Gentle stop",
   "@editor.value.gentle_stop": {
@@ -6460,17 +6523,17 @@
   "@editor.value.overshoot": {
     "description": "Display label for canonical editor option Overshoot. Saved form values remain unchanged."
   },
-  "editor.value.pose": "Pose",
+  "editor.value.pose": "Posed",
   "@editor.value.pose": {
-    "description": "Display label for canonical editor option Pose. Saved form values remain unchanged."
+    "description": "Display label for object mode POSE (Posed: hand-keyed). Saved form values remain unchanged."
   },
   "editor.value.proximity": "Proximity",
   "@editor.value.proximity": {
     "description": "Display label for canonical editor option Proximity. Saved form values remain unchanged."
   },
-  "editor.value.puppet": "Puppet",
+  "editor.value.puppet": "Held",
   "@editor.value.puppet": {
-    "description": "Display label for canonical editor option Puppet. Saved form values remain unchanged."
+    "description": "Display label for object mode PUPPET (Held: frozen and moved). Saved form values remain unchanged."
   },
   "editor.value.recovered": "Recovered",
   "@editor.value.recovered": {
@@ -6864,17 +6927,17 @@
   "@editor.menu.stageplay_hud.rec_camera_take": {
     "description": "Editor menu presentation: REC CAMERA TAKE"
   },
-  "editor.menu.stageplay_hud.rec_puppet_take": "REC PUPPET TAKE",
+  "editor.menu.stageplay_hud.rec_puppet_take": "REC LIVE TAKE",
   "@editor.menu.stageplay_hud.rec_puppet_take": {
-    "description": "Editor menu presentation: REC PUPPET TAKE"
+    "description": "Editor menu presentation: REC LIVE TAKE"
   },
   "editor.menu.stageplay_hud.fractional_zoom": "FRACTIONAL ZOOM",
   "@editor.menu.stageplay_hud.fractional_zoom": {
     "description": "Editor menu presentation: FRACTIONAL ZOOM"
   },
-  "editor.menu.stageplay_hud.rec_poser_take": "REC POSER TAKE",
+  "editor.menu.stageplay_hud.rec_poser_take": "REC POSED TAKE",
   "@editor.menu.stageplay_hud.rec_poser_take": {
-    "description": "Editor menu presentation: REC POSER TAKE"
+    "description": "Editor menu presentation: REC POSED TAKE"
   },
   "editor.menu.stageplay_hud.pick_position": "PICK POSITION",
   "@editor.menu.stageplay_hud.pick_position": {
@@ -7044,17 +7107,17 @@
   "@editor.menu.editor_project_workspace.keep_the_existing_file": {
     "description": "Editor menu presentation: Keep the existing file"
   },
-  "editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": "Recording a Puppet take. Goals use native acceleration; Undo removes the whole take.",
+  "editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": "Recording a Live take. Goals use native acceleration; Undo removes the whole take.",
   "@editor.menu.stageplay_workspace.recording_a_puppet_take_goals_use_native_acceleration_undo_removes_the_whole_take": {
-    "description": "Editor menu presentation: Recording a Puppet take. Goals use native acceleration; Undo removes the whole take."
+    "description": "Editor menu presentation: Recording a Live take. Goals use native acceleration; Undo removes the whole take."
   },
   "editor.menu.stageplay_workspace.recording_a_camera_take_one_take_is_one_undo_the_prompt_bar_lists_its_keys": "Recording a camera take. One take is one undo; the prompt bar lists its keys.",
   "@editor.menu.stageplay_workspace.recording_a_camera_take_one_take_is_one_undo_the_prompt_bar_lists_its_keys": {
     "description": "Editor menu presentation: Recording a camera take. One take is one undo; the prompt bar lists its keys."
   },
-  "editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": "Recording a Poser take. Undo removes the whole visual take.",
+  "editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": "Recording a Posed take. Undo removes the whole visual take.",
   "@editor.menu.stageplay_workspace.recording_a_poser_take_undo_removes_the_whole_visual_take": {
-    "description": "Editor menu presentation: Recording a Poser take. Undo removes the whole visual take."
+    "description": "Editor menu presentation: Recording a Posed take. Undo removes the whole visual take."
   },
   "editor.menu.stageplay_workspace.unsaved_scene_edits_are_lost": "Unsaved scene edits are lost",
   "@editor.menu.stageplay_workspace.unsaved_scene_edits_are_lost": {
@@ -7165,5 +7228,1593 @@
   "editor.menu.exit.exit_without_saving": "Exit without saving",
   "@editor.menu.exit.exit_without_saving": {
     "description": "Editor menu presentation: Exit without saving"
+  },
+  "editor.project.sonic_cd": "Sonic CD",
+  "editor.project.native_stage": "Act {act} · {period}",
+  "editor.project.from_native_stage": "Create from native stage",
+  "editor.project.native_dimensions": "Starts with the selected stage layout. Use Resize level to change its size.",
+  "@editor.project.native_stage": {
+    "description": "Native source stage choice, with one-based act and time period",
+    "placeholders": {
+      "act": {
+        "type": "int"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "@editor.project.sonic_cd": {
+    "description": "Editor native project creation"
+  },
+  "@editor.project.from_native_stage": {
+    "description": "Editor native project creation"
+  },
+  "@editor.project.native_dimensions": {
+    "description": "Editor native project creation"
+  },
+  "editor.project.export_native": "Export native project",
+  "@editor.project.export_native": {
+    "description": "Editor native project export command and form title"
+  },
+  "editor.project.export_native_destination": "New folder or .zip file",
+  "@editor.project.export_native_destination": {
+    "description": "Destination for editor native project export"
+  },
+  "editor.project.export_native_description": "Share your edits with someone using the same disc",
+  "@editor.project.export_native_description": {
+    "description": "Editor native project export description"
+  },
+  "editor.host.import_content": "Import content",
+  "@editor.host.import_content": {
+    "description": "Editor command palette entry: open the content import screen to add a mod, mutator or project. Imperative command label."
+  },
+  "editor.host.stageplay_workspace": "Stageplay workspace",
+  "@editor.host.stageplay_workspace": {
+    "description": "Editor command palette entry: switch to the Stageplay cutscene editor. Stageplay is the product name of OpenGGF's staged cutscene tool."
+  },
+  "editor.host.route_tapes_workspace": "Route tapes workspace",
+  "@editor.host.route_tapes_workspace": {
+    "description": "Editor command palette entry: switch to the route tape editor, which authors replayable controller routes through a level."
+  },
+  "editor.host.playtest_finished": "Playtest finished: {reason, select, act_completed {act completed} left {left the run} aborted {stopped} load_failed {the level could not be loaded} other {ended}}",
+  "@editor.host.playtest_finished": {
+    "description": "Editor status line after a playtest returns to the editor. reason is a stable code; translate each branch.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "act_completed"
+      }
+    }
+  },
+  "editor.host.project_error": "Project error: {error}",
+  "@editor.host.project_error": {
+    "description": "Editor status line when an editor project operation failed. error is the exact diagnostic and stays untranslated.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "level.json: missing layout"
+      }
+    }
+  },
+  "editor.placement_gizmo.object": "Object",
+  "@editor.placement_gizmo.object": {
+    "description": "Editor canvas chip on a placed object whose kind is unknown."
+  },
+  "editor.placement_gizmo.camera": "Camera",
+  "@editor.placement_gizmo.camera": {
+    "description": "Editor canvas chip on a camera zone marker (an area that changes camera limits)."
+  },
+  "editor.placement_gizmo.music": "Music",
+  "@editor.placement_gizmo.music": {
+    "description": "Editor canvas chip on a music zone marker (an area that changes the background music)."
+  },
+  "editor.placement_gizmo.warp": "Warp",
+  "@editor.placement_gizmo.warp": {
+    "description": "Editor canvas chip on a warp marker that teleports the player."
+  },
+  "editor.project.omitted_native_definitions": "Omitted {chunks, plural, one {# native chunk} other {# native chunks}} and {blocks, plural, one {# block} other {# blocks}} with unavailable art or composition data. Choose another asset library for those definitions.",
+  "@editor.project.omitted_native_definitions": {
+    "description": "Editor notice after creating a blank project: some of the original game's level chunks and blocks (terrain building pieces) could not be copied because their art is unavailable. Translate the whole sentence; keep both plural counts.",
+    "placeholders": {
+      "chunks": {
+        "type": "int",
+        "example": "3"
+      },
+      "blocks": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "editor.object_property.raw": "Raw subtype",
+  "@editor.object_property.raw": {
+    "description": "Level editor object property panel: label of the raw subtype byte (0-255), the object's whole native setting value, shown below the named settings."
+  },
+  "editor.object_property.on": "On",
+  "@editor.object_property.on": {
+    "description": "Level editor object property panel: value of a switched-on setting (one bit of the object's subtype byte)."
+  },
+  "editor.object_property.off": "Off",
+  "@editor.object_property.off": {
+    "description": "Level editor object property panel: value of a switched-off setting (one bit of the object's subtype byte)."
+  },
+  "editor.object_property.unknown": "Unknown ({value})",
+  "@editor.object_property.unknown": {
+    "description": "Level editor object property panel: a stored value with no known meaning for this setting; it is kept unchanged. value is the exact hexadecimal value.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "$0A"
+      }
+    }
+  },
+  "editor.object_property.s1.flap_door.interval": "Open / close interval (seconds)",
+  "@editor.object_property.s1.flap_door.interval": {
+    "description": "Level editor object property panel: label of the 'interval' setting stored in the Sonic 1 flap door object (ID $0C), from Flap_Main (_incObj/0C LZ Flapping Door.asm:20-29). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.signpost.unused": "Unused subtype (ignored)",
+  "@editor.object_property.s1.signpost.unused": {
+    "description": "Level editor object property panel: label of the 'unused' setting stored in the Sonic 1 signpost object (ID $0D), from Sign_Main (_incObj/0D Signpost.asm:35-41). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.bridge.logs": "Log count",
+  "@editor.object_property.s1.bridge.logs": {
+    "description": "Level editor object property panel: label of the 'logs' setting stored in the Sonic 1 bridge object (ID $11), from Bri_Main (_incObj/11 GHZ Bridge.asm:26-54). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.swing.links": "Chain links (16px units)",
+  "@editor.object_property.s1.swing.links": {
+    "description": "Level editor object property panel: label of the 'links' setting stored in the Sonic 1 swing object (ID $15), from Swing_CreateLinks (_incObj/15 Swinging Platforms.asm:56-68). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.harpoon.animation": "Initial animation",
+  "@editor.object_property.s1.harpoon.animation": {
+    "description": "Level editor object property panel: label of the 'animation' setting stored in the Sonic 1 harpoon object (ID $16), from Harp_Main (_incObj/16 LZ Harpoon.asm:17-27); Ani_Harp (_anim/Harpoon.asm:5-8). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.harpoon.animation.v0": "Sideways extending",
+  "@editor.object_property.s1.harpoon.animation.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Initial animation' of the Sonic 1 harpoon object (ID $16), from Harp_Main (_incObj/16 LZ Harpoon.asm:17-27); Ani_Harp (_anim/Harpoon.asm:5-8). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.harpoon.animation.v1": "Sideways retracting",
+  "@editor.object_property.s1.harpoon.animation.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Initial animation' of the Sonic 1 harpoon object (ID $16), from Harp_Main (_incObj/16 LZ Harpoon.asm:17-27); Ani_Harp (_anim/Harpoon.asm:5-8). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.harpoon.animation.v2": "Upright extending",
+  "@editor.object_property.s1.harpoon.animation.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Initial animation' of the Sonic 1 harpoon object (ID $16), from Harp_Main (_incObj/16 LZ Harpoon.asm:17-27); Ani_Harp (_anim/Harpoon.asm:5-8). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.harpoon.animation.v3": "Upright retracting",
+  "@editor.object_property.s1.harpoon.animation.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Initial animation' of the Sonic 1 harpoon object (ID $16), from Harp_Main (_incObj/16 LZ Harpoon.asm:17-27); Ani_Harp (_anim/Harpoon.asm:5-8). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement": "Movement",
+  "@editor.object_property.s1.platform.movement": {
+    "description": "Level editor object property panel: label of the 'movement' setting stored in the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.platform.movement.v0": "Stationary",
+  "@editor.object_property.s1.platform.movement.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v1": "Horizontal",
+  "@editor.object_property.s1.platform.movement.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v2": "Vertical",
+  "@editor.object_property.s1.platform.movement.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v3": "Fall when stood on",
+  "@editor.object_property.s1.platform.movement.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v4": "Falling",
+  "@editor.object_property.s1.platform.movement.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v5": "Horizontal reversed",
+  "@editor.object_property.s1.platform.movement.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v6": "Vertical reversed",
+  "@editor.object_property.s1.platform.movement.v6": {
+    "description": "Level editor object property panel: value 6 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v7": "Rise on switch",
+  "@editor.object_property.s1.platform.movement.v7": {
+    "description": "Level editor object property panel: value 7 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v8": "Rising",
+  "@editor.object_property.s1.platform.movement.v8": {
+    "description": "Level editor object property panel: value 8 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v9": "Stationary (9)",
+  "@editor.object_property.s1.platform.movement.v9": {
+    "description": "Level editor object property panel: value 9 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v10": "Large GHZ2 vertical",
+  "@editor.object_property.s1.platform.movement.v10": {
+    "description": "Level editor object property panel: value 10 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v11": "Slow vertical",
+  "@editor.object_property.s1.platform.movement.v11": {
+    "description": "Level editor object property panel: value 11 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.platform.movement.v12": "Slow vertical reversed",
+  "@editor.object_property.s1.platform.movement.v12": {
+    "description": "Level editor object property panel: value 12 of the setting 'Movement' of the Sonic 1 platform object (ID $18), from Plat_Move (_incObj/18 Platforms.asm:130-151). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.ledge.frame": "Mapping frame",
+  "@editor.object_property.s1.ledge.frame": {
+    "description": "Level editor object property panel: label of the 'frame' setting stored in the Sonic 1 ledge object (ID $1A), from Ledge_Main (_incObj/1A, 53 Collapsing Ledges and Floors.asm:29-51). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.ledge.frame.v0": "Frame 0",
+  "@editor.object_property.s1.ledge.frame.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Mapping frame' of the Sonic 1 ledge object (ID $1A), from Ledge_Main (_incObj/1A, 53 Collapsing Ledges and Floors.asm:29-51). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.ledge.frame.v1": "Frame 1",
+  "@editor.object_property.s1.ledge.frame.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Mapping frame' of the Sonic 1 ledge object (ID $1A), from Ledge_Main (_incObj/1A, 53 Collapsing Ledges and Floors.asm:29-51). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.ball_hog.fuse": "Cannonball fuse (seconds)",
+  "@editor.object_property.s1.ball_hog.fuse": {
+    "description": "Level editor object property panel: label of the 'fuse' setting stored in the Sonic 1 ball hog object (ID $1E), from Hog_Action (_incObj/1E, 20 Badnik - Ball Hog and Cannonball.asm:46-85); CBal_Main (_incObj/1E, 20 Badnik - Ball Hog and Cannonball.asm:106-119). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.monitor.contents": "Contents",
+  "@editor.object_property.s1.monitor.contents": {
+    "description": "Level editor object property panel: label of the 'contents' setting stored in the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.monitor.contents.v0": "Static",
+  "@editor.object_property.s1.monitor.contents.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Contents' of the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.monitor.contents.v1": "Eggman",
+  "@editor.object_property.s1.monitor.contents.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Contents' of the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.monitor.contents.v2": "Sonic life",
+  "@editor.object_property.s1.monitor.contents.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Contents' of the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.monitor.contents.v3": "Speed shoes",
+  "@editor.object_property.s1.monitor.contents.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Contents' of the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.monitor.contents.v4": "Shield",
+  "@editor.object_property.s1.monitor.contents.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Contents' of the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.monitor.contents.v5": "Invincibility",
+  "@editor.object_property.s1.monitor.contents.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Contents' of the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.monitor.contents.v6": "10 rings",
+  "@editor.object_property.s1.monitor.contents.v6": {
+    "description": "Level editor object property panel: value 6 of the setting 'Contents' of the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.monitor.contents.v7": "S monitor",
+  "@editor.object_property.s1.monitor.contents.v7": {
+    "description": "Level editor object property panel: value 7 of the setting 'Contents' of the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.monitor.contents.v8": "Goggles",
+  "@editor.object_property.s1.monitor.contents.v8": {
+    "description": "Level editor object property panel: value 8 of the setting 'Contents' of the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.monitor.contents.v9": "Broken",
+  "@editor.object_property.s1.monitor.contents.v9": {
+    "description": "Level editor object property panel: value 9 of the setting 'Contents' of the Sonic 1 monitor object (ID $26), from Mon_Main (_incObj/26, 2E Monitors and Power-Ups.asm:19-65). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.jaws.turn_interval": "Turn interval (64-frame units)",
+  "@editor.object_property.s1.jaws.turn_interval": {
+    "description": "Level editor object property panel: label of the 'turnInterval' setting stored in the Sonic 1 jaws object (ID $2C), from Jaws_Main (_incObj/2C Badnik - Jaws.asm:20-42). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.button.switch": "Switch index",
+  "@editor.object_property.s1.button.switch": {
+    "description": "Level editor object property panel: label of the 'switch' setting stored in the Sonic 1 button object (ID $32), from But_Pressed (_incObj/32 Button.asm:33-77); But_Pressed (_incObj/32 Button.asm:33-108). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.button.flash": "Flashing (unused)",
+  "@editor.object_property.s1.button.flash": {
+    "description": "Level editor object property panel: label of the 'flash' setting stored in the Sonic 1 button object (ID $32), from But_Pressed (_incObj/32 Button.asm:33-77); But_Pressed (_incObj/32 Button.asm:33-108). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.button.alternate": "Set switch bit 7",
+  "@editor.object_property.s1.button.alternate": {
+    "description": "Level editor object property panel: label of the 'alternate' setting stored in the Sonic 1 button object (ID $32), from But_Pressed (_incObj/32 Button.asm:33-77); But_Pressed (_incObj/32 Button.asm:33-108). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.button.push_block": "Check MZ push block",
+  "@editor.object_property.s1.button.push_block": {
+    "description": "Level editor object property panel: label of the 'pushBlock' setting stored in the Sonic 1 button object (ID $32), from But_Pressed (_incObj/32 Button.asm:33-77); But_Pressed (_incObj/32 Button.asm:33-108). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.push_block.shape": "Shape",
+  "@editor.object_property.s1.push_block.shape": {
+    "description": "Level editor object property panel: label of the 'shape' setting stored in the Sonic 1 push block object (ID $33), from PushB_Main (_incObj/33 MZ, LZ Pushable Blocks.asm:27-53). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.push_block.shape.v0": "Single block",
+  "@editor.object_property.s1.push_block.shape.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Shape' of the Sonic 1 push block object (ID $33), from PushB_Main (_incObj/33 MZ, LZ Pushable Blocks.asm:27-53). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.push_block.shape.v1": "Four-block row",
+  "@editor.object_property.s1.push_block.shape.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Shape' of the Sonic 1 push block object (ID $33), from PushB_Main (_incObj/33 MZ, LZ Pushable Blocks.asm:27-53). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spikes.shape": "Shape",
+  "@editor.object_property.s1.spikes.shape": {
+    "description": "Level editor object property panel: label of the 'shape' setting stored in the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.spikes.shape.v0": "3 upright",
+  "@editor.object_property.s1.spikes.shape.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Shape' of the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spikes.shape.v1": "3 sideways",
+  "@editor.object_property.s1.spikes.shape.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Shape' of the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spikes.shape.v2": "1 upright",
+  "@editor.object_property.s1.spikes.shape.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Shape' of the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spikes.shape.v3": "3 upright (wide)",
+  "@editor.object_property.s1.spikes.shape.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Shape' of the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spikes.shape.v4": "6 upright (wide)",
+  "@editor.object_property.s1.spikes.shape.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Shape' of the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spikes.shape.v5": "1 sideways",
+  "@editor.object_property.s1.spikes.shape.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Shape' of the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spikes.movement": "Movement",
+  "@editor.object_property.s1.spikes.movement": {
+    "description": "Level editor object property panel: label of the 'movement' setting stored in the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.spikes.movement.v0": "Stationary",
+  "@editor.object_property.s1.spikes.movement.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Movement' of the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spikes.movement.v1": "Vertical",
+  "@editor.object_property.s1.spikes.movement.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Movement' of the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spikes.movement.v2": "Horizontal",
+  "@editor.object_property.s1.spikes.movement.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Movement' of the Sonic 1 spikes object (ID $36), from Spikes_Config (_incObj/36 Spikes.asm:22-29); Spik_TypeIndex (_incObj/36 Spikes.asm:187-191). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.capsule.part": "Capsule part",
+  "@editor.object_property.s1.capsule.part": {
+    "description": "Level editor object property panel: label of the 'part' setting stored in the Sonic 1 capsule object (ID $3E), from Pri_Var (_incObj/3E Prison Capsule.asm:32-54). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.capsule.part.v0": "Body",
+  "@editor.object_property.s1.capsule.part.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Capsule part' of the Sonic 1 capsule object (ID $3E), from Pri_Var (_incObj/3E Prison Capsule.asm:32-54). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.capsule.part.v1": "Switch",
+  "@editor.object_property.s1.capsule.part.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Capsule part' of the Sonic 1 capsule object (ID $3E), from Pri_Var (_incObj/3E Prison Capsule.asm:32-54). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.capsule.part.v2": "Unused deleted part 2",
+  "@editor.object_property.s1.capsule.part.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Capsule part' of the Sonic 1 capsule object (ID $3E), from Pri_Var (_incObj/3E Prison Capsule.asm:32-54). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.capsule.part.v3": "Unused deleted part 3",
+  "@editor.object_property.s1.capsule.part.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Capsule part' of the Sonic 1 capsule object (ID $3E), from Pri_Var (_incObj/3E Prison Capsule.asm:32-54). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spring.orientation": "Orientation",
+  "@editor.object_property.s1.spring.orientation": {
+    "description": "Level editor object property panel: label of the 'orientation' setting stored in the Sonic 1 spring object (ID $41), from Spring_Main (_incObj/41 Springs.asm:40-79). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.spring.orientation.v0": "Up",
+  "@editor.object_property.s1.spring.orientation.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Orientation' of the Sonic 1 spring object (ID $41), from Spring_Main (_incObj/41 Springs.asm:40-79). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spring.orientation.v1": "Horizontal",
+  "@editor.object_property.s1.spring.orientation.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Orientation' of the Sonic 1 spring object (ID $41), from Spring_Main (_incObj/41 Springs.asm:40-79). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spring.orientation.v2": "Down",
+  "@editor.object_property.s1.spring.orientation.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Orientation' of the Sonic 1 spring object (ID $41), from Spring_Main (_incObj/41 Springs.asm:40-79). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spring.orientation.v3": "Down (both bits)",
+  "@editor.object_property.s1.spring.orientation.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Orientation' of the Sonic 1 spring object (ID $41), from Spring_Main (_incObj/41 Springs.asm:40-79). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spring.strength": "Strength",
+  "@editor.object_property.s1.spring.strength": {
+    "description": "Level editor object property panel: label of the 'strength' setting stored in the Sonic 1 spring object (ID $41), from Spring_Main (_incObj/41 Springs.asm:40-79). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.spring.strength.v0": "Red (16 px/frame)",
+  "@editor.object_property.s1.spring.strength.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Strength' of the Sonic 1 spring object (ID $41), from Spring_Main (_incObj/41 Springs.asm:40-79). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.spring.strength.v2": "Yellow (10 px/frame)",
+  "@editor.object_property.s1.spring.strength.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Strength' of the Sonic 1 spring object (ID $41), from Spring_Main (_incObj/41 Springs.asm:40-79). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.newtron.variant": "Variant",
+  "@editor.object_property.s1.newtron.variant": {
+    "description": "Level editor object property panel: label of the 'variant' setting stored in the Sonic 1 newtron object (ID $42), from Newt_Action_ChkDistance (_incObj/42 Badnik - Newtron.asm:44-67). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.newtron.variant.v0": "Blue running",
+  "@editor.object_property.s1.newtron.variant.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Variant' of the Sonic 1 newtron object (ID $42), from Newt_Action_ChkDistance (_incObj/42 Badnik - Newtron.asm:44-67). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.newtron.variant.v1": "Green missile-firing",
+  "@editor.object_property.s1.newtron.variant.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Variant' of the Sonic 1 newtron object (ID $42), from Newt_Action_ChkDistance (_incObj/42 Badnik - Newtron.asm:44-67). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.smash_block.frame": "Mapping frame",
+  "@editor.object_property.s1.smash_block.frame": {
+    "description": "Level editor object property panel: label of the 'frame' setting stored in the Sonic 1 smash block object (ID $51), from Smab_Main (_incObj/51 MZ Smashable Green Block.asm:22-33). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.smash_block.frame.v0": "Two pieces",
+  "@editor.object_property.s1.smash_block.frame.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Mapping frame' of the Sonic 1 smash block object (ID $51), from Smab_Main (_incObj/51 MZ Smashable Green Block.asm:22-33). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.smash_block.frame.v1": "Four pieces (unused)",
+  "@editor.object_property.s1.smash_block.frame.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Mapping frame' of the Sonic 1 smash block object (ID $51), from Smab_Main (_incObj/51 MZ Smashable Green Block.asm:22-33). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.collapsing_floor.collapse": "Collapse sequence",
+  "@editor.object_property.s1.collapsing_floor.collapse": {
+    "description": "Level editor object property panel: label of the 'collapse' setting stored in the Sonic 1 collapsing floor object (ID $53), from CFlo_ChkTouch (_incObj/1A, 53 Collapsing Ledges and Floors.asm:177-198); Fragmentate_8x2Floor_NoReset (_incObj/1A, 53 Collapsing Ledges and Floors.asm:280-292). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.collapsing_floor.collapse.v0": "Left-to-right",
+  "@editor.object_property.s1.collapsing_floor.collapse.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Collapse sequence' of the Sonic 1 collapsing floor object (ID $53), from CFlo_ChkTouch (_incObj/1A, 53 Collapsing Ledges and Floors.asm:177-198); Fragmentate_8x2Floor_NoReset (_incObj/1A, 53 Collapsing Ledges and Floors.asm:280-292). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.collapsing_floor.collapse.v1": "Shuffled",
+  "@editor.object_property.s1.collapsing_floor.collapse.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Collapse sequence' of the Sonic 1 collapsing floor object (ID $53), from CFlo_ChkTouch (_incObj/1A, 53 Collapsing Ledges and Floors.asm:177-198); Fragmentate_8x2Floor_NoReset (_incObj/1A, 53 Collapsing Ledges and Floors.asm:280-292). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s1.collapsing_floor.player_side": "Reverse collapse from player side",
+  "@editor.object_property.s1.collapsing_floor.player_side": {
+    "description": "Level editor object property panel: label of the 'playerSide' setting stored in the Sonic 1 collapsing floor object (ID $53), from CFlo_ChkTouch (_incObj/1A, 53 Collapsing Ledges and Floors.asm:177-198); Fragmentate_8x2Floor_NoReset (_incObj/1A, 53 Collapsing Ledges and Floors.asm:280-292). Keep it short; it is a form label."
+  },
+  "editor.object_property.s1.checkpoint.number": "Checkpoint number",
+  "@editor.object_property.s1.checkpoint.number": {
+    "description": "Level editor object property panel: label of the 'number' setting stored in the Sonic 1 checkpoint object (ID $79), from Lamp_Main (_incObj/79 Lamppost.asm:31-43). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.signpost.unused": "Unused subtype (ignored)",
+  "@editor.object_property.s2.signpost.unused": {
+    "description": "Level editor object property panel: label of the 'unused' setting stored in the Sonic 2 signpost object (ID $0D), from Obj0D_Init (s2.asm:34636-34669). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.bridge.logs": "Log count",
+  "@editor.object_property.s2.bridge.logs": {
+    "description": "Level editor object property panel: label of the 'logs' setting stored in the Sonic 2 bridge object (ID $11), from Obj11_Init (s2.asm:21943-21964). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.swing.links": "Chain links",
+  "@editor.object_property.s2.swing.links": {
+    "description": "Level editor object property panel: label of the 'links' setting stored in the Sonic 2 swing object (ID $15), from Obj15_Init (s2.asm:22466-22515); Obj15_State4 (s2.asm:22753-22830). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.swing.style": "Swing configuration index",
+  "@editor.object_property.s2.swing.style": {
+    "description": "Level editor object property panel: label of the 'style' setting stored in the Sonic 2 swing object (ID $15), from Obj15_Init (s2.asm:22466-22515); Obj15_State4 (s2.asm:22753-22830). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.swing.detach": "Detach when ridden",
+  "@editor.object_property.s2.swing.detach": {
+    "description": "Level editor object property panel: label of the 'detach' setting stored in the Sonic 2 swing object (ID $15), from Obj15_Init (s2.asm:22466-22515); Obj15_State4 (s2.asm:22753-22830). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.platform.movement": "Movement",
+  "@editor.object_property.s2.platform.movement": {
+    "description": "Level editor object property panel: label of the 'movement' setting stored in the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.platform.movement.v0": "Stationary",
+  "@editor.object_property.s2.platform.movement.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v1": "Horizontal",
+  "@editor.object_property.s2.platform.movement.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v2": "Vertical",
+  "@editor.object_property.s2.platform.movement.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v3": "Falling trigger",
+  "@editor.object_property.s2.platform.movement.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v4": "Falling",
+  "@editor.object_property.s2.platform.movement.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v5": "Horizontal reversed",
+  "@editor.object_property.s2.platform.movement.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v6": "Vertical reversed",
+  "@editor.object_property.s2.platform.movement.v6": {
+    "description": "Level editor object property panel: value 6 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v7": "Button trigger",
+  "@editor.object_property.s2.platform.movement.v7": {
+    "description": "Level editor object property panel: value 7 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v8": "Rising",
+  "@editor.object_property.s2.platform.movement.v8": {
+    "description": "Level editor object property panel: value 8 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v9": "Stationary (9)",
+  "@editor.object_property.s2.platform.movement.v9": {
+    "description": "Level editor object property panel: value 9 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v10": "Short vertical reversed",
+  "@editor.object_property.s2.platform.movement.v10": {
+    "description": "Level editor object property panel: value 10 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v11": "Short vertical",
+  "@editor.object_property.s2.platform.movement.v11": {
+    "description": "Level editor object property panel: value 11 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v12": "Vertical alternate",
+  "@editor.object_property.s2.platform.movement.v12": {
+    "description": "Level editor object property panel: value 12 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.movement.v13": "Vertical alternate reversed",
+  "@editor.object_property.s2.platform.movement.v13": {
+    "description": "Level editor object property panel: value 13 of the setting 'Movement' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.shape": "Shape / width",
+  "@editor.object_property.s2.platform.shape": {
+    "description": "Level editor object property panel: label of the 'shape' setting stored in the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.platform.shape.v0": "Frame 0 / 64px",
+  "@editor.object_property.s2.platform.shape.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Shape / width' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.shape.v1": "Frame 1 / 64px",
+  "@editor.object_property.s2.platform.shape.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Shape / width' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.shape.v2": "Frame 2 / 64px",
+  "@editor.object_property.s2.platform.shape.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Shape / width' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.shape.v3": "Frame 3 / 128px",
+  "@editor.object_property.s2.platform.shape.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Shape / width' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.shape.v4": "Frame 4 / 96px",
+  "@editor.object_property.s2.platform.shape.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Shape / width' of the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.platform.full_solid": "Full solidity",
+  "@editor.object_property.s2.platform.full_solid": {
+    "description": "Level editor object property panel: label of the 'fullSolid' setting stored in the Sonic 2 platform object (ID $18), from Obj18_Init (s2.asm:23176-23224); Obj18_Behaviours (s2.asm:23341-23355). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.cpz_platform.movement": "Movement",
+  "@editor.object_property.s2.cpz_platform.movement": {
+    "description": "Level editor object property panel: label of the 'movement' setting stored in the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v0": "Horizontal 64px",
+  "@editor.object_property.s2.cpz_platform.movement.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v1": "Horizontal 96px",
+  "@editor.object_property.s2.cpz_platform.movement.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v2": "Vertical 128px",
+  "@editor.object_property.s2.cpz_platform.movement.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v3": "Rise when stood on",
+  "@editor.object_property.s2.cpz_platform.movement.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v4": "Rising",
+  "@editor.object_property.s2.cpz_platform.movement.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v5": "Stationary",
+  "@editor.object_property.s2.cpz_platform.movement.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v6": "Vertical acceleration",
+  "@editor.object_property.s2.cpz_platform.movement.v6": {
+    "description": "Level editor object property panel: value 6 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v7": "Vertical acceleration (raised)",
+  "@editor.object_property.s2.cpz_platform.movement.v7": {
+    "description": "Level editor object property panel: value 7 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v8": "Circular phase 0",
+  "@editor.object_property.s2.cpz_platform.movement.v8": {
+    "description": "Level editor object property panel: value 8 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v9": "Circular phase 1",
+  "@editor.object_property.s2.cpz_platform.movement.v9": {
+    "description": "Level editor object property panel: value 9 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v10": "Circular phase 2",
+  "@editor.object_property.s2.cpz_platform.movement.v10": {
+    "description": "Level editor object property panel: value 10 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v11": "Circular phase 3",
+  "@editor.object_property.s2.cpz_platform.movement.v11": {
+    "description": "Level editor object property panel: value 11 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v12": "Circular alternate 0",
+  "@editor.object_property.s2.cpz_platform.movement.v12": {
+    "description": "Level editor object property panel: value 12 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v13": "Circular alternate 1",
+  "@editor.object_property.s2.cpz_platform.movement.v13": {
+    "description": "Level editor object property panel: value 13 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v14": "Circular alternate 2",
+  "@editor.object_property.s2.cpz_platform.movement.v14": {
+    "description": "Level editor object property panel: value 14 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.movement.v15": "Circular alternate 3",
+  "@editor.object_property.s2.cpz_platform.movement.v15": {
+    "description": "Level editor object property panel: value 15 of the setting 'Movement' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.shape": "Shape / width",
+  "@editor.object_property.s2.cpz_platform.shape": {
+    "description": "Level editor object property panel: label of the 'shape' setting stored in the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.cpz_platform.shape.v0": "Frame 0 / 64px",
+  "@editor.object_property.s2.cpz_platform.shape.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Shape / width' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.shape.v1": "Frame 1 / 48px",
+  "@editor.object_property.s2.cpz_platform.shape.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Shape / width' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.shape.v2": "Frame 2 / 128px",
+  "@editor.object_property.s2.cpz_platform.shape.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Shape / width' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.cpz_platform.shape.v3": "Frame 3 / 64px",
+  "@editor.object_property.s2.cpz_platform.shape.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Shape / width' of the Sonic 2 cpz platform object (ID $19), from Obj19_SubtypeProperties (s2.asm:47948-47990); Obj19_MoveTypes (s2.asm:48030-48183). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.ledge.frame": "Mapping frame (zone art)",
+  "@editor.object_property.s2.ledge.frame": {
+    "description": "Level editor object property panel: label of the 'frame' setting stored in the Sonic 2 ledge object (ID $1A), from Obj1A_Init (s2.asm:23646-23664). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.booster.strength": "Boost speed",
+  "@editor.object_property.s2.booster.strength": {
+    "description": "Level editor object property panel: label of the 'strength' setting stored in the Sonic 2 booster object (ID $1B), from Obj1B_BoosterSpeeds (s2.asm:48206-48224). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.booster.strength.v0": "16 px/frame",
+  "@editor.object_property.s2.booster.strength.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Boost speed' of the Sonic 2 booster object (ID $1B), from Obj1B_BoosterSpeeds (s2.asm:48206-48224). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.booster.strength.v1": "10 px/frame",
+  "@editor.object_property.s2.booster.strength.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Boost speed' of the Sonic 2 booster object (ID $1B), from Obj1B_BoosterSpeeds (s2.asm:48206-48224). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.collapsing_floor.collapse": "Collapse sequence",
+  "@editor.object_property.s2.collapsing_floor.collapse": {
+    "description": "Level editor object property panel: label of the 'collapse' setting stored in the Sonic 2 collapsing floor object (ID $1F), from Obj1F (s2.asm:23754-23782). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.collapsing_floor.collapse.v0": "Left-to-right",
+  "@editor.object_property.s2.collapsing_floor.collapse.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Collapse sequence' of the Sonic 2 collapsing floor object (ID $1F), from Obj1F (s2.asm:23754-23782). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.collapsing_floor.collapse.v1": "Shuffled",
+  "@editor.object_property.s2.collapsing_floor.collapse.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Collapse sequence' of the Sonic 2 collapsing floor object (ID $1F), from Obj1F (s2.asm:23754-23782). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents": "Contents",
+  "@editor.object_property.s2.monitor.contents": {
+    "description": "Level editor object property panel: label of the 'contents' setting stored in the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.monitor.contents.v0": "Static",
+  "@editor.object_property.s2.monitor.contents.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents.v1": "Sonic life",
+  "@editor.object_property.s2.monitor.contents.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents.v2": "Tails life",
+  "@editor.object_property.s2.monitor.contents.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents.v3": "Eggman",
+  "@editor.object_property.s2.monitor.contents.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents.v4": "10 rings",
+  "@editor.object_property.s2.monitor.contents.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents.v5": "Speed shoes",
+  "@editor.object_property.s2.monitor.contents.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents.v6": "Shield",
+  "@editor.object_property.s2.monitor.contents.v6": {
+    "description": "Level editor object property panel: value 6 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents.v7": "Invincibility",
+  "@editor.object_property.s2.monitor.contents.v7": {
+    "description": "Level editor object property panel: value 7 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents.v8": "Swap",
+  "@editor.object_property.s2.monitor.contents.v8": {
+    "description": "Level editor object property panel: value 8 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents.v9": "Random",
+  "@editor.object_property.s2.monitor.contents.v9": {
+    "description": "Level editor object property panel: value 9 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.monitor.contents.v10": "Broken",
+  "@editor.object_property.s2.monitor.contents.v10": {
+    "description": "Level editor object property panel: value 10 of the setting 'Contents' of the Sonic 2 monitor object (ID $26), from Obj26_Init (s2.asm:25541-25579). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.shape": "Shape / span",
+  "@editor.object_property.s2.spikes.shape": {
+    "description": "Level editor object property panel: label of the 'shape' setting stored in the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.spikes.shape.v0": "Upright 32px",
+  "@editor.object_property.s2.spikes.shape.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Shape / span' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.shape.v1": "Upright 64px",
+  "@editor.object_property.s2.spikes.shape.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Shape / span' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.shape.v2": "Upright 96px",
+  "@editor.object_property.s2.spikes.shape.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Shape / span' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.shape.v3": "Upright 128px",
+  "@editor.object_property.s2.spikes.shape.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Shape / span' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.shape.v4": "Sideways 32px",
+  "@editor.object_property.s2.spikes.shape.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Shape / span' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.shape.v5": "Sideways 64px",
+  "@editor.object_property.s2.spikes.shape.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Shape / span' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.shape.v6": "Sideways 96px",
+  "@editor.object_property.s2.spikes.shape.v6": {
+    "description": "Level editor object property panel: value 6 of the setting 'Shape / span' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.shape.v7": "Sideways 128px",
+  "@editor.object_property.s2.spikes.shape.v7": {
+    "description": "Level editor object property panel: value 7 of the setting 'Shape / span' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.movement": "Movement",
+  "@editor.object_property.s2.spikes.movement": {
+    "description": "Level editor object property panel: label of the 'movement' setting stored in the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.spikes.movement.v0": "Stationary",
+  "@editor.object_property.s2.spikes.movement.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Movement' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.movement.v1": "Vertical",
+  "@editor.object_property.s2.spikes.movement.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Movement' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spikes.movement.v2": "Horizontal",
+  "@editor.object_property.s2.spikes.movement.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Movement' of the Sonic 2 spikes object (ID $36), from Obj36_InitData (s2.asm:29349-29388); MoveSpikes_Behaviors (s2.asm:29529-29533). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.capsule.unused": "Unused subtype (ignored)",
+  "@editor.object_property.s2.capsule.unused": {
+    "description": "Level editor object property panel: label of the 'unused' setting stored in the Sonic 2 capsule object (ID $3E), from loc_3F212 (s2.asm:84959-84995). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.spring.orientation": "Orientation",
+  "@editor.object_property.s2.spring.orientation": {
+    "description": "Level editor object property panel: label of the 'orientation' setting stored in the Sonic 2 spring object (ID $41), from Obj41_Init (s2.asm:33824-33843); Obj41_Init_Common (s2.asm:33878-33898). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.spring.orientation.v0": "Up",
+  "@editor.object_property.s2.spring.orientation.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Orientation' of the Sonic 2 spring object (ID $41), from Obj41_Init (s2.asm:33824-33843); Obj41_Init_Common (s2.asm:33878-33898). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spring.orientation.v1": "Horizontal",
+  "@editor.object_property.s2.spring.orientation.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Orientation' of the Sonic 2 spring object (ID $41), from Obj41_Init (s2.asm:33824-33843); Obj41_Init_Common (s2.asm:33878-33898). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spring.orientation.v2": "Down",
+  "@editor.object_property.s2.spring.orientation.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Orientation' of the Sonic 2 spring object (ID $41), from Obj41_Init (s2.asm:33824-33843); Obj41_Init_Common (s2.asm:33878-33898). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spring.orientation.v3": "Diagonal up",
+  "@editor.object_property.s2.spring.orientation.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Orientation' of the Sonic 2 spring object (ID $41), from Obj41_Init (s2.asm:33824-33843); Obj41_Init_Common (s2.asm:33878-33898). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spring.orientation.v4": "Diagonal down",
+  "@editor.object_property.s2.spring.orientation.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Orientation' of the Sonic 2 spring object (ID $41), from Obj41_Init (s2.asm:33824-33843); Obj41_Init_Common (s2.asm:33878-33898). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spring.strength": "Strength",
+  "@editor.object_property.s2.spring.strength": {
+    "description": "Level editor object property panel: label of the 'strength' setting stored in the Sonic 2 spring object (ID $41), from Obj41_Init (s2.asm:33824-33843); Obj41_Init_Common (s2.asm:33878-33898). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.spring.strength.v0": "Red (16 px/frame)",
+  "@editor.object_property.s2.spring.strength.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Strength' of the Sonic 2 spring object (ID $41), from Obj41_Init (s2.asm:33824-33843); Obj41_Init_Common (s2.asm:33878-33898). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.spring.strength.v1": "Yellow (10 px/frame)",
+  "@editor.object_property.s2.spring.strength.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Strength' of the Sonic 2 spring object (ID $41), from Obj41_Init (s2.asm:33824-33843); Obj41_Init_Common (s2.asm:33878-33898). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.button.switch": "Switch index",
+  "@editor.object_property.s2.button.switch": {
+    "description": "Level editor object property panel: label of the 'switch' setting stored in the Sonic 2 button object (ID $47), from Obj47_Main (s2.asm:50889-50907). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.button.alternate": "Set switch bit 7",
+  "@editor.object_property.s2.button.alternate": {
+    "description": "Level editor object property panel: label of the 'alternate' setting stored in the Sonic 2 button object (ID $47), from Obj47_Main (s2.asm:50889-50907). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.spike_block.phase": "Rotating spike phase",
+  "@editor.object_property.s2.spike_block.phase": {
+    "description": "Level editor object property panel: label of the 'phase' setting stored in the Sonic 2 spike block object (ID $68), from Obj68_Init (s2.asm:53728-53761). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.mtz_platform.movement": "Movement",
+  "@editor.object_property.s2.mtz_platform.movement": {
+    "description": "Level editor object property panel: label of the 'movement' setting stored in the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v0": "Stationary",
+  "@editor.object_property.s2.mtz_platform.movement.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v1": "Horizontal 64px",
+  "@editor.object_property.s2.mtz_platform.movement.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v2": "Horizontal 128px",
+  "@editor.object_property.s2.mtz_platform.movement.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v3": "Vertical 64px",
+  "@editor.object_property.s2.mtz_platform.movement.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v4": "Vertical 128px",
+  "@editor.object_property.s2.mtz_platform.movement.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v5": "Sink when stood on",
+  "@editor.object_property.s2.mtz_platform.movement.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v6": "Sinking",
+  "@editor.object_property.s2.mtz_platform.movement.v6": {
+    "description": "Level editor object property panel: value 6 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v7": "Descending",
+  "@editor.object_property.s2.mtz_platform.movement.v7": {
+    "description": "Level editor object property panel: value 7 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v8": "Stair smallest",
+  "@editor.object_property.s2.mtz_platform.movement.v8": {
+    "description": "Level editor object property panel: value 8 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v9": "Stair small",
+  "@editor.object_property.s2.mtz_platform.movement.v9": {
+    "description": "Level editor object property panel: value 9 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v10": "Stair large",
+  "@editor.object_property.s2.mtz_platform.movement.v10": {
+    "description": "Level editor object property panel: value 10 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.movement.v11": "Stair largest",
+  "@editor.object_property.s2.mtz_platform.movement.v11": {
+    "description": "Level editor object property panel: value 11 of the setting 'Movement' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.shape": "Shape / radii",
+  "@editor.object_property.s2.mtz_platform.shape": {
+    "description": "Level editor object property panel: label of the 'shape' setting stored in the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.mtz_platform.shape.v0": "32 x 12",
+  "@editor.object_property.s2.mtz_platform.shape.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Shape / radii' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.mtz_platform.shape.v1": "16 x 16",
+  "@editor.object_property.s2.mtz_platform.shape.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Shape / radii' of the Sonic 2 mtz platform object (ID $6B), from Obj6B_Properties (s2.asm:54394-54420); Obj6B_Types (s2.asm:54460-54472). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.floor_spike.phase": "128-frame cycle offset",
+  "@editor.object_property.s2.floor_spike.phase": {
+    "description": "Level editor object property panel: label of the 'phase' setting stored in the Sonic 2 floor spike object (ID $6D), from Obj6D_Main (s2.asm:53914-53942). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.trigger_bridge.switch": "Switch index",
+  "@editor.object_property.s2.trigger_bridge.switch": {
+    "description": "Level editor object property panel: label of the 'switch' setting stored in the Sonic 2 trigger bridge object (ID $77), from Obj77_Main (s2.asm:55982-55994). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.checkpoint.number": "Checkpoint number",
+  "@editor.object_property.s2.checkpoint.number": {
+    "description": "Level editor object property panel: label of the 'number' setting stored in the Sonic 2 checkpoint object (ID $79), from Obj79_Init (s2.asm:44580-44607). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.drawbridge.switch": "Switch index",
+  "@editor.object_property.s2.drawbridge.switch": {
+    "description": "Level editor object property panel: label of the 'switch' setting stored in the Sonic 2 drawbridge object (ID $81), from Obj81_BridgeUp (s2.asm:57114-57123). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.sol.variant": "Variant",
+  "@editor.object_property.s2.sol.variant": {
+    "description": "Level editor object property panel: label of the 'variant' setting stored in the Sonic 2 sol object (ID $95), from Obj95_Index (s2.asm:74155-74161); loc_371BA (s2.asm:74217-74224); loc_37224 (s2.asm:74258-74264). Keep it short; it is a form label."
+  },
+  "editor.object_property.s2.sol.variant.v0": "Wait then throw fireballs",
+  "@editor.object_property.s2.sol.variant.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Variant' of the Sonic 2 sol object (ID $95), from Obj95_Index (s2.asm:74155-74161); loc_371BA (s2.asm:74217-74224); loc_37224 (s2.asm:74258-74264). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s2.sol.variant.v2": "Orbiting fireballs without throwing",
+  "@editor.object_property.s2.sol.variant.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Variant' of the Sonic 2 sol object (ID $95), from Obj95_Index (s2.asm:74155-74161); loc_371BA (s2.asm:74217-74224); loc_37224 (s2.asm:74258-74264). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.monitor.contents": "Contents",
+  "@editor.object_property.s3k.monitor.contents": {
+    "description": "Level editor object property panel: label of the 'contents' setting stored in the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.monitor.contents.v0": "Eggman",
+  "@editor.object_property.s3k.monitor.contents.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Contents' of the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.monitor.contents.v1": "Life",
+  "@editor.object_property.s3k.monitor.contents.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Contents' of the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.monitor.contents.v2": "Eggman (2)",
+  "@editor.object_property.s3k.monitor.contents.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Contents' of the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.monitor.contents.v3": "10 rings",
+  "@editor.object_property.s3k.monitor.contents.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Contents' of the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.monitor.contents.v4": "Speed shoes",
+  "@editor.object_property.s3k.monitor.contents.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Contents' of the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.monitor.contents.v5": "Fire shield",
+  "@editor.object_property.s3k.monitor.contents.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Contents' of the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.monitor.contents.v6": "Lightning shield",
+  "@editor.object_property.s3k.monitor.contents.v6": {
+    "description": "Level editor object property panel: value 6 of the setting 'Contents' of the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.monitor.contents.v7": "Bubble shield",
+  "@editor.object_property.s3k.monitor.contents.v7": {
+    "description": "Level editor object property panel: value 7 of the setting 'Contents' of the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.monitor.contents.v8": "Invincibility",
+  "@editor.object_property.s3k.monitor.contents.v8": {
+    "description": "Level editor object property panel: value 8 of the setting 'Contents' of the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.monitor.contents.v9": "Super",
+  "@editor.object_property.s3k.monitor.contents.v9": {
+    "description": "Level editor object property panel: value 9 of the setting 'Contents' of the Sonic 3 & Knuckles monitor object (ID $01), from Obj_MonitorInit (sonic3k.asm:40502-40532). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.path_swap.range": "Crossing half-span",
+  "@editor.object_property.s3k.path_swap.range": {
+    "description": "Level editor object property panel: label of the 'range' setting stored in the Sonic 3 & Knuckles path swap object (ID $02), from Obj_PathSwap (sonic3k.asm:39744-39795); Obj_PathSwap (sonic3k.asm:39744-39861). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.path_swap.range.v0": "32px",
+  "@editor.object_property.s3k.path_swap.range.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Crossing half-span' of the Sonic 3 & Knuckles path swap object (ID $02), from Obj_PathSwap (sonic3k.asm:39744-39795); Obj_PathSwap (sonic3k.asm:39744-39861). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.path_swap.range.v1": "64px",
+  "@editor.object_property.s3k.path_swap.range.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Crossing half-span' of the Sonic 3 & Knuckles path swap object (ID $02), from Obj_PathSwap (sonic3k.asm:39744-39795); Obj_PathSwap (sonic3k.asm:39744-39861). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.path_swap.range.v2": "128px",
+  "@editor.object_property.s3k.path_swap.range.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Crossing half-span' of the Sonic 3 & Knuckles path swap object (ID $02), from Obj_PathSwap (sonic3k.asm:39744-39795); Obj_PathSwap (sonic3k.asm:39744-39861). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.path_swap.range.v3": "256px",
+  "@editor.object_property.s3k.path_swap.range.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Crossing half-span' of the Sonic 3 & Knuckles path swap object (ID $02), from Obj_PathSwap (sonic3k.asm:39744-39795); Obj_PathSwap (sonic3k.asm:39744-39861). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.path_swap.axis": "Crossing axis",
+  "@editor.object_property.s3k.path_swap.axis": {
+    "description": "Level editor object property panel: label of the 'axis' setting stored in the Sonic 3 & Knuckles path swap object (ID $02), from Obj_PathSwap (sonic3k.asm:39744-39795); Obj_PathSwap (sonic3k.asm:39744-39861). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.path_swap.axis.v0": "Left / right",
+  "@editor.object_property.s3k.path_swap.axis.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Crossing axis' of the Sonic 3 & Knuckles path swap object (ID $02), from Obj_PathSwap (sonic3k.asm:39744-39795); Obj_PathSwap (sonic3k.asm:39744-39861). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.path_swap.axis.v1": "Up / down",
+  "@editor.object_property.s3k.path_swap.axis.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Crossing axis' of the Sonic 3 & Knuckles path swap object (ID $02), from Obj_PathSwap (sonic3k.asm:39744-39795); Obj_PathSwap (sonic3k.asm:39744-39861). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.path_swap.grounded": "Grounded players only",
+  "@editor.object_property.s3k.path_swap.grounded": {
+    "description": "Level editor object property panel: label of the 'grounded' setting stored in the Sonic 3 & Knuckles path swap object (ID $02), from Obj_PathSwap (sonic3k.asm:39744-39795); Obj_PathSwap (sonic3k.asm:39744-39861). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.ledge.frame": "Mapping frame (zone art)",
+  "@editor.object_property.s3k.ledge.frame": {
+    "description": "Level editor object property panel: label of the 'frame' setting stored in the Sonic 3 & Knuckles ledge object (ID $04), from loc_20570 (sonic3k.asm:44851-44857). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.rock.behavior": "Break behavior",
+  "@editor.object_property.s3k.rock.behavior": {
+    "description": "Level editor object property panel: label of the 'behavior' setting stored in the Sonic 3 & Knuckles rock object (ID $05), from Obj_AIZLRZEMZRock (sonic3k.asm:43883-43895); AIZLRZEMZRock_SelectBehavior (sonic3k.asm:43924-43950); AIZLRZEMZRock_MainSolid (sonic3k.asm:43964-44024). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.rock.behavior.v0": "Solid",
+  "@editor.object_property.s3k.rock.behavior.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Break behavior' of the Sonic 3 & Knuckles rock object (ID $05), from Obj_AIZLRZEMZRock (sonic3k.asm:43883-43895); AIZLRZEMZRock_SelectBehavior (sonic3k.asm:43924-43950); AIZLRZEMZRock_MainSolid (sonic3k.asm:43964-44024). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.rock.behavior.v1": "Rolling stand break",
+  "@editor.object_property.s3k.rock.behavior.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Break behavior' of the Sonic 3 & Knuckles rock object (ID $05), from Obj_AIZLRZEMZRock (sonic3k.asm:43883-43895); AIZLRZEMZRock_SelectBehavior (sonic3k.asm:43924-43950); AIZLRZEMZRock_MainSolid (sonic3k.asm:43964-44024). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.rock.behavior.v2": "Pushable",
+  "@editor.object_property.s3k.rock.behavior.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Break behavior' of the Sonic 3 & Knuckles rock object (ID $05), from Obj_AIZLRZEMZRock (sonic3k.asm:43883-43895); AIZLRZEMZRock_SelectBehavior (sonic3k.asm:43924-43950); AIZLRZEMZRock_MainSolid (sonic3k.asm:43964-44024). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.rock.behavior.v3": "Pushable / rolling stand break",
+  "@editor.object_property.s3k.rock.behavior.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Break behavior' of the Sonic 3 & Knuckles rock object (ID $05), from Obj_AIZLRZEMZRock (sonic3k.asm:43883-43895); AIZLRZEMZRock_SelectBehavior (sonic3k.asm:43924-43950); AIZLRZEMZRock_MainSolid (sonic3k.asm:43964-44024). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.rock.behavior.v4": "Push break",
+  "@editor.object_property.s3k.rock.behavior.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Break behavior' of the Sonic 3 & Knuckles rock object (ID $05), from Obj_AIZLRZEMZRock (sonic3k.asm:43883-43895); AIZLRZEMZRock_SelectBehavior (sonic3k.asm:43924-43950); AIZLRZEMZRock_MainSolid (sonic3k.asm:43964-44024). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.rock.behavior.v8": "Vertical break",
+  "@editor.object_property.s3k.rock.behavior.v8": {
+    "description": "Level editor object property panel: value 8 of the setting 'Break behavior' of the Sonic 3 & Knuckles rock object (ID $05), from Obj_AIZLRZEMZRock (sonic3k.asm:43883-43895); AIZLRZEMZRock_SelectBehavior (sonic3k.asm:43924-43950); AIZLRZEMZRock_MainSolid (sonic3k.asm:43964-44024). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.rock.behavior.v15": "Knuckles standing break",
+  "@editor.object_property.s3k.rock.behavior.v15": {
+    "description": "Level editor object property panel: value 15 of the setting 'Break behavior' of the Sonic 3 & Knuckles rock object (ID $05), from Obj_AIZLRZEMZRock (sonic3k.asm:43883-43895); AIZLRZEMZRock_SelectBehavior (sonic3k.asm:43924-43950); AIZLRZEMZRock_MainSolid (sonic3k.asm:43964-44024). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.rock.shape": "Shape index (zone art)",
+  "@editor.object_property.s3k.rock.shape": {
+    "description": "Level editor object property panel: label of the 'shape' setting stored in the Sonic 3 & Knuckles rock object (ID $05), from Obj_AIZLRZEMZRock (sonic3k.asm:43883-43895); AIZLRZEMZRock_SelectBehavior (sonic3k.asm:43924-43950); AIZLRZEMZRock_MainSolid (sonic3k.asm:43964-44024). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.spring.orientation": "Orientation",
+  "@editor.object_property.s3k.spring.orientation": {
+    "description": "Level editor object property panel: label of the 'orientation' setting stored in the Sonic 3 & Knuckles spring object (ID $07), from Obj_Spring (sonic3k.asm:47545-47568); Spring_Common (sonic3k.asm:47682-47702). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.spring.orientation.v0": "Up",
+  "@editor.object_property.s3k.spring.orientation.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Orientation' of the Sonic 3 & Knuckles spring object (ID $07), from Obj_Spring (sonic3k.asm:47545-47568); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spring.orientation.v1": "Horizontal",
+  "@editor.object_property.s3k.spring.orientation.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Orientation' of the Sonic 3 & Knuckles spring object (ID $07), from Obj_Spring (sonic3k.asm:47545-47568); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spring.orientation.v2": "Down",
+  "@editor.object_property.s3k.spring.orientation.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Orientation' of the Sonic 3 & Knuckles spring object (ID $07), from Obj_Spring (sonic3k.asm:47545-47568); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spring.orientation.v3": "Diagonal up",
+  "@editor.object_property.s3k.spring.orientation.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Orientation' of the Sonic 3 & Knuckles spring object (ID $07), from Obj_Spring (sonic3k.asm:47545-47568); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spring.orientation.v4": "Diagonal down",
+  "@editor.object_property.s3k.spring.orientation.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Orientation' of the Sonic 3 & Knuckles spring object (ID $07), from Obj_Spring (sonic3k.asm:47545-47568); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spring.strength": "Strength",
+  "@editor.object_property.s3k.spring.strength": {
+    "description": "Level editor object property panel: label of the 'strength' setting stored in the Sonic 3 & Knuckles spring object (ID $07), from Obj_Spring (sonic3k.asm:47545-47568); Spring_Common (sonic3k.asm:47682-47702). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.spring.strength.v0": "Red (16 px/frame)",
+  "@editor.object_property.s3k.spring.strength.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Strength' of the Sonic 3 & Knuckles spring object (ID $07), from Obj_Spring (sonic3k.asm:47545-47568); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spring.strength.v1": "Yellow (10 px/frame)",
+  "@editor.object_property.s3k.spring.strength.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Strength' of the Sonic 3 & Knuckles spring object (ID $07), from Obj_Spring (sonic3k.asm:47545-47568); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.shape": "Shape / span",
+  "@editor.object_property.s3k.spikes.shape": {
+    "description": "Level editor object property panel: label of the 'shape' setting stored in the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.spikes.shape.v0": "Upright 32px",
+  "@editor.object_property.s3k.spikes.shape.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Shape / span' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.shape.v1": "Upright 64px",
+  "@editor.object_property.s3k.spikes.shape.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Shape / span' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.shape.v2": "Upright 96px",
+  "@editor.object_property.s3k.spikes.shape.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Shape / span' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.shape.v3": "Upright 128px",
+  "@editor.object_property.s3k.spikes.shape.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Shape / span' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.shape.v4": "Sideways 32px",
+  "@editor.object_property.s3k.spikes.shape.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Shape / span' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.shape.v5": "Sideways 64px",
+  "@editor.object_property.s3k.spikes.shape.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Shape / span' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.shape.v6": "Sideways 96px",
+  "@editor.object_property.s3k.spikes.shape.v6": {
+    "description": "Level editor object property panel: value 6 of the setting 'Shape / span' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.shape.v7": "Sideways 128px",
+  "@editor.object_property.s3k.spikes.shape.v7": {
+    "description": "Level editor object property panel: value 7 of the setting 'Shape / span' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.movement": "Movement",
+  "@editor.object_property.s3k.spikes.movement": {
+    "description": "Level editor object property panel: label of the 'movement' setting stored in the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.spikes.movement.v0": "Stationary",
+  "@editor.object_property.s3k.spikes.movement.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Movement' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.movement.v1": "Vertical",
+  "@editor.object_property.s3k.spikes.movement.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Movement' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.movement.v2": "Horizontal",
+  "@editor.object_property.s3k.spikes.movement.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Movement' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.spikes.movement.v3": "Push-triggered sideways",
+  "@editor.object_property.s3k.spikes.movement.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Movement' of the Sonic 3 & Knuckles spikes object (ID $08), from Spikes_Dimensions (sonic3k.asm:48958-49022); off_242C4 (sonic3k.asm:49279-49300); loc_24356 (sonic3k.asm:49339-49359). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.breakable_wall.frame": "Mapping frame (zone art)",
+  "@editor.object_property.s3k.breakable_wall.frame": {
+    "description": "Level editor object property panel: label of the 'frame' setting stored in the Sonic 3 & Knuckles breakable wall object (ID $0D), from Obj_BreakableWall (sonic3k.asm:45564-45580). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.breakable_wall.remove_on_trigger": "Remove after trigger 0",
+  "@editor.object_property.s3k.breakable_wall.remove_on_trigger": {
+    "description": "Level editor object property panel: label of the 'removeOnTrigger' setting stored in the Sonic 3 & Knuckles breakable wall object (ID $0D), from Obj_BreakableWall (sonic3k.asm:45564-45580). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.auto_spin.range": "Crossing half-span",
+  "@editor.object_property.s3k.auto_spin.range": {
+    "description": "Level editor object property panel: label of the 'range' setting stored in the Sonic 3 & Knuckles auto spin object (ID $26), from Obj_AutoSpin (sonic3k.asm:42340-42382); AutoSpin_CheckHorizontalPlayer (sonic3k.asm:42417-42436). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.auto_spin.range.v0": "32px",
+  "@editor.object_property.s3k.auto_spin.range.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Crossing half-span' of the Sonic 3 & Knuckles auto spin object (ID $26), from Obj_AutoSpin (sonic3k.asm:42340-42382); AutoSpin_CheckHorizontalPlayer (sonic3k.asm:42417-42436). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.auto_spin.range.v1": "64px",
+  "@editor.object_property.s3k.auto_spin.range.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Crossing half-span' of the Sonic 3 & Knuckles auto spin object (ID $26), from Obj_AutoSpin (sonic3k.asm:42340-42382); AutoSpin_CheckHorizontalPlayer (sonic3k.asm:42417-42436). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.auto_spin.range.v2": "128px",
+  "@editor.object_property.s3k.auto_spin.range.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Crossing half-span' of the Sonic 3 & Knuckles auto spin object (ID $26), from Obj_AutoSpin (sonic3k.asm:42340-42382); AutoSpin_CheckHorizontalPlayer (sonic3k.asm:42417-42436). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.auto_spin.range.v3": "256px",
+  "@editor.object_property.s3k.auto_spin.range.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Crossing half-span' of the Sonic 3 & Knuckles auto spin object (ID $26), from Obj_AutoSpin (sonic3k.asm:42340-42382); AutoSpin_CheckHorizontalPlayer (sonic3k.asm:42417-42436). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.auto_spin.axis": "Crossing axis",
+  "@editor.object_property.s3k.auto_spin.axis": {
+    "description": "Level editor object property panel: label of the 'axis' setting stored in the Sonic 3 & Knuckles auto spin object (ID $26), from Obj_AutoSpin (sonic3k.asm:42340-42382); AutoSpin_CheckHorizontalPlayer (sonic3k.asm:42417-42436). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.auto_spin.axis.v0": "Left / right",
+  "@editor.object_property.s3k.auto_spin.axis.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Crossing axis' of the Sonic 3 & Knuckles auto spin object (ID $26), from Obj_AutoSpin (sonic3k.asm:42340-42382); AutoSpin_CheckHorizontalPlayer (sonic3k.asm:42417-42436). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.auto_spin.axis.v1": "Up / down",
+  "@editor.object_property.s3k.auto_spin.axis.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Crossing axis' of the Sonic 3 & Knuckles auto spin object (ID $26), from Obj_AutoSpin (sonic3k.asm:42340-42382); AutoSpin_CheckHorizontalPlayer (sonic3k.asm:42417-42436). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.auto_spin.grounded": "Grounded players only",
+  "@editor.object_property.s3k.auto_spin.grounded": {
+    "description": "Level editor object property panel: label of the 'grounded' setting stored in the Sonic 3 & Knuckles auto spin object (ID $26), from Obj_AutoSpin (sonic3k.asm:42340-42382); AutoSpin_CheckHorizontalPlayer (sonic3k.asm:42417-42436). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.invisible_block.width": "Half-width: (value + 1) x 8px",
+  "@editor.object_property.s3k.invisible_block.width": {
+    "description": "Level editor object property panel: label of the 'width' setting stored in the Sonic 3 & Knuckles invisible block object (ID $28), from Obj_InvisibleBlock (sonic3k.asm:42701-42717). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.invisible_block.height": "Half-height: (value + 1) x 8px",
+  "@editor.object_property.s3k.invisible_block.height": {
+    "description": "Level editor object property panel: label of the 'height' setting stored in the Sonic 3 & Knuckles invisible block object (ID $28), from Obj_InvisibleBlock (sonic3k.asm:42701-42717). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.button.switch": "Switch index",
+  "@editor.object_property.s3k.button.switch": {
+    "description": "Level editor object property panel: label of the 'switch' setting stored in the Sonic 3 & Knuckles button object (ID $33), from loc_2C58A (sonic3k.asm:60796-60805); loc_2C5BE (sonic3k.asm:60819-60835); loc_2C62C (sonic3k.asm:60853-60859). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.button.latch": "Keep switch set after release",
+  "@editor.object_property.s3k.button.latch": {
+    "description": "Level editor object property panel: label of the 'latch' setting stored in the Sonic 3 & Knuckles button object (ID $33), from loc_2C58A (sonic3k.asm:60796-60805); loc_2C5BE (sonic3k.asm:60819-60835); loc_2C62C (sonic3k.asm:60853-60859). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.button.top_only": "Top-only solidity",
+  "@editor.object_property.s3k.button.top_only": {
+    "description": "Level editor object property panel: label of the 'topOnly' setting stored in the Sonic 3 & Knuckles button object (ID $33), from loc_2C58A (sonic3k.asm:60796-60805); loc_2C5BE (sonic3k.asm:60819-60835); loc_2C62C (sonic3k.asm:60853-60859). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.button.alternate": "Set switch bit 7",
+  "@editor.object_property.s3k.button.alternate": {
+    "description": "Level editor object property panel: label of the 'alternate' setting stored in the Sonic 3 & Knuckles button object (ID $33), from loc_2C58A (sonic3k.asm:60796-60805); loc_2C5BE (sonic3k.asm:60819-60835); loc_2C62C (sonic3k.asm:60853-60859). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.checkpoint.number": "Checkpoint number",
+  "@editor.object_property.s3k.checkpoint.number": {
+    "description": "Level editor object property panel: label of the 'number' setting stored in the Sonic 3 & Knuckles checkpoint object (ID $34), from loc_2CFC0 (sonic3k.asm:61613-61636). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.retracting_spring.orientation": "Orientation",
+  "@editor.object_property.s3k.retracting_spring.orientation": {
+    "description": "Level editor object property panel: label of the 'orientation' setting stored in the Sonic 3 & Knuckles retracting spring object (ID $3D), from Obj_RetractingSpring (sonic3k.asm:48455-48470); Spring_Common (sonic3k.asm:47682-47702). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.retracting_spring.orientation.v0": "Up",
+  "@editor.object_property.s3k.retracting_spring.orientation.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Orientation' of the Sonic 3 & Knuckles retracting spring object (ID $3D), from Obj_RetractingSpring (sonic3k.asm:48455-48470); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.retracting_spring.orientation.v1": "Horizontal",
+  "@editor.object_property.s3k.retracting_spring.orientation.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Orientation' of the Sonic 3 & Knuckles retracting spring object (ID $3D), from Obj_RetractingSpring (sonic3k.asm:48455-48470); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.retracting_spring.orientation.v2": "Down",
+  "@editor.object_property.s3k.retracting_spring.orientation.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Orientation' of the Sonic 3 & Knuckles retracting spring object (ID $3D), from Obj_RetractingSpring (sonic3k.asm:48455-48470); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.retracting_spring.orientation.v3": "Diagonal up",
+  "@editor.object_property.s3k.retracting_spring.orientation.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Orientation' of the Sonic 3 & Knuckles retracting spring object (ID $3D), from Obj_RetractingSpring (sonic3k.asm:48455-48470); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.retracting_spring.orientation.v4": "Diagonal down",
+  "@editor.object_property.s3k.retracting_spring.orientation.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Orientation' of the Sonic 3 & Knuckles retracting spring object (ID $3D), from Obj_RetractingSpring (sonic3k.asm:48455-48470); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.retracting_spring.strength": "Strength",
+  "@editor.object_property.s3k.retracting_spring.strength": {
+    "description": "Level editor object property panel: label of the 'strength' setting stored in the Sonic 3 & Knuckles retracting spring object (ID $3D), from Obj_RetractingSpring (sonic3k.asm:48455-48470); Spring_Common (sonic3k.asm:47682-47702). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.retracting_spring.strength.v0": "Red (16 px/frame)",
+  "@editor.object_property.s3k.retracting_spring.strength.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Strength' of the Sonic 3 & Knuckles retracting spring object (ID $3D), from Obj_RetractingSpring (sonic3k.asm:48455-48470); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.retracting_spring.strength.v1": "Yellow (10 px/frame)",
+  "@editor.object_property.s3k.retracting_spring.strength.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Strength' of the Sonic 3 & Knuckles retracting spring object (ID $3D), from Obj_RetractingSpring (sonic3k.asm:48455-48470); Spring_Common (sonic3k.asm:47682-47702). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement": "Movement",
+  "@editor.object_property.s3k.floating_platform.movement": {
+    "description": "Level editor object property panel: label of the 'movement' setting stored in the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v0": "Stationary",
+  "@editor.object_property.s3k.floating_platform.movement.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v1": "Horizontal 64px",
+  "@editor.object_property.s3k.floating_platform.movement.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v2": "Horizontal 128px",
+  "@editor.object_property.s3k.floating_platform.movement.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v3": "Vertical 64px",
+  "@editor.object_property.s3k.floating_platform.movement.v3": {
+    "description": "Level editor object property panel: value 3 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v4": "Vertical 128px",
+  "@editor.object_property.s3k.floating_platform.movement.v4": {
+    "description": "Level editor object property panel: value 4 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v5": "Diagonal up",
+  "@editor.object_property.s3k.floating_platform.movement.v5": {
+    "description": "Level editor object property panel: value 5 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v6": "Diagonal down",
+  "@editor.object_property.s3k.floating_platform.movement.v6": {
+    "description": "Level editor object property panel: value 6 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v7": "Rising",
+  "@editor.object_property.s3k.floating_platform.movement.v7": {
+    "description": "Level editor object property panel: value 7 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v8": "Square 32px",
+  "@editor.object_property.s3k.floating_platform.movement.v8": {
+    "description": "Level editor object property panel: value 8 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v9": "Square 96px",
+  "@editor.object_property.s3k.floating_platform.movement.v9": {
+    "description": "Level editor object property panel: value 9 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v10": "Square 160px",
+  "@editor.object_property.s3k.floating_platform.movement.v10": {
+    "description": "Level editor object property panel: value 10 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v11": "Square 224px",
+  "@editor.object_property.s3k.floating_platform.movement.v11": {
+    "description": "Level editor object property panel: value 11 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.movement.v12": "Horizontal 256px",
+  "@editor.object_property.s3k.floating_platform.movement.v12": {
+    "description": "Level editor object property panel: value 12 of the setting 'Movement' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.shape": "Shape / radii",
+  "@editor.object_property.s3k.floating_platform.shape": {
+    "description": "Level editor object property panel: label of the 'shape' setting stored in the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep it short; it is a form label."
+  },
+  "editor.object_property.s3k.floating_platform.shape.v0": "32 x 32",
+  "@editor.object_property.s3k.floating_platform.shape.v0": {
+    "description": "Level editor object property panel: value 0 of the setting 'Shape / radii' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.shape.v1": "24 x 12",
+  "@editor.object_property.s3k.floating_platform.shape.v1": {
+    "description": "Level editor object property panel: value 1 of the setting 'Shape / radii' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.object_property.s3k.floating_platform.shape.v2": "32 x 20",
+  "@editor.object_property.s3k.floating_platform.shape.v2": {
+    "description": "Level editor object property panel: value 2 of the setting 'Shape / radii' of the Sonic 3 & Knuckles floating platform object (ID $51), from byte_254FA (sonic3k.asm:50792-50801); Obj_FloatingPlatform (sonic3k.asm:50803-50868); FloatingPlatformIndex (sonic3k.asm:50219-50232). Keep numbers, units (px, px/frame) and zone initials."
+  },
+  "editor.stageplay_props.action": "Props and holds",
+  "@editor.stageplay_props.action": {
+    "description": "Stageplay command label PROPS: picture props characters can hold"
+  },
+  "editor.stageplay_props.title": "Props and holds",
+  "@editor.stageplay_props.title": {
+    "description": "Title of the Stageplay props menu"
+  },
+  "editor.stageplay_props.subtitle": "Choose a prop to hold, pass or drop at the playhead",
+  "@editor.stageplay_props.subtitle": {
+    "description": "Hint under the Stageplay props menu title"
+  },
+  "editor.stageplay_props.empty": "Choose a PNG from the scene folder to add your first prop",
+  "@editor.stageplay_props.empty": {
+    "description": "Hint when the scene has no props yet"
+  },
+  "editor.stageplay_props.add_picture_prop": "Add picture prop",
+  "@editor.stageplay_props.add_picture_prop": {
+    "description": "Action and form title: add a PNG prop to the Stageplay scene"
+  },
+  "editor.stageplay_props.prop_note": "{picture} · {holder}",
+  "@editor.stageplay_props.prop_note": {
+    "description": "Second line of a prop row: its PNG path and who holds it at the playhead",
+    "placeholders": {
+      "picture": {
+        "type": "String",
+        "example": "3"
+      },
+      "holder": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.stageplay_props.holds": "Holds",
+  "@editor.stageplay_props.holds": {
+    "description": "Action listing every hold and drop in the scene"
+  },
+  "editor.stageplay_props.holds_note": "Holds and drops: {count}",
+  "@editor.stageplay_props.holds_note": {
+    "description": "Second line of the Holds row",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.stageplay_props.holds_help": "Select a hold or drop to remove it",
+  "@editor.stageplay_props.holds_help": {
+    "description": "Hint on the list of holds"
+  },
+  "editor.stageplay_props.hold_row": "Frame {frame}: {item} to {holder}",
+  "@editor.stageplay_props.hold_row": {
+    "description": "One hold in the list: at a frame, an item goes to a holder",
+    "placeholders": {
+      "frame": {
+        "type": "String",
+        "example": "3"
+      },
+      "item": {
+        "type": "String",
+        "example": "3"
+      },
+      "holder": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.stageplay_props.remove_hold_note": "Remove this event",
+  "@editor.stageplay_props.remove_hold_note": {
+    "description": "Second line of a hold row"
+  },
+  "editor.stageplay_props.hold": "Hold or hand over here",
+  "@editor.stageplay_props.hold": {
+    "description": "Action: a character holds this prop from the playhead frame"
+  },
+  "editor.stageplay_props.drop": "Drop here",
+  "@editor.stageplay_props.drop": {
+    "description": "Action: the prop is let go at the playhead and stays where it was"
+  },
+  "editor.stageplay_props.drop_note": "The prop stays where it is at frame {frame}",
+  "@editor.stageplay_props.drop_note": {
+    "description": "Second line of Drop here",
+    "placeholders": {
+      "frame": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.stageplay_props.edit": "Picture and position",
+  "@editor.stageplay_props.edit": {
+    "description": "Action: edit the prop's picture, frame size and starting position"
+  },
+  "editor.stageplay_props.remove": "Remove prop",
+  "@editor.stageplay_props.remove": {
+    "description": "Action: delete the prop and its holds"
+  },
+  "editor.stageplay_props.remove_note": "Also removes its holds",
+  "@editor.stageplay_props.remove_note": {
+    "description": "Second line of Remove prop"
+  },
+  "editor.stageplay_props.back": "Back",
+  "@editor.stageplay_props.back": {
+    "description": "Return to the previous props menu"
+  },
+  "editor.stageplay_props.prop_subtitle": "Frame {frame} · {holder}",
+  "@editor.stageplay_props.prop_subtitle": {
+    "description": "Prop menu hint: playhead frame and who holds the prop there",
+    "placeholders": {
+      "frame": {
+        "type": "String",
+        "example": "3"
+      },
+      "holder": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.stageplay_props.free": "Not held",
+  "@editor.stageplay_props.free": {
+    "description": "Prop state: no hold applies at the playhead"
+  },
+  "editor.stageplay_props.dropped": "Dropped",
+  "@editor.stageplay_props.dropped": {
+    "description": "Prop state: let go by its last holder"
+  },
+  "editor.stageplay_props.name": "Name",
+  "@editor.stageplay_props.name": {
+    "description": "Form field: prop name"
+  },
+  "editor.stageplay_props.picture": "Picture",
+  "@editor.stageplay_props.picture": {
+    "description": "Form field: path of the prop's PNG, relative to the scene folder"
+  },
+  "editor.stageplay_props.frame_width": "Frame width",
+  "@editor.stageplay_props.frame_width": {
+    "description": "Form field: width in pixels of one picture frame"
+  },
+  "editor.stageplay_props.frame_height": "Frame height",
+  "@editor.stageplay_props.frame_height": {
+    "description": "Form field: height in pixels of one picture frame"
+  },
+  "editor.stageplay_props.origin_x": "Origin X",
+  "@editor.stageplay_props.origin_x": {
+    "description": "Form field: horizontal pixel in the frame that sits on the prop's position"
+  },
+  "editor.stageplay_props.origin_y": "Origin Y",
+  "@editor.stageplay_props.origin_y": {
+    "description": "Form field: vertical pixel in the frame that sits on the prop's position"
+  },
+  "editor.stageplay_props.x": "Start X",
+  "@editor.stageplay_props.x": {
+    "description": "Form field: prop's level X at frame zero"
+  },
+  "editor.stageplay_props.y": "Start Y",
+  "@editor.stageplay_props.y": {
+    "description": "Form field: prop's level Y at frame zero"
+  },
+  "editor.stageplay_props.add": "Add prop",
+  "@editor.stageplay_props.add": {
+    "description": "Submit label of the Add picture prop form"
+  },
+  "editor.stageplay_props.apply": "Apply",
+  "@editor.stageplay_props.apply": {
+    "description": "Submit label of the prop edit form"
+  },
+  "editor.stageplay_props.picture_help": "Use a PNG in the scene folder with up to 15 colours",
+  "@editor.stageplay_props.picture_help": {
+    "description": "Hint on the prop picture form"
+  },
+  "editor.stageplay_props.picture_missing": "Not found in the scene folder: {picture}",
+  "@editor.stageplay_props.picture_missing": {
+    "description": "Error: the PNG path does not name a file beside the scene",
+    "placeholders": {
+      "picture": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.stageplay_props.picture_outside": "Choose a picture inside the scene folder",
+  "@editor.stageplay_props.picture_outside": {
+    "description": "Error: an absolute PNG path outside the scene folder"
+  },
+  "editor.stageplay_props.hold_title": "Hold at frame {frame}",
+  "@editor.stageplay_props.hold_title": {
+    "description": "Title of the hold form, at the playhead frame",
+    "placeholders": {
+      "frame": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.stageplay_props.holder": "Holder",
+  "@editor.stageplay_props.holder": {
+    "description": "Form field: the character or object that holds the prop"
+  },
+  "editor.stageplay_props.offset_x": "Offset X",
+  "@editor.stageplay_props.offset_x": {
+    "description": "Form field: hold offset in pixels from the holder's centre, mirrored when the holder faces left"
+  },
+  "editor.stageplay_props.offset_y": "Offset Y",
+  "@editor.stageplay_props.offset_y": {
+    "description": "Form field: vertical hold offset in pixels from the holder's centre"
+  },
+  "editor.stageplay_props.layer": "Layer",
+  "@editor.stageplay_props.layer": {
+    "description": "Form field: draw the prop in front of or behind the holder"
+  },
+  "editor.stageplay_props.layer_front": "In front",
+  "@editor.stageplay_props.layer_front": {
+    "description": "Layer choice: the prop draws in front of its holder"
+  },
+  "editor.stageplay_props.layer_behind": "Behind",
+  "@editor.stageplay_props.layer_behind": {
+    "description": "Layer choice: the prop draws behind its holder"
+  },
+  "editor.stageplay_props.apply_hold": "Hold",
+  "@editor.stageplay_props.apply_hold": {
+    "description": "Submit label of the hold form"
+  },
+  "editor.stageplay_props.hold_help": "The X offset flips when the holder faces left",
+  "@editor.stageplay_props.hold_help": {
+    "description": "Hint on the hold form"
+  },
+  "editor.stageplay_props.no_holders": "Add a character or object to hold the prop",
+  "@editor.stageplay_props.no_holders": {
+    "description": "Error: the scene has no cast to hold a prop"
+  },
+  "editor.stageplay_props.whole_number": "{field} needs a whole number",
+  "@editor.stageplay_props.whole_number": {
+    "description": "Error: a form field needs an integer",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.stageplay_props.number": "{field} needs a number",
+  "@editor.stageplay_props.number": {
+    "description": "Error: a form field needs a number",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.stageplay_props.picture_group": "Picture",
+  "@editor.stageplay_props.picture_group": {
+    "description": "Group heading in the Add picture prop form: the prop's name and PNG"
+  },
+  "editor.stageplay_props.drop_row": "Frame {frame}: {item} dropped",
+  "@editor.stageplay_props.drop_row": {
+    "description": "One drop in the list of holds: at a frame, the item is let go where it is",
+    "placeholders": {
+      "frame": {
+        "type": "String",
+        "example": "3"
+      },
+      "item": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "editor.stageplay_props.default_name": "Prop",
+  "@editor.stageplay_props.default_name": {
+    "description": "Initial editable display name of a new prop"
+  },
+  "editor.stageplay_props.full_picture": "Full picture",
+  "@editor.stageplay_props.full_picture": {
+    "description": "Shown for a blank frame dimension. Use the full width or height of the PNG."
+  },
+  "editor.stageplay_props.centre": "Frame centre",
+  "@editor.stageplay_props.centre": {
+    "description": "Shown for a blank origin coordinate. Use the centre of one picture frame."
   }
 }

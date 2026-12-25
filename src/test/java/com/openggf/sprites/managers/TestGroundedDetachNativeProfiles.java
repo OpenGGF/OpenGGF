@@ -14,10 +14,12 @@ import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,6 +34,49 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @Isolated
 class TestGroundedDetachNativeProfiles {
     @AfterEach void tearDown() { TestEnvironment.resetAll(); }
+
+    @Test
+    void cpuTailsPublishesRollDuckAndWalkWhileMoveIsLocked() throws Exception {
+        File rom = RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(rom != null && rom.isFile(), "missing original S3&K ROM");
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(rom.toPath(), 0, 0, settings);
+            var tails = GameServices.sprites().getSidekicks().getFirst();
+            var profile = assertInstanceOf(ScriptedVelocityAnimationProfile.class, tails.getAnimationProfile());
+            prepare(tails, profile.getWalkAnimId());
+            GameServices.camera().setX((short) 0x380);
+            GameServices.camera().setY((short) 0x90);
+            tails.setGSpeed((short) -0x78);
+            tails.setMoveLockTimer(2);
+            var cpu = tails.getCpuController();
+            cpu.setInitialState(SidekickCpuController.State.NORMAL);
+            cpu.setController2Input(AbstractPlayableSprite.INPUT_DOWN, AbstractPlayableSprite.INPUT_DOWN);
+            cpu.update(1);
+            assertTrue(cpu.getInputDown());
+
+            // Tails_InputAcceleration_Path (sonic3k.asm:27830-27837) skips its pose writes under move_lock.
+            // Tails_Roll (sonic3k.asm:28498-28515) still writes Duck for logical Down.
+            movement(tails, cpu.getInputUp(), cpu.getInputDown());
+            assertTrue(tails.getAnimationManager().isGroundMovementAnimationSuppressed());
+            assertTrue(tails.getCrouching());
+            assertEquals(profile.getDuckAnimId(), tails.getAnimationId(), "Roll writes before Animate_Tails");
+            tails.getAnimationManager().update(1);
+            assertEquals(profile.getDuckAnimId(), tails.getAnimationId());
+            assertEquals(0x99, tails.getMappingFrame());
+
+            // The component inlet can detach from terrain. Enter the next
+            // ground dispatch at the same lock with the published Duck byte.
+            tails.setAir(false);
+            assertTrue(tails.getMoveLockTimer() > 0);
+            cpu.setController2Input(0, 0);
+            cpu.update(2);
+            assertFalse(cpu.getInputDown());
+            movement(tails, cpu.getInputUp(), cpu.getInputDown());
+            assertTrue(tails.getAnimationManager().isGroundMovementAnimationSuppressed());
+            assertEquals(profile.getWalkAnimId(), tails.getAnimationId(), "Roll restores Walk when Down is released");
+        }
+    }
 
     @ParameterizedTest(name = "{0}/{1}/donor={2}")
     @CsvSource({"s1,sonic,off,false", "s2,sonic,off,false", "s2,tails,off,false", "s3k,sonic,off,true",

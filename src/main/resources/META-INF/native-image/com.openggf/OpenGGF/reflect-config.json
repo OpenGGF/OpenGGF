@@ -1,9 +1,17 @@
 [
+  { "name": "java.lang.Thread", "methods": [{ "name": "ofVirtual", "parameterTypes": [] }] },
+  { "name": "java.lang.Thread$Builder", "methods": [{ "name": "unstarted", "parameterTypes": ["java.lang.Runnable"] }] },
   { "name": "com.ibm.icu.text.NumberFormatServiceShim", "allDeclaredConstructors": true },
+  { "name": "com.ibm.icu.impl.ICUCurrencyDisplayInfoProvider", "methods": [{ "name": "<init>", "parameterTypes": [] }] },
+  { "name": "com.ibm.icu.impl.ICUCurrencyMetaInfo", "methods": [{ "name": "<init>", "parameterTypes": [] }] },
   { "name": "java.util.HashMap", "methods": [{ "name": "<init>", "parameterTypes": [] }] },
   { "name": "java.util.LinkedHashMap", "methods": [{ "name": "<init>", "parameterTypes": [] }] },
   { "name": "java.util.ArrayList", "methods": [{ "name": "<init>", "parameterTypes": [] }] },
+  { "name": "com.openggf.game.AnimationFamilies$Binding", "allDeclaredConstructors": true, "allDeclaredMethods": true, "allDeclaredFields": true },
+  { "name": "com.openggf.game.DonorCapabilities$NativeFramePose", "allDeclaredConstructors": true, "allDeclaredMethods": true, "allDeclaredFields": true },
+  { "name": "com.openggf.game.CanonicalAnimation", "allDeclaredMethods": true, "allDeclaredFields": true },
   { "name": "com.openggf.game.sonic3k.Sonic3kGameModule" },
+  { "name": "com.openggf.game.sonic3k.dataselect.S3kDataSelectManager" },
   { "name": "org.lwjgl.glfw.GLFW", "allDeclaredFields": true },
   { "name": "org.lwjgl.util.freetype.FreeType", "methods": [{ "name": "getLibrary", "parameterTypes": [] }] }
 ]

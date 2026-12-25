@@ -27,6 +27,43 @@ by current route blockers and trace frontiers. Start with the [0.7 roadmap](docs
 and [trace frontier log](docs/status/trace-frontier-log.md). The per-game object checklists
 record implementation coverage, not proof that a complete route matches the ROM.
 
+## Improving Engine Quality
+
+Some engine code is difficult to understand and risky to change. Improving it is a
+valuable contribution in its own right. Our priority is to reduce the knowledge
+needed to find, understand, change and verify a behavior while preserving ROM
+accuracy. The [complexity audit](docs/architecture/audits/2026-11-06-ai-code-climb.md)
+contains concrete walkthroughs and historical assessments; its scores apply to the
+named tasks and revisions, not to the engine as a whole.
+
+These are areas where we think help will make a meaningful difference:
+
+- **Object lifetime and collision contact:** make admission, offscreen unloading,
+  deletion and contact expiry easier to follow. Their distinct lifetimes and
+  ordering rules currently require too much cross-reading.
+- **Linked-object rewind reconstruction:** clarify ownership and the sequence for
+  rebuilding parents, children and their references. Constructor side effects and
+  deferred restoration make this especially difficult to change safely.
+- **Trace diagnosis and verification:** shorten the route from a failing replay to
+  the owning behavior and trustworthy evidence. Reports should make incomplete
+  runs and missing prerequisites clear; instructions should agree with the tools.
+- **Navigation and readability:** give responsibilities clear names and boundaries,
+  simplify dense control flow, and remove obsolete guidance or overlapping paths.
+  Moving files or adding another abstraction helps only if it makes a real task
+  easier to understand.
+
+A useful first contribution can be a small bug reproduction, a test of an uncovered
+lifecycle boundary, or a report of a confusing reading path. Open an
+[issue](https://github.com/OpenGGF/OpenGGF/issues) describing what you tried, where
+you got stuck and which files or instructions led you there. You do not need to
+solve the problem before reporting it.
+
+For a refactor, explain the concrete task it makes easier and the relevant checks
+that preserve behavior. Keep changes bounded so reviewers can follow the result.
+Passing tests are necessary evidence for runtime changes, but do not by themselves
+show that code is easier to maintain. Existing patterns are open to criticism;
+please point out when following them would perpetuate the problem.
+
 ## Legal And Asset Rules
 
 Do not commit ROM files, ripped sprites, ripped music, screenshots containing copyrighted game art,
@@ -46,46 +83,11 @@ under that licence.
 
 ## Development Setup
 
-Start with:
-
-- [Developer Setup](docs/guide/contributing/dev-setup.md)
-- [Architecture Deep Dive](docs/guide/contributing/architecture.md)
-- [Testing](docs/guide/contributing/testing.md)
-
-Minimum requirements:
-
-- JDK 25 (Maven builds require this major version).
-- Maven 3.8 or later.
-- OpenGL 4.1+ for running the engine window.
-- Optional local ROM files for ROM-dependent tests and gameplay.
-
-Build without running tests, then inspect and run the change-based smoke selection:
-
-```bash
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
-python3 tools/testing/run_categories.py --base <pre-task-commit>
-python3 tools/testing/run_categories.py --base <pre-task-commit> --preflight
-python3 tools/testing/run_categories.py --base <pre-task-commit> --run
-```
-
-Replace `<pre-task-commit>` with the pinned destination commit from before your change.
-For a bounded local change, focused checks can replace broad smoke coverage when the
-[testing guidance](docs/guide/contributing/testing.md) supports that choice:
-
-```bash
-python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic" test
-```
-
-Use the queue for local test-running Maven commands; category runs queue themselves.
-Routine validation uses smoke, including CI. The explicit `-Pfull-suite` selection is
-reserved for preparing a new public release. Documentation-only changes use relevant
-syntax, link, mirror, policy and example checks. Full Maven logs are enabled by `-Dmse=off`.
-
-Run the built jar (on macOS, add `-XstartOnFirstThread` before `-jar`):
-
-```bash
-java -jar target/OpenGGF-0.7.20261105-jar-with-dependencies.jar
-```
+[Make your first small change](docs/guide/contributing/dev-setup.md) walks
+through Java 25, cloning, hooks, ROM discovery, the build, focused checks and
+opening a pull request. See the [architecture guide](docs/guide/contributing/architecture.md)
+for source layout and the [testing guide](docs/guide/contributing/testing.md)
+for test selection and inputs.
 
 ## Accuracy Rules
 
@@ -153,61 +155,22 @@ When a trace frontier moves, regresses, or a trace sweep is used to choose the n
 
 ## Branches, Commits, And Documentation
 
-Release maintainers: pushing `master` automatically publishes a GitHub release
-after validation and builds succeed. Manual dispatch is validation-only; see [Publishing a GitHub release](docs/project/release-publishing.md)
+Release maintainers: pushing `master` automatically publishes an OpenGGF release
+after validation and builds succeed. Manual dispatch is validation-only; see [Publishing an OpenGGF release](docs/project/release-publishing.md)
 for the command, tag ownership, and final checks.
 
-For normal contributions, use focused branches from `develop`. In an existing delegated
-workspace, use its current branch as the base unless another is specified; create the
-task branch in a separate worktree and leave the main checkout on its existing branch:
-
-- `feature/ai-...` for new features.
-- `bugfix/ai-...` for fixes.
-
-Tracked git hooks and CI enforce commit-message trailers on non-`master` branch commits. Maven
-never installs or touches the hooks; install them explicitly once per worktree:
-
-```bash
-tools/testing/install-hooks.sh      # PowerShell: tools/testing/install-hooks.ps1
-```
-
-The script points `core.hooksPath` at `.githooks` for that worktree only.
-
-Do not bypass hooks with `--no-verify`.
-
-The trailer block records whether related documentation was updated or intentionally skipped:
-
-```text
-Changelog: updated|n/a
-Guide: updated|n/a
-Known-Discrepancies: updated|n/a
-S3K-Known-Discrepancies: updated|n/a
-Agent-Docs: updated|n/a
-Configuration-Docs: updated|n/a
-Skills: updated|n/a
-```
-
-A `feat`, `fix`, or `perf` commit that touches `src/main/` must either update
-[`CHANGELOG.md`](CHANGELOG.md) or justify the skip, for example:
-
-```text
-Changelog: n/a: release note recorded in CHANGELOG.0.8.prerelease.md
-```
-
-New development release notes belong in the `CHANGELOG.<version>.md` named by
-the branch's `pom.xml` (develop: `CHANGELOG.0.8.prerelease.md`); the root
-`CHANGELOG.md` is the release index and alone owns the `Changelog` trailer mapping.
-End AI-assisted commit messages with a `Co-authored-by` line for each contributing
-model, after the documentation trailers.
-
-See [Documentation And Branch Policy](docs/guide/contributing/documentation-policy.md) for the
-human-facing policy details.
+Choose the PR destination from the targeted release. Use `develop` for
+ordinary contributions and `next` for work assigned to the later release.
+The [worked example](docs/guide/contributing/dev-setup.md#clone-and-choose-a-branch)
+shows branch setup and a commit with the seven required trailers.
+[Documentation and Branch Policy](docs/guide/contributing/documentation-policy.md)
+covers trailer mappings and the versioned changelog.
 
 ## Pull Request Checklist
 
 Before opening a PR:
 
-- Rebase or merge from current `develop` if your branch is stale.
+- Update your branch from the chosen PR base if it is stale.
 - Confirm no ROM files or copyrighted game assets are staged.
 - Run the focused tests for the changed area and include the commands in the PR description.
 - Inspect and run the change-based smoke selection for shared physics, lifecycle, rendering,

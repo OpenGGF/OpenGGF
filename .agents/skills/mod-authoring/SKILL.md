@@ -20,7 +20,7 @@ then its minimal source links. Do not load every example or handbook chapter.
 | User intent | Read first | Key decision |
 |---|---|---|
 | Enemy in an existing stock act | [Badnik](../../../docs/modding/task-recipes.md#badnik-in-a-stock-act) | Bind an existing slot through owned registration; true additions need explicit expert level assembly |
-| Tune one character | [Movement](../../../docs/modding/task-recipes.md#one-characters-movement) | Scoped `PhysicsProvider.transform`, preserving modifiers, rules and optional init profile |
+| Tune one character | [Movement](../../../docs/modding/task-recipes.md#one-characters-movement) | Scoped `PhysicsProvider.transform`, preserving modifiers and optional init profile; game-wide rules stay on `GameModule.getPolicies()` |
 | Pause world simulation for a creator menu | [Gameplay hold](../../../docs/modding/task-recipes.md#hold-gameplay-for-a-menu) | One captured `GameplayFrameController`; HOLD versus native or controlled input |
 | Keep an earned upgrade after restart | [Persistence](../../../docs/modding/task-recipes.md#persistent-upgrade) | Owned `ModSaveSlot` plus separate reversible effects and durable settlement |
 | Reuse native AI with supported parameters | [Native recipe](../../../docs/modding/task-recipes.md#parameterized-native-enemy) | Existing facade/finite recipe; verify donor art and linked-child lifecycle |
@@ -28,9 +28,23 @@ then its minimal source links. Do not load every example or handbook chapter.
 
 For an original whole-screen game or menu, route directly to
 [mod scenes](../../../docs/modding/guides/mod-scenes.md); do not force it into a
-native object, a gameplay frame controller, or ROM behavior research. For music,
+native object, a gameplay frame controller, or ROM behavior research. Typed text
+comes from `ctx.typedText()`; an on-screen keyboard or key drill reads the player's
+layout with `ctx.keyCharacter(key)` and must still work when
+`ctx.keyboardLayoutAvailable()` is false (offer a manual layout choice). For music,
 reskins or other creator tasks outside the table, use the
 [handbook's existing quickstarts](../../../docs/modding/index.md).
+
+### Play a Stageplay scene from a mod scene
+
+Load the compiled `.stageplay` in `register` with `StageplayCutscene.load(context,
+"stageplay/<name>.stageplay")` (decor and voice paths resolve beside it), pass the handle into
+the scene factory, call `ctx.playStageplay(cutscene, skippable)` from a scene callback and
+continue in `ModScene.stageplayEnded(ctx, result)`, which the same scene receives once. Handle
+all three outcomes (`COMPLETED`, `SKIPPED`, `FAILED` for an unsupplied ROM) so the player is never stranded,
+and restart `ctx.music()` players there; driver music returns by itself. Native player
+binding inside a level is `StageplayPlayback`, not this. See
+[mod scenes](../../../docs/modding/guides/mod-scenes.md#playing-a-stageplay-cutscene).
 
 ## Apply only the necessary contracts
 
@@ -45,8 +59,17 @@ reskins or other creator tasks outside the table, use the
   for objects, a shared captured service/controller graph for managers, and
   fresh runtime providers on loads. Durable writes are not rewound; define
   settlement and retry semantics before awarding a persistent reward.
+- Player-visible mod text comes from the mod's own ARB catalog
+  (`src/main/resources/i18n/source/*.arb`, `i18n/locales/<tag>.arb`) through
+  `ModContext.messages()` or `SceneContext.messages()`, never literal strings.
+  Look text up as it is drawn, or cache it keyed on `messages().languageTag()`. Use
+  reserved IDs (`mod.name`, `mod.description`, `mod.title_entry`,
+  `mutator.<id>...`) for host-shown text and check with
+  `python3 tools/i18n/catalogs.py --root <catalog> check`; see the
+  [creator workflow](../../../docs/guide/contributing/translations.md#translate-a-mod)
+  and Hello Scene.
 - For **native ROM behavior** changes, use the matching `s1-implement-object`,
-  `s2-implement-object` or `s3k-implement-object` skill (boss counterpart for a
+  `s2-implement-object`, `s3k-implement-object` or `scd-implement-object` skill (boss counterpart for a
   boss), and matching disassembly guide when researching routines/offsets.
   These skills live beside this one. Original scene rules and authored campaign
   progression need no disassembly unless they claim native parity.

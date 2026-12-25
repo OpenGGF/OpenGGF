@@ -5,6 +5,9 @@ package com.openggf.audio.presentation;
 public interface ScenePcmSource {
     void render(short[] target, int stereoFrames);
 
+    /** Closed overlays can be reclaimed at the next safe registration boundary. */
+    default boolean isClosed() { return false; }
+
     default void onHostPause() { }
 
     /** Output failed after playback began; a timed scene must retain its last audible coordinate. */

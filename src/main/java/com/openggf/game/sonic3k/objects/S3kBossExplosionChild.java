@@ -7,8 +7,10 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 
@@ -26,7 +28,8 @@ import java.util.List;
  *   dc.b 0,0, 0,1, 1,1, 2,2, 3,3, 4,4, 5,4, $F4
  * $F4 = end (calls Go_Delete_Sprite via $34 callback).
  */
-public class S3kBossExplosionChild extends AbstractObjectInstance implements SpawnCoordinateRewindRecreatable {
+public class S3kBossExplosionChild extends AbstractObjectInstance
+        implements SpawnCoordinateRewindRecreatable, RomWorldPositionedObject {
     private int rawCursor;
     private int mappingFrame;
     private int rawTimer;
@@ -65,9 +68,25 @@ public class S3kBossExplosionChild extends AbstractObjectInstance implements Spa
     }
 
     @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Obj_BossExplosion1 (sonic3k.asm:176920-176929) sets render_flags bit 2
+        // via SetUp_ObjAttributes (sonic3k.asm:176992-177005).
+        writeNativePositionWords(getX() + offsetX, getY() + offsetY);
+    }
+
+    @Override
+    public boolean isPersistent() {
+        // Obj_BossExplosionAnim (sonic3k.asm:176930-176933) and
+        // Obj_BossExplosionOffsetAnim (sonic3k.asm:176950-176955) both draw
+        // without a range check. The raw callback owns the slot even after
+        // a ship or a level repeat takes the explosion offscreen.
+        return true;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (pendingDelete) {
-            setDestroyed(true);
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
         if (nativeLevelRepeatOffset) {

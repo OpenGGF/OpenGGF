@@ -1,9 +1,10 @@
 package com.openggf.configuration;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -35,13 +36,29 @@ public class SonicConfigurationService {
 	private boolean loadedFromExistingFile;
 	private boolean migratedFromLegacyJson;
 	private boolean defaultInsertedSinceLastApply;
+	/**
+	 * True when startup could not safely inspect, read, or quarantine an existing
+	 * configuration file. While set, this session keeps Discord Rich Presence off,
+	 * skips legacy migration, and refuses to write {@code config.yaml}.
+	 */
+	private boolean configReadFailed;
 	/** Whether the loaded file already declared the sparse user-settings format. */
 	private boolean sparseFormatDeclared;
 	/** Original YAML with unrecognized fields, retained until a replacement is safely published. */
 	private Path configSourceNeedingPreservation;
 	private final Path configDirectoryOverride;
+	/**
+	 * Settings file selected beside a native executable (or beside a macOS app
+	 * bundle), or null when settings live in the override/working directory.
+	 */
+	private final File nativeConfigFile;
 	private final ConfigFileReader yamlReader;
 	private final Map<String, Object> sessionOverrides = new HashMap<>();
+	/**
+	 * Engine-internal provenance of the session team overrides: the owner that last wrote them,
+	 * or null. Any other write or clear of those overrides voids it.
+	 */
+	private Object sessionTeamOwner;
 	private final DisplaySettingsTrial displaySettingsTrial = new DisplaySettingsTrial(this);
 
 	DisplaySettingsTrial displaySettingsTrial() { return displaySettingsTrial; }
@@ -55,57 +72,30 @@ public class SonicConfigurationService {
 	}
 
 	private SonicConfigurationService(Path configDirectoryOverride, ConfigFileReader yamlReader) {
+		// Native image: config.yaml lives next to the executable binary.
+		this(configDirectoryOverride, yamlReader,
+				configDirectoryOverride == null && System.getProperty("org.graalvm.nativeimage.imagecode") != null
+						? findConfigNextToExecutable()
+						: null);
+	}
+
+	private SonicConfigurationService(Path configDirectoryOverride, ConfigFileReader yamlReader,
+			File nativeConfigFile) {
 		this.configDirectoryOverride = configDirectoryOverride == null
 				? null
 				: configDirectoryOverride.toAbsolutePath();
+		this.nativeConfigFile = nativeConfigFile;
 		this.yamlReader = yamlReader == null ? this::readYamlFlat : yamlReader;
-		if (System.getProperty("org.graalvm.nativeimage.imagecode") != null) {
-			// Native image: look for config.yaml next to the executable binary
-			File execConfig = findConfigNextToExecutable();
-			if (execConfig != null && execConfig.exists()) {
-				try {
-					config = this.yamlReader.read(execConfig);
-					loadedFromExistingFile = true;
-				} catch (JsonProcessingException e) {
-					LOGGER.log(Level.WARNING, "Failed to parse config.yaml from executable directory", e);
-					quarantineUnreadableConfig(execConfig);
-				} catch (IOException e) {
-					LOGGER.log(Level.WARNING,
-							"Transient I/O while loading config.yaml from executable directory; leaving it in place",
-							e);
-				}
-			}
+		if (nativeConfigFile != null) {
+			loadYamlConfig(nativeConfigFile, "executable directory");
 		} else {
-			// JAR mode: look for config.yaml in the working directory
-			File file = resolveRelativeFile("config.yaml");
-			if (file.exists()) {
-				try {
-					config = this.yamlReader.read(file);
-					loadedFromExistingFile = true;
-				} catch (JsonProcessingException e) {
-					LOGGER.log(Level.WARNING, "Failed to parse config.yaml from working directory", e);
-					quarantineUnreadableConfig(file);
-				} catch (IOException e) {
-					LOGGER.log(Level.WARNING,
-							"Transient I/O while loading config.yaml from working directory; leaving it in place",
-							e);
-				}
-			}
+			// JAR mode (or no resolvable executable): config.yaml in the working directory
+			loadYamlConfig(resolveRelativeFile("config.yaml"), "working directory");
 		}
 
 		// Migrate a legacy flat config.json (keys are enum names) to config.yaml on first run.
-		if (config == null) {
-			File legacy = resolveRelativeFile("config.json");
-			if (legacy.exists()) {
-				try {
-					ObjectMapper jsonMapper = new ObjectMapper();
-					config = jsonMapper.readValue(legacy, MAP_TYPE);
-					loadedFromExistingFile = true;
-					migratedFromLegacyJson = true;
-				} catch (IOException e) {
-					LOGGER.log(Level.WARNING, "Failed to read legacy config.json for migration", e);
-				}
-			}
+		if (config == null && !configReadFailed) {
+			loadLegacyJsonConfig(resolveLegacyConfigFile());
 		}
 
 		boolean legacyMaterialisedFile = loadedFromExistingFile && !sparseFormatDeclared;
@@ -155,11 +145,11 @@ public class SonicConfigurationService {
 			configChanged = true;
 		}
 
-		if (configChanged || renamedKeys || migratedFromLegacyJson || legacyMaterialisedFile) {
+		if (!configReadFailed && (configChanged || renamedKeys || migratedFromLegacyJson || legacyMaterialisedFile)) {
 			boolean persisted = saveConfigInternal();
 			if (migratedFromLegacyJson && persisted) {
-				File legacy = resolveRelativeFile("config.json");
-				if (legacy.exists()) {
+				File legacy = resolveLegacyConfigFile();
+				if (!Files.notExists(legacy.toPath())) {
 					try {
 						Path backup = moveToUniqueSibling(legacy.toPath(), ".bak");
 						LOGGER.info("Migrated legacy config.json to config.yaml (backup at "
@@ -172,6 +162,61 @@ public class SonicConfigurationService {
 			}
 		}
 		resolveDisplayAspect();
+	}
+
+	private void loadYamlConfig(File file, String locationDescription) {
+		Path path = file.toPath();
+		if (Files.notExists(path) && !Files.isSymbolicLink(path)) {
+			return;
+		}
+		if (!Files.exists(path)) {
+			LOGGER.warning("Could not determine whether config.yaml exists in " + locationDescription
+					+ "; leaving it in place");
+			configReadFailed = true;
+			return;
+		}
+		if (Files.isDirectory(path)) {
+			LOGGER.warning("config.yaml in " + locationDescription + " is a directory; skipping YAML load");
+			return;
+		}
+		try {
+			config = this.yamlReader.read(file);
+			loadedFromExistingFile = true;
+		} catch (JsonProcessingException e) {
+			LOGGER.log(Level.WARNING, "Failed to parse config.yaml from " + locationDescription, e);
+			if (!quarantineUnreadableConfig(file)) {
+				configReadFailed = true;
+			}
+		} catch (IOException e) {
+			LOGGER.log(Level.WARNING,
+					"Transient I/O while loading config.yaml from " + locationDescription + "; leaving it in place",
+					e);
+			configReadFailed = true;
+		}
+	}
+
+	private void loadLegacyJsonConfig(File legacy) {
+		Path path = legacy.toPath();
+		if (Files.notExists(path) && !Files.isSymbolicLink(path)) {
+			return;
+		}
+		if (!Files.exists(path)) {
+			LOGGER.warning("Could not determine whether legacy config.json exists; skipping migration");
+			configReadFailed = true;
+			return;
+		}
+		try {
+			ObjectMapper jsonMapper = EngineMappers.json();
+			config = jsonMapper.readValue(legacy, MAP_TYPE);
+			loadedFromExistingFile = true;
+			migratedFromLegacyJson = true;
+		} catch (JsonProcessingException e) {
+			LOGGER.log(Level.WARNING, "Failed to parse legacy config.json for migration", e);
+		} catch (IOException e) {
+			LOGGER.log(Level.WARNING,
+					"Transient I/O while reading legacy config.json for migration; leaving it in place", e);
+			configReadFailed = true;
+		}
 	}
 
 	public int getInt(SonicConfiguration sonicConfiguration) {
@@ -346,6 +391,11 @@ public class SonicConfigurationService {
 		return new SonicConfigurationService(configDirectory, yamlReader);
 	}
 
+	/** Native-image settings selection for an explicit executable, as resolved at native startup. */
+	static SonicConfigurationService createForNativeExecutable(File executable) {
+		return new SonicConfigurationService(null, null, resolveNativeConfigForExecutable(executable));
+	}
+
 	public short getShort(SonicConfiguration sonicConfiguration) {
 		Object value = getConfigValue(sonicConfiguration);
 		if (value instanceof Short) {
@@ -397,6 +447,9 @@ public class SonicConfigurationService {
 	}
 
 	public Object getConfigValue(SonicConfiguration sonicConfiguration) {
+		if (configReadFailed && sonicConfiguration == SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED) {
+			return Boolean.FALSE;
+		}
 		if (sessionOverrides.containsKey(sonicConfiguration.name())) {
 			return sessionOverrides.get(sonicConfiguration.name());
 		}
@@ -511,11 +564,18 @@ public class SonicConfigurationService {
 		for (SonicConfiguration key : ConfigCatalog.emitOrder()) {
 			values.put(key, config.getOrDefault(key.name(), defaults.get(key.name())));
 		}
+		if (configReadFailed) {
+			values.put(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, Boolean.FALSE);
+		}
 		return values;
 	}
 
 	/** Publish a validated settings patch before making it visible to readers. */
 	void applySettings(Map<SonicConfiguration, Object> changes) throws IOException {
+		if (configReadFailed) {
+			throw new IOException(
+					"Cannot persist settings after startup configuration read failure; original file left in place");
+		}
 		Map<String, Object> candidate = new HashMap<>(config);
 		changes.forEach((key, value) -> candidate.put(key.name(), value));
         // The scope selector replaces the old UI switch. Publish its legacy
@@ -532,12 +592,33 @@ public class SonicConfigurationService {
 
 	public void setSessionOverride(SonicConfiguration key, Object value) {
 		sessionOverrides.put(key.name(), value);
+		if (key == SonicConfiguration.MAIN_CHARACTER_CODE || key == SonicConfiguration.SIDEKICK_CHARACTER_CODE) {
+			sessionTeamOwner = null;
+		}
+		invalidateResolvedCaches();
+	}
+
+	@com.openggf.game.EngineOnly
+	public void clearSessionOverride(SonicConfiguration key) {
+		sessionOverrides.remove(key.name());
+		if (key == SonicConfiguration.MAIN_CHARACTER_CODE || key == SonicConfiguration.SIDEKICK_CHARACTER_CODE) {
+			sessionTeamOwner = null;
+		}
 		invalidateResolvedCaches();
 	}
 
 	public void clearSessionOverrides() {
 		sessionOverrides.clear();
+		sessionTeamOwner = null;
 		invalidateResolvedCaches();
+	}
+
+	void claimSessionTeam(Object owner) {
+		sessionTeamOwner = owner;
+	}
+
+	Object sessionTeamOwner() {
+		return sessionTeamOwner;
 	}
 
 	public boolean hasSessionOverride(SonicConfiguration key) {
@@ -554,6 +635,11 @@ public class SonicConfigurationService {
 	 * this boundary succeeds.
 	 */
 	private boolean saveConfigInternal() {
+		if (configReadFailed) {
+			LOGGER.warning(
+					"Skipping config.yaml save after startup configuration read failure; leaving existing file in place");
+			return false;
+		}
 		File target = resolveConfigFile();
 		try {
 			String yaml = new ConfigYamlWriter().write(config);
@@ -610,16 +696,18 @@ public class SonicConfigurationService {
 		}
 	}
 
-	private static void quarantineUnreadableConfig(File configFile) {
-		if (configFile == null || !configFile.exists()) {
-			return;
+	private static boolean quarantineUnreadableConfig(File configFile) {
+		if (configFile == null) {
+			return false;
 		}
 		try {
 			Path quarantined = moveToUniqueSibling(configFile.toPath(), ".corrupt");
 			LOGGER.warning("Unreadable config.yaml moved to " + quarantined.getFileName());
+			return true;
 		} catch (IOException moveFailure) {
 			LOGGER.log(Level.WARNING,
 					"Failed to quarantine unreadable config.yaml; leaving it in place", moveFailure);
+			return false;
 		}
 	}
 
@@ -635,22 +723,32 @@ public class SonicConfigurationService {
 		return target;
 	}
 
-	private static Path uniqueSibling(Path preferred) {
-		if (!Files.exists(preferred)) {
+	private static Path uniqueSibling(Path preferred) throws IOException {
+		if (Files.notExists(preferred) && !Files.isSymbolicLink(preferred)) {
 			return preferred;
 		}
 		for (int i = 1; i < 1000; i++) {
 			Path candidate = preferred.resolveSibling(preferred.getFileName().toString() + "." + i);
-			if (!Files.exists(candidate)) {
+			if (Files.notExists(candidate) && !Files.isSymbolicLink(candidate)) {
 				return candidate;
 			}
 		}
-		throw new IllegalStateException("Could not find unique backup name for " + preferred);
+		throw new IOException("Could not find unique backup name for " + preferred);
+	}
+
+	/** Whether configuration was read from an existing file when this service was created. */
+	boolean loadedFromExistingFile() {
+		return loadedFromExistingFile;
 	}
 
 	public void ensureConfigFileExists() {
-		File target = resolveConfigFile();
-		if (!target.exists()) {
+		if (configReadFailed) {
+			LOGGER.warning(
+					"Skipping config.yaml creation after startup configuration read failure; leaving existing configuration in place");
+			return;
+		}
+		Path target = resolveConfigFile().toPath();
+		if (Files.notExists(target) && !Files.isSymbolicLink(target)) {
 			saveConfig();
 		}
 	}
@@ -746,8 +844,12 @@ public class SonicConfigurationService {
 		putDefaultKey(SonicConfiguration.DISPLAY_INTERPOLATION_TOGGLE_KEY, GLFW_KEY_N);
 		putDefault(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");
 		putDefault(SonicConfiguration.WIDESCREEN_DEADZONE_MODE, "PROPORTIONAL");
+		putDefault(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+		putDefault(SonicConfiguration.OBJECT_SLOT_CAPACITY, "AUTO");
+		putDefault(SonicConfiguration.WIDESCREEN_DORMANT_STYLE, "NORMAL");
 		putDefault(SonicConfiguration.DISPLAY_HUD_ANCHOR, "DEFAULT");
 		putDefault(SonicConfiguration.DISPLAY_HUD_TIME_HUNDREDTHS, false);
+		putDefault(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, false);
 		putDefault(SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT, false);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, true);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_MODE, "WINDOWED");
@@ -761,12 +863,15 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.DAC_INTERPOLATE, false);
 		putDefault(SonicConfiguration.FM6_DAC_OFF, true); // Default true for Sonic 2 parity
 		putDefault(SonicConfiguration.AUDIO_ENABLED, true);
+        putDefault(SonicConfiguration.AUDIO_MUSIC_VOLUME, 100);
+        putDefault(SonicConfiguration.AUDIO_SFX_VOLUME, 100);
         putDefault(SonicConfiguration.AUDIO_HUB_MUSIC_ENABLED, false);
         putDefault(SonicConfiguration.AUDIO_HUB_MUSIC_VOLUME, 20);
         putDefault(SonicConfiguration.MULTIPLAYER_CENSOR_PROFANITY, true);
         putDefault(SonicConfiguration.MULTIPLAYER_CHAT_DISABLED, false);
         putDefault(SonicConfiguration.HUB_LAST_GAME, "s2");
         putDefault(SonicConfiguration.HUB_DISMISSED_NOTICES, "");
+        putDefault(SonicConfiguration.SETUP_GUIDE, "");
         putDefault(SonicConfiguration.HUB_CONTINUE_S1_CHARACTER, "");
         putDefault(SonicConfiguration.HUB_CONTINUE_S1_ZONE, -1);
         putDefault(SonicConfiguration.HUB_CONTINUE_S1_ACT, 0);
@@ -778,6 +883,7 @@ public class SonicConfigurationService {
         putDefault(SonicConfiguration.HUB_CONTINUE_S3K_ACT, 0);
 		putDefault(SonicConfiguration.AUDIO_INTERNAL_RATE_OUTPUT, false);
 		putDefault(SonicConfiguration.AUDIO_FM_CORE, "fast");
+		putDefault(SonicConfiguration.AUDIO_FM_CORE_TOGGLE_KEY, "");
 		putDefault(SonicConfiguration.REGION, "NTSC");
 		putDefaultKey(SonicConfiguration.UP, GLFW_KEY_UP);
 		putDefaultKey(SonicConfiguration.DOWN, GLFW_KEY_DOWN);
@@ -803,6 +909,7 @@ public class SonicConfigurationService {
 		putDefaultKey(SonicConfiguration.NEXT_ACT, GLFW_KEY_PAGE_UP);
 		putDefaultKey(SonicConfiguration.NEXT_ZONE, GLFW_KEY_PAGE_DOWN);
 		putDefaultKey(SonicConfiguration.DEBUG_MODE_KEY, GLFW_KEY_D);
+		putDefault(SonicConfiguration.LEVEL_DEBUG_MODE, "rom");
 		putDefault(SonicConfiguration.FPS, "AUTO");
 		putDefault(SonicConfiguration.DISPLAY_PACING, "AUTO");
 		putDefault(SonicConfiguration.DISPLAY_INTERPOLATION, false);
@@ -871,10 +978,17 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
 		putDefault(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
 		putDefault(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+		putDefault(SonicConfiguration.HEROES_MODE, false);
+		putDefaultKey(SonicConfiguration.HEROES_SWITCH_BACK_KEY, GLFW_KEY_A);
+		putDefaultKey(SonicConfiguration.HEROES_SWITCH_FORWARD_KEY, GLFW_KEY_S);
 		putDefault(SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS, "");
 		putDefault(SonicConfiguration.SONIC_1_ROM, "s1.gen");
 		putDefault(SonicConfiguration.SONIC_2_ROM, "s2.gen");
 		putDefault(SonicConfiguration.SONIC_3K_ROM, "s3k.gen");
+		putDefault(SonicConfiguration.SONIC_CD_DISC, "");
+        putDefault(SonicConfiguration.SONIC_3_ROM, "");
+        putDefault(SonicConfiguration.SONIC_KNUCKLES_ROM, "");
+        putDefault(SonicConfiguration.KNUCKLES_IN_SONIC_2_ROM, "");
 		putDefault(SonicConfiguration.ROMS_DIRECTORY, ".");
 		putDefault(SonicConfiguration.ROMS_PREFER_COMPOSITE, false);
 		// Migrate renamed config key: S3K_SKIP_AIZ1_INTRO → S3K_SKIP_INTROS
@@ -899,6 +1013,17 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.CROSS_GAME_S2_DATA_SELECT_IMAGE_GEN_OVERRIDE, false);
 		putDefaultKey(SonicConfiguration.CROSS_GAME_S1_DATA_SELECT_IMAGE_COORD_LOG_KEY, GLFW_KEY_APOSTROPHE);
 		putDefault(SonicConfiguration.CROSS_GAME_SOURCE, "s2");
+		putDefault(SonicConfiguration.CROSS_GAME_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_CD_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_S1_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_S2_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_S3K_DONATIONS, "");
+		putDefault(SonicConfiguration.LAUNCH_CD_REWIND, "global");
+		putDefault(SonicConfiguration.LAUNCH_CD_CROSS_GAME_SOURCE, "off");
+		putDefault(SonicConfiguration.LAUNCH_CD_DEBUG_TOOLS, "global");
+		putDefault(SonicConfiguration.LAUNCH_CD_ASPECT, "global");
+		putDefault(SonicConfiguration.LAUNCH_CD_MAIN_CHARACTER, "sonic");
+		putDefault(SonicConfiguration.LAUNCH_CD_SIDEKICK, "none");
 		putDefault(SonicConfiguration.LAUNCH_S1_REWIND, "global");
 		putDefault(SonicConfiguration.LAUNCH_S1_CROSS_GAME_SOURCE, "off");
 		putDefault(SonicConfiguration.LAUNCH_S1_DEBUG_TOOLS, "global");
@@ -917,9 +1042,11 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.LAUNCH_S3K_ASPECT, "global");
 		putDefault(SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER, "sonic");
 		putDefault(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails");
+		putDefault(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, "s3k");
+		putDefault(SonicConfiguration.S3K_USE_SONIC_3_MUSIC, false);
 		putDefault(SonicConfiguration.TEST_MODE_ENABLED, false);
 		putDefault(SonicConfiguration.TRACE_CATALOG_DIR, "src/test/resources/traces");
-		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, false);
+		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, true);
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER, true);
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE, true);
 		return defaultInsertedSinceLastApply;
@@ -958,7 +1085,7 @@ public class SonicConfigurationService {
 	}
 
 	private Map<String, Object> readYamlFlat(File file) throws IOException {
-		Map<String, Object> nested = new YAMLMapper().readValue(file, MAP_TYPE);
+		Map<String, Object> nested = EngineMappers.yaml().readValue(file, MAP_TYPE);
 		if (nested == null) {
 			throw com.fasterxml.jackson.databind.JsonMappingException.from(
 					(com.fasterxml.jackson.core.JsonParser) null, "Configuration must be a YAML mapping");
@@ -984,7 +1111,7 @@ public class SonicConfigurationService {
 	 */
 	private static File findConfigNextToExecutable() {
 		try {
-			String cmd = ProcessHandle.current().info().command().orElse("");
+			String cmd = com.openggf.platform.PlatformRuntime.hostOrDesktop().executableCommand();
 			if (!cmd.isEmpty()) {
 				return resolveNativeConfigForExecutable(new File(cmd));
 			}
@@ -1063,20 +1190,23 @@ public class SonicConfigurationService {
 			if (configDirectoryOverride != null) {
 				return configDirectoryOverride.resolve(name).toFile();
 			}
-			String userDir = System.getProperty("user.dir");
-			if (userDir != null) {
-				return new File(userDir, name);
-			}
+			var storage = com.openggf.platform.PlatformRuntime.storage();
+			return name.equals("config.yaml") ? storage.configuration().toFile() : storage.userPath(f.toPath()).toFile();
 		}
 		return f;
 	}
 
 	private File resolveConfigFile() {
-		if (System.getProperty("org.graalvm.nativeimage.imagecode") != null) {
-			File execConfig = findConfigNextToExecutable();
-			return (execConfig != null) ? execConfig : resolveRelativeFile("config.yaml");
-		}
-		return resolveRelativeFile("config.yaml");
+		return nativeConfigFile != null ? nativeConfigFile : resolveRelativeFile("config.yaml");
+	}
+
+	/**
+	 * A legacy {@code config.json} is only ever the predecessor of the selected
+	 * {@code config.yaml}, so it is read and backed up beside that file — never in
+	 * an unrelated process working directory, where it may belong to something else.
+	 */
+	private File resolveLegacyConfigFile() {
+		return new File(resolveConfigFile().getAbsoluteFile().getParentFile(), "config.json");
 	}
 
 	@FunctionalInterface

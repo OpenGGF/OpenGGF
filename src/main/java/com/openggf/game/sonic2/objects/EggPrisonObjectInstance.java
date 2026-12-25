@@ -1,5 +1,8 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.sonic2.competition.view.Sonic2NativeDisplaySource;
+import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.*;
+
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.audio.GameMusic;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
@@ -64,7 +67,7 @@ import java.util.logging.Logger;
  * - When none remain, calls Load_EndOfAct
  */
 public class EggPrisonObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.Container {
+        implements Sonic2NativeDisplaySource, SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.Container {
     // Obj3E capsule/lock geometry has no shared facing; released animals own independent child anchors and directions.
 
     private static final Logger LOGGER = Logger.getLogger(EggPrisonObjectInstance.class.getName());
@@ -78,6 +81,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
     // SolidObject parameters for body (loc_3F278): d1=$2B, d2=$18, d3=$18
     private static final int BODY_HALF_WIDTH = 0x2B;  // 43 pixels
     private static final int BODY_HALF_HEIGHT = 0x18; // 24 pixels
+    private static final int BODY_RENDER_HALF_WIDTH = 0x20;
 
     // SolidObject parameters for button (loc_3F354): d1=$1B, d2=8, d3=8
     private static final int BUTTON_HALF_WIDTH = 0x1B;  // 27 pixels
@@ -482,10 +486,11 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
     }
 
     @Override
-    public int getBalanceWidthPixels() {
-        // Obj3E_ObjLoadData stores width_pixels=$20 for the body. The separate
-        // SolidObject call expands only collision d1 to $2B.
-        return 0x20;
+    public int getOnScreenHalfWidth() {
+        // Obj3E_ObjLoadData (s2.asm:84951-84955) stores width_pixels=$20.
+        // BuildSprites uses that width for the bit SolidObject reads on its
+        // next pass. The separate collision width d1 is $2B.
+        return BODY_RENDER_HALF_WIDTH;
     }
 
     @Override
@@ -541,26 +546,10 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
                     baseX + xOffset, baseY,
                     0x28, 0, 0, false, 0
             );
-            // Obj28_InitRandom runs as the animal's first ExecuteObjects pass
-            // and only then branches to Obj28_Prison for later frames
-            // (docs/s2disasm/s2.asm:24596-24636,84943-84955).
-            // The Java constructor folds that routine-0 setup into state, and
-            // these lower-slot initial children are visible to the manager on
-            // the allocation frame, so preserve the ROM frame before
-            // Obj28_Prison decrements objoff_36.
-            // +1, not +2: the ROM writes d5 straight into objoff_36 and the
-            // animal's first ExecuteObjects pass runs Obj28_InitRandom without
-            // decrementing it, so folding that pass into the constructor costs
-            // exactly one frame. The extra +1 this carried until now was
-            // absorbing the loc_3F2FC break-delay off-by-one now fixed in
-            // updateBodyBreakDelay, not a second folded pass.
-            final int animalDelay = delay + 1;
-            final int artVariant = Sonic2Rng.nextAnimalArtVariant(services().rng());
-            // spawnFreeChild matches the previous addDynamicObject (FindFreeObj /
-            // lowest-slot) semantics, but also sets the construction context so the
-            // animal can resolve its sprite renderer in its constructor — without it
-            // the released animals are spawned but render invisibly.
-            spawnFreeChild(() -> new EggPrisonAnimalInstance(animalSpawn, animalDelay, artVariant));
+            // loc_3F2FC (s2.asm:85035-85054) writes the raw delay. Obj28
+            // selects its art only when its allocated slot executes.
+            final int animalDelay = delay;
+            spawnFreeChild(() -> EggPrisonAnimalInstance.deferredArtVariant(animalSpawn, animalDelay));
 
             xOffset += INITIAL_ANIMAL_X_OFFSET_STEP;
             delay -= INITIAL_ANIMAL_DELAY_STEP;
@@ -572,23 +561,19 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
      * ROM: loc_3F3A8 random spawn logic
      */
     private void spawnRandomAnimal() {
-        int baseX = spawn.x();
-        int baseY = spawn.y();
+        ObjectManager objectManager = services().objectManager();
+        if (objectManager == null || !objectManager.hasFreeDynamicSlot()) {
+            return;
+        }
 
-        // ROM: jsr RandomNumber / andi.w #$1F,d0 / subq.w #6,d0 / tst.w d1 / optional neg
+        // loc_3F3A8 (s2.asm:85096-85117) draws the X offset after AllocateObject
+        // succeeds. The variant draw belongs to the animal's first dispatch.
         int randomOffset = Sonic2Rng.nextEggPrisonAnimalXOffset(services().rng());
-
-        final ObjectSpawn animalSpawn = new ObjectSpawn(
-                baseX + randomOffset, baseY,
+        ObjectSpawn animalSpawn = new ObjectSpawn(
+                spawn.x() + randomOffset, spawn.y(),
                 0x28, 0, 0, false, 0
         );
-        final int artVariant = Sonic2Rng.nextAnimalArtVariant(services().rng());
-        // spawnFreeChild sets the construction context so the animal resolves its
-        // sprite renderer (see spawnInitialAnimals). The constructor folds Obj28
-        // routine-0 setup into Java state, so preserve the ROM's first visible
-        // routine-0 pass before Obj28_Prison starts decrementing objoff_36
-        // (docs/s2disasm/s2.asm:24596-24636,84943-84955).
-        spawnFreeChild(() -> new EggPrisonAnimalInstance(animalSpawn, SPAWN_ANIMAL_DELAY + 1, artVariant));
+        spawnFreeChild(() -> EggPrisonAnimalInstance.deferredArtVariant(animalSpawn, SPAWN_ANIMAL_DELAY));
     }
 
     /**
@@ -687,8 +672,19 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
     @Override
     public void onUnload() {
+        if (buttonObject != null) {
+            // The button's loc_3F354 (s2.asm:85052-85065) calls MarkObjGone.
+            buttonObject.detachFromParent();
+            buttonObject = null;
+        }
         expireSlotChild(lockSlotChild);
-        expireSlotChild(brokenSlotChild);
+        if (brokenSlotChild != null && brokenRoutineSecondary == BROKEN_STATE_WAITING) {
+            // loc_3F3A8 (s2.asm:85096-85100) returns from the dormant slot
+            // without a range test. The body and button can reload meanwhile.
+            brokenSlotChild.detachedDormant = true;
+        } else {
+            expireSlotChild(brokenSlotChild);
+        }
         lockSlotChild = null;
         brokenSlotChild = null;
         super.onUnload();
@@ -702,6 +698,12 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        // Obj3E_ObjLoadData (s2.asm:84951-84955) assigns separate sprite widths to the body and lock.
+        boolean drawBody = isWithinBuildSpritesBounds(spawn.x(), spawn.y(), BODY_RENDER_HALF_WIDTH, 32);
+        boolean drawLock = lockVisible && isWithinBuildSpritesBounds(lockX, lockY, 8, 32);
+        if (!drawBody && !drawLock) {
+            return;
+        }
         ObjectRenderManager renderManager = services().renderManager();
         PatternSpriteRenderer renderer = renderManager != null
                 ? renderManager.getEggPrisonRenderer()
@@ -716,12 +718,14 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
         int bodyY = spawn.y();
 
         // Draw main body (priority 4)
-        renderer.drawFrameIndex(bodyAnimFrame, bodyX, bodyY, false, false);
+        if (drawBody) {
+            renderer.drawFrameIndex(bodyAnimFrame, bodyX, bodyY, false, false);
+        }
 
         // Button now renders itself as a separate object
 
         // Draw lock (priority 3) if still visible
-        if (lockVisible) {
+        if (drawLock) {
             renderer.drawFrameIndex(FRAME_LOCK, lockX, lockY, false, false);
         }
     }
@@ -802,7 +806,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
     }
 
     private static final class EggPrisonLockSlotChild extends AbstractObjectInstance
-            implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+            implements RewindRecreatable, Sonic2NativeDisplaySource, ObjectVisualFacing.NonDirectional {
         @RewindTransient(reason = "structural Obj3E component link is restored by parent lookup")
         private final EggPrisonObjectInstance parent;
 
@@ -836,6 +840,14 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
             }
         }
 
+        @Override public java.util.List<DisplaySlot> nativeDisplaySlots() {
+            ObjectSlot display=nativeDisplaySlot();
+            return display==null ? java.util.List.of() : java.util.List.of(new DisplaySlot(getSlotIndex(),3,display));
+        }
+        @Override public ObjectSlot nativeDisplaySlot() {
+            return isDestroyed() || parent==null || !parent.lockVisible ? null : new ObjectSlot(
+                    0x3E,0x84,getX()&0xFFFF,getY()&0xFFFF,8,0,new Mapping(0x3F436,5),0x2680,null);
+        }
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
             // The parent draws the lock; this slot owns the native lock dispatch.
@@ -853,9 +865,10 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
     }
 
     private static final class EggPrisonBrokenSlotChild extends AbstractObjectInstance
-            implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+            implements RewindRecreatable, Sonic2NativeDisplaySource, ObjectVisualFacing.NonDirectional {
         @RewindTransient(reason = "structural Obj3E component link is restored by parent lookup")
         private final EggPrisonObjectInstance parent;
+        private boolean detachedDormant;
 
         private EggPrisonBrokenSlotChild(ObjectSpawn spawn) {
             this(spawn, null);
@@ -868,7 +881,9 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
         @Override
         public EggPrisonBrokenSlotChild recreateForRewind(RewindRecreateContext ctx) {
-            EggPrisonObjectInstance restoredParent = nearestParentForRewind(ctx, ctx.spawn());
+            EggPrisonObjectInstance restoredParent = ctx.hasKnownConstructionFamily()
+                    ? ctx.capturedParent(EggPrisonObjectInstance.class)
+                    : nearestParentForRewind(ctx, ctx.spawn());
             EggPrisonBrokenSlotChild child = new EggPrisonBrokenSlotChild(ctx.spawn(), restoredParent);
             if (restoredParent != null) {
                 restoredParent.attachBrokenSlotChildForRewind(child);
@@ -878,6 +893,9 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
+            if (detachedDormant) {
+                return;
+            }
             if (parent == null || parent.isDestroyed()) {
                 ObjectLifetimeOps.expireDynamic(this);
             } else {
@@ -887,6 +905,9 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
             }
         }
 
+        // loc_3F3A8 / loc_3F406 (s2.asm:85096-85149): end-checker never calls DisplaySprite.
+        @Override public ObjectSlot nativeDisplaySlot() { return null; }
+        @Override public boolean isPersistent() { return true; }
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
             // The parent renders the body; this slot owns the broken/end-checker dispatch.
@@ -902,4 +923,11 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
             return parent != null ? parent.spawn.y() : spawn.y();
         }
     }
+
+    // loc_3F228 (s2.asm:84973-84988): no Adjust2PArtPointer; body, button and lock have actual SSTs.
+    @Override public ObjectSlot nativeDisplaySlot() {
+        return isDestroyed() ? null : new ObjectSlot(0x3E,0x84,spawn.x()&0xFFFF,spawn.y()&0xFFFF,
+                BODY_RENDER_HALF_WIDTH,0,new Mapping(0x3F436,bodyAnimFrame),0x2680,null);
+    }
+
 }

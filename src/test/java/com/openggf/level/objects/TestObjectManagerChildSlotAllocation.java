@@ -8,6 +8,8 @@ import com.openggf.camera.Camera;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -32,8 +34,9 @@ public class TestObjectManagerChildSlotAllocation {
         GraphicsManager.getInstance().resetState();
     }
 
-    @Test
-    public void childSpawnedDuringUpdate_allocatesAfterParentSlot() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void childSpawnedDuringUpdate_allocatesAfterParentSlot(boolean counterBased) {
         ObjectManager[] holder = new ObjectManager[1];
         ObjectServices services = new StubObjectServices() {
             @Override
@@ -51,6 +54,7 @@ public class TestObjectManagerChildSlotAllocation {
                 List.of(), null, 0, null, null,
                 GraphicsManager.getInstance(), camera, services);
         holder[0] = manager;
+        if (counterBased) manager.enableCounterBasedRespawn();
 
         ParentObject parent = new ParentObject(new ObjectSpawn(0, 0, 0, 0, 0, false, 0));
         manager.addDynamicObjectAtSlot(parent, 40);
@@ -182,8 +186,9 @@ public class TestObjectManagerChildSlotAllocation {
         verifyNoInteractions(manager);
     }
 
-    @Test
-    public void childSpawnedWithFindFreeObj_usesLowestFreeSlotAndWaitsUntilNextFrame() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void childSpawnedWithFindFreeObj_usesLowestFreeSlotAndWaitsUntilNextFrame(boolean counterBased) {
         ObjectManager[] holder = new ObjectManager[1];
         ObjectServices services = new StubObjectServices() {
             @Override
@@ -201,6 +206,7 @@ public class TestObjectManagerChildSlotAllocation {
                 List.of(), null, 0, null, null,
                 GraphicsManager.getInstance(), camera, services);
         holder[0] = manager;
+        if (counterBased) manager.enableCounterBasedRespawn();
 
         FindFreeParentObject parent =
                 new FindFreeParentObject(new ObjectSpawn(0, 0, 0, 0, 0, false, 0));

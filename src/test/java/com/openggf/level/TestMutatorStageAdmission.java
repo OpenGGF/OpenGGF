@@ -3,8 +3,6 @@ package com.openggf.level;
 import com.openggf.camera.Camera;
 import com.openggf.game.*;
 import com.openggf.game.mutators.*;
-import com.openggf.game.rewind.FieldKey;
-import com.openggf.game.rewind.GenericFieldCapturer;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic1.objects.Sonic1GiantRingObjectInstance;
@@ -90,26 +88,52 @@ class TestMutatorStageAdmission {
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.EnumSource(Sonic3kStarPostObjectInstance.BonusStarVariant.class)
     void existingSonic3kBonusStarsRemainUnusedAndReenterWhenEnabled(Sonic3kStarPostObjectInstance.BonusStarVariant variant) {
-        var services = new Services(new Sonic3kGameModule());
-        var parent = mock(Sonic3kStarPostObjectInstance.class);
-        when(parent.getCenterX()).thenReturn(160);
-        when(parent.getCenterY()).thenReturn(112);
+        var checkpoint = new CheckpointState();
+        var services = new Services(new Sonic3kGameModule()) {
+            int requests;
+            @Override public CheckpointState checkpointState() { return checkpoint; }
+            @Override public void requestBonusStageEntry(BonusStageType type) {
+                requests++;
+                super.requestBonusStageEntry(type);
+            }
+        };
+        var parent = BoundMutatorObjectTestAccess.construct(services,
+                () -> new Sonic3kStarPostObjectInstance(new ObjectSpawn(160,112,0x34,1,0,false,112)));
         var star = BoundMutatorObjectTestAccess.construct(services,
                 () -> new Sonic3kStarPostBonusStarChild(parent,0,variant));
-        for (int i=1;i<=128;i++) star.update(i,null);
+        var sibling = BoundMutatorObjectTestAccess.construct(services,
+                () -> new Sonic3kStarPostBonusStarChild(parent,0x40,variant));
+        var stars = List.of(star, sibling);
+        for (int i=1;i<=128;i++) for (var child : stars) child.update(i,null);
         var player = player();
-        placePlayerAtBonusStar(player, star);
         services.policy(NO_ENTRY);
-        star.update(129,player);
-        verify(parent,never()).markUsedForSpecialStage();
+        for (var child : stars) {
+            placePlayerAtBonusStar(player, child);
+            child.update(129,player);
+            assertFalse(child.isDestroyed());
+        }
+        assertFalse(checkpoint.isUsedForSpecialStage());
         assertNull(services.transitions.peekBonusStageRequest());
-        assertFalse(star.isDestroyed());
+
         services.policy(LevelMutatorPolicy.STOCK);
-        placePlayerAtBonusStar(player, star);
-        star.update(130,player);
-        verify(parent).markUsedForSpecialStage();
-        assertEquals(variant.bonusStageType,services.transitions.peekBonusStageRequest());
-        assertTrue(star.isDestroyed());
+        for (var child : stars) {
+            int x = child.getX(), y = child.getY();
+            placePlayerAtBonusStar(player, child);
+            child.update(130,player);
+            // Later slots, including the Super Tails birds, still see the final orbit.
+            assertFalse(child.isDestroyed());
+            assertTrue(child.getX() != x || child.getY() != y);
+            assertEquals(0xD8, child.getCollisionFlags());
+        }
+        assertTrue(checkpoint.isUsedForSpecialStage());
+        assertEquals(variant.bonusStageType, services.transitions.consumeBonusStageRequest());
+        for (var child : stars) {
+            placePlayerAtBonusStar(player, child);
+            child.update(131,player);
+            assertTrue(child.isDestroyed());
+        }
+        assertEquals(1, services.requests);
+        assertNull(services.transitions.peekBonusStageRequest());
     }
 
     @Test void hpzDenialPrecedesControlLockAndAcceptedSelectionRewindsAndPublishesAfterLateToggle() {
@@ -202,12 +226,8 @@ class TestMutatorStageAdmission {
     }
 
     private static void placePlayerAtBonusStar(AbstractPlayableSprite player, Sonic3kStarPostBonusStarChild star) {
-        var state = GenericFieldCapturer.captureObjectSubclassScalars(star);
-        var type = Sonic3kStarPostBonusStarChild.class.getName();
-        when(player.getCentreX()).thenReturn(assertInstanceOf(Integer.class,
-                state.value(new FieldKey(type, "currentX"))).shortValue());
-        when(player.getCentreY()).thenReturn(assertInstanceOf(Integer.class,
-                state.value(new FieldKey(type, "currentY"))).shortValue());
+        when(player.getCentreX()).thenReturn((short) star.getX());
+        when(player.getCentreY()).thenReturn((short) star.getY());
     }
     private static class Services extends LevelMutatorTestWorld {
         final GameStateManager gameState = new GameStateManager();
@@ -233,6 +253,13 @@ class TestMutatorStageAdmission {
         @Override public LevelState levelGamestate() { return level; }
         @Override public Camera camera() { return camera; }
         @Override public ObjectManager objectManager() { return manager; }
+        // loc_90926 saves Player_1 status_secondary into Saved2 through the
+        // level's transition coordinator before its special stage.
+        @Override public com.openggf.level.LevelManager levelManager() {
+            var levelManager = mock(com.openggf.level.LevelManager.class);
+            when(levelManager.getTransitions()).thenReturn(transitions);
+            return levelManager;
+        }
         @Override public void playSfx(int id) { sounds++; }
         @Override public void requestBonusStageEntry(BonusStageType type) { transitions.requestBonusStageEntry(type); }
         @Override public void requestSpecialStageEntry() { transitions.requestSpecialStageEntry(); }

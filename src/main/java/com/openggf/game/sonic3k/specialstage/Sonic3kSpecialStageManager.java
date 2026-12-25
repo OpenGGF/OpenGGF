@@ -6,9 +6,14 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.difficulty.BlueSphereLayoutPolicy;
 import com.openggf.game.sonic3k.difficulty.S3kDifficultyRules;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.internal.NativeLevelLoadInputs;
+import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
+import com.openggf.game.internal.NativeLevelLoadPhaseAdmission.PreparedPhase;
+import com.openggf.game.internal.NativeSpecialStageStartup;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
@@ -21,6 +26,8 @@ import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Pattern;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
 import java.util.Objects;
 import java.util.logging.Logger;
 
@@ -41,6 +48,9 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     // ==================== Core State ====================
 
     private int currentStage;
+    private NativeLevelLoadPhaseAdmission startupAdmission = NativeLevelLoadPhaseAdmission.IMMEDIATE;
+    private PreparedPhase startupPending;
+    private long startupOrdinal;
     private boolean initialized;
     private final com.openggf.game.internal.NativeSpecialStagePacingOwner pacingOwner =
             new com.openggf.game.internal.NativeSpecialStagePacingOwner();
@@ -53,7 +63,14 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     private boolean finished;
     private boolean emeraldCollected;
     private boolean superEmeraldMode;
+    /**
+     * Non-null while this stage runs as a Blue Spheres stage
+     * ({@code Blue_spheres_stage_flag} set). The generated layout is fixed for
+     * the stage's lifetime, so rewind keeps the reference.
+     */
+    private com.openggf.game.sonic3k.bluespheres.S3kBlueSpheresStage blueSpheresStage;
     private int ringsCollected;
+    private int ringAwardFlags;
     private int spheresLeft;
     private int frameCounter;
 
@@ -183,6 +200,12 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     /** Draw_SSShadows is absent from boot; loc_84C2 first appends it after the fade waits. */
     private boolean mainLoopSpritesPublished;
 
+    boolean titleDemoMainLoopReady() {
+        // loc_84C2 starts after the entry fades and before the start banner
+        // releases movement (sonic3k.asm:10760-10780).
+        return initialized && !firstUpdateCall && preBootFadeHoldFrames == 0 && postBootFadeHoldFrames == 0;
+    }
+
     boolean hasPublishedMainLoopSprites() {
         return initialized && mainLoopSpritesPublished;
     }
@@ -270,6 +293,33 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     }
 
     public void initialize(int stageIndex, EmeraldRewardKind rewardKind) throws IOException {
+        initialize(stageIndex, rewardKind, null);
+    }
+
+    void initialize(int stageIndex, EmeraldRewardKind rewardKind, PlayerCharacter character) throws IOException {
+        blueSpheresStage = null;
+        initializeStage(stageIndex, rewardKind, character);
+    }
+
+    /**
+     * Starts a Blue Spheres stage: the Blue Spheres title sets
+     * {@code Blue_spheres_stage_flag}, copies {@code Player_option} to
+     * {@code Player_mode} and clears {@code Current_special_stage}
+     * (loc_4D008, sonic3k.asm:100741-100751). sub_85B0 then takes
+     * the generated layout at loc_86C8.
+     */
+    public void initializeBlueSpheres(com.openggf.game.sonic3k.bluespheres.S3kBlueSpheresStage stage,
+                                      PlayerCharacter character) throws IOException {
+        blueSpheresStage = Objects.requireNonNull(stage, "stage");
+        initializeStage(0, EmeraldRewardKind.CHAOS_EMERALD, Objects.requireNonNull(character, "character"));
+    }
+
+    public boolean isBlueSpheresStage() {
+        return blueSpheresStage != null;
+    }
+
+    private void initializeStage(int stageIndex, EmeraldRewardKind rewardKind,
+                                 PlayerCharacter character) throws IOException {
         pacingOwner.beginEntry();
         java.util.Objects.requireNonNull(rewardKind, "rewardKind");
         LOGGER.info("Initializing S3K special stage " + stageIndex);
@@ -279,6 +329,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         this.emeraldCollected = false;
         this.superEmeraldMode = false;
         this.ringsCollected = 0;
+        this.ringAwardFlags = 0;
         this.frameCounter = 0;
         this.clearRoutine = 0;
         this.clearTimer = 0;
@@ -297,8 +348,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         this.palFadeDelay = 0;
         this.musicSpedUp = false;
 
-        // Resolve character from configuration
-        this.playerCharacter = resolvePlayerCharacter();
+        this.playerCharacter = character != null ? character : resolvePlayerCharacter();
         this.tailsEnabled = (playerCharacter == PlayerCharacter.SONIC_AND_TAILS);
         this.superEmeraldMode = isSuperEmeraldReward(rewardKind);
 
@@ -308,6 +358,24 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
 
         collisionQueue.clear();
 
+        if (startupAdmission != NativeLevelLoadPhaseAdmission.IMMEDIATE) {
+            if (blueSpheresStage != null || !Sonic3kSpecialStageRomOffsets.areOffsetsVerified()) {
+                throw new IllegalStateException("SpecialStage startup requires cartridge-backed stage data");
+            }
+            var rom = com.openggf.data.RomByteReader.fromRom(GameServices.rom().getRom());
+            // SpecialStage (sonic3k.asm:10628-10761), from the mask through the first wait request.
+            var inputs = NativeLevelLoadInputs.fromRom(rom,
+                    List.of(new NativeLevelLoadInputs.RegionSelection(0x81E8, 0x8490 - 0x81E8)),
+                    List.of(currentStage & 7, superEmeraldMode || currentStage >= 8 ? 1 : 0,
+                            playerCharacter.ordinal()));
+            startupPending = new PreparedPhase(++startupOrdinal, 1,
+                    NativeLevelLoadPhaseAdmission.Phase.SPECIAL_STAGE_SETUP, inputs);
+        } else {
+            finishStageSetup();
+        }
+    }
+
+    private void finishStageSetup() throws IOException {
         // Initialize renderer
         if (renderer == null) {
             renderer = new Sonic3kSpecialStageRenderer(GameServices.graphics());
@@ -318,7 +386,14 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
 
         // Load ROM data and cache art patterns
         if (Sonic3kSpecialStageRomOffsets.areOffsetsVerified()) {
-            loadRomData();
+            // One atlas flush for the stage's art instead of one upload per tile.
+            GraphicsManager art = GameServices.graphics();
+            art.beginPatternAtlasBatch();
+            try {
+                loadRomData();
+            } finally {
+                art.endPatternAtlasBatch();
+            }
         } else {
             LOGGER.warning("S3K SS ROM offsets not verified — using placeholder rendering");
             player.initialize(ANGLE_NORTH, 0x1000, 0x1000, false);
@@ -338,6 +413,64 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         tailsJumpVelocity = 0;
         tailsTailsAnimTimer = 0;
         tailsTailsMappingFrame = 1;
+    }
+
+    void installSpecialStageStartupAdmission(NativeLevelLoadPhaseAdmission admission) {
+        startupAdmission = Objects.requireNonNull(admission, "startup admission");
+        startupPending = null;
+        startupOrdinal = 0;
+    }
+
+    boolean hasRepresentedStartup() {
+        return startupAdmission != NativeLevelLoadPhaseAdmission.IMMEDIATE;
+    }
+
+    NativeSpecialStageStartup.Phase startupPhase() {
+        if (startupPending == null || preBootFadeHoldFrames > 0) {
+            return NativeSpecialStageStartup.Phase.NONE;
+        }
+        return switch (startupPending.phase()) {
+            case SPECIAL_STAGE_SETUP -> NativeSpecialStageStartup.Phase.MASKED_SETUP;
+            case SPECIAL_STAGE_ENTRY_TAIL -> NativeSpecialStageStartup.Phase.FIRST_WAIT;
+            default -> throw new IllegalStateException("unexpected SpecialStage startup phase");
+        };
+    }
+
+    void continueMaskedSetup() {
+        if (startupPhase() != NativeSpecialStageStartup.Phase.MASKED_SETUP) {
+            throw new IllegalStateException("SpecialStage masked setup is not ready");
+        }
+        switch (startupAdmission.next(startupPending)) {
+            case HOLD -> { }
+            case VINT_0 -> throw new IllegalStateException("interrupt admitted in masked SpecialStage setup");
+            case RESUME -> {
+                try {
+                    finishStageSetup();
+                } catch (IOException failure) {
+                    throw new UncheckedIOException("SpecialStage startup failed", failure);
+                }
+                // loc_8454 runs the first sprites pass before its first Wait_VSync.
+                update();
+                startupPending = new PreparedPhase(startupPending.loadOrdinal(), 2,
+                        NativeLevelLoadPhaseAdmission.Phase.SPECIAL_STAGE_ENTRY_TAIL, startupPending.inputs());
+            }
+        }
+    }
+
+    boolean completeFirstWait() {
+        if (startupPhase() != NativeSpecialStageStartup.Phase.FIRST_WAIT) {
+            throw new IllegalStateException("SpecialStage has no prepared first wait");
+        }
+        var decision = startupAdmission.next(startupPending);
+        boolean routineZero = decision == NativeLevelLoadPhaseAdmission.Decision.VINT_0;
+        if (routineZero) {
+            decision = startupAdmission.next(startupPending);
+        }
+        if (decision != NativeLevelLoadPhaseAdmission.Decision.RESUME) {
+            throw new IllegalStateException("SpecialStage first wait did not close");
+        }
+        startupPending = null;
+        return routineZero;
     }
 
     static boolean isSuperEmeraldReward(EmeraldRewardKind rewardKind) {
@@ -364,7 +497,10 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         renderer.setSphereMappingData(rom.readBytes(Sonic3kSpecialStageRomOffsets.MAP_SPHERE,
                 Sonic3kSpecialStageRomOffsets.MAP_SPHERE_SIZE));
         byte[] stageData;
-        if (!superEmeraldMode && currentStage < 8) {
+        if (blueSpheresStage != null) {
+            // sub_85B0: tst.b Blue_spheres_stage_flag / bne loc_86C8.
+            stageData = blueSpheresStage.layout();
+        } else if (!superEmeraldMode && currentStage < 8) {
             // S3 layouts
             long layoutAddr = Sonic3kSpecialStageRomOffsets.LAYOUT_S3_STAGE_1
                     + (long) currentStage * Sonic3kSpecialStageRomOffsets.LAYOUT_STAGE_SIZE;
@@ -385,12 +521,13 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         var module = world == null ? null : world.getGameModule();
         BlueSphereLayoutPolicy layoutPolicy = module == null ? null
                 : module.getGameService(BlueSphereLayoutPolicy.class);
-        if (layoutPolicy != null) {
+        if (layoutPolicy != null && blueSpheresStage == null) {
             stageData = S3kDifficultyRules.blueSphereLayout(stageData,
                     layoutPolicy.transformLayout(currentStage, stageData.clone()));
         }
         int[] params = grid.loadFromLayoutData(stageData);
-        player.initialize(params[0], params[1], params[2], false);
+        // loc_842C: Blue_spheres_stage_flag selects the 45-second rate timer.
+        player.initialize(params[0], params[1], params[2], blueSpheresStage != null);
         spheresLeft = grid.countBlueSpheres();
         ringsLeft = params[3]; // ROM: Special_stage_rings_left from layout trailer
         LOGGER.info("Loaded S3K SS layout for stage " + currentStage +
@@ -475,6 +612,9 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         nextBase += iconsPatterns.length;
 
         // Player art (Sonic by default)
+        renderer.loadCharacterStageArt();
+        palette.bindCharacterContext(renderer.characterPaletteContext());
+        palette.bindTailsContext(renderer.tailsPaletteContext());
         Pattern[] playerPatterns = loadPlayerArt();
         renderer.setPlayerPatternBase(nextBase);
         for (int i = 0; i < playerPatterns.length; i++) {
@@ -604,7 +744,14 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         // skMode=true would be for S&K standalone or super emerald stages.
         // Use SK palettes for Super Emerald stages and stages 8+ (S&K layout set)
         boolean skPalettes = superEmeraldMode || currentStage >= 8;
-        palette.initialize(dataLoader, currentStage & 7,
+        int paletteIndex = currentStage & 7;
+        if (blueSpheresStage != null) {
+            // loc_8798: Blue_spheres_current_stage+2 bits 0-2 pick the palette
+            // and bit 3 the +$130 S&K copy.
+            skPalettes = blueSpheresStage.skPalette();
+            paletteIndex = blueSpheresStage.paletteIndex();
+        }
+        palette.initialize(dataLoader, paletteIndex,
                 playerCharacter == PlayerCharacter.KNUCKLES, skPalettes);
         // The palette reaches the shared lines only once the entry
         // Pal_FadeToWhite has elapsed: the ROM loads it inside the masked-
@@ -657,6 +804,11 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
      * {@code initializeStage}; a BK2-driven (TRACE_ACCURATE) caller drives the
      * 22 real frames itself and must not have them skipped.
      */
+    void completeEntryWhiteOut() {
+        advanceThroughEntryFade();
+        entryInputLatch = new EntryInput(heldButtons, pressedButtons, p2HeldButtons);
+    }
+
     public void advanceThroughEntryFade() {
         preBootFadeHoldFrames = 0;
     }
@@ -668,7 +820,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
      * post-boot hold still keeps the stage frozen.
      */
     public boolean isEntryPresentationReady() {
-        return initialized && preBootFadeHoldFrames <= 0;
+        return initialized && preBootFadeHoldFrames <= 0 && startupPending == null;
     }
 
     /** Returns whether the entry {@code Pal_FadeToWhite} is still running. */
@@ -903,7 +1055,8 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         background.update(player);
 
         // HUD update
-        hud.update(spheresLeft, ringsCollected);
+        // loc_8890: Blue Spheres draws Special_stage_rings_left in the ring slot.
+        hud.update(spheresLeft, blueSpheresStage != null ? ringsLeft : ringsCollected);
     }
 
     /**
@@ -1044,18 +1197,27 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
             ringsLeft--;
             if (ringsLeft == 0) {
                 // All rings collected — play PERFECT SFX and show PERFECT banner
-                GameServices.audio().playSfx(Sonic3kSfx.PERFECT.id);
+                GameServices.audio().playMusicMailboxNativeRequest(Sonic3kSfx.PERFECT.id);
                 banner.triggerReEntry(); // Shows "PERFECT" text
             }
         }
 
-        ringsCollected++;
+        ringsCollected = (ringsCollected + 1) & 0xFFFF;
 
-        // Extra life thresholds
-        if (ringsCollected == EXTRA_LIFE_THRESHOLD_CONTINUE) {
-            GameServices.audio().playSfx(Sonic3kSfx.CONTINUE.id);
-        } else if (ringsCollected == EXTRA_LIFE_THRESHOLD_1
-                || ringsCollected == EXTRA_LIFE_THRESHOLD_2) {
+        if (blueSpheresStage != null) {
+            // loc_984C: Blue_spheres_stage_flag branches straight to the
+            // sfx_RingRight call, skipping the continue and extra-life awards.
+            GameServices.audio().playSfx(Sonic3kSfx.RING_RIGHT.id);
+            return;
+        }
+
+        // loc_984C / loc_987E / loc_98A0 (sonic3k.asm:12225-12256).
+        if (claimRingAward(EXTRA_LIFE_THRESHOLD_CONTINUE, 0x01)) {
+            GameServices.gameState().addContinue();
+            GameServices.audio().playMusicMailboxNativeRequest(Sonic3kSfx.CONTINUE.id);
+        } else if (claimRingAward(EXTRA_LIFE_THRESHOLD_1, 0x02)
+                || claimRingAward(EXTRA_LIFE_THRESHOLD_2, 0x04)) {
+            NativeGameStateOps.awardByteLife(GameServices.gameState());
             GameServices.audio().playSfx(Sonic3kSfx.RING_LOSS.id);
         } else {
             // ROM: loc_984C seeds sfx_RingRight before the Blue_spheres_stage_flag
@@ -1068,12 +1230,24 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         }
     }
 
+    private boolean claimRingAward(int threshold, int flag) {
+        if (ringsCollected < threshold || (ringAwardFlags & flag) != 0) return false;
+        ringAwardFlags |= flag;
+        return true;
+    }
+
     /**
      * Collect the emerald (player walked into emerald cell).
      * ROM: loc_9CE6 (sonic3k.asm:12700)
      */
     private void collectEmerald() {
-        publishEmeraldReward();
+        if (blueSpheresStage != null) {
+            // loc_9CE6: Blue_spheres_stage_flag skips the emerald count and
+            // collected-array writes; the stage still counts as cleared.
+            emeraldCollected = true;
+        } else {
+            publishEmeraldReward();
+        }
 
         clearRoutine = 4; // Skip to completion
         player.setFadeTimer(1);
@@ -1184,6 +1358,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         player.setVelocity(CLEAR_VELOCITY);
         emeraldTimer = EMERALD_TIMER_INIT;
 
+        applyEmeraldPalette();
         queueEmeraldArtModule();
     }
 
@@ -1195,6 +1370,25 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
      * runs {@code Process_Kos_Module_Queue_Init} straight away (2671, 2694),
      * publishing {@code Kos_modules_left} for {@code loc_9C5C} to poll.
      */
+    /**
+     * loc_9C08 (sonic3k.asm:12621-12637) copies eight bytes of
+     * {@code Pal_SStage_Emeralds} into {@code Normal_palette_line_4+4}, indexed by
+     * {@code Current_special_stage}, or by {@code Blue_spheres_current_stage+2}
+     * when {@code Blue_spheres_stage_flag} is set.
+     */
+    private void applyEmeraldPalette() {
+        if (palette == null || dataLoader == null) {
+            return;
+        }
+        int index = blueSpheresStage != null ? blueSpheresStage.emeraldPaletteIndex() : currentStage;
+        try {
+            palette.applyEmeraldPalette(dataLoader.getEmeraldPalette(), index);
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to read the special-stage emerald palette", e);
+        }
+        uploadStagePalettes();
+    }
+
     private void queueEmeraldArtModule() {
         S3kKosModuleQueue queue = emeraldArtQueue();
         if (queue == null) {
@@ -1296,6 +1490,9 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     // ==================== Lifecycle ====================
 
     Sonic3kSpecialStageSnapshot captureRewindSnapshot() {
+        if (startupPending != null) {
+            throw new IllegalStateException("Cannot capture an in-flight SpecialStage startup");
+        }
         if (!initialized) {
             throw new IllegalStateException("Cannot capture S3K special-stage rewind state before initialization");
         }
@@ -1307,6 +1504,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
                 emeraldCollected,
                 superEmeraldMode,
                 ringsCollected,
+                ringAwardFlags,
                 spheresLeft,
                 ringsLeft,
                 frameCounter,
@@ -1357,6 +1555,9 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     }
 
     void restoreRewindSnapshot(Sonic3kSpecialStageSnapshot snapshot) {
+        if (startupPending != null) {
+            throw new IllegalStateException("Cannot restore an in-flight SpecialStage startup");
+        }
         if (!initialized || snapshot == null || !snapshot.initialized()) {
             throw new IllegalStateException("Cannot restore S3K special-stage rewind state before initialization");
         }
@@ -1366,6 +1567,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         emeraldCollected = snapshot.emeraldCollected();
         superEmeraldMode = snapshot.superEmeraldMode();
         ringsCollected = snapshot.ringsCollected();
+        ringAwardFlags = snapshot.ringAwardFlags();
         spheresLeft = snapshot.spheresLeft();
         ringsLeft = snapshot.ringsLeft();
         frameCounter = snapshot.frameCounter();
@@ -1479,6 +1681,9 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
                 frameCounter,
                 clearRoutine,
                 clearTimer,
+                player.getRate(),
+                player.getRateTimer(),
+                perspective.getAnimFrame(),
                 finished,
                 emeraldCollected);
     }
@@ -1495,6 +1700,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
 
     public void reset() {
         pacingOwner.beginEntry();
+        startupPending = null;
         if (renderer != null) {
             renderer.resetStageGeometryCache();
         }
@@ -1504,6 +1710,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         finished = false;
         emeraldCollected = false;
         ringsCollected = 0;
+        ringAwardFlags = 0;
         spheresLeft = 0;
         currentStage = 0;
         frameCounter = 0;
@@ -1534,7 +1741,9 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     }
 
     public void setEmeraldCollected(boolean collected) {
-        if (collected) {
+        if (collected && blueSpheresStage != null) {
+            this.emeraldCollected = true;
+        } else if (collected) {
             publishEmeraldReward();
         } else {
             this.emeraldCollected = false;

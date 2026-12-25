@@ -15,6 +15,7 @@ class TestKis2TitleInput {
         var input = new Kis2TitleInput();
         var a = PlayerInputState.of(0,0,InputActionMasks.ACTION_A,0,true,true);
         assertFalse(input.requestsLevelSelect(a));
+        assertFalse(input.isSlowMotionUnlocked());
         input.update(press(U)); input.update(press(U | R));
         assertFalse(input.update(press(U)));
         assertFalse(input.update(press(U)));
@@ -23,6 +24,7 @@ class TestKis2TitleInput {
         assertFalse(input.update(press(U)));
         for (int direction : new int[]{D,D,D,L,R,L}) assertFalse(input.update(press(direction)));
         assertTrue(input.update(press(R)));
+        assertTrue(input.isSlowMotionUnlocked());
         assertTrue(input.requestsLevelSelect(a));
         assertFalse(input.requestsLevelSelect(PlayerInputState.of(0,0,InputActionMasks.ACTION_B,0,true,true)));
         input.update(press(D));

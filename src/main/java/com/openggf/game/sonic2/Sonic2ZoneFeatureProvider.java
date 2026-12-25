@@ -1,10 +1,15 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.ZoneFeatureProvider;
 import com.openggf.game.ZoneFeatureRenderer;
+import com.openggf.game.render.AdvancedRenderFrameState;
+import com.openggf.game.render.AdvancedRenderMode;
+import com.openggf.game.render.AdvancedRenderModeContext;
+import com.openggf.game.render.AdvancedRenderModeController;
 import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectContext;
 import com.openggf.game.render.SpecialRenderEffectRegistry;
@@ -13,9 +18,11 @@ import com.openggf.game.LevelEventProvider;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.objects.CPZPylonObjectInstance;
+import com.openggf.game.sonic2.objects.WaterSurfaceObjectInstance;
 import com.openggf.game.sonic2.render.HtzEarthquakeBgOverlayEffect;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PreparedLevelGraphics;
 import com.openggf.graphics.ShaderProgram;
 import com.openggf.level.LevelManager;
 import com.openggf.level.Pattern;
@@ -31,7 +38,9 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import com.openggf.game.GameServices;
@@ -55,9 +64,27 @@ import com.openggf.game.GameServices;
 public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     private static final Logger LOGGER = Logger.getLogger(Sonic2ZoneFeatureProvider.class.getName());
     private static final String CNZ_SLOTS_SHADER_PATH = "shaders/shader_cnz_slots.glsl";
+    // WaterSurface1/Oil and WaterSurface2 (s2.constants.asm:1132-1139).
+    private static final int FIRST_WATER_SURFACE_SLOT = 0x0E;
+    private static final int SECOND_WATER_SURFACE_SLOT = 0x0F;
+
+    private static final AdvancedRenderMode SKY_CHASE_FOREGROUND_SCROLL = new AdvancedRenderMode() {
+        @Override
+        public String id() {
+            return "s2-scz-foreground-scroll";
+        }
+
+        @Override
+        public void contribute(AdvancedRenderModeContext context, AdvancedRenderFrameState.Builder builder) {
+            // SwScrl_SCZ (s2.asm:17895-17906) writes the new live X on every
+            // line. The uniform foreground path would use the earlier sprite copy.
+            builder.enablePerLineForegroundScroll();
+        }
+    };
 
     private final Sonic2WindTunnelProfile windTunnelProfile;
     private final CNZSlotMachineRenderer.ArtPresentation slotArtPresentation;
+    private final Supplier<CNZSlotMachineManager> slotMachineFactory;
 
     public Sonic2ZoneFeatureProvider() { this(Sonic2WindTunnelProfile.STOCK, null); }
 
@@ -71,14 +98,22 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
 
     public Sonic2ZoneFeatureProvider(Sonic2WindTunnelProfile windTunnelProfile,
             CNZSlotMachineRenderer.ArtPresentation slotArtPresentation) {
+        this(windTunnelProfile, slotArtPresentation, CNZSlotMachineManager::new);
+    }
+
+    public Sonic2ZoneFeatureProvider(Sonic2WindTunnelProfile windTunnelProfile,
+            CNZSlotMachineRenderer.ArtPresentation slotArtPresentation,
+            Supplier<CNZSlotMachineManager> slotMachineFactory) {
         this.windTunnelProfile = java.util.Objects.requireNonNull(windTunnelProfile);
         this.slotArtPresentation = slotArtPresentation;
+        this.slotMachineFactory = java.util.Objects.requireNonNull(slotMachineFactory);
     }
 
     private CNZBumperManager cnzBumperManager;
     private CNZSlotMachineManager cnzSlotMachineManager;
     private CNZSlotMachineRenderer cnzSlotMachineRenderer;
     private ShaderProgram cnzSlotsShaderProgram;
+    private Rom pendingSlotArt;
     private ObjectInstance cpzPylon;
     private WaterSurfaceManager waterSurfaceManager;
     private int currentZone = -1;
@@ -111,7 +146,12 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
 
         @Override
         public void render(SpecialRenderEffectContext context) {
-            renderWaterSurface(context.camera(), context.frameCounter());
+            var objects = context.levelManager().getObjectManager();
+            if (waterSurfaceManager != null && waterSurfaceManager.isInitialized() && objects != null
+                    && objects.objectIdInSlot(FIRST_WATER_SURFACE_SLOT) == Sonic2ObjectIds.WATER_SURFACE) {
+                // The pair shares one staged renderer to preserve the established surface picture.
+                waterSurfaceManager.render(context.camera(), context.frameCounter());
+            }
         }
     };
 
@@ -192,31 +232,37 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
      * when linked PointPokey cages (subtype 0x01) are triggered.
      */
     private void initCNZSlotMachine(Rom rom) {
-        cnzSlotMachineManager = new CNZSlotMachineManager();
+        cnzSlotMachineManager = slotMachineFactory.get();
 
         // Initialize the visual renderer (owned by this provider, not GraphicsManager)
         if (cnzSlotMachineRenderer == null) {
             cnzSlotMachineRenderer = new CNZSlotMachineRenderer(slotArtPresentation);
         }
+        // Detached level assembly runs without a GL context. PointPokey owns
+        // display requests and the arena has no cage, so a prepared level only
+        // needs these private resources if a display actually comes into view.
+        pendingSlotArt = rom;
+        if (!PreparedLevelGraphics.assembling()) initializeSlotDisplay();
+        LOGGER.info("Initialized CNZ slot machine system");
+    }
+
+    private void initializeSlotDisplay() {
+        if (pendingSlotArt == null) return;
         GraphicsManager graphicsManager = GameServices.graphics();
-        if (!graphicsManager.isHeadlessMode()) {
+        if (!graphicsManager.isHeadlessMode() && graphicsManager.isGlInitialized()) {
             // Lazily initialize the shader
-            if (cnzSlotsShaderProgram == null && graphicsManager.isGlInitialized()) {
+            if (cnzSlotsShaderProgram == null) {
                 try {
                     cnzSlotsShaderProgram = new ShaderProgram(
                             ShaderProgram.FULLSCREEN_VERTEX_SHADER, CNZ_SLOTS_SHADER_PATH);
                     cnzSlotMachineRenderer.setShader(cnzSlotsShaderProgram);
-                } catch (Exception e) {
-                    LOGGER.log(Level.WARNING, "Failed to load CNZ slot shader", e);
+                } catch (IOException failure) {
+                    throw new UncheckedIOException("Failed to load CNZ slot shader", failure);
                 }
             }
-            cnzSlotMachineRenderer.init(rom);
+            cnzSlotMachineRenderer.init(pendingSlotArt);
+            pendingSlotArt = null;
         }
-
-        // The slot machine shader renders on top of the tilemap, so we don't need
-        // to modify the underlying tiles at VRAM 0x0550-0x057F. Whatever garbage
-        // or data is there will be covered by the shader when slots are active.
-        LOGGER.info("Initialized CNZ slot machine system");
     }
 
     /**
@@ -245,11 +291,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         return ZoneFeatureRenderer.NONE;
     }
 
-    /**
-     * Initializes the CPZ pylon decorative object.
-     * The pylon is not loaded from level object data - it is created automatically
-     * when CPZ loads and added to the dynamic objects list.
-     */
+    /** Installs the parallax pylon in its level-owned SST slot. */
     private void initCPZPylon() {
         try {
             // Create a synthetic ObjectSpawn for the pylon
@@ -258,10 +300,11 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
             ObjectSpawn spawn = new ObjectSpawn(0, 0, Sonic2ObjectIds.CPZ_PYLON, 0, 0, false, 0);
             cpzPylon = new CPZPylonObjectInstance(spawn, "CPZPylon");
 
-            // Add to ObjectManager's dynamic objects list
             LevelManager levelManager = GameServices.level();
             if (levelManager != null && levelManager.getObjectManager() != null) {
-                levelManager.getObjectManager().addDynamicObject(cpzPylon);
+                // Before Level_ClrHUD (s2.asm:4961-4969), Level writes Obj7C to $FFFFB340,
+                // reserved slot $0D, before ObjectsManager fills the dynamic window.
+                levelManager.getObjectManager().addDynamicObjectAtSlot(cpzPylon, 0x0D);
                 LOGGER.info("Initialized CPZ pylon");
             }
         } catch (Exception e) {
@@ -299,6 +342,20 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
             LOGGER.log(Level.SEVERE, "Failed to initialize water surface manager", e);
             waterSurfaceManager = null;
         }
+    }
+
+    void installWaterSurfaceObjects(LevelManager level) {
+        if (waterSurfaceManager == null
+                || !GameServices.water().isLiveWaterFlagSet(level.getFeatureZoneId(), level.getFeatureActId())) {
+            return;
+        }
+        // Level_ChkWater (s2.asm:4954-4959) sets the two object IDs and offsets
+        // before Level_FromCheckpoint fills the dynamic slots for RunObjects.
+        var objects = level.getObjectManager();
+        var first = new ObjectSpawn(0x60, 0, Sonic2ObjectIds.WATER_SURFACE, 0, 0, false, 0);
+        var second = new ObjectSpawn(0x120, 0, Sonic2ObjectIds.WATER_SURFACE, 0, 0, false, 0);
+        objects.addDynamicObjectAtSlot(new WaterSurfaceObjectInstance(first), FIRST_WATER_SURFACE_SLOT);
+        objects.addDynamicObjectAtSlot(new WaterSurfaceObjectInstance(second), SECOND_WATER_SURFACE_SLOT);
     }
 
     /**
@@ -339,6 +396,13 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     }
 
     @Override
+    public void registerAdvancedRenderModes(AdvancedRenderModeController controller, int zoneIndex, int actIndex) {
+        if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_SCZ) {
+            controller.register(SKY_CHASE_FOREGROUND_SCROLL);
+        }
+    }
+
+    @Override
     public void registerSpecialRenderEffects(SpecialRenderEffectRegistry registry, int zoneIndex, int actIndex) {
         if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_CNZ) {
             registry.register(cnzSlotOverlayEffect);
@@ -352,18 +416,13 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         }
     }
 
-    private void renderWaterSurface(Camera camera, int frameCounter) {
-        if (waterSurfaceManager != null && waterSurfaceManager.isInitialized()) {
-            waterSurfaceManager.render(camera, frameCounter);
-        }
-    }
-
     private void renderCnzSlotOverlay(Camera camera) {
         if (pendingSlotRenderCount == 0) {
             return;
         }
         try {
-            if (cnzSlotMachineRenderer != null && cnzSlotMachineRenderer.isInitialized()) {
+            initializeSlotDisplay();
+            if (cnzSlotMachineRenderer == null || !cnzSlotMachineRenderer.isInitialized()) return;
             GraphicsManager graphicsManager = GameServices.graphics();
             if (!graphicsManager.isHeadlessMode() && cnzSlotMachineManager != null) {
                 Integer paletteTextureId = graphicsManager.getCombinedPaletteTextureId();
@@ -387,7 +446,6 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
                         }
                     }
                 }
-            }
             }
         } finally {
             clearPendingSlotRenders();
@@ -417,8 +475,8 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         if (zoneIndex != Sonic2ZoneConstants.ROM_ZONE_CNZ || cnzSlotMachineManager == null) {
             return;
         }
-        // Level_MainLoop runs RunObjects before DeformBgLayer (s2.asm:5095,
-        // 5098); DeformBgLayer dispatches LevEvents_CNZ and its SlotMachine
+        // Level_MainLoop (s2.asm:5095-5098) runs RunObjects before DeformBgLayer.
+        // DeformBgLayer dispatches LevEvents_CNZ and its SlotMachine
         // call (s2.asm:15175, 21511-21512). ObjD6 therefore observes the
         // previous SlotMachine result during this frame's object pass, while
         // SlotMachine reads the V_int_run_count published by that same pass.
@@ -436,6 +494,8 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     }
 
     private void updateWfzWindTunnel(AbstractPlayableSprite player) {
+        // WindTunnel (s2.asm:5474-5477) bypasses player control while placing.
+        if (LevelDebugPlacement.isActiveFor(player)) return;
         if (player == null) {
             wfzWindTunnelActive = false;
             return;
@@ -508,6 +568,12 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     public void update(AbstractPlayableSprite player, int cameraX, int zoneIndex) {
         // CNZ map bumpers run from updateAfterPlayablePhysics so their bounce
         // velocity is visible to later playable slots in the same frame.
+        if (waterSurfaceManager != null && GameServices.water().isLiveWaterFlagSet(zoneIndex, currentAct)) {
+            var level = GameServices.level();
+            for (var surface : level.getObjectManager().activeObjectsOfType(WaterSurfaceObjectInstance.class)) {
+                surface.positionForNextFrame(cameraX, level.getFrameCounter());
+            }
+        }
     }
 
     @Override
@@ -523,6 +589,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     public void reset() {
         cnzBumperManager = null;
         cnzSlotMachineManager = null;
+        pendingSlotArt = null;
         clearPendingSlotRenders();
         if (cnzSlotMachineRenderer != null) {
             cnzSlotMachineRenderer.cleanup();

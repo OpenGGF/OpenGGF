@@ -58,9 +58,28 @@ public class DataSelectSessionController {
     }
 
     public void loadAvailableTeams(String rawExtraTeams) {
+        loadAvailableTeams(rawExtraTeams, List.of(), code -> true);
+    }
+
+    void loadAvailableTeams(String rawExtraTeams, List<SelectedTeam> registeredTeams,
+                            java.util.function.Predicate<String> allowsCharacter) {
         List<SelectedTeam> teams = new ArrayList<>(hostProfile.builtInTeams());
         teams.addAll(hostProfile.parseExtraTeams(rawExtraTeams));
+        // Keep configured choices in their original positions, including any default pairs.
+        for (var team : registeredTeams) {
+            if (!teams.contains(team)) teams.add(team);
+        }
+        teams.removeIf(team -> !allowsCharacter.test(team.mainCharacter())
+                || !team.sidekicks().stream().allMatch(allowsCharacter));
         availableTeams = List.copyOf(teams);
+        syncSelectedTeamIndexToCurrentRow();
+    }
+
+    /** Fresh slots and No Save use the team whose individual sources were picked in Game Setup. */
+    void useConfiguredTeam(SelectedTeam team) {
+        availableTeams = List.of(team);
+        noSaveTeamIndex = 0;
+        java.util.Arrays.fill(newSlotTeamIndices, 0);
         syncSelectedTeamIndexToCurrentRow();
     }
 

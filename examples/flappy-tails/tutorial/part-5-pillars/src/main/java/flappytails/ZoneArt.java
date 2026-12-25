@@ -55,18 +55,26 @@ final class ZoneArt {
         if (stage == null) {
             return new ZoneArt(zone, backdrop, null, null);
         }
-        int column = flatColumn(stage);
-        int floor = stage.floorAt(column);
+        Zone.Cut pillarCut = zone.pillar();
+        SceneLevelStage pillarStage = pillarCut == null ? stage : cutStage(rom, zone, pillarCut, stage);
+        int column = pillarStage == stage ? flatColumn(stage) : pillarStage.x() + pillarCut.from();
+        int floor = pillarStage.floorAt(column);
         SceneImage cap = rom.levelForeground(zone.zone(), zone.act(), column, floor - SURFACE_ABOVE,
                 PILLAR_WIDTH, CAP_HEIGHT);
         SceneImage body = rom.levelForeground(zone.zone(), zone.act(), column, floor + BODY_DEPTH,
                 PILLAR_WIDTH, BODY_HEIGHT);
-        Zone.Ground cut = zone.ground();
-        SceneLevelStage groundStage = cut.stage() < stages.size() ? stages.get(cut.stage()) : stage;
+        Zone.Cut cut = zone.ground();
+        SceneLevelStage groundStage = cutStage(rom, zone, cut, stage);
         int groundFloor = groundStage.floorAt(groundStage.x() + (cut.from() + cut.to()) / 2);
         SceneImage ground = rom.levelForeground(zone.zone(), zone.act(), groundStage.x() + cut.from(),
                 groundFloor - SURFACE_ABOVE, cut.to() - cut.from(), GROUND_HEIGHT);
         return new ZoneArt(zone, backdrop, pillar(cap, body), mirrorTile(ground));
+    }
+
+    /** The stage a cut names, or {@code fallback} when the act does not have that many. */
+    private static SceneLevelStage cutStage(SceneRomArt rom, Zone zone, Zone.Cut cut, SceneLevelStage fallback) {
+        List<SceneLevelStage> stages = rom.levelStages(zone.zone(), zone.act(), cut.length(), 96, 8);
+        return cut.stage() < stages.size() ? stages.get(cut.stage()) : fallback;
     }
 
     /** The stage whose floor varies least, preferring longer ones: the straightest surface to cut. */

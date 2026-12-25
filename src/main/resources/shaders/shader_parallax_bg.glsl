@@ -1,4 +1,3 @@
-#version 410 core
 
 /*
  * Parallax Background Shader
@@ -14,17 +13,18 @@
 uniform sampler2D BackgroundTexture;
 
 // 1D texture containing per-scanline scroll values (224 entries)
-uniform sampler1D HScrollTexture;
-uniform sampler1D VScrollTexture;
+uniform sampler2D HScrollTexture;
+uniform sampler2D VScrollTexture;
 uniform float ColumnPhaseX; // Cinematic raster tile left edge modulo one VSRAM column
-uniform sampler1D VScrollColumnTexture;
-uniform sampler1D ColumnRemapX;
-uniform sampler1D ColumnRemapY;
+uniform sampler2D VScrollColumnTexture;
+uniform sampler2D ColumnRemapX;
+uniform sampler2D ColumnRemapY;
 uniform bool UseColumnRemap;
 uniform float ColumnRemapEndY;
 
 // Screen dimensions (actual viewport pixels)
 uniform float ScreenHeight;
+uniform float LogicalHeight;
 uniform float ScreenWidth;
 uniform float ActiveDisplayWidth;
 
@@ -46,11 +46,14 @@ uniform float ViewportOffsetX;
 uniform float ViewportOffsetY;
 uniform vec3 BackdropColor;
 uniform float FillTransparentWithBackdrop;
+// 0, ordinary RGBA. 1, present metadata as opaque colour. 2, retain it for sprites.
 uniform int PriorityMetadata;
 uniform int PriorityMaskOutput;
 
 // FBO allocation width (actual GPU texture size, may be larger than BGTextureWidth)
 uniform float FBOAllocationWidth;
+// FBO allocation height. The raster occupies its bottom BGTextureHeight rows.
+uniform float FBOAllocationHeight;
 
 // When 1, skip HScroll sampling (per-line scroll already applied in tile pass)
 uniform int NoHScroll;
@@ -79,29 +82,31 @@ void main()
     // game pixels so per-scanline sampling stays stable under integer upscaling.
     float activeDisplayWidth = ActiveDisplayWidth > 0.0 ? ActiveDisplayWidth : ScreenWidth;
     float gameX = floor((viewportX * activeDisplayWidth) / ScreenWidth);
-    float gameY = floor(((ScreenHeight - viewportY) * 224.0) / ScreenHeight);  // Y=0 at top
+    // Keep the quotient exact when a pixel centre falls on a row boundary.
+    // For example, row 7 of 240 must read line 7 of 224 in both passes.
+    float gameY = float(int((ScreenHeight - viewportY) * LogicalHeight) / int(ScreenHeight));
 
     // Get the scroll value for this scanline
     float hScrollThis = 0.0;
     float vScrollThis = 0.0;
     float scanline = clamp(gameY, 0.0, 223.0);  // Clamp to valid scanline range
-    float scanlineTexCoord = (scanline + 0.5) / 224.0;
+    float scanlineTexCoord = (scanline + 0.5) / LogicalHeight;
     if (NoHScroll == 0) {
         // VDP HScroll RAM stores integer pixel words. Restore that integer after
         // normalized R32F transport, before the modulo below: GPU arithmetic can
         // leave a tiny residue at an exact wrap. A 512px plane in an 800px FBO
         // then samples unrendered column 512 instead of column 0 (DDZ clouds).
         // The ROM has no fractional scroll here; wider allocation must not change it.
-        hScrollThis = round(texture(HScrollTexture, scanlineTexCoord).r * 32767.0);
+        hScrollThis = round(texture(HScrollTexture, vec2(scanlineTexCoord, 0.5)).r * 32767.0);
     }
     if (UsePerLineVScroll != 0) {
-        vScrollThis = texture(VScrollTexture, scanlineTexCoord).r * 32767.0;
+        vScrollThis = texture(VScrollTexture, vec2(scanlineTexCoord, 0.5)).r * 32767.0;
     }
     if (UsePerColumnVScroll != 0) {
         float vScrollColumnCount = max(1.0, ceil((activeDisplayWidth + ColumnPhaseX) / 16.0));
         float column = clamp(floor((gameX + ColumnPhaseX) / 16.0), 0.0, vScrollColumnCount - 1.0);
         float columnTexCoord = (column + 0.5) / vScrollColumnCount;
-        vScrollThis += texture(VScrollColumnTexture, columnTexCoord).r * 32767.0;
+        vScrollThis += texture(VScrollColumnTexture, vec2(columnTexCoord, 0.5)).r * 32767.0;
     }
 
     // hScroll contains signed scroll values from the zone handler.
@@ -136,14 +141,14 @@ void main()
     // Test the ordinary source row first: independent lower bands keep their
     // own horizontal scroll and retained pixels instead of following the curve.
     if (UseColumnRemap && fboY < ColumnRemapEndY) {
-        int column = clamp(int(floor(gameX)), 0, textureSize(ColumnRemapX, 0) - 1);
-        float mappedWorldX = round(texelFetch(ColumnRemapX, column, 0).r * 32767.0);
+        int column = clamp(int(floor(gameX)), 0, textureSize(ColumnRemapX, 0).x - 1);
+        float mappedWorldX = round(texelFetch(ColumnRemapX, ivec2(column, 0), 0).r * 32767.0);
         fboX = mod(mappedWorldX - fboWorldOffsetX, BGTextureWidth);
         if (fboX < 0.0) fboX += BGTextureWidth;
-        fboY -= round(texelFetch(ColumnRemapY, column, 0).r * 32767.0);
+        fboY -= round(texelFetch(ColumnRemapY, ivec2(column, 0), 0).r * 32767.0);
         if (fboY < 0.0 || fboY >= BGTextureHeight) {
             if (PriorityMaskOutput != 0) discard;
-            FragColor = vec4(BackdropColor, 1.0);
+            FragColor = vec4(BackdropColor, PriorityMetadata == 2 ? 0.25 : 1.0);
             return;
         }
     }
@@ -157,8 +162,8 @@ void main()
     float uvWidth = FBOAllocationWidth > 0.0 ? FBOAllocationWidth : BGTextureWidth;
     float fboU = (fboX + 0.5) / uvWidth;
     fboU = clamp(fboU, 0.5 / uvWidth, 1.0 - 0.5 / uvWidth);  // Stay within texture
-    float fboV = 1.0 - ((fboY + 0.5) / BGTextureHeight);  // Add 0.5 for pixel center
-    fboV = clamp(fboV, 0.5 / BGTextureHeight, 1.0 - 0.5 / BGTextureHeight);  // Stay within texture
+    float uvHeight = FBOAllocationHeight > 0.0 ? FBOAllocationHeight : BGTextureHeight;
+    float fboV = (BGTextureHeight - fboY - 0.5) / uvHeight;  // fboY is clamped to the raster above
 
     vec4 color = texture(BackgroundTexture, vec2(fboU, fboV));
 
@@ -174,11 +179,11 @@ void main()
     // Alpha test
     if (color.a < 0.1) {
         if (FillTransparentWithBackdrop > 0.5) {
-            FragColor = vec4(BackdropColor, 1.0);
+            FragColor = vec4(BackdropColor, PriorityMetadata == 2 ? 0.25 : 1.0);
             return;
         }
         discard;
     }
 
-    FragColor = vec4(color.rgb, PriorityMetadata != 0 ? 1.0 : color.a);
+    FragColor = vec4(color.rgb, PriorityMetadata == 1 ? 1.0 : color.a);
 }

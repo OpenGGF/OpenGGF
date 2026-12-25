@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
@@ -21,7 +22,7 @@ import java.util.List;
  * preserves native slot layout for Tails' interact slot and other SST-indexed
  * state without rendering or duplicating the behavior manager.
  */
-public class Sonic2LayerSwitcherObjectInstance extends AbstractObjectInstance implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+public class Sonic2LayerSwitcherObjectInstance extends AbstractObjectInstance implements RewindRecreatable, ObjectVisualFacing.NonDirectional, com.openggf.game.sonic2.competition.view.Sonic2NativeDisplaySource {
     // Obj03 is an invisible plane-switch controller; its placement bits do not face a performer.
 
     public Sonic2LayerSwitcherObjectInstance(ObjectSpawn spawn, String name) {
@@ -35,8 +36,11 @@ public class Sonic2LayerSwitcherObjectInstance extends AbstractObjectInstance im
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        // Obj03_MainX (s2.asm:45682-45692) and Obj03_MainY (s2.asm:45764-45774)
+        // give each player an independent crossing latch.
+        if (LevelDebugPlacement.blocksObjectInteractions(tryServices())) return;
         for (PlayableEntity participant : services().playerQuery().playersFor(
-                ObjectPlayerParticipationPolicy.NATIVE_P1_P2)) {
+                ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
             services().objectManager().applyPlaneSwitcher(getSpawn(), participant);
         }
     }
@@ -44,5 +48,9 @@ public class Sonic2LayerSwitcherObjectInstance extends AbstractObjectInstance im
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         // Obj03 does not render.
+    }
+    /** Obj03_MainX (s2.asm:45682-45761), Obj03_MainY (s2.asm:45764-45843): no DisplaySprite path. */
+    @Override public com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.ObjectSlot nativeDisplaySlot() {
+        return null;
     }
 }

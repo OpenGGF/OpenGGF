@@ -2,6 +2,7 @@ package com.openggf.game.sonic2;
 
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.snapshot.PlcProgressSnapshot;
 import com.openggf.game.rewind.snapshot.PlcProgressSnapshot.ArtSlotIdentity;
@@ -47,6 +48,8 @@ import java.util.logging.Logger;
 public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutSource,
         com.openggf.level.metadata.ObjectArtPreviewSource,
         com.openggf.game.presentation.RomSceneArtSource,
+        com.openggf.game.internal.TeamSuperShieldArt,
+        com.openggf.game.internal.TeamLifeIconArt,
         com.openggf.game.rewind.RewindSnapshottable<PlcProgressSnapshot> {
     private static final Logger LOGGER = Logger.getLogger(Sonic2ObjectArtProvider.class.getName());
     /** HUD_MapUnc_40A9A, World REV01; word counts and eight-byte pieces. */
@@ -77,6 +80,8 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
 
     private Sonic2ObjectArt artLoader;
     private Rom sceneRom;
+    private final Rom plcArtRom;
+    private final int stockArtSourceBase;
     private ObjectArtData artData;
     private int currentZoneIndex = -2; // Use -2 to distinguish from explicit -1
     private int loadEpoch = 0;
@@ -135,6 +140,13 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
      * for the zone, so a later runtime PLC request cannot undo them.
      */
     public Sonic2ObjectArtProvider(Sonic2ArtOverlays overlays) {
+        this(overlays, null, 0);
+    }
+
+    /** The native FIFO may address a larger ROM image than the standalone sheet builders. */
+    public Sonic2ObjectArtProvider(Sonic2ArtOverlays overlays, Rom plcArtRom, int stockArtSourceBase) {
+        this.plcArtRom = plcArtRom;
+        this.stockArtSourceBase = stockArtSourceBase;
         this.mainCharacterLifeIcon = overlays == null ? null : overlays.mainCharacterLifeIcon();
         this.sheetPatches = overlays == null ? List.of() : overlays.sheetPatches();
         this.resultsSheetOverlay = overlays == null ? java.util.function.UnaryOperator.identity() : overlays.resultsSheet();
@@ -147,6 +159,8 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     public Sonic2ObjectArtProvider(Rom rom, RomByteReader reader) {
         this.artLoader = new Sonic2ObjectArt(rom, reader);
         this.sceneRom = rom;
+        this.plcArtRom = rom;
+        this.stockArtSourceBase = 0;
         hudSatLayout = loadHudSatLayout(reader);
         this.mainCharacterLifeIcon = null;
         this.sheetPatches = List.of();
@@ -171,17 +185,23 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     /** Both stock life-counter source recipes stay resident independently of the lead character's VRAM slot.
-     * PlrList_Std1 and PlrList_TailsLife select these same native ROM Nemesis sources.
+     * Keep the character key stable when the regional life bank changes.
      */
     @Override
     public Map<String, Pattern[]> sceneArtRecipes() {
         if (sceneRom == null) throw new IllegalStateException("Object ROM resources are not loaded");
         try {
             return Map.of("life/sonic", com.openggf.util.PatternDecompressor.nemesis(sceneRom, Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR),
-                    "life/tails", com.openggf.util.PatternDecompressor.nemesis(sceneRom, Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR));
+                    "life/tails", com.openggf.util.PatternDecompressor.nemesis(sceneRom, tailsLifeAddress()));
         } catch (IOException e) {
             throw new UncheckedIOException("Life-icon ROM recipes could not be decoded", e);
         }
+    }
+
+    @Override
+    public boolean reloadObjectArtForCleanEntry(int artZoneIndex) throws IOException {
+        loadArtForZone(artZoneIndex);
+        return true;
     }
 
     @Override
@@ -194,7 +214,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         }
 
         ensureArtLoader();
-        if (staticArtSlots == null) staticArtSlots = new Sonic2PlcArtSlots(sceneRom);
+        if (staticArtSlots == null) staticArtSlots = new Sonic2PlcArtSlots(plcArtRom == null ? sceneRom : plcArtRom);
         artData = artLoader.loadForZone(zoneIndex);
         // Outside the native table, the loader uses its default animal pair
         // and the PLC parser falls back to Std1. These static bindings belong
@@ -215,8 +235,13 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         sheetOrder.clear();
         rendererOrder.clear();
 
+        var characterPresentation = Sonic2CharacterPresentation.resolve(
+                GameServices.module(), GameServices.configuration());
+
         // === Manual art (not in PLCs or needs complex construction) ===
-        registerSheet(ObjectArtKeys.MONITOR, artData.monitorSheet());
+        registerSheet(ObjectArtKeys.MONITOR, com.openggf.game.presentation.CharacterIconPalette.monitor(
+                artData.monitorSheet(), characterPresentation,
+                com.openggf.game.CharacterPresentation.Host.S2, Sonic2ObjectArt.MONITOR_LIFE_ICON_TILE));
         registerSheet(Sonic2ObjectArtKeys.WATERFALL, artData.waterfallSheet());
         registerSheet(ObjectArtKeys.ANIMAL, Sonic2PlcArtSlots.detached(artData.animalSheet()));
         registerEagerSheets(zoneIndex);
@@ -296,7 +321,9 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         registerSheet(ObjectArtKeys.GAME_OVER, artLoader.loadGameOverSheet());
 
         // === Results screen (separate namespace) ===
-        resultsSheet = java.util.Objects.requireNonNull(resultsSheetOverlay.apply(artData.resultsSheet()));
+        resultsSheet = Sonic2ResultsName.apply(GameServices.rom().getRom(),
+                java.util.Objects.requireNonNull(resultsSheetOverlay.apply(artData.resultsSheet())),
+                characterPresentation);
         resultsRenderer = new PatternSpriteRenderer(resultsSheet);
         sheets.put(ObjectArtKeys.RESULTS, resultsSheet);
         renderers.put(ObjectArtKeys.RESULTS, resultsRenderer);
@@ -320,20 +347,21 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         hudHexDigits = artData.getDebugFontPatterns();
         livesNameUsesIconPalette = false;
 
-        // Game patch first (KiS2 lives counter), then cross-game donation.
-        if (!overrideLivesArtFromPatch()) {
+        // Game patch first (KiS2 lives counter), then the native Tails-alone
+        // counter, then cross-game donation.
+        if (!overrideLivesArtFromPatch() && !overrideLivesArtForNativeTails()) {
             overrideLivesArtFromDonor();
         }
+        hudLivesPatterns = Sonic2CharacterPresentation.hud(GameServices.rom().getRom(), hudLivesPatterns, characterPresentation);
         rebuildHudStaticArt();
 
         // The 1-up monitor icon shares VRAM with the life counter, so it must show
         // the same main-character face the HUD does (Tails-alone / Knuckles lock-on).
-        overrideMonitorIconArtForMainCharacter();
+        overrideMonitorIconArtForMainCharacter(characterPresentation);
         applySheetPatches();
 
         // Obj28 and Obj58 consume native tile ranges, not private asset identities.
         // Obj58_Init (s2.asm:61314-61326), PlrList_DezAnimals (s2.asm:89909-89912).
-        // Only these ROM-static views participate; patched/dynamic composites keep their owners.
         bindStaticArtSlots(ObjectArtKeys.ANIMAL, ANIMAL_ART_TILE);
         bindStaticArtSlots(Sonic2ObjectArtKeys.BOSS_EXPLOSION, Sonic2Constants.ART_TILE_FIERY_EXPLOSION);
 
@@ -350,10 +378,34 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         for (var entry : plc.entries()) {
             var registration = Sonic2PlcArtRegistry.lookup(entry.romAddr());
             if (registration != null && !sheets.containsKey(registration.key())) {
+                String key = registration.key();
                 ObjectSpriteSheet sheet = registration.builder().build(artLoader);
-                registerSheet(registration.key(), sheet);
+                int count = slotViewPatternCount(key, sheet, entry.romAddr());
+                if (count == 0) {
+                    registerSheet(key, sheet);
+                } else {
+                    ObjectSpriteSheet view = Sonic2PlcArtSlots.detached(sheet);
+                    registerSheet(key, view);
+                    staticArtSlots.bind(entry.tileIndex(), view, renderers.get(key), count);
+                }
             }
         }
+    }
+
+    private int slotViewPatternCount(String key, ObjectSpriteSheet sheet, int source) throws IOException {
+        if (staticArtSlots == null || sheet == null
+                || sheetPatches.stream().anyMatch(patch -> patch.sheetKey().equals(key))) {
+            return 0;
+        }
+        // PlrList_Wfz1 (s2.asm:89525-89537) and PlrList_Tornado (s2.asm:90002-90006).
+        // Tornado's native body is a prefix of the sheet, with player art at independent offsets.
+        return switch (key) {
+            case Sonic2ObjectArtKeys.TORNADO, Sonic2ObjectArtKeys.TORNADO_THRUSTER,
+                    Sonic2ObjectArtKeys.CLOUDS, Sonic2ObjectArtKeys.WFZ_VPROPELLER,
+                    Sonic2ObjectArtKeys.BALKIRY ->
+                            Math.min(sheet.getPatterns().length, staticArtSlots.sourceCount(stockArtSourceBase + source));
+            default -> 0;
+        };
     }
 
     private void registerEagerSheets(int zoneIndex) {
@@ -390,14 +442,15 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
             var plc = Sonic2PlcLoader.parsePlc(rom, plcId);
             for (var entry : plc.entries()) {
                 if (staticArtSlots != null) {
-                    writes.addAll(staticArtSlots.prepare(entry.romAddr(), entry.tileIndex()));
+                    writes.addAll(staticArtSlots.prepare(stockArtSourceBase + entry.romAddr(), entry.tileIndex()));
                 }
                 var registration = Sonic2PlcArtRegistry.lookup(entry.romAddr());
                 if (registration != null && !sheets.containsKey(registration.key())
                         && preparedKeys.add(registration.key())) {
                     ObjectSpriteSheet sheet = registration.builder().build(artLoader);
                     if (sheet != null) {
-                        preparedSheets.add(new PreparedSheet(registration.key(), sheet));
+                        preparedSheets.add(new PreparedSheet(registration.key(), sheet, entry.tileIndex(),
+                                slotViewPatternCount(registration.key(), sheet, entry.romAddr())));
                     }
                 }
             }
@@ -418,18 +471,50 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         }
     }
 
-    /** Publishes prepared ROM art and refreshes the ranges of already resident consumers. */
+    /** Installs prepared ROM art for a synchronous resource load. */
     public boolean publishPreparedPlc(PreparedPlc prepared) {
         validateStaticArtSlots(prepared);
+        boolean registered = registerPlcSheets(prepared, false);
+        if (staticArtSlots != null) staticArtSlots.publish(prepared.writes(), GameServices.graphics());
+        return registered;
+    }
+
+    /** Allocates renderer views of the current native tiles ahead of FIFO service. */
+    public boolean registerRuntimePlcSheets(PreparedPlc prepared) {
+        return registerPlcSheets(prepared, true);
+    }
+
+    private boolean registerPlcSheets(PreparedPlc prepared, boolean deferred) {
         int sheetCountBefore = sheetOrder.size();
-        for (PreparedSheet preparedSheet : prepared.sheets()) {
-            if (!sheets.containsKey(preparedSheet.key())) {
-                registerSheet(preparedSheet.key(), preparedSheet.sheet());
+        for (PreparedSheet recipe : prepared.sheets()) {
+            if (sheets.containsKey(recipe.key())) continue;
+            if (recipe.nativePatternCount() == 0) {
+                registerSheet(recipe.key(), recipe.sheet());
+            } else {
+                ObjectSpriteSheet view = Sonic2PlcArtSlots.detached(recipe.sheet());
+                registerSheet(recipe.key(), view);
+                if (deferred) {
+                    staticArtSlots.bindDeferred(recipe.destinationTile(), view, renderers.get(recipe.key()),
+                            recipe.nativePatternCount());
+                } else {
+                    staticArtSlots.bind(recipe.destinationTile(), view, renderers.get(recipe.key()),
+                            recipe.nativePatternCount());
+                }
             }
         }
         loadEpoch++;
-        if (staticArtSlots != null) staticArtSlots.publish(prepared.writes(), GameServices.graphics());
         return sheetOrder.size() > sheetCountBefore;
+    }
+
+    /** Projects the native FIFO's serviced slice into all bound renderer views. */
+    public void publishServicedPlcPatterns(int source, int base, int first, int count) {
+        if (staticArtSlots != null) {
+            try {
+                staticArtSlots.service(source, base, first, count, GameServices.graphics());
+            } catch (IOException e) {
+                throw new UncheckedIOException("Could not publish serviced ROM art", e);
+            }
+        }
     }
 
     public record PreparedPlc(List<PreparedSheet> sheets,
@@ -462,7 +547,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         }
     }
 
-    public record PreparedSheet(String key, ObjectSpriteSheet sheet) {
+    public record PreparedSheet(String key, ObjectSpriteSheet sheet, int destinationTile, int nativePatternCount) {
     }
 
     /**
@@ -545,6 +630,41 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     @Override
     public PatternSpriteRenderer getRenderer(String key) {
         return renderers.get(key);
+    }
+
+    /** Obj38's Ani_obj38 sequence (s2.asm:42682), one mapping frame per frame. */
+    private static final int[] TEAM_SHIELD_SEQUENCE = {5, 0, 5, 1, 5, 2, 5, 3, 5, 4};
+
+    /**
+     * Heroes mode's team shield is Obj38's shield (s2.asm:42382-42410), whose art draws with
+     * line 0 entries 2-6. Its four blues (2-5) take the deepest gold frame of
+     * CyclingPal_SSTransformation, words $0EE/$4EE/$8EE/$CEE (frame 13, s2.asm:3240-3241);
+     * the white (6) stays.
+     */
+    @Override
+    public com.openggf.game.internal.TeamSuperShieldArt.Tint teamSuperShieldTint() {
+        if (getRenderer(ObjectArtKeys.SHIELD) == null) return null;
+        RomByteReader reader;
+        try {
+            reader = RomByteReader.fromRom(GameServices.rom().getRom());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        int frame = Sonic2Constants.CYCLING_PAL_SS_TRANSFORMATION_ADDR + 13 * 8;
+        int[] words = new int[4];
+        for (int i = 0; i < words.length; i++) words[i] = reader.readU16BE(frame + i * 2);
+        return new com.openggf.game.internal.TeamSuperShieldArt.Tint(new int[] {2, 3, 4, 5}, words,
+                "CyclingPal_SSTransformation frame 13 (s2.asm:3240-3241)");
+    }
+
+    @Override
+    public void drawTeamSuperShield(com.openggf.sprites.playable.AbstractPlayableSprite body, int frameCounter,
+                                    com.openggf.graphics.RenderContext context) {
+        PatternSpriteRenderer renderer = getRenderer(ObjectArtKeys.SHIELD);
+        if (renderer == null || !renderer.isReady()) return;
+        int frame = TEAM_SHIELD_SEQUENCE[Math.floorMod(frameCounter, TEAM_SHIELD_SEQUENCE.length)];
+        renderer.drawFrameIndexWithPaletteBase(frame, body.getCentreX(), body.getCentreY(), false, false,
+                context.getPaletteLineBase());
     }
 
     @Override
@@ -672,8 +792,37 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         return true;
     }
 
+    /**
+     * Level loads the Tails life counter over {@code ArtTile_ArtNem_life_counter}
+     * when {@code Player_mode} is 2 (Tails alone) outside two-player mode
+     * (s2.asm:4793-4803). The monitor face shares the selected bank.
+     */
+    private boolean overrideLivesArtForNativeTails() throws IOException {
+        Pattern[] tailsLife = nativeTailsLifeArt();
+        if (tailsLife == null || tailsLife.length == 0) {
+            return false;
+        }
+        hudLivesPatterns = tailsLife;
+        LOGGER.info("Overrode lives icon with native Tails life art (" + tailsLife.length + " tiles)");
+        return true;
+    }
+
+    private static int tailsLifeAddress() {
+        return Sonic2TailsName.from(GameServices.configuration()).lifeArt;
+    }
+
+    /** The regional life bank when the lead character is Tails, otherwise {@code null}. */
+    private Pattern[] nativeTailsLifeArt() throws IOException {
+        String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
+        if (!"tails".equalsIgnoreCase(mainChar)) {
+            return null;
+        }
+        return com.openggf.util.PatternDecompressor.nemesis(
+                GameServices.rom().getRom(), tailsLifeAddress());
+    }
+
     private void overrideLivesArtFromDonor() {
-        if (!com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
+        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
             return;
         }
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
@@ -686,6 +835,29 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
             livesNameUsesIconPalette = true;
             rebuildHudStaticArt();
             LOGGER.info("Overrode lives icon with Knuckles art from S3K donor (" + knuxLife.length + " tiles)");
+        }
+    }
+
+    /**
+     * Heroes mode uses Sonic's or the regional Tails life bank. Knuckles has none
+     * in this ROM (only a donor's), so it returns null and the HUD keeps its icon.
+     */
+    @Override
+    public HudStaticArt hudStaticArtForLifeIcon(String characterCode) {
+        int addr;
+        if ("sonic".equalsIgnoreCase(characterCode)) {
+            addr = Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR;
+        } else if ("tails".equalsIgnoreCase(characterCode)) {
+            addr = tailsLifeAddress();
+        } else {
+            return null;
+        }
+        if (hudTextPatterns == null) return null;
+        try {
+            return Sonic2HudStaticArtFactory.create(hudTextPatterns,
+                    com.openggf.util.PatternDecompressor.nemesis(GameServices.rom().getRom(), addr), false);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -707,12 +879,14 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
      * replace it for Tails-alone and Knuckles games. We mirror that here so the standard
      * monitor shows the lead character's face. (s2.asm:89193, 89271)
      */
-    private void overrideMonitorIconArtForMainCharacter() {
+    private void overrideMonitorIconArtForMainCharacter(
+            com.openggf.game.CharacterPresentation presentation) throws IOException {
         if (artData == null || artData.monitorSheet() == null) {
             return;
         }
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
-        Pattern[] lifeArt = resolveMonitorIconLifeArt(mainChar);
+        Pattern[] lifeArt = Sonic2CharacterPresentation.oneUp(presentation);
+        if (lifeArt == null) lifeArt = resolveMonitorIconLifeArt(mainChar);
         if (lifeArt == null || lifeArt.length == 0) {
             return; // Sonic (the default already loaded), or Knuckles without an active donor
         }
@@ -731,22 +905,16 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
      * or {@code null} to keep the Sonic default. Tails uses native S2 art; Knuckles
      * uses the palette-remapped S3K donor art (only when the donor is active).
      */
-    private Pattern[] resolveMonitorIconLifeArt(String mainChar) {
+    private Pattern[] resolveMonitorIconLifeArt(String mainChar) throws IOException {
         Pattern[] patchIcon = patchLifeIcon();
         if (patchIcon != null) {
             return patchIcon;
         }
         if ("tails".equalsIgnoreCase(mainChar)) {
-            try {
-                return com.openggf.util.PatternDecompressor.nemesis(
-                        GameServices.rom().getRom(), Sonic2Constants.ART_NEM_TAILS_LIFE_ADDR);
-            } catch (Exception e) {
-                LOGGER.warning("Failed to load Tails life icon for monitor: " + e.getMessage());
-                return null;
-            }
+            return nativeTailsLifeArt();
         }
         if ("knuckles".equalsIgnoreCase(mainChar)
-                && com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive()) {
+                && CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
             return loadS3kKnucklesLivesPatterns();
         }
         return null;
@@ -759,7 +927,6 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
                     com.openggf.game.sonic3k.constants.Sonic3kConstants.ART_NEM_KNUCKLES_LIFE_ICON_ADDR);
             if (knuxLife != null && knuxLife.length > 0) {
                 // Remap pixel indices from S3K palette layout to S2-compatible layout.
-                // Both palettes have the same colors but at different indices.
                 remapPaletteIndices(knuxLife);
                 return knuxLife;
             }
@@ -770,9 +937,10 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     /**
-     * Remaps pixel palette indices in tile art from S3K's palette layout to the
+     * Remaps the life icon's head pixels from S3K's palette layout to the
      * S2-compatible Knuckles palette layout. The same colors exist in both
-     * palettes but at different positions.
+     * palettes but at different positions. The name tiles were drawn for S3K's
+     * line 1 and use {@link KnucklesLifeIconConversion}'s table instead.
      *
      * <p>S3K Pal_Knuckles → S2-compatible (0x060BEA) index mapping, derived by
      * matching color values between the two palettes:
@@ -800,15 +968,14 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         0, 6, 5, 3, 2, 4, 12, 13, 14, 15, 10, 11, 7, 8, 9, 1
     };
 
-    private void remapPaletteIndices(Pattern[] tiles) {
-        for (Pattern tile : tiles) {
-            for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
-                for (int x = 0; x < Pattern.PATTERN_WIDTH; x++) {
-                    int oldIdx = tile.getPixel(x, y) & 0x0F;
-                    tile.setPixel(x, y, (byte) S3K_TO_S2_PALETTE_REMAP[oldIdx]);
-                }
-            }
-        }
+    /**
+     * Head: S3K line-0 layout to the S2-compatible line ({@link #S3K_TO_S2_PALETTE_REMAP}).
+     * Name: drawn on line 0 ({@code livesNameUsesIconPalette}, {@code Pal_KnuxEndPose}) like
+     * KiS2's, so it takes KiS2's lives-name roles; the sprite table would send its strokes
+     * to green index 4.
+     */
+    private static void remapPaletteIndices(Pattern[] tiles) {
+        KnucklesLifeIconConversion.convert(tiles, S3K_TO_S2_PALETTE_REMAP);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.openggf.mods.code;
 
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.mods.ModDescriptor;
 import java.util.*;
 
@@ -42,7 +43,14 @@ public record ModContributionReport(List<Target> targets) {
         if (target.equals("game-start")) return plan.preparedZones().stream().filter(PreparedModZone::gameStart)
                 .map(zone -> owner + ":" + zone.localKey() + "/0").toList();
         if (target.equals("display-width")) return List.of(owner + ":" + plan.requiredDisplayAspect());
-        if (target.startsWith("art:")) return List.of(owner + ":" + plan.objectArt().get(target.substring(4)).entryPath());
+        if (target.startsWith("art:")) {
+            String key = target.substring(4);
+            if (com.openggf.game.PlayableArtOverrideKey.isPlayableKey(key)) {
+                var ref = plan.playableArt().get(com.openggf.game.PlayableArtOverrideKey.parse(key));
+                if (ref != null) return List.of(owner + ":" + ref.entryPath());
+            }
+            return List.of(owner + ":" + plan.objectArt().get(key).entryPath());
+        }
         return List.of(owner + ":" + target);
     }
     static Map<String,List<String>> sources(Map<String,ModRegistrationPlan> plans, Map<String,ModDescriptor> descriptors) {
@@ -54,7 +62,7 @@ public record ModContributionReport(List<Target> targets) {
         return result;
     }
     static List<String> scopes(ModRegistrationPlan plan) {
-        return "any".equals(plan.baseGameId()) ? List.of("s1","s2","s3k")
+        return "any".equals(plan.baseGameId()) ? StockGameCatalog.stockCodes()
                 : List.of(plan.baseGameId() == null ? plan.ownerModId() : plan.baseGameId());
     }
     static Set<String> contributions(ModRegistrationPlan plan, ModDescriptor descriptor) {
@@ -64,6 +72,7 @@ public record ModContributionReport(List<Target> targets) {
         if (plan.preparedZones().stream().anyMatch(PreparedModZone::gameStart)) result.add("game-start");
         plan.objectArt().keySet().stream().filter(key -> !key.startsWith(plan.ownerModId()+":"))
                 .forEach(key -> result.add("art:"+key));
+        plan.playableArt().keySet().forEach(key -> result.add("art:" + key.canonicalKey()));
         if (descriptor!=null) descriptor.manifest().audioOverrides().keySet().forEach(key -> result.add("audio:"+key));
         plan.zones().forEach(zone -> result.add("zone:"+plan.ownerModId()+":"+zone.localKey()));
         plan.objectFactories().keySet().forEach(key -> result.add("object:"+key));

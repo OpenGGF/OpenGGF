@@ -29,7 +29,9 @@ final class StarterProjects {
                 String text = new String(bytes, StandardCharsets.UTF_8).replace(oldPackage, javaPackage)
                         .replace(oldId, id).replace("0.7.prerelease", AppVersion.identity().baseVersion());
                 if (relative.equals("src/main/resources/META-INF/openggf-mod.yaml")) {
-                    text = text.replace("\nid: " + id + "\n", "\nid: \"" + id + "\"\n");
+                    text = text.replace("\nid: " + id + "\n", "\nid: \"" + id + "\"\n")
+                            .replaceFirst("(?m)^engineApiRange:.*$",
+                                    "engineApiRange: \"" + ProjectScaffolder.starterApiRange() + "\"");
                 }
                 bytes = text.getBytes(StandardCharsets.UTF_8);
             }

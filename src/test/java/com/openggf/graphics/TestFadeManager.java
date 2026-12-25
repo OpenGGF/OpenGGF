@@ -29,6 +29,25 @@ public class TestFadeManager {
     }
 
     @Test
+    void countedWhiteoutRetainsEachSaturatedChannelPass() {
+        var fade = new FadeManager();
+        int[] completions = {0};
+        FadeManagerInternalAccess.startFadeToWhite(fade, () -> completions[0]++, 8);
+        for (int pass = 0; pass < 8; pass++) fade.update();
+        assertEquals(0.0f, fade.getFadeColor()[1]);
+        for (int pass = 8; pass < 23; pass++) fade.update();
+        assertEquals(FadeManager.FadeState.FADING_TO_WHITE, fade.getState());
+        assertEquals(0, completions[0]);
+        fade.update();
+        assertEquals(FadeManager.FadeState.HOLD_WHITE, fade.getState());
+        assertEquals(1, completions[0]);
+
+        fade.startFadeToWhite(null);
+        for (int pass = 0; pass < FADE_DURATION_FRAMES; pass++) fade.update();
+        assertEquals(FadeManager.FadeState.HOLD_WHITE, fade.getState());
+    }
+
+    @Test
     public void testFadeToBlackWithHoldCompletes() {
         FadeManager fadeManager = new FadeManager();
 

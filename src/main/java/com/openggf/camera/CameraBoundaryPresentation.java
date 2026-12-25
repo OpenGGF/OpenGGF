@@ -17,7 +17,8 @@ public final class CameraBoundaryPresentation {
     }
     /** A camera transition declares geometry, never a mask activation or visual style. */
     public static void approach(Camera camera, int minX, int maxX) {
-        camera.boundaryDestination.state = new Destination.State(true, minX, maxX);
+        Destination destination = camera.boundaryDestination;
+        destination.state = new Destination.State(true, minX, maxX, destination.state.arena());
     }
     public static RewindSnapshottable<?> rewindAdapter(Camera camera) {
         return camera.boundaryDestination;
@@ -27,11 +28,18 @@ public final class CameraBoundaryPresentation {
     }
 
     static final class Destination implements RewindSnapshottable<Destination.State> {
-        record State(boolean pending, int minX, int maxX) { }
-        private State state = new State(false, 0, 0);
+        record State(boolean pending, int minX, int maxX, NativeViewportFraming.Arena arena) { }
+        private State state = new State(false, 0, 0, null);
+        NativeViewportFraming.Arena arena() { return state.arena(); }
+        void setArena(NativeViewportFraming.Arena arena) {
+            state = new State(state.pending(), state.minX(), state.maxX(), arena);
+        }
+        void clearDestination() {
+            if (state.pending()) state = new State(false, 0, 0, state.arena());
+        }
         @Override public String key() { return "camera-boundary-presentation"; }
         @Override public State capture() { return state; }
         @Override public void restore(State state) { this.state = state; }
-        @Override public void resetForMissingSnapshot() { state = new State(false, 0, 0); }
+        @Override public void resetForMissingSnapshot() { state = new State(false, 0, 0, null); }
     }
 }

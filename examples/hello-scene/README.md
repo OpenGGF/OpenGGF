@@ -5,17 +5,33 @@ Sonic 3 & Knuckles on the master title, the engine opens this scene instead of t
 Sonic runs and jumps over Angel Island's background, collecting rings. Everything on screen
 and every sound comes from your own ROM at runtime; the mod holds only code.
 
-It is two classes and a manifest:
+It is two classes, a manifest and a text catalog:
 
 ```
-src/main/resources/META-INF/openggf-mod.yaml   who the mod is: id, base game (s3k), entry point
-src/main/java/hello/HelloSceneMod.java         the entry point: registers the startup scene
-src/main/java/hello/HelloScene.java            the scene: enter, update, draw
+src/main/resources/META-INF/openggf-mod.yaml      who the mod is: id, base game (s3k), entry point
+src/main/resources/META-INF/openggf-settings.yaml optional host-managed controls (slider, choice, switch)
+src/main/java/hello/HelloSceneMod.java            the entry point: registers the startup scene
+src/main/java/hello/HelloScene.java               the scene: enter, update, draw
+src/main/resources/i18n/source/hello-scene.arb    every word on screen, in English
+src/main/resources/i18n/locales/<tag>.arb         the same words in each of OpenGGF's 19 languages
 ```
 
 `HelloScene` uses each part of the scene API once: a zone background, a playable character
 and a ROM sprite by address, the controller and the mouse, music and sound effects, saved data
-(the best ring count), text and plain fills, and leaving for the stock game.
+(the best ring count and host-saved settings), text and plain fills, and leaving for the stock game.
+
+## Standard mod settings
+
+`META-INF/openggf-settings.yaml` declares three controls (`ring-count`, `sky-theme`, and
+`high-jump`) with no custom menu code. Enable Hello Scene in **Mods** and
+choose **Apply**. Open **Settings → Mods → Hello Scene** at the hub, change
+**Rings per wave** and choose **Save changes**. Back out of Settings and
+start Sonic 3 & Knuckles to try the change.
+
+OpenGGF validates the schema, renders standard switches,
+choices, and bounded sliders, and writes the saved values to this mod's owner-scoped
+`settings.txt`. `HelloScene.loadSettings` reads that file from `ctx.storage()` with
+`VersionedSettings.parse(...)` whenever the scene loads. See [mod settings](../../docs/modding/settings.md).
 
 A rejected `best.txt` remains untouched. New bests stay in memory after a failed write; the scene
 displays a save notice and retries periodically and on exit, even without another collected ring.
@@ -33,6 +49,23 @@ python3 examples/build_example.py hello-scene         # just package target/exam
 `--run` starts the engine with the mod as a development mod. To install the jar instead,
 copy it into `mods/` and enable it in the Mod Manager. Holding Escape returns to the master
 title, as everywhere else.
+
+## Translate it
+
+The scene never draws a literal string: it draws `ctx.messages().text("hud.rings",
+Map.of("count", rings))` and friends, which read the catalog in `src/main/resources/i18n/` in
+the player's OpenGGF language and follow it when Settings change it. `mod.name` and
+`mod.description` in the same catalog translate the Mod Manager's name and description; the
+manifest's English stays the fallback. Add a message to `source/hello-scene.arb`, then check and
+fill the locales with the host's tools:
+
+```bash
+python3 tools/i18n/catalogs.py --root examples/hello-scene/src/main/resources/i18n status
+python3 tools/i18n/catalogs.py --root examples/hello-scene/src/main/resources/i18n check --runtime
+```
+
+The [translation guide](../../docs/guide/contributing/translations.md#translate-a-mod) covers the
+catalog format, reserved IDs and how to stamp a translation.
 
 ## Make it yours
 
@@ -59,7 +92,7 @@ Things that trip people up:
 
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
+See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
 
 ```sh
 python3 examples/build_example.py hello-scene --engine /absolute/engine.jar --sdk /absolute/sdk.jar --run --s3k /absolute/own-s3k.gen

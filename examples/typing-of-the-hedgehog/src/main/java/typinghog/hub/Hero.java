@@ -88,21 +88,49 @@ final class Hero {
     }
 
     /** A speech bubble with Tails' line, its tail pointing down-left at {@code (tailX, bottom)}. */
-    static void speech(SceneCanvas c, HubFont font, String text, int x, int y, int w, int tailX, long shownTicks) {
+    static void speech(SceneCanvas c, HubFont font, String text, int x, int y, int w, int tailX, long shownTicks,
+                       String languageTag) {
         if (text == null || text.isEmpty()) return;
+        HubFont.Block block = font.layout(c, text, w - 10, 1, languageTag);
+        boolean own = block.ownFont();
+        boolean rtl = typinghog.ModText.isRtl(languageTag);
+        int linePitch = own ? block.lineHeight() : Math.max(12, block.lineHeight() - 3);
+        int h = block.lines().isEmpty() ? 16 : (block.lines().size() - 1) * linePitch + block.lineHeight() + 6;
+        int fill = own ? 0xF8FFFFFF : 0xF4183880;
+        int border = own ? 0xFF203060 : 0xFF90D0FF;
+        int ink = own ? 0xFF182040 : 0xFFFFFFFF;
+        c.fill(x + 1, y, w - 2, h, fill);
+        c.fill(x, y + 1, w, h - 2, fill);
+        Gfx.outline(c, x, y, w, h, border);
+        for (int i = 0; i < 4; i++) c.fill(tailX + i, y + h + i - 1, 6 - i * 2 + 1, 1, i == 3 ? border : fill);
         int visible = (int) Math.min(text.length(), shownTicks * 2);
-        var lines = font.wrap(text, w - 10, 1);
-        int h = lines.size() * 11 + 8;
-        c.fill(x + 1, y, w - 2, h, 0xF8FFFFFF);
-        c.fill(x, y + 1, w, h - 2, 0xF8FFFFFF);
-        Gfx.outline(c, x, y, w, h, 0xFF203060);
-        for (int i = 0; i < 4; i++) c.fill(tailX + i, y + h + i - 1, 6 - i * 2 + 1, 1, i == 3 ? 0xFF203060 : 0xF8FFFFFF);
         int shown = 0;
-        for (int i = 0; i < lines.size(); i++) {
-            String line = lines.get(i);
-            int take = Math.max(0, Math.min(line.length(), visible - shown));
-            font.draw(c, line.substring(0, take), x + 5, y + 4 + i * 11, 0xFF182040, 1);
+        java.util.Locale locale = java.util.Locale.forLanguageTag(languageTag == null ? "en" : languageTag);
+        for (int i = 0; i < block.lines().size(); i++) {
+            String line = block.lines().get(i);
+            String piece;
+            if (rtl) {
+                // Keep joined RTL shaping intact by revealing whole lines once reached.
+                piece = visible > shown ? line : "";
+            } else {
+                int rawTake = Math.max(0, Math.min(line.length(), visible - shown));
+                int take = snapGrapheme(line, rawTake, locale);
+                piece = line.substring(0, take);
+            }
+            if (!piece.isEmpty()) {
+                int lx = rtl ? x + w - 5 - font.measure(c, piece, 1, own) : x + 5;
+                font.drawPlain(c, piece, lx, y + 3 + i * linePitch, ink, 1, own);
+            }
             shown += line.length() + 1;
         }
+    }
+
+    private static int snapGrapheme(String text, int raw, java.util.Locale locale) {
+        if (raw <= 0 || raw >= text.length()) return raw;
+        java.text.BreakIterator chars = java.text.BreakIterator.getCharacterInstance(locale);
+        chars.setText(text);
+        if (chars.isBoundary(raw)) return raw;
+        int next = chars.following(raw);
+        return next == java.text.BreakIterator.DONE ? text.length() : next;
     }
 }

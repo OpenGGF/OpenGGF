@@ -11,10 +11,12 @@ import slaytherobotnik.core.EncounterDef;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.IntentKind;
 import slaytherobotnik.core.Move;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.Power;
 import slaytherobotnik.core.Powers;
 import slaytherobotnik.core.Rng;
 import slaytherobotnik.core.RoomType;
+import slaytherobotnik.core.TextKeys;
 
 /**
  * The final act: Sky Sanctuary. Like Slay the Spire's act 4 it is a short fixed path, a
@@ -121,7 +123,7 @@ public final class SkySanctuary {
                 }
                 setMove(transform);
                 c.events().add(new CombatEvent.Cue(this, "master_emerald"));
-                c.events().add(new CombatEvent.Message("Mecha Sonic seizes the Master Emerald!"));
+                c.events().add(new CombatEvent.Message(Msg.of("combat.msg.mecha_emerald")));
             }
         }
 
@@ -182,6 +184,11 @@ public final class SkySanctuary {
                 public String description() {
                     return "Whenever you play a card, you take " + amount() + " damage.";
                 }
+
+                @Override
+                public Msg descriptionMsg() {
+                    return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+                }
             };
         }
 
@@ -207,6 +214,11 @@ public final class SkySanctuary {
                 public String description() {
                     return "Loses at most " + amount() + " HP each turn (" + Math.max(0, amount() - lostThisRound)
                             + " left this turn).";
+                }
+
+                @Override
+                public Msg descriptionMsg() {
+                    return Msg.of(TextKeys.powerDesc(id()), "cap", amount(), "left", Math.max(0, amount() - lostThisRound));
                 }
             };
         }

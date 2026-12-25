@@ -1,5 +1,7 @@
 package com.openggf.game.recording;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.GameLoop;
 import com.openggf.ModSubsystem;
@@ -10,7 +12,10 @@ import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.launch.HostedMediaLaunch;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.session.SessionManager;
 import com.openggf.level.LevelManager;
 
 import java.io.IOException;
@@ -29,7 +34,7 @@ public final class UserRecordingSessionLauncher {
     private static final String ROUTE_CURRENT_ACT_FRESH_START = "current-act-fresh-start";
     private static final DateTimeFormatter FILE_TIMESTAMP =
             DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss");
-    private static final ObjectMapper SIDECAR_MAPPER = new ObjectMapper();
+    private static final ObjectMapper SIDECAR_MAPPER = EngineMappers.json();
 
     private final GameLoopAdapter gameLoop;
     private final LaunchContextSource launchContextSource;
@@ -52,7 +57,7 @@ public final class UserRecordingSessionLauncher {
                 new LiveTraceModeGuard(),
                 new LivePlaybackAdapter(GameServices.playbackDebug()),
                 new Bk2MovieLoader(),
-                Path.of(System.getProperty("user.dir", ".")),
+                com.openggf.platform.PlatformRuntime.storage().recordingWriteRoot(),
                 Instant::now,
                 ZoneId.systemDefault());
     }
@@ -118,7 +123,9 @@ public final class UserRecordingSessionLauncher {
         Bk2Movie movie = UserRecordingImport.loadMovie(movieLoader, entry.path(), manifest);
         UserRecordingVerifier verifier = createVerifier(entry.path(), manifest);
 
-        disableExternalContentForDeterminism();
+        if (HostedMediaLaunch.hostedGame(context.gameId()).isEmpty()) {
+            disableExternalContentForDeterminism();
+        }
         gameLoop.restartFromRecordingLaunchContext(context);
         playback.startSession(movie, 0);
         playback.setFrameObserver(verifier.observer());
@@ -315,14 +322,22 @@ public final class UserRecordingSessionLauncher {
         public RecordingLaunchContext captureCurrentLaunchContext() {
             var config = GameServices.configuration();
             LevelManager level = GameServices.level();
+            var world = SessionManager.getCurrentWorldSession();
+            var root = world.rootGameModule();
+            String gameId = GameServices.module().getGameId().code();
+            HostedMediaIdentity mediaIdentity = HostedGameMedia.of(root) == null ? null
+                    : HostedMediaIdentity.ofContentIdentity(gameId, world.getDataSource().identity());
+            var objects = level.getObjectManager();
             return new RecordingLaunchContext(
-                    GameServices.module().getGameId().code(),
+                    gameId,
                     level.getCurrentZone(),
                     level.getCurrentAct(),
                     ActiveGameplayTeamResolver.resolveMainCharacterCode(config),
                     ActiveGameplayTeamResolver.resolveSidekicks(config),
                     config.getBoolean(com.openggf.configuration.SonicConfiguration.DEBUG_VIEW_ENABLED),
-                    ROUTE_CURRENT_ACT_FRESH_START);
+                    ROUTE_CURRENT_ACT_FRESH_START,
+                    mediaIdentity,
+                    objects != null && objects.hasExtendedSlotCapacity() ? "EXTENDED" : "ROM");
         }
     }
 

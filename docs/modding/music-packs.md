@@ -1,16 +1,25 @@
 # Music packs
 
-Phase 1 music packs are title-loaded patch mods that replace stock music with
-bounded WAV or Ogg/Vorbis assets. They do not contain executable code, and they
-never replace ROM data on disk.
+**[Replace your first tune in Emerald Hill](quickstarts/emerald-hill-music.md)** or
+[change the music in Angel Island](quickstarts/music-pack.md).
+Come back here for the folder layout, limits or another game.
 
-The music-pack path accepts packed, data-only patch JARs only. The current
-Mod API 0.7 also supports code-backed objects, art reskins, Sonic 2 zones,
-playable characters, no-ROM standalone games, and explicit development-directory
-runs through `ggfmod`; those use separate eligibility and trust rules documented in
-[Content mods](content-mods.md). Standalone games may play declared streamed SFX
-through their own namespaced one-shot route. Base-game streamed SFX overrides, MP3,
-and applying changes within running gameplay remain unsupported.
+A music pack leaves the game files alone. It tells OpenGGF which tune to play
+when the game asks for a particular song. Use a WAV or Ogg Vorbis file you
+can share. A music pack contains data, so there's no Java to write or trust.
+
+1. [Match the music ID](#meta-infopenggf-modyaml) (129 for Emerald Hill in Sonic 2) and put the
+   replacement's short name in `audioOverrides`.
+2. [Use the same name](#audioaudio-manifestyaml) to point to your sound file.
+   Check the [size and duration limits](#production-limits) before packaging.
+3. [Build, test and share](getting-started.md#verify-and-share). If you still
+   hear the original song, compare the game, ID, short name and file path
+   against the [sample](#checked-in-sample).
+
+Use [SMPS packages](formats/smps-package.md) for sequenced music. For sound
+effects in your own game see [standalone audio](standalone-games.md#streamed-music-and-one-shot-sfx).
+This route doesn't replace stock streamed sound effects, play MP3s or reload
+changes while you're in a level.
 
 ## Source and packaged layout
 
@@ -45,7 +54,7 @@ version: 1.0.0
 authors:
   - Example Author
 description: Replaces Emerald Hill music with an original recording.
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: s2
 dependencies: []
@@ -66,10 +75,10 @@ artOverrides: {}
   suffix.
 - `engineApiRange` and dependency `versionRange` accept `*`, one exact version,
   or at most four whitespace-separated `<`, `<=`, `=`, `>=`, or `>`
-  comparators. Ranges must not be empty or contradictory. The current Mod API is
-  `0.7.0`; maintained manifests use `>=0.7.0 <0.8.0`.
+  comparators. Ranges must not be empty or contradictory. Maintained
+  manifests use `>=0.8.0 <0.9.0`.
 - The schema accepts `type: patch` or `standalone`. A music pack uses `patch` and
-  requires `baseGame: s1`, `s2`, or `s3k`; a standalone manifest omits `baseGame`,
+  requires `baseGame: s1`, `s2`, `s3k`, or `scd`; a standalone manifest omits `baseGame`,
   requires a trusted entrypoint, and follows the separate
   [standalone-game contract](standalone-games.md).
 - Each dependency is `{id, versionRange}`. Dependency ids must be unique.
@@ -78,9 +87,8 @@ artOverrides: {}
   hexadecimal (`0x81`). The id must exist in the selected game's stock music
   domain and the local track must be declared in the audio manifest.
 - `artOverrides` is required even for music-only packs; use `{}`.
-- Optional `entrypoint`, `insertAfter`, and `patternWindows` are reserved future
-  fields. They are parsed strictly, but any explicit value makes a Phase 1 pack
-  ineligible.
+- Leave out `entrypoint`, `insertAfter` and `patternWindows`. An explicit value
+  makes the pack ineligible for this data-only route.
 
 Stock ids are game-specific. The authoritative lists are `Sonic1Music`,
 `Sonic2Music`, and `Sonic3kMusic`; for example, Sonic 2 Emerald Hill is decimal
@@ -186,3 +194,53 @@ rules.
 is a self-contained source sample for future gallery CI. Its audio is generated
 from an original mathematical waveform, so it carries no game or third-party
 assets.
+
+### Sonic CD
+
+Use `baseGame: scd` and native sub-CPU **music command IDs**, not audio-track
+numbers. For example, decimal 15 (`SCMD_R1AMUS`) selects PP Present and decimal
+128 (`SCMD_PASTMUS`) selects the loaded stage's Past song. CDDA and PCM song
+commands accept streamed replacements; FM and PCM effects remain on the disc
+pipeline. Unreplaced music returns to the native route. Stop, fade and CDDA
+pause/resume commands control an active replacement. FM effect IDs, PCM voices
+and system commands are not music override targets. The sound catalog lists
+music commands separately from FM effects, whose IDs may overlap.
+
+## Native SMPS packages
+
+A data-only Sonic 1, Sonic 2, or Sonic 3 & Knuckles patch can replace a stock
+music ID with a native song exported by a tool such as OpenSMPSDeck. Match
+the patch's `baseGame` to the export driver (`s1`, `s2`, or `s3k`).
+Extract the package into your mod staging tree, keeping its entry names and
+bytes. For the example below, the package's JSON manifest will be at
+`audio/smps/new-zone/manifest.json`.
+
+Set `baseGame: s3k` in `META-INF/openggf-mod.yaml` and map the desired stock
+music ID to `new-zone` in `audioOverrides`. Use this declaration in
+`audio/audio-manifest.yaml`:
+
+```yaml
+formatVersion: 2
+tracks:
+  - id: new-zone
+    smpsPackage: audio/smps/new-zone/
+    gain: 1.0
+    tempoEffects: true
+sfx: []
+```
+
+Package the staging tree with the usual `ggfmod package` command. The native
+sequence controls its own playback. `tempoEffects` enables the driver's
+speed-shoes behavior. S1 and S2 use the package's optional tempo byte. S3K
+uses its native frame multiplier. A native replacement participates in the
+game's fades, jingles and rewind.
+
+A stock reference is resolved from the game cartridge already loaded for the
+session. The Mod Manager reports invalid packages and missing or mismatched
+assets. An affected track drops out of the override order, leaving the prior
+valid override or stock music.
+Packages marked as containing retail song or ROM-derived bytes are for personal
+use only. Use stock references when preparing a package for distribution.
+
+See the [SMPS package format](formats/smps-package.md) for the entry layout,
+driver contract and limits.

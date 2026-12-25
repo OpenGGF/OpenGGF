@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
-"""Join the bounded AIZ1/HCZ1 pilot obligations to exact Surefire case identities.
-
-Inputs: explicit expected inventory, original ROM paths, committed route fixtures,
-and fresh XML reports. Origin: October 15, 2026 architecture debt remediation.
-This is independent native-route/rewind evidence, not whole-act certification.
-"""
-from __future__ import annotations
-
+"""Run the local AIZ1/HCZ1 pilot. Only --run --expected-candidate binds a release SHA."""
 import argparse
 from collections import Counter
-from contextlib import nullcontext
+from contextlib import chdir
 import hashlib
 import os
 from pathlib import Path
@@ -17,311 +10,226 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 
-from category_artifacts import stop_process_tree
-from maven_queue import handle_termination, worktree_build_slot
-from compare_release_traces import clean_checkout, source_state, read_json
+import maven_queue
+import rom_inputs
+from compare_release_traces import clean_checkout, fresh, git, read_json, require
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_INVENTORY = Path(__file__).with_name('aiz-hcz-route-obligations.json')
-ROMS = {
-    's3k': {'property': 's3k.rom.path', 'sha1': 'cfbf98c36c776677290a872547ac47c53d2761d6'},
-}
-
-# Same build roots as the local memory diagnostics, plus launchers and hooks.
-# src (including trace fixtures) is hashed by the release-trace source_state.
-EXTRA_INPUTS = ('racing', 'examples', '.mvn', 'pom.xml', 'mvnw', 'mvnw.cmd',
-                'mod-api-release-policy.properties', 'tools/testing', '.githooks')
+INVENTORY = Path('tools/testing/aiz-hcz-route-obligations.json')
+# Include the extra source/resource roots and launch inputs in the current POM.
+BUILD_INPUTS = ('src', 'racing', 'bossrush', 'examples', '.mvn', 'pom.xml', 'mvnw', 'mvnw.cmd',
+                'mod-api-release-policy.properties', 'tools/testing', '.githooks',
+                'LICENSE', 'LICENSES', 'NOTICE.md', 'CREDITS.md')
+ROM_PROPERTY = 's3k.rom.path'
 
 
-def candidate_state(expected, inventory_path, rom_paths, root=ROOT):
-    """In-memory exact-candidate boundary; no reusable pass or receipt is written."""
-    if not re.fullmatch(r'[0-9a-f]{40}', expected):
-        raise ValueError('expected candidate must be a full lowercase commit SHA, not a moving ref')
-    state = source_state(root)
-    if state['commit'] != expected:
-        raise ValueError('wrong candidate: expected ' + expected + ', HEAD is ' + state['commit'])
-    clean_checkout(root)
-    canonical = Path(root) / 'tools/testing/aiz-hcz-route-obligations.json'
-    if inventory_path.resolve() != canonical.resolve() or inventory_path.is_symlink():
-        raise ValueError('exact candidate requires the committed AIZ1/HCZ1 pilot inventory')
-    # Ignored source/fixture inputs must not silently supplement the committed
-    # candidate. Python bytecode and target outputs are not source inputs.
-    ignored = subprocess.check_output(
-        ['git', 'ls-files', '--others', '--ignored', '--exclude-standard', '-z', '--',
-         'src', 'racing', 'examples', '.mvn', 'tools/testing', '.githooks'], cwd=root)
-    ignored = [name for name in ignored.split(b'\0') if name and not (
-        name.startswith(b'tools/testing/') and b'__pycache__' in name.split(b'/'))]
-    if ignored:
-        raise ValueError('ignored untracked build/fixture inputs: ' + ', '.join(map(os.fsdecode, ignored)))
-    names = subprocess.check_output(['git', 'ls-files', '--stage', '-z', '--', 'src', *EXTRA_INPUTS], cwd=root)
-    digest = hashlib.sha256()
-    for entry in sorted(filter(None, names.split(b'\0'))):
-        metadata, name = entry.split(b'\t', 1)
-        mode, committed, stage = metadata.split()
-        path = Path(root) / os.fsdecode(name)
-        if stage != b'0' or mode not in (b'100644', b'100755') or path.is_symlink() or not path.is_file():
-            raise ValueError('nonregular candidate input: ' + str(path))
-        digest.update(name + b'\0')
-        blob = hashlib.sha1(b'blob ' + str(path.stat().st_size).encode() + b'\0')
-        with path.open('rb') as stream:
-            while chunk := stream.read(1024 * 1024):
-                digest.update(chunk)
-                blob.update(chunk)
-        if blob.hexdigest().encode() != committed:
-            raise ValueError('candidate input differs from committed blob: ' + str(path))
-    state['build_inputs'] = digest.hexdigest()
-    state['inventory'] = hashlib.sha256(inventory_path.read_bytes()).hexdigest()
-    inventory = read_json(inventory_path)
-    preflight(inventory, rom_paths, root)
-    state['required_fixtures'] = {fixture: sha1_file(Path(root) / fixture)
-                                  for fixture in inventory.get('fixtures', [])}
-    state['roms'] = {game: (str(Path(rom_paths[game]).resolve()), sha1_file(rom_paths[game]))
-                     for game in inventory['roms']}
-    return state
-
-
-def sha1_file(path):
-    with Path(path).open('rb') as stream:
+def file_sha1(path):
+    with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha1').hexdigest()
 
 
-def identity(case):
-    return case['class'] + '#' + case['name']
+def regular(root, relative):
+    path = root / relative
+    require(path.is_relative_to(root) and path.resolve() == path and path.is_file(),
+            f'missing or nonregular pilot input: {relative}')
+    return path
 
 
-def java_code(text):
-    # Mask comments and literals without moving declarations. The bounded
-    # recognizers below must never bind a commented or quoted annotation.
-    return re.sub(r'/\*.*?\*/|//[^\r\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'',
-                  lambda match: re.sub(r'[^\r\n]', ' ', match.group()), text, flags=re.S)
+def verify_candidate(root, expected):
+    """Compare actual checked-out bytes to the reviewed tree, even for assume-unchanged inputs."""
+    require(bool(re.fullmatch('[0-9a-f]{40}', expected)), 'expected candidate must be a full lowercase SHA')
+    require(git(root, 'rev-parse', 'HEAD') == expected, f'HEAD differs from candidate {expected}')
+    clean_checkout(root)
+    # Without --exclude-standard Git includes ignored files too.
+    extras = subprocess.check_output(['git', 'ls-files', '-oz', '--', *BUILD_INPUTS], cwd=root)
+    for name in filter(None, extras.split(b'\0')):
+        require(re.fullmatch(rb'tools/testing/(?:[^/]+/)*__pycache__/[^/]+\.pyc', name),
+                f'untracked build input: {os.fsdecode(name)}')
+    tree = subprocess.check_output(['git', 'ls-tree', '-rz', expected, '--', *BUILD_INPUTS], cwd=root)
+    for entry in filter(None, tree.split(b'\0')):
+        fields, name = entry.split(b'\t', 1)
+        mode, kind, blob = fields.split()
+        path = regular(root, os.fsdecode(name))
+        require(kind == b'blob' and mode in (b'100644', b'100755'), f'unsupported build input: {path}')
+        require(bool(path.stat().st_mode & 0o100) == (mode == b'100755'), f'file mode changed: {path}')
+        digest = hashlib.sha1(f'blob {path.stat().st_size}\0'.encode())
+        with path.open('rb') as stream:
+            while block := stream.read(1024 * 1024):
+                digest.update(block)
+        require(digest.hexdigest().encode() == blob, f'candidate input differs from reviewed blob: {path}')
 
 
-def validate_inventory(inventory, root=ROOT):
-    if inventory.get('schema') != 1 or not inventory.get('lane') or not inventory.get('cases'):
-        raise ValueError('inventory requires schema 1, lane and nonempty cases')
-    if not inventory.get('roms') or not set(inventory['roms']) <= ROMS.keys():
-        raise ValueError('inventory requires known ROM prerequisites')
-    seen = set()
+def java_code(source):
+    # Ignore commented annotations and strings when binding Surefire's numeric invocations.
+    return re.sub(r'/\*.*?\*/|//[^\r\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', ' ', source, flags=re.S)
+
+
+def parameter_values(source, binding):
+    """Support only the two literal parameter sources used by this pilot."""
+    method = re.escape(binding['method'])
+    if binding['kind'] == 'enum' and binding['type'] == 'Spot':
+        match = re.search(r'\benum\s+Spot\s*\{([^{}]*)\}', source)
+        require(match and re.search(r'@EnumSource\(\s*Spot\.class\s*\)\s*void\s+' + method
+                                    + r'\s*\(\s*Spot\s+\w+\s*\)', source), f'unbound Spot source: {method}')
+        values = [item.strip() for item in match[1].strip().rstrip(',').split(',')]
+        require(all(re.fullmatch('[A-Z][A-Z0-9_]*', item) for item in values),
+                f'expected plain Spot constants: {method}')
+        return 'Spot', values
+    require(binding['kind'] == 'ints', 'unsupported route parameter source')
+    match = re.search(r'@ValueSource\(\s*ints\s*=\s*\{([^{}]*)\}\s*\)\s*void\s+' + method
+                      + r'\s*\(\s*int\s+\w+\s*\)', source)
+    require(match and re.fullmatch(r'\s*\d+(?:\s*,\s*\d+)*\s*', match[1]),
+            f'expected literal widths on {method}')
+    return 'int', [int(item) for item in match[1].split(',')]
+
+
+def case_inventory(root, inventory):
+    """Map a unique obligation to each exact XML identity before launching Maven."""
+    require(inventory['schema'] == 1 and inventory['lane'] == 'aiz-hcz-native-route-pilot'
+            and inventory['roms'] == ['s3k'], 'wrong route inventory')
+    sources = {}
+    expected = {}
+    singles = set()
     for case in inventory['cases']:
-        if not all(isinstance(case.get(key), str) and case[key] for key in ('class', 'name', 'method')):
-            raise ValueError('case requires exact class, name and method')
-        if not re.fullmatch(r'[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+', case['class']):
-            raise ValueError('invalid test class: ' + case['class'])
-        if not re.fullmatch(r'[A-Za-z_$][\w$]*', case['method']):
-            raise ValueError('invalid method: ' + case['method'])
-        key = identity(case)
-        if key in seen:
-            raise ValueError('duplicate expected identity: ' + key)
-        seen.add(key)
-        if not isinstance(case.get('obligations'), list) or not case['obligations']:
-            raise ValueError('case requires obligations: ' + key)
-        source = Path(root) / 'src/test/java' / (case['class'].replace('.', '/') + '.java')
-        if not source.is_file():
-            raise ValueError('stale test class source: ' + str(source))
-        if not re.search(r'\bvoid\s+' + re.escape(case['method']) + r'\s*\(', source.read_text()):
-            raise ValueError('stale test method: ' + case['class'] + '#' + case['method'])
-    # Surefire indexes parameter invocations. Tie those indexes back to the
-    # source values so a reordered enum/width row cannot retain a stale obligation.
-    for binding in inventory.get('parameter_sources', []):
-        source = Path(root) / 'src/test/java' / (binding['class'].replace('.', '/') + '.java')
-        text = java_code(source.read_text())
-        if binding['kind'] == 'enum':
-            match = re.search(r'\benum\s+' + re.escape(binding['type']) + r'\s*\{([^}]+)\}', text)
-            # This bounded pilot supports plain constants only. Constructor
-            # arguments, bodies, annotations and other Java syntax require an
-            # explicit future extension, never a best-effort token extraction.
-            if not match or not re.fullmatch(
-                    r'\s*[A-Z][A-Z0-9_]*(?:\s*,\s*[A-Z][A-Z0-9_]*)*\s*,?\s*', match.group(1)):
-                raise ValueError('unsupported enum declaration: ' + binding['class'] + '#'
-                                 + binding['type'] + '; this pilot accepts plain constants only')
-            values = [value.strip() for value in match.group(1).strip().rstrip(',').split(',')]
-        elif binding['kind'] == 'ints':
-            # Bind the annotation directly to this method declaration. No
-            # intervening member/body is accepted, so an earlier method cannot
-            # supply this method's values. Unsupported annotation syntax fails closed.
-            match = re.search(
-                r'@ValueSource\s*\(\s*ints\s*=\s*\{([^{}]*)\}\s*\)\s*'
-                r'(?:@[\w.]+(?:\([^{};]*\))?\s*)*'
-                r'(?:(?:public|protected|private|static|final|synchronized)\s+)*void\s+'
-                + re.escape(binding['method']) + r'\s*\([^{};]*\)\s*(?:throws\s+[\w.,\s]+)?\s*\{',
-                text)
-            if not match or not re.fullmatch(r'\s*\d+(?:\s*,\s*\d+)*\s*,?\s*', match.group(1)):
-                raise ValueError('unsupported int parameter source: ' + binding['class'] + '#' + binding['method'])
-            values = [int(value.strip()) for value in match.group(1).strip().rstrip(',').split(',')]
-        else:
-            raise ValueError('unknown parameter source kind')
-        if values != binding['values']:
-            raise ValueError('stale parameter source: ' + binding['class'] + '#' + binding['method'])
-    return inventory
+        owner, method = case['class'], case['method']
+        require(re.fullmatch(r'(?:\w+\.)+\w+', owner) and re.fullmatch(r'\w+', method),
+                'invalid route selector')
+        if owner not in sources:
+            source = regular(root, 'src/test/java/' + owner.replace('.', '/') + '.java')
+            sources[owner] = java_code(source.read_text())
+        key = (owner, case['name'])
+        require(key not in expected and len(case['obligations']) == 1, f'duplicate or unbound case: {key}')
+        expected[key] = case['obligations'][0]
+        if case['name'] == method:
+            require(re.search(r'@Test\s+void\s+' + method + r'\s*\(\s*\)', sources[owner]),
+                    f'missing test: {key}')
+            singles.add(key)
+    bound = set(singles)
+    for binding in inventory['parameter_sources']:
+        owner, method = binding['class'], binding['method']
+        kind, values = parameter_values(sources[owner], binding)
+        require(values == binding['values'], f'parameter order changed: {owner}#{method}')
+        for index, value in enumerate(values, 1):
+            key = (owner, f'{method}({kind})[{index}]')
+            label = expected.get(key, '')
+            require(key not in bound and (label.endswith('.' + value) if kind == 'Spot'
+                                           else f'.width{value}.' in label), f'stale parameter mapping: {key}')
+            bound.add(key)
+    require(bound == expected.keys() and len(set(expected.values())) == len(expected)
+            and len(expected) == 27 and len(sources) == 6, 'incomplete route inventory')
+    return expected
 
 
-def preflight(inventory, rom_paths, root=ROOT):
-    validate_inventory(inventory, root)
-    for game in inventory['roms']:
-        path = rom_paths.get(game)
-        if path is None or not Path(path).is_file():
-            raise ValueError('required original ROM unavailable: ' + game)
-        if sha1_file(path) != ROMS[game]['sha1']:
-            raise ValueError('wrong ROM identity: ' + game + ' at ' + str(path))
-    for fixture in inventory.get('fixtures', []):
-        path = (Path(root) / fixture).resolve()
-        if not path.is_relative_to(Path(root).resolve()) or not path.is_file():
-            raise ValueError('required input fixture unavailable: ' + fixture)
+def preflight(root, expected, rom):
+    if expected is not None:
+        verify_candidate(root, expected)
+    manifest = regular(root, INVENTORY)
+    inventory = read_json(manifest)
+    cases = case_inventory(root, inventory)
+    require(rom.is_absolute() and rom.is_file() and not rom.is_symlink(),
+            's3k must name the original ROM by absolute path')
+    for variable in rom_inputs.LAUNCH_VARIABLES:
+        require(ROM_PROPERTY not in os.environ.get(variable, ''), f'{variable} overrides the selected ROM')
+    digest = file_sha1(rom)
+    require(rom_inputs.ROM_PROPERTIES.get(digest) == ROM_PROPERTY, 'wrong S3K ROM identity')
+    fixtures = {}
+    for name in inventory['fixtures']:
+        path = regular(root, name)
+        if path.name == 'metadata.json':
+            metadata = read_json(path)
+            require(metadata['trace_schema'] == 5 and metadata['game'] == 's3k'
+                    and metadata['characters'] == ['sonic', 'tails'], f'wrong trace fixture: {name}')
+        fixtures[name] = file_sha1(path)
+    require(len(fixtures) == len(inventory['fixtures']) == 10, 'incomplete route fixtures')
+    return cases, file_sha1(manifest), fixtures, rom.resolve(), digest
 
 
-def check_reports(inventory, reports, strict=False):
-    expected = {identity(case) for case in inventory['cases']}
-    selected_classes = {case['class'] for case in inventory['cases']}
+def check_reports(reports, expected, started):
+    require(reports.is_dir() and not reports.is_symlink(), 'missing fresh report directory')
     observed = Counter()
-    issues = []
-    for report in sorted(Path(reports).glob('TEST-*.xml')):
-        try:
-            suite = ET.parse(report).getroot()
-        except (OSError, ET.ParseError) as error:
-            issues.append('invalid XML report ' + str(report) + ': ' + str(error))
-            continue
-        if strict:
-            cases = list(suite.iter('testcase'))
-            counts = {'tests': len(cases)}
-            for attribute, tag in (('failures', 'failure'), ('errors', 'error'), ('skipped', 'skipped')):
-                counts[attribute] = sum(case.find(tag) is not None for case in cases)
-            for attribute, count in counts.items():
-                if suite.get(attribute) != str(count):
-                    issues.append('XML ' + attribute + ' counter disagrees or missing: ' + str(report))
-            if report.is_symlink() or suite.tag != 'testsuite':
-                issues.append('nonregular or unsupported XML report: ' + str(report))
-        for case in suite.iter('testcase'):
-            if case.get('classname') not in selected_classes:
-                continue
-            key = case.get('classname') + '#' + case.get('name', '')
+    for path in sorted(reports.glob('TEST-*.xml')):
+        fresh(path, started)
+        suite = ET.parse(path).getroot()
+        cases = suite.findall('testcase')
+        require(suite.tag == 'testsuite' and cases and suite.get('tests') == str(len(cases)),
+                f'invalid XML test count: {path.name}')
+        for case in cases:
+            key = (case.get('classname'), case.get('name'))
+            require(key[0] == suite.get('name') and key in expected, f'unexpected case: {key}')
             observed[key] += 1
-            if key not in expected:
-                issues.append('unexpected selected case: ' + key)
-            for outcome in ('skipped', 'failure', 'error'):
-                if case.find(outcome) is not None:
-                    issues.append(outcome + ' selected case: ' + key)
-    issues += ['missing expected case: ' + key for key in sorted(expected - observed.keys())]
-    issues += ['duplicate selected case: ' + key for key, count in sorted(observed.items()) if count != 1]
-    return issues
+            for outcome in ('skipped', 'failure', 'error', 'flakyFailure', 'flakyError',
+                            'rerunFailure', 'rerunError'):
+                require(case.find(outcome) is None, f'{outcome}: {expected[key]} ({key})')
+        for field in ('failures', 'errors', 'skipped'):
+            require(suite.get(field) == '0', f'nonzero or missing XML {field}: {path.name}')
+    missing = [label for key, label in expected.items() if observed[key] != 1]
+    require(not missing, 'missing or duplicated route cases: ' + ', '.join(missing))
 
 
-def excluded_groups(root):
-    ns = {'m': 'http://maven.apache.org/POM/4.0.0'}
-    pom = ET.parse(Path(root) / 'pom.xml').getroot()
-    groups = pom.findtext('m:properties/m:surefire.excludedGroups', namespaces=ns)
-    if groups is None:
-        raise ValueError('POM has no explicit ordinary excluded groups')
-    # Preserve all ordinary exclusions except this pilot's explicitly requested route tag.
-    return ','.join(group.strip() for group in groups.split(',') if group.strip() != 'slow-suite')
+def queue_args(root, reports, cases, rom, strict):
+    groups = ET.parse(root / 'pom.xml').findtext('./{*}properties/{*}surefire.excludedGroups')
+    require(groups and 'slow-suite' in groups.split(','), 'POM must exclude the opt-in pilot by default')
+    excluded = ','.join(tag for tag in groups.split(',') if tag != 'slow-suite')
+    owners = ','.join(sorted({owner for owner, _ in cases}))
+    return ['-Dmse=off', '-B', '-Dopenggf.headless.gl=surfaceless-egl', '-Dtest=' + owners,
+            '-Dsurefire.excludedGroups=' + excluded, '-DfailIfNoTests=true',
+            '-Dsurefire.failIfNoSpecifiedTests=true', f'-Dopenggf.surefire.reports={reports}',
+            f'-D{ROM_PROPERTY}={rom}', *(['clean'] if strict else []), 'test']
 
 
-def maven_command(inventory, rom_paths, reports, root=ROOT, strict=False):
-    classes = sorted({case['class'] for case in inventory['cases']})
-    command = [sys.executable, str(Path(root) / 'tools/testing/maven_queue.py'), '-Dmse=off',
-               '-Dtest=' + ','.join(classes),
-               '-Dsurefire.excludedGroups=' + excluded_groups(root),
-               '-Dopenggf.surefire.reports=' + str(Path(reports).resolve()),
-               '-DfailIfNoTests=true', '-Dsurefire.failIfNoSpecifiedTests=true']
-    command += ['-D' + ROMS[game]['property'] + '=' + str(Path(rom_paths[game]).resolve())
-                for game in inventory['roms']]
-    # A strict release preparation always rebuilds the candidate, including
-    # removing stale ignored test classes. Surefire recreates the unique report
-    # directory below target after clean; no old XML can qualify this run.
-    if strict:
-        command += ['-Dopenggf.headless.gl=surfaceless-egl', 'clean']
-    command += ['test', '-B']
-    return command
-
-
-def run_queued(command, root=ROOT):
-    # The queue wrapper owns Maven's process group and admission leases. Terminate
-    # that owned wrapper on cancellation so its finally block retires Maven too.
-    with handle_termination():
-        with subprocess.Popen(command, cwd=root, start_new_session=(os.name == 'posix')) as process:
-            try:
-                return process.wait()
-            finally:
-                stop_process_tree(process)
-
-
-def parse_roms(values):
-    paths = {}
-    for item in values:
-        game, separator, path = item.partition('=')
-        if not separator or game not in ROMS or game in paths or not path:
-            raise ValueError('ROM must be a unique known game=/absolute/path: ' + item)
-        resolved = Path(path)
-        if not resolved.is_absolute():
-            raise ValueError('ROM path must be absolute: ' + path)
-        paths[game] = resolved
-    return paths
+def run(root, expected, rom, before):
+    # clean removes the directory; Surefire recreates this run's unique name.
+    # The queue takes its own lease. Never hold a competing lease over admission.
+    with maven_queue.worktree_build_slot(root):
+        target = root / 'target'
+        require(not target.is_symlink(), 'unsafe target directory')
+        target.mkdir(exist_ok=True)
+        temporary = tempfile.TemporaryDirectory(prefix='route-obligations-', dir=target)
+    try:
+        reports = Path(temporary.name)
+        args = queue_args(root, reports, before[0], rom, expected is not None)
+        started = time.time_ns()
+        with chdir(root):
+            status = maven_queue.main(args)
+        with maven_queue.worktree_build_slot(root):
+            require(preflight(root, expected, rom) == before, 'route inputs changed during execution')
+            check_reports(reports, before[0], started)
+            require(status == 0, f'queued Maven run failed with exit {status}')
+    finally:
+        with maven_queue.worktree_build_slot(root):
+            temporary.cleanup()
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--inventory', type=Path, default=DEFAULT_INVENTORY)
-    parser.add_argument('--rom', action='append', default=[], help='s3k=/absolute/path/to/existing-ROM')
-    parser.add_argument('--expected-candidate', help='opt-in strict local release pilot: full commit SHA; '
-                        'requires committed default inventory, clean inputs and fresh queued rebuild')
     modes = parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument('--run', action='store_true')
     modes.add_argument('--preflight', action='store_true')
-    modes.add_argument('--reports', type=Path,
-                       help='read existing XML only; caller must supply fresh reports from the exact '
-                            'tested build, command and fixtures; no freshness or build identity is inferred')
-    modes.add_argument('--run', action='store_true', help='preflight, queue the exact lane, verify fresh XML, clean up')
+    parser.add_argument('--expected-candidate', help='reviewed full commit SHA for release qualification')
+    parser.add_argument('--rom', required=True, help='s3k=/absolute/path/to/original.gen')
     args = parser.parse_args(argv)
     try:
-        strict = args.expected_candidate is not None
-        if strict and args.reports:
-            raise ValueError('exact candidate cannot qualify pre-existing reports; use --run or --preflight')
-        inventory = read_json(args.inventory)
-        rom_paths = parse_roms(args.rom)
-        preflight(inventory, rom_paths, ROOT)
-        before = candidate_state(args.expected_candidate, args.inventory, rom_paths, ROOT) if strict else None
+        game, _, path = args.rom.partition('=')
+        require(game == 's3k' and path, 'use --rom s3k=/absolute/path/to/original.gen')
+        rom = Path(path)
+        before = preflight(ROOT, args.expected_candidate, rom)
         if args.preflight:
-            print('Route pilot prerequisites verified; no tests executed.')
+            print('Route prerequisites verified. No cases executed or qualified.')
             return 0
-        exit_code = 0
-        if args.run:
-            from category_control import preflight as environment_preflight
-            environment_preflight(ROOT, {'guards': False})
-            # Only short target creation/inspection/cleanup sections own the
-            # worktree lock. Release it BEFORE requesting shared test admission.
-            temporary = None
-            try:
-                with worktree_build_slot(ROOT) if strict else nullcontext():
-                    target = ROOT / 'target'
-                    target.mkdir(exist_ok=True)
-                    temporary = tempfile.TemporaryDirectory(prefix='route-obligations-', dir=target)
-                reports = Path(temporary.name)
-                exit_code = run_queued(maven_command(inventory, rom_paths, reports, ROOT, strict), ROOT)
-                with worktree_build_slot(ROOT) if strict else nullcontext():
-                    issues = check_reports(inventory, reports, strict)
-                    if strict and candidate_state(args.expected_candidate, args.inventory, rom_paths, ROOT) != before:
-                        raise ValueError('candidate source, fixture, inventory or ROM changed during execution')
-            finally:
-                if temporary is not None:
-                    with worktree_build_slot(ROOT) if strict else nullcontext():
-                        temporary.cleanup()
-        else:
-            issues = check_reports(inventory, args.reports)
-        for issue in issues:
-            print(issue, file=sys.stderr)
-        if exit_code or issues:
-            print('Route pilot incomplete or failed; no coverage awarded.', file=sys.stderr)
-            return 1
-        candidate = ' at candidate ' + args.expected_candidate if strict else ''
-        print(f"Route pilot passed{candidate}: {len(inventory['cases'])} exact cases; zero skips; "
-              'independent AIZ1/HCZ1 obligations only, not release certification.')
+        with maven_queue.handle_termination():
+            run(ROOT, args.expected_candidate, rom, before)
+        label = f'candidate {args.expected_candidate}' if args.expected_candidate else 'development run only'
+        print(f'Route pilot passed for {label}. {len(before[0])} exact cases, zero skips.')
         return 0
     except KeyboardInterrupt:
-        print('Route pilot cancelled; validation incomplete.', file=sys.stderr)
+        print('Route pilot cancelled. No qualification.', file=sys.stderr)
         return 130
-    except (OSError, ValueError, ET.ParseError) as error:
-        print('Route pilot rejected: ' + str(error), file=sys.stderr)
-        return 2
+    except (OSError, ValueError, KeyError, TypeError, ET.ParseError, subprocess.CalledProcessError) as error:
+        print(f'Route pilot rejected. {error}', file=sys.stderr)
+        return 1
 
 
 if __name__ == '__main__':

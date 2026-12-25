@@ -1,12 +1,40 @@
-# Mod scenes: full-screen games and menus
+# Make a game or menu that fills the screen
 
-A **mod scene** is a screen your mod draws entirely itself: a menu, a minigame, or a whole
-game that isn't a platformer level. The engine runs it at 60 ticks a second, gives it
-input, audio, storage and a canvas, and keeps it inside the mod fault boundary. Scenes can
-use the player's ROM for art, so a scene looks like the game it runs on without shipping
-any of its assets.
+A **scene** is a screen you draw and control. The engine gives you a canvas,
+buttons and 60 updates a second. You decide what a button does and what to
+draw next. You can use the player's ROM for pictures and sound.
 
-Examples go with this guide:
+## Play a scene first
+
+From the [creator kit](../getting-started.md) folder, run Hello Scene with
+your own locked-on Sonic 3 & Knuckles ROM. On macOS or Linux, use
+
+```sh
+python3 tools/build_project.py examples/hello-scene
+sh ./ggfmod run examples/hello-scene/target/classes
+```
+
+On Windows, use PowerShell.
+
+```powershell
+py -3 tools/build_project.py examples/hello-scene
+.\ggfmod.ps1 run examples/hello-scene/target/classes
+```
+
+Choose **Sonic 3 & Knuckles** if the game list appears. Look for Sonic collecting rings against the
+Angel Island background. Open `examples/hello-scene/src/main/java/hello/`.
+`HelloSceneMod.java` tells the engine when to show the scene. `HelloScene.java`
+handles input, moves Sonic and draws the result.
+
+| What to try | Where to look |
+| --- | --- |
+| Put a scene in a game | [Register it](#1-register-a-startup-scene) and [handle input and updates](#2-the-scene-lifecycle) |
+| Show a score or character | [Draw to the canvas](#3-drawing) and [borrow pictures from the player's ROM](#4-art-from-the-players-rom) |
+| Play a sound or save a high score | [Audio and storage](#5-audio-and-storage) |
+| Show dialogue or start a level | [Play a cutscene](#playing-a-stageplay-cutscene) or [visit an act](#visiting-a-real-act-from-a-scene) |
+| Check a change | [Test a scene](#6-testing-a-scene) and [fix common problems](#7-troubleshooting) |
+
+## Learn from a bigger project
 
 - [hello-scene](../../../examples/hello-scene/README.md) is the place to start: two classes
   and a manifest, in which Sonic runs and jumps over Angel Island's background collecting
@@ -22,13 +50,10 @@ Examples go with this guide:
   ROM-synthesized music, performers standing on real ROM stages and a README that
   walks through its source in reading order.
 
-When this guide and their source differ, the source is authoritative. Build and run either
-from a checkout with `python3 examples/build_example.py <name> --run` (Java 25 and Maven, and
-your ROM set up as for the engine).
-
-Scenes are part of the Mod API 0.7 candidate and need the JVM build. Their types live in two
-packages: `com.openggf.mods.code` (`GgfMod`, `ModContext`) to register, and
-`com.openggf.mods.scene` (`ModScene`, `SceneContext`, `SceneCanvas` and the rest) to run.
+In an engine checkout, run `python3 examples/build_example.py <name> --run`
+with Java 25, Maven and the required games set up. Both native and Java
+packages can load installed scene mods. Use `com.openggf.mods.code` to
+register the mod and `com.openggf.mods.scene` for the scene itself.
 
 ## 1. Register a startup scene
 
@@ -44,7 +69,7 @@ version: 0.1.0
 authors:
   - Your Name
 description: What the mod does, in a sentence or two.
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: s3k
 entrypoint: hello.HelloSceneMod
@@ -196,6 +221,19 @@ up, and the claim lapses on its own one tick after you stop renewing it. Escape,
 function keys, modifiers and gamepads stay with the host; your own `keyDown`,
 `keyPressed` and `physicalInput()` still see the claimed keys.
 
+To draw an on-screen keyboard or choose practice keys that match the player's own
+keyboard, ask what each key types. `ctx.keyCharacter(SceneKeys.A)` is the Unicode code
+point the A-position key types without Shift in the player's current operating-system
+layout: `'a'` on QWERTY, `'q'` on AZERTY, `'ф'` on Russian. It is 0 for a key that types
+no single character and whenever `ctx.keyboardLayoutAvailable()` is false: headless and
+test contexts, hosts that cannot read the layout, and platforms that name no keys. Plan
+for that case with a layout the player picks. Tell a non-Latin layout apart with
+`Character.UnicodeScript.of(ctx.keyCharacter(SceneKeys.A))`. The host rereads the layout
+at most every half second while you keep asking, and at once when the window regains
+focus, so a layout switch shows up quickly; every call in one tick sees the same layout.
+This is guidance only: keep scoring `typedText()`. Typing of the Hedgehog's
+`core/KeyLayout` builds Tails' keyboard and its row drills this way.
+
 For a scene with focused text fields, override `capturesTextInput()` to return
 true while a field is active. The host establishes that scene's capture before
 global shortcuts or keyboard mappings run, including on the first typed frame;
@@ -341,10 +379,35 @@ instrument presets, cooldowns, source selection and co-op mixing; none of those
 rhythm-game decisions belong to the engine. Legacy hosts may decline cues while
 still supporting the original part-muting contract.
 
+`player.setPartEcho(delaySamples, feedback, send)` gives the selected part a
+big-venue echo: a stereo feedback delay whose repeats alternate sides and grow
+darker and quieter, while the backing stays dry. The delay is 1 sample to one
+second, feedback 0–0.75 and send 0–1. Choose the delay from your song's tempo.
+The host swells the send in over about a third of a second and releases it in
+under a tenth, so neither edge clicks. Send 0 stops feeding the echo and lets
+the repeats already ringing fade out. The echo hears the audible part: a whammied
+note repeats with its bend, and a muted part feeds nothing. A new delay applies
+once the echo is silent. Pause freezes the repeats, stop discards them, and the
+song clock, cues and `finished()` are unaffected. A player implementation that
+does not support the echo inherits a default that ignores the call, but an
+older engine without the method throws `NoSuchMethodError`, so a mod that calls
+it needs an engine that has it.
+
+```java
+// Star Power: dotted-eighth repeats at full send; release lets them ring out.
+int delay = (int) Math.min(prepared.sampleRate(), chart.samplesPerBeat() * 3 / 4);
+player.setPartEcho(delay, 0.5, starActive ? 1.0 : 0.0);
+```
+
 **One source is audible at a time.** While a `SceneMusicPlayer` exists (playing,
 paused or waiting in its lead-in), its PCM replaces the base game's sound driver
 output. Music and sound effects started with `ctx.audio()` keep running in the
-driver but cannot be heard, and pausing the player pauses all scene audio. When
+driver but cannot be heard, and pausing the player pauses all scene audio. The
+exception is your own declared clips: `playSfx(String)` mixes a clip over the
+song at the player's SFX volume without moving its clock. Up to eight clips
+play at once (`playSfx` returns `false` when all are busy or the player is
+paused). Clips freeze with the player and end when it stops, finishes or the
+scene closes. When
 the player stops, the driver is audible again from wherever it has reached.
 So stop or fade any `ctx.audio()` music before `start`; `stopMusic` stops sound
 effects too, so a short cue still ringing is cut. Drop menu cues while a player
@@ -439,8 +502,7 @@ The shared racing `ClientRaceSession` accepts preference snapshots and owns its
 bounded, cached player-message history. Room hosts enforce Full Chat, Quick Chat
 or Off independently of those personal display choices. Full Chat includes Quick
 Chat; quick requests transmit semantic phrase IDs and hosts attach the current
-track context. The unpublished 0.7 candidate includes these additions with racing
-protocol 8, which also includes broker-bound listed joins, explicit listener
+track context. Racing protocol 8 supports these features along with broker-bound listed joins, explicit listener
 admission, complete `DirectRoomRegistration` ownership, owner-acknowledged route
 retirement and host-frozen round launches. Start a listed listener with
 `JdkRaceHostServer.startTlsBrokerPending`, then await
@@ -452,9 +514,8 @@ connects through the local listener even when the published address is remote.
 When a hosted level loads, submit its `TrackValidationProfile` with
 `JdkRaceHostServer.applyTrackValidationProfile`. The host coalesces updates on
 a reserved room control slot, so a full data mailbox cannot discard the bounds.
-Rebuild
-client mods against its regenerated candidate signature pin; older peers reject
-the protocol version during admission.
+Rebuild client mods with the matching SDK. Older peers reject the protocol
+version during admission.
 
 ## 3. Drawing
 
@@ -568,11 +629,11 @@ ROM art, palettes, layouts and collision without publishing graphics or changing
 the running level; they do not run level animation/events/parallax. Unsupported
 requests return null or no stages, so query support before composing a scene.
 
-`ctx.art().availableGames()` lists configured, available stock ROMs.
-`ctx.art().rom("s1")`, `rom("s2")` and `rom("s3k")` open art from those supplied
-games independently of the song or active module. `rom()` retains its original
-active-game meaning. Additional ROM handles belong to the scene and close with
-it; the active session's borrowed ROM remains open. Missing games return null.
+`ctx.art().availableGames()` lists available stock sources. Ask for art by
+game ID with `ctx.art().rom(gameId)`. A master-title entry can open `s1`,
+`s2`, `s3k` and `scd` from the supplied games even though its active-game
+`rom()` is null. Additional readers close with the scene. The active
+session's borrowed ROM remains open. Missing games return null.
 
 ### Level kits: build terrain of your own
 
@@ -614,6 +675,16 @@ ggfmod sprites s3k.gen s3k knuckles.png char=knuckles   # a playable character, 
 ```
 
 ## 5. Audio and storage
+
+For short sounds you synthesise in code, call
+`ctx.audio().playGeneratedSfx(sampleRate, mono)` on the engine thread.
+Pass a non-empty `short[]` of signed mono samples at 8,000–48,000 Hz,
+up to half a second per cue. The scene copies the samples and mixes them
+over the current music at the configured sound-effect volume.
+A missing audio service, inactive scene or full
+voice pool can return false. Suspension, gameplay handoffs and closing
+the scene retire its cues. For recorded sounds use the scene owner's
+audio manifest and `playSfx(localName)`.
 
 `ctx.audio()` plays the base game's music and sound effects by driver ID (`playMusic`,
 `playSfx`, `fadeOutMusic`, `stopMusic`). "Base game" means the running game: in a
@@ -660,11 +731,42 @@ changing nothing, when that game's ROM was not supplied or has no such song, so 
 fallback above needs no ROM check. An unknown game id throws.
 
 The driver route has limits. Starting or changing a song stops any sound effect still
-playing, as every stock song change does. There is no music volume control, and fades
-take the base game's own time. While an effect plays it takes over a music channel, as on
+playing, as every stock song change does. Fades take the base game's own time. While an effect plays it takes over a music channel, as on
 the console. Leaving the scene stops another game's song that is still playing and hands
 the donor route back to cross-game donation; the base game's own music is left as it was.
 A `ctx.music()` song player still replaces all of this output while it exists.
+
+A scene opened from the title menu has no running game, so give a game id for effects
+too: `ctx.audio().playSfx("s2", 0xB5)` plays Sonic 2's ring by that game's rules, and
+returns false when its ROM was not supplied.
+
+`ctx.audio().setMusicVolumePercent(60)` turns this scene's songs down, from 0 to 100
+percent of the player's own music volume. The player's setting never changes, and the
+scene's level ends with the scene.
+
+**Bring your own song.** `ctx.audio().playMusic(files)` plays a song your scene made or
+loaded while it runs. It uses the same driver and chips as a ROM's songs and follows the
+same rules as `playMusic(game, id)`. `files` maps names to bytes, holding what an
+[SMPS package](../formats/smps-package.md) folder would: `manifest.json`, `track.bin` and
+every voice, envelope and sample the manifest lists. Stock references and retail patch
+banks are refused, because the song has to be complete without a ROM. An invalid package
+throws `IllegalArgumentException` with the reason. Reading a full bank takes some
+milliseconds, so start songs where a short pause won't show.
+[Will It Run?](../../../examples/will-it-run/README.md) arranges Doom's songs this way.
+
+**Move a sound while it plays.** `playSample` takes up to ten seconds of mono samples, a
+volume and a stereo position, and returns a `SceneVoice`:
+
+```java
+// A lift hums on the left, then passes the player.
+SceneVoice hum = ctx.audio().playSample(11025, samples, 0.8f, -1f).orElse(null);
+// Later updates:
+if (hum != null && hum.playing()) hum.set(0.6f, 0.5f);
+```
+
+Changes glide over one sixtieth of a second, so they don't click. A scene can have 32
+of these sounding at once; the call returns empty when all are busy or there is no
+audio. They play at the player's sound-effect volume and end with the scene.
 
 `ctx.storage()` keeps small files for your mod under the save root
 (`saves/mods/<mod-id>/`): `read`, `write`, `delete`, `list` for text up to 1 MiB, and
@@ -681,19 +783,98 @@ the same owner-atomic asset pipeline as standalone audio. No numeric mod IDs or 
 file/network access are needed. These clips accompany the existing driver effects;
 they do not replace base-game SFX IDs. Queue/cooldown policy belongs to the scene.
 
+### Add a page to Settings
+
+You can offer controls and preferences before the player starts your mod.
+Add `META-INF/openggf-settings.json` to the packaged resources. The hub shows
+**Settings → Mods** when at least one enabled mod with a valid page has
+registered successfully. It uses the mod's display name and own save folder.
+Opening the page never calls your code. An invalid resource leaves the mod
+playable and reports `MOD_SETTINGS_INVALID` in its findings.
+
+For simple switches, sliders and choices, you can use the
+[YAML format](../settings.md) instead. Use one format per mod.
+Shipping both files disables the page with `MOD_SETTINGS_CONFLICT`.
+
+For example, this page controls the colour, brightness and input for a lamp.
+
+```json
+{
+  "formatVersion": 1,
+  "files": [{
+    "name": "settings.txt",
+    "groups": [{
+      "label": "Lamp",
+      "rows": [
+        {"type": "toggle", "key": "lit", "label": "Light up", "default": true},
+        {"type": "slider", "key": "brightness", "label": "Brightness", "default": 80,
+         "min": 0, "max": 100, "step": 5, "unit": "%"},
+        {"type": "choice", "key": "colour", "label": "Colour", "default": "gold",
+         "options": ["gold", "green"]},
+        {"type": "binding", "key": "flashKey", "label": "Flash", "default": "K,-1,32,1",
+         "padKey": "flashPad", "padDefault": "B,0,0,1"}
+      ]
+    }]
+  }]
+}
+```
+
+Read `ctx.storage().read("settings.txt")` on entry. Use your defaults if
+there is no file or a key is absent. Saving a group writes the whole file
+as UTF-8 text. With the example above, changing the colour to green gives
+
+```text
+formatVersion=1
+lit=true
+brightness=80
+colour=green
+flashKey=K,-1,32,1
+flashPad=B,0,0,1
+```
+
+- A file can be `settings.txt` or `settings-<id>.txt`. Use 1–48 lower-case
+  letters, digits, underscores or hyphens for the ID. An optional `header`
+  such as `"lamp=1"` replaces the first line. Keep that version check in
+  your own reader. The hub preserves unknown keys and refuses to overwrite
+  a different version, invalid value or file changed since editing began.
+- Use a distinct key for each value, including the header and each pad
+  alternative. Keys and choice tokens take 1–64 ASCII letters, digits,
+  dots, underscores or hyphens. Each choice has up to 32 distinct tokens.
+  Sliders use integer bounds and a positive step. Optional `unit` text
+  follows the number. Every row can have a `help` string.
+- Use literal captions or a message ID starting with `@` in `label`,
+  `help` and `unit`. Choice tokens use `settings.choice.<key>.<token>`
+  in your [translation catalog](../../guide/contributing/translations.md#translate-a-mod)
+  when present. Only the token goes into the save.
+- Each binding has a keyboard key and a pad alternative. Use
+  `com.openggf.control.PhysicalBinding.decode` for both. The four fields
+  are kind (`K` key, `B` button, `A` axis), device (−1 for the keyboard,
+  0–15 for pads), code (−1 to clear) and direction (1 or −1 for opposite
+  stick directions). Triggers use 1. The example binds Space and pad 1's
+  south button. Listen through `ctx.physicalInput()` to honour both.
+- The resource is limited to 128 KiB, eight files, 16 groups per file,
+  64 rows per group and 127 keys per file in addition to the header.
+  A save can contain up to 65,536 characters, 128 lines including the
+  header and 512 characters per line. Keep progress in separate files.
+
+[Sitar Hero's page](../../../examples/sitar-hero/src/main/resources/META-INF/openggf-settings.json)
+shows how to group two players' bindings and keep a mod's existing save format.
+Its tap calibration runs in the scene because it needs the song and its timing.
+
 ## 6. Testing a scene
 
-Scenes run without GL in tests: the host records each frame's draw calls instead of
-rendering them. The engine tests `TestModSceneHost`, `TestSlayTheRobotnikExample` and
-`TestSlayTheRobotnikScene` show the patterns:
+Scenes can run in tests without a graphics window. Start with the
+[Hello Scene test](../../../examples/hello-scene/src/test/java/hello/HelloSceneIntegrationTest.java)
+and [run it from the kit](../testing.md#portable-integration-test). It sends
+input to the scene and checks the drawing commands. `TestModSceneHost` in
+the engine checkout shows how the host handles errors.
 
-- build, package and validate the mod from source as `ggfmod` would, then run its own unit
-  tests;
-- open the scene against a real game session, play ticks, and assert on the recorded frame
-  and on the fault boundary's findings;
-- implement `DebuggableScene` (`boolean debugJump(String command)`) so tests and screenshot
-  tools can go straight to any screen through the host; return false for commands the scene
-  does not know. Slay the Robotnik's `SlayScene.debugJump` documents its command grammar.
+1. Build and validate the package. Test the rules independently of the art.
+2. Open the scene, play a few ticks, then check the draw calls and any faults.
+   Play the same sequence in the game to check the pictures and sound.
+3. For a long game, implement `DebuggableScene`. Its `debugJump(String command)`
+   method lets you jump to a particular screen. Return `false` for unknown
+   commands. See `SlayScene.debugJump` for an example.
 
 Two engine test-tree tools work with any example mod under `examples/` that registers a
 startup scene. `ExampleModHarness` builds the mod from source, packages and validates it,
@@ -705,8 +886,8 @@ music and sound effects to a WAV and encode an MP4 with ffmpeg:
 ```bash
 java --enable-native-access=ALL-UNNAMED -cp target/test-classes:target/classes:$(cat target/test-classpath.txt) \
   com.openggf.mods.code.ExampleModCapture --rom s3k.gen --mod examples/slay-the-robotnik \
-  --out /tmp/cap --jump "sonic:42:fight:hcz:big_shaker" --script "150:enter +30:enter" \
-  --every 30 --video /tmp/cap/fight.mp4 --audio /tmp/cap/fight.wav
+  --out target/scene-capture --jump "sonic:42:fight:hcz:big_shaker" --script "150:enter +30:enter" \
+  --every 30 --video target/scene-capture/fight.mp4 --audio target/scene-capture/fight.wav
 ```
 
 The class's Javadoc lists every option and script step. To get the classpath file, run
@@ -716,13 +897,55 @@ The class's Javadoc lists every option and script step. To get the classpath fil
 
 | What you see | Why, and what to do |
 |---|---|
-| The stock title screen opens instead of your scene | The mod is not enabled (or not trusted) in the Mod Manager; another enabled mod later in load order also registers a startup scene; you are running a native build, which loads no code mods; or test mode is on (`debug.testMode.enabled`), which skips startup scenes. |
+| The stock title screen opens instead of your scene | The mod is not enabled (or not trusted) in the Mod Manager; another enabled mod later in load order also registers a startup scene; or test mode is on (`debug.testMode.enabled`), which skips startup scenes. |
 | `ggfmod package` fails with `STATIC_STATE_UNSUPPORTED` | A mod class has mutable static state, an unsupported enum payload, a static collection or array, or arbitrary initialization. Move the state onto your scene or an object it owns; use `static final` numbers and strings for kinds. |
 | The mod is disabled and the Mod Manager shows a finding | One of your scene calls threw an exception. The finding and the engine log say which. |
 | Reading a mod file from the scene fails | Mod files can only be read during `register`. Read them there and pass the bytes to the scene. |
 | A ROM sprite has the wrong colours or is scrambled | The palette line, palette address, compression or DPLC layout does not match the object. Check the request with `ggfmod sprites`, which draws every frame with your settings. |
 | Animations stand still in captures, or run fast | State changes in `draw`. The engine may skip or repeat `draw`; advance timers in `update` only. |
 | `zoneBackdrop`, `levelStages` or `titleCard` return null | The game has no such picture for that act yet. Ask `hasZonePictures` and `hasTitleCard` first and draw something of your own otherwise. |
+
+## Playing a Stageplay cutscene
+
+A scene can hand the screen to a [Stageplay](../../guide/creating/stageplay.md) scene and take it back. Compile the
+screenplay (`StageplayTool compile --script stageplay/intro.screenplay.json --out
+stageplay/intro.stageplay`), ship the `.stageplay` with the decor, portraits and voices it
+names (paths relative to its folder), and load it while registering:
+
+```java
+StageplayCutscene intro = StageplayCutscene.load(context, "stageplay/intro.stageplay");
+context.registerStartupScene(() -> new StoryScene(intro));
+```
+
+From any scene callback, `ctx.playStageplay(intro, true)` starts it after the callback returns.
+The scene gets no `update` or `draw` while it plays; afterwards the same scene and context
+receive `stageplayEnded(ctx, result)` once. `result.outcome()` is `COMPLETED`, `SKIPPED` (player
+1 pressed Start, allowed when `skippable`) or `FAILED` (the player has not supplied a ROM the
+cutscene's set, cast or music needs; read `result.failure()`), so always continue the story from it. Input is reset at both ends and
+the driver music that was playing is restored; restart `ctx.music()` players there. Another
+mod's cutscene is rejected, as is a cutscene while a `launchBehind` run still plays behind the
+scene, and actors are detached performers: bind the native player in a
+level with `StageplayPlayback` instead.
+
+### Updating a Java dialogue skin pattern
+
+If `javac` reports `incorrect number of nested patterns` when you rebuild a
+mod, check for a nine-component `StageplayDocument.DialogueSkin` pattern.
+The tenth component is now `font`. Previously compiled patterns still run,
+and the nine-argument constructor still selects the scene font. Your
+screenplays and compiled scenes need no edits.
+
+To support both versions, use a type pattern and accessors. This case in a
+`switch` over an `Object` reads the pointer flag and ID.
+
+```java
+case DialogueSkin skin -> skin.pointer() ? skin.id() : "";
+```
+
+If you keep a record pattern in a `case` or `instanceof`, add `, _` after
+the pointer in the pattern to ignore the font, or `, var font` to read it.
+When copying a skin with the new kit, pass `skin.font()` as the last
+constructor argument to keep its lettering.
 
 ## Visiting a real act from a scene
 
@@ -781,3 +1004,22 @@ terrain is integrated. Its farm gate launches `starpost-valley:valley`; doors op
 existing scene menus and relaunch at the returned centre when they close. The
 `town scene` debug command keeps its earlier scene valley reachable; `town act`
 restores act launches and `town enter` directly exercises the bridge from play.
+
+## Shared menu appearance and derived gameplay visuals
+
+Use `com.openggf.mods.ui.SceneMenuChrome` for native-grid page headers, focus frames,
+notices and footer keycaps. `MenuTheme` supplies the colours and layout dimensions also
+used by host menus. Text remains measured by the face that draws it. Act Practice is
+the maintained example; private host menu classes are unnecessary.
+
+For presentation objects drawn inside a retained native level, use
+`com.openggf.mods.objects.AuxiliaryObjectCollection<T>`. Keep your visual model in session
+state, call `synchronize(services, desired, factory)` at presentation boundaries (including
+while held), and close the collection at teardown. The factory constructs an object;
+the helper injects construction services, registers it as auxiliary, and retires only its
+own objects through their original managers. Checkpoint disappearance, destruction and
+manager replacement trigger reconciliation automatically. Desired values use object
+identity and must be distinct; this helper does not capture or restore your visual model.
+Checkpoint restore may discard auxiliaries without an unload callback, so keep
+external art/resources on the session owner and make the derived objects disposable.
+See Typing of the Hedgehog's `Stagehand`.

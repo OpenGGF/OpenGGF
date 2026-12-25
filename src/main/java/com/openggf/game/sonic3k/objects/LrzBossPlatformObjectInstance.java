@@ -13,12 +13,12 @@ import java.util.List;
 
 /** Obj_LRZ3Platform ($AD): generators, rising platforms and their animated undersides. */
 public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
-        implements SlopedSolidProvider, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SlopedSolidProvider, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
     private static final int PLACED = 0, RISING = 1, FALLING = 2, UNDERSIDE = 3, APPROACH = 4, FLOATING = 5, DEBRIS = 6;
     private final SubpixelMotion.State motion = new SubpixelMotion.State(0,0,0,0,0,0);
     private int mode, subtype, timer, riseTimer, animationTimer, animationFrame;
     private int priorityWord=0x280;
-    private boolean initialized, generatorActive, nativeStatus7;
+    private boolean initialized, generatorActive, nativeStatus7, pendingDelete;
     private boolean displayedLastPass, renderOnScreen, flickerBit, visible = true;
     private LrzBossPlatformObjectInstance parent;
 
@@ -26,6 +26,13 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
         super(spawn,"LRZ3Platform");
         motion.x=spawn.x(); motion.y=spawn.y(); subtype=spawn.subtype() & 255;
     }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        motion.x = centreX;
+        updateDynamicSpawn(getX(), getY());
+    }
+
     /** loc_79A8E writes only the new stream platform's X; loc_79E5A initializes on dispatch. */
     public static LrzBossPlatformObjectInstance floating(int x) {
         var platform=new LrzBossPlatformObjectInstance(new ObjectSpawn(x,0,0,0,0,false,0));
@@ -46,12 +53,22 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     private void moveAndSolid() { SubpixelMotion.moveSprite2(motion); solid(); }
 
     @Override public void update(int vIntRunCount, PlayableEntity player) {
+        if (pendingDelete) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         displayedLastPass = mode!=PLACED || subtype>=3;
         if(mode==DEBRIS) {
             if(!initialized) { initializeDebris(); return; }
             SubpixelMotion.moveSprite(motion,0x38);
-            coarseXCullViewport(getX());
-            if(((getY()-services().camera().getY()+0x80)&65535)>0x200) expire();
+            // Either range miss in Obj_FlickerMove (sonic3k.asm:179086-179097)
+            // goes to Go_Delete_Sprite_3 (sonic3k.asm:179245-179249).
+            // The slot stays occupied until the next dispatch calls
+            // Delete_Current_Sprite (sonic3k.asm:36148-36157).
+            if (!isInRangeAt(getX()) || ((getY() - services().camera().getY() + 0x80) & 0xFFFF) > 0x200) {
+                scheduleDeletion();
+                return;
+            }
             flickerBit=!flickerBit; visible=flickerBit; return;
         }
         if(mode==UNDERSIDE) {
@@ -127,8 +144,27 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
                 || ((getY()-boss.getY()+0x40)&65535)>=0x80) return false;
         // ChildObjDat_7A1BC: ten repeated links, first failure ends the suffix.
         for(int i=0;i<10;i++) if(spawnPlatform(DEBRIS,2*i,0,0,null)==null) break;
-        expire(); services().playSfx(com.openggf.game.sonic3k.audio.Sonic3kSfx.CLANK.id);
+        // sub_79FFE (sonic3k.asm:162424-162438) marks the slot before
+        // Displace_PlayerOffObject clears each native standing bit (180142-180159).
+        scheduleDeletion();
+        var manager = services().objectManager();
+        for (var rider : services().playerQuery().playersFor(
+                ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
+            if (manager.hasObjectStandingBit(rider, this)) {
+                manager.releaseRidingObject(rider, this);
+                rider.setOnObject(false);
+                rider.setAir(true);
+            }
+        }
+        services().playSfx(com.openggf.game.sonic3k.audio.Sonic3kSfx.CLANK.id);
         return true;
+    }
+
+    private void scheduleDeletion() {
+        nativeStatus7 = true;
+        pendingDelete = true;
+        displayedLastPass = false;
+        visible = false;
     }
 
     private void initializeDebris() {
@@ -189,7 +225,9 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     }
     @Override public int getX() { return (short)motion.x; }
     @Override public int getY() { return (short)motion.y; }
-    @Override public boolean isSolidFor(PlayableEntity player) { return mode!=UNDERSIDE && mode!=DEBRIS && (mode!=PLACED || subtype>=3); }
+    @Override public boolean isSolidFor(PlayableEntity player) {
+        return !pendingDelete && mode != UNDERSIDE && mode != DEBRIS && (mode != PLACED || subtype >= 3);
+    }
     @Override public SolidRoutineProfile getSolidRoutineProfile() {
         return SolidRoutineProfile.fromProvider(this);
     }
@@ -204,13 +242,30 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     @Override public boolean rejectsZeroDistanceTopSolidLanding() { return true; }
     @Override public boolean usesPlatformObjectLandingSnap() { return false; }
     @Override public boolean usesStickyContactBuffer() { return false; }
+    // RideObject_SetRide (sonic3k.asm:42067-42080) stores the standing bit in
+    // the live slot. Stream platforms can share the same initial spawn record.
+    @Override public boolean usesInstanceSolidStateLatchKey() { return true; }
     @Override public boolean isTopSolidOnly() { return !(mode==PLACED && subtype==4); }
+    @Override public boolean allowsObjectControlledSolidContacts() { return isTopSolidOnly(); }
+    @Override public boolean preservesObjectManagedRideWhileNotSolidFor(PlayableEntity player) {
+        // sub_7A064 reaches SolidObjectTop on every pass. MvSonicOnPtfm
+        // leaves a signed object_control rider seated without moving them
+        // during the ending pose (sonic3k.asm:162470-162478,41712-41717).
+        return isTopSolidOnly() && player instanceof com.openggf.sprites.playable.AbstractPlayableSprite sprite
+                && sprite.isObjectControlled() && !sprite.isObjectControlAllowsCpu();
+    }
     @Override public SolidObjectParams getSolidParams() {
         return subtype==4 && mode==PLACED ? SolidObjectParams.of(0x2B,0x18,0x19) : SolidObjectParams.of(0x23,0x10,0xD);
     }
     @Override public boolean usesCustomOutOfRangeCheck() { return true; }
     @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
     @Override public int getOnScreenHalfWidth() { return mode==DEBRIS ? 0xC : mode==UNDERSIDE || subtype==4 ? 0x20 : 0x18; }
+    // Tails_Move reads width_pixels from ObjDat3_7A16C ($18), while
+    // sub_7A064 passes $23 for contact (sonic3k.asm:162470-162478,162580-162584).
+    @Override public int getBalanceWidthPixels() { return getOnScreenHalfWidth(); }
+    // loc_79DC2 sets status.7 on the entry platform. Tails_Move tests
+    // this before either edge (sonic3k.asm:27858-27870).
+    @Override public boolean suppressesObjectEdgeBalance() { return nativeStatus7; }
     @Override public int getOnScreenHalfHeight() { return mode==DEBRIS ? 0xC : mode==UNDERSIDE ? 8 : subtype==4 ? 0x18 : 0x10; }
     @Override public int getPriorityBucket() {
         return RenderPriority.fromS3kWord(mode==DEBRIS ? 0x80 : mode==UNDERSIDE ? 0x100 : priorityWord);
@@ -230,6 +285,9 @@ public final class LrzBossPlatformObjectInstance extends AbstractObjectInstance
     }
     @Override public int romObjectCodePointerHighWord() { return getRomCodePointer() >>> 16; }
     public int getRomCodePointer() {
+        if (pendingDelete) {
+            return 0x1ABB6; // Delete_Current_Sprite (sonic3k.asm:36148).
+        }
         return switch(mode) {
             case DEBRIS -> initialized ? 0x85102 : 0x79E9C;
             case RISING -> initialized ? 0x79D44 : 0x79D28;

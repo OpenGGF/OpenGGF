@@ -1,5 +1,85 @@
 # S3K HCZ act 1 — Sonic route coverage
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The fan clears the active ability and its raw mapping control before
+publishing the floating pose. The playback checks the resulting position,
+animation and frame together.
+
+## Broken bars in native widescreen
+
+Start Sonic and Tails at `$589`, `$5A0` in Act 1 with an 800-pixel
+`NATIVE` view. Grab the bar at `$570`, press jump to break it and
+let the current carry Sonic right. On `e7cf395d30` the intact bar
+reappeared at the left edge after its last piece left the picture.
+The bar must stay gone until the loader creates another one.
+
+[`TestDormantObjectLastState`](../../../../src/test/java/com/openggf/level/objects/TestDormantObjectLastState.java)
+checks both margins, a fresh load and rewind for the bar and an Angel
+Island platform. The positioned run checks the first bar. It leaves
+the other teams and a full widescreen route open.
+
+## Water current and falling bars (2026-12-16)
+
+This is a separate Knuckles control. Start the original
+`s3k/runs/s3-knux-multibonus-ss/hcz_2` segment at its second star post
+with `python3 tools/testing/maven_queue.py --suite segment --segment s3k/runs/s3-knux-multibonus-ss/hcz_2`.
+The suffix is a recording index. The segment begins in Act 1 and crosses
+into Act 2. The zero-based applied input offset is 36,240.
+
+Both players' tunnel flags contribute to one current. In
+`AirCountdown_Wobble` (sonic3k.asm:33372-33394) the centre moves before
+the wobble. Adding the offset to the displayed X alone loses the
+displacement on the next pass. At the bar on local row 1,386 the incoming
+Y is 2,085. It sets bit 5 before the clamp. Clearing by player index on
+release is a different operation. The bar becomes its first piece. The
+remaining pieces take free slots in order until the table fills.
+
+The camera's previous sprite pass decides when a rising bubble, the
+Buggernaut family and a falling piece leave. The large fan instead uses
+the coarse X window until row 1,423. Removing it at 1,375 had stolen the
+next air bubble's slot. A rejected duplicate belt must leave the first
+belt's ownership intact, including across rewind.
+
+A comparison build with the proposed ring changes matched all 11,933
+inputs on moving ring state, including 13,068 observations of moving
+rings. Before the act change all 2,099 air bubble observations matched
+by slot and position. The same check matched 1,091 bar and debris
+observations, 1,465 floor bubbler observations, 567 large fan observations
+and 232 conveyor spike observations. These counts include repeated
+inputs. The instrumented run used the same bubble deletion with the
+direct lifetime call before its replacement by the standard helper.
+
+Run `TestHydrocityWaterObjects` and `TestHydrocityBadnikDispatch` for
+both players' flags, retained visibility, allocation limits and rewind.
+The [Act 2 continuation](s3k-hcz2.md#act-change-and-air-bubbles-2026-12-16)
+now preserves these placements until each owner's range check runs.
+These checks leave the Sonic route from entry, multiplayer coverage and
+full-world rewind as separate obligations.
+
+## Badnik score popup dispatch (2026-11-22)
+
+`TestDestructionEffects` checks first-free allocation with the freed animal
+both before and after the explosion in the slot scan. It checks the score
+mapping, first three-pixel rise, failed animal allocation and restore to a
+freshly recreated animal between passes. The original-input HCZ slice
+independently observes a clear slot 17 on row 417 and the popup at
+`$021C/$05BE` on row 418, with zero differences on 29,285 retained comparator
+rows. The existing [slot-occupancy discrepancy](../../../status/known-discrepancies.md#object-slot-occupancy-is-not-compared-and-diverges-from-rom-in-all-three-games)
+covers other placement and allocation differences. The viewport, donor and
+team matrix and full-world rewind at the HCZ encounter remain open.
+
+## Temporal scroll matching (2026-11-16)
+
+`TestHczMotionContinuity` adds 12 bounded ROM-backed checks across both acts:
+vertical band crossings, exact horizontal/scalar vertical amounts, frozen and
+held publications, wall-plane discrete shake, completion deformation and an
+expected wall-to-normal snap. Negative controls reject unaligned rows and frozen
+backgrounds. HCZ's background vertical line/column arrays are null; no such array
+bug is claimed. Tests supply typed publications to production handlers/phases;
+they do not certify event-driven publication lifecycle, held/resumed history,
+rewind/load transitions or rendered pixels. Existing route, viewport and team
+gaps remain. See the [review follow-up](../../designs/2026-10-31-presentation-interpolation-design.md#review-follow-up-after-pr-345-2026-11-16).
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -28,7 +108,7 @@ bounded configuration/route evidence, not full level certification or trace pari
 | LOAD / fresh live handoff | `TestGameLoopFreshLevelHandoff`, ROM-backed focused lane | Real fade callback retains PALETTE_FADE and defers four title archives to the next iteration; recording and live drivers restore destination slots before the no-VInt initial sprite pass and ordinary gameplay. Pause and two consecutive loads are covered. Pending fresh transitions exclude rewind; broader viewport/donor/team handoff coverage remains open. |
 | LOAD / timeline boundary | `TestS3kHcz1ReloadRewind` | Actual act-2 reload replaces object ownership and clamps live rewind history to the new root; 30 new-act frames restore/replay twice. Checkpoint/death-restart remains open. |
 | Configuration entry and reset | `TestS3kHcz1EntryMatrix`,30 production cases plus6 legacy geometry cases | Five production presets × off/S1/S2: actual movement admission, two entire-world30-frame replay cycles and two repeated production resets. Actual donor-supported CPU art/chain, main/camera focus and configured/resolved width are checked after restore/replay/load. Separate512/640 rows preserve the original custom geometry/reset assertions. Exact scoped qualification below; additional supported main/team and death/checkpoint products remain open. |
-| Full-route configuration axes | `TestS3kHcz1CompatibilityRoutes`, 15 cases | All five historical raw widths × off/S1/S2 complete with ordinary pad inputs, no P1 death/drowning, CPU lifecycle checks, six-hit defeat and actual reload. Other main characters/teams remain open. |
+| Full-route configuration axes | `TestS3kHcz1CompatibilityRoutes`, 14 cases, plus the native 320/off route pilot | Covers five historical raw widths × off/S1/S2 with ordinary pad inputs, no P1 death/drowning, CPU lifecycle checks, six-hit defeat and actual reload. Three inherited S1 donor watchdog failures are recorded in the [test pruning audit](../../audits/testing/2026-11-18-test-pruning-audit.md#validation). Other main characters/teams remain open. |
 | REWIND / horizontal arena admission | `TestS3kHcz1RouteRewind`, five independent width cases | Capture before the horizontal lock; 30 saved-input frames must cross it, then immediate restore and forward replay twice must match all registered owners. Native ROM min/max X bounds remain `3680`. This late checkpoint uses donor off; donor entry replay is covered separately. |
 | Arena trigger boundaries | `TestHczMinibossRomParity` | Initial camera window and horizontal admission checked on both sides at all five widths, retaining vertical-gate independence and native world-bound writes. |
 | PRESENT / ORACLE | Separate trace/native lanes | No pixels/audio or trace comparison is claimed. |
@@ -614,3 +694,176 @@ multi-sidekick tests cover extension-owner relinking and cleanup.
 These are local release/rewind obligations. The HCZ slice and sibling traces
 remain the route checks; inherited segment-start state differences, broader
 character/donor/viewport coverage and the matrix's other gaps remain open.
+
+## Signpost and base after results (2026-12-16)
+
+In `s3k/runs/s3-knux-multibonus-ss/hcz_2`, the sign in slot 15 still
+draws on row 4,848. Its base in 16 no longer draws. Both slots become
+free on 4,849. `Obj_EndSignAfter` (sonic3k.asm:176340-176375) schedules
+deletion before the grounded partner pose check. A withdrawn sign
+cannot reveal another monitor. `TestS3kSignpostRetirement` checks both
+pose paths, the last draw, restore, the world offset applied to both
+objects and the falling floor in Death Egg.
+
+On `67b53048a6` with the same Hydrocity handoff on both sides, 49
+recorded exits across 11 zones had 42,804 sign position observations.
+Before the change 3,159 were absent and 2,875 others had the wrong
+coordinates. All positions and all 49 final sign and base dispatches now
+match. For solo Tails in Sandopolis, 18,109 is a held row between
+withdrawal on 18,108 and retirement on 18,110. The pair started in
+the recorded slots in 42 exits on both builds. The seven inherited
+allocation differences cover Angel Island, IceCap, four Launch Base
+exits and one Lava Reef exit. They are outside this retirement check.
+
+The two segment sweeps each compared 1,227,583 of 1,235,623 planned
+rows. Each standalone AIZ-to-HCZ check stopped at the same pending
+submission assertion on 20,792. Use `TestS3kAizTraceReplay#replayMatchesTrace`
+for that inlet and its four pending submissions. It passes on the
+combined follow-up. Other viewport and roster gaps remain open.
+
+## Water-wall lifetime and spray admission
+
+`TestHCZWaterWallObjectInstance` dispatches both Hydrocity wall subtypes
+through the S3K object manager. It covers the inclusive coarse-X fringe,
+draw-tail deletion, placement readmission, the previous render bit, the
+cleanup underflow and enemy-art submission, and forward spray slots and RNG
+through object recreation. `Sprite_OnScreen_Test` and
+`Delete_Sprite_If_Not_In_Range` clear the placement bit before deletion
+(sonic3k.asm:37302-37318,37341-37357). The vertical fall callback can also
+clear it while its cleanup slot stays live (sonic3k.asm:65327-65351).
+
+The dispatch fixture uses Sonic. It checks the unsigned coarse boundary at
+320 px and the horizontal wall's survival at 528 px, including admission of
+the first HCZ1 placement at X=$0A00 when the camera reaches X=$0780. Other
+viewport, donor and team combinations and whole-route native pixel parity
+remain outside this coverage.
+
+`TestHCZWaterWallChildren` drives both bursts through the manager. All
+14 cases failed on `d39dffefeb`. They now check the descending animation
+frames, drag with retained fractions, the previous draw at the right
+edge, all four surface scripts and the separate irregular splash script.
+The tests repeat slot retirement after recreation. A bubble draws on the
+crossing and retires on its next pass. The splash draws 18 times and
+retires on dispatch 19.
+
+The horizontal wall submits mute then stop. The vertical one submits stop
+then mute. Both pairs reach the sound command timeline once when the queue
+starts empty. The [cleanup audio audit](../../../status/s3k-known-bugs.md#hcz-geyser-child-lifetimes-and-cleanup-sound-commands)
+tracks competing requests in the same update.
+
+## Intro spring animation handoff (2026-12-03)
+
+HCZ1's entry routine writes the falling animation once. The upward spring's
+`sub_22F98` sets the airborne state and `loc_22FE0` writes Walk and the flip
+for subtype bit 0 (sonic3k.asm:8164-8190,47759-47794). The spring runs after
+the player's animation pass, so the launch row retains the previous mapping.
+The next player dispatch animates the new pose.
+
+`TestS3kHcz1IntroState.springLaunchSupersedesTheIntroAnimationWhileStillAirborne`
+exercises the spring contact under the live intro. It checks the launch's Walk
+write and the next airborne player update. The existing tests still check
+startup, falling pose persistence and ordinary terrain landing. The solo-Tails
+campaign exercises the native spring placement before the usual terrain landing.
+The other configuration and native-pixel obligations in this matrix remain open.
+## Miniboss water column and bonus star order (2026-12-16)
+
+In Act 1 the camera trigger creates a separate water column. The column
+takes the next free slot after the boss before the post creates its orbit.
+Folding the water into the boss left a slot free. A second bonus star then
+ran on the wrong pass and was one pixel out on its first update.
+
+`Obj_HCZMiniboss` (sonic3k.asm:139294-139304) calls
+`CreateChild1_Normal` (sonic3k.asm:177015-177022) with
+`ChildObjDat_6AD6E` (sonic3k.asm:140727-140730).
+`loc_6A636` (sonic3k.asm:139945-139952) reaches
+`Go_Delete_Sprite_2` (sonic3k.asm:179237-179240) on sign handoff.
+A reservation released with the parent failed the handoff check.
+The child must survive until its next dispatch. In the Tails return,
+slot 15 stays occupied through row 1,941 and is free on 1,942.
+All 1,943 observations of slot presence matched.
+
+`TestHczMinibossWaterChild` checks the actual trigger, allocation failure,
+post order and restored handoff. On `d39dffefeb` the test room admitted the
+four stars at 6, 7, 9 and 10. With the column the slots are 7, 9, 10 and 11.
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestHczMinibossWaterChild test`.
+
+| Act 1 segment | Inclusive rows | Incorrect star positions before | After | Bonus entry in continuous play |
+| --- | --- | --- | --- | --- |
+| Solo Tails `hcz_2` | 1,332–1,480 | 134 of 596 | 0 | Input 54,223, slots 13, 18, 22, 23 |
+| Knuckles `hcz_3` | 304–568 | 250 of 1,060 | 0 | Input 63,700, slots 15, 19, 22, 23 |
+
+These names denote sections of the recordings. All three standalone
+movement comparisons (1,483, 572 and 6,692 rows) already passed. Counting
+the stars by birth order exposed the difference. Absolute slots require
+the full predecessor history. Tails had defeated a Buggernaut and a
+Blastoid, and Knuckles a Blastoid. Standalone carried state omits those
+entries. The comparison did not import object slots or movement.
+
+With the final bonus-star update from `e5f111517d` applied separately,
+both continuous prefixes agreed through the entry itself, 600 of 600
+and 1,064 of 1,064 slot and coordinate samples. The boss still owns
+water movement and drawing. Rocket engines, exhaust, later debris and
+splash slots need separate work. The observations concern these two
+histories, without a claim about other widths or teams.
+
+## Falling signpost terrain rebound
+
+After gravity and movement, `EndSign_CheckWall` tests the camera
+edge and then terrain on the side the signpost is moving toward
+(sonic3k.asm:176507-176533). A hit reverses X velocity and retains
+the position and its fraction.
+
+`TestS3kSignpostInstance#fallingSignpostReflectsFromTerrainBeforeTheCameraEdge`
+checks both travel directions inside the camera bounds. The
+[paired Knuckles HCZ4 replay](../../../status/trace-frontier-log.md#2026-12-03--falling-signpost-terrain-rebound-in-hydrocity)
+checks the later landing and results timing. Sonic+Tails HCZ2 retains
+its existing complete gate. Wider route, donor, roster, viewport and
+rewind-configuration obligations remain open.
+
+## Release route checks (2026-12-16)
+
+The [local release pilot](../../../project/release-publishing.md#local-exact-candidate-rom-qualification)
+starts native Sonic and Tails in Act 1. It checks ten live rewind
+windows, outgoing reload and arena admission at the five menu widths
+320, 352, 400, 528 and 800. The opening recording gives way to live
+controller inputs. At 528 and 800 a ringless approach can meet a Blastoid
+shot earlier on the lower bridge. The controller jumps over it. The game
+receives the usual directional and jump buttons. The check at each width
+ends at arena admission. Only the 320 route continues to the reload.
+Borrowed characters and continuous Angel Island entry remain separate.
+
+At `3cb4bec48b`, ten checks stopped during the ascent. On the 320-wide
+route Sonic jumped as soon as he caught the upper belt, fell below the
+spring ledge and drowned. A direct retry that steered back towards the
+lower spring left him jumping between belts.
+
+The rightward belt ends at its second subtype `$0E` placement.
+HCZConveyor_BoundsData (sonic3k.asm:66332-66348) gives the same
+right edge. Holding Right carries Sonic along it.
+HCZConveyorBelt_ApplyMovement (sonic3k.asm:66455-66470) checks
+for a fresh jump press before moving Sonic along the belt.
+The controller now rides to the last tile before pressing Jump.
+I checked the Act 2 handoff at 320 and the arena lock at 800 with
+ordinary inputs. This changes only the test controller. The rewind
+windows, width list and reload checks are unchanged.
+
+## Rocket slots at defeat (2026-12-17)
+
+`HCZMinibossLoop_Init` (sonic3k.asm:139384-139398) creates the four rockets
+and engine in `Child1_HCZMiniboss_RocketsEngine` order
+(sonic3k.asm:140715-140726). Each rocket then creates its own exhaust.
+In the team `hcz_2` recording the rockets occupy slots 11–14, the engine
+15 and the exhausts 16–19. At 5,614 the rockets become moving debris
+while the other five parts select deletion. Those five slots are free at
+5,615. The rockets still occupy their slots at 5,678 when the music fade
+and results controller take 16 and 17. The controller needs room after
+its own slot for the carriers and transition bubbles.
+
+`TestHczMinibossPartSlots` checks the order with a real object manager,
+stops at the first failed allocation, checks the lower pair's initial
+wait, and rewinds through firing. The engine's fire-shield contact and
+the four exhaust entries use the low bit of the interrupt count.
+With the S3K ROM, two additional cases follow the debris, explosion
+controller and sign through destructive rewind. The miniature arena
+checks relative slots. The recording remains the reference for the
+actual slot numbers and downstream bubble draws.

@@ -1,8 +1,13 @@
 package com.openggf.game.recording;
 
+import com.openggf.serialization.EngineMappers;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.openggf.game.launch.HostedMediaLaunch;
 import com.openggf.version.BuildIdentity;
 
 import java.io.IOException;
@@ -13,7 +18,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 
 public final class UserRecordingJson {
-    private static final ObjectMapper MAPPER = new ObjectMapper()
+    private static final ObjectMapper MAPPER = EngineMappers.json()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
 
     private UserRecordingJson() {
@@ -180,7 +185,9 @@ public final class UserRecordingJson {
             String mainCharacter,
             java.util.List<String> sidekickCharacters,
             Boolean debugToolsEnabled,
-            String launchRoute
+            String launchRoute,
+            @JsonInclude(JsonInclude.Include.NON_NULL) JsonNode hostedMediaIdentity,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String objectSlotCapacity
     ) {
         static LaunchContextDto from(RecordingLaunchContext launchContext) {
             return new LaunchContextDto(
@@ -190,10 +197,27 @@ public final class UserRecordingJson {
                     launchContext.mainCharacter(),
                     launchContext.sidekickCharacters(),
                     launchContext.debugToolsEnabled(),
-                    launchContext.launchRoute());
+                    launchContext.launchRoute(),
+                    launchContext.hostedMediaIdentity() == null ? null
+                            : MAPPER.valueToTree(launchContext.hostedMediaIdentity()),
+                    "EXTENDED".equals(launchContext.objectSlotCapacity()) ? "EXTENDED" : null);
         }
 
-        RecordingLaunchContext toLaunchContext() {
+        RecordingLaunchContext toLaunchContext() throws IOException {
+            HostedMediaIdentity media = null;
+            if (HostedMediaLaunch.hostedGame(gameId).isPresent()) {
+                if (hostedMediaIdentity == null || hostedMediaIdentity.isNull()) {
+                    throw new IOException("Missing required manifest field: launchContext.hostedMediaIdentity");
+                }
+                media = MAPPER.treeToValue(hostedMediaIdentity, HostedMediaIdentity.class);
+                if (!media.game().equals(gameId)) {
+                    throw new IOException("Recording media identity names a different game");
+                }
+            }
+            if (objectSlotCapacity != null && !"ROM".equals(objectSlotCapacity)
+                    && !"EXTENDED".equals(objectSlotCapacity)) {
+                throw new IOException("Invalid manifest field: launchContext.objectSlotCapacity");
+            }
             return new RecordingLaunchContext(
                     gameId,
                     zone,
@@ -201,7 +225,9 @@ public final class UserRecordingJson {
                     mainCharacter,
                     sidekickCharacters,
                     debugToolsEnabled,
-                    launchRoute);
+                    launchRoute,
+                    media,
+                    objectSlotCapacity);
         }
     }
 }

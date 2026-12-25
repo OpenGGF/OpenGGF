@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.desktop.DesktopGlProfile;
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.LWJGLAudioBackend;
 import com.openggf.audio.presentation.PresentationMode;
@@ -46,11 +48,7 @@ public final class MenuAudioProbeTool {
             glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
             glfwWindowHint(GLFW_FOCUSED, GLFW_FALSE);
             glfwWindowHint(GLFW_FOCUS_ON_SHOW, GLFW_FALSE);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-            glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-            window = glfwCreateWindow(width * 3, 224 * 3, "Menu audio probe", 0, 0);
+            window = DesktopGlProfile.createCoreWindow(width * 3, 224 * 3, "Menu audio probe");
             if (window == 0) throw new IllegalStateException("Unable to create owned hidden window");
             glfwMakeContextCurrent(window);
             GL.createCapabilities();
@@ -68,7 +66,7 @@ public final class MenuAudioProbeTool {
                     cue -> audio.playSfx(cue.sfxName()));
             screen.initialize();
             screen.setViewportWidth(width);
-            screen.setProjectionMatrix(new org.joml.Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]));
+            screen.setProjectionMatrix(OrthoMatrix.ortho2D(0, width, 0, 224));
             InputHandler input = new InputHandler();
             int[] framebufferWidth = new int[1], framebufferHeight = new int[1];
             glfwGetFramebufferSize(window, framebufferWidth, framebufferHeight);

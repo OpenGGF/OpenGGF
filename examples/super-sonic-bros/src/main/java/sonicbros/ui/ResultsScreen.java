@@ -1,11 +1,13 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import sonicbros.sim.Fighter;
 import sonicbros.sim.Match;
 import sonicbros.sim.Pad;
@@ -63,15 +65,16 @@ public final class ResultsScreen implements Screen {
         }
     }
 
-    private String title() {
+    private String title(ModMessages m) {
         List<Fighter> winners = match.winners();
-        if (winners.isEmpty()) return "NO CONTEST";
+        if (winners.isEmpty()) return m.text("results.no_contest");
         if (match.rules.teams) {
             int team = winners.get(0).team;
-            return (team == 0 ? "RED" : team == 1 ? "BLUE" : "GREEN") + " TEAM WINS!";
+            String key = team == 0 ? "red" : team == 1 ? "blue" : "green";
+            return m.text("results.team_wins", Map.of("team", key));
         }
-        if (winners.size() > 1) return "DRAW!";
-        return winners.get(0).def.name + " WINS!";
+        if (winners.size() > 1) return m.text("results.draw");
+        return m.text("results.fighter_wins", Map.of("fighter", winners.get(0).def.name));
     }
 
     private int color(Fighter f) {
@@ -94,17 +97,41 @@ public final class ResultsScreen implements Screen {
         c.draw(glow, 66 - 50, 120 - 50, SceneDraw.plain().withScale(100f / glow.width()).withTint((heroColor & 0xFFFFFF) | 0x90000000));
         int index = g.roster.indexOf(hero.def.id);
         g.drawVictory(c, index, hero.costume, 66, 168, 1.8, t);
+        ModMessages m = g.messages();
         int slide = (int) Math.max(0, 60 - t * 3);
-        g.bigCentered(c, title(), title().length() > 14 ? 2 : 3, w / 2 + 64 + slide, 10, 0xFFFFFFFF, (heroColor & 0xFFFFFF) | 0xFF000000);
+        String heading = title(m);
+        g.bigCentered(c, heading, heading.length() > 14 ? 2 : 3, w / 2 + 64 + slide, 10, 0xFFFFFFFF, (heroColor & 0xFFFFFF) | 0xFF000000);
         // The table.
         List<Fighter> order = new ArrayList<>(match.fighters);
         order.sort(Comparator.comparingInt(f -> f.placement));
         int x0 = 136;
         int y0 = 50;
-        g.font.draw(c, "KO", x0 + 150, y0 - 12, 0xFFA0A0C0);
-        g.font.draw(c, "FALL", x0 + 170, y0 - 12, 0xFFA0A0C0);
-        g.font.draw(c, "SD", x0 + 204, y0 - 12, 0xFFA0A0C0);
-        g.font.draw(c, "DMG", x0 + 226, y0 - 12, 0xFFA0A0C0);
+        // A tally like the game's act results: yellow labels, HUD digits.
+        int label = 0xFFFFE040;
+        // Labels laid out from their measured widths, flush right to the row's end; each column of
+        // numbers is right-aligned under its label.
+        String[] heads = {
+                m.text("results.col.ko"),
+                m.text("results.col.fall"),
+                m.text("results.col.sd"),
+                m.text("results.col.dmg")
+        };
+        boolean headHost = false;
+        for (String hd : heads) if (!g.font.coversSmall(hd)) { headHost = true; break; }
+        int[] rights = new int[heads.length];
+        int right = x0 + 254;
+        int headH = 10;
+        for (int i = heads.length - 1; i >= 0; i--) {
+            rights[i] = right;
+            right -= Math.max(20, BrosMessages.widthBlock(c, g.font, heads[i], headHost)) + 8;
+            headH = Math.max(headH, BrosMessages.heightBlock(c, g.font, heads[i], headHost));
+        }
+        for (int i = 0; i < heads.length; i++) {
+            int hw = BrosMessages.widthBlock(c, g.font, heads[i], headHost);
+            int hh = BrosMessages.heightBlock(c, g.font, heads[i], headHost);
+            int hy = y0 - Math.max(11, hh + 1);
+            BrosMessages.drawBlockLine(c, g.font, heads[i], rights[i] - hw, hy, label, headHost);
+        }
         for (int i = 0; i < order.size(); i++) {
             Fighter f = order.get(i);
             if (t < 20 + i * 10L) continue;
@@ -112,20 +139,94 @@ public final class ResultsScreen implements Screen {
             int col = color(f);
             c.fill(x0, y, 258, 30, 0xC0101828);
             c.fill(x0, y, 3, 30, col);
-            String place = f.placement == 1 ? "1ST" : f.placement == 2 ? "2ND" : f.placement == 3 ? "3RD" : f.placement + "TH";
-            SceneImage pl = g.font.text(place, 2, f.placement == 1 ? 0xFFFFF080 : 0xFFE0E0E0, f.placement == 1 ? 0xFFF09010 : 0xFF808090);
-            c.draw(pl, x0 + 6, y + 7);
+            String place = BrosMessages.placeLabel(m, f.placement);
+            drawPlace(c, g.font, place, x0 + 6, y, x0 + 46,
+                    f.placement == 1 ? 0xFFFFF080 : 0xFFE0E0E0,
+                    f.placement == 1 ? 0xFFF09010 : 0xFF808090);
             c.draw(g.art.portrait(f.def.id, f.costume, 24), x0 + 48, y + 3);
             int slot = slotOfPort.get(f.port);
-            String who = g.slots[slot].kind == Slot.Kind.CPU ? "CPU" : "P" + (slot + 1);
-            g.font.draw(c, f.def.name, x0 + 76, y + 4, 0xFFFFFFFF);
+            String who = g.slots[slot].kind == Slot.Kind.CPU
+                    ? m.text("common.cpu")
+                    : m.text("common.player", Map.of("number", slot + 1));
+            // Long names keep their first word, as in the match HUD, clear of the KO column.
+            String name = f.def.name.length() > 8 && f.def.name.indexOf(' ') > 0 ? f.def.name.substring(0, f.def.name.indexOf(' ')) : f.def.name;
+            g.font.draw(c, name, x0 + 76, y + 4, 0xFFFFFFFF);
             g.font.draw(c, who, x0 + 76, y + 16, col);
-            g.font.draw(c, Integer.toString(f.kos), x0 + 152, y + 10, 0xFFA0FFA0);
-            g.font.draw(c, Integer.toString(f.falls), x0 + 176, y + 10, 0xFFFF9090);
-            g.font.draw(c, Integer.toString(f.selfDestructs), x0 + 204, y + 10, 0xFFFFC080);
-            g.font.draw(c, Integer.toString((int) Math.round(f.damageDealt)), x0 + 226, y + 10, 0xFFFFFFFF);
+            tally(c, f.kos, rights[0], y + 7);
+            tally(c, f.falls, rights[1], y + 7);
+            tally(c, f.selfDestructs, rights[2], y + 7);
+            tally(c, (int) Math.round(f.damageDealt), rights[3], y + 7);
         }
-        if (t > 60 && (t / 30) % 2 == 0) g.textCentered(c, "PRESS ATTACK TO CONTINUE", w / 2, h - 13, 0xFFFFFFFF);
+        if (t > 60 && (t / 30) % 2 == 0) {
+            String cont = BrosMessages.fitWidth(c, g.font, m.text("results.continue"), w - 16);
+            g.textCentered(c, cont, w / 2, h - Math.max(13, g.font.lineHeight(c, cont) + 1), 0xFFFFFFFF);
+        }
+    }
+
+    /** Row height of the results table. */
+    static final int ROW_H = 30;
+
+    /**
+     * A placing label split around its first run of ASCII digits: "1ST" is "", "1", "ST"; "第1" is
+     * "第", "1", "".
+     */
+    record Place(String prefix, String number, String suffix) {
+        static Place of(String label) {
+            int a = 0;
+            while (a < label.length() && !digit(label.charAt(a))) a++;
+            if (a == label.length()) return new Place(label, "", "");
+            int b = a;
+            while (b < label.length() && digit(label.charAt(b))) b++;
+            return new Place(label.substring(0, a), label.substring(a, b), label.substring(b));
+        }
+
+        private static boolean digit(char ch) { return ch >= '0' && ch <= '9'; }
+    }
+
+    /**
+     * Draws a placing inside its {@value #ROW_H}-pixel row from {@code x}, ending by {@code maxRight}
+     * (the portrait's edge), the way a "1st" is written: the number in the large display digits, any
+     * prefix or suffix ("ST", "第", "位") in the small font beside it, sitting on the number's
+     * baseline. A label without an ASCII number (Arabic and Urdu ordinal words, Bengali digits) is
+     * drawn whole in the small font, centred in the row, as is a label whose words would reach
+     * {@code maxRight} beside the number.
+     */
+    static void drawPlace(SceneCanvas c, sonicbros.view.BigFont font, String label, int x, int y,
+            int maxRight, int face, int shade) {
+        Place p = Place.of(label);
+        if (p.number().isEmpty()) {
+            font.draw(c, label, x, y + (ROW_H - font.lineHeight(c, label)) / 2 + 1, face);
+            return;
+        }
+        SceneImage digits = font.text(p.number(), 2, face, shade);
+        int pre = p.prefix().isEmpty() ? 0 : font.width(c, p.prefix()) + 1;
+        int post = p.suffix().isEmpty() ? 0 : font.width(c, p.suffix()) + 1;
+        if (x + pre + digits.width() + post > maxRight) {
+            // This locale's words leave no room beside the number: write the label whole.
+            font.draw(c, label, x, y + (ROW_H - font.lineHeight(c, label)) / 2 + 1, face);
+            return;
+        }
+        // Fit and align on the glyph's solid rows, not the image's padding, outline shadow or the ROM
+        // cell's blank rows. The ROM's HUD digits are half the height of the 5x7 fallback's: double them
+        // when the row has room.
+        int[] rows = sonicbros.view.BigFont.solidRows(digits);
+        int glyphH = rows[1] - rows[0];
+        int scale = glyphH * 2 + 2 <= ROW_H && x + pre + digits.width() * 2 + post <= maxRight ? 2 : 1;
+        int top = y + (ROW_H - glyphH * scale) / 2 - rows[0] * scale;
+        int smallY = top + rows[1] * scale - SMALL_H;
+        if (pre > 0) font.draw(c, p.prefix(), x, smallY, face);
+        c.draw(digits, x + pre, top, SceneDraw.plain().withScale(scale));
+        if (post > 0) font.draw(c, p.suffix(), x + pre + digits.width() * scale + 1, smallY, face);
+    }
+
+    /** Glyph height of the small font, for sitting it on the number's baseline. */
+    private static final int SMALL_H = 8;
+
+
+    /** A count in the HUD's counter digits, right-aligned to {@code right}. */
+    private void tally(SceneCanvas c, int value, int right, int y) {
+        SceneImage digits = g.font.text(Integer.toString(value), 2, 0xFFFFFFFF, 0xFFFFFFFF);
+        c.draw(digits, right - digits.width(), y);
     }
 
     @Override public String name() { return "results"; }

@@ -49,7 +49,13 @@ public final class SszCraneShip extends AbstractObjectInstance implements SpawnR
         craneArt.service(services());
         switch (code) {
             case 0 -> {
-                services().camera().setMaxX(services().camera().getMinX());
+                // Lock at the native arena origin even while a short runway
+                // still extends to its left. Obj_KnuxFinalBossCrane
+                // (sonic3k.asm:166246-166265) runs with a zero lower bound.
+                var camera = services().camera();
+                if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(services().levelManager())
+                        && camera.getMinX() < 0) camera.setMinX((short) 0);
+                camera.setMaxX(camera.getMinX());
                 SszRuntimeArtRequest.loadShipPlc(services());
                 code = 0x7CA3A;
             }

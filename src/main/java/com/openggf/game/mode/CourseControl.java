@@ -1,5 +1,6 @@
 package com.openggf.game.mode;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.audio.AudioReplay;
 import com.openggf.game.*;
@@ -46,7 +47,14 @@ public final class CourseControl {
         if (frameClosed || !context.isGameplayRuntimeReady())
             throw new IllegalStateException("Controlled frame capability is closed");
     }
-    void closeFrame() { frameClosed = true; }
+    void closeFrame() {
+        frameClosed = true;
+        if (directedAttacker != null) {
+            com.openggf.sprites.playable.PlayableSpriteInternalAccess.setDirectedAttack(directedAttacker, false);
+            directedAttacker = null;
+        }
+    }
+    private AbstractPlayableSprite directedAttacker;
 
     /** Characters typed this row through the operating system's text input (layout- and
      * Shift-aware, control characters omitted); consuming empties the row's text. Empty when the
@@ -139,12 +147,7 @@ public final class CourseControl {
         var snapshot = p.captureRewindState();
         var extra = snapshot.playerExtra();
         String game = context.getWorldSession().getGameModule().getGameCode();
-        boolean stock = switch (game) {
-            case "s1" -> p.getCode().equals("sonic");
-            case "s2" -> p.getCode().equals("sonic") || p.getCode().equals("tails");
-            case "s3k" -> p.getCode().equals("sonic") || p.getCode().equals("tails") || p.getCode().equals("knuckles");
-            default -> false;
-        };
+        boolean stock = context.getWorldSession().getGameModule().getStockRunCharacters().contains(p.getCode());
         if (!stock || p.getDead() || p.isHurt() || p.isControlLocked() || p.isObjectControlled()
                 || p.isOnObject() || context.getLevelManager().getObjectManager().getRidingObject(p) != null
                 || p.isObjectMappingFrameControl() || p.isSuperSonic() || p.isDebugMode()
@@ -222,13 +225,20 @@ public final class CourseControl {
      * Restores only entry player/camera state. When keeping the final position, entry control
      * policy is restored and the main player is released airborne, upright and motionless at
      * that position; native collision establishes support on the next ordinary step. The final
-     * camera origin is kept with its entry boundary/freeze policy. Audio and other actors are
-     * untouched. Pending gameplay input is cleared for either outcome.
+     * camera origin is kept with its entry boundary/freeze policy. Pending gameplay input
+     * is cleared for either outcome.
      */
     public void releaseDirectedPlayer(DirectedPlayerState state, boolean keepFinalPosition) {
         requireDirectedPlayer(state);
         restoreDirectedPlayer(state, keepFinalPosition);
         context.directedPlayerLease().complete(state);
+        var camera = context.getCamera();
+        if (keepFinalPosition && (camera.getX() != state.camera.x() || camera.getY() != state.camera.y())
+                && context.getWorldSession().getGameModule()
+                        .getGameService(com.openggf.game.internal.SpawnerBeforeObjectPass.class) != null) {
+            com.openggf.level.objects.ObjectManagerInternalAccess
+                    .refreshPlacementAfterRelocation(context.getLevelManager().getObjectManager());
+        }
     }
 
     static void restoreDirectedPlayerAfterFailure(GameplayModeContext context, DirectedPlayerState state) {
@@ -299,6 +309,96 @@ public final class CourseControl {
         }
     }
 
+    /** How a live native touch box treats the main player. */
+    @ModApi
+    public enum TouchRole {
+        /** A multi-hit boss body or weak point: a rolling attack lands one hit; other contact hurts. */
+        BOSS,
+        /** An ordinary enemy: a rolling attack destroys it; other contact hurts. */
+        BADNIK,
+        /** Harmful on any contact. */
+        HAZARD
+    }
+
+    /**
+     * One live native touch box near the main player. {@code x}/{@code y} are the ROM-centre of the
+     * box and the radii come from the game's touch size table; {@code slot} is the object's native
+     * slot ({@code -1} for an unslotted object).
+     */
+    @ModApi
+    public record TouchBox(int slot, TouchRole role, int x, int y, int widthRadius, int heightRadius) { }
+
+    /**
+     * The live native touch boxes the main player's next touch pass would read, with that scan's
+     * own gates and category decode. Objects whose collision flags are clear (a boss during its
+     * post-hit invulnerability, a part that is not yet active) are absent, as are special touches
+     * (rings, pickups). Read only: nothing is dispatched.
+     */
+    public java.util.List<TouchBox> touchBoxes() {
+        requireFrame();
+        var out = new java.util.ArrayList<TouchBox>();
+        for (var box : com.openggf.level.objects.ObjectManagerInternalAccess.liveTouchBoxes(
+                context.getLevelManager().getObjectManager(), player())) {
+            TouchRole role = switch (box.category()) {
+                case BOSS -> TouchRole.BOSS;
+                case ENEMY -> box.property() != 0 ? TouchRole.BOSS : TouchRole.BADNIK;
+                case HURT -> TouchRole.HAZARD;
+                default -> null;
+            };
+            if (role == null) continue;
+            int slot = box.object() instanceof com.openggf.level.objects.AbstractObjectInstance object
+                    ? object.getSlotIndex() : -1;
+            out.add(new TouchBox(slot, role, box.x(), box.y(), box.widthRadius(), box.heightRadius()));
+        }
+        return java.util.List.copyOf(out);
+    }
+
+    /**
+     * A live boss as its own routine counts it: remaining hits, its defeat flag, whether its
+     * native defeat presentation (explosions, escape) is still playing, and whether its own state
+     * accepts a player attack this row ({@code attackReady}: false during its post-hit
+     * invulnerability, entry, escape or any phase in which its routine turns collision off), and
+     * which attack its routine is running ({@code attackCycle}: changes when a new attack begins).
+     */
+    @ModApi
+    public record BossState(int slot, int x, int y, int hitsRemaining, boolean defeated, boolean defeatPlaying,
+            boolean attackReady, int attackCycle) { }
+
+    /** Every live object that reports boss hit points, in native slot order. */
+    public java.util.List<BossState> bosses() {
+        requireFrame();
+        var out = new java.util.ArrayList<BossState>();
+        for (var object : context.getLevelManager().getObjectManager().getActiveObjects()) {
+            if (object.isDestroyed() || !(object instanceof com.openggf.level.objects.observe.HitPointSource hits)
+                    || !(object instanceof com.openggf.level.objects.AbstractObjectInstance body)
+                    || !(object instanceof com.openggf.level.objects.boss.AbstractBossInstance
+                            || object instanceof com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation)) continue;
+            boolean playing = object instanceof com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation owner
+                    && owner.playingDefeat();
+            var boss = object instanceof com.openggf.level.objects.boss.AbstractBossInstance b ? b : null;
+            boolean ready = boss != null && !hits.defeated() && boss.acceptsPlayerAttack();
+            out.add(new BossState(body.getSlotIndex(), body.getX(), body.getY(),
+                    hits.hitsRemaining(), hits.defeated(), playing, ready, boss != null ? boss.attackCycle() : 0));
+        }
+        out.sort(java.util.Comparator.comparingInt(BossState::slot));
+        return java.util.List.copyOf(out);
+    }
+
+    /**
+     * Arms one directed attack for this row's native step. A controller that holds the main
+     * player (object control) and has placed him in a rolling attack pose lets him take part
+     * in that step's touch pass and solid contacts: an attack on a boss or enemy resolves through
+     * the target's own native response (its hit handling, invulnerability, hit count and
+     * rebound), while harmful contact treats him as invulnerable. The arming ends when this row closes; a held
+     * row (no native step) has no effect.
+     */
+    public void directAttack() {
+        requireFrame();
+        var p = player();
+        com.openggf.sprites.playable.PlayableSpriteInternalAccess.setDirectedAttack(p, true);
+        directedAttacker = p;
+    }
+
     /** Consumes a pending initial card request; an already active native overlay finishes through controlled rows. */
     public void finishInitialPresentation() { context.getLevelManager().skipPendingInitialTitleCardPresentation(); }
     /** Advances an active entry fade; returns whether this row serviced that fade.
@@ -308,10 +408,43 @@ public final class CourseControl {
         if (active) context.getFadeManager().update();
         return active;
     }
-    /** Entry fade and native released title text must finish before capturing a reusable lie. */
+    /** Native load, title, player assembly and released overlay must finish before capturing a reusable lie. */
     public boolean presentationReady() {
         var title = context.getWorldSession().getGameModule().getTitleCardProvider();
-        return !context.getFadeManager().isActive() && (title == null || !title.isOverlayActive());
+        return !context.controlledPresentation().hasPendingWork(context)
+                && !context.getFadeManager().isActive() && (title == null || !title.isOverlayActive());
+    }
+    /** True when the active session configuration skips act intros (e.g. S3K_SKIP_INTROS). */
+    public boolean skipsActIntros() {
+        return GameServices.configuration().getBoolean(SonicConfiguration.S3K_SKIP_INTROS);
+    }
+    /** True when directed entry presentation is ready to enter a held world state. */
+    public boolean isReadyForDirectedHold() {
+        requireFrame();
+        return com.openggf.game.internal.DirectedEntryPresentation.readyForHold();
+    }
+    /**
+     * Checks whether the main player is in an established native flight custody state
+     * ({@code "ESCORT"} for Sonic 2 Sky Chase Tornado prelude, {@code "FINALE"} for S3K Doomsday Zone).
+     */
+    public boolean isNativeFlightReady(String mode, String game, int zone, int act) {
+        requireFrame();
+        var p = player();
+        var module = context.getWorldSession().getGameModule();
+        if (p.getDead() || p.isHurt() || !"sonic".equals(p.getCode())
+                || !java.util.Objects.equals(game, module.getGameCode())) {
+            return false;
+        }
+        return module.isNativeFlightReady(mode, zone, act, p, context.getLevelManager().getObjectManager());
+    }
+    /** Result of a downward terrain floor distance probe. */
+    @ModApi
+    public record FloorDistance(int distance, int angle, boolean found) { }
+    /** Probes the downward floor distance from {@code (x, y)} against native foreground terrain. */
+    public FloorDistance checkFloorDistance(int x, int y) {
+        requireFrame();
+        var result = com.openggf.physics.ObjectTerrainUtils.checkFloorDist(x, y);
+        return new FloorDistance(result.distance(), result.angle() & 0xFF, result.foundSurface());
     }
     public String engineIdentity() { return com.openggf.version.AppVersion.get(); }
     public String apiIdentity() { return com.openggf.ModSubsystem.current().apiIdentity(); }
@@ -324,7 +457,7 @@ public final class CourseControl {
             var digest = java.security.MessageDigest.getInstance("SHA-1");
             for (long at = 0, size = rom.getSize(); at < size; at += 65536)
                 digest.update(rom.readBytes(at, (int) Math.min(65536, size - at)));
-            return java.util.HexFormat.of().withUpperCase().formatHex(digest.digest());
+            return HexBytes.formatUpper(digest.digest());
         } catch (java.io.IOException | java.security.NoSuchAlgorithmException failure) {
             throw new IllegalStateException("Cannot identify course ROM", failure);
         }
@@ -461,6 +594,27 @@ public final class CourseControl {
         p.setGSpeed((short) 0); p.setXSpeed((short) 0); p.setYSpeed((short) 0);
         p.setSubpixelRaw(0, 0); p.setRolling(true); p.updateSensors(p.getX(), p.getY());
     }
+    /** Whether the active level's entry art has finished its native handoff. A read never drains work. */
+    public boolean levelEntryArtReady() {
+        requireFrame();
+        return context.runtimeArtCoordinator().levelEntryArtReady();
+    }
+
+    /**
+     * Retry a no-save course at its physically activated checkpoint, without charging a life.
+     * The ordinary native reload restores the saved state and title card. Resolve visit services
+     * again after this call, just as after {@link #loadLevel(int, int)}.
+     */
+    public void restartFromCheckpoint() {
+        requireFrame();
+        var level = context.getLevelManager();
+        if (!context.getWorldSession().getGameModule().requiresNoSaveSession()
+                || !level.getCheckpointState().isActive()) {
+            throw new IllegalStateException("Checkpoint retry requires a no-save course with an active checkpoint");
+        }
+        level.restartCurrentLevelAfterDeath();
+    }
+
     /** Loads an explicit native zone/act. Destination availability is owned by the active module. */
     public void loadLevel(int zone, int act) {
         if (zone < 0 || act < 0) throw new IllegalArgumentException("Negative level destination");

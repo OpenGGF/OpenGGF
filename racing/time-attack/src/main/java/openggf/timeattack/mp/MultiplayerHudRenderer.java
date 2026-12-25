@@ -1,18 +1,38 @@
 package openggf.timeattack.mp;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.ui.CompactFont;
-import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.net.protocol.ControlMessage;
+import openggf.timeattack.CompetitionHudState;
 import openggf.timeattack.TimeAttackTimeFormat;
 import openggf.timeattack.TimeAttackTrackCatalog;
+import openggf.timeattack.ui.LapTimeFormat;
+import openggf.timeattack.ui.LocalizedText;
 import com.openggf.net.client.RemoteGhostRegistry;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
-/** Compact room panels that share the run clock's right-hand column and clear stock HUD/cards. */
+/**
+ * Compact room panels that share the run clock's right-hand column and clear stock HUD/cards.
+ *
+ * <p>A Competition round replaces the Time Attack window rows with its own: a dim estimated
+ * position ({@code P4/37}), and on an arena the lap in progress and the best lap (the native arena
+ * HUD already shows the total and the lap number, so neither is repeated). Separate one-row plates
+ * under it carry the armed cutoff (amber), a teleport swap (cyan) and the mass start. Every value
+ * comes from {@link CompetitionHudState}; this class decides only where it goes.
+ */
 public final class MultiplayerHudRenderer {
+    /**
+     * Top of the right column over an arena: below the native lap digit, which the solo arena view
+     * keeps at its native screen place (CompetitionHudObjectInstance's LAP piece: x_pos $190,
+     * y_pos $98, twelve rows either side, so its bottom is screen row 36 of the native frame).
+     */
+    public static final int ARENA_TOP = 0x98 - 0x80 + 0x0C + 4;
+    /** Space between stacked right-column plates. */
+    static final int PLATE_GAP = 3;
     private static final int PROGRESS_MARGIN = 4;
     private static final int PROGRESS_HEIGHT = 13;
     private static final int HURT = 0xFFFF3B3B;
@@ -27,19 +47,30 @@ public final class MultiplayerHudRenderer {
 
     private MultiplayerHudRenderer() { }
 
-    public static void render(LevelOverlayCanvas canvas, MultiplayerHudState state,
+    public static void render(com.openggf.mods.ui.PixelCanvas canvas, MultiplayerHudState state,
                               int levelWidth, int localCentreX, boolean showMinimap) {
-        render(canvas, state, levelWidth, localCentreX, showMinimap, false);
+        render(canvas, state, levelWidth, localCentreX, showMinimap, false, null);
     }
 
-    public static void render(LevelOverlayCanvas canvas, MultiplayerHudState state,
+    public static void render(com.openggf.mods.ui.PixelCanvas canvas, MultiplayerHudState state,
                               int levelWidth, int localCentreX, boolean showMinimap, boolean localFinished) {
-        HudTextLayout.Panel panel = layout(canvas.width(), canvas.height(), state, localCentreX, localFinished);
+        render(canvas, state, levelWidth, localCentreX, showMinimap, localFinished, null);
+    }
+
+    public static void render(com.openggf.mods.ui.PixelCanvas canvas, MultiplayerHudState state,
+                              int levelWidth, int localCentreX, boolean showMinimap, boolean localFinished,
+                              ModMessages messages) {
+        HudTextLayout.Panel panel = layout(canvas.width(), canvas.height(), state, localCentreX, localFinished, messages);
         if (panel == null) return;
         HudTextLayout.Panel chat = chatLayout(canvas.width(), canvas.height(), state, panel);
         if (chat != null) HudTextLayout.drawPanel(canvas, chat);
         HudTextLayout.drawPanel(canvas, panel);
-        if (state.remainingCountdownMillis() > 0) {
+        for (HudTextLayout.Panel plate : plates(canvas.width(), canvas.height(), state, panel, localFinished, messages)) {
+            HudTextLayout.drawPanel(canvas, plate);
+        }
+        // An arena's visible count is the ROM's own neon 3-2-1-GO; only acts draw the room's digit.
+        boolean arena = state.competition().isCompetition() && state.competition().isArena();
+        if (state.remainingCountdownMillis() > 0 && !arena) {
             drawCountdown(canvas, Math.max(1, (state.remainingCountdownMillis() + 999) / 1000));
         }
         if (showMinimap && !localFinished && "RUNNING".equals(state.phase()) && levelWidth > 0) {
@@ -75,34 +106,52 @@ public final class MultiplayerHudRenderer {
     }
 
     /** The room's countdown digit, centred above the action; also drawn after a fast restart. */
-    public static void drawCountdown(LevelOverlayCanvas canvas, long seconds) {
+    public static void drawCountdown(com.openggf.mods.ui.PixelCanvas canvas, long seconds) {
         String count = Long.toString(seconds);
         CompactFont.shadowed(canvas, count, (canvas.width() - CompactFont.width(count, 2)) / 2,
-                88, 2, HudTextLayout.GOLD, 0xC0000000);
+                canvas.height() / 2 - 24, 2, HudTextLayout.GOLD, 0xC0000000);
     }
 
     /** Pure layout used by the renderer and viewport/phase contract tests. */
     public static HudTextLayout.Panel layout(int width, int height, MultiplayerHudState state,
                                              int localCentreX, boolean localFinished) {
+        return layout(width, height, state, localCentreX, localFinished, null);
+    }
+
+    /** Localized multiplayer HUD layout. */
+    public static HudTextLayout.Panel layout(int width, int height, MultiplayerHudState state,
+                                             int localCentreX, boolean localFinished, ModMessages messages) {
         if (state == null || !state.active()) return null;
         List<HudTextLayout.Line> lines = new ArrayList<>();
         int accent = HudTextLayout.ACCENT;
         int desiredWidth = HudTextLayout.PANEL_WIDTH;
         int top = HudTextLayout.ROOM_TOP;
+        CompetitionHudState competition = state.competition();
+        boolean race = competition.isCompetition();
+        if (race && !state.connectionLost() && state.kickReason() == null) {
+            return competitionLayout(width, height, state, localFinished, messages);
+        }
         if (state.connectionLost() || state.kickReason() != null) {
-            lines.add(new HudTextLayout.Line(state.connectionLost() ? "CONNECTION LOST"
-                    : "KICKED: " + state.kickReason(), 0xFFFF8E83));
+            String msg = state.connectionLost() ? RoomCloseNotice.plate(state.closeReason(), messages)
+                    : (messages == null ? "KICKED: " + state.kickReason()
+                            : messages.text("hud.mp.kicked", Map.of("reason", state.kickReason())));
+            lines.add(new HudTextLayout.Line(msg, 0xFFFF8E83));
             accent = 0xFFFF8E83;
             desiredWidth = 220;
-            top = HudTextLayout.aboveFinishStrip(height, 1);
+            top = HudTextLayout.aboveFinishStrip(height, lines, messages);
         } else if ("ROUND_END".equals(state.phase())) {
-            lines.add(new HudTextLayout.Line("ROUND OVER  " + result(state), HudTextLayout.GOLD));
+            String res = result(state, messages);
+            lines.add(new HudTextLayout.Line(messages == null ? "ROUND OVER  " + res
+                    : messages.text("hud.mp.round_over", Map.of("result", res)), HudTextLayout.GOLD));
             state.podiumRows().stream().limit(3).forEach(row -> lines.add(standing(state, row)));
             desiredWidth = 220;
-            top = HudTextLayout.aboveFinishStrip(height, lines);
+            top = HudTextLayout.aboveFinishStrip(height, lines, messages);
         } else if ("VOTE".equals(state.phase())) {
-            lines.add(new HudTextLayout.Line("VOTE 1-3  " + HudTextLayout.clock(state.voteRemainingMillis()),
-                    HudTextLayout.GOLD));
+            String clock = HudTextLayout.clock(state.voteRemainingMillis());
+            String header = messages == null ? "VOTE 1-3  " + clock
+                    : messages.text("hud.mp.vote_header", Map.of("clock", clock));
+            lines.add(new HudTextLayout.Line(header, HudTextLayout.GOLD));
+            boolean names = !LocalizedText.compactCovers(header);
             int available = Math.min(220, width - 104) - 12;
             for (int index = 0; index < Math.min(3, state.voteOptions().size()); index++) {
                 String key = state.voteOptions().get(index);
@@ -110,44 +159,205 @@ public final class MultiplayerHudRenderer {
                         .mapToInt(ControlMessage.VoteCount::votes).findFirst().orElse(0);
                 String prefix = (index + 1) + " ";
                 String suffix = " [" + votes + "]";
-                String label = CompactFont.fit(trackLabel(key),
-                        available - CompactFont.width(prefix + suffix, 1) - 1, 1);
+                String label = HudTextLayout.fitCompact(trackLabel(key),
+                        available - HudTextLayout.compactWidth(prefix + suffix, names) - 1, names);
                 lines.add(new HudTextLayout.Line(prefix + label + suffix, HudTextLayout.WHITE));
             }
             desiredWidth = 220;
-            top = HudTextLayout.aboveFinishStrip(height, lines);
+            top = HudTextLayout.aboveFinishStrip(height, lines, messages);
         } else if (localFinished) {
-            lines.add(new HudTextLayout.Line(result(state) + "  ROOM "
-                    + HudTextLayout.clock(state.remainingWindowMillis()), HudTextLayout.WHITE));
+            String res = result(state, messages);
+            String clock = HudTextLayout.clock(state.remainingWindowMillis());
+            lines.add(new HudTextLayout.Line(messages == null ? res + "  ROOM " + clock
+                    : messages.text("hud.mp.result_room_clock", Map.of("result", res, "clock", clock)),
+                    HudTextLayout.WHITE));
             desiredWidth = 220;
-            top = HudTextLayout.aboveFinishStrip(height, 1);
+            top = HudTextLayout.aboveFinishStrip(height, lines, messages);
         } else if ("RUNNING".equals(state.phase())) {
-            lines.add(new HudTextLayout.Line("ROOM " + HudTextLayout.clock(state.remainingWindowMillis()),
-                    HudTextLayout.ACCENT));
-            lines.add(new HudTextLayout.Line(progressPosition(state, localCentreX), HudTextLayout.WHITE));
+            String clock = HudTextLayout.clock(state.remainingWindowMillis());
+            lines.add(new HudTextLayout.Line(messages == null ? "ROOM " + clock
+                    : messages.text("hud.mp.room_clock", Map.of("clock", clock)), HudTextLayout.ACCENT));
+            lines.add(new HudTextLayout.Line(progressPosition(state, localCentreX, messages), HudTextLayout.WHITE));
             if (state.localRank() > 0) {
                 for (var row : HudTextLayout.nearbyStandings(state.standings(), state.localRank())) {
                     lines.add(standing(state, row));
                 }
             } else if (localCentreX >= 0) {
-                // Positions are coarse, transient network observations, never official standings.
-                // One rival either side is enough; the progress strip carries the rest of the field.
+                String aheadText = messages == null ? "AHEAD" : messages.text("hud.mp.ahead");
+                String behindText = messages == null ? "BEHIND" : messages.text("hud.mp.behind");
                 nearestRival(state, localCentreX, true).ifPresent(player -> lines.add(HudTextLayout.Line.named("",
-                        player.displayName(), state.nameColour(player.slot(), HudTextLayout.MUTED), "AHEAD",
+                        player.displayName(), state.nameColour(player.slot(), HudTextLayout.MUTED), aheadText,
                         HudTextLayout.MUTED)));
                 nearestRival(state, localCentreX, false).ifPresent(player -> lines.add(HudTextLayout.Line.named("",
-                        player.displayName(), state.nameColour(player.slot(), HudTextLayout.MUTED), "BEHIND",
+                        player.displayName(), state.nameColour(player.slot(), HudTextLayout.MUTED), behindText,
                         HudTextLayout.MUTED)));
             }
         } else {
-            lines.add(new HudTextLayout.Line("ROOM " + state.totalPlayers() + " PLAYERS", HudTextLayout.ACCENT));
+            lines.add(new HudTextLayout.Line(messages == null ? "ROOM " + state.totalPlayers() + " PLAYERS"
+                    : messages.text("hud.mp.room_players", Map.of("count", state.totalPlayers())), HudTextLayout.ACCENT));
             if ("LOBBY".equals(state.phase()) && state.voteResultTrackKey() != null) {
-                lines.add(new HudTextLayout.Line("NEXT " + trackLabel(state.voteResultTrackKey()), HudTextLayout.WHITE));
+                String track = trackLabel(state.voteResultTrackKey());
+                lines.add(new HudTextLayout.Line(messages == null ? "NEXT " + track
+                        : messages.text("hud.mp.next_track", Map.of("track", track)), HudTextLayout.WHITE));
             } else {
-                lines.add(new HudTextLayout.Line("GET READY", HudTextLayout.WHITE));
+                lines.add(new HudTextLayout.Line(messages == null ? "GET READY"
+                        : messages.text("hud.mp.get_ready"), HudTextLayout.WHITE));
             }
         }
         return HudTextLayout.panel(width, top, desiredWidth, lines, accent);
+    }
+
+    private static HudTextLayout.Panel competitionLayout(int width, int height, MultiplayerHudState state,
+                                                         boolean localFinished, ModMessages messages) {
+        CompetitionHudState competition = state.competition();
+        List<HudTextLayout.Line> lines = new ArrayList<>();
+        int top = competition.isArena() ? ARENA_TOP : HudTextLayout.ROOM_TOP;
+        if (competition.lateJoin()) {
+            lines.add(new HudTextLayout.Line(messages == null ? "NEXT ROUND" : messages.text("hud.mp.next_round"),
+                    HudTextLayout.GOLD));
+            lines.add(new HudTextLayout.Line(messages == null ? "JOINED AFTER START"
+                    : messages.text("hud.mp.joined_after_start"), HudTextLayout.MUTED));
+            return HudTextLayout.panel(width, top, HudTextLayout.PANEL_WIDTH, lines, HudTextLayout.GOLD);
+        }
+        if (competition.massStartPhase() != CompetitionHudState.MassStartPhase.RELEASED
+                && !"ROUND_END".equals(state.phase())) {
+            lines.add(new HudTextLayout.Line(startLabel(competition, messages), HudTextLayout.GOLD));
+            if (competition.massStartPhase() == CompetitionHudState.MassStartPhase.LOADING) {
+                lines.add(new HudTextLayout.Line(messages == null ? "LOADING" : messages.text("hud.mp.loading"),
+                        HudTextLayout.MUTED));
+            }
+            return HudTextLayout.panel(width, top, HudTextLayout.PANEL_WIDTH, lines, HudTextLayout.GOLD);
+        }
+        boolean roundEnd = "ROUND_END".equals(state.phase());
+        if (roundEnd || localFinished) {
+            String pos = positionLabel(competition, messages);
+            String head = roundEnd
+                    ? (messages == null ? "FINAL " + pos : messages.text("hud.mp.final_pos", Map.of("position", pos)))
+                    : pos;
+            lines.add(verified(head, roundEnd ? HudTextLayout.GOLD : HudTextLayout.WHITE, competition, messages));
+            displayOrder(competition.placements()).stream()
+                    .filter(row -> roundEnd || row.outcome() == CompetitionHudState.Outcome.FINISHED)
+                    .limit(3).forEach(row -> lines.add(placement(state, row, messages)));
+            return HudTextLayout.panel(width, HudTextLayout.aboveFinishStrip(height, lines, messages), HudTextLayout.PANEL_WIDTH,
+                    lines, roundEnd ? HudTextLayout.GOLD : HudTextLayout.ACCENT);
+        }
+        lines.add(verified(positionLabel(competition, messages), HudTextLayout.MUTED, competition, messages));
+        if (competition.isArena()) {
+            String lapTime = LapTimeFormat.lap(competition.currentLapFrames());
+            lines.add(new HudTextLayout.Line(messages == null
+                    ? "LAP " + competition.currentLap() + "/" + competition.lapCount() + " " + lapTime
+                    : messages.text("hud.lap", Map.of("lap", competition.currentLap(),
+                            "total", competition.lapCount(), "time", lapTime)), HudTextLayout.WHITE));
+            if (competition.bestLapFrames() >= 0) {
+                String bestTime = LapTimeFormat.lap(competition.bestLapFrames());
+                lines.add(new HudTextLayout.Line(messages == null ? "BEST " + bestTime
+                        : messages.text("hud.best", Map.of("time", bestTime)), HudTextLayout.MUTED));
+            }
+        }
+        return HudTextLayout.panel(width, top, HudTextLayout.PANEL_WIDTH, lines, HudTextLayout.ACCENT);
+    }
+
+    /** {@code START 0:08}: the host's scheduled start, counted down in whole seconds. */
+    static String startLabel(CompetitionHudState competition) {
+        return startLabel(competition, null);
+    }
+
+    static String startLabel(CompetitionHudState competition, ModMessages messages) {
+        String clock = LapTimeFormat.countdown(competition.timeToStartMillis());
+        return messages == null ? "START " + clock : messages.text("hud.mp.start_clock", Map.of("clock", clock));
+    }
+
+    /** {@code P4/37}, an estimate (never a placement): {@code P-/37} before one is known. */
+    static String positionLabel(CompetitionHudState competition) {
+        return positionLabel(competition, null);
+    }
+
+    static String positionLabel(CompetitionHudState competition, ModMessages messages) {
+        String position = competition.estimatedPosition() > 0 ? Integer.toString(competition.estimatedPosition()) : "-";
+        int field = Math.max(competition.fieldSize(), competition.estimatedPosition());
+        return messages == null ? "P" + position + "/" + field
+                : messages.text("hud.mp.pos", Map.of("position", position, "field", field));
+    }
+
+    /** A row with an amber UNVERIFIED tag at its right in an unverified room. */
+    private static HudTextLayout.Line verified(String text, int colour, CompetitionHudState competition,
+                                               ModMessages messages) {
+        String tag = messages == null ? "UNVERIFIED" : messages.text("badge.unverified");
+        return competition.unverified() ? HudTextLayout.Line.split(text, colour, tag, HudTextLayout.AMBER)
+                : new HudTextLayout.Line(text, colour);
+    }
+
+    /** A placement row: rank, name, and the total (or DNF/DNS), with a dim mark on a swap-tainted row. */
+    private static HudTextLayout.Line placement(MultiplayerHudState state, CompetitionHudState.PlacementRow row,
+                                                ModMessages messages) {
+        int colour = row.slot() >= 0 && row.slot() == state.localSlot() ? HudTextLayout.WHITE : HudTextLayout.MUTED;
+        String rank = row.outcome() == CompetitionHudState.Outcome.FINISHED ? row.rank() + ". " : "-  ";
+        return HudTextLayout.Line.named(rank, row.name() + (row.taintedSwap() ? " *" : ""),
+                row.slot() >= 0 ? state.nameColour(row.slot(), colour) : colour,
+                placementTime(state.competition(), row, messages), colour);
+    }
+
+    /** A placement's shown time: the ROM display for the track, or the outcome when unfinished. */
+    public static String placementTime(CompetitionHudState competition, CompetitionHudState.PlacementRow row) {
+        return placementTime(competition, row, null);
+    }
+
+    public static String placementTime(CompetitionHudState competition, CompetitionHudState.PlacementRow row,
+                                       ModMessages messages) {
+        return switch (row.outcome()) {
+            case FINISHED -> LapTimeFormat.finish(competition.trackKind(), row.totalFrames(), row.lapFrames());
+            case DNF -> messages == null ? "DNF" : messages.text("badge.dnf");
+            case DNS -> messages == null ? "DNS" : messages.text("badge.dns");
+        };
+    }
+
+    /** Finishers in rank order, then DNF, then DNS (the host's ranks are kept; nothing is re-ranked). */
+    public static List<CompetitionHudState.PlacementRow> displayOrder(List<CompetitionHudState.PlacementRow> rows) {
+        return rows.stream().sorted(Comparator
+                .comparingInt((CompetitionHudState.PlacementRow row) -> row.outcome().ordinal())
+                .thenComparingInt(CompetitionHudState.PlacementRow::rank)).toList();
+    }
+
+    public static List<HudTextLayout.Panel> plates(int width, int height, MultiplayerHudState state,
+                                                   HudTextLayout.Panel room, boolean localFinished) {
+        return plates(width, height, state, room, localFinished, null);
+    }
+
+    /** Localized one-row plates stacked under the room panel in the right column. */
+    public static List<HudTextLayout.Panel> plates(int width, int height, MultiplayerHudState state,
+                                                   HudTextLayout.Panel room, boolean localFinished,
+                                                   ModMessages messages) {
+        if (state == null || !state.active()) return List.of();
+        CompetitionHudState competition = state.competition();
+        if (!competition.isCompetition() || competition.lateJoin() || state.connectionLost()
+                || state.kickReason() != null || "ROUND_END".equals(state.phase())) {
+            return List.of();
+        }
+        boolean under = room != null && room.y() < height / 2;
+        int y = under ? room.y() + room.height() + PLATE_GAP
+                : competition.isArena() ? ARENA_TOP : HudTextLayout.ROOM_TOP;
+        List<HudTextLayout.Panel> plates = new ArrayList<>();
+        if (competition.cutoffArmed()) {
+            String cutClock = LapTimeFormat.countdown(competition.cutoffRemainingMillis());
+            String cutText = messages == null ? "CUT " + cutClock
+                    : messages.text("hud.mp.cut_clock", Map.of("clock", cutClock));
+            HudTextLayout.Panel cut = HudTextLayout.panel(width, y, HudTextLayout.PANEL_WIDTH,
+                    List.of(new HudTextLayout.Line(cutText, HudTextLayout.AMBER)), HudTextLayout.AMBER);
+            plates.add(cut);
+            y += cut.height() + PLATE_GAP;
+        }
+        CompetitionHudState.SwapNotice swap = competition.swapNotice();
+        if (swap.remainingFrames() > 0 && !localFinished) {
+            String swapPrefix = messages == null ? "SWAP " + HudTextLayout.SWAP_MARK + " "
+                    : messages.text("hud.mp.swap_partner", Map.of("mark", String.valueOf(HudTextLayout.SWAP_MARK)));
+            String swapNone = messages == null ? "SWAP: NONE" : messages.text("hud.mp.swap_none");
+            HudTextLayout.Line line = swap.partnerName().isEmpty()
+                    ? new HudTextLayout.Line(swapNone, HudTextLayout.ACCENT)
+                    : HudTextLayout.Line.named(swapPrefix, swap.partnerName(),
+                            HudTextLayout.WHITE, "", HudTextLayout.ACCENT);
+            plates.add(HudTextLayout.panel(width, y, HudTextLayout.PANEL_WIDTH, List.of(line), HudTextLayout.ACCENT));
+        }
+        return List.copyOf(plates);
     }
 
     /** A ranked row: rank, the player's name in their colour, and the time in a right-aligned column. */
@@ -165,35 +375,43 @@ public final class MultiplayerHudRenderer {
     }
 
     static String progressPosition(MultiplayerHudState state, int localCentreX) {
-        if (localCentreX < 0) return "PROGRESS --/" + state.totalPlayers();
+        return progressPosition(state, localCentreX, null);
+    }
+
+    static String progressPosition(MultiplayerHudState state, int localCentreX, ModMessages messages) {
+        if (localCentreX < 0) {
+            return messages == null ? "PROGRESS --/" + state.totalPlayers()
+                    : messages.text("hud.mp.progress_unknown", Map.of("total", state.totalPlayers()));
+        }
         long ahead = state.farPlayers().stream()
                 .filter(player -> player.status() == -1 || player.status() == 1 || player.status() == 2)
                 .filter(player -> player.status() == 2 || (long) player.cellX() * 64 > localCentreX).count();
-        // An idle player (between attempts, reloading at the start) is seen but never ahead:
-        // its last cell is where the previous attempt ended, not where it is now.
         long seen = state.farPlayers().stream()
                 .filter(player -> player.status() >= -1 && player.status() <= 2).count();
-        if (seen < state.totalPlayers() - 1) return "AHEAD " + ahead + " / " + seen + " SEEN";
-        return "PROGRESS EST " + (ahead + 1) + "/" + state.totalPlayers();
-    }
-
-    private static String result(MultiplayerHudState state) {
-        return state.localRank() > 0 ? "YOU " + state.localRank() + "/" + state.totalPlayers()
-                : "ROUND_END".equals(state.phase()) ? "NO RANKED TIME" : "FINISHED";
-    }
-
-    static String trackLabel(String key) {
-        String[] parts = key == null ? new String[0] : key.split(":", -1);
-        if (parts.length != 3) return key == null ? "?" : key;
-        try {
-            int zone = Integer.parseInt(parts[1]);
-            int act = Integer.parseInt(parts[2]);
-            return TimeAttackTrackCatalog.eligibleFor(parts[0]).stream()
-                    .filter(track -> track.zone() == zone && track.act() == act)
-                    .map(TimeAttackTrackCatalog.Track::label).findFirst().orElse(key);
-        } catch (NumberFormatException ignored) {
-            return key;
+        if (seen < state.totalPlayers() - 1) {
+            return messages == null ? "AHEAD " + ahead + " / " + seen + " SEEN"
+                    : messages.text("hud.mp.progress_seen", Map.of("ahead", (int) ahead, "seen", (int) seen));
         }
+        int rank = (int) (ahead + 1);
+        return messages == null ? "PROGRESS EST " + rank + "/" + state.totalPlayers()
+                : messages.text("hud.mp.progress_est", Map.of("rank", rank, "total", state.totalPlayers()));
+    }
+
+    private static String result(MultiplayerHudState state, ModMessages messages) {
+        if (state.localRank() > 0) {
+            return messages == null ? "YOU " + state.localRank() + "/" + state.totalPlayers()
+                    : messages.text("hud.mp.result_you", Map.of("rank", state.localRank(), "total", state.totalPlayers()));
+        }
+        if ("ROUND_END".equals(state.phase())) {
+            return messages == null ? "NO RANKED TIME" : messages.text("hud.mp.result_no_ranked_time");
+        }
+        return messages == null ? "FINISHED" : messages.text("hud.mp.result_finished");
+    }
+
+    /** A track key's catalog label (an act's, or an arena's ROM zone name); the key itself when unknown. */
+    static String trackLabel(String key) {
+        if (key == null) return "?";
+        return TimeAttackTrackCatalog.forKey(key).map(TimeAttackTrackCatalog.Track::label).orElse(key);
     }
 
     /**
@@ -224,18 +442,36 @@ public final class MultiplayerHudRenderer {
             }
         }
         int stock = com.openggf.net.identity.PlayerAppearance.STOCK.nameArgb();
+        // A Competition round places racers by their share of the whole race (lap or star post, then
+        // the distance within it), so a lapped racer is behind on the strip, not level with you.
+        CompetitionHudState competition = state.competition();
+        java.util.Map<Integer, Integer> share = competition.isCompetition() ? competition.progressPermille()
+                : java.util.Map.of();
+        if (competition.isCompetition() && competition.isArena()) {
+            for (int tick : MinimapLayout.lapTicks(competition.lapCount(), trackWidth)) {
+                canvas.fill(left + tick + 1, middle - 2, 1, 5, 0xFF596F85);
+            }
+        }
         // {x on the track, slot, local}.
         List<int[]> markers = new ArrayList<>();
-        if (localCentreX >= 0) {
-            markers.add(new int[] {progressX(localCentreX, levelWidth, trackWidth), state.localSlot(), 1,
-                    state.hurtFlash(state.localSlot()) > 0 ? 1 : 0});
+        Integer localShare = share.get(state.localSlot());
+        if (localShare != null || localCentreX >= 0) {
+            int at = localShare != null ? MinimapLayout.permilleX(localShare, trackWidth)
+                    : progressX(localCentreX, levelWidth, trackWidth);
+            markers.add(new int[] {at, state.localSlot(), 1, state.hurtFlash(state.localSlot()) > 0 ? 1 : 0});
         }
         for (var player : state.farPlayers()) {
             if (player.status() != -1 && player.status() != 1 && player.status() != 2) continue;
             if (player.slot() == state.localSlot()) continue;
-            int position = player.status() == 2 ? levelWidth : player.cellX() * 64;
-            markers.add(new int[] {progressX(position, levelWidth, trackWidth), player.slot(), 0,
-                    state.hurtFlash(player.slot()) > 0 ? 1 : 0});
+            Integer racerShare = player.status() == 2 ? Integer.valueOf(MinimapLayout.PERMILLE) : share.get(player.slot());
+            int at;
+            if (!share.isEmpty()) {
+                if (racerShare == null) continue;
+                at = MinimapLayout.permilleX(racerShare, trackWidth);
+            } else {
+                at = progressX(player.status() == 2 ? levelWidth : player.cellX() * 64, levelWidth, trackWidth);
+            }
+            markers.add(new int[] {at, player.slot(), 0, state.hurtFlash(player.slot()) > 0 ? 1 : 0});
         }
         int base = y + PROGRESS_HEIGHT - 2;
         List<int[]> placed = stack(markers);

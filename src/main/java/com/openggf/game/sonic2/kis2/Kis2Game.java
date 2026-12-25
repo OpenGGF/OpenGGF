@@ -4,6 +4,7 @@ import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.sonic2.Sonic2;
+import com.openggf.game.sonic2.Sonic2LevelDisplayLoad;
 import com.openggf.game.sonic2.Sonic2ObjectPlacement;
 import com.openggf.level.Palette;
 import com.openggf.sprites.art.SpriteArtSet;
@@ -45,6 +46,17 @@ final class Kis2Game extends Sonic2 {
     }
 
     @Override
+    protected com.openggf.game.sonic2.Sonic2NativeLevelProgram nativeLevelProgram() {
+        if (kis2Image == null) return null;
+        // Level_TtlCard, Level_FromCheckpoint and RunObject in the lock-on
+        // disassembly (kis2disasm/s2.asm:5248-5254, 5327-5333, 31317-31324).
+        return com.openggf.game.sonic2.Sonic2NativeLevelProgram.read(kis2Image,
+                0x303C16, 0x303D0E, 0x3128C6, 0x303D26, 0x304982, Kis2Constants.S2_WINDOW_START,
+                new Sonic2LevelDisplayLoad(kis2Image, 0x3039C2, 0x303B00, 0x312342, 0x3123D0,
+                        0x27D22C, 0x27D58A));
+    }
+
+    @Override
     public String getIdentifier() {
         return "Sonic2";
     }
@@ -72,6 +84,13 @@ final class Kis2Game extends Sonic2 {
             return playerArt().loadKnuckles();
         }
         return super.loadPlayerSpriteArt(characterCode);
+    }
+
+    @Override
+    public SpriteArtSet loadSpindashDustArt(String characterCode) throws IOException {
+        // Obj08_Init (docs/kis2disasm/s2.asm:45813-45823) binds MainCharacter
+        // to ArtTile_ArtNem_SonicDust even when the main playable is Knuckles.
+        return super.loadSpindashDustArt(isKnuckles(characterCode) ? "sonic" : characterCode);
     }
 
     @Override

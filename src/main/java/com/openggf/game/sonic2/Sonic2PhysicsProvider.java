@@ -1,9 +1,9 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.PhysicsModifiers;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.PhysicsProvider;
-import com.openggf.game.rules.GameRules;
 
 /**
  * Physics provider for Sonic 2.
@@ -11,13 +11,20 @@ import com.openggf.game.rules.GameRules;
  * Spindash is enabled with standard speed table.
  */
 public class Sonic2PhysicsProvider implements PhysicsProvider,
-        com.openggf.game.internal.NativePlayerSpeedPolicy {
+        com.openggf.game.internal.NativePlayerSpeedPolicy, com.openggf.game.internal.PlayerStageRoutines {
+
+    @Override
+    public boolean locksCameraOnDeadPlayerDispatch() {
+        // CheckGameOver (s2.asm:38255-38276) writes Scroll_lock during Obj01_Dead.
+        // Obj02_CheckGameOver (s2.asm:41131-41145) calls it for Tails Alone.
+        return true;
+    }
 
     @Override
     public boolean supports(com.openggf.sprites.playable.AbstractPlayableSprite player,
                             com.openggf.game.session.WorldSession ownerWorld) {
         if (getClass() != Sonic2PhysicsProvider.class
-                || com.openggf.game.CrossGameFeatureProvider.isActive()) return false;
+                || CrossGameFeatureInternalAccess.movesFor(player) != null) return false;
         if (!stockOwner(player, ownerWorld)) return false;
         var profile = player.getPhysicsProfile();
         return player.getClass() == com.openggf.sprites.playable.Sonic.class
@@ -107,10 +114,5 @@ public class Sonic2PhysicsProvider implements PhysicsProvider,
     @Override
     public PhysicsModifiers getModifiers() {
         return PhysicsModifiers.STANDARD;
-    }
-
-    @Override
-    public GameRules getRules() {
-        return GameRules.SONIC_2;
     }
 }

@@ -112,6 +112,7 @@ class TestHubSetupChips {
                 }
             }
             for (LaunchProfile profile : seen) {
+                boolean saveScreenTeam = game.cartridge() && profile.usesS3kDataSelectCharacters();
                 for (boolean rewind : new boolean[] {false, true}) for (boolean debug : new boolean[] {false, true})
                     for (String aspect : List.of("NATIVE_4_3", "WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9"))
                         for (int mods : new int[] {0, 1, 12}) {
@@ -122,7 +123,7 @@ class TestHubSetupChips {
                             String where = game + " " + profile + " rewind " + rewind + " debug " + debug + " " + aspect + " mods " + mods;
                             assertEquals(all.size(), labels(all).stream().distinct().count(), "no repeated chip: " + where);
                             assertFalse(labels(all).contains("TEAM ON SAVE SCREEN"), where);
-                            assertEquals(profile.usesS3kDataSelectCharacters(),
+                            assertEquals(saveScreenTeam,
                                     all.stream().noneMatch(c -> c.row() == LaunchProfile.Row.MAIN_CHARACTER), where);
                             for (int width : new int[] {304, 384}) {
                                 var shown = HubSetupChips.fit(all, width);
@@ -133,13 +134,13 @@ class TestHubSetupChips {
                                         shown.subList(0, shown.size() - (hidden.isEmpty() ? 0 : 1)), where);
                                 if (!hidden.isEmpty()) assertEquals(hidden.stream().anyMatch(HubSetupChips.Chip::thisGameOnly),
                                         shown.getLast().thisGameOnly(), "amber count: " + where);
-                                var status = HubSetupChips.status(all, shown, profile.usesS3kDataSelectCharacters());
+                                var status = HubSetupChips.status(all, shown, saveScreenTeam);
                                 var lines = HubSetupChips.lines(status, width);
                                 assertTrue(lines.size() <= 1, "one status line at " + width + ": " + HubSetupChips.plain(status) + " " + where);
                                 assertTrue(HubSetupChips.statusWidth(status) <= width, where);
                                 for (var chip : hidden) assertTrue(status.contains(new HubSetupChips.Segment(
                                         HubSetupChips.phrase(chip), chip.thisGameOnly())), chip + " named: " + where);
-                                if (profile.usesS3kDataSelectCharacters())
+                                if (saveScreenTeam)
                                     assertTrue(status.getFirst().thisGameOnly() && status.getFirst().text().contains("save screen"), where);
                                 checked++;
                             }

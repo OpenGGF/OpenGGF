@@ -29,9 +29,6 @@ public final class FbzEndEggCapsuleInstance extends AbstractS3kEggCapsuleInstanc
         super.releasePlayersForVisualDirection();
     }
 
-    private static final int[] FRAGMENT_X = {0, -0x10, 0x10, -0x18, 0x18};
-    private static final int[] ANIMAL_X = {0, -8, 8, 0x10, -0x10, -0x18, 0x18, -4, 4};
-
     private boolean initialized;
     private boolean buttonSpawnAttempted;
     private boolean buttonPressed;
@@ -85,22 +82,8 @@ public final class FbzEndEggCapsuleInstance extends AbstractS3kEggCapsuleInstanc
     private void spawnReleaseGraphOnce() {
         if (releaseGraphAttempted) return;
         releaseGraphAttempted = true;
-        for (int i = 0; i < FRAGMENT_X.length; i++) {
-            int index = i;
-            fragmentAttempts++;
-            FbzEndEggCapsuleFragmentInstance fragment = spawnChild(() -> new FbzEndEggCapsuleFragmentInstance(new ObjectSpawn(
-                    getX() + FRAGMENT_X[index], getY() - 8, Sonic3kObjectIds.EGG_CAPSULE,
-                    index << 1, 0, false, 0)));
-            if (i == 0) firstFragmentSlot = fragment.getSlotIndex();
-        }
-        for (int i = 0; i < ANIMAL_X.length; i++) {
-            int index = i;
-            spawnChild(() -> new FbzEndEggCapsuleAnimalInstance(new ObjectSpawn(
-                    getX() + ANIMAL_X[index], getY() - 4, Sonic3kObjectIds.EGG_CAPSULE,
-                    index << 1, 0, false, 0)));
-        }
-        spawnChild(() -> new FbzEndEggCapsuleExplosionController(new ObjectSpawn(
-                getX(), getY(), Sonic3kObjectIds.EGG_CAPSULE, 8, 0, false, 0)));
+        firstFragmentSlot = spawnOpeningChildren();
+        fragmentAttempts += fragmentOffsets().length;
     }
 
     private void tryStartResults(PlayableEntity updatePlayer) {
@@ -166,8 +149,11 @@ public final class FbzEndEggCapsuleInstance extends AbstractS3kEggCapsuleInstanc
         return player.isObjectControlled();
     }
 
-    // ObjDat_EggCapsule width_pixels=$20; SolidObjectFull adds $B only to d1.
-    @Override public int getBalanceWidthPixels() { return 0x20; }
+    // ObjDat_EggCapsule (sonic3k.asm:182246-182250) gives the body $20
+    // width and height for rendering, with $B of padding added separately
+    // by SolidObjectFull. The render bit gates the following solid pass.
+    @Override public int getOnScreenHalfWidth() { return 0x20; }
+    @Override public int getOnScreenHalfHeight() { return 0x20; }
 
     // Obj_EggCapsule and its button loc_86754 remain in ROM code bank $0008.
     @Override public int romObjectCodePointerHighWord() { return 0x0008; }
@@ -181,8 +167,6 @@ public final class FbzEndEggCapsuleInstance extends AbstractS3kEggCapsuleInstanc
         drawCapsuleBody();
     }
 
-    static int[] fragmentOffsets() { return FRAGMENT_X.clone(); }
-    static int[] animalOffsets() { return ANIMAL_X.clone(); }
     void signalButtonPressedForTest() { signalButtonPressed(); }
     boolean resultsAllocationAttemptedForTest() { return resultsAllocationAttempted; }
     boolean isOpenedForTest() { return opened; }

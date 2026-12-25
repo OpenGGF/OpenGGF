@@ -3,11 +3,13 @@ package com.openggf;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.game.SpecialStageDebugCapabilities;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.internal.NativeSpecialStageInput;
 import com.openggf.game.internal.NativeStagePacingOwners;
 import com.openggf.game.mutators.GameplayMutatorPacing;
+import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 
@@ -23,6 +25,14 @@ final class GameLoopSpecialStageInput {
     private boolean retainFresh;
     private SpecialStageProvider armedProvider;
     private long armedEntryEpoch;
+
+    static void retainPollDuringDma(PlcLifecycleFrame frame, InputHandler input) {
+        // Vint_CtrlDMA (s2.asm:998-1002) latched its DMA-only service during the scan.
+        // Keep the last poll visible before the special stage reads either player.
+        if (frame != null && frame.hasExplicitDmaQueueService()) {
+            InputHandlerInternalAccess.retainExclusivePoll(input);
+        }
+    }
 
     /** Returns true while alignment mode consumes the tick before native input dispatch. */
     static boolean handleDebugInput(SpecialStageProvider provider, SonicConfigurationService config,

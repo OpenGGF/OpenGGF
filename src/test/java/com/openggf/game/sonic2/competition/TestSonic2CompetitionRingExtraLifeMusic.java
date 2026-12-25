@@ -33,6 +33,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -52,7 +53,7 @@ class TestSonic2CompetitionRingExtraLifeMusic {
             audio.setRom(rom);
             var observed = new ArrayList<Sonic2SoundRequestService.Event>();
             var profile = new Sonic2AudioProfile(observed::add);
-            audio.setAudioProfile(profile);
+            installAudio(audio, profile);
             audio.setSoundMap(profile.getSoundMap());
             for (int owner = 0; owner < 2; owner++) {
                 var roster = mock(NativeCompetitionRoster.class);
@@ -67,7 +68,7 @@ class TestSonic2CompetitionRingExtraLifeMusic {
                     when(roster.player(slot)).thenReturn(players[slot]);
                     when(roster.slotOf(players[slot])).thenReturn(slot);
                     when(roster.levelState(slot)).thenReturn(states[slot]);
-                    when(players[slot].getGameRules()).thenReturn(new Sonic2GameModule().getRules());
+                    when(players[slot].getGameRules()).thenReturn(new Sonic2GameModule().getPolicies().rules());
                 }
                 var policies = mock(WorldSessionPolicyState.class);
                 when(policies.getService(NativeCompetitionRoster.class)).thenReturn(roster);

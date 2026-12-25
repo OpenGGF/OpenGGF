@@ -2,7 +2,7 @@ package com.openggf.debug;
 
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.PixelFontTextRenderer;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.ShaderProgram;
 
@@ -11,10 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Renders the performance profiling panel in the debug overlay.

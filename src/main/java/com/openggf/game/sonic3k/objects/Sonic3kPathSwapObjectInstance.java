@@ -10,6 +10,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.RomWorldPositionedObject;
 
 import java.util.List;
@@ -24,9 +25,21 @@ import java.util.List;
  * 39699-39720, 39740-39776).
  */
 public final class Sonic3kPathSwapObjectInstance extends AbstractObjectInstance
-        implements RewindRecreatable, InlinePlaneSwitcher, RomWorldPositionedObject, ObjectVisualFacing.NonDirectional {
+        implements RewindRecreatable, InlinePlaneSwitcher, RomWorldPositionedObject,
+        RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
 
     // The native plane/path marker is invisible and has no facing body or visual child.
+
+    // The previous ride can leave interact pointing at a slot now occupied
+    // by this invisible marker. Obj_PathSwap (sonic3k.asm:39744-39753)
+    // and both crossing routines share the high word.
+    // See loc_1CD8A (sonic3k.asm:39809-39818) and
+    // loc_1CEF2 (sonic3k.asm:39937-39946). The marker did not start
+    // the ride, but sub_13EFC (sonic3k.asm:26856-26885) reads it.
+    @Override
+    public int romObjectCodePointerHighWord() {
+        return 0x0001;
+    }
 
     public Sonic3kPathSwapObjectInstance(ObjectSpawn spawn) {
         super(spawn, "PathSwap");
@@ -41,12 +54,11 @@ public final class Sonic3kPathSwapObjectInstance extends AbstractObjectInstance
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         // Obj_PathSwap executes in its SST slot. Earlier slots in the same pass
         // must still observe the old path bits (sonic3k.asm:39804-39927).
-        services().objectManager().applyInlinePlaneSwitcher(getSpawn(), playerEntity);
-        ObjectPlayerQuery query = services().playerQuery();
-        PlayableEntity playerTwo = new ObjectPlayerQuery(() -> playerEntity, query::sidekicks)
-                .nativeP2OrNull();
-        if (playerTwo != null && playerTwo != playerEntity) {
-            services().objectManager().applyInlinePlaneSwitcher(getSpawn(), playerTwo);
+        // loc_1CD8A (sonic3k.asm:39809-39818) calls the same crossing routine
+        // with a separate latch for each player. The controller owns those latches.
+        ObjectPlayerQuery query = new ObjectPlayerQuery(() -> playerEntity, services().playerQuery()::sidekicks);
+        for (PlayableEntity participant : query.playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
+            services().objectManager().applyInlinePlaneSwitcher(getSpawn(), participant);
         }
     }
 

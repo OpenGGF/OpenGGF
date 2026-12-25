@@ -1,7 +1,10 @@
 package starpost.realtown;
 
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.mods.scene.*;
 import com.openggf.mods.ui.CompactFont;
+import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.mods.ui.PixelCanvas;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -12,12 +15,28 @@ import java.util.Map;
 public final class LevelPictureCanvas implements SceneCanvas {
     private final PixelCanvas canvas;
     private final Map<SceneImage, List<Span>> images;
+    private final int worldX, worldY;
     private int clipX, clipY, clipW, clipH;
     public record Span(int x, int y, int width, int argb) {}
     public LevelPictureCanvas(PixelCanvas canvas, Map<SceneImage,List<Span>> images) {
-        this.canvas=canvas; this.images=images; unclip();
+        this(canvas,images,0,0);
+    }
+    private LevelPictureCanvas(PixelCanvas canvas, Map<SceneImage,List<Span>> images, int worldX, int worldY) {
+        this.canvas=canvas; this.images=images; this.worldX=worldX; this.worldY=worldY; unclip();
+    }
+    /** The whole drawn level picture, NATIVE widescreen margins included; world positions minus worldX/Y. */
+    public static LevelPictureCanvas level(GraphicsManager graphics, Map<SceneImage,List<Span>> images) {
+        var picture=LevelOverlayCanvas.levelPicture(graphics);
+        return new LevelPictureCanvas(picture,images,picture.worldX(),picture.worldY());
+    }
+    public static LevelPictureCanvas level(ObjectServices services, Map<SceneImage,List<Span>> images) {
+        return level(services.graphicsManager(),images);
     }
     public static Map<SceneImage,List<Span>> cache() { return new IdentityHashMap<>(); }
+    /** World X at the picture's left edge. */
+    public int worldX() { return worldX; }
+    /** World Y at the picture's top edge. */
+    public int worldY() { return worldY; }
     public int width() { return canvas.width(); }
     public int height() { return canvas.height(); }
     public void clear(int rgb) { canvas.fill(0,0,width(),height(),0xFF000000|rgb); }
@@ -28,8 +47,13 @@ public final class LevelPictureCanvas implements SceneCanvas {
     }
     public void clip(int x,int y,int w,int h) { clipX=x; clipY=y; clipW=w; clipH=h; }
     public void unclip() { clipX=clipY=0; clipW=width(); clipH=height(); }
-    public void text(String text,int x,int y,int argb) { CompactFont.draw(this,text,x,y,1,argb); }
-    public int textWidth(String text) { return CompactFont.width(text,1); }
+    public void text(String text,int x,int y,int argb) {
+        if (starpost.ui.Text.isAscii(text)) CompactFont.draw(this,text,x,y,1,argb);
+        else canvas.text(text,x,y,argb);
+    }
+    public int textWidth(String text) {
+        return starpost.ui.Text.isAscii(text) ? CompactFont.width(text,1) : canvas.textWidth(text);
+    }
     public void draw(SceneImage image,float x,float y) { draw(image,x,y,SceneDraw.plain()); }
     public void draw(SceneImage image,float x,float y,SceneDraw style) {
         drawRegion(image,0,0,image.width(),image.height(),x,y,image.width()*style.scaleX(),image.height()*style.scaleY(),style);

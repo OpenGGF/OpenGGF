@@ -1,12 +1,32 @@
 # Build a scoped mutator package
 
-[Mutator Lab](../../../examples/example-mutators/README.md) is a runnable JVM
-catalogue for Sonic 1, Sonic 2 and Sonic 3 & Knuckles. Use its source and host UI
-to build a small configuration-driven policy package. The
-[expansion plan](../../architecture/plans/2026-10-08-mutator-lab-expansion.md)
-records current verification; installation refresh and universal art coverage from
-the [blueprint](../../architecture/designs/2026-10-07-mutators-blueprint.md)
-remain separate work.
+## Try changing gravity
+
+A **mutator** lets a player change a rule in the middle of a game. Try one
+before writing your own. [Mutator Lab](../../../examples/example-mutators/README.md)
+works with Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD. Supply your
+own ROM for the cartridge games or the verified USA disc for Sonic CD.
+
+1. From an unpacked [kit](../getting-started.md) on macOS or Linux, run the
+   two commands below. In PowerShell, use `py -3` for `python3` and
+   `.\ggfmod.ps1` for `sh ./ggfmod`.
+
+   ```sh
+   python3 tools/build_project.py examples/example-mutators
+   sh ./ggfmod run examples/example-mutators/target/classes
+   ```
+
+2. Choose a game with Sonic as leader. In the Lab settings, set **Gravity**
+   to **50%**. Enable it and start the first act. Jump over a familiar obstacle.
+3. Pause and hold **Up**. Turn the effect off and resume. Compare the same
+   jump at normal gravity. Try **Stealth** next. Listen for rings and check
+   collisions even when the player is hidden.
+
+To make your own version, start with the effect class, then read
+`NativeLabProfile.java` for the controls and `MutatorsMod.java` for registration.
+The [expansion plan](../../architecture/plans/2026-10-08-mutator-lab-expansion.md)
+and [design](../../architecture/designs/2026-10-07-mutators-blueprint.md)
+describe the wider project.
 
 ## Prepare the package
 
@@ -27,7 +47,7 @@ The catalogue can stand alone. It cannot by itself publish objects, object art,
 previews or service bundles. Add a startup scene, title entry or concrete stock-game
 `GamePatch` to give the package a code role; mixed packages may then share those
 contributions while retaining the catalogue. No scene is required for patches.
-The host expands the package into three owned plans, copying shared contributions
+The host expands the package into four owned plans, copying shared contributions
 and filtering each plan's patches to its concrete game. Zones, characters, ROM-art
 intake, launch teams, input/HUD policies and decoded level patches always require
 a single base game. Manifest stock overrides remain unavailable to `any` packages.
@@ -62,6 +82,11 @@ short sentences, as `Gravity.java` and `Stealth.java` do, and check them on the
 options page.
 
 ## Admit settings at a real boundary
+
+During live play, press Pause or Start for the ordinary pause. With a mutator
+catalogue available, press and hold Player 1 Up from the pause screen for about
+half a second. The pause plate names your Up binding and shows the hold progress.
+Choose **Resume play** to apply live changes and return to gameplay.
 
 Requested preferences, admission targets, admitted values and effective immutable
 policies serve different purposes. Editing an inactive mutator or toggling it
@@ -126,6 +151,11 @@ are slotless Obj37 continuations rather than claimed SST slots); the monitor/rin
 without reindexing native placements; stage-entry permits retain an already
 captured transition; Game Speed schedules complete presentation-loop ticks; and
 Violent Explosions amplifies only the resolved native badnik rebound;
+The policy below remains Mutator Lab's declarative client of the shared world-owned
+homing capability. Character mods use `com.openggf.sprites.playable.HomingAttack`
+(`start`, `startIfTarget`, `divebomb`, `requestReticle`) instead of enabling a mutator or importing
+`game.mutators` runtime classes; see [character abilities](../characters.md#ability-and-super-form-rules).
+
 `HomingAttack(mode, characters)` steers the admitted leader's native roll at a live
 target, leaving contact, breakage and defeat to the native owners. Big Head
 composes reviewed anatomical masks after native SAT admission, with native
@@ -152,6 +182,17 @@ creator opt-in. Live rewind records the admitted logical player sample and the
 post-tick pacing state separately from physical BK2 input, so a short press and
 fractional remainder survive older-keyframe replay without trace-state authority.
 
+Players can enable **Settings → Display → Interpolation** to smooth fractional
+Game Speed in ordinary levels, including at 60 Hz and under vsync. The display
+can trail by one native tick (about 67 ms at 25% in NTSC). Positions can blend
+while animation mappings, palettes, tiles, HUD, and object spawns still change
+on ticks. Special and bonus stages keep their existing presentation.
+
+To film the same smoothing at 60 fps, use `GameplayCaptureTool` with
+`--mod /absolute/path/example-mutators.jar --mutator game-speed:percent=25
+--interactive-pacing --interpolation --fps 60`. Set `percent=50` for half speed.
+See the [complete capture command](../../../tools/media/README.md#game-speed-smoothing-captures).
+
 Saved requested preferences are bounded, schema-versioned, profile-namespaced
 JSON. The host selects the root; creators cannot supply paths. Secure directory
 streams, directory/file identity checks and atomic replacement protect byte
@@ -168,6 +209,52 @@ before queueing a command. A failure keeps the previous admitted/effective
 revision and the visible draft/error; retry the same action after repairing the
 settings path. Closing the Engine window remains available if the path stays
 unavailable.
+
+### Starting values and ring hunger
+
+`StartingStatePolicy.Rings(rings, delaySeconds)`, `Time(seconds)`, `Score(score)`
+and `Lives(lives)` and `RingHungerPolicy(graceSeconds, ringsLost, periodSeconds,
+threshold, starveSeconds)` are bounded requests; the host's world-owned
+`StartingStateRuntime` and `RingHungerRuntime` act before each active native tick
+and write only through the native counter owners. A full assembly names the start
+it begins (fresh act, restart or death reload); a native level-state replacement
+without an assembly, such as the Sonic 3 & Knuckles results screen's next act, is a
+fresh act. Stage returns, checkpoint restores and seamless handoffs grant nothing.
+`STARTING_SCORE` and `STARTING_LIVES` have a LAUNCH minimum scope: a definition that
+declares them must enable, disable and edit at LAUNCH, because a session value can
+only be seeded when a session begins. Ring grants mark the 100/200 extra-life
+thresholds they reach as paid, so a seeded count never awards a life. Hunger clocks
+hold whenever the native level timer is stopped, during object control and boss
+fights, sharing `MotionMutatorRuntime`'s boss-fight/end-of-level pause gate (Sonic 2's
+boss id stays set after the boss until the act ends, so its clocks stay held); their state is captured with the world's mutator rewind adapter. When
+several owners contribute the same starting value or hunger policy, the first in
+catalogue order applies.
+
+The HUD draws the hunger dial beside the RINGS counter from two indexed sets cached
+at HUD art load: the RINGS label's ink on the text line, and the warning line's
+reddest entry. Each ring is a light band (the digit fill, or the warning line's
+lightest entry) inside the line's darkest entry, so the empty draining dial stays
+legible on any background. Only the palette indices
+come from ROM art and palettes; the dial geometry is host-drawn presentation.
+
+### Long sliders
+
+The common screen accelerates a held Left/Right on sliders with at least 200
+positions: after about half a second of repeating it moves ten steps per repeat,
+then 100 and 1000 steps on sliders long enough to keep 20 positions per step.
+Values stay on the minimum-plus-step lattice and clamp to the last value; single
+presses move one step. A 570-value slider therefore needs no coarser step.
+
+### Capture requests
+
+`GameplayCaptureTool` and `MutatorGameplayCaptureTool` accept a repeatable
+`--mutator <id>[:<option>=<value>,...]` with `--mod`. `<id>` is a local id, or
+`owner/local` when two owners share one; slider values are integers, checkboxes
+`true`/`false`, choices their tokens. The engine-internal `MutatorLaunchRequests`
+service lays them over the saved preferences when the capture's world opens; the
+LAUNCH boundary admits them and nothing is saved. Invalid requests fail the
+launch, and `verifyRequestedMutators` fails the capture if any request was not
+admitted.
 
 ## Observe ordinary play and issue temporary effects
 
@@ -242,29 +329,20 @@ shoes/invincibility timer follows its normal native owner after cancellation; th
 host does not restore prior inventory or shorten a longer existing timer. These
 timers use native ticks, while the scheduler's lease uses active presentations.
 
-## Human and agent walkthrough
+## Check a change
 
-1. Read the example README, one class per effect, `NativeLabProfile.java`,
-   `MutatorsMod.java` and the format-1 manifest. Verify Java 25 and the original
-   ROMs for the games you will launch. Keep commercial bytes outside Git.
-2. Run `python3 examples/example-mutators/build.py` from this checkout. It queues
-   the actual Maven build and `ggfmod package`; inspect the result and jar contents.
-3. Run the builder with `--run`, or install/enable/trust the jar in the JVM Mod
-   Manager and restart. Select a native game with Sonic as leader. Open How to
-   play, configure Gravity at 50%, enable it, then start that game's opening act.
-4. Jump/run through real terrain; Pause, enable Stealth, and Resume. Collision,
-   rings, targeting and sound remain. Pause, turn effects off, Resume; restart
-   clears the checkpoint and uses a full assembly. Return to the hub and relaunch.
-5. Verify schema/invalid graphs and mixed scopes with `TestMutatorSessionState`,
-   `TestMutatorPreferenceStore`, `TestMutatorRegistration`; verify native hooks
-   with `TestPlayableMutatorGravity` and `TestPlayableMutatorPresentation`.
-   `TestMutatorOverlayRouting` and `TestMutatorWorldIntegration` exercise the host
-   pause/fade/session/fault seams. Queue every Maven invocation.
-6. Run combined change-based validation against the pinned pre-task destination,
-   relevant trace fixtures and S3K guard obligations. This touches shared physics,
-   session and API contracts; a tiny-mod exemption does not apply. Inspect skips
-   and consumed diagnostic summaries. Observe GPU output and actual PCM separately
-   before claiming audiovisual qualification.
+- Try a pause, a restart and a return to the game list. Check what the player
+  asked to enable, which effects the current character allows and what actually
+  changed. Restarting clears the checkpoint and builds the session again.
+- Check movement, pictures and sound separately. A passing test of a setting
+  alone won't catch an invisible player or a silent effect.
+- In an engine checkout, build with `python3 examples/example-mutators/build.py`.
+  Add `--run` to play it. For changes to the engine, these tests cover session
+  settings, preferences, gravity, presentation and the pause controls.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestMutatorSessionState,TestMutatorPreferenceStore,TestPlayableMutatorGravity,TestPlayableMutatorPresentation,TestMutatorOverlayRouting" test
+```
 
 The example's checked-in `capture.script` is compiled by InputLogAuthorTool and
 round-tripped through Bk2MovieLoader. GameplayCaptureTool accepts `--title-screen`

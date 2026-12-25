@@ -10,4 +10,23 @@ public final class FadeManagerInternalAccess {
         java.util.Objects.requireNonNull(fade, "fade")
                 .bindWhiteFadePresentation(paletteWhiteFade, fromWhiteVintsPerStep);
     }
+
+    public static boolean isNextUpdateDeferred(FadeManager fade) {
+        return fade.isNextUpdateDeferred();
+    }
+
+    /** Release an indefinite field while preserving in-flight fades and timed holds. */
+    public static void releaseHeldOverlayForImmediatePaletteLoad(FadeManager fade) {
+        fade.releaseHeldOverlayForImmediatePaletteLoad();
+    }
+
+    /** Native palette routines may retain counted waits after their colour steps. */
+    public static void startFadeFromWhite(FadeManager fade, Runnable onComplete, int terminalNoOpFrames) {
+        java.util.Objects.requireNonNull(fade, "fade").startFadeFromWhite(onComplete, terminalNoOpFrames);
+    }
+
+    public static void startFadeToWhite(FadeManager fade, Runnable onComplete, int passesPerChannel) {
+        if (passesPerChannel < 7) throw new IllegalArgumentException("Whiteout must reach white");
+        java.util.Objects.requireNonNull(fade, "fade").startFadeToWhite(onComplete, 0, passesPerChannel);
+    }
 }

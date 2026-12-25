@@ -1,7 +1,93 @@
 # S3K Hydrocity Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The capsule button must retain its slot relative to the results object. On
+the control-release pass, a still-standing player can be pushed by the later
+button.
+
+## End-boss water column and hurt timer
+
+`HCZEndBossColumn_ProcessPlayer` tests the player's hurt-invulnerability
+timer byte before it checks the capture region (sonic3k.asm:141879-141890).
+`TestHczEndBossWaterColumnControlPolicy#captureChecksHurtTimerIndependentlyOfTheInvincibilityPowerUp`
+checks a player in that region with the invincibility power and a live hurt
+timer. With the timer cleared, capture applies the first lift on the same
+dispatch and preserves the power. The focused boss graph rewind and terminal
+ownership checks also pass.
+
+The continuous Sonic+Tails campaign matches Super Sonic's capture at HCZ4
+frame 2008 and reaches Marble Garden. HCZ4 retains a camera mismatch at frame
+940 and has its next non-camera mismatch at frame 2054. The continuous
+HCZ1 results handoff and broader route, viewport, donor and team coverage
+remain open. See the [frontier record](../../../status/trace-frontier-log.md#2026-12-01--hcz-end-boss-water-column-capture).
+
+## Temporal scroll matching (2026-11-16)
+
+`TestHczMotionContinuity` adds 12 bounded ROM-backed checks across both acts:
+vertical band crossings, exact horizontal/scalar vertical amounts, frozen and
+held publications, wall-plane discrete shake, completion deformation and an
+expected wall-to-normal snap. Negative controls reject unaligned rows and frozen
+backgrounds. HCZ's background vertical line/column arrays are null; no such array
+bug is claimed. Tests supply typed publications to production handlers/phases;
+they do not certify event-driven publication lifecycle, held/resumed history,
+rewind/load transitions or rendered pixels. Existing route, viewport and team
+gaps remain. See the [review follow-up](../../designs/2026-10-31-presentation-interpolation-design.md#review-follow-up-after-pr-345-2026-11-16).
+
+## Retained HCZ screen publication — 2026-11-10
+
+`Sonic3kHCZEvents` owns HCZ2 progression, completed foreground/background words,
+collision differences and all three shared shake words. The event manager passes
+registered P1 and the already-incremented level frame counter once after object
+execution and camera movement. P1, Tails and the wall object consume the preceding
+completed publication. The wall latches its pose in its own slot; scroll, rebuild
+and viewport projection read the publication without advancing it.
+
+Fresh `HCZ2_BackgroundInit` belongs to level assembly before initial placements;
+the seamless handoff first publishes the completing HCZ1 deformation, then reaches
+ordinary background state 0. Fresh initialization uses native LF=0 and does not
+run shake setup or enable collision. The primary geyser queues art and writes ST
+in its first dispatch, followed by the signed $5F wait. The end pulse is
+consumed once, retains a positive shake flag and holds the background for sixteen
+software-row dispatches including the end dispatch, then refreshes eight row pairs.
+These are software continuation counts from the owning ROM branches.
+
+`HczZoneRuntimeState` is a noncapturing adapter. HCZ's versioned internal payload
+captures the scalar publication and three shake words together; malformed framed
+HCZ payloads are rejected before manager base/event mutation. The format is a
+same-build snapshot contract and rejects the prior scalar-only HCZ payload.
+
+Use `TestS3kHczScreenEventConsumerPublication` for actual P1/Tails reads and the
+before-first ordinary-frame restore, `TestS3kHczMovingWallShakeRewind` for moving and
+stationary full-world suffix replay, and the focused event, scroll, composed-state
+and native-routine tests for branch semantics. The consumer witness also captures
+actual held/refresh worlds and compares two ordinary suffix replays, including
+every registry key and every horizontal scroll word. Exact source-specific
+execution and domain dispositions are recorded in the cleanup audit.
+
+The retained native observation discriminates changing X reads in its window;
+Y timing remains unproven by value changes. Cold route, run-chain, native pixels,
+other viewports/donors/teams and the unobserved native dead/timed branches retain
+their separate obligations. Earlier qualifications below keep their dated sources.
+
+## Earlier dated qualifications
+
+Contributor cleanup (2026-11-07): `Sonic3kHCZEvents` retains the next shake
+locally and publishes the preceding value once; post-physics end signalling
+cannot repeat wall movement or the timer decrement. `TestSonic3kHCZEvents`
+adds natural stop/countdown, timed exit/transition/refresh, absent and disappearing
+handler, and post-physics-only fallback witnesses. The signed countdown follows
+`ScreenShakeArray`; these component checks supplement the existing whole-world
+moving-wall rewind witness. Exact executions and the act-spanning replay
+comparison belong to the [cleanup audit](../../audits/2026-11-06-ai-code-climb.md#next-increment-remaining-contributor-paths-2026-11-07).
+The final combined selection passed 372 cases without skips, including these
+component and full-world rewind witnesses. Baseline/candidate act-spanning HCZ2
+reports are exactly equal: 26 inherited errors at frame 6640, 14,149 compared
+rows and reached 14,208-row gate; eight advertised aux schemas are absent.
+The route, viewport, donor, team and audiovisual gaps below remain inherited;
+this cleanup does not certify the act.
+
 Screen-shake maintenance (2026-11-03):
-`TestSonic3kHCZEvents.wallShakePublishesPreviousSetupAndRestoresPendingPhase`
+`TestSonic3kHCZEvents.wallShakePublishesPreviousSetupAndRestoresThePreparedOffset`
 checks the HCZ2 screen-event/setup ordering and restored pending phase; the existing
 `TestS3kHczMovingWallShakeRewind` remains the whole-world forward-replay witness.
 The Sonic+Tails zone-slice trace separately grades the resulting CPU visibility
@@ -1245,3 +1331,308 @@ cylinder state/execution). No trace comparator, bootstrap, timing authority or
 fixture was changed. This is bounded native Sonic+Tails cross-act route evidence;
 configuration breadth, full-level certification and the pending-main-init
 restore spot remain unqualified.
+
+
+## End-boss platform allocation and rolling Tails landing
+
+`HCZEndBossFan_SpawnPlatform` (sonic3k.asm:141121-141125) invokes
+`CreateChild1_Normal` (sonic3k.asm:177015-177025) from the turbine's slot.
+A lower free slot between the boss and turbine made the old platform miss its
+first object pass. The turbine now allocates its own child, so the platform
+initializes on the birth pass and enters rise on the original schedule.
+
+The real object-manager regression starts with that lower slot free. It checks
+the platform's second rise position, rolling P2's native floor reset, both the
+Y fraction and standing radius, and one continued ride dispatch. It fails
+on develop at `$05DA/$05DB` and passes on the correction. The boss graph
+rewind tests pass. Alternate viewport, donor, roster and whole-act coverage
+remain inherited gaps.
+
+On the original continuous Sonic+Tails segment 15, native P2 enters the solid
+check at `$07BB.EC00` with radius 14. The native column sees `$07D6` after
+`HCZEndBossPlatform_Rise` (sonic3k.asm:141199-141211). The engine previously
+saw `$07D7`. `loc_1E45A` (sonic3k.asm:42038-42063) applies the incoming-radius
+snap, and `Tails_TouchFloor` (sonic3k.asm:29173-29210) adds the radius delta of
+`-1` while retaining `$EC00`. The corrected final Y is `$07BA`. The independent
+HCZ slice keeps its strict result. [Replay commands and residuals](../../../status/trace-frontier-log.md#2026-11-22--hcz-end-boss-platform-landing).
+
+## Saved-return object order (2026-12-01)
+
+`TestS3kFreshTitleCardSstGraph` checks the five title slots after the
+positioned saved return rebuilds its placement window.
+`TestHczSpinningColumnCachedRelease` checks that an oscillating column
+stays live when only its moving X crosses the coarse boundary, then
+retires when the camera passes its saved anchor.
+
+The Sonic+Tails HCZ4 segment matches the bridge and wall contact status at
+frame 570, then first differs at frame 940 on camera X. Both changes are
+bounded to the saved-return slot graph and column lifetime. Wider entry,
+roster and route obligations remain open.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hcz-saved-return-slot-order-and-mgz-title-lifetime).
+
+## Miniboss results control and title handoff (2026-12-01)
+
+`TestHczMinibossRocketTouchRewind` checks the retained boss slot, the
+independent explosion, the separate pad lock, and the next-pass Wait
+and camera target writes across rewind. The Sonic+Tails trace matches
+both players through the title handoff and reaches the next mapping
+difference at frame 9021. The continuous replay reaches the existing
+Carnival Night admission boundary. Wider entry, viewport and roster
+obligations remain open.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hydrocity-miniboss-victory-to-wait-dispatch).
+
+## Knuckles cutscene exit camera bounds (2026-12-01)
+
+`TestHcz2CutsceneFloorContacts` exercises the previous render bit, the ordered
+camera workers and their continued progress after rewind. The HCZ4 replay
+matches the camera ramp and first differs on Tails animation at frame 2049.
+Wider route, viewport and roster obligations remain open.
+[Replay commands and residuals](../../../status/trace-frontier-log.md#2026-12-01--hydrocity-cutscene-exit-bounds-and-marble-garden-launcher-contact).
+
+## Water-column throw and landing pose (2026-12-02)
+
+`TestHczEndBossWaterColumnControlPolicy` checks that a throw clears the
+column's animation override and writes Roll with the native upward velocity.
+The Sonic+Tails HCZ4 replay checks the resulting Walk animation and the first
+two mapping frames after Tails lands. Camera, viewport and alternate team
+coverage retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-column-release-and-marble-garden-platform-order).
+
+## Dying player and water platform contacts (2026-12-02)
+
+`TestSolidObjectManager#sonic3kDyingSolidPushReleasesWhenTheVerticalBoundsMiss`
+checks Full2's inclusive X edge, its retained in-bounds push and the animation
+write on a vertical miss. The HCZ3 standalone comparison exercises the
+moving vertical block after L8's startup correction. Wider contact families
+and alternate team coverage retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-solid-contact-and-marble-garden-collapse-pose).
+
+`TestHczEndBossWaterColumnControlPolicy` exercises the rising platform's
+positive-control landing, the later spray throw, and the final active pass
+on either descent or defeat. `TestS3kHczEndBossGraphRewind` checks the exact
+restored spray-to-platform reference. The HCZ4 standalone segment matches
+the positive-control landing and the defeat throw.
+
+## Dying Full bounds and spindash release (2026-12-02)
+
+`TestSolidObjectManager#sonic3kDyingSolidPushReleasesWhenTheVerticalBoundsMiss`
+covers both native Full families, including the visible caller used by the
+spinning column. The HCZ3 standalone comparison, with the startup correction,
+checks that Tails's Walk script restarts after the second bounds miss.
+`TestPlayableSpriteMovement#s3kSpindashReleaseChecksBoundaryBeforePublishingReleaseVelocity`
+covers a release with a live Roll cursor as well as the normal transition
+from the spindash pose. The HCZ4 comparison exercises the retained timer
+and the following roll at full speed. Wider team and viewport obligations
+retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-animation-restarts).
+
+## Capsule ride during the victory pose (2026-12-02)
+
+`TestHczEndBossInstance#capsuleResultsKeepTheExistingBodyRideWithoutCarryingSonic`
+exercises the opened capsule's results wait with Sonic already riding the
+body. The solid pass retains the native standing bit and ride identity at
+the position set before the signed ending pose. The Sonic+Tails HCZ4
+replay covers this handoff during its ordinary boss and capsule sequence.
+Wider team and viewport obligations retain the limits above.
+[Replay results](../../../status/trace-frontier-log.md#2026-12-02--hydrocity-capsule-standing-through-the-victory-pose).
+## End-boss turbine after the first attack cycle
+
+`Animate_RawGetSlower` (sonic3k.asm:177902-177942) writes the animation timer
+before testing the slowdown limit. The first wrap at the limit writes a timer
+of seven. The following three frames use the stored delay of six. The second
+wrap writes seven again before `HCZEndBossFan_ResetWait`
+(sonic3k.asm:141148-141151) clears collision and returns to Wait. The next
+spin-up takes 172 dispatches with that retained timer. A fresh fan still
+takes 165 dispatches.
+
+The fan callback allocates the platform, whose own animation then creates
+the spray. The spray's first idle dispatch can add two pixels to a player
+below the water line via `HCZEndBossColumn_PushPlayersFromWater`
+(sonic3k.asm:141827-141854). The two-pixel displacement was the first mismatch
+in the KnucklesSuper HCZ7 and Mega HCZ6 replays.
+
+## End-boss capsule results pose
+
+`Set_PlayerEndingPose` (sonic3k.asm:182073-182084) writes full player control
+and the ending animation, then clears the capsule body's two pushing bits.
+This happens before the body calls `SolidObjectFull`. The signed-control
+rejection reaches `loc_1E0A2` (sonic3k.asm:41557-41568), whose Walk write
+depends on that body's remaining push bit. The HCZ capsule clears its body's
+latch before this check. Its separate button retains independent contact state.
+
+The strict KnucklesSuper HCZ7 replay now completes all 9,390 planned rows
+with no mismatches. The live body push is set on frame 8344 and clears on
+8345, preserving raw animation `$13` with the prior `$56` mapping. The
+Sonic+Tails HCZ4 replay also reaches its complete 3,687-row gate with no
+mismatches when composed with the independent capsule ride correction.
+
+## End-boss platform height on the final solid wait
+
+`HCZEndBossPlatform_CheckRiseCallback` (sonic3k.asm:142159-142177) runs the
+descend callback when the moved Y word passes the water baseline.
+`HCZEndBossPlatform_StartSolidWait` (sonic3k.asm:141244-141249) preserves the
+position from that movement. The final `SolidObjectTop` calls use the retained
+Y word and fraction. The original Mega and solo Tails recordings exercise
+the retained Y at `$0359` and `$07D9`, respectively.
+
+The fixed-point witness checks that the solid wait starts at `$07D9.40`
+when the preceding movement crosses `$07D8`. Mega HCZ6 advances from frame
+3242 Y to frame 3248 air status. Solo Tails HCZ6 advances from frame 3868
+Y to its single remaining Y discrepancy at frame 5119. Both complete
+their planned gates. The tests cover these route and contact obligations
+on the original recordings. Wider viewport, donor, and configuration
+products retain their existing coverage obligations.
+## Act change and air bubbles (2026-12-16)
+
+The [Knuckles recording](s3k-hcz1-sonic.md#water-current-and-falling-bars-2026-12-16)
+crosses the background reload on local row 4,156. Before the handoff
+change all 2,563 later air bubbles matched by position, including
+duplicates. The engine freed four live placements, so the wall acquired
+slot 4 instead of 7, the next bubble got slot 6 instead of 11 and 1,222
+bubble observations differed by slot.
+
+`HCZ1BGE_DoTransition` (sonic3k.asm:105798-105830) resets placement.
+`Offset_ObjectsDuringTransition` (sonic3k.asm:104212-104227) shifts the
+world positions in slots 4 through 93 by −$3600 in X. Hidden monitors 4
+and 6 and path switches 10 and 13 survive. The screen-space countdown
+stays put. The post-results controller owns slot 9 through row 4,771.
+Carrier 11 runs on 4,723–4,881. Its release starts the three gradual
+camera workers in slots 15, 16 and 43. The first two survive through
+5,324 and 4,994 respectively, the third through 4,969.
+
+At base `1eddf2cc3b` with the handoff changes the native comparison matched
+all 4,662 air bubble observations, 1,091 bar and debris observations,
+7,108 transition bubble observations (including 36 awaiting dispatch),
+159 carrier observations, 1,741 path switch observations and 1,760 hidden
+monitor observations. All include physical holds. The check compares
+occupied slots and positions for the named objects. Unused coordinates
+on the camera controllers, the sign's last dispatch and the later Jawz
+explosion have separate checks.
+
+On the updated base `13e2844a9b`, `TestHydrocityActTransition` checks the
+live markers through a real reload, the carrier and camera workers
+through a restore, and the fallback when there is no retained controller.
+Run the Knuckles segment above, `s3k/hcz_completerun` and
+`TestS3kAizTraceReplay#replayMatchesTrace` for the inlet. Keep the two
+Carnival Night floor bubbler checks. A forced transition and the recorded
+routes do not cover every roster, a new cold approach or a full slot table.
+
+## Jawz and blade impacts (2026-12-16)
+
+`HCZEndBossExplosion_Main` (sonic3k.asm:141596-141612) publishes touch
+only for mapping frames 0–2. The raw script repeats frame zero after
+initialization. In Knuckles multibonus `hcz_2`, slot 21 first draws on
+7,555 at (2,864, 304), changes frames on 7,564, 7,572, 7,580 and
+7,588, still draws on 7,596 and frees on 7,597. The collision byte
+alone cannot establish contact. `TestHydrocityBadnikDispatch` checks
+the actual touch window, the final draw and restore for both producers.
+It also sends a blade past the camera to a dry or submerged floor.
+
+The independent comparison on `13e2844a9b` covered `s3k/hcz_completerun`,
+multibonus `hcz_2` and `hcz_6`, Knuckles super emeralds `hcz_7`,
+Sonic and Tails `hcz_3` and solo Tails `hcz_6`. All six replay gates
+passed both times, comparing 69,123 of 71,785 planned rows. Originally
+58 of 68 impacts appeared and 51 occupied the recorded slot. Correcting
+the animation alone recovered the lifetime of those 58. Allowing the
+blades to finish falling offscreen recovered the ten missing impacts.
+All 66 blade and two Jawz explosions now match by creation row, slot,
+position, final draw at +41 and absence at +42. The script implies 25
+harmful and 17 harmless updates. Touch coverage comes from the focused
+tests. These recordings do not cover every roster or viewport.
+
+## Spinning-column animation handoff (2026-12-02)
+
+`TestS3kHczSpinningColumn` checks that capture publishes the twist mapping
+while preserving the rider's animation frame index and timer. Its jump-release
+check still follows the native launch path. On the original Sonic and Tails
+movie, Tails recaptures into a retiring column with his Walk script active and
+resumes the same script phase on the next player pass.
+
+With the retained-results handoff from `af7bede766` composed in, the standalone
+Sonic and Tails HCZ2 replay compares all 14,149 keys on its 14,208-row gate and
+matches every comparison. This adds evidence for one cross-act team and route.
+Viewport, donor, roster, lifecycle, and native presentation breadth remain
+open. [Replay evidence](../../../status/trace-frontier-log.md#2026-12-02--hcz-spinning-column-preserves-the-animation-cursor).
+
+## Solo Tails start position across a held title boundary
+
+`loc_6310` (sonic3k.asm:7788-7795) calls `Get_LevelSizeStart`. Its
+`loc_1BE7A` start-table path (sonic3k.asm:38205-38212) writes the
+player coordinates before the slot has an object routine. The later
+`loc_6468` (sonic3k.asm:7880-7885) calls `SpawnLevelMainSprites`.
+Solo Tails' `loc_6B42` (sonic3k.asm:8415-8422) then adds four to the
+player's Y word.
+
+The original solo Tails recordings exercise this boundary on the Gumball
+load and the Hydrocity-to-Marble Garden handoff. The ROM-backed
+`TestS3kCanonicalEntryLifecycle#soloTailsPublishesNativeStartYBeforeFinalTitleAssembly`
+holds the Hydrocity Act 2 to Marble Garden Act 1 transition, checks
+`$0F00` during the early publication and checks `$0F04` at release.
+It repeats both checks after rewind. Broader route, viewport, and donor
+coverage retain their separate obligations. See the
+[paired replays](../../../status/trace-frontier-log.md#2026-12-03--solo-tails-y-at-the-synchronous-title-boundary).
+
+## Final end-boss platform release
+
+`HCZEndBossPlatform_SolidWait` (sonic3k.asm:141252-141260) checks
+top-solid contact before `Obj_Wait` (sonic3k.asm:178040-178048) subtracts
+from the signed timer word. The zero word still supports riders. On
+underflow, `HCZEndBossPlatform_Delete` (sonic3k.asm:141263-141265)
+calls `Displace_PlayerOffObject` (sonic3k.asm:180142-180159) to clear
+standing and set air. `Go_Delete_Sprite_2` (sonic3k.asm:179237-179240)
+replaces the callback, leaving the slot for its next dispatch.
+
+`TestHczEndBossWaterColumnControlPolicy#solidWaitReleasesStandingPlayerOnUnderflowAndDeletesNextDispatch`
+checks the three dispatches and verifies that release adds no launch speed.
+Mega HCZ6 covers the complete recorded route through the platform's
+retirement. The Sonic and Tails control and the boss graph rewind tests
+exercise the related encounter paths. Other viewport, donor, and
+configuration obligations retain their existing scope. See the
+[paired replay](../../../status/trace-frontier-log.md#2026-12-03--hydrocity-platform-wait-and-rider-release).
+
+## Fan platforms during creator callbacks (2026-12-16)
+
+`TestHostedFanRewind` loads Hydrocity 2 and a packaged test mod. A creator
+callback asks the native registry for the fan at (10640, 672) and a submerged
+fan. The player stands on the platform while the test captures its dynamic
+identity in the solid registry. After forced reconstruction, the platform and
+bubble belong to the game. The creator object keeps its original class loader.
+The test advances ten more frames and compares all rewind entries. A helper
+constructed directly by the restored mod still faults against that mod.
+
+The fixture positions Sonic and builds the fans through the live registry.
+It does not enable the unpublished Typing course or certify its full route.
+
+### Last hit during a turbine spin
+
+`TestHczEndBossLastSpin` puts the final hit on either side of the point
+where the fan has time to raise a column. It checks the contact flag,
+water particles and shared random state through the end of the spin.
+It also checks the first movement of the body, housing and fan, their
+separate lifetimes and the music change after a destructive rewind.
+The two cases start at the boss. Earlier platform contact and the
+approach still require the route recordings.
+
+### Escape after a moving hit
+
+The hit in `hcz_completerun` moves the boss from Y 1,927 to 1,926
+and the ship from 1,939 to 1,938. `HCZEndBoss_Main`
+(sonic3k.asm:140878-140884) finishes the routine before checking
+for defeat. The first wait decrement comes one pass later.
+
+`TestHczEndBossLastSpin` checks that velocity and fractional position
+advance on that turn. With the S3K ROM, `TestHczEndBossFatalHitPass`
+compares the movement against an unhit turn, then restores between
+the touch and boss dispatch. It checks each interval from the
+recording. The parts separate 64 updates after the hit, the flame
+appears 27 updates later and expires another 257 updates later.
+The controller stops drawing random numbers before expiry.
+
+## Rewind during arena entry
+
+`TestS3kEndBossCameraGateRewind` rebuilds the boss partway through
+the camera lock and again after the ship appears. It compares camera
+bounds, music, position, random state and the number of parts on each
+update. On the team route, restore at row 1445 of `hcz_4`. There should
+still be one ship at 1447 and Sonic's Y speed at 1650 should be +$108.
+The isolated test stops during descent.

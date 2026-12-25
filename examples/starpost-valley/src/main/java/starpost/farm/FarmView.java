@@ -42,6 +42,8 @@ public final class FarmView {
     public static final int FIELD_X = 176;
     public static final int DOOR_X = 76;
     public static final int SIGNPOST_X = 150;
+    /** Screen row just above the farmhouse doorway (where its "in reach" marker points). */
+    private static final int DOOR_TOP = FIELD_TOP - 36;
     public static final int GATE_X = FIELD_X + Farm.COLUMNS * 16 + 56;
     /** The farm pond in the field's front corner below the house: world x span and feet rows. */
     public static final int POND_X0 = 22;
@@ -80,6 +82,22 @@ public final class FarmView {
     private int wateredRow, wateredColumn;
     private boolean wateredLeft;
     private final Anim anim = new Anim();
+    /** The overnight faint: ticks since it began, or -1 while awake (the play screen steps it). */
+    private int passOut = -1;
+    /**
+     * Which faint the farmer plays (options trialled for the owner; see {@link #passOutPose}):
+     * 0 dozes, tips back and lies on his back; 1 dozes on his feet; 2 teeters and falls on his front.
+     */
+    public int passOutStyle = 0;
+    /** Faint timing: standing with the "zzz", then nodding, then the fall. */
+    public static final int PASS_OUT_NOD = 40;
+    public static final int PASS_OUT_FALL = 80;
+    private static final int PASS_OUT_TIP = 8;
+    /** Map_Sonic frames: lying on his back with his legs up, and lying flat on his front. */
+    private static final int SONIC_ON_BACK = 0xEC;
+    private static final int SONIC_FACE_DOWN = 0xAA;
+    /** Lying-down pictures: a ROM pose turned on its side, made once per frame. */
+    private final java.util.Map<SceneSprite, SceneSprite> lying = new java.util.HashMap<>();
     private final starpost.art.Dust dust;
     private final starpost.art.TailsTails tails;
     /** The farm loop (block 53 standing in the back wall): a lap at speed refills Momentum. */
@@ -140,6 +158,7 @@ public final class FarmView {
     /** Puts the farmer at the house door (morning) or at the gate (coming home). */
     public void arrive(boolean atGate) {
         wateredAt = -100;
+        passOut = -1;
         runner.x = atGate ? GATE_X - 30 : DOOR_X + 6;
         runner.depth = atGate ? 40 : 4;
         runner.facingLeft = atGate;
@@ -147,6 +166,25 @@ public final class FarmView {
         runner.depthSpeed = 0;
         runner.height = 0;
         camera = clampCamera(runner.x - shell.width() / 2f);
+    }
+
+    /** Past two in the morning: the farmer stops where he stands and starts to drop off. */
+    public void passOut() {
+        passOut = 0;
+        looping = dashing = false;
+        chargeTicks = 0;
+        runner.rolling = runner.pushing = false;
+        runner.speed = runner.depthSpeed = 0;
+        runner.height = 0;
+        runner.skid = 0;
+        wateredAt = -100;
+    }
+
+    /** One tick of the faint (instead of {@link #update}). */
+    public void stepPassOut() {
+        if (passOut >= 0) {
+            passOut++;
+        }
     }
 
     public void snapCamera() {
@@ -224,7 +262,7 @@ public final class FarmView {
             runner.rolling = true;
         }
         // The house door: walk to it and press up at the back of the field.
-        if (Math.abs(runner.x - DOOR_X) < 12 && runner.depth < 6 && in.upPressed) {
+        if (atDoor() && in.upPressed) {
             request = Request.SLEEP;
         }
         if (runner.x >= GATE_X + 8 && (runner.speed > 0 || runner.pushing && !runner.facingLeft)) {
@@ -261,7 +299,8 @@ public final class FarmView {
             int bonus = Farmers.lapBonus(game.farmer, now - lastLapAt >= 60);
             lastLapAt = now;
             game.restoreBySpeed(bonus);
-            shell.toast(game.stamina ? "NICE LAP!" : "LAP! +" + bonus + " MOMENTUM");
+            shell.toast(game.stamina ? shell.t("farm.lap_stamina")
+                    : shell.t("farm.lap_momentum", java.util.Map.of("bonus", bonus)));
             shell.sfx(Sfx.RING);
         }
     }
@@ -277,7 +316,7 @@ public final class FarmView {
     /** The action button: water ahead, work underfoot with other abilities, or use the signpost. */
     private Request act(Game game) {
         // The signpost first: a neighbour standing beside it must not stop the shipping.
-        if (Math.abs(runner.x - SIGNPOST_X) < 18 && runner.depth < 22) {
+        if (atSignpost()) {
             return Request.SHIP;
         }
         if (interact.getAsBoolean()) {
@@ -288,9 +327,9 @@ public final class FarmView {
             if (held != null && held.id().equals("water_shield")) {
                 game.waterCharges = game.waterCapacity;
                 shell.sfx(Sfx.BUBBLE_SHIELD);
-                shell.toast("WATERING CAN FULL: " + game.waterCapacity);
+                shell.toast(shell.t("farm.can_full", java.util.Map.of("count", game.waterCapacity)));
             } else if (!pondAction.getAsBoolean()) {
-                shell.toast("THE FARM POND. HOLD THE WATERING CAN OR A ROD.");
+                shell.toast(shell.t("farm.pond_hint"));
             }
             return Request.NONE;
         }
@@ -300,7 +339,7 @@ public final class FarmView {
         }
         Plot plot = game.farm.plot(rc[0], rc[1]);
         if (plot == null) {
-            shell.toast("THIS LAND IS STILL OVERGROWN");
+            shell.toast(shell.t("farm.overgrown"));
             shell.sfx(Sfx.ERROR);
             return Request.NONE;
         }
@@ -320,7 +359,7 @@ public final class FarmView {
         if (!plot.tilled || plot.cover != Plot.GRASS || plot.object != null) {
             shell.sfx(Sfx.ERROR);
         } else if (game.waterCharges <= 0) {
-            shell.toast("THE WATERING CAN IS EMPTY. REFILL AT WATER.");
+            shell.toast(shell.t("farm.can_empty"));
             shell.sfx(Sfx.ERROR);
         } else if (!plot.watered && spend(game, 1)) {
             plot.watered = true;
@@ -358,7 +397,7 @@ public final class FarmView {
                 }
             }
             if (chest != null && !empty(chest) || locked) {
-                shell.toast(why != null ? why : "EMPTY IT FIRST");
+                shell.toast(why != null ? why : shell.t("farm.empty_first"));
                 shell.sfx(Sfx.ERROR);
             } else if (game.inventory.add(game.item(plot.object), 1) == 0) {
                 game.farm.chests.remove(row + "." + column);
@@ -378,7 +417,7 @@ public final class FarmView {
             shell.sfx(Sfx.DOOR_OPEN);
             return Request.CHEST;
         }
-        shell.toast(game.item(plot.object).text());
+        shell.toast(starpost.core.Msg.itemText(shell.messages(), game.item(plot.object)));
         return Request.NONE;
     }
 
@@ -399,13 +438,15 @@ public final class FarmView {
             int count = crop.yield();
             if (game.has("supergrower") && game.rng.nextInt(10) == 0) {
                 count *= 2;
-                shell.toast("A DOUBLE HARVEST!");
+                shell.toast(shell.t("farm.double_harvest"));
             }
             game.xp(starpost.core.Skills.FARMING, 1 + produce.price() / 10);
             int leftover = game.inventory.add(produce, count);
             if (leftover > 0) {
-                shell.toast("NO ROOM FOR " + produce.name());
+                shell.toast(shell.t("farm.no_room_for", java.util.Map.of(
+                        "item", starpost.core.Msg.itemName(shell.messages(), produce))));
             }
+            shell.pickup(produce, count - leftover);
             shell.sfx(Sfx.GRAB);
             marked(row, column);
             return;
@@ -422,7 +463,7 @@ public final class FarmView {
         }
         if (held != null && held.kind() == Kind.PLACEABLE) {
             if (plot.crop != null) {
-                shell.toast("SOMETHING IS GROWING THERE");
+                shell.toast(shell.t("farm.growing_there"));
                 shell.sfx(Sfx.ERROR);
             } else {
                 plot.object = held.id();
@@ -435,11 +476,12 @@ public final class FarmView {
         if (held != null && held.kind() == Kind.SEED) {
             CropDef crop = game.catalog.cropFromSeed(held.id());
             if (!plot.tilled || plot.crop != null) {
-                shell.toast(plot.tilled ? "SOMETHING IS ALREADY GROWING" : "TILL THE SOIL FIRST");
+                shell.toast(shell.t(plot.tilled ? "farm.already_growing" : "farm.till_first"));
                 shell.sfx(Sfx.ERROR);
             } else if (!crop.grows(game.calendar.season())
                     && !(game.flags.contains("capsule_garden") && row < 2 && column < 12)) {
-                shell.toast(held.name() + " WON'T GROW THIS SEASON");
+                shell.toast(shell.t("farm.wrong_season", java.util.Map.of(
+                        "item", starpost.core.Msg.itemName(shell.messages(), held))));
                 shell.sfx(Sfx.ERROR);
             } else {
                 plot.crop = crop.id();
@@ -468,10 +510,12 @@ public final class FarmView {
         if (found.startsWith("rings:")) {
             int n = Integer.parseInt(found.substring(6));
             game.rings += n;
-            shell.toast("BURIED RINGS! +" + n);
+            shell.toast(shell.t("farm.buried_rings", java.util.Map.of("count", n)));
             shell.sfx(Sfx.RING);
         } else if (game.inventory.add(game.item(found), 1) == 0) {
-            shell.toast("DUG UP: " + game.item(found).name());
+            shell.toast(shell.t("farm.dug_up", java.util.Map.of(
+                    "item", starpost.core.Msg.itemName(shell.messages(), game.item(found)))));
+            shell.pickup(game.item(found), 1);
             shell.sfx(Sfx.GRAB);
         }
     }
@@ -483,7 +527,7 @@ public final class FarmView {
             case Plot.WEED -> {
                 if (spend(game, 1)) {
                     plot.cover = Plot.GRASS;
-                    game.inventory.add(game.item("fibre"), 1);
+                    shell.pickup(game.item("fibre"), 1 - game.inventory.add(game.item("fibre"), 1));
                     game.xp(starpost.core.Skills.RANGING, 1);
                     shell.sfx(fire ? Sfx.FIRE_SHIELD : Sfx.GRAB);
                     marked(row, column);
@@ -491,8 +535,7 @@ public final class FarmView {
             }
             case Plot.ROCK, Plot.STUMP -> {
                 if (!fire && !punch) {
-                    shell.toast(plot.cover == Plot.ROCK ? "A FIRE SHIELD WOULD BREAK THIS ROCK"
-                            : "A FIRE SHIELD WOULD CLEAR THIS STUMP");
+                    shell.toast(shell.t(plot.cover == Plot.ROCK ? "farm.need_fire_rock" : "farm.need_fire_stump"));
                     shell.sfx(Sfx.ERROR);
                 } else if (spend(game, 4)) {
                     boolean rock = plot.cover == Plot.ROCK;
@@ -500,7 +543,9 @@ public final class FarmView {
                     if (game.has("lumberjack")) {
                         wood *= 2;
                     }
-                    game.inventory.add(game.item(rock ? "marble_chip" : "palm_wood"), rock ? 3 : wood);
+                    Item got = game.item(rock ? "marble_chip" : "palm_wood");
+                    int amount = rock ? 3 : wood;
+                    shell.pickup(got, amount - game.inventory.add(got, amount));
                     game.xp(rock ? starpost.core.Skills.SCRAPPING : starpost.core.Skills.RANGING, rock ? 3 : 5);
                     shell.sfx(plot.cover == Plot.ROCK ? Sfx.BREAK : Sfx.CHOP_TREE);
                     plot.cover = Plot.GRASS;
@@ -516,7 +561,7 @@ public final class FarmView {
         if (game.spend(cost)) {
             return true;
         }
-        shell.toast("OUT OF MOMENTUM - TAKE A LAP!");
+        shell.toast(shell.t("farm.out_of_momentum"));
         shell.sfx(Sfx.ERROR);
         return false;
     }
@@ -567,7 +612,7 @@ public final class FarmView {
             runner.depthSpeed = 0;
             slowOnWater = 0;
             shell.sfx(Sfx.SPLASH);
-            shell.toast(Sneakers.runsOnWater(tier) ? "TOO SLOW! KEEP RUNNING ON WATER" : "SPLASH! BACK ON THE BANK");
+            shell.toast(shell.t(Sneakers.runsOnWater(tier) ? "farm.too_slow_water" : "farm.splash_bank"));
         } else {
             onWater = true;
         }
@@ -591,6 +636,16 @@ public final class FarmView {
     private boolean nearPond() {
         float feet = feetY();
         return runner.x > POND_X0 - 10 && runner.x < POND_X1 + 10 && feet > POND_TOP - 14 && feet < POND_BOTTOM + 8;
+    }
+
+    /** In reach of the shipping signpost (the action button ships). */
+    public boolean atSignpost() {
+        return Math.abs(runner.x - SIGNPOST_X) < 18 && runner.depth < 22;
+    }
+
+    /** At the house door (up goes to bed). */
+    private boolean atDoor() {
+        return Math.abs(runner.x - DOOR_X) < 12 && runner.depth < 6;
     }
 
     /** {row, column} of the plot under the farmer's feet, or null outside the field. */
@@ -660,7 +715,7 @@ public final class FarmView {
         Game game = shell.game;
         int w = canvas.width(), h = canvas.height();
         int cx = Math.round(camera);
-        canvas.drawBackdrop(look.backdrop(light), 0, 0, w, WALL_FLOOR + 8, 40, cx, shell.ticks);
+        canvas.drawBackdrop(look.lit(), 0, 0, w, WALL_FLOOR + 8, 40, cx, shell.ticks);
         for (int column = 0; column < wall.length; column++) {
             int x = column * Art.BLOCK - cx;
             if (x > w || x + Art.BLOCK < 0) {
@@ -734,8 +789,22 @@ public final class FarmView {
                 default -> here.get((int) item[2]).draw(shell, canvas, cx, 0, tint);
             }
         }
-        for (Actor actor : here) {
+    }
+
+    /** Bubbles, names and reach prompts: drawn after the night shade, so night never dims them. */
+    public void drawOverlay(SceneCanvas canvas) {
+        int cx = Math.round(camera);
+        for (Actor actor : actors.apply(Actor.FARM)) {
             actor.drawOver(shell, canvas, cx, 0);
+        }
+        // The signpost and the door say when they are in reach, as neighbours do.
+        if (passOut < 0 && !looping && !dashing && chargeTicks == 0 && runner.height == 0) {
+            if (atSignpost()) {
+                SceneSprite sign = shell.art.signpost.frame(0);
+                starpost.ui.Prompt.draw(canvas, SIGNPOST_X - cx, FIELD_TOP + 10 - sign.height() - 2, shell.ticks);
+            } else if (atDoor()) {
+                starpost.ui.Prompt.draw(canvas, DOOR_X - cx, DOOR_TOP, shell.ticks);
+            }
         }
     }
 
@@ -777,6 +846,9 @@ public final class FarmView {
     }
 
     private void drawCursor(SceneCanvas canvas, int cx) {
+        if (passOut >= 0) {
+            return;
+        }
         int[] rc = actionPlot();
         if (rc == null || shell.game.farm.plot(rc[0], rc[1]) == null) {
             return;
@@ -841,13 +913,86 @@ public final class FarmView {
         }
     }
 
+    /**
+     * The faint's picture at its current tick, pick-and-mixed from the farmer's own S3K frames.
+     * Sonic yawns and dozes off on his feet with AniSonic0A's frames (docs/skdisasm/General/Sprites/Sonic/Anim - Sonic.asm:54-55):
+     * $C5 and $C6 yawning, $C7 eyes shut. Then, by {@link #passOutStyle}: 0 tips back in the hurt
+     * frame (AniSonic1A, $8D) and lies on his back, legs up ($EC); 1 stays asleep standing; 2
+     * teeters (AniSonic06) and lies flat on his front ($AA, AniSonic11's). Tails and Knuckles,
+     * whose sheets differ, nod in their crouch and lie down in their death frame turned on its back.
+     */
+    private SceneSprite passOutPose(SceneSpriteSet set) {
+        int t = passOut;
+        if (t < PASS_OUT_NOD / 2) {
+            return scriptFrame(set, Anim.WAIT, 0);
+        }
+        if (!shell.game.farmer.equals("sonic")) {
+            if (t < PASS_OUT_FALL || passOutStyle == 1) {
+                int[] duck = set.animationFrames(Anim.DUCK);
+                int n = duck == null ? 1 : duck.length;
+                return scriptFrame(set, Anim.DUCK, Math.min(n - 1, (t - PASS_OUT_NOD / 2) / 12 % (n + 1)));
+            }
+            return t < PASS_OUT_FALL + PASS_OUT_TIP ? scriptFrame(set, Anim.HURT, 0)
+                    : lyingDown(scriptFrame(set, Anim.DEATH, 0), true);
+        }
+        if (t < PASS_OUT_FALL || passOutStyle == 1) {
+            // AniSonic0A: $BA, $C5, $C6 x6, $C7 x12 - the yawn, then asleep on his feet.
+            int step = t < PASS_OUT_NOD - 10 ? 1 : t < PASS_OUT_NOD + 10 ? 2 : 8;
+            return scriptFrame(set, Anim.DOZE, step);
+        }
+        if (passOutStyle == 2) {
+            if (t < PASS_OUT_FALL + 24) {
+                return scriptFrame(set, Anim.BALANCE, (t - PASS_OUT_FALL) / 8);
+            }
+            return set.frame(SONIC_FACE_DOWN);
+        }
+        return t < PASS_OUT_FALL + PASS_OUT_TIP ? scriptFrame(set, Anim.HURT, 0) : set.frame(SONIC_ON_BACK);
+    }
+
+    private static SceneSprite scriptFrame(SceneSpriteSet set, int script, int index) {
+        int[] frames = set.animationFrames(script);
+        if (frames == null || frames.length == 0) {
+            return set.frame(0);
+        }
+        return set.frame(frames[Math.min(index, frames.length - 1)]);
+    }
+
+    /**
+     * A ROM pose on its side with its feet origin at the bottom centre: turned a quarter anticlockwise
+     * (head behind him: fallen back) or clockwise (head ahead: fallen forward).
+     */
+    private SceneSprite lyingDown(SceneSprite pose, boolean onBack) {
+        SceneSprite key = new SceneSprite(pose.image(), onBack ? 1 : 0, 0);
+        SceneSprite cached = lying.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        SceneImage image = pose.image();
+        int w = image.width(), h = image.height();
+        int[] out = new int[w * h];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int nx = onBack ? y : h - 1 - y, ny = onBack ? w - 1 - x : x;
+                out[ny * h + nx] = image.pixel(x, y);
+            }
+        }
+        SceneSprite turned = new SceneSprite(new SceneImage(h, w, out), h / 2, w);
+        lying.put(key, turned);
+        return turned;
+    }
+
+    /** The farmer's current picture: the faint's, or the animation's. */
+    private SceneSprite farmerPose(SceneSpriteSet set) {
+        return passOut >= 0 ? passOutPose(set) : anim.pose(set);
+    }
+
     /** The farmer's body origin (the ROM's x_pos/y_pos row) for feet on screen row {@code feet}. */
     private float originY(float feet) {
         if (looping) {
             return loopY();
         }
-        SceneSprite pose = anim.pose(shell.art.farmer(shell.game.farmer));
-        return anim.id() == Anim.ROLL ? feet - 15 : feet - (pose.height() - pose.originY());
+        SceneSprite pose = farmerPose(shell.art.farmer(shell.game.farmer));
+        return passOut < 0 && anim.id() == Anim.ROLL ? feet - 15 : feet - (pose.height() - pose.originY());
     }
 
     private void drawFarmer(SceneCanvas canvas, SceneDraw tint, int cx) {
@@ -864,10 +1009,10 @@ public final class FarmView {
         float x = runner.x - cx, ground = feetY();
         canvas.fill(Math.round(x) - 9, Math.round(ground) - 2, 18, 4, 0x60000000);
         SceneSpriteSet set = shell.art.farmer(shell.game.farmer);
-        SceneSprite pose = anim.pose(set);
+        SceneSprite pose = farmerPose(set);
         SceneDraw style = tint.withFlipX(runner.facingLeft);
         float originY = originY(ground - runner.height);
-        if (isTails) {
+        if (isTails && passOut < 0) {
             tails.draw(canvas, shell.art.tailsTails, x, originY, style);
         }
         canvas.draw(pose, x, originY, style);

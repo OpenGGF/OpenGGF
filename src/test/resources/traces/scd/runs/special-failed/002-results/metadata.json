@@ -1,0 +1,13 @@
+{
+  "trace_profile": "scd_special_results",
+  "special_stage_index": 0,
+  "bk2_frame_offset": 14289,
+  "trace_frame_count": 505,
+  "trace_schema": 5,
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "game": "scd",
+  "source_bk2": "special-failed.bk2",
+  "source_bk2_sha256": "11b3b82a21c0cfd0136b018573c8fee9b54a8a832ba97304f150ce9129e89797",
+  "recording_date": "2026-12-01"
+}

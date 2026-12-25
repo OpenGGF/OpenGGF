@@ -61,8 +61,9 @@ frames or icons. Evidence and scoring history:
   row only, and on every row only when the visible types differ (the path browser's
   ROM?, the shader picker's formats). Every focusable keypad cell is a real key.
 - Mod-owned pages (the bundled Time Attack mode, examples) cannot import `MenuChrome`:
-  they echo it with their own helper on the public scene canvas (Time Attack's
-  `openggf.timeattack.ui.MenuPage`): bold canvas text for titles and the launch
+  use public `SceneMenuChrome` drawing helpers and `MenuTheme` colours/dimensions on
+  the scene canvas. Legacy page helpers (such as Time Attack's
+  `openggf.timeattack.ui.MenuPage`) can migrate incrementally: bold canvas text for titles and the launch
   button, `NameFont` for rows and sentences, `CompactFont` capitals for key caps and
   tags, all measured with the face that draws them. Do not change `NameFont` or the
   creator contract to make a page fit. Their read-only details page (F1, R3 on a pad) carries
@@ -71,7 +72,8 @@ frames or icons. Evidence and scoring history:
   without losing a character; a room's details key opens Room details, not a second reader.
   Narrow footers leave out arrow hints and shortcuts that repeat a row before the action,
   Details and Back (`MenuPage.fitHints`). Examples follow the scene convention (A, C or Start
-  confirm; B goes back) and name the device pressed last, as Act Practice's `PracticePage` does.
+  confirm; B goes back) and name the device pressed last, as Act Practice’s
+  [PracticeScene](../../../examples/act-practice/src/main/java/practice/PracticeScene.java) does.
   Pad caps come from `SceneContext.buttonLabel(button, true)` (Genesis A is the west button, X on
   Xbox), never fixed Genesis letters; a raw Enter or Escape the player bound to the opposite button
   follows the binding, so one press never both confirms and goes back.

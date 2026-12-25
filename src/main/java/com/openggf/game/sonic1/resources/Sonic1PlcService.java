@@ -3,6 +3,7 @@ package com.openggf.game.sonic1.resources;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.resources.PlcLifecycleService;
 import com.openggf.game.resources.QueueDiagnosticSnapshot;
@@ -23,6 +24,7 @@ public final class Sonic1PlcService
         implements PlcLifecycleService, RewindSnapshottable<NemesisPlcQueueSnapshot> {
     public static final String REWIND_KEY = "sonic1-plc-service";
     private static final int SAFE_QUEUE_CAPACITY = 15;
+    private static final int FAST_PATTERNS_PER_PASS = 9;
 
     private final Rom rom;
     private final NemesisPlcServiceQueue queue;
@@ -43,11 +45,11 @@ public final class Sonic1PlcService
         this.queue = Objects.requireNonNull(queue, "queue");
     }
 
-    /** Models S1 {@code NewPLC}: replace idle waiting descriptors from one ROM PLC. */
+    /** Models S1 {@code NewPLC}: cancel active decoding and replace descriptors from one ROM PLC. */
     public void replaceQueued(int plcId) throws IOException {
         Submission submission = readSubmission(plcId);
         requireReplacementFits(submission.definition());
-        queue.replaceQueued(submission.definition(), submission.patternCounts());
+        queue.replaceIncludingActive(submission.definition(), submission.patternCounts());
     }
 
     /** Models S1 {@code AddPLC}: append every descriptor from one ROM PLC. */
@@ -57,25 +59,28 @@ public final class Sonic1PlcService
         queue.append(submission.definition(), submission.patternCounts());
     }
 
-    /** Models S1 {@code ClearPLC}; an active decoder is never interrupted. */
+    /**
+     * ClearPLC (sonic.asm:1363-1372) clears through v_plc_buffer_end,
+     * including v_plc_patternsleft (_Variables.asm:165-177). NewPLC calls
+     * it before copying the replacement (sonic.asm:1336-1355). This cancels
+     * active decoding; AddPLC alone preserves it. FixBugs=0 is retained:
+     * no change to RunPLC's early counter publication or sixteenth-slot policy.
+     */
     public void clearQueued() {
-        queue.clearQueued();
+        queue.clearIncludingActive();
     }
 
     /** Preflights and atomically commits an ordered native Clear/New/Add PLC sequence. */
     public void transact(Operation... operations) throws IOException {
         List<PreparedOperation> prepared = new java.util.ArrayList<>(operations.length);
         int occupied = occupiedDescriptorCount();
-        boolean active = queue.capture().activeEntry() != null;
         for (Operation operation : operations) {
             Submission submission = operation.kind() == OperationKind.CLEAR ? null : readSubmission(operation.plcId());
             switch (operation.kind()) {
                 case CLEAR -> {
-                    if (active) throw new IllegalStateException("cannot mutate queued PLC entries while the decoder is active");
                     occupied = 0;
                 }
                 case REPLACE -> {
-                    if (active) throw new IllegalStateException("cannot mutate queued PLC entries while the decoder is active");
                     occupied = submission.definition().entries().size();
                 }
                 case APPEND -> occupied += submission.definition().entries().size();
@@ -84,8 +89,8 @@ public final class Sonic1PlcService
             prepared.add(new PreparedOperation(operation.kind(), submission));
         }
         for (PreparedOperation operation : prepared) {
-            if (operation.kind() == OperationKind.CLEAR) queue.clearQueued();
-            else if (operation.kind() == OperationKind.REPLACE) queue.replaceQueued(operation.submission().definition(), operation.submission().patternCounts());
+            if (operation.kind() == OperationKind.CLEAR) queue.clearIncludingActive();
+            else if (operation.kind() == OperationKind.REPLACE) queue.replaceIncludingActive(operation.submission().definition(), operation.submission().patternCounts());
             else queue.append(operation.submission().definition(), operation.submission().patternCounts());
         }
     }
@@ -128,7 +133,27 @@ public final class Sonic1PlcService
 
     /** Models S1's nine-pattern fast VBlank service. */
     public void serviceFastVBlank() {
-        queue.servicePatterns(9);
+        queue.servicePatterns(FAST_PATTERNS_PER_PASS);
+    }
+
+    /** Uninterrupted native initial title queue duration, including its first arm pass. */
+    public static int initialTitleQueuePasses(RomByteReader rom, int zoneIndex) {
+        int headers = resolve(rom, Sonic1Constants.LEVEL_HEADERS_ADDR);
+        int table = resolve(rom, Sonic1Constants.ART_LOAD_CUES_ADDR);
+        int primary = rom.readU8(headers + zoneIndex * 16);
+        // Level_NoPLC (docs/s1disasm/sonic.asm:2725-2737) adds Main2.
+        // Level_TtlCardLoop (docs/s1disasm/sonic.asm:2814-2842) calls RunPLC
+        // at the end of an iteration to arm the next entry. Its first
+        // ProcessPLC_9Tiles pass occurs on the following iteration.
+        int passes = 1;
+        for (int plc : new int[]{primary, 1}) {
+            if (plc == 0) continue;
+            for (var entry : PlcParser.parse(rom, table, plc).entries()) {
+                int patterns = rom.readU16BE(entry.romAddr()) & 0x7fff;
+                passes += Math.ceilDiv(patterns, FAST_PATTERNS_PER_PASS);
+            }
+        }
+        return passes;
     }
 
     /** Returns whether either the active decoder or a waiting ROM PLC descriptor remains. */
@@ -162,7 +187,7 @@ public final class Sonic1PlcService
             case TITLE_SCREEN, LEVEL_SELECT, LEVEL_TITLE_CARD, PALETTE_FADE,
                     SPECIAL_STAGE_RESULTS, CREDITS_TEXT, ENDING, POST_CREDITS ->
                     serviceFastVBlank();
-            case ORDINARY_LEVEL, CREDITS_DEMO, CREDITS_DEMO_FADE, NORMAL_PAUSE ->
+            case ORDINARY_LEVEL, LEVEL_ENTRY_WAIT, CREDITS_DEMO, CREDITS_DEMO_FADE, NORMAL_PAUSE ->
                     serviceLevelVBlank();
             case CONTINUE_SCREEN, LAG, SPECIAL_STAGE, TWO_PLAYER_RESULTS, SPECIAL_STAGE_PAUSE -> {
                 // The selected S1 VBlank handler does not service PLCs.
@@ -182,7 +207,7 @@ public final class Sonic1PlcService
         return switch (phase) {
             case TITLE_SCREEN, LEVEL_SELECT, LEVEL_TITLE_CARD, ORDINARY_LEVEL,
                     PALETTE_FADE, SPECIAL_STAGE_RESULTS, CREDITS_TEXT, CREDITS_DEMO -> true;
-            case CONTINUE_SCREEN, LAG, SPECIAL_STAGE, TWO_PLAYER_RESULTS, CREDITS_DEMO_FADE,
+            case CONTINUE_SCREEN, LAG, SPECIAL_STAGE, TWO_PLAYER_RESULTS, LEVEL_ENTRY_WAIT, CREDITS_DEMO_FADE,
                     ENDING, POST_CREDITS, NORMAL_PAUSE, SPECIAL_STAGE_PAUSE -> false;
         };
     }

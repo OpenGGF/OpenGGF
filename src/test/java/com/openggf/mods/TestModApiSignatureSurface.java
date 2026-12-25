@@ -6,6 +6,8 @@ import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.mods.code.ModApiSignatureSurface;
 import com.openggf.mods.code.ModApiSurfaceInventory;
 import com.openggf.physics.GroundSensor;
+import com.openggf.stageplay.StageplayDocument.DialogueSkin;
+import com.openggf.tests.SharedArchUnitClasses;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import org.junit.jupiter.api.Test;
@@ -28,10 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestModApiSignatureSurface {
-    private static final String CANDIDATE_BASELINE = "mods/mod-api-signatures-0.7.txt";
     private static final String PLATFORM_ALLOWLIST = "mods/mod-api-platform-allowlist.txt";
     private static final String ENGINE_INTERNAL_BASELINE = "mods/mod-api-engine-internal-types.txt";
-    private static final SemanticVersion CANDIDATE_VERSION = new SemanticVersion(0, 7, 0);
 
     @Test
     void groundPoseRecordRetainsItsThreeComponentContract() {
@@ -48,6 +48,23 @@ class TestModApiSignatureSurface {
         assertEquals(value.hashCode(), reconstructed.hashCode());
         assertEquals("PlayerGroundPoseRules[movingCrouchThreshold=256, skidThresholdPreservesLowByte=true, "
                 + "balanceFacingFlipRestartsScript=false]", value.toString());
+    }
+
+    @Test
+    void dialogueSkinRetainsTheShortConstructorAndTenComponentPattern() {
+        var plain = new DialogueSkin("intro", -1, -2, -3, -4, 6, "", 0, true);
+        var menu = new DialogueSkin("intro", -1, -2, -3, -4, 6, "", 0, true, "s3k-menu");
+        assertEquals("", plain.font());
+        assertEquals("s3k-menu", menu.font());
+        // Another component would break these callers even if the constructors stayed available.
+        for (var skin : List.of(plain, menu)) {
+            var copy = switch (skin) {
+                case DialogueSkin(var id, var text, var name, var panel, var border,
+                        var padding, var asset, var inset, var pointer, var font) ->
+                        new DialogueSkin(id, text, name, panel, border, padding, asset, inset, pointer, font);
+            };
+            assertEquals(skin, copy);
+        }
     }
 
     @Retention(RetentionPolicy.CLASS)
@@ -127,8 +144,7 @@ class TestModApiSignatureSurface {
 
     @Test
     void annotatedClasspathInventoryExactlyMatchesRecursiveSurface() {
-        Set<String> annotated = new ClassFileImporter()
-                .importPath(TestSessionOutputPaths.compiledClasses())
+        Set<String> annotated = SharedArchUnitClasses.production()
                 .stream()
                 .filter(type -> type.isAnnotatedWith(ModApi.class))
                 .map(type -> type.getName())
@@ -162,17 +178,6 @@ class TestModApiSignatureSurface {
         assertTrue(surface.contains(com.openggf.level.objects.ShieldProjectileMotion.Velocity.class));
         assertFalse(surface.contains(com.openggf.game.sonic3k.objects.badniks.CaterkillerJrHeadInstance.class));
         assertFalse(surface.contains(com.openggf.game.sonic3k.objects.badniks.S3kBadnikProjectileInstance.class));
-    }
-
-    @Test
-    void candidateZeroSevenSurfaceIsPinnedToTheCurrentSurface() throws Exception {
-        List<String> candidate = readBaseline(CANDIDATE_BASELINE);
-        assertEquals(new ArrayList<>(new TreeSet<>(candidate)), candidate,
-                "Candidate API 0.7 baseline must be unique, sorted canonical UTF-8 text");
-        assertEquals(new ArrayList<>(ModApiSignatureSurface.snapshotLines()), candidate,
-                "Review current changes and regenerate mod-api-signatures-0.7.txt");
-        assertEquals(CANDIDATE_VERSION, ModApiVersion.CURRENT,
-                "The current Mod API version must match the 0.7 baseline");
     }
 
     @Test

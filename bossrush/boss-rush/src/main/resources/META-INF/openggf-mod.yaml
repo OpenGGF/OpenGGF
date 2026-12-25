@@ -1,0 +1,14 @@
+formatVersion: 1
+id: boss-rush
+name: Boss Rush
+version: 1.0.0
+authors:
+  - OpenGGF contributors
+description: Take on bosses from Sonic 1, Sonic 2 and Sonic 3 & Knuckles in one run. Opens through Extras > Boss Rush.
+engineApiRange: ">=0.8.0 <0.9.0"
+type: patch
+baseGame: any
+entrypoint: openggf.bossrush.BossRushMod
+dependencies: []
+audioOverrides: {}
+artOverrides: {}

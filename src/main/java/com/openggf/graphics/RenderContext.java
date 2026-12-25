@@ -3,9 +3,10 @@ package com.openggf.graphics;
 import com.openggf.game.GameId;
 import com.openggf.level.Palette;
 
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,63 +27,119 @@ public class RenderContext {
     /** Number of palette lines per context (matches Mega Drive's 4 palette lines). */
     public static final int LINES_PER_CONTEXT = 4;
 
-    private static final Map<GameId, RenderContext> donorContexts = new LinkedHashMap<>();
-    private static final Collection<RenderContext> donorContextView =
-            Collections.unmodifiableCollection(donorContexts.values());
-    private static final java.util.List<RenderContext> sidekickContexts = new java.util.ArrayList<>();
-    private static final Map<Object,Integer> scopedPaletteReservations=new java.util.IdentityHashMap<>();
-    // Keep texture height stable while released rows are reused; shrinking it without rebuilding the texture changes UVs.
-    private static int scopedPaletteHighWater=LINES_PER_CONTEXT;
-    private static int nextPaletteBase = LINES_PER_CONTEXT; // first donor starts at line 4
+    // A private level can allocate the very same row numbers as the current
+    // game. Only the render thread publishes its registry together with its rows.
+    private static volatile Registry live = new Registry();
 
-    /**
-     * Returns (or creates) the donor render context for the given game.
-     * The first donor gets palette lines 4-7, the second 8-11, etc.
-     */
-    public static RenderContext getOrCreateDonor(GameId gameId) {
-        return donorContexts.computeIfAbsent(gameId, id -> {
-            int base=nextPaletteBase;
-            RenderContext ctx = new RenderContext(id, base);
-            nextPaletteBase=Math.max(nextPaletteBase,base+LINES_PER_CONTEXT);
-            return ctx;
-        });
+    private static Registry current() {
+        var prepared = PreparedLevelGraphics.PALETTES.isBound() ? PreparedLevelGraphics.PALETTES.get() : null;
+        return prepared == null ? live : prepared.contexts;
     }
 
-    /**
-     * Creates a new sidekick render context with its own palette block.
-     * Unlike donor contexts, sidekick contexts are NOT cached by GameId —
-     * each sidekick gets a unique context even if they share the same game.
-     */
-    public static RenderContext createSidekickContext(GameId gameId) {
-        int base=nextPaletteBase;
-        RenderContext ctx = new RenderContext(gameId, base);
-        nextPaletteBase=Math.max(nextPaletteBase,base+LINES_PER_CONTEXT);
-        sidekickContexts.add(ctx);
-        return ctx;
+    static void publish(Registry registry) {
+        live = registry;
     }
 
-    // Ordinary contexts retain dynamic growth; only private encounter banks are bounded.
-    private static int allocateScopedPaletteBase() {
-        for(int base=LINES_PER_CONTEXT;base<64;base+=LINES_PER_CONTEXT) {
-            final int candidate=base;
-            boolean busy=donorContexts.values().stream().anyMatch(c->c.paletteLineBase==candidate)
-                    || sidekickContexts.stream().anyMatch(c->c.paletteLineBase==candidate)
-                    || scopedPaletteReservations.values().stream().anyMatch(value->value==candidate);
-            if(!busy) return base;
+    static final class Registry {
+        // Readers can retain a view through a whole upload. Never expose a
+        // mutable collection or hold the allocator lock across graphics calls.
+        private volatile List<RenderContext> donors = List.of();
+        private volatile List<RenderContext> sidekicks = List.of();
+        private final Map<Object, Integer> scoped = new IdentityHashMap<>();
+        private int highWater = LINES_PER_CONTEXT;
+        private volatile int next = LINES_PER_CONTEXT;
+
+        // Allocation and the donor lookup that precedes it share this registry's monitor.
+        private RenderContext add(RenderContext context, boolean sidekick) {
+            next += LINES_PER_CONTEXT;
+            var updated = new ArrayList<>(sidekick ? sidekicks : donors);
+            updated.add(context);
+            if (sidekick) sidekicks = List.copyOf(updated);
+            else donors = List.copyOf(updated);
+            return context;
         }
-        throw new IllegalStateException("All bounded palette banks are reserved");
+
+        // Ordinary contexts retain dynamic growth. Private banks share the
+        // bounded 64-row texture range and reuse holes after a release.
+        synchronized int reserve(Object token) {
+            for (int base = LINES_PER_CONTEXT; base < 64; base += LINES_PER_CONTEXT) {
+                if (occupied(donors, base) || occupied(sidekicks, base)) continue;
+                boolean reserved = false;
+                for (int row : scoped.values()) if (row == base) reserved = true;
+                if (reserved) continue;
+                scoped.put(token, base);
+                highWater = Math.max(highWater, base + LINES_PER_CONTEXT);
+                next = Math.max(next, highWater);
+                return base;
+            }
+            throw new IllegalStateException("All bounded palette banks are reserved");
+        }
+
+        private static boolean occupied(List<RenderContext> contexts, int base) {
+            for (var context : contexts) if (context.paletteLineBase == base) return true;
+            return false;
+        }
+
+        synchronized boolean valid(Object token, int base) {
+            Integer row = scoped.get(token);
+            return row != null && row == base;
+        }
+
+        synchronized void release(Object token) {
+            scoped.remove(token);
+        }
+
+        synchronized void clearSidekicks() {
+            sidekicks = List.of();
+            recomputeNext();
+        }
+
+        // Shrink only when rebuilding the texture. Otherwise UVs still use
+        // the previous height, even after a bank has been returned.
+        synchronized void lowerHighWater() {
+            highWater = LINES_PER_CONTEXT;
+            for (int base : scoped.values()) highWater = Math.max(highWater, base + LINES_PER_CONTEXT);
+            recomputeNext();
+        }
+
+        private void recomputeNext() {
+            int end = highWater;
+            for (var ctx : donors) end = Math.max(end, ctx.paletteLineBase + LINES_PER_CONTEXT);
+            for (var ctx : sidekicks) end = Math.max(end, ctx.paletteLineBase + LINES_PER_CONTEXT);
+            next = end;
+        }
+
+        synchronized void reset() {
+            donors = List.of();
+            sidekicks = List.of();
+            scoped.clear();
+            highWater = next = LINES_PER_CONTEXT;
+        }
     }
-    static int reserveScopedPaletteBank(Object token) {
-        int base=allocateScopedPaletteBase();scopedPaletteReservations.put(token,base);
-        scopedPaletteHighWater=Math.max(scopedPaletteHighWater,base+LINES_PER_CONTEXT);
-        nextPaletteBase=Math.max(nextPaletteBase,scopedPaletteHighWater);
-        return base;
+
+    /** A donor shares its four lines with other sprites from the same game. */
+    public static RenderContext getOrCreateDonor(GameId gameId) {
+        Registry registry = current();
+        synchronized (registry) {
+            for (var donor : registry.donors) {
+                if (donor.gameId == gameId) return donor;
+            }
+            return registry.add(new RenderContext(gameId, registry.next), false);
+        }
     }
-    static boolean scopedPaletteBankValid(Object token,int base) {
-        Integer reserved=scopedPaletteReservations.get(token);
-        return reserved!=null && reserved==base;
+
+    /** Sidekicks each have a separate block, even for the same game. */
+    public static RenderContext createSidekickContext(GameId gameId) {
+        Registry registry = current();
+        synchronized (registry) {
+            return registry.add(new RenderContext(gameId, registry.next), true);
+        }
     }
-    static void releaseScopedPaletteBank(Object token) { scopedPaletteReservations.remove(token); }
+
+    static int reserveScopedPaletteBank(Object token) { return current().reserve(token); }
+    static boolean scopedPaletteBankValid(Object token, int base) { return current().valid(token, base); }
+    static void releaseScopedPaletteBank(Object token) { current().release(token); }
+    static void lowerScopedPaletteHighWater() { current().lowerHighWater(); }
 
     /**
      * An unregistered context over a reserved bank whose rows its owner composes and uploads
@@ -96,53 +153,42 @@ public class RenderContext {
      * Returns the total number of palette lines needed (base + all donors).
      */
     public static int getTotalPaletteLines() {
-        return nextPaletteBase;
+        return current().next;
     }
 
     /**
      * Uploads all donor palettes to the GPU palette texture.
      */
     public static void uploadDonorPalettes(GraphicsManager gm) {
-        for (RenderContext ctx : donorContexts.values()) {
+        Registry registry = current();
+        upload(gm, registry.donors);
+        upload(gm, registry.sidekicks);
+    }
+
+    private static void upload(GraphicsManager gm, List<RenderContext> contexts) {
+        for (RenderContext ctx : contexts) {
             for (int line = 0; line < LINES_PER_CONTEXT; line++) {
-                Palette p = ctx.palettes[line];
-                if (p != null) {
-                    gm.cachePaletteTexture(p, ctx.paletteLineBase + line);
-                }
-            }
-        }
-        for (RenderContext ctx : sidekickContexts) {
-            for (int line = 0; line < LINES_PER_CONTEXT; line++) {
-                Palette p = ctx.palettes[line];
-                if (p != null) {
-                    gm.cachePaletteTexture(p, ctx.paletteLineBase + line);
-                }
+                Palette palette = ctx.palettes[line];
+                if (palette != null) gm.cachePaletteTexture(palette, ctx.paletteLineBase + line);
             }
         }
     }
 
-    /**
-     * Returns all active donor render contexts (unmodifiable).
-     */
+    /** Returns an immutable snapshot of the current donor contexts. */
     public static Collection<RenderContext> getDonorContexts() {
-        return donorContextView;
+        return current().donors;
     }
 
-    /**
-     * Returns the normal palette assigned to an expanded palette-texture row.
-     * Covers both shared donor contexts and per-sidekick contexts so every
-     * cross-game sprite can receive a derived underwater row.
-     */
+    /** Returns an immutable snapshot of the current per-sidekick contexts. */
     public static Collection<RenderContext> getSidekickContexts() {
-        return Collections.unmodifiableList(sidekickContexts);
+        return current().sidekicks;
     }
 
     /** Returns a donor-supplied native underwater palette for an expanded row. */
     public static PaletteView getUnderwaterPaletteForEffectiveLine(int effectiveLine) {
-        PaletteView palette = getUnderwaterPaletteForEffectiveLine(donorContexts.values(), effectiveLine);
-        return palette != null
-                ? palette
-                : getUnderwaterPaletteForEffectiveLine(sidekickContexts, effectiveLine);
+        Registry registry = current();
+        PaletteView palette = getUnderwaterPaletteForEffectiveLine(registry.donors, effectiveLine);
+        return palette != null ? palette : getUnderwaterPaletteForEffectiveLine(registry.sidekicks, effectiveLine);
     }
 
     private static PaletteView getUnderwaterPaletteForEffectiveLine(
@@ -225,29 +271,12 @@ public class RenderContext {
      * Called at the start of each level load to prevent accumulation.
      */
     public static void clearSidekickContexts() {
-        if (sidekickContexts.isEmpty()) {
-            return;
-        }
-        sidekickContexts.clear();
-        // Recompute nextPaletteBase: base (4) + donor contexts
-        nextPaletteBase = scopedPaletteHighWater;
-        for (RenderContext ctx : donorContexts.values()) {
-            int ctxEnd = ctx.paletteLineBase + LINES_PER_CONTEXT;
-            if (ctxEnd > nextPaletteBase) {
-                nextPaletteBase = ctxEnd;
-            }
-        }
+        current().clearSidekicks();
     }
 
-    /**
-     * Clears all donor contexts. Call on engine cleanup or game reset.
-     */
+    /** Clears the current world's contexts on game reset or engine cleanup. */
     public static void reset() {
-        donorContexts.clear();
-        sidekickContexts.clear();
-        scopedPaletteReservations.clear();
-        scopedPaletteHighWater=LINES_PER_CONTEXT;
-        nextPaletteBase = LINES_PER_CONTEXT;
+        current().reset();
     }
 
     // --- Instance state ---

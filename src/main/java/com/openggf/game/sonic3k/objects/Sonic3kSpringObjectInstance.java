@@ -64,7 +64,13 @@ import java.util.Set;
  */
 public class Sonic3kSpringObjectInstance extends AbstractObjectInstance
         implements SolidObjectProvider, SolidObjectListener, SlopedSolidProvider, SpawnRewindRecreatable,
-        RomObjectCodePointerProvider, ObjectVisualFacing.PlacementSource {
+        RomObjectCodePointerProvider, com.openggf.level.objects.RomWorldPositionedObject,
+        ObjectVisualFacing.PlacementSource {
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
+    }
 
     @Override
     public ObjectVisualFacing.Basis nativeFacing() {
@@ -245,6 +251,11 @@ public class Sonic3kSpringObjectInstance extends AbstractObjectInstance
 
         player.recordMgzTopPlatformSpringHandoff(player.getXSpeed(), player.getYSpeed());
         player.setSpringing(SpringBounceHelper.CONTROL_LOCK_FRAMES);
+        // sub_22F98 replaces the falling anim with Spring or the subtype's
+        // Walk/flip (sonic3k.asm:47759-47794) even while InAir remains set.
+        if (player.getForcedAnimationId() == Sonic3kAnimationIds.HURT_FALL.id()) {
+            player.setForcedAnimationId(-1);
+        }
         trigger(player);
     }
 
@@ -288,6 +299,9 @@ public class Sonic3kSpringObjectInstance extends AbstractObjectInstance
         }
 
         player.recordMgzTopPlatformSpringHandoff(player.getXSpeed(), player.getYSpeed());
+        // sub_233CA's tail loc_2346C clears double_jump_flag (sonic3k.asm:48183-48188).
+        // sub_22F98 (up) and the diagonal tails do not write it.
+        player.setDoubleJumpFlag(0);
         player.setSpringing(SpringBounceHelper.CONTROL_LOCK_FRAMES);
         trigger(player);
     }
@@ -339,6 +353,10 @@ public class Sonic3kSpringObjectInstance extends AbstractObjectInstance
         player.recordMgzTopPlatformSpringHandoff(player.getXSpeed(), player.getYSpeed());
         // ROM: move.w #$F,$32(a1) - lock player control while grounded.
         player.setMoveLockTimer(SpringBounceHelper.CONTROL_LOCK_FRAMES);
+        // sub_23190's launch tail loc_2324C clears double_jump_flag
+        // (sonic3k.asm:47989-47993), ending a Knuckles glide or glide fall and a
+        // Tails flight on the launch frame.
+        player.setDoubleJumpFlag(0);
 
         trigger(player);
     }
@@ -403,6 +421,11 @@ public class Sonic3kSpringObjectInstance extends AbstractObjectInstance
             // ROM: Horizontal springs use Walk animation unless rolling
             if (!player.getRolling()) {
                 player.setAnimationId(Sonic3kAnimationIds.WALK);
+                // loc_231BE writes anim(a1)=0 (sonic3k.asm:47946-47951) over the
+                // single anim byte. The engine holds Knuckles' glide and glide-drop
+                // poses as a forced animation and raw frames, so release them here;
+                // loc_2324C has already ended the glide state that owned them.
+                releaseGlideAnimation(player);
             }
             // ROM sub_23190's launch tail clears BOTH p1_pushing_bit and
             // p2_pushing_bit on the spring, unconditionally, before clearing the
@@ -417,6 +440,11 @@ public class Sonic3kSpringObjectInstance extends AbstractObjectInstance
         // ROM: If bit 0 set, override to Walk animation with flip/twirl effect
         if ((subtype & 0x01) != 0) {
             player.setAnimationId(Sonic3kAnimationIds.WALK);
+            if (springType == TYPE_HORIZONTAL || springType == TYPE_DOWN) {
+                // loc_231E4/loc_23404 write anim(a1)=0 after their tails' glide
+                // clear (sonic3k.asm:47958-47963, 48152-48157).
+                releaseGlideAnimation(player);
+            }
             player.setFlipAngle(1);
 
             if (springType == TYPE_UP || springType == TYPE_DOWN) {
@@ -445,6 +473,21 @@ public class Sonic3kSpringObjectInstance extends AbstractObjectInstance
             services().playSfx(GameSound.SPRING);
         } catch (Exception e) {
             // Prevent audio failure from breaking game logic
+        }
+    }
+
+    private static void releaseGlideAnimation(AbstractPlayableSprite player) {
+        int forced = player.getForcedAnimationId();
+        if (forced < 0
+                || player.getSecondaryAbility() != com.openggf.sprites.playable.SecondaryAbility.GLIDE) {
+            return;
+        }
+        int glide = player.resolveAnimationId(com.openggf.game.CanonicalAnimation.GLIDE);
+        int drop = player.resolveAnimationId(com.openggf.game.CanonicalAnimation.GLIDE_DROP);
+        if (forced == (glide >= 0 ? glide : Sonic3kAnimationIds.GLIDE.id())
+                || forced == (drop >= 0 ? drop : Sonic3kAnimationIds.GLIDE_DROP.id())) {
+            player.setForcedAnimationId(-1);
+            player.setAbilityMappingFrameControl(false);
         }
     }
 

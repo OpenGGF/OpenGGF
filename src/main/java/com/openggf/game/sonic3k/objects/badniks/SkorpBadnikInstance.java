@@ -3,9 +3,12 @@ package com.openggf.game.sonic3k.objects.badniks;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.*;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TrigLookupTable;
+
+import java.util.List;
 
 /** SKL $94, Obj_Skorp / loc_8E670–sub_8EA1C. Six actual linked tail slots. */
 public final class SkorpBadnikInstance extends AbstractS3kBadnikInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
@@ -35,6 +38,10 @@ public final class SkorpBadnikInstance extends AbstractS3kBadnikInstance impleme
             return;
         }
         if (routine == 0) {
+            // loc_85B02 (sonic3k.asm:180391-180393) returns without another draw.
+            // SetUp_ObjAttributes3 (sonic3k.asm:176998-177004) sets bit 2 and retains
+            // bit 7 from the larger placeholder until Render_Sprites processes Skorp.
+            if (placeholderRenderedOnscreen) ObjectDrawInternalAccess.seedObjectRenderVisibility(this);
             routine = 2;
             xVelocity = facingLeft ? -0x80 : 0x80;
             timer = (short) ((spawn.subtype() & 255) - 1);
@@ -70,8 +77,8 @@ public final class SkorpBadnikInstance extends AbstractS3kBadnikInstance impleme
     }
     @Override protected void onRemovedFromObjectManager() {
         // loc_8E744 tests the root's retired status before drawing each tail.
-        // A converted/deleted SST is no longer a Java owner: retain each tail
-        // until its own next dispatch, but never retain the retired identity.
+        // Unlink the retiring body immediately. Each tail dispatch owns
+        // the transition to Go_Delete_Sprite and then the actual deletion.
         var manager = services().objectManager();
         if (manager != null) for (var object : manager.getActiveObjects()) {
             if (object instanceof Tail tail && tail.owner == this) {
@@ -85,6 +92,7 @@ public final class SkorpBadnikInstance extends AbstractS3kBadnikInstance impleme
     }
     private void reverse() { xVelocity = -xVelocity; facingLeft = !facingLeft; timer = patrolPeriod; }
     @Override public int getCollisionFlags() { return routine == 0 ? 0 : 6; }
+    @Override public boolean publishesTouchResponseListEntryThisFrame() { return routine != 0; }
     @Override public int getOnScreenHalfWidth() { return 0x10; }
     @Override public int getOnScreenHalfHeight() { return 0x14; }
 
@@ -98,6 +106,7 @@ public final class SkorpBadnikInstance extends AbstractS3kBadnikInstance impleme
         private boolean wobbleDirection;
         private int timer;
         private int callback;
+        private boolean deletionScheduled;
         private static final int[] REST = {0,0x90,0xA0,0xB0,0xB8,0xC0};
         private static final int[] CURL = {0,0x68,0x58,0x48,0x38,0x38};
         Tail(ObjectSpawn spawn) { this(spawn, null, null, 0); }
@@ -110,7 +119,20 @@ public final class SkorpBadnikInstance extends AbstractS3kBadnikInstance impleme
             return new Tail(context.spawn(), null, null, 0);
         }
         @Override protected void updateMovement(int vIntRunCount, PlayableEntity player) {
-            if (owner == null || previous == null || owner.isDestroyed()) { ObjectLifetimeOps.deleteNoRespawn(this); return; }
+            if (deletionScheduled) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            if (owner == null || previous == null || owner.isDestroyed()) {
+                // loc_8E744 checks the body's status before publishing a
+                // touch or draw. loc_8E772 branches to Go_Delete_Sprite,
+                // which installs Delete_Current_Sprite for the next pass
+                // (sonic3k.asm:194596-194613,179227-179230,36148-36157).
+                deletionScheduled = true;
+                owner = null;
+                previous = null;
+                return;
+            }
             facingLeft = previous.badnikFacingLeft();
             if (routine == 0) routine = 2; // loc_8E78C falls through to idle.
             switch (routine) {
@@ -163,7 +185,17 @@ public final class SkorpBadnikInstance extends AbstractS3kBadnikInstance impleme
         @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
         @Override public int getOnScreenHalfWidth() { return 0x10; }
         @Override public int getOnScreenHalfHeight() { return 0x14; }
-        @Override public int getCollisionFlags() { return isDestroyed() || index != 5 ? 0 : 0x87; }
+        @Override public int getCollisionFlags() {
+            return isDestroyed() || deletionScheduled || index != 5 ? 0 : 0x87;
+        }
+        @Override public void appendRenderCommands(List<GLCommand> commands) {
+            if (!deletionScheduled) super.appendRenderCommands(commands);
+        }
+        // loc_8E744 (sonic3k.asm:194596-194609) publishes subtype $0A
+        // alone. The other links go straight to Draw_Sprite.
+        @Override public boolean publishesTouchResponseListEntryThisFrame() {
+            return routine != 0 && !deletionScheduled && index == 5;
+        }
         @Override public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) { }
         @Override public void onPoweredScreenAttack(PlayableEntity player) { }
     }

@@ -1,43 +1,93 @@
 # Install, update and remove mods
 
-A mod is a `.jar`; keep it intact. Native packages and the JVM jar both load
-code mods, music packs and object reskins. Code mods use the same trust prompts,
-validation and fault handling on either build.
+[Creator handbook](index.md) · [Help with a blocked mod](troubleshooting.md)
 
-## Install
+**If you received a mod**, keep the `.jar` intact and follow the steps below.
+Both the native package and the Java version of OpenGGF load music, reskins
+and code mods. You don't need the creator kit to play.
 
-1. Use its distribution directory as the **working directory**.
-   Launch the JVM jar with `cd /path/to/OpenGGF` followed by
-   `java -jar /path/to/OpenGGF/engine.jar` (or the supplied universal jar).
-2. Choose **Advanced → Import content** on the master title, then drop the mod or
-   mutator `.jar` onto the window. **Browse files** uses the same importer. Review
-   the package name/type and confirm **Install disabled**. A ZIP can contain a
-   packed mod or one JAR at its root or inside one enclosing folder. Mutators
-   are distributed as mods; they use the same install and trust flow.
-   The importer creates `mods/` in the working directory and refreshes the title
-   catalog. It preserves existing files and refuses conflicting mod IDs or saved
-   preferences. Use the update procedure below for an existing mod.
-   You can also copy a JAR directly into `mods/`, then open **MODS** and choose
-   Apply to rescan. Nested directories and exploded source projects are not
-   installed mods.
-3. In **MODS**, which opens after import, select the mod and accept
-   to enable it. Code mods ask you to review and trust the exact jar hash; accept
-   again to grant trust. Validation is structural; code runs with full permissions.
-4. Install the named compatible dependencies first and trust each code dependency
-   individually. Enable cascades never grant unseen dependencies code trust.
-5. Use Order to arrange independent mods. Dependencies load before their dependents;
-   later applicable art/music/startup-scene overrides win. Details/Notices explain
-   blocked entries and conflicts. Apply saves pending settings and reloads mods at the title.
+**If you're making a mod**, use [the development launcher](getting-started.md#first-project)
+while you edit. Come back here to try the final JAR the way a player will.
 
-If no mod appears, check working directory, `.jar` extension, manifest compatibility
-and whether deterministic test/trace/time-attack mode excludes external mods.
-If a mod is blocked, read Details and the [finding catalogue](troubleshooting.md).
-An incompatible or missing dependency is not fixed by changing the load order.
+## Discover a data pack
 
-Dropping a package only inspects it; it does not enable or trust code. Imports
-of mods run at the master title. While editing, save or close the project and
-return to the title to install a mod or mutator. Deterministic launches exclude
-external content as before.
+Open **Mods → Discover → Online mods**. Apply or discard pending changes
+in Mods first. The desktop build uses WebZone unless you
+[change or disable the feed](../../CONFIGURATION.md#optional-mod-catalogue).
+On Android the option appears in builds with a [catalogue](formats/catalogue.md).
+Only choosing **Online mods** contacts the service. The first request is for
+the signed index and its signature. An empty index means there are no packs
+to install yet.
+
+- Switch filters with Left and Right or a sideways swipe. **Compatible**
+  checks for the required game on this device and a supported Mod API.
+  **Featured** is the curators' selection. **Recently added** uses the
+  publication date. Music, reskins and campaigns have their own filters.
+- Select a pack to read its description, credits, size, version, licence
+  and release notes. Scroll with Up and Down. Choose **Screenshots** to
+  load the first image, then use Left and Right to see the others.
+- Choose **Install** and confirm the name, ID, size and version.
+  Discover checks the download before adding it. In Mods, switch the pack
+  on and choose **Apply**. An install never grants permission to run code.
+- Check **Updates** for newer versions. **Update** keeps one previous copy
+  when eligible. **Roll back** restores it and discards the newer one.
+  Both leave the restored or updated pack switched off until you enable it.
+  No pack downloads in the background.
+- In **Installed**, choose a pack and **Remove** to delete both local
+  versions. This works even after a listing disappears. Saves are kept.
+  If a manual or bundled mod later claims the same ID, **Remove** still
+  deletes only the catalogue copies. It leaves the other mod and its
+  settings alone.
+- **Storage** shows space used by packs, rollback copies and previews.
+  Choose **Preview limit** to cycle between 128 MiB, off, 16, 32 and 64 MiB.
+  The cache drops older images first. **Clear previews** leaves packs alone.
+
+Offline, Discover shows the last verified listings and cached screenshots.
+An expired index blocks new installs, updates and rollback until refreshed.
+Existing verified packs can still run. A signed withdrawal blocks the exact
+affected version once the device learns about it. Open **Storage → Refresh**
+to check again. A missing game, unsupported API or conflict with a manual or
+bundled ID can prevent installation.
+
+Keep `mods/.catalogue/` together. It holds the signed history, installed
+packages, receipts, rollback copies and preview cache. Moving a JAR out into
+`mods/` bypasses catalogue management and can cause an ID conflict.
+
+## Install a local JAR
+
+1. Start OpenGGF from its own folder. If you're using the Java version, open a
+   terminal there and run `java -jar engine.jar`, substituting the name of your
+   JAR. This folder is where OpenGGF looks for `mods/`.
+2. On the title screen, open **Advanced** (**More** on narrow screens) and
+   choose **Import content**. Drop the mod onto the window or use **Browse files**.
+   Check the name and type, then choose **Install disabled**.
+3. **Mods** opens. Install any required mods first. Select each one and confirm
+   to enable it. For a code mod, review the author and exact JAR hash before
+   confirming again. **Code runs with your permissions.** Only trust a file
+   from a source you trust. Each code dependency needs its own decision.
+4. Choose **Apply**. This saves your choices and reloads mods at the title.
+   Choose the game the mod is for, or look for a new entry for a standalone game.
+
+**Did it work?** Open **Mods** again. Your mod should be listed and enabled.
+If it's blocked, open **Details** and read the [finding](troubleshooting.md).
+If the list is empty, check the folder, file extension and game build. Test,
+trace and time-attack modes can exclude external mods.
+
+### Other ways to install
+
+- You can import a ZIP with a packed mod or one JAR at the root or inside
+  one enclosing folder. Mutators install the same way. Dropping a package
+  only inspects it. If you're in the editor, save or close your project and
+  return to the title.
+- The importer creates `mods/` if needed. It preserves existing files and
+  refuses conflicting IDs or saved preferences. See the update steps below
+  if you've installed the same mod before.
+- You can also put a JAR directly in `mods/`, then choose **Mods → Apply**
+  to scan the folder. The scanner skips nested folders and source projects.
+- Use **Order** for independent mods. Required mods load before the ones
+  that need them. If two mods change the same picture, song or startup scene,
+  the later applicable one wins. Changing the order can't fix a missing or
+  incompatible dependency.
 
 ## Compatibility evidence
 
@@ -69,10 +119,33 @@ hangs and routes that become impossible are not certified compatible.
 
 ## Mods bundled with OpenGGF
 
+Open **Mods → Discover** and choose **Bundled with OpenGGF** if prompted.
+This works offline. Use Left and Right to change category, then Up and Down to preview a mod. Select
+it to read the full description, credits and version. You can also tap the
+category arrows and a listing. **Back** returns to the same place in the list.
+
+To change an example, look for the [creator kit instructions](guides/discover-examples.md)
+in its details. Work on your own copy of the source. The bundled mod stays intact.
+
+**Locate ROM** opens the usual file picker when the title cannot find the
+mod's base cartridge. Some mods need more than one game, so check the
+description too. **Show in Mods** highlights the installed entry. Switch it
+on there and choose **Apply** to save your choices.
+
+Without a configured feed, Discover only appears when the current list
+contains a valid bundled mod. You can also reach this list from the
+**Bundled with OpenGGF** filter in Online mods. Manual installs
+and damaged bundles stay in the manager, where **Details** explains any
+problems.
+
 Some first-party mods ship inside the JVM distribution and appear in **MODS** with a
-**BUNDLED** badge. They are enabled and trusted by default, with no trust prompt, because
+**BUNDLED** badge. They are trusted by default, with no trust prompt, because
 the engine build itself pins their exact jar hashes; they are still validated like any
-other code mod (see [trust](concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
+other code mod. Time Attack starts enabled. MICA and TALON and the additional mods
+in `OpenGGF-universal-all-mods.jar` start disabled. Enable the mod you want to play
+and choose Apply. For mods that replace a game's startup scene, enable one at a time.
+Saved choices survive upgrades
+(see [trust](concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
 
 - Disable or re-enable one like any mod, then Apply and restart. Your choice is kept in
   `mods/modstate.json` and survives engine upgrades. A bundled mod cannot be uninstalled
@@ -85,7 +158,7 @@ other code mod (see [trust](concepts/trust.md#first-party-bundled-mods-a-deliber
 - Do not copy a bundled mod into `mods/`: its id is reserved, so the copy is ignored and
   reported as `BUNDLED_MOD_ID_RESERVED`. A modified or damaged bundled jar is not loaded
   (`BUNDLED_MOD_*` errors); reinstall OpenGGF to repair it.
-- Native packages carry the same first-party bundled mods, including Time Attack.
+- Native packages carry the standard bundle of Time Attack and MICA and TALON.
   Trace, test and other deterministic launches never load bundled mods.
 
 ## Update or roll back
@@ -118,3 +191,8 @@ Standalone game saves live under `saves/<mod-id>/`; scene storage is under
 `saves/mods/<mod-id>/`. A missing or incompatible standalone game has no playable
 Continue route. Keep those files for reinstalls; do not assume a different mod with
 the same display name shares its identity or save format.
+
+Building distributions now requires Python 3.11+ with Pillow (CI uses 13.0.0) to
+assemble the bundled character art. Override the Python executable with
+`-Dbundled.python=/path/to/python` or omit bundled packaging with
+`-Dopenggf.bundled.skip=true` for development-only builds.

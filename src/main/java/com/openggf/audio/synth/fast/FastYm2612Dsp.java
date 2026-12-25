@@ -200,6 +200,8 @@ public final class FastYm2612Dsp implements FmDsp {
     private final int[] phase = new int[24];
     private final int[] phaseIncrement = new int[24];
     private final int[] attenuation = new int[24];
+    /** Derived envelope output (including SSG-EG inversion) plus the admitted total level, before AM. */
+    private final int[] unmodulatedLevel = new int[24];
     private final int[] egState = new int[24];
     private final int[] keyOn = new int[24];
     private final int[] ssgInvert = new int[24];
@@ -325,6 +327,7 @@ public final class FastYm2612Dsp implements FmDsp {
             Arrays.fill(array, 0);
         }
         Arrays.fill(attenuation, MAX_ATTENUATION);
+        Arrays.fill(unmodulatedLevel, MAX_ATTENUATION);
         Arrays.fill(egState, EG_RELEASE);
         scalar[S_DAC_VALUE] = 0x80;
         scalar[S_EG_ACTIVE_MASK] = 0xFFFFFF;
@@ -509,6 +512,7 @@ public final class FastYm2612Dsp implements FmDsp {
             }
             case 0x90 -> {
                 ssgMode[slot] = value & 15;
+                refreshLevel(slot);
                 if ((value & 8) != 0) {
                     scalar[S_SSG_ENABLED_MASK] |= 1 << slot;
                 } else {
@@ -544,6 +548,10 @@ public final class FastYm2612Dsp implements FmDsp {
     }
 
     // ------------------------------------------------------ derived state
+
+    private void refreshLevel(int slot) {
+        unmodulatedLevel[slot] = egOutput(slot) + totalLevel[slot];
+    }
 
     private void refreshAllPhaseIncrements() {
         for (int slot = 0; slot < 24; slot++) {
@@ -712,8 +720,9 @@ public final class FastYm2612Dsp implements FmDsp {
                 phaseIncrement[slot] = scheduledIncrements[index];
                 scheduledIncrements[index] = -1;
             }
-            if (scheduledLevels[index] >= 0) {
-                totalLevel[slot] = scheduledLevels[index];
+            int level = scheduledLevels[index];
+            if (level >= 0) {
+                totalLevel[slot] = level;
                 scheduledLevels[index] = -1;
             }
             int key = scheduledKeys[index];
@@ -725,6 +734,10 @@ public final class FastYm2612Dsp implements FmDsp {
                     keyOnSlot(slot);
                     if (keyedThisFrame[slot] != 0) keyedThisFrame[slot] += key >> 1;
                 }
+            }
+            // Key changes can also start or cancel SSG-EG inversion.
+            if (level >= 0 || key >= 0) {
+                refreshLevel(slot);
             }
         }
     }
@@ -746,6 +759,7 @@ public final class FastYm2612Dsp implements FmDsp {
             }
             if (keyOn[slot] != 0 && egState[slot] != EG_ATTACK && attenuation[slot] >= 0x200) {
                 handleSsgBoundary(slot);
+                refreshLevel(slot);
             }
         }
         scalar[S_EG_FRAME] += MASTER_CYCLES_PER_FRAME;
@@ -768,15 +782,25 @@ public final class FastYm2612Dsp implements FmDsp {
         int releasedSlots = ~scalar[S_EG_ACTIVE_MASK];
         int silentChannels = scalar[S_CHANNEL_SILENT_MASK];
         for (int channel = 0; channel < 6; channel++) {
-            if ((silentChannels & (1 << channel)) != 0 && ((releasedSlots >> (channel * 4)) & 0xF) == 0xF) {
+            int channelBit = 1 << channel;
+            int base = channel * 4;
+            if ((silentChannels & channelBit) != 0 && ((releasedSlots >> base) & 0xF) == 0xF) {
                 // The last evaluation zeroed this channel's histories and delayed
-                // output and every operator is fully released: renderChannel
-                // would rewrite zeros and return zero, so skip it.
+                // output and every operator is fully released.
                 out[channel] = 0;
-                continue;
+            } else if (attenuation[base] == MAX_ATTENUATION && attenuation[base + 1] == MAX_ATTENUATION
+                    && attenuation[base + 2] == MAX_ATTENUATION && attenuation[base + 3] == MAX_ATTENUATION
+                    && egState[base] != EG_ATTACK && egState[base + 1] != EG_ATTACK
+                    && egState[base + 2] != EG_ATTACK && egState[base + 3] != EG_ATTACK) {
+                // Key-on resets the phase. Only the histories and delayed output need updating.
+                silentChannels |= channelBit;
+                out[channel] = renderSilentChannel(channel, base);
+            } else {
+                silentChannels &= ~channelBit;
+                out[channel] = renderChannel(channel, sampledEgFrame, amTriangle0, amTriangle1);
             }
-            out[channel] = renderChannel(channel, sampledEgFrame, amTriangle0, amTriangle1);
         }
+        scalar[S_CHANNEL_SILENT_MASK] = silentChannels;
         if (dacOutputSlots[6] != 0) {
             int sum = 0;
             for (int sample = 0; sample < 3; sample++) {
@@ -801,24 +825,19 @@ public final class FastYm2612Dsp implements FmDsp {
         scalar[S_WRITE_PIPELINE_CURSOR] = (scalar[S_WRITE_PIPELINE_CURSOR] + 1) % WRITE_PIPELINE_FRAMES;
     }
 
+    private int renderSilentChannel(int channel, int base) {
+        olderOp1[channel] = 0;
+        feedbackHistory[channel * 2] = 0;
+        feedbackHistory[channel * 2 + 1] = 0;
+        output[base] = 0;
+        output[base + 1] = 0;
+        output[base + 2] = 0;
+        output[base + 3] = 0;
+        return channelOutput(channel, 0);
+    }
+
     private int renderChannel(int channel, boolean sampledEgFrame, int amTriangle0, int amTriangle1) {
         int base = channel * 4;
-        if (attenuation[base] == MAX_ATTENUATION && attenuation[base + 1] == MAX_ATTENUATION
-                && attenuation[base + 2] == MAX_ATTENUATION && attenuation[base + 3] == MAX_ATTENUATION
-                && egState[base] != EG_ATTACK && egState[base + 1] != EG_ATTACK
-                && egState[base + 2] != EG_ATTACK && egState[base + 3] != EG_ATTACK) {
-            // Silent channel: key-on resets the phase, so it need not advance here.
-            scalar[S_CHANNEL_SILENT_MASK] |= 1 << channel;
-            olderOp1[channel] = 0;
-            feedbackHistory[channel * 2] = 0;
-            feedbackHistory[channel * 2 + 1] = 0;
-            output[base] = 0;
-            output[base + 1] = 0;
-            output[base + 2] = 0;
-            output[base + 3] = 0;
-            return channelOutput(channel, 0);
-        }
-        scalar[S_CHANNEL_SILENT_MASK] &= ~(1 << channel);
         int fb = feedback[channel];
         int feedbackInput = fb == 0 ? 0
                 : (feedbackHistory[channel * 2] + feedbackHistory[channel * 2 + 1]) >> (10 - fb);
@@ -834,10 +853,31 @@ public final class FastYm2612Dsp implements FmDsp {
         int oldP1 = olderOp1[channel];
         olderOp1[channel] = p1;
         int p2 = output[base + 1];
-        int amShift = AM_SHIFT[amSensitivity[channel]];
-        int am0 = amTriangle0 >> amShift;
-        int am1 = amTriangle1 >> amShift;
-        int op1 = operatorSample(base, feedbackInput, am0, false);
+        // OP1 uses the live envelope. On an EG tick only OP2..4 hear the
+        // pre-tick sample, still paired with the newly admitted total level.
+        int level1 = unmodulatedLevel[base];
+        int level2, level3, level4;
+        if (sampledEgFrame) {
+            level2 = sampledEg[base + 1] + totalLevel[base + 1];
+            level3 = sampledEg[base + 2] + totalLevel[base + 2];
+            level4 = sampledEg[base + 3] + totalLevel[base + 3];
+        } else {
+            level2 = unmodulatedLevel[base + 1];
+            level3 = unmodulatedLevel[base + 2];
+            level4 = unmodulatedLevel[base + 3];
+        }
+        // Zero sensitivity silences AM even with the operator bit set.
+        // Keep both LFO history ages live for later sensitivity changes.
+        int sensitivity = amSensitivity[channel];
+        if (sensitivity != 0) {
+            int shift = AM_SHIFT[sensitivity];
+            int am = amTriangle1 >> shift;
+            level1 += amEnabled[base] * (amTriangle0 >> shift);
+            level2 += amEnabled[base + 1] * am;
+            level3 += amEnabled[base + 2] * am;
+            level4 += amEnabled[base + 3] * am;
+        }
+        int op1 = operatorSample(base, feedbackInput, level1);
         feedbackHistory[channel * 2 + 1] = feedbackHistory[channel * 2];
         feedbackHistory[channel * 2] = op1;
         int op2;
@@ -846,51 +886,51 @@ public final class FastYm2612Dsp implements FmDsp {
         int sum;
         switch (algorithm[channel]) {
             case 0 -> {
-                op2 = operatorSample(base + 1, p1 >> 1, am1, sampledEgFrame);
-                op3 = operatorSample(base + 2, p2 >> 1, am1, sampledEgFrame);
-                op4 = operatorSample(base + 3, op3 >> 1, am1, sampledEgFrame);
+                op2 = operatorSample(base + 1, p1 >> 1, level2);
+                op3 = operatorSample(base + 2, p2 >> 1, level3);
+                op4 = operatorSample(base + 3, op3 >> 1, level4);
                 sum = op4;
             }
             case 1 -> {
-                op2 = operatorSample(base + 1, 0, am1, sampledEgFrame);
-                op3 = operatorSample(base + 2, (oldP1 + p2) >> 1, am1, sampledEgFrame);
-                op4 = operatorSample(base + 3, op3 >> 1, am1, sampledEgFrame);
+                op2 = operatorSample(base + 1, 0, level2);
+                op3 = operatorSample(base + 2, (oldP1 + p2) >> 1, level3);
+                op4 = operatorSample(base + 3, op3 >> 1, level4);
                 sum = op4;
             }
             case 2 -> {
-                op2 = operatorSample(base + 1, 0, am1, sampledEgFrame);
-                op3 = operatorSample(base + 2, p2 >> 1, am1, sampledEgFrame);
-                op4 = operatorSample(base + 3, (p1 + op3) >> 1, am1, sampledEgFrame);
+                op2 = operatorSample(base + 1, 0, level2);
+                op3 = operatorSample(base + 2, p2 >> 1, level3);
+                op4 = operatorSample(base + 3, (p1 + op3) >> 1, level4);
                 sum = op4;
             }
             case 3 -> {
-                op2 = operatorSample(base + 1, p1 >> 1, am1, sampledEgFrame);
-                op3 = operatorSample(base + 2, 0, am1, sampledEgFrame);
-                op4 = operatorSample(base + 3, (p2 + op3) >> 1, am1, sampledEgFrame);
+                op2 = operatorSample(base + 1, p1 >> 1, level2);
+                op3 = operatorSample(base + 2, 0, level3);
+                op4 = operatorSample(base + 3, (p2 + op3) >> 1, level4);
                 sum = op4;
             }
             case 4 -> {
-                op2 = operatorSample(base + 1, p1 >> 1, am1, sampledEgFrame);
-                op3 = operatorSample(base + 2, 0, am1, sampledEgFrame);
-                op4 = operatorSample(base + 3, op3 >> 1, am1, sampledEgFrame);
+                op2 = operatorSample(base + 1, p1 >> 1, level2);
+                op3 = operatorSample(base + 2, 0, level3);
+                op4 = operatorSample(base + 3, op3 >> 1, level4);
                 sum = op2 + op4;
             }
             case 5 -> {
-                op2 = operatorSample(base + 1, p1 >> 1, am1, sampledEgFrame);
-                op3 = operatorSample(base + 2, oldP1 >> 1, am1, sampledEgFrame);
-                op4 = operatorSample(base + 3, p1 >> 1, am1, sampledEgFrame);
+                op2 = operatorSample(base + 1, p1 >> 1, level2);
+                op3 = operatorSample(base + 2, oldP1 >> 1, level3);
+                op4 = operatorSample(base + 3, p1 >> 1, level4);
                 sum = op2 + op3 + op4;
             }
             case 6 -> {
-                op2 = operatorSample(base + 1, p1 >> 1, am1, sampledEgFrame);
-                op3 = operatorSample(base + 2, 0, am1, sampledEgFrame);
-                op4 = operatorSample(base + 3, 0, am1, sampledEgFrame);
+                op2 = operatorSample(base + 1, p1 >> 1, level2);
+                op3 = operatorSample(base + 2, 0, level3);
+                op4 = operatorSample(base + 3, 0, level4);
                 sum = op2 + op3 + op4;
             }
             default -> {
-                op2 = operatorSample(base + 1, 0, am1, sampledEgFrame);
-                op3 = operatorSample(base + 2, 0, am1, sampledEgFrame);
-                op4 = operatorSample(base + 3, 0, am1, sampledEgFrame);
+                op2 = operatorSample(base + 1, 0, level2);
+                op3 = operatorSample(base + 2, 0, level3);
+                op4 = operatorSample(base + 3, 0, level4);
                 // OP1 reaches the carrier accumulator one frame after its
                 // other carrier peers in these evaluation coordinates.
                 sum = p1 + op2 + op3 + op4;
@@ -913,28 +953,11 @@ public final class FastYm2612Dsp implements FmDsp {
         return (channel & 1) == 0 ? value : previous;
     }
 
-    /**
-     * One operator sample: phase (plus modulation) through log-sine, envelope + TL + AM, exp.
-     *
-     * @param amAttenuation this channel's AM attenuation for this operator's history age
-     *        (the doubled 0..63 triangle shifted by AMS); applied only when the operator's AM bit is set
-     * @param useSampledEg whether OP2..4 read the pre-tick envelope on this frame
-     */
-    private int operatorSample(int slot, int modulation, int amAttenuation, boolean useSampledEg) {
+    /** Advance the phase even when the combined attenuation silences this operator. */
+    private int operatorSample(int slot, int modulation, int level) {
         int currentPhase = phase[slot];
         int phaseIndex = ((currentPhase >> 10) + modulation) & 0x3FF;
         phase[slot] = (currentPhase + phaseIncrement[slot]) & 0xFFFFF;
-        // Public-facade held/decaying carrier pairs distinguish the envelope
-        // output boundary: OP2..4 consume the pre-tick value on this frame.
-        // OP1's carrier already passes through its separate output history.
-        int envelope = useSampledEg ? sampledEg[slot] : egOutput(slot);
-        int level = envelope + totalLevel[slot];
-        if (amEnabled[slot] != 0) {
-            // Paired held/AM public tones resolve this operator's output
-            // boundary independently of pitch and feedback. Discrete shifts
-            // preserve every AM step; scaling a rounded peak does not.
-            level += amAttenuation;
-        }
         if (level >= MAX_ATTENUATION) {
             return 0;
         }
@@ -1032,6 +1055,7 @@ public final class FastYm2612Dsp implements FmDsp {
                 applySsgRestartEffects(slot);
             }
             attenuation[slot] = level;
+            refreshLevel(slot);
             return;
         }
         if (ssg && ssgHeld[slot] != 0) {
@@ -1043,6 +1067,7 @@ public final class FastYm2612Dsp implements FmDsp {
             egState[slot] = EG_SUSTAIN;
         }
         attenuation[slot] = level;
+        refreshLevel(slot);
     }
 
     /**
@@ -1190,7 +1215,7 @@ public final class FastYm2612Dsp implements FmDsp {
 
     // ---------------------------------------------------------- snapshots
 
-    /** Every mutable state array in a fixed order shared by copy, equality and hashing; built once per instance. */
+    /** Canonical state in a fixed order shared by copy, equality and hashing; built once per instance. */
     private final int[][] state = {amHistory, scheduledIncrements, scheduledLevels, scheduledKeys, scheduledMask, requestedKeyOn, keyedThisFrame, dacOutputSlots, sampledEg, delayedOutput, olderOp1, registers, phase, phaseIncrement, attenuation, egState, keyOn, ssgInvert, ssgHeld, ssgPendingRestart, output,
                 detune, multiple, totalLevel, rateScaling, attackRate, decayRate, sustainRate, releaseRate,
                 sustainLevel, amEnabled, ssgMode, keyCode, rateAttack, rateDecay, rateSustain, rateRelease,
@@ -1212,6 +1237,8 @@ public final class FastYm2612Dsp implements FmDsp {
         for (int i = 0; i < from.length; i++) {
             System.arraycopy(from[i], 0, to[i], 0, from[i].length);
         }
+        // The derived cache follows the source state without changing snapshot identity.
+        System.arraycopy(unmodulatedLevel, 0, other.unmodulatedLevel, 0, unmodulatedLevel.length);
     }
 
     @Override

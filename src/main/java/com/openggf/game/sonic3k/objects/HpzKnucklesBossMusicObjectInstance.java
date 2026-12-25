@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.runtime.HpzZoneRuntimeState;
@@ -74,7 +75,7 @@ public final class HpzKnucklesBossMusicObjectInstance extends AbstractObjectInst
             }
         }
         if ((bits & 4) == 0) {
-            int cameraX = camera.getX() & 0xFFFF;
+            int cameraX = NativeViewportFraming.nativeX(camera) & 0xFFFF;
             if (!fromRight) {
                 if (cameraX >= lockX) {
                     lockX(camera, lockX);

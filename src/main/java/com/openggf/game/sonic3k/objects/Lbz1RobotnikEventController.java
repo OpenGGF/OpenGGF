@@ -20,12 +20,14 @@ import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.MultiBucketRenderable;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.TouchResponseAttackable;
@@ -46,7 +48,14 @@ import java.util.List;
  */
 public final class Lbz1RobotnikEventController extends AbstractObjectInstance
         implements TouchResponseProvider, TouchResponseAttackable, SpawnRewindRecreatable,
-        MultiBucketRenderable, ObjectVisualFacing.Source {
+        MultiBucketRenderable, RomWorldPositionedObject, ObjectVisualFacing.Source {
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        motion.x = (motion.x + offsetX) & 0xFFFF;
+        motion.y = (motion.y + offsetY) & 0xFFFF;
+        updateDynamicSpawn(motion.x, motion.y);
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // This legacy-named field is the Robotnik ship X flip; the bit set points the ship right.
         return facingLeft ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
@@ -67,7 +76,6 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
     private static final int TRIGGER_PLAYER_Y = 0x01C0;
     private static final int POST_COLLAPSE_CAMERA_MAX_X = 0x3EA0;
     private static final int POST_COLLAPSE_MIN_FOLLOW_LIMIT_X = 0x3E50;
-    private static final int INC_LEVEL_END_X_STEP = 0x4000;
     private static final int APPROACH_NEAR_X = 0x70;
     private static final int APPROACH_NEAR_Y = 0x60;
     private static final int POST_COLLAPSE_NEAR_X = 0x60;
@@ -94,8 +102,8 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
     private static final int FLAME_Y_OFFSET = 0;
     private static final int PALETTE_LINE = 0;
     private static final int BOX_PALETTE_LINE = 2;
-    private static final int BOX_ANCHOR_Y_OFFSET = 0x34;
-    private static final int DROPPED_BOX_WAIT = 0x1F;
+    static final int BOX_ANCHOR_Y_OFFSET = 0x34;
+    static final int DROPPED_BOX_WAIT = 0x1F;
     private static final int MINIBOSS_MUSIC_FADE_FRAMES = 90;
     /** ROM Sprite_CheckDeleteTouch2: coarse off-screen removal range. */
     private static final int OFFSCREEN_COARSE_RANGE = 0x280;
@@ -109,8 +117,6 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
     private boolean flameVisible;
     private int headAnimationTimer;
     private int headFrame = HEAD_FRAME_NORMAL_A;
-    private int postCollapseMaxXAccumulator;
-    private boolean postCollapseMaxXActive;
     private boolean minibossSpawned;
     private boolean droppedBoxArmed;
     private int droppedBoxTimer;
@@ -119,6 +125,7 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
     private final LbzMinibossBoxRig.OptionalRig boxRig = new LbzMinibossBoxRig.OptionalRig();
     private int hitReactionTimer;
     private boolean shipGone;
+    private boolean independentChildren;
     @RewindTransient(reason = "hardware handle is rebound from the captured KosM ordinal")
     private HardwareWorkHandle initialBoxArtHandle;
     private long initialBoxArtOrdinal = -1;
@@ -192,14 +199,16 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
             case ROUTINE_WAIT_FOR_COLLAPSE_TRIGGER -> updateWaitForCollapseTrigger(player);
             case ROUTINE_WAIT_FOR_COLLAPSE_CLEAR -> {
                 if (collapseEventFinished()) {
-                    unlockPostCollapseCamera();
-                    // CreateChild6_Simple allocates Obj_IncLevEndXGradual after
-                    // Robotnik's slot, so Process_Sprites executes the new
-                    // child once on this same frame. Seed its first $4000
-                    // accumulator step here even though it has no integer
-                    // carry yet.
-                    updatePostCollapseCameraMax();
                     queueCollapseMinibossBoxArt();
+                    // loc_8CC8C (sonic3k.asm:192362-192369) creates the
+                    // after-current Child6_IncLevX worker. Its callback keeps
+                    // running after Robotnik advances to the second rise.
+                    var extender = spawnAfterCurrentSibling(
+                            () -> new S3kIncLevelEndXGradualInstance(motion.x, motion.y));
+                    if (extender.getSlotIndex() >= 0) {
+                        // Only the admitted worker may ease the live limit.
+                        services().camera().setMaxXTarget((short) POST_COLLAPSE_CAMERA_MAX_X);
+                    }
                     routine = ROUTINE_AFTER_COLLAPSE;
                 }
             }
@@ -215,8 +224,8 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
 
     // ObjDat_LBZ1Robotnik priority $100 (sonic3k.asm:192883). The carried ChildObjDat_8D25C box
     // pieces also start at $100 (ObjDat3_8D23C, sonic3k.asm:192888) and each drifting piece
-    // rewrites $380 at loc_8CF10 (sonic3k.asm:192603); the rig tracks the per-piece word and
-    // this owner draws each piece in that piece's bucket.
+    // rewrites $380 at loc_8CF10 (sonic3k.asm:192603). Only a detached rig uses this
+    // owner's extra buckets.
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x100);
 
     @Override
@@ -255,21 +264,14 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
         if (renderer == null) {
             return;
         }
-        // Obj_LBZ1Robotnik allocates its head with Child1_MakeRoboHead3 and, at
-        // loc_8CCF8, its flame with Child1_MakeRoboShipFlame (sonic3k.asm:192294-192295,
-        // 192308-192309), both via CreateChild1_Normal / AllocateObjectAfterCurrent
-        // (176924-176929), so both children sit in later slots than the ship. The
-        // ship itself is priority $100 (ObjDat_LBZ1Robotnik, 192784) while the
-        // head and flame are $280 (ObjDat_RobotnikHead 136648, ObjDat3_RoboShipFlame
-        // 136661): the ship's list is drawn first and wins anyway. This owner
-        // folds all three into its $100 list, so painter's order runs flame,
-        // head, ship to keep the ship in front.
-        if (flameVisible) {
-            int flameDx = facingLeft ? -FLAME_X_OFFSET : FLAME_X_OFFSET;
-            renderer.drawFrameIndex(FLAME_FRAME, getX() + flameDx, getY() + FLAME_Y_OFFSET,
-                    facingLeft, false, PALETTE_LINE);
+        if (!independentChildren) {
+            if (flameVisible) {
+                int dx = facingLeft ? -FLAME_X_OFFSET : FLAME_X_OFFSET;
+                renderer.drawFrameIndex(FLAME_FRAME, getX() + dx, getY() + FLAME_Y_OFFSET,
+                        facingLeft, false, PALETTE_LINE);
+            }
+            renderer.drawFrameIndex(headFrame, getX(), getY() + HEAD_Y_OFFSET, facingLeft, false, PALETTE_LINE);
         }
-        renderer.drawFrameIndex(headFrame, getX(), getY() + HEAD_Y_OFFSET, facingLeft, false, PALETTE_LINE);
         renderer.drawFrameIndex(SHIP_FRAME, getX(), getY(), facingLeft, false, PALETTE_LINE);
     }
 
@@ -347,7 +349,15 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
         if (lbz != null) {
             lbz.setRobotnikIntroActive(true);
         }
-        boxRig.value = new LbzMinibossBoxRig(getX(), getY() + BOX_ANCHOR_Y_OFFSET);
+        independentChildren = getSlotIndex() >= 0;
+        if (independentChildren) {
+            // loc_8CB9E creates the head before the box, which itself creates
+            // ten panels on its first dispatch (sonic3k.asm:192281-192297).
+            spawnChild(() -> new Attachment(this, false));
+            spawnChild(() -> new LbzMinibossBoxChild(this, getX(), getY() + BOX_ANCHOR_Y_OFFSET, 0));
+        } else {
+            boxRig.value = new LbzMinibossBoxRig(getX(), getY() + BOX_ANCHOR_Y_OFFSET);
+        }
     }
 
     private void queueInitialMinibossBoxArt() {
@@ -508,7 +518,6 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
 
     private void updateAfterCollapse(AbstractPlayableSprite player) {
         updatePostCollapseCameraMin();
-        updatePostCollapseCameraMax();
         // ROM loc_8CCB4 calls Find_SonicTails, which selects the nearer native
         // P1/P2 by horizontal distance before testing d2 against $60. The
         // update argument is only a fallback for isolated object fixtures that
@@ -538,6 +547,7 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
             // the arena over to Obj_LBZMiniboss.
             queueMinibossArt();
             ensureRobotnikArtLoaded();
+            if (independentChildren) spawnChild(() -> new Attachment(this, true));
             armDroppedBoxHandoff();
             return;
         }
@@ -580,37 +590,10 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
                 && manager.getLbzEvents().isEndingCollapseFinished();
     }
 
-    private void unlockPostCollapseCamera() {
-        postCollapseMaxXAccumulator = 0;
-        postCollapseMaxXActive = true;
-    }
-
     private void updatePostCollapseCameraMin() {
         int cameraX = services().camera().getX() & 0xFFFF;
         if (cameraX < POST_COLLAPSE_MIN_FOLLOW_LIMIT_X) {
             services().camera().setMinX((short) cameraX);
-        }
-    }
-
-    private void updatePostCollapseCameraMax() {
-        if (!postCollapseMaxXActive) {
-            return;
-        }
-        int currentMax = services().camera().getMaxX() & 0xFFFF;
-        if (currentMax >= POST_COLLAPSE_CAMERA_MAX_X) {
-            services().camera().setMaxX((short) POST_COLLAPSE_CAMERA_MAX_X);
-            postCollapseMaxXActive = false;
-            return;
-        }
-
-        postCollapseMaxXAccumulator += INC_LEVEL_END_X_STEP;
-        int delta = postCollapseMaxXAccumulator >>> 16;
-        int nextMax = currentMax + delta;
-        if (nextMax >= POST_COLLAPSE_CAMERA_MAX_X) {
-            services().camera().setMaxX((short) POST_COLLAPSE_CAMERA_MAX_X);
-            postCollapseMaxXActive = false;
-        } else {
-            services().camera().setMaxX((short) nextMax);
         }
     }
 
@@ -686,8 +669,7 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
             int anchorY = droppedBoxArmed ? droppedBoxY : getY() + BOX_ANCHOR_Y_OFFSET;
             boxRig.value.follow(anchorX, anchorY);
         }
-        var camera = services().camera();
-        boxRig.value.update(camera != null ? camera.getX() & 0xFFFF : LbzMinibossBoxRig.NO_CAMERA);
+        boxRig.value.update(services());
     }
 
     private void drawMinibossBox(int bucket) {
@@ -703,7 +685,7 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
 
     private void ensureRobotnikArtLoaded() {
         ObjectRenderManager renderManager = services().renderManager();
-        if (renderManager != null && renderManager.getArtProvider() instanceof Sonic3kObjectArtProvider provider) {
+        if (renderManager != null && Sonic3kObjectArtProvider.of(renderManager.getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.LBZ_MINIBOSS_BOX);
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.LBZ_MINIBOSS);
@@ -721,7 +703,7 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
     }
 
     private void updateDroppedBoxHandoff() {
-        if (!droppedBoxArmed || minibossSpawned) {
+        if (independentChildren || !droppedBoxArmed || minibossSpawned) {
             return;
         }
         droppedBoxTimer--;
@@ -730,20 +712,28 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
         }
     }
 
+    boolean boxDropped() {
+        return droppedBoxArmed;
+    }
+
+    void openCarriedBox() {
+        minibossSpawned = true;
+        spawnFreeChild(() -> new SongFadeTransitionInstance(
+                MINIBOSS_MUSIC_FADE_FRAMES, Sonic3kMusic.MINIBOSS_S3.id));
+        notifyBoxOpenedChunkSwap();
+    }
+
     private void spawnMiniboss(int x, int y) {
         if (minibossSpawned) {
             return;
         }
-        minibossSpawned = true;
         // ROM loc_8CD9C: bset #3,$38 releases the box pieces, plays
         // sfx_BossActivate, and creates Obj_LBZMiniboss.
         if (boxRig.value != null) {
             boxRig.value.release();
         }
         services().playSfx(Sonic3kSfx.BOSS_ACTIVATE.id);
-        notifyBoxOpenedChunkSwap();
-        spawnFreeChild(() -> new SongFadeTransitionInstance(
-                MINIBOSS_MUSIC_FADE_FRAMES, Sonic3kMusic.MINIBOSS_S3.id));
+        openCarriedBox();
         spawnChild(() -> new LbzMinibossInstance(new ObjectSpawn(
                 x & 0xFFFF, y & 0xFFFF, Sonic3kObjectIds.LBZ_MINIBOSS, 0, 0, false, 0)));
     }
@@ -756,6 +746,60 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
         if (services().levelEventProvider() instanceof Sonic3kLevelEventManager manager
                 && manager.getLbzEvents() != null) {
             manager.getLbzEvents().applyMinibossBoxOpenedChunkSwap(false);
+        }
+    }
+
+    /** Child1_MakeRoboHead3 and Child1_MakeRoboShipFlame are separate $280 sprites. */
+    static final class Attachment extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, RomWorldPositionedObject, ObjectVisualFacing.Source {
+        private int shipSlot;
+        private boolean visible;
+        private boolean flip;
+        private int frame;
+
+        Attachment(ObjectSpawn spawn) {
+            super(spawn, "LBZRobotnikAttachment");
+        }
+
+        Attachment(Lbz1RobotnikEventController ship, boolean flame) {
+            this(new ObjectSpawn(ship.getX(), ship.getY(), 0, flame ? 1 : 0, 0, false, 0));
+            shipSlot = ship.getSlotIndex();
+        }
+
+        @Override
+        public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+            updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
+        }
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public boolean isHighPriority() { return false; }
+        @Override public int getPriorityBucket() { return RenderPriority.fromS3kWord(0x280); }
+
+        @Override
+        public ObjectVisualFacing.Basis nativeFacing() {
+            return flip ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            var parent = NativeSstSlotAccess.currentOwner(services().objectManager(), shipSlot);
+            if (!(parent instanceof Lbz1RobotnikEventController ship) || ship.shipGone) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
+            boolean flame = spawn.subtype() != 0;
+            flip = ship.facingLeft;
+            visible = !flame || ship.flameVisible;
+            frame = flame ? FLAME_FRAME : ship.headFrame;
+            int dx = !flame ? 0 : flip ? -FLAME_X_OFFSET : FLAME_X_OFFSET;
+            updateDynamicSpawn(ship.getX() + dx, ship.getY() + (flame ? FLAME_Y_OFFSET : HEAD_Y_OFFSET));
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            if (!visible || isDestroyed()) return;
+            var renderer = getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
+            if (renderer != null) renderer.drawFrameIndex(frame, getX(), getY(), flip, false, PALETTE_LINE);
         }
     }
 }

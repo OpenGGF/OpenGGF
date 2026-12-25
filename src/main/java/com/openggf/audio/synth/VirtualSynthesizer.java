@@ -14,8 +14,7 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     }
 
     private final PsgChip psg;
-    private final FmChip ym;
-    private final FmCoreSelection fmCore;
+    private final SwitchableFmChip ym;
     private double outputSampleRate = Ym2612Chip.getDefaultOutputRate();
     private boolean chipWriteObserverEnabled;
 
@@ -40,6 +39,16 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     public static final int PSG_PREAMP_PERCENT = 38;
     /** SN76489 stereo byte with every channel on both sides; the Mega Drive part has no stereo register. */
     private static final int PSG_PANNING_BOTH = 0xFF;
+
+    private static final int FM_CHANNELS = 6;
+    private static final int PSG_CHANNELS = 4;
+
+    // The last writer belongs to the note, even if it sustains without a
+    // new write after rewind. Bits 0..5 are FM (including DAC), 6..9 PSG.
+    // The two volume settings belong to the listener and stay live.
+    private int sfxChannels;
+    private int musicGain = FmChip.UNITY_GAIN;
+    private int sfxGain = FmChip.UNITY_GAIN;
 
     // Scratch buffers for render() to avoid per-call allocations.
     private int[] scratchLeft = new int[0];
@@ -76,13 +85,11 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
             ChipWriteObserver observer,
             Initialization initialization,
             FmCoreSelection fmCore) {
-        this.fmCore = Objects.requireNonNull(fmCore, "fmCore");
+        Objects.requireNonNull(fmCore, "fmCore");
         // Clean-room SN76489 core; the FM:PSG balance is set here, not inside the chip.
         this.psg = new PsgChip(outputSampleRate, PsgChip.ChipType.INTEGRATED);
         this.psg.configure(PSG_PREAMP_PERCENT, PSG_PANNING_BOTH);
-        this.ym = fmCore == FmCoreSelection.FAST
-                ? new FastYm2612Chip(com.openggf.audio.synth.fast.FastFmCores.newDsp())
-                : new Ym2612Chip();
+        this.ym = new SwitchableFmChip(fmCore);
         setChipWriteObserver(observer);
         setOutputSampleRate(outputSampleRate);
         if (Objects.requireNonNull(initialization, "initialization")
@@ -108,21 +115,37 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
      * core is rejected rather than substituted.
      */
     public void enableNativeCompatibleOutput(NativeCompatiblePcmOutput.Config config) {
-        if (!(ym instanceof Ym2612Chip accurate)) {
-            throw new IllegalStateException(
-                    "native-compatible output requires the accurate FM core, not " + fmCore.configValue());
-        }
-        accurate.enableNativeCompatibleOutput(config);
+        ym.lockToAccurateForNativeOutput();
+        ym.accurateChipOrNull().enableNativeCompatibleOutput(config);
     }
 
     /** The FM chip's native-compatible output stage, or {@code null} when it is not enabled. */
     public NativeCompatiblePcmOutput nativeCompatibleOutput() {
-        return ym instanceof Ym2612Chip accurate ? accurate.nativeCompatibleOutput() : null;
+        Ym2612Chip accurate = ym.accurateChipOrNull();
+        return accurate != null ? accurate.nativeCompatibleOutput() : null;
     }
 
-    /** The FM core this synthesizer was built with. */
+    /** The currently active FM synthesis core. */
     public FmCoreSelection fmCore() {
-        return fmCore;
+        return ym.activeCore();
+    }
+
+    /** The requested target FM synthesis core (equals {@link #fmCore()} when not switching). */
+    public FmCoreSelection targetFmCore() {
+        return ym.targetCore();
+    }
+
+    /** Returns true while a live FM core switch is warming up or crossfading. */
+    public boolean isSwitchingFmCore() {
+        return ym.isSwitching();
+    }
+
+    /**
+     * Requests a live switch to {@code target}. The standby core is primed from
+     * the live register image, warmed up, crossfaded over 20 ms, and promoted.
+     */
+    public void setFmCore(FmCoreSelection target) {
+        ym.requestCore(target);
     }
 
     public double getOutputSampleRate() {
@@ -151,6 +174,7 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
         private final FmChip.MutationBackup ym;
         private final PsgChip.MutationBackup psg = new PsgChip.MutationBackup();
         private double outputSampleRate;
+        private int sfxChannels;
 
         private MutationBackup(VirtualSynthesizer owner) {
             this.owner = owner;
@@ -165,6 +189,7 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     public void captureMutation(MutationBackup backup) {
         if (backup.owner != this) throw new IllegalArgumentException("foreign synth backup");
         backup.outputSampleRate = outputSampleRate;
+        backup.sfxChannels = sfxChannels;
         ym.captureMutation(backup.ym);
         psg.captureMutation(backup.psg);
     }
@@ -174,16 +199,18 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
         outputSampleRate = backup.outputSampleRate;
         ym.restoreMutation(backup.ym);
         psg.restoreMutation(backup.psg);
+        restoreChannelRoles(backup.sfxChannels);
     }
 
     public Snapshot captureSynthSnapshot() {
-        return new Snapshot(outputSampleRate, ym.captureSnapshot(), psg.captureSnapshot());
+        return new Snapshot(outputSampleRate, ym.captureSnapshot(), psg.captureSnapshot(), sfxChannels);
     }
 
     public void restoreSynthSnapshot(Snapshot snapshot) {
         outputSampleRate = snapshot.outputSampleRate();
         ym.restoreSnapshot(snapshot.ym());
         psg.restoreSnapshot(snapshot.psg());
+        restoreChannelRoles(snapshot.sfxChannels());
     }
 
     /**
@@ -200,25 +227,32 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     public static final class SfxAdmissionState {
         private final FmChip.SfxAdmissionState ym;
         private final PsgChip.SfxAdmissionState psg;
+        private final int affectedChannels;
+        private final int sfxChannels;
 
         private SfxAdmissionState(
                 FmChip.SfxAdmissionState ym,
-                PsgChip.SfxAdmissionState psg) {
+                PsgChip.SfxAdmissionState psg, int affectedChannels, int sfxChannels) {
             this.ym = ym;
             this.psg = psg;
+            this.affectedChannels = affectedChannels;
+            this.sfxChannels = sfxChannels & affectedChannels;
         }
     }
 
     public SfxAdmissionState captureSfxAdmissionState(
             int affectedFmMask, int affectedPsgMask) {
+        int affectedChannels = (affectedFmMask & ((1 << FM_CHANNELS) - 1))
+                | ((affectedPsgMask & ((1 << PSG_CHANNELS) - 1)) << FM_CHANNELS);
         return new SfxAdmissionState(
                 ym.captureSfxAdmissionState(affectedFmMask),
-                psg.captureSfxAdmissionState(affectedPsgMask));
+                psg.captureSfxAdmissionState(affectedPsgMask), affectedChannels, sfxChannels);
     }
 
     public void restoreSfxAdmissionState(SfxAdmissionState state) {
         ym.restoreSfxAdmissionState(state.ym);
         psg.restoreSfxAdmissionState(state.psg);
+        restoreChannelRoles((sfxChannels & ~state.affectedChannels) | state.sfxChannels);
     }
 
     public void setDacData(DacData data) {
@@ -333,7 +367,8 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     @Override
     public void writePsg(Object source, int val) {
         psg.write(val);
-        if (ym instanceof Ym2612Chip accurate) {
+        Ym2612Chip accurate = ym.accurateChipOrNull();
+        if (accurate != null) {
             // The native-compatible stage (when enabled) mixes this byte the way GPGX's PSG does.
             accurate.nativeCompatiblePsgWrite(val);
         }
@@ -342,6 +377,55 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     @Override
     public void setInstrument(Object source, int channelId, byte[] voice) {
         ym.setInstrument(channelId, voice);
+    }
+
+    /** Sets the music and sound-effect gains, {@link FmChip#UNITY_GAIN} = 1.0. */
+    public void setMixGains(int musicGain, int sfxGain) {
+        this.musicGain = Math.clamp(musicGain, 0, 4 * FmChip.UNITY_GAIN);
+        this.sfxGain = Math.clamp(sfxGain, 0, FmChip.UNITY_GAIN);
+        applyMixGains();
+    }
+
+    private void restoreChannelRoles(int restored) {
+        if (sfxChannels != restored) {
+            sfxChannels = restored;
+            applyMixGains();
+        }
+    }
+
+    private void applyMixGains() {
+        for (int ch = 0; ch < FM_CHANNELS; ch++) {
+            ym.setOutputGain(ch, channelGain(ch));
+        }
+        for (int ch = 0; ch < PSG_CHANNELS; ch++) {
+            psg.setOutputGain(ch, channelGain(FM_CHANNELS + ch));
+        }
+    }
+
+    private int channelGain(int channel) {
+        return (sfxChannels & (1 << channel)) != 0 ? sfxGain : musicGain;
+    }
+
+    private boolean changeRole(int channel, boolean sfx) {
+        int bit = 1 << channel;
+        int updated = sfx ? sfxChannels | bit : sfxChannels & ~bit;
+        if (updated == sfxChannels) return false;
+        sfxChannels = updated;
+        return true;
+    }
+
+    /** Records whether a sound-effect track (rather than music) is now driving FM channel {@code ch}. */
+    public void markFmChannelRole(int ch, boolean sfx) {
+        if (ch >= 0 && ch < FM_CHANNELS && changeRole(ch, sfx)) {
+            ym.setOutputGain(ch, sfx ? sfxGain : musicGain);
+        }
+    }
+
+    /** Records whether a sound-effect track (rather than music) is now driving PSG channel {@code ch}. */
+    public void markPsgChannelRole(int ch, boolean sfx) {
+        if (ch >= 0 && ch < PSG_CHANNELS && changeRole(FM_CHANNELS + ch, sfx)) {
+            psg.setOutputGain(ch, sfx ? sfxGain : musicGain);
+        }
     }
 
     @Override
@@ -376,6 +460,7 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
     public record Snapshot(
             double outputSampleRate,
             FmChip.Snapshot ym,
-            PsgChip.Snapshot psg) {
+            PsgChip.Snapshot psg,
+            int sfxChannels) {
     }
 }

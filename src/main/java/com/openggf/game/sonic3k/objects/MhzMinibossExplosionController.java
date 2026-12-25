@@ -19,6 +19,9 @@ final class MhzMinibossExplosionController extends AbstractObjectInstance
 
     MhzMinibossExplosionController(int x, int y) {
         super(new ObjectSpawn(x, y, 0, 0x10, 0, false, 0), "MHZMinibossExplosionControl");
+        // Obj_CreateBossExplosion (sonic3k.asm:176750-176764) and Obj_BossExpControl2
+        // (sonic3k.asm:176888-176895) never set render_flags bit 2.
+        setRomWorldPositioned(false);
     }
 
     @Override

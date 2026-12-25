@@ -1,5 +1,4 @@
-# Build an owned two-act campaign
-
+# Join two acts in a campaign
 
 For an ordered sequence of authored levels, the editor can now export a campaign
 without Java. Save each `.ogfproject`, open **Campaign levels**, append the relative
@@ -22,20 +21,31 @@ is a small Sonic 2 patch with two original exported acts. The user's Sonic 2 Wor
 REV01 ROM supplies the native player, rings, signpost, music and results services;
 the jar contains only original bounded level data and creator code.
 
-Build the project with Java 25 and the candidate engine/SDK jars:
+## Play the example
+
+From the [creator kit](../getting-started.md) folder, build Tide Circuit
+and run it with your own Sonic 2 World REV01 ROM. On macOS or Linux, use
 
 ```sh
-mvn -f project/pom.xml package \
-  -Dopenggf.engine.jar=/absolute/path/OpenGGF-jar-with-dependencies.jar \
-  -Dopenggf.sdk.jar=/absolute/path/OpenGGF-openggf-mod-sdk.jar
+python3 tools/build_project.py examples/tide-circuit
+sh ./ggfmod run examples/tide-circuit/target/classes
 ```
 
-The portable modder kit includes this project at `examples/tide-circuit`.
-Inside an unpacked kit, follow `examples/tide-circuit/README.md` and use its
-Python build launcher; the Maven command above uses checkout project paths.
+On Windows, use PowerShell.
 
-The normal SDK package step validates the jar. Enable the result in the JVM Mod
-Manager, choose Apply, and complete EHZ Act 2 to enter Tide Circuit. The two acts follow
+```powershell
+py -3 tools/build_project.py examples/tide-circuit
+.\ggfmod.ps1 run examples/tide-circuit/target/classes
+```
+
+Choose Sonic 2 if the game list appears. Finish **Emerald Hill Act 2**.
+Look for Tide Circuit Act 1 after the results screen. If Chemical Plant
+opens, check that you rebuilt the project and launched with its
+`target/classes` folder.
+
+## Follow the route in code
+
+The two acts follow
 one tagged destination `sample-tide-circuit:tide-circuit`; their `64`/`1024` export
 numbers can be reused by another mod and are never saved as global identity.
 
@@ -44,11 +54,13 @@ ordered exports and inserts one results-driven zone after EHZ2. Act 1
 uses the native signpost and receiving-game tally to enter Act 2. Native S2
 signposts intentionally retire in later acts, so Act 2 registers an original
 `finish-gate` object. Its captured ring bonus and two-second results hold finish
-before `ObjectServices.advanceToNextLevel()` follows the authored stock successor. Changing `gameStart` to
-`true` would choose Act 1 for a new game under the documented composition policy.
+before `ObjectServices.advanceToNextLevel()` follows the authored stock successor. To try starting in Tide Circuit, set `gameStart` to
+`true` and [use the borrowed save screen](../quickstarts/zone.md#3-walk-into-your-level).
+That route also needs Sonic 3 & Knuckles. The default route after Emerald Hill
+only needs Sonic 2.
 
-Each act contains a native checkpoint, and the route check performs its production
-death reload before continuing to its native signpost or original finish gate.
+Each act has a checkpoint. Try losing a life after touching it, then continue
+to the signpost or finish gate.
 The original gate reuses ROM-backed signpost art, freezes player controls during
 its own tally, and recreates through the registered owner factory on load/rewind. Original binary
 assets can be reproduced without a ROM using `tools/generate_assets.py --check`
@@ -70,14 +82,16 @@ adapters for any additional mutable state, and retain the supplied logical zone/
 when implementing runtime state metadata. Use owner storage for persistent settings,
 not rewind payloads or engine runtime ids.
 
-`TestTwoActModCampaign` compiles the external source, packages through the SDK,
-scans/validates the exact jar, trusts its hash, publishes one transaction, resolves
-with STANDARD policy, and then exercises native floor movement, runtime consumers,
-rewind, tagged save/load, missing-owner recovery, checkpoint death reload and
-physical native-signpost/custom-gate handoff. A separate short Act 2 regression
-reaches the original gate, restores and replays its ring tally, reloads fresh, and
-executes final progression without depending on the long Act 1 route. Focused runs
-must pass an absolute S2 REV01 path; otherwise the ROM-backed check is skipped.
-The [per-act route matrix](../../architecture/validation/levels/tide-circuit.md)
-tracks supported breadth and remaining checks. Loading alone does not certify a
-playable campaign.
+## Check both acts
+
+1. Touch a checkpoint, lose a life and check where you restart. Rewind
+   across the checkpoint and try again.
+2. Finish Act 1. Watch the results and check you arrive in Act 2 with
+   the right character, level and water height.
+3. Try saving and continuing, then start a fresh game. Compare the settings
+   that should carry over with the ones that should reset.
+4. Reach the final gate. Rewind across the ring tally, replay it and check
+   where the campaign sends you.
+
+The [route matrix](../../architecture/validation/levels/tide-circuit.md)
+records which routes have been checked and where coverage is still missing.

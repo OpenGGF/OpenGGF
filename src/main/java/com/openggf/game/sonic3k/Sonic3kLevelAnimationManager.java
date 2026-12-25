@@ -102,10 +102,13 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
         return globalAnimationState.paletteFadeTimer() != 0;
     }
 
-    void resetFreshLevelRingAnimation() {
+    void resetFreshLevelRingAnimation(com.openggf.game.LevelLoadCause cause) {
         globalAnimationState.resetFreshLevelRingAnimation();
         // The same loc_60DE clears the shared AnPal bank; seamless reloads skip it.
         globalAnimationState.resetFreshLevelPaletteCycles();
+        // loc_64DC (sonic3k.asm:7906-7910) belongs to fresh Level entry.
+        // A hosted seamless entry has a new world but an already visible picture.
+        if (cause == com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF) return;
         globalAnimationState.armFreshLevelPaletteFade();
         // The same loc_64DC block ran Pal_FillBlack on lines 1-3, so the level
         // shows them black before LevelLoop's first Animate_Palette pass.
@@ -207,8 +210,8 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
     }
 
     /**
-     * LevelLoop calls Animate_Palette (sonic3k.asm:7955) before DeformBgLayer and
-     * ScreenEvents (7929-7930), whose background events perform a seamless reload such as
+     * LevelLoop (sonic3k.asm:7916-7930) calls Animate_Palette before DeformBgLayer and
+     * ScreenEvents, whose background events perform a seamless reload such as
      * AIZ1BGE_Finish. That iteration's AnPal call therefore belongs to the outgoing act;
      * the incoming act's AnPal first runs on the next iteration.
      */
@@ -263,7 +266,7 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
     public void advanceEndingPoweredPaletteAtAnPal(com.openggf.level.objects.ObjectServices services) {
         if(globalAnimationState.paletteFadeTimer()!=0)return;
         if(services.playerQuery().mainPlayerOrNull() instanceof com.openggf.sprites.playable.AbstractPlayableSprite player
-                && player.getSuperStateController() instanceof Sonic3kSuperStateController controller){
+                && player.getSuperStateController() instanceof com.openggf.game.internal.EndingFormController controller){
             controller.advanceEndingPaletteAtAnPal();
             // Native Normal_palette changes precede object reads and later writes.
             S3kPaletteWriteSupport.resolvePendingWritesNow(services.paletteOwnershipRegistryOrNull(),
@@ -289,7 +292,7 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
      */
     @Override
     public void runInitialLevelAnimationPass() {
-        // Animate_Init precedes loc_6468 (sonic3k.asm:7798, 7887) with no deform between them.
+        // Animate_Init runs at line 7798, before loc_6468 (sonic3k.asm:7880-7887), with no intervening deform.
         patternAnimator.runAnimateInitTransfers();
         // MHZ's runtime constructor already represents its pre-loop cap counter;
         // retain that existing ownership while initializing ROM-backed pattern DMA.
@@ -320,21 +323,25 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
     }
 
     @Override
+    public void restoreAizVineAngleWord(int word) {
+        globalAnimationState.restoreAizVineAngleWord(word);
+    }
+
+    @Override
     public void advanceForSeamlessTransition() {
         globalAnimationState.advanceChangeRingFrame();
     }
 
     @Override
     public PatternAnimatorSnapshot capture() {
-        PatternAnimatorSnapshot inner = patternAnimator.capture();
-        byte[] innerExtra = inner.extra() != null ? inner.extra() : new byte[0];
+        int innerSize = patternAnimator.snapshotExtraBytes();
         byte[] cyclerState = paletteCycler.captureCyclerState();
         ByteBuffer wrapped = ByteBuffer.allocate(
-                1 + 4 + innerExtra.length + 4 + cyclerState.length + 4 + 2
+                1 + 4 + innerSize + 4 + cyclerState.length + 4 + 2
                         + Sonic3kGlobalAnimationState.PALETTE_CYCLE_SNAPSHOT_BYTES);
         wrapped.put(COMBINED_EXTRA_WITH_ANPAL_RAM_MAGIC);
-        wrapped.putInt(innerExtra.length);
-        wrapped.put(innerExtra);
+        wrapped.putInt(innerSize);
+        patternAnimator.captureExtraInto(wrapped);
         wrapped.putInt(cyclerState.length);
         wrapped.put(cyclerState);
         wrapped.putShort((short) globalAnimationState.aizVineAngleWord());
@@ -342,8 +349,7 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
         wrapped.put((byte) globalAnimationState.ringFrame());
         wrapped.putShort((short) globalAnimationState.paletteFadeTimer());
         globalAnimationState.capturePaletteCycles(wrapped);
-        return new PatternAnimatorSnapshot(inner.scriptCounters(), inner.handlerCounters(),
-                wrapped.array());
+        return patternAnimator.snapshotWithExtra(wrapped.array());
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2;
 
+import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
 
 import java.util.OptionalInt;
@@ -10,6 +11,8 @@ public interface Sonic2PlayerArtModeAuthority {
     OptionalInt initialLifePlc();
 
     static Sonic2PlayerArtModeAuthority onePlayer(PlayerCharacter character) {
-        return () -> character == PlayerCharacter.TAILS_ALONE ? OptionalInt.of(9) : OptionalInt.empty();
+        return () -> character == PlayerCharacter.TAILS_ALONE
+                ? OptionalInt.of(Sonic2TailsName.from(GameServices.configuration()).soloLifePlc())
+                : OptionalInt.empty();
     }
 }

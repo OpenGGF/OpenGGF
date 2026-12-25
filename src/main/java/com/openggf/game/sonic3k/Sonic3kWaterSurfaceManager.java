@@ -169,8 +169,10 @@ public class Sonic3kWaterSurfaceManager {
 
         // Calculate animation frame: cycle 1→2→3→1, 10 frames per step
         // From disassembly: mapping_frame starts at 0 (init), cycles 1-3 in loc_1F2A6
-        int animStep = (frameCounter / ANIM_FRAME_DELAY) % ANIM_FRAME_COUNT;
-        int mappingFrame = ANIM_FIRST_FRAME + animStep;
+        var level = GameServices.levelOrNull();
+        int animationFrame = com.openggf.level.LevelFrameRuntimeAccess.waterSurfaceAnimationFrame(level, frameCounter);
+        int mappingFrame = ANIM_FIRST_FRAME + (animationFrame / ANIM_FRAME_DELAY) % ANIM_FRAME_COUNT;
+        if (com.openggf.level.LevelFrameRuntimeAccess.waterSurfaceFrozen(level)) mappingFrame += ANIM_FRAME_COUNT;
 
         // Calculate base X position (from disassembly loc_1F244):
         // move.w (Camera_X_pos).w,d1

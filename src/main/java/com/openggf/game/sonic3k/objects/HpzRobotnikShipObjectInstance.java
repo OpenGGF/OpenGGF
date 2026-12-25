@@ -5,6 +5,7 @@ import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.runtime.HpzZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -201,8 +202,9 @@ public final class HpzRobotnikShipObjectInstance extends AbstractObjectInstance
             ObjectLifetimeOps.deleteNoRespawn(emerald);
         }
         hpz.setPaletteCycleCounter1(0);
-        // Queue_Kos_Module ArtKosM_Teleporter restores the tiles PLC_KnuxHPZCutsceneShip used;
-        // the standalone teleporter sheet never shared them.
+        // loc_65000 restores the tiles the ship took (sonic3k.asm:132918-132921).
+        queuePatternModule(services(), Sonic3kConstants.ART_KOSM_TELEPORTER_ADDR,
+                Sonic3kConstants.ARTTILE_HPZ_TELEPORTER);
         ObjectLifetimeOps.expireDynamic(this);
     }
 

@@ -108,13 +108,10 @@ public final class SmpsSequencerConfig {
     @com.openggf.game.ModApi
     public enum NoteFillTail {
         /**
-         * The engine's existing behaviour for S1 and S2. S1's
-         * {@code NoteTimeoutUpdate} and S2's {@code zNoteFillUpdate} both set
-         * the rest bit, discard the caller's return address and send a note
-         * off for either track type (s2.sounddriver.asm:1153-1163). S2 does
-         * not currently take that path in the engine, which models its fill
-         * as an elapsed comparison rather than the ROM's per-pass countdown;
-         * that difference is unverified and deliberately untouched here.
+         * S1's {@code NoteTimeoutUpdate} and S2's {@code zNoteFillUpdate}
+         * (s2.sounddriver.asm:968-979) rest both FM and PSG and end the
+         * current track pass on expiry. The S2 countdown continues through
+         * ties and duration holds. A tie suppresses only the FM key-off.
          */
         LEGACY,
         /**
@@ -348,6 +345,7 @@ public final class SmpsSequencerConfig {
         private final boolean applyModOnNote;
         private final boolean halveModSteps;
         private final PalUpdateMode palUpdateMode;
+        private final int fullPalUpdateReload;
         private final boolean relativePointers; // S1: true (68k PC-relative), S2: false (Z80 absolute)
         private final boolean tempoOnFirstTick; // S1: true (DOTEMPO), S2: false (PlayMusic)
         private final boolean resetTempoOnMusicLoad;
@@ -396,6 +394,8 @@ public final class SmpsSequencerConfig {
         private final int fadeOutSteps;
         private final int fadeInSteps;
         private final int fadeInDelay;
+        private final int serviceClockNumerator;
+        private final int serviceClockDenominator;
 
         private Settings(Builder b) {
             this.speedUpTempos = Collections.unmodifiableMap(new HashMap<>(b.speedUpTempos));
@@ -409,6 +409,7 @@ public final class SmpsSequencerConfig {
             this.applyModOnNote = b.applyModOnNote;
             this.halveModSteps = b.halveModSteps;
             this.palUpdateMode = b.palUpdateMode;
+            this.fullPalUpdateReload = b.fullPalUpdateReload;
             this.relativePointers = b.relativePointers;
             this.tempoOnFirstTick = b.tempoOnFirstTick;
             this.resetTempoOnMusicLoad = b.resetTempoOnMusicLoad;
@@ -455,6 +456,8 @@ public final class SmpsSequencerConfig {
             this.fadeOutSteps = b.fadeOutSteps;
             this.fadeInSteps = b.fadeInSteps;
             this.fadeInDelay = b.fadeInDelay;
+            this.serviceClockNumerator = b.serviceClockNumerator;
+            this.serviceClockDenominator = b.serviceClockDenominator;
         }
     }
 
@@ -529,6 +532,11 @@ public final class SmpsSequencerConfig {
 
     public PalUpdateMode getPalUpdateMode() {
         return settings.palUpdateMode;
+    }
+
+    /** Divider reload after a full PAL repeat, before the same-service decrement. */
+    int fullPalUpdateReload() {
+        return settings.fullPalUpdateReload;
     }
 
     /**
@@ -966,6 +974,21 @@ public final class SmpsSequencerConfig {
     }
 
     /** Fade-in inter-step delay in frames. S1/S2: 2, S3K: 2. */
+    /**
+     * Driver service rate as {@code numerator / denominator} hertz, or 0 in either when the
+     * driver is serviced once per video frame of the selected region. A driver clocked by a
+     * chip timer, such as Sonic CD's YM2612 Timer B loop, gives that timer's exact rate: a
+     * clock in hertz over the clocks per service.
+     */
+    public int getServiceClockNumerator() {
+        return settings.serviceClockNumerator;
+    }
+
+    /** See {@link #getServiceClockNumerator()}. */
+    public int getServiceClockDenominator() {
+        return settings.serviceClockDenominator;
+    }
+
     public int getFadeInDelay() {
         return settings.fadeInDelay;
     }
@@ -993,6 +1016,7 @@ public final class SmpsSequencerConfig {
         private boolean halveModSteps = true;
         private Set<Integer> extraTrkEndFlags = null;
         private PalUpdateMode palUpdateMode = PalUpdateMode.NONE;
+        private int fullPalUpdateReload = 5;
         private boolean relativePointers = false;
         private boolean tempoOnFirstTick = false;
         private boolean resetTempoOnMusicLoad;
@@ -1046,6 +1070,8 @@ public final class SmpsSequencerConfig {
         private int fadeOutSteps = 0x28;
         private int fadeInSteps = 0x28;
         private int fadeInDelay = 2;
+        private int serviceClockNumerator;
+        private int serviceClockDenominator;
 
         public Builder speedUpTempos(Map<Integer, Integer> val) { speedUpTempos = val; return this; }
         public Builder tempoModBase(int val) { tempoModBase = val; return this; }
@@ -1057,6 +1083,10 @@ public final class SmpsSequencerConfig {
         public Builder halveModSteps(boolean val) { halveModSteps = val; return this; }
         public Builder extraTrkEndFlags(Set<Integer> val) { extraTrkEndFlags = val; return this; }
         public Builder palUpdateMode(PalUpdateMode val) { palUpdateMode = val; return this; }
+        Builder fullPalUpdateReload(int val) {
+            fullPalUpdateReload = val;
+            return this;
+        }
         public Builder relativePointers(boolean val) { relativePointers = val; return this; }
         public Builder tempoOnFirstTick(boolean val) { tempoOnFirstTick = val; return this; }
         public Builder resetTempoOnMusicLoad(boolean val) { resetTempoOnMusicLoad = val; return this; }
@@ -1104,6 +1134,14 @@ public final class SmpsSequencerConfig {
         public Builder fadeOutSteps(int val) { fadeOutSteps = val; return this; }
         public Builder fadeInSteps(int val) { fadeInSteps = val; return this; }
         public Builder fadeInDelay(int val) { fadeInDelay = val; return this; }
+        public Builder serviceClockNumerator(int val) {
+            if (val < 0) throw new IllegalArgumentException("service clock must be non-negative");
+            serviceClockNumerator = val; return this;
+        }
+        public Builder serviceClockDenominator(int val) {
+            if (val < 0) throw new IllegalArgumentException("clocks per service must be non-negative");
+            serviceClockDenominator = val; return this;
+        }
 
         public SmpsSequencerConfig build() {
             Objects.requireNonNull(speedUpTempos, "speedUpTempos");

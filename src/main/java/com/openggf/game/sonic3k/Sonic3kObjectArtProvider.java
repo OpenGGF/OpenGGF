@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.data.RomChannel;
 
@@ -62,10 +63,23 @@ import java.util.logging.Logger;
  * after the level has been loaded.
  */
 public class Sonic3kObjectArtProvider implements ObjectArtProvider,
+        com.openggf.game.internal.CarriedPlainShieldArt,
         HudSatLayoutSource,
         com.openggf.level.metadata.ObjectArtPreviewSource,
         com.openggf.game.internal.RuntimeObjectArtQueue,
+        com.openggf.game.internal.TeamSuperShieldArt,
+        com.openggf.game.internal.TeamLifeIconArt,
+        com.openggf.sprites.render.ShieldOwnerBankSource,
         com.openggf.game.rewind.RewindSnapshottable<com.openggf.game.rewind.snapshot.PlcProgressSnapshot> {
+    /**
+     * The S3K provider behind {@code provider}, looking through mod art overlays, which add
+     * sheets but keep every S3K art bank (shields, PLC queue, star posts) on this provider; or
+     * null when the module is not S3K.
+     */
+    public static Sonic3kObjectArtProvider of(ObjectArtProvider provider) {
+        return com.openggf.game.ObjectArtOverlayProvider.owner(provider) instanceof Sonic3kObjectArtProvider s3k ? s3k : null;
+    }
+
     private static final Logger LOG = Logger.getLogger(Sonic3kObjectArtProvider.class.getName());
     /** Map_HUD, locked-on S&K half; six-byte pieces, including bonus frames four and five. */
     private static final int HUD_SAT_MAPPING_ADDR = 0xDBB6;
@@ -140,6 +154,38 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     private Pattern[] hudHexDigits;
     private HudStaticArt hudStaticArt;
     private HudSatLayout hudSatLayout;
+
+    // Obj_S2Shield (sonic3k.asm:33736-33780) retains the mappings but lacks the pattern data.
+    // A hosted run can bring the plain shield's ROM sheet with it across the switch.
+    private ObjectSpriteSheet carriedPlainShield;
+
+    @Override
+    public void acceptPlainShield(ObjectSpriteSheet sheet, Palette source, Palette target) {
+        // Colour zero stays transparent. The other cartridge's blues and white occupy
+        // different slots on our player line. Remap the private copy, never the live palette.
+        byte[] slots = new byte[Palette.PALETTE_SIZE];
+        for (int i = 1; i < slots.length; i++) {
+            int best = Integer.MAX_VALUE;
+            for (byte j = 1; j < slots.length; j++) {
+                int dr = Byte.toUnsignedInt(source.red(i)) - Byte.toUnsignedInt(target.red(j));
+                int dg = Byte.toUnsignedInt(source.green(i)) - Byte.toUnsignedInt(target.green(j));
+                int db = Byte.toUnsignedInt(source.blue(i)) - Byte.toUnsignedInt(target.blue(j));
+                int distance = dr * dr + dg * dg + db * db;
+                if (distance < best) {
+                    slots[i] = j;
+                    best = distance;
+                }
+            }
+        }
+        for (var pattern : sheet.getPatterns()) {
+            for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
+                for (int x = 0; x < Pattern.PATTERN_WIDTH; x++) {
+                    pattern.setPixel(x, y, slots[pattern.getPixel(x, y)]);
+                }
+            }
+        }
+        carriedPlainShield = sheet;
+    }
 
     // Zone-specific animal types (set per loadArtForZone call)
     private int animalTypeA = AnimalType.FLICKY.ordinal();
@@ -236,6 +282,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
         // Load shield art (DPLC-driven, same for all zones)
         loadShieldArt();
+        registerSheet(ObjectArtKeys.SHIELD, carriedPlainShield);
 
         // Drowning countdown digits (any zone can carry water)
         loadAirCountdownDigitArt();
@@ -249,7 +296,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         issueRuntimeArtAdmissionLease(RuntimeArtAdmissionOwnerKind.TITLE_OWNER);
         Sonic3kPlcArtRegistry.ZoneArtPlan plan =
                 Sonic3kPlcArtRegistry.getPlan(zoneIndex, currentActIndex);
-        loadStandaloneFromRegistry(plan);
+        loadStandaloneFromRegistry(plan, zoneIndex);
         // PLC-based boss art stays separate for now
         if (zoneIndex == 0x00) {
             loadAizMinibossArtFromPlc();
@@ -284,7 +331,68 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         LOG.info("Sonic3kObjectArtProvider initialized for zone " + zoneIndex);
     }
 
-    private void loadStandaloneFromRegistry(Sonic3kPlcArtRegistry.ZoneArtPlan plan) {
+    private int preparedStandaloneArtConsumeCount;
+
+    /** Number of times this provider installed worker-prepared standalone art sheets on the frame thread. */
+    public int getPreparedStandaloneArtConsumeCount() {
+        return preparedStandaloneArtConsumeCount;
+    }
+
+    /** One standalone object/boss sheet built ahead of registration, without touching provider state. */
+    public record PreparedStandaloneSheet(String key, ObjectSpriteSheet sheet) {
+    }
+
+    /**
+     * Registry-driven standalone object/boss art sheets for one zone/act, decoded from an immutable
+     * ROM reference off the frame thread. Consumed at most once when ROM, zone, and act match.
+     */
+    public record PreparedStandaloneArt(
+            Rom rom,
+            int zoneIndex,
+            int actIndex,
+            List<PreparedStandaloneSheet> sheets,
+            boolean complete) {
+        public PreparedStandaloneArt(Rom rom, int zoneIndex, int actIndex, List<PreparedStandaloneSheet> sheets) {
+            this(rom, zoneIndex, actIndex, sheets, true);
+        }
+
+        public PreparedStandaloneArt {
+            sheets = sheets == null ? List.of() : List.copyOf(sheets);
+        }
+    }
+
+    /**
+     * Builds the registry-driven standalone object/boss art sheets for {@code zoneIndex}/{@code actIndex}
+     * from {@code rom}. Pure: reads immutable ROM bytes only, so it may run off the frame thread.
+     */
+    public static PreparedStandaloneArt buildStandaloneArtSheets(Rom rom, int zoneIndex, int actIndex) {
+        if (rom == null || zoneIndex < 0 || actIndex < 0) {
+            return new PreparedStandaloneArt(rom, zoneIndex, actIndex, List.of(), false);
+        }
+        RomByteReader reader;
+        try {
+            reader = RomByteReader.fromRom(rom);
+        } catch (IOException e) {
+            LOG.warning("Failed to create RomByteReader for prepared standalone art: " + e.getMessage());
+            return new PreparedStandaloneArt(rom, zoneIndex, actIndex, List.of(), false);
+        }
+        Sonic3kPlcArtRegistry.ZoneArtPlan plan = Sonic3kPlcArtRegistry.getPlan(zoneIndex, actIndex);
+        Sonic3kObjectArt art = new Sonic3kObjectArt(null, reader);
+        List<PreparedStandaloneSheet> built = new ArrayList<>(plan.standaloneArt().size());
+        boolean complete = true;
+        for (Sonic3kPlcArtRegistry.StandaloneArtEntry entry : plan.standaloneArt()) {
+            try {
+                ObjectSpriteSheet sheet = art.loadStandaloneSheet(rom, entry);
+                built.add(new PreparedStandaloneSheet(entry.key(), sheet));
+            } catch (IOException e) {
+                complete = false;
+                LOG.warning("Failed to prepare standalone art '" + entry.key() + "': " + e.getMessage());
+            }
+        }
+        return new PreparedStandaloneArt(rom, zoneIndex, actIndex, built, complete);
+    }
+
+    private void loadStandaloneFromRegistry(Sonic3kPlcArtRegistry.ZoneArtPlan plan, int zoneIndex) {
         Rom rom;
         try {
             rom = GameServices.rom().getRom();
@@ -293,6 +401,26 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
             return;
         }
         if (rom == null) return;
+
+        Level current = GameServices.levelOrNull() != null ? GameServices.level().getCurrentLevel() : null;
+        PreparedStandaloneArt prepared = current instanceof Sonic3kLevel s3kLevel
+                ? s3kLevel.takePreparedStandaloneArt()
+                : null;
+        java.util.Set<String> preparedKeys = new java.util.HashSet<>();
+        if (prepared != null
+                && prepared.rom() == rom
+                && prepared.zoneIndex() == zoneIndex
+                && prepared.actIndex() == currentActIndex) {
+            for (PreparedStandaloneSheet entry : prepared.sheets()) {
+                registerSheet(entry.key(), entry.sheet());
+                registerStandaloneAnimations(entry.key());
+                preparedKeys.add(entry.key());
+            }
+            if (prepared.complete() && preparedKeys.size() == plan.standaloneArt().size()) {
+                preparedStandaloneArtConsumeCount++;
+                return;
+            }
+        }
 
         RomByteReader reader;
         try {
@@ -305,6 +433,9 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         Sonic3kObjectArt art = new Sonic3kObjectArt(null, reader);
 
         for (Sonic3kPlcArtRegistry.StandaloneArtEntry entry : plan.standaloneArt()) {
+            if (preparedKeys.contains(entry.key())) {
+                continue;
+            }
             try {
                 ObjectSpriteSheet sheet = art.loadStandaloneSheet(rom, entry);
                 registerSheet(entry.key(), sheet);
@@ -337,7 +468,8 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
         // Lives icon - Nemesis compressed, character-specific
         int livesIconAddr = resolveLifeIconAddr();
-        hudLivesPatterns = PatternDecompressor.nemesis(rom, livesIconAddr);
+        hudLivesPatterns = Sonic3kCharacterPresentation.hud(rom,
+                PatternDecompressor.nemesis(rom, livesIconAddr), Sonic3kCharacterPresentation.active());
         LOG.info("Loaded " + (hudLivesPatterns != null ? hudLivesPatterns.length : 0) + " HUD lives icon patterns");
 
         // Lives digits (0-9) - uncompressed
@@ -357,17 +489,25 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
     /**
      * Returns the ROM address for the character-specific life icon art.
-     * ROM: PLC_01 (Sonic), PLC_05 (Knuckles), PLC_07 (Tails).
+     * Use the same life art as the level title's native player PLC.
      */
     private int resolveLifeIconAddr() {
-        String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(
-                GameServices.configuration());
-        if ("knuckles".equalsIgnoreCase(mainChar)) {
-            return Sonic3kConstants.ART_NEM_KNUCKLES_LIFE_ICON_ADDR;
-        } else if ("tails".equalsIgnoreCase(mainChar)) {
-            return Sonic3kConstants.ART_NEM_TAILS_LIFE_ICON_ADDR;
+        var config = GameServices.configuration();
+        return S3kPlayerArt.forCode(ActiveGameplayTeamResolver.resolveMainCharacterCode(config), config).lifeArt;
+    }
+
+    /** Heroes mode also honours the regional name on the second character's icon. */
+    @Override
+    public HudStaticArt hudStaticArtForLifeIcon(String characterCode) {
+        if (hudTextPatterns == null || !("sonic".equalsIgnoreCase(characterCode)
+                || "tails".equalsIgnoreCase(characterCode) || "knuckles".equalsIgnoreCase(characterCode))) return null;
+        int addr = S3kPlayerArt.forCode(characterCode, GameServices.configuration()).lifeArt;
+        try {
+            return Sonic3kHudStaticArtFactory.create(hudTextPatterns,
+                    PatternDecompressor.nemesis(GameServices.rom().getRom(), addr));
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
         }
-        return Sonic3kConstants.ART_NEM_SONIC_LIFE_ICON_ADDR;
     }
 
     private Pattern[] loadUncompressedPatterns(Rom rom, int addr, int size) throws IOException {
@@ -447,17 +587,20 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
         // Extend pattern array to cover life icon at offset 0x310
         // (1-Up monitor icon uses ArtTile_Player_Life_Icon = ArtTile_Monitors + $310)
+        Pattern[] monitorLifePatterns = Sonic3kCharacterPresentation.oneUp(
+                PatternDecompressor.nemesis(rom, resolveLifeIconAddr()),
+                Sonic3kCharacterPresentation.active());
         int lifeArtOffset = 0x310;
-        int requiredSize = lifeArtOffset + (hudLivesPatterns != null ? hudLivesPatterns.length : 0);
+        int requiredSize = lifeArtOffset + (monitorLifePatterns != null ? monitorLifePatterns.length : 0);
         requiredSize = Math.max(requiredSize, monitorBasePatterns.length);
 
         Pattern[] monitorPatterns = new Pattern[requiredSize];
         System.arraycopy(monitorBasePatterns, 0, monitorPatterns, 0, monitorBasePatterns.length);
 
         // Copy life icon patterns at offset 0x310
-        if (hudLivesPatterns != null && hudLivesPatterns.length > 0) {
-            System.arraycopy(hudLivesPatterns, 0, monitorPatterns, lifeArtOffset,
-                    Math.min(hudLivesPatterns.length, monitorPatterns.length - lifeArtOffset));
+        if (monitorLifePatterns != null && monitorLifePatterns.length > 0) {
+            System.arraycopy(monitorLifePatterns, 0, monitorPatterns, lifeArtOffset,
+                    Math.min(monitorLifePatterns.length, monitorPatterns.length - lifeArtOffset));
         }
 
         // Fill gaps with empty patterns to prevent NPEs
@@ -473,7 +616,9 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
         // Create and register sprite sheet
         ObjectSpriteSheet monitorSheet = new ObjectSpriteSheet(monitorPatterns, frames, 0, 1);
-        registerSheet(Sonic3kObjectArtKeys.MONITOR, monitorSheet);
+        registerSheet(Sonic3kObjectArtKeys.MONITOR, com.openggf.game.presentation.CharacterIconPalette.monitor(
+                monitorSheet, Sonic3kCharacterPresentation.active(),
+                com.openggf.game.CharacterPresentation.Host.S3K, lifeArtOffset));
 
         // Build and register animation set (Anim - Monitor.asm)
         SpriteAnimationSet monitorAnimations = buildMonitorAnimations();
@@ -1057,8 +1202,78 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     /** Mutable shield playback belongs to its player, across shield object recreation. */
     public PlayerSpriteRenderer getShieldDplcRenderer(String key,
             com.openggf.sprites.playable.AbstractPlayableSprite owner) {
-        return shieldPatternBanks.renderer(owner, shieldArtSets.get(key),
-                !com.openggf.game.CrossGameFeatureProvider.isActive());
+        return shieldPatternBanks.renderer(owner, shieldArtSets.get(key), nativeShieldBankAllowed());
+    }
+
+    /**
+     * Every shield type reaches the main player, which owns the native bank unless donation
+     * moves it to virtual space; CPU sidekicks only show the insta-shield.
+     */
+    @Override
+    public int shieldOwnerBanksRequired(int privateInstaShieldSidekicks, int shareableInstaShieldFollowers,
+                                        boolean humanMain, boolean mainInstaShield) {
+        return ShieldPatternBanks.ownerBanksRequired(privateInstaShieldSidekicks, shareableInstaShieldFollowers,
+                !(nativeShieldBankAllowed() && humanMain), shieldArtSets.get(Sonic3kObjectArtKeys.INSTA_SHIELD));
+    }
+
+    /**
+     * Heroes mode: real shields follow the leader into virtual banks, and members without a
+     * Super form draw the gold team shield through presentation banks of this same pool.
+     */
+    @Override
+    public int switchableTeamOwnerBanksRequired(int members, int instaShieldSidekicks, boolean humanMain,
+                                                boolean mainInstaShield) {
+        return ShieldPatternBanks.switchableTeamOwnerBanksRequired(members);
+    }
+
+    @Override
+    public void admitShieldOwners(java.util.Set<com.openggf.sprites.playable.AbstractPlayableSprite>
+                                          shareableInstaShieldFollowers) {
+        shieldPatternBanks.admit(shareableInstaShieldFollowers, shieldArtSets.get(Sonic3kObjectArtKeys.INSTA_SHIELD));
+    }
+
+    /** Donated body art may occupy ArtTile_Shield, so donation moves every shield to virtual space. */
+    private static boolean nativeShieldBankAllowed() {
+        return !CrossGameFeatureInternalAccess.anyDonatedArt();
+    }
+
+    /**
+     * Heroes mode's team shield is the Bubble Shield (Obj_BubbleShield, sonic3k.asm:34917-34956),
+     * whose art draws with line 0 entries 1, $C and $D only. S3K has no plain shield art: the
+     * leftover Obj_S2Shield (sonic3k.asm:33736-33780) has mappings but no art. Its two blue-white
+     * entries $C/$D take the deepest gold frame of PalCycle_SuperSonic, words $8EE/$0EE
+     * (sonic3k.asm:4874, frame 8 of the steady Super cycle); the white highlight stays.
+     */
+    @Override
+    public com.openggf.game.internal.TeamSuperShieldArt.Tint teamSuperShieldTint() {
+        if (shieldArtSets.get(Sonic3kObjectArtKeys.BUBBLE_SHIELD) == null) return null;
+        RomByteReader reader;
+        try {
+            reader = RomByteReader.fromRom(GameServices.rom().getRom());
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        int frame = Sonic3kConstants.PAL_CYCLE_SUPER_SONIC_ADDR
+                + 8 * Sonic3kConstants.PAL_CYCLE_SUPER_SONIC_ENTRY_SIZE;
+        return new com.openggf.game.internal.TeamSuperShieldArt.Tint(new int[] {0xC, 0xD},
+                new int[] {reader.readU16BE(frame), reader.readU16BE(frame + 2)},
+                "PalCycle_SuperSonic frame 8 (sonic3k.asm:4874)");
+    }
+
+    @Override
+    public void drawTeamSuperShield(com.openggf.sprites.playable.AbstractPlayableSprite body, int frameCounter,
+                                    com.openggf.graphics.RenderContext context) {
+        SpriteArtSet art = shieldArtSets.get(Sonic3kObjectArtKeys.BUBBLE_SHIELD);
+        PlayerSpriteRenderer renderer = shieldPatternBanks.presentationRenderer(body, art);
+        if (renderer == null) return;
+        renderer.setRenderContext(context);
+        // Ani_BubbleShield script 0, the idle wobble, by elapsed frames: presentation only.
+        SpriteAnimationScript idle = art.animationSet() != null ? art.animationSet().getScript(0) : null;
+        int frame = 0;
+        if (idle != null && !idle.frames().isEmpty()) {
+            frame = idle.frames().get(Math.floorMod(frameCounter / (idle.delay() + 1), idle.frames().size()));
+        }
+        renderer.drawFrame(frame, body.getCentreX(), body.getCentreY(), false, false);
     }
 
     /** Returns the art set for a shield type, or null. */
@@ -1087,7 +1302,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         // and will simply be re-registered with the same key, which is harmless.
         Sonic3kPlcArtRegistry.ZoneArtPlan plan =
                 Sonic3kPlcArtRegistry.getPlan(zoneIndex, currentActIndex);
-        loadStandaloneFromRegistry(plan);
+        loadStandaloneFromRegistry(plan, zoneIndex);
         if (zoneIndex == Sonic3kZoneIds.ZONE_CNZ) {
             loadCnzTraversalArt();
         }
@@ -1286,10 +1501,35 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     private void registerPreparedLevelArt(PreparedLevelArt prepared) {
         for (PreparedLevelArtSheet entry : prepared.sheets()) {
             registerSheet(entry.key(), entry.sheet());
+            if (Sonic3kObjectArtKeys.LBZ_MOVING_PLATFORM.equals(entry.key()) && prepared.actIndex() == 1
+                    && com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())) {
+                registerSheet(Sonic3kObjectArtKeys.LBZ_EXIT_PLATFORM, retainPlatform(entry.sheet()));
+            } else if (Sonic3kObjectArtKeys.MHZ_MUSHROOM_PLATFORM.equals(entry.key()) && prepared.actIndex() == 0
+                    && com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())) {
+                registerSheet(Sonic3kObjectArtKeys.MHZ_EXIT_PLATFORM, retainPlatform(entry.sheet()));
+            }
             if (entry.sheet() != null && !entry.tileRanges().isEmpty()) {
                 levelArtTileRanges.put(entry.key(), entry.tileRanges());
             }
         }
+    }
+
+    // PLC_24 (sonic3k.asm:199887-199890) supplies the platform. Both halves
+    // of Map_LBZMovingPlatform_Frame0 (Levels/LBZ/Misc Object Data/Map - Moving Platform.asm:5-7)
+    // use its first eight tiles. Keep these separate from the later transfer
+    // at loc_742A8 (sonic3k.asm:154338-154359) into the same bank.
+    // PLC_26_27_28_29 (sonic3k.asm:199896-199900) also gives the mushroom
+    // its 32 tiles at $3CD. loc_7529E (sonic3k.asm:155730-155740) replaces
+    // that range with miniboss art before the player reaches the stop.
+    private static ObjectSpriteSheet retainPlatform(ObjectSpriteSheet sheet) {
+        var saved = new Pattern[sheet.getPatterns().length];
+        for (int i = 0; i < saved.length; i++) {
+            saved[i] = new Pattern();
+            saved[i].copyFrom(sheet.getPatterns()[i]);
+        }
+        var frames = new ArrayList<SpriteMappingFrame>(sheet.getFrameCount());
+        for (int i = 0; i < sheet.getFrameCount(); i++) frames.add(sheet.getFrame(i));
+        return new ObjectSpriteSheet(saved, frames, sheet.getPaletteIndex(), sheet.getFrameDelay());
     }
 
     private void removeLevelArtSheet(String key) {
@@ -1578,10 +1818,14 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         }
     }
 
-    /** Mirrors Obj_CNZTeleporter's Queue_Kos_Module request. */
+    /** loc_522C2 submits the beam module before the palette patch (sonic3k.asm:108092-108105). */
     public void queueCnzTeleporterArt() {
         if (cnzTeleporterArtState == RuntimeArtState.IDLE
                 || cnzTeleporterArtState == RuntimeArtState.FAILED) {
+            if (!queueIncidentalModule(Sonic3kConstants.ART_KOSM_CNZ_TELEPORT_ADDR,
+                    Sonic3kConstants.ARTTILE_CNZ_TELEPORT)) {
+                throw new IllegalStateException("CNZ teleporter could not submit its beam module");
+            }
             cnzTeleporterArtState = RuntimeArtState.PENDING;
         }
     }
@@ -1656,24 +1900,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
                     "unsupported StarPost bonus-art source: 0x"
                             + Integer.toHexString(sourceAddress));
         }
-        try {
-            Rom rom = GameServices.rom().getRom();
-            if (enemyKosQueue == null) {
-                enemyKosQueue =
-                        S3kRuntimeArtCoordinator.current().moduleQueue();
-            }
-            // Preserve native FIFO order if activation occurs while the
-            // title-retired enemy group is waiting to submit.
-            flushAdmittedEnemyKosEntries(rom);
-            if (!enemyKosQueue.hasCapacity()) return; // Ordinary bounded one-shot rejection.
-            enemyKosHandles.add(enemyKosQueue.queue(
-                    rom,
-                    sourceAddress,
-                    Sonic3kConstants.ARTTILE_STARPOST + 8));
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Unable to queue S3K StarPost bonus art", e);
-        }
+        queueIncidentalModule(sourceAddress, Sonic3kConstants.ARTTILE_STARPOST + 8);
     }
 
     /**
@@ -1707,22 +1934,32 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     }
 
     public void queueBadnikExplosionArt() {
+        queueIncidentalModule(Sonic3kConstants.ART_KOSM_BADNIK_EXPLOSION_ADDR,
+                Sonic3kConstants.ARTTILE_EXPLOSION);
+    }
+
+    /** One-shot object loads share the provider's existing claim and rewind ownership. */
+    private boolean queueIncidentalModule(int source, int tile) {
         try {
             Rom rom = GameServices.rom().getRom();
             if (enemyKosQueue == null) {
-                enemyKosQueue =
-                        S3kRuntimeArtCoordinator.current().moduleQueue();
+                enemyKosQueue = S3kRuntimeArtCoordinator.current().moduleQueue();
             }
+            // Preserve native FIFO order behind an admitted title-retired enemy group.
             flushAdmittedEnemyKosEntries(rom);
-            if (!enemyKosQueue.hasCapacity()) return; // The native producer owns no later retry.
-            enemyKosHandles.add(enemyKosQueue.queue(
-                    rom,
-                    Sonic3kConstants.ART_KOSM_BADNIK_EXPLOSION_ADDR,
-                    Sonic3kConstants.ARTTILE_EXPLOSION));
+            if (!enemyKosQueue.hasCapacity()) return false;
+            enemyKosHandles.add(enemyKosQueue.queue(rom, source, tile));
+            return true;
         } catch (IOException e) {
             throw new IllegalStateException(
-                    "Unable to queue S3K badnik explosion art", e);
+                    "Unable to queue S3K object art at 0x" + Integer.toHexString(source), e);
         }
+    }
+
+    /** Native title/enemy producers can retain entry work before it reaches a queue. */
+    public boolean levelEntryArtReady() {
+        return titleCardTeardown == null && !enemyKosArmOnNextRuntimePass
+                && pendingEnemyKosEntries.isEmpty() && enemyKosHandles.isEmpty();
     }
 
     @Override
@@ -1741,7 +1978,11 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     @Override
     public void processRuntimeArtQueueBeforeObjects() {
         boolean registeredRuntimeSheet = false;
-        if (cnzTeleporterArtState == RuntimeArtState.PENDING) {
+        // Obj_CNZTeleporterMain tests Kos_modules_left before allocating
+        // the beam (sonic3k.asm:108111-108120). Decoding a sheet is not
+        // evidence that the submitted work has completed.
+        if (cnzTeleporterArtState == RuntimeArtState.PENDING
+                && !S3kRuntimeArtCoordinator.current().moduleQueue().modulesLeft()) {
             loadCnzTeleporterArt();
             PatternSpriteRenderer renderer = renderers.get(Sonic3kObjectArtKeys.CNZ_TELEPORTER);
             cnzTeleporterArtState = renderer == null
@@ -1924,6 +2165,19 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
                     new EnemyKosEntry(
                             Sonic3kConstants.ART_KOSM_ROCKN_ADDR,
                             Sonic3kConstants.ARTTILE_ROCKN));
+            // Both LRZ acts select the same ordered native batch. Standalone
+            // renderer decoding does not submit these Queue_Kos_Module jobs.
+            // LoadEnemyArt (sonic3k.asm:64321-64353),
+            // PLCKosM_LRZ (sonic3k.asm:64463-64467). No FixBugs conditional.
+            case Sonic3kZoneIds.ZONE_LRZ -> List.of(
+                    new EnemyKosEntry(Sonic3kConstants.ART_KOSM_FIREWORM_SEGMENTS_ADDR, 0x512),
+                    new EnemyKosEntry(Sonic3kConstants.ART_KOSM_IWAMODOKI_ADDR, 0x530),
+                    new EnemyKosEntry(Sonic3kConstants.ART_KOSM_TOXOMISTER_ADDR, 0x562));
+            // LoadEnemyArt loc_2F798 remaps the $16 zone to PLCKosM_Pachinko
+            // (sonic3k.asm:64321-64350, 64383-64384, 64482-64484).
+            case Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ -> List.of(new EnemyKosEntry(
+                    Sonic3kConstants.ART_KOSM_TELEPORTER_ADDR,
+                    Sonic3kConstants.ARTTILE_HPZ_TELEPORTER, true));
             // Offs_LoadEnemyArt -> PLCKosM_SSZ, also restored by loc_91570.
             // This is physical residency, independent of the prepared standalone sheet.
             case Sonic3kZoneIds.ZONE_SSZ -> List.of(new EnemyKosEntry(
@@ -2142,8 +2396,8 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     /**
      * An in-level card presents over live gameplay, and the manager's COMPLETE
      * transition runs at the top of the frame — one dispatch ahead of the
-     * native {@code Obj_TitleCardWait2} dispatch that reaches
-     * {@code LoadEnemyArt} (docs/skdisasm/sonic3k.asm:62342-62352). Defer the
+     * native {@code Obj_TitleCardWait2} dispatch that calls LoadEnemyArt
+     * at loc_2D8CA (sonic3k.asm:62335-62342). Defer the
      * enemy KosM submission to the following runtime-art pass so it lands on
      * the native level frame.
      */
@@ -2161,10 +2415,9 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
      * retiring its art immediately.
      *
      * <p>A skipped presentation removes only the locked display loop. The owner
-     * object still runs {@code Obj_TitleCardWait2}'s {@code objoff_2E} countdown
-     * and then drains its card elements before {@code loc_2D8CA} reaches
-     * {@code LoadEnemyArt} ({@code docs/skdisasm/sonic3k.asm:62289-62301},
-     * {@code 62295-62301}).
+     * object still runs the Obj_TitleCardWait2 (sonic3k.asm:62289-62301) countdown
+     * and drains its card elements before the LoadEnemyArt call at
+     * loc_2D8CA (sonic3k.asm:62335-62342).
      */
     @Override
     public void onTitleCardPresentationSkipped() {
@@ -2563,17 +2816,9 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
      * Decompresses KosinskiModuled art from the ROM into Pattern arrays.
      */
     private static Pattern[] decompressKosinskiModuled(Rom rom, int romAddr) throws IOException {
-        byte[] header = rom.readBytes(romAddr, 2);
-        if (header.length < 2) return new Pattern[0];
-        int fullSize = ((header[0] & 0xFF) << 8) | (header[1] & 0xFF);
-        int inputSize = Math.min(Math.max(fullSize + 256, 0x10000), 0x40000);
-        long romSize = rom.getSize();
-        if (romAddr + inputSize > romSize) {
-            inputSize = (int) (romSize - romAddr);
-        }
-        byte[] compressed = rom.readBytes(romAddr, inputSize);
-        byte[] data = KosinskiReader.decompressModuled(compressed, 0);
-        return PatternDecompressor.fromBytes(data);
+        if (romAddr + 2 > rom.getSize()) return new Pattern[0];
+        return PatternDecompressor.fromBytes(
+                KosinskiReader.decompressModuled(RomByteReader.fromRom(rom), romAddr));
     }
 
     /**

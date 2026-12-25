@@ -56,6 +56,14 @@ public final class RewindObjectStateBlob {
     }
 
     /**
+     * Package-private read-only view of the stored scalar bytes without cloning.
+     * Callers must never mutate the returned array.
+     */
+    byte[] scalarDataShared() {
+        return scalarData;
+    }
+
+    /**
      * Restore-path reader over the blob's own immutable bytes — no clone of
      * the scalar array. Package-private; callers only read through it.
      */

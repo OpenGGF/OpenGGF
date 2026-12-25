@@ -1,16 +1,32 @@
 package com.openggf.graphics;
 
-import java.util.Map;
-import java.util.HashMap;
+import java.util.AbstractList;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.RandomAccess;
 import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.Predicate;
 
 /** CPU sprite-table presentation. Contains logical ROM-cache addresses, never GL commands or atlas UVs. */
 public final class SpritePresentation {
     public enum Layer {
         PLAYER, OBJECT, RINGS, HUD, HUD_COUNTERS;
         public boolean isHud() { return this == HUD || this == HUD_COUNTERS; }
+    }
+    private static final Layer[] LAYERS = Layer.values();
+
+    /**
+     * {@link Layer#valueOf} for SAT debug sources. Submission stores {@link Layer#name()}
+     * itself, so an identity match avoids the enum directory lookup on every replayed entry.
+     */
+    static Layer layerNamed(String name) {
+        for (Layer layer : LAYERS) if (layer.name() == name) return layer;
+        return Layer.valueOf(name);
     }
 
     /** Semantic display ownership, independent of native sprite admission and gameplay flags. */
@@ -98,9 +114,10 @@ public final class SpritePresentation {
     }
 
     /**
-     * One prepared tile. {@code rowStart}/{@code rowEnd} are the visible pixel rows of an
-     * 8x8 tile in screen order ({@code 0}/{@code 8} when whole): a VDP sprite mask can
-     * hide single scanlines.
+     * One prepared tile. Positions are relative to the collection camera except for HUD
+     * layers, which are relative to the drawn picture. {@code rowStart}/{@code rowEnd}
+     * are the visible pixel rows of an 8x8 tile in screen order ({@code 0}/{@code 8}
+     * when whole). A VDP sprite mask can hide single scanlines.
      */
     public record Tile(Layer layer, int patternId, int palette, boolean hFlip, boolean vFlip,
                        boolean priority, float x, float y, float width, float height,
@@ -154,12 +171,44 @@ public final class SpritePresentation {
         public boolean rowClipped() {
             return rowStart > 0 || rowEnd < 8;
         }
+
+        // Dormant pose baking compares whole runs of these tiles. On ART, generated
+        // record equality dispatches every component through method-handle adapters.
+        @Override
+        public boolean equals(Object object) {
+            return this == object || object instanceof Tile other
+                    && layer == other.layer && patternId == other.patternId && palette == other.palette
+                    && hFlip == other.hFlip && vFlip == other.vFlip && priority == other.priority
+                    && Float.compare(x, other.x) == 0 && Float.compare(y, other.y) == 0
+                    && Float.compare(width, other.width) == 0 && Float.compare(height, other.height) == 0
+                    && priorityShader == other.priorityShader && occlusionMask == other.occlusionMask
+                    && ghost == other.ghost && Float.compare(ghostAlpha, other.ghostAlpha) == 0
+                    && rowStart == other.rowStart && rowEnd == other.rowEnd
+                    && Objects.equals(subject, other.subject) && ghostColour == other.ghostColour
+                    && pixelOperation == other.pixelOperation;
+        }
     }
 
     /** A version of a mutable virtual DPLC slot, packed as four immutable groups of sixteen pixels. */
     public record PatternVersion(long a, long b, long c, long d) { }
 
-    public record Attributes(int palette, boolean hFlip, boolean vFlip, boolean priority) { }
+    public record Attributes(int palette, boolean hFlip, boolean vFlip, boolean priority) {
+        private static final Attributes[] NATIVE = new Attributes[4 * 8];
+
+        static {
+            for (int i = 0; i < NATIVE.length; i++) {
+                NATIVE[i] = new Attributes(i >>> 3, (i & 1) != 0, (i & 2) != 0, (i & 4) != 0);
+            }
+        }
+
+        public static Attributes of(int palette, boolean hFlip, boolean vFlip, boolean priority) {
+            if (palette >= 0 && palette < 4) {
+                int flags = (hFlip ? 1 : 0) | (vFlip ? 2 : 0) | (priority ? 4 : 0);
+                return NATIVE[(palette << 3) | flags];
+            }
+            return new Attributes(palette, hFlip, vFlip, priority);
+        }
+    }
 
     public interface Geometry {
         GLCommandable command(int cameraX, int cameraY);
@@ -176,50 +225,255 @@ public final class SpritePresentation {
         }
     }
 
-    public record Frame(List<Tile> tiles, List<Primitive> primitives, Map<Integer, PatternVersion> patternVersions) {
-        public Frame { tiles = List.copyOf(tiles); primitives = List.copyOf(primitives); patternVersions = Map.copyOf(patternVersions); }
+    /** Immutable CPU picture. The engine can replay these columns without expanding tile records. */
+    public static final class Frame {
+        private static final SpriteSatEntry.PixelOperation[] OPERATIONS = SpriteSatEntry.PixelOperation.values();
+        static final int TILE_INTS = 4;
+        static final int STYLE_INTS = 9;
+        private static final int[] NO_INTS = {};
+        private static final long[] NO_WORDS = {};
+        private static final Subject[] NO_SUBJECTS = {};
+        private static final Frame EMPTY = new Frame(NO_INTS, NO_INTS, NO_SUBJECTS, List.of(), NO_INTS, NO_WORDS, null);
+
+        // Tiles: pattern id, x bits, y bits, style index.
+        // Styles: palette, occlusion mask, width/height/alpha bits, first/end row, subject index, flags.
+        private final int[] tiles, styles;
+        private final Subject[] subjects;
+        private final List<Primitive> primitives;
+        private final int[] patternIds;
+        private final long[] patternWords;
+        final MotionPacket.TileBindings motion;
+        private volatile List<Tile> tileView;
+        private volatile Map<Integer, PatternVersion> versionView;
+
+        private Frame(int[] tiles, int[] styles, Subject[] subjects, List<Primitive> primitives,
+                      int[] patternIds, long[] patternWords, MotionPacket.TileBindings motion) {
+            this.tiles = tiles;
+            this.styles = styles;
+            this.subjects = subjects;
+            this.primitives = primitives;
+            this.patternIds = patternIds;
+            this.patternWords = patternWords;
+            this.motion = motion;
+        }
+
+        Frame(SpriteFrameScratch scratch, List<Primitive> primitives, MotionPacket.TileBindings motion) {
+            // Columns equal to ones this scratch published recently are shared, not copied again.
+            this(scratch.tileCount == 0 ? NO_INTS : scratch.freezeTiles(),
+                    scratch.styleCount == 0 ? NO_INTS : scratch.freezeStyles(),
+                    scratch.subjectCount == 0 ? NO_SUBJECTS : scratch.freezeSubjects(),
+                    List.copyOf(primitives),
+                    scratch.referencedCount == 0 ? NO_INTS : scratch.freezePatternIds(),
+                    scratch.referencedCount == 0 ? NO_WORDS : scratch.freezePatternWords(), motion);
+        }
+
+        Frame(List<Tile> tiles, List<Primitive> primitives, Map<Integer, PatternVersion> versions,
+              MotionPacket.TileBindings motion) {
+            this(pack(tiles, versions), primitives, motion);
+        }
+
+        public Frame(List<Tile> tiles, List<Primitive> primitives, Map<Integer, PatternVersion> versions) {
+            this(tiles, primitives, versions, null);
+        }
+
         public Frame(List<Tile> tiles) { this(tiles, List.of(), Map.of()); }
-        public static Frame empty() { return new Frame(List.of()); }
+        public static Frame empty() { return EMPTY; }
+
+        private static SpriteFrameScratch pack(List<Tile> tiles, Map<Integer, PatternVersion> versions) {
+            var scratch = new SpriteFrameScratch();
+            for (Tile tile : tiles) scratch.add(tile, tile.x(), tile.y());
+            versions.forEach((id, version) -> scratch.bind(id, Objects.requireNonNull(version)));
+            scratch.sortPatterns(false);
+            return scratch;
+        }
+
+        public List<Tile> tiles() {
+            var view = tileView;
+            if (view == null) tileView = view = tileCount() == 0 ? List.of() : new TileView();
+            return view;
+        }
+
+        private final class TileView extends AbstractList<Tile> implements RandomAccess {
+            @Override public int size() { return tileCount(); }
+            @Override public Tile get(int index) { return tile(index); }
+        }
+
+        public List<Primitive> primitives() { return primitives; }
+
+        public Map<Integer, PatternVersion> patternVersions() {
+            var view = versionView;
+            if (view == null) {
+                if (patternIds.length == 0) view = Map.of();
+                else {
+                    var versions = HashMap.<Integer, PatternVersion>newHashMap(patternIds.length);
+                    for (int i = 0; i < patternIds.length; i++) versions.put(patternIds[i], versionAt(i));
+                    view = Map.copyOf(versions);
+                }
+                versionView = view;
+            }
+            return view;
+        }
+
+        public PatternVersion patternVersion(int id) {
+            int index = Arrays.binarySearch(patternIds, id);
+            return index < 0 ? null : versionAt(index);
+        }
+
+        int patternCount() { return patternIds.length; }
+        int patternIdAt(int index) { return patternIds[index]; }
+        long patternWord(int index, int word) { return patternWords[index * 4 + word]; }
+
+        private PatternVersion versionAt(int index) {
+            int row = index * 4;
+            return new PatternVersion(patternWords[row], patternWords[row + 1], patternWords[row + 2], patternWords[row + 3]);
+        }
+
+        public int tileCount() { return tiles.length / TILE_INTS; }
+
+        /** Tests the layers used by tiles without materializing the tile view. */
+        public boolean hasLayer(Predicate<Layer> test) {
+            // Every packed style is referenced by at least one tile.
+            for (int flags = 8; flags < styles.length; flags += STYLE_INTS) {
+                if (test.test(LAYERS[styles[flags] & 0xF])) return true;
+            }
+            return false;
+        }
+
+        public int patternId(int index) { return tiles[index * TILE_INTS]; }
+        public float x(int index) { return Float.intBitsToFloat(tiles[index * TILE_INTS + 1]); }
+        public float y(int index) { return Float.intBitsToFloat(tiles[index * TILE_INTS + 2]); }
+        private int style(int index) { return tiles[index * TILE_INTS + 3] * STYLE_INTS; }
+        private int flags(int index) { return styles[style(index) + 8]; }
+        public int palette(int index) { return styles[style(index)]; }
+        public int occlusionMask(int index) { return styles[style(index) + 1]; }
+        public float width(int index) { return Float.intBitsToFloat(styles[style(index) + 2]); }
+        public float height(int index) { return Float.intBitsToFloat(styles[style(index) + 3]); }
+        public float ghostAlpha(int index) { return Float.intBitsToFloat(styles[style(index) + 4]); }
+        public int rowStart(int index) { return styles[style(index) + 5]; }
+        public int rowEnd(int index) { return styles[style(index) + 6]; }
+        public Subject subject(int index) { return subjects[styles[style(index) + 7]]; }
+        public Layer layer(int index) { return LAYERS[flags(index) & 0xF]; }
+        public boolean hFlip(int index) { return (flags(index) & 1 << 4) != 0; }
+        public boolean vFlip(int index) { return (flags(index) & 1 << 5) != 0; }
+        public boolean priority(int index) { return (flags(index) & 1 << 6) != 0; }
+        public boolean priorityShader(int index) { return (flags(index) & 1 << 7) != 0; }
+        public boolean ghost(int index) { return (flags(index) & 1 << 8) != 0; }
+        public boolean ghostColour(int index) { return (flags(index) & 1 << 9) != 0; }
+        public SpriteSatEntry.PixelOperation pixelOperation(int index) { return OPERATIONS[flags(index) >>> 10]; }
+
+        public Tile tile(int index) {
+            Objects.checkIndex(index, tileCount());
+            return new Tile(layer(index), patternId(index), palette(index), hFlip(index), vFlip(index),
+                    priority(index), x(index), y(index), width(index), height(index), priorityShader(index),
+                    occlusionMask(index), ghost(index), ghostAlpha(index), rowStart(index), rowEnd(index),
+                    subject(index), ghostColour(index), pixelOperation(index));
+        }
+
+        public boolean hasHeadTransforms() {
+            for (Subject subject : subjects) if (subject.head() != null) return true;
+            return false;
+        }
+
+        /**
+         * Rewind keeps the visual payload and can share equal columns with an older checkpoint.
+         * Subjects retain producer identity, including distinct subjects that compare equal.
+         */
+        public Frame forRewind(int previousCount, IntFunction<Frame> previousAt) {
+            if (tileCount() == 0 && primitives.isEmpty() && patternIds.length == 0) return EMPTY;
+            int[] sharedTiles = null, sharedStyles = null, sharedIds = null;
+            Subject[] sharedSubjects = null;
+            long[] sharedWords = null;
+            for (int i = 0; i < previousCount; i++) {
+                Frame previous = previousAt.apply(i);
+                if (previous == null) continue;
+                if (sharedTiles == null && Arrays.equals(tiles, previous.tiles)) sharedTiles = previous.tiles;
+                if (sharedStyles == null && Arrays.equals(styles, previous.styles)) sharedStyles = previous.styles;
+                if (sharedSubjects == null && sameSubjectIdentities(previous.subjects))
+                    sharedSubjects = previous.subjects;
+                if (sharedIds == null && Arrays.equals(patternIds, previous.patternIds)) sharedIds = previous.patternIds;
+                if (sharedWords == null && Arrays.equals(patternWords, previous.patternWords)) sharedWords = previous.patternWords;
+                if (sharedTiles != null && sharedStyles != null && sharedSubjects != null
+                        && sharedIds != null && sharedWords != null) break;
+            }
+            if (sharedTiles == null) sharedTiles = tiles;
+            if (sharedStyles == null) sharedStyles = styles;
+            if (sharedSubjects == null) sharedSubjects = subjects;
+            if (sharedIds == null) sharedIds = patternIds;
+            if (sharedWords == null) sharedWords = patternWords;
+            if (motion == null && sharedTiles == tiles && sharedStyles == styles && sharedSubjects == subjects
+                    && sharedIds == patternIds && sharedWords == patternWords) return this;
+            return new Frame(sharedTiles, sharedStyles, sharedSubjects, primitives, sharedIds, sharedWords, null);
+        }
+
+        private boolean sameSubjectIdentities(Subject[] other) {
+            if (subjects.length != other.length) return false;
+            for (int i = 0; i < subjects.length; i++) {
+                if (subjects[i] != other[i]) return false;
+            }
+            return true;
+        }
+
+        public boolean sharesStorageWith(Frame other) {
+            return tiles == other.tiles && styles == other.styles && subjects == other.subjects
+                    && patternIds == other.patternIds && patternWords == other.patternWords;
+        }
+
+        @Override public boolean equals(Object other) {
+            if (this == other) return true;
+            return other instanceof Frame frame && Arrays.equals(tiles, frame.tiles) && Arrays.equals(styles, frame.styles)
+                    && Arrays.equals(subjects, frame.subjects) && primitives.equals(frame.primitives)
+                    && Arrays.equals(patternIds, frame.patternIds) && Arrays.equals(patternWords, frame.patternWords);
+        }
+
+        @Override public int hashCode() {
+            return 31 * Arrays.hashCode(tiles) + Arrays.hashCode(patternIds);
+        }
     }
 
-    /** Mutable only while the loop-tail producer runs; finish makes a defensive immutable copy. */
+    /** Mutable only while the loop-tail producer runs. */
     static final class Builder {
-        final List<Tile> tiles = new ArrayList<>();
         final List<Primitive> primitives = new ArrayList<>();
-        final Map<Integer, PatternVersion> patternVersions = new HashMap<>();
-        int firstPatternVersion = Integer.MAX_VALUE;
-        int lastPatternVersion = Integer.MIN_VALUE;
+        final SpriteFrameScratch scratch;
         final int cameraX, cameraY;
         final Function<Object, Attributes> descriptorDecoder;
+        int hudInset;
         Layer layer = Layer.OBJECT;
-        Builder(int cameraX, int cameraY, Function<Object, Attributes> descriptorDecoder) {
-            this.cameraX = cameraX; this.cameraY = cameraY; this.descriptorDecoder = descriptorDecoder;
+
+        Builder(int cameraX, int cameraY, Function<Object, Attributes> descriptorDecoder, SpriteFrameScratch scratch) {
+            this.cameraX = cameraX;
+            this.cameraY = cameraY;
+            this.descriptorDecoder = descriptorDecoder;
+            this.scratch = scratch;
         }
+
+        int tileCount() { return scratch.tileCount; }
+
         void add(GraphicsManager graphics, int id, Object descriptor,
                  float x, float y, float width, float height) {
-            Attributes desc = descriptorDecoder.apply(descriptor);
-            tiles.add(new Tile(layer, id, desc.palette(), desc.hFlip(), desc.vFlip(),
-                    desc.priority(), x - cameraX, y - cameraY, width, height,
-                    graphics.isUseSpritePriorityShader(), graphics.getCurrentSpriteTileOcclusionPaletteMask(),
-                    graphics.isGhostRenderEffectActive(), graphics.getGhostRenderAlpha(), 0, 8,
-                    graphics.spritePresentationSubject, graphics.isGhostRenderColourPreserved(),
-                    graphics.currentSpritePixelOperation));
-            SpriteMotionInternalAccess.emitted(graphics, tiles.getLast());
-            if (graphics.currentSpritePixelOperation == SpriteSatEntry.PixelOperation.SHADOW_15)
-                bindPatternVersion(graphics, id, graphics.scenePatternSample(id));
+            add(graphics, id, descriptor, x - cameraX, y - cameraY, width, height, 0, 8);
         }
+
         void addRows(GraphicsManager graphics, int id, Object descriptor,
                      int x, int y, int rowStart, int rowEnd) {
+            add(graphics, id, descriptor, x - cameraX, y - cameraY, 8, 8, rowStart, rowEnd);
+        }
+
+        private void add(GraphicsManager graphics, int id, Object descriptor, float x, float y,
+                         float width, float height, int rowStart, int rowEnd) {
             Attributes desc = descriptorDecoder.apply(descriptor);
-            tiles.add(new Tile(layer, id, desc.palette(), desc.hFlip(), desc.vFlip(),
-                    desc.priority(), x - cameraX, y - cameraY, 8, 8,
-                    graphics.isUseSpritePriorityShader(), graphics.getCurrentSpriteTileOcclusionPaletteMask(),
-                    graphics.isGhostRenderEffectActive(), graphics.getGhostRenderAlpha(), rowStart, rowEnd,
-                    graphics.spritePresentationSubject, graphics.isGhostRenderColourPreserved(),
-                    graphics.currentSpritePixelOperation));
-            SpriteMotionInternalAccess.emitted(graphics, tiles.getLast());
-            if (graphics.currentSpritePixelOperation == SpriteSatEntry.PixelOperation.SHADOW_15)
-                bindPatternVersion(graphics, id, graphics.scenePatternSample(id));
+            boolean ghost = graphics.isGhostRenderEffectActive();
+            var operation = graphics.currentSpritePixelOperation;
+            // Keep native SAT admission camera-relative. Only the admitted HUD tiles
+            // need a stable screen position when another picture replays this table.
+            if (layer.isHud()) x += hudInset;
+            scratch.add(layer, id, desc.palette(), desc.hFlip(), desc.vFlip(), desc.priority(),
+                    x, y, width, height, graphics.isUseSpritePriorityShader(),
+                    graphics.getCurrentSpriteTileOcclusionPaletteMask(), ghost, graphics.getGhostRenderAlpha(),
+                    rowStart, rowEnd, graphics.spritePresentationSubject, graphics.isGhostRenderColourPreserved(), operation);
+            if (!ghost && graphics.spriteMotionOwner != null)
+                scratch.bindMotion(graphics.spriteMotionOwner);
+            if (operation == SpriteSatEntry.PixelOperation.SHADOW_15)
+                scratch.bind(id, graphics.scenePatternSample(id));
         }
     }
 
@@ -230,7 +484,12 @@ public final class SpritePresentation {
                                 Function<Object, Attributes> descriptorDecoder) {
         if (graphics.spritePresentationBuilder != null || graphics.isSpriteSatCollectionActive())
             throw new IllegalStateException("nested sprite preparation");
-        Builder builder = new Builder(cameraX, cameraY, descriptorDecoder);
+        // Preparation is never nested; a reentrant caller would still get private storage.
+        SpriteFrameScratch scratch = graphics.spritePresentationScratch != null
+                ? graphics.spritePresentationScratch : new SpriteFrameScratch();
+        graphics.spritePresentationScratch = null;
+        scratch.clear();
+        Builder builder = new Builder(cameraX, cameraY, descriptorDecoder, scratch);
         boolean priority = graphics.isUseSpritePriorityShader();
         int mask = graphics.getCurrentSpriteTileOcclusionPaletteMask();
         boolean ghost = graphics.isGhostRenderEffectActive();
@@ -242,17 +501,12 @@ public final class SpritePresentation {
             // This is the displayed sprite table's art, not a snapshot of every
             // staging-bank slot. Unreferenced DPLC tails retain arbitrary older
             // animation data and cannot affect this frame's presentation.
-            Map<Integer, PatternVersion> referencedPatterns = new HashMap<>();
-            for (Tile tile : builder.tiles) {
-                // Most tiles reference static ROM art. Avoid boxing every static
-                // address merely to discover it has no mutable DPLC generation.
-                int id = tile.patternId();
-                if (id < builder.firstPatternVersion || id > builder.lastPatternVersion) continue;
-                PatternVersion version = builder.patternVersions.get(id);
-                if (version != null) referencedPatterns.put(tile.patternId(), version);
-            }
-            return new Frame(builder.tiles, builder.primitives, referencedPatterns);
+            scratch.sortPatterns(true);
+            // An empty preparation is still a distinct publication for motion and scroll pairing.
+            return new Frame(scratch, builder.primitives, scratch.freezeMotion(graphics.spriteMotionCollection));
         } finally {
+            scratch.clear();
+            graphics.spritePresentationScratch = scratch;
             graphics.spritePresentationBuilder = null;
             graphics.cancelSpritePresentationCollection();
             if (ghost) graphics.beginGhostRenderEffect(alpha, ghostColour); else graphics.endGhostRenderEffect();
@@ -282,23 +536,33 @@ public final class SpritePresentation {
 
     public static void bindPatternVersions(GraphicsManager graphics, Map<Integer, PatternVersion> versions) {
         Builder builder = graphics.spritePresentationBuilder;
-        if (builder != null) {
-            builder.patternVersions.putAll(versions);
-            for (int id : versions.keySet()) {
-                builder.firstPatternVersion = Math.min(builder.firstPatternVersion, id);
-                builder.lastPatternVersion = Math.max(builder.lastPatternVersion, id);
-            }
-        }
+        if (builder != null) versions.forEach(builder.scratch::bind);
     }
 
     /** Bind directly into the current producer, without an intermediate bank map. */
     public static void bindPatternVersion(GraphicsManager graphics, int id, PatternVersion version) {
         Builder builder = graphics.spritePresentationBuilder;
-        if (builder != null) {
-            builder.patternVersions.put(id, version);
-            builder.firstPatternVersion = Math.min(builder.firstPatternVersion, id);
-            builder.lastPatternVersion = Math.max(builder.lastPatternVersion, id);
-        }
+        if (builder != null) builder.scratch.bind(id, version);
+    }
+
+    public static void bindPatternVersion(GraphicsManager graphics, int id, long a, long b, long c, long d) {
+        Builder builder = graphics.spritePresentationBuilder;
+        if (builder != null) builder.scratch.bind(id, a, b, c, d);
+    }
+
+    /**
+     * Lambda-free form of {@link #withSubject} for per-tile loops: installs {@code subject}
+     * and returns the previous tag, which the caller restores with {@link #restoreSubject}
+     * in a {@code finally} block.
+     */
+    public static Subject enterSubject(GraphicsManager graphics, Subject subject) {
+        Subject previous = graphics.spritePresentationSubject;
+        graphics.spritePresentationSubject = java.util.Objects.requireNonNull(subject, "subject");
+        return previous;
+    }
+
+    public static void restoreSubject(GraphicsManager graphics, Subject previous) {
+        graphics.spritePresentationSubject = previous;
     }
 
     /** Scope tags at the producer; SAT replay carries the immutable tag through its native post-pass. */
@@ -311,6 +575,14 @@ public final class SpritePresentation {
 
     public static void layer(GraphicsManager graphics, Layer layer) {
         if (graphics.spritePresentationBuilder != null) graphics.spritePresentationBuilder.layer = layer;
+    }
+
+    /** The HUD and its counters share the picture's left margin throughout SAT replay. */
+    public static void beginHud(GraphicsManager graphics, int inset) {
+        Builder builder = graphics.spritePresentationBuilder;
+        if (builder == null) return;
+        builder.layer = Layer.HUD;
+        builder.hudInset = inset;
     }
 
     /** A producer's semantic layer survives SAT admission independently of its object-slot owner. */

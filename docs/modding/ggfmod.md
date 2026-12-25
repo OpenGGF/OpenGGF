@@ -1,21 +1,58 @@
-# `ggfmod` creator CLI
+# Using `ggfmod`
 
-The creator CLI is packaged separately from the engine APIs. The mutable 0.7 candidate
-is unpublished; use matching engine and SDK artifacts from the same commit, as described
-in [getting started](getting-started.md). Put both artifacts on
-the classpath: the `OpenGGF-0.7.20261105-jar-with-dependencies.jar` supplies the public mod API
-and runtime dependencies; `OpenGGF-0.7.20261105-openggf-mod-sdk.jar` supplies only
-the CLI, converters, packager, and project templates. The SDK classifier is not a
-standalone jar.
+[First project](getting-started.md) · [Build and test settings](tools/project-setup.md) · [Fix an error](troubleshooting.md)
 
-Run `docs/modding/ggfmod.ps1` on Windows or `docs/modding/ggfmod` on macOS/Linux,
-passing the two jar paths followed by a command. For example:
+| To… | Use |
+| --- | --- |
+| Make a new project | [`init`](#create-a-project) |
+| Choose a stock tune | [`music-tracks`](#pick-music-by-name) |
+| Watch edits to music or a sprite, or change one pose | [`preview` and `skin`](#preview-edits-and-draw-one-playable-pose) |
+| Try a data pack in a particular act | [`run --zone`](#start-a-local-data-pack-in-a-particular-act) |
+| Check a catalogue and its signature | [`catalogue`](#check-and-sign-a-catalogue) |
+| Turn art, a level or a recording into game files | [`convert`](#convert-art-levels-and-sound) |
+| Build a JAR or inspect someone else's file | [`package` and `validate`](#package-and-validate) |
+| Find the name of a picture to replace | [`art-keys`](#look-up-an-art-key) |
+| Try your build without installing it | [`run`](#play-a-development-build) |
+| See a sprite from your own ROM | [`sprites`](#inspect-a-sprite) |
 
-```text
-ggfmod.ps1 OpenGGF-0.7.20261105-jar-with-dependencies.jar OpenGGF-0.7.20261105-openggf-mod-sdk.jar init my-mod --id my-mod --package example.mymod
+For [Sonic CD](#sonic-cd-runtime-mods) and [campaigns made in the editor](#data-only-editor-campaigns),
+see the extra options at the end.
+
+## Create a project
+
+The creator CLI needs both jars from the same build. The engine provides the
+public API and runtime dependencies. The SDK supplies the CLI, converters,
+packager and project templates. See [getting started](getting-started.md).
+
+**From an extracted creator kit**, the launchers beside `engine.jar` and
+`sdk.jar` find both jars automatically. In PowerShell, run the following
+from the kit root.
+
+```powershell
+.\ggfmod.ps1 init my-mod --id my-mod --package example.mymod
 ```
 
-The generated project targets Mod API 0.7 and contains a canonical manifest, a
+On macOS or Linux, use `sh ./ggfmod`. In the commands below, replace
+`ggfmod` with that prefix or `.\ggfmod.ps1`. The example above creates
+a project inside the kit. The [first lesson](getting-started.md#first-project)
+uses `../first-game` to keep the project beside it.
+
+**From a source checkout**, build the universal jar and SDK as described in
+setup. The wrappers in `docs/modding` take both jar paths before the command.
+Run this from the checkout root in PowerShell.
+
+```powershell
+[xml]$pom = Get-Content -Raw -LiteralPath .\pom.xml
+$version = $pom.project.version
+.\docs\modding\ggfmod.ps1 `
+  "target/OpenGGF-$version-jar-with-dependencies.jar" `
+  "target/OpenGGF-$version-openggf-mod-sdk.jar" `
+  init my-mod --id my-mod --package example.mymod
+```
+
+On macOS or Linux, use `sh docs/modding/ggfmod` with the same two jar paths.
+
+The generated project targets the kit's Mod API version and contains a canonical manifest, a
 compilable namespaced sample badnik, an inactive character source stub, a Genesis-exact sample
 sheet, and a minimal level source in the editor's exact JSON/binary export format.
 The character stub is deliberately not registered and has no
@@ -31,7 +68,63 @@ art and sensors. Scene projects own the screen through a startup scene. Without
 `--kind`, `init` preserves the original object/zone starter. Existing outputs are
 never replaced; generate into a new directory.
 
-`convert art` has two distinct outputs:
+## Pick music by name
+
+Run these commands from the unpacked kit. In PowerShell use `.\ggfmod.ps1`
+in place of `sh ggfmod`.
+
+```sh
+sh ggfmod music-tracks --game s3k
+sh ggfmod init island-song --id island-song --kind music --game s3k --track AIZ1
+sh ggfmod package --input island-song/src/main/resources --out island-song.jar --warnings error
+```
+
+The list shows the number, key and name of each track. Pass any one of them
+to `--track`. Quote names that contain spaces. Leave out `--track` for the
+opening music in the selected game. Leave out both `--game` and `--track` for
+Emerald Hill in Sonic 2. Both options apply only to the music starter.
+
+This starter keeps all its runtime files under `src/main/resources`, so you
+can package that folder directly. Projects that compile code, convert a sheet
+or generate resources need the [normal build](getting-started.md#first-project).
+See the [music lesson](quickstarts/music-pack.md) for an edit to try.
+
+## Preview edits and draw one playable pose
+
+Run `sh ggfmod preview audio --project island-song` to hear the starter.
+For a reskin, use `sh ggfmod preview sprite --project my-reskin` and open
+the PNG path it prints. Both commands watch for saves. Press `r` and Enter
+to reload, or `q` and Enter to quit. Use `--once` for a single headless
+check. See [preview](quickstarts/preview.md) for explicit source paths,
+animation frames and playback controls.
+
+`sh ggfmod skin poses --game s2` lists stock playable characters and frame
+ranges. Add `--rom /path/to/s2.gen --char sonic` for the animation scripts.
+Use [skin template](quickstarts/playable-skin.md) to draw a replacement
+with the right alignment and palette for one pose. Add `--id first-pose`
+to create a data pack manifest and an empty `pack/art` folder beside the
+source files. Only package the `pack` folder.
+
+## Start a local data pack in a particular act
+
+From the kit, use `sh ggfmod run island-song/src/main/resources --zone "Angel Island" --act 1`
+if the working directory already has the game configured. The
+[music lesson](quickstarts/music-pack.md) shows how to supply your ROM and
+run in a separate directory with `tools/build_project.py`.
+
+Use the full zone name from the game, without “Zone”. Case and hyphens
+are flexible. Act numbers start at 1. In Sonic CD, Acts 1 and 2 start in
+the Present. Act 3 starts in the Bad Future because a fresh launch has
+no saved Good Future.
+Both options go together. Direct entry applies to a data patch for a
+single game. Code mods, standalone games and campaigns use normal startup.
+Each launch takes a fresh snapshot. Close the game before starting another
+run, or keep the preview open for repeated source edits.
+
+## Convert art, levels and sound
+
+Convert an [object sheet](quickstarts/reskin.md) or a
+[playable character](characters.md#baked-playable-art) with one of these commands.
 
 ```text
 ggfmod convert art --image object.png --sheet object-sheet.yaml --out object.ggfs
@@ -57,7 +150,19 @@ of the default `StockMusic(0)` placeholder. Standalone levels must carry a names
 by the declaring mod (see `ModZoneLoader#loadStandalone`), so any `--from-tmx` level feeding a
 standalone module needs this flag.
 
-`convert audio` validates and copies WAV/OGG bytes without transcoding. `package`
+`convert audio` validates and copies WAV/OGG bytes without transcoding.
+
+## Package and validate
+
+The [portable build](getting-started.md#verify-and-share) already packages
+and validates your project. To run those steps by hand, use a new output path.
+
+```text
+ggfmod package --input target/classes --out my-mod.jar
+ggfmod validate my-mod.jar --warnings error
+```
+
+`package`
 creates a deterministic jar and validates its staging jar before atomic publication.
 Use `ggfmod validate <mod.jar>` to print the sorted findings for an existing jar.
 
@@ -82,12 +187,32 @@ Internal API references can intentionally warn in experimental examples; review 
 actual findings before selecting your CI policy. A successful structural validation
 does not prove runtime behavior.
 
+## Check and sign a catalogue
+
+`catalogue check` validates data packs and review folders without a signing key.
+`catalogue build` signs a local directory. Use `--listings` for gallery metadata
+and optional screenshots. `catalogue verify` checks the signature, revision,
+withdrawals, previews and packages, then installs each pack in a disposable
+directory. These commands leave your installed mods alone. The
+[catalogue walkthrough](formats/catalogue.md) covers the
+[schema](formats/catalogue.schema.json), a local test key and submission review.
+
+```text
+ggfmod catalogue check --input <jars> --listings <reviews> [--revoke <sha256,...> | --revoke-file <file>]
+ggfmod catalogue build --input <jars> --out <new-repo> --signing-key <pkcs8.der> --revision <number> --expires <UTC-instant> [--listings <reviews>] [--revoke <sha256,...> | --revoke-file <file>]
+ggfmod catalogue verify --repo <repo> --public-key <x509.der> --state <private-dir>
+```
+
+## Look up an art key
+
 `art-keys [--game s1|s2|s3k|any]` lists the known stock object-art identifiers.
 Use the game's catalogue: Sonic 2 requests `signpost`, whereas Sonic 3&K also has
 `EndSign`. For the Sonic 2 reskin preserve its six consumer frames and the host
 palette indices. Keys outside the manifest's game inventory produce
 `UNKNOWN_ART_OVERRIDE_KEY` warnings. A known key can still be absent in the
 selected game/zone; this list is a catalogue of identifiers, not a loading promise.
+
+## Play a development build
 
 `run <build-output>` is the only development-directory entry point. It launches the
 engine with `-Dggfmod.dev.modDir=<absolute-build-output>`. The engine snapshots that
@@ -98,9 +223,11 @@ screen shows its details and notices in a read-only view; enable/disable, orderi
 and Apply remain available for normally installed mods. Development launches do
 not read or write installed-mod settings.
 
-A development run of a patch mod skips the game picker and opens the mod's `baseGame`
-directly (its startup scene, if it registers one); holding Escape still returns to the
-master title, and deterministic test mode keeps the configured startup.
+A patch may open its base game directly. If the game list appears after
+setup, choose the game's card. Hold Escape to return to the list. Deterministic
+test mode keeps its configured startup.
+
+## Inspect a sprite
 
 `sprites <rom> <s1|s2|s3k> <out.png> art=<addr> map=<addr> [...]` draws every mapping frame
 of a ROM sprite into one numbered PNG grid, with each frame's origin marked, so you can check a
@@ -125,9 +252,65 @@ donor and custom art do not receive guessed head masks. All displayed pixels com
 the supplied ROM. The tool rejects opaque-pixel cropping rather than silently producing
 an incomplete authoring reference.
 
-For complete Mod API 0.7 examples, see [Content mods](content-mods.md),
+For complete Mod API examples, see [Content mods](content-mods.md),
 [Playable characters](characters.md), and [Standalone games](standalone-games.md).
 
+
+## Sonic CD runtime mods
+
+`baseGame: scd` selects the supplied USA disc. `any` content and explicit `scd`
+patches also participate in CD sessions through the same owned `ModContext`
+transaction and callback fault boundaries. Rebuild the engine, SDK and testkit
+together when you change source commits.
+
+Data reskins may target the common CD provider keys (`cd.monitor`, `cd.ring`,
+`cd.monitor.item`, `cd.spring.up`, `cd.spring.side`, `cd.explosion`, `cd.points`,
+`cd.hud`, `cd.titlecard`). Stage-specific native sheets remain expert overrides.
+CD authored zones have no stock campaign insertion anchors, like S1/S3K.
+
+CD stage indices use the zone registry: seven zones, with act indices 0–3 for
+act 1 Present/Past/Good Future/Bad Future, 4–7 for act 2, and 8–9 for act 3.
+Scenes can launch these stages and hosted gameplay runs with Sonic alone.
+
+`SceneArt.program("scd", "R11A__.MMD;1")` reads that ISO file through the disc
+pipeline. Its addresses are **file offsets**, not main-CPU addresses. The default
+CD scene art view is PP1 Present. `registerProgramObjectArt(key, nativeFile,
+request)` stages owned object sheets from named disc files with direct byte-count
+mappings; DPLC requests are rejected. Cartridge `registerRomObjectArt` retains
+its named S1/S2 source semantics even on a CD host. No disc bytes are bundled.
+
+Authored CD zones support flat scrolling over 16x16 blocks, one collision path, owned object keys,
+and collectible `rings` entries. Ring graphics come from the supplied disc
+and use the authored palette's line 1. Coordinates use the CD placement range
+(X 0–65534, Y 0–4095).
+Set `settings.waterHeight` to add still water at a fixed height. The host reads
+the underwater palette from Tidal Tempest act 1 Present on the supplied disc.
+Use `stockObjectId: 10` for a fixed vertical or horizontal spring. The spring
+uses the disc's common art and the authored level's palette. Keep subtype bit 3
+clear. Use `stockObjectId: 25` with `subtype: 1` for a ten-ring monitor. The
+monitor, rising item and break explosion use the disc's common art and the
+authored palette's line 0. Diagonal springs, time posts, other monitor subtypes,
+other stock placements and native ring group edits require a native
+decoded-level patch. Authored stock deformation remains
+unavailable. CD hosts cartridge-donated S1 Sonic, S2 Sonic/Tails,
+and S3K Sonic/Tails/Knuckles through the same donor provider as cartridge hosts.
+The host supplies stage-owned animation scripts; all donated drawings and name
+lettering come from the donor ROM. Unsupported donor characters fail explicitly.
+Leaders and followers use the same donor roster and can even use the same
+character. S1 Tails, S1 Knuckles and S2 Knuckles are rejected with a reason.
+Host-native followers elsewhere retain host art if the donor lacks that character.
+S3K elemental shields keep the CD movement rules. Donated life
+icons participate in the object provider's governed allocation; they never use
+CD's transparent foreground pattern zero.
+
+CD is unavailable as a donor: it has no cartridge-backed donor provider.
+Ordinary CD objects, scenes and content do not require a cartridge.
+
+Stageplay, route tapes, editor projects and content import remain separate work.
+They should carry `GameDataSource` and explicit program identity through their
+asset preparation and lifetime owners, use `MediaSceneArt` for detached disc
+views, and preserve zone/act/period identity. Do not call cartridge detectors for
+CD, or infer a cartridge ROM from `GameDataSource.rom()` being empty.
 
 ## Data-only editor campaigns
 
@@ -150,3 +333,19 @@ assets and registers the existing multi-act contribution in the owner's transact
 no code trust or generated Java is needed. Completion ends at credits. Built-in
 host gizmos and bounded Stageplay dependencies are included; external creator
 object/track dependencies still require a separately authored package.
+
+The Sonic CD master-title card decodes its native title from the verified USA disc.
+Optional hub music opens a separate disc/audio source; suspending a game does
+not transfer its audio owner to the menu. Native CD editor projects save a bounded
+verified-disc/stage reference plus authored edits in `.ogfproject`. Importing that
+file through the content importer and saving it again preserves the reference;
+reopening/playtesting still requires the matching USA disc. The reference contains no media path or payload. Saved authoring snapshots can
+contain ROM-derived pixels; their original redistribution rights still apply. Zone, act and period selection creates a native stage copy.
+
+Use [Export native project](../guide/creating/level-editor.md#sonic-cd-native-projects)
+to share source-backed edits in a folder or ZIP. The recipient opens the package in
+the content importer and supplies the matching disc. Packages carry `native-project.json`
+and load as editor projects. Separately authored CD zones use the flat mod level
+format with owned object keys. Source-backed projects can resize within their
+stage's collision limits. Existing placement IDs retain secondary subtype and
+time-mask data. Newly added IDs select the active period.

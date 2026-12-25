@@ -11,6 +11,11 @@ public final class AudioPresentationMixer {
     private final long[] voiceScratch;
     private final short[] output;
     private final Consumer<PresentationVoice> failedVoice;
+    /* Presentation-only music/SFX balance, 256 = unity. */
+    private int musicGain = UNITY_GAIN;
+    private int sfxGain = UNITY_GAIN;
+
+    public static final int UNITY_GAIN = 256;
 
     public AudioPresentationMixer(int maxStereoFrames) {
         this(maxStereoFrames, voice -> {
@@ -29,8 +34,14 @@ public final class AudioPresentationMixer {
         this.failedVoice = Objects.requireNonNull(failedVoice, "failedVoice");
     }
 
+    /** Scales music and sound-effect PCM voices; {@link #UNITY_GAIN} leaves the mix bit-identical. */
+    public void setGains(int musicGain, int sfxGain) {
+        this.musicGain = Math.clamp(musicGain, 0, UNITY_GAIN);
+        this.sfxGain = Math.clamp(sfxGain, 0, UNITY_GAIN);
+    }
+
     public short[] mix(PresentationVoiceSource voices, int stereoFrames) {
-        return mixInternal(voices, stereoFrames, null, 0, false);
+        return mixInternal(voices, stereoFrames, null, 0, false, false);
     }
 
     /**
@@ -45,7 +56,12 @@ public final class AudioPresentationMixer {
             int initialOffsetSamples) {
         return mixInternal(voices, stereoFrames,
                 Objects.requireNonNull(initialPcm, "initialPcm"),
-                initialOffsetSamples, true);
+                initialOffsetSamples, true, false);
+    }
+
+    /** Mixes PCM voices directly into an already rendered session chunk. */
+    void mixPcmVoicesInPlace(PresentationVoiceSource voices, int stereoFrames, short[] pcm, int offsetSamples) {
+        mixInternal(voices, stereoFrames, Objects.requireNonNull(pcm, "pcm"), offsetSamples, true, true);
     }
 
     private short[] mixInternal(
@@ -53,20 +69,29 @@ public final class AudioPresentationMixer {
             int stereoFrames,
             short[] initialPcm,
             int initialOffsetSamples,
-            boolean pcmOnly) {
+            boolean pcmOnly,
+            boolean inPlace) {
         if (stereoFrames < 0 || stereoFrames > maxStereoFrames) {
             throw new IllegalArgumentException("stereoFrames outside declared capacity");
         }
         Objects.requireNonNull(voices, "voices");
         int samples = stereoFrames * 2;
+        if (initialPcm != null && (initialOffsetSamples < 0
+                || initialOffsetSamples + (long) samples > initialPcm.length)) {
+            throw new IllegalArgumentException("initial PCM does not contain the requested range");
+        }
+        int voiceCount = voices.orderedVoiceCount();
+        int firstVoice = 0;
         if (initialPcm == null) {
             Arrays.fill(accumulation, 0, samples, 0L);
         } else {
-            if (initialOffsetSamples < 0
-                    || initialOffsetSamples + (long) samples
-                            > initialPcm.length) {
-                throw new IllegalArgumentException(
-                        "initial PCM does not contain the requested range");
+            if (inPlace) {
+                while (firstVoice < voiceCount && !(voices.orderedVoiceAt(firstVoice) instanceof PcmPresentationVoice)) {
+                    firstVoice++;
+                }
+                if (firstVoice == voiceCount) {
+                    return initialPcm;
+                }
             }
             for (int sample = 0; sample < samples; sample++) {
                 accumulation[sample] =
@@ -74,8 +99,7 @@ public final class AudioPresentationMixer {
             }
         }
 
-        int voiceCount = voices.orderedVoiceCount();
-        for (int voiceIndex = 0; voiceIndex < voiceCount; voiceIndex++) {
+        for (int voiceIndex = firstVoice; voiceIndex < voiceCount; voiceIndex++) {
             PresentationVoice voice = voices.orderedVoiceAt(voiceIndex);
             if (pcmOnly && !(voice instanceof PcmPresentationVoice)) {
                 continue;
@@ -88,15 +112,24 @@ public final class AudioPresentationMixer {
                 failedVoice.accept(voice);
                 continue;
             }
-            for (int sample = 0; sample < samples; sample++) {
-                accumulation[sample] += voiceScratch[sample];
+            int gain = voice.music() ? musicGain : sfxGain;
+            if (gain == UNITY_GAIN) {
+                for (int sample = 0; sample < samples; sample++) {
+                    accumulation[sample] += voiceScratch[sample];
+                }
+            } else {
+                for (int sample = 0; sample < samples; sample++) {
+                    accumulation[sample] += (voiceScratch[sample] * gain) >> 8;
+                }
             }
         }
 
+        short[] destination = inPlace ? initialPcm : output;
+        int destinationOffset = inPlace ? initialOffsetSamples : 0;
         for (int sample = 0; sample < samples; sample++) {
-            output[sample] = saturate(accumulation[sample]);
+            destination[destinationOffset + sample] = saturate(accumulation[sample]);
         }
-        return output;
+        return destination;
     }
 
     public int maxStereoFrames() {

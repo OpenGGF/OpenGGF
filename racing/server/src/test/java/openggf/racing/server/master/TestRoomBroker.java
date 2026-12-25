@@ -378,6 +378,48 @@ class TestRoomBroker {
     }
 
     @Test
+    void operatorAdmittedFirstHostOpensCasualRelayRoomForANewPlayerUntilWithdrawn(
+            @TempDir Path hostDir, @TempDir Path guestDir) throws Exception {
+        FakeConnection host = new FakeConnection();
+        String hostToken = admit(host, hostDir, "HOST");
+        String fingerprint = PlayerIdentity.loadOrCreate(hostDir).fingerprint();
+        ControlMessage.RoomDescriptor casual = new ControlMessage.RoomDescriptor(
+                "First", "s3k", 0, 0, "OPEN", null, 8, false);
+        broker.onText(host, ControlCodec.encode(hostToken,
+                new ControlMessage.RoomCreate(casual, "RELAY", 0, "0.6:cafe")));
+        assertEquals("new identities cannot create rooms", assertInstanceOf(
+                ControlMessage.RoomCreateRejected.class, lastMessage(host)).reason());
+
+        ladder.admitHost(fingerprint, "Operator A", "fingerprint read back on a call", "launch host");
+        broker.onText(host, ControlCodec.encode(hostToken, new ControlMessage.RoomCreate(
+                new ControlMessage.RoomDescriptor("Verified", "s3k", 0, 0, "OPEN", null, 8, true),
+                "RELAY", 0, "0.6:cafe")));
+        assertEquals("verified rooms require TRUSTED", assertInstanceOf(
+                ControlMessage.RoomCreateRejected.class, lastMessage(host)).reason());
+        broker.onText(host, ControlCodec.encode(hostToken,
+                new ControlMessage.RoomCreate(casual, "RELAY", 0, "0.6:cafe")));
+        String roomId = assertInstanceOf(ControlMessage.RoomCreated.class, lastMessage(host)).roomId();
+        assertEquals(List.of(roomId), relays.created);
+
+        FakeConnection guest = new FakeConnection();
+        String guestToken = admit(guest, guestDir, "GUEST");
+        broker.onText(guest, ControlCodec.encode(guestToken,
+                new ControlMessage.RoomJoinRequest(roomId)));
+        ControlMessage.RoomJoinResult prepared = assertInstanceOf(
+                ControlMessage.RoomJoinResult.class, lastMessage(guest));
+        broker.onText(guest, ControlCodec.encode(guestToken, new ControlMessage.RelayAttach(
+                roomId, prepared.grantReference(), prepared.routeGeneration())));
+        assertEquals(List.of(roomId + ":" + PlayerIdentity.loadOrCreate(guestDir).fingerprint()),
+                relays.attached, "a NEW player joins the first room");
+
+        assertTrue(ladder.withdrawHostAdmission(fingerprint, "Operator B", "ordinary hosts exist"));
+        broker.onText(host, ControlCodec.encode(hostToken,
+                new ControlMessage.RoomCreate(casual, "RELAY", 0, "0.6:cafe")));
+        assertEquals("new identities cannot create rooms", assertInstanceOf(
+                ControlMessage.RoomCreateRejected.class, lastMessage(host)).reason());
+    }
+
+    @Test
     void joinGatesOnDeterminismFingerprint(@TempDir Path hostDir,
                                            @TempDir Path guestDir) throws Exception {
         FakeConnection host = new FakeConnection();
@@ -669,12 +711,12 @@ class TestRoomBroker {
         broker.onText(host, ControlCodec.encode(token, new ControlMessage.RoomCreate(
                 descriptor, "DIRECT", 27888, "0.6:cafe", List.of("s2:0:0"),
                 DIRECT_CERT_PIN, "fixture-instance", 0, null)));
-        assertEquals("invalid vote track pool: s2:0:0 is not a s3k act",
+        assertEquals("invalid vote track pool: s2:0:0 is not a s3k track",
                 ((ControlMessage.RoomCreateRejected) lastMessage(host)).reason());
         broker.onText(host, ControlCodec.encode(token, new ControlMessage.RoomCreate(
                 descriptor, "DIRECT", 27888, "0.6:cafe", List.of("s3k:0:1", "s3k:12:0"),
                 DIRECT_CERT_PIN, "fixture-instance", 0, null)));
-        assertEquals("invalid vote track pool: s3k:12:0 is not an eligible Time Attack act",
+        assertEquals("invalid vote track pool: s3k:12:0 is illegal for TIME_ATTACK",
                 ((ControlMessage.RoomCreateRejected) lastMessage(host)).reason());
         assertThrows(com.openggf.net.protocol.ProtocolViolationException.class,
                 () -> new com.openggf.net.protocol.ControlJsonCodec().decodeMasterClient(

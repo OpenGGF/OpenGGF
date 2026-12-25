@@ -1,5 +1,9 @@
 package com.openggf.stageplay.editor;
 
+import com.openggf.i18n.UiMessages;
+import com.openggf.platform.EngineThreads;
+
+import java.util.Map;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomManager;
 import com.openggf.stageplay.StageplayDocument;
@@ -29,6 +33,12 @@ final class StageplayExportJob implements AutoCloseable {
     StageplayExportJob(Launcher launcher) { this.launcher = java.util.Objects.requireNonNull(launcher); }
 
     void start(StageplayDocument document, Path source, Path destination, RomManager roms) throws IOException {
+        start(com.openggf.stageplay.StageplayScene.of(document), source, destination, roms);
+    }
+
+    /** The snapshot keeps the scene's props and holds; it sits beside the source so their pictures resolve. */
+    void start(com.openggf.stageplay.StageplayScene scene, Path source, Path destination, RomManager roms) throws IOException {
+        var document = scene.document();
         if (process != null) throw new IOException("Wait for the current film export to finish");
         // A prior cleanup error retains ownership; never overwrite its only tracked paths.
         cleanupOwnedFiles();
@@ -39,7 +49,7 @@ final class StageplayExportJob implements AutoCloseable {
         try {
             Files.createDirectories(destination.getParent());
             staging = Files.createTempDirectory(destination.getParent(),".stageplay-export-");
-            StageplayStore.write(snapshot,document);
+            StageplayStore.write(snapshot,scene);
             var command = new ArrayList<String>();
             command.add(Path.of(System.getProperty("java.home"),"bin","java").toString());
             command.add("--enable-native-access=ALL-UNNAMED");
@@ -54,19 +64,13 @@ final class StageplayExportJob implements AutoCloseable {
             command.add("--out"); command.add(destination.toString());
             command.add("--staging-dir"); command.add(staging.toString());
             command.add("--game"); command.add(document.set().gameId());
-            var resolutions = new java.util.LinkedHashMap<String,com.openggf.data.RomImageCatalogue.Resolution>();
-            for (var game : StageplayRomTransport.requiredGames(document)) {
-                var identity = switch(game) { case "s1" -> RomIdentity.S1; case "s2" -> RomIdentity.S2; default -> RomIdentity.S3K; };
-                resolutions.put(game,roms.resolveLogicalRom(identity)
-                        .orElseThrow(() -> new IOException("Film export needs the configured logical " + game + " ROM")));
-            }
-            String descriptor = StageplayRomTransport.encode(resolutions);
+            String descriptor = StageplayRomTransport.configured(StageplayRomTransport.requiredGames(document), roms);
             romDescriptor = Files.createTempFile(source.toAbsolutePath().getParent(),".stageplay-roms-",".json");
             Files.writeString(romDescriptor,descriptor,StandardCharsets.UTF_8);
             command.add("--rom-descriptor"); command.add(romDescriptor.toString());
             process = launcher.start(java.util.List.copyOf(command)); output = destination;
             Process owned = process;
-            reader = Thread.ofVirtual().name("stageplay-export-output").start(() -> {
+            reader = EngineThreads.start("stageplay-export-output", () -> {
                 try (var input = new java.io.BufferedReader(new java.io.InputStreamReader(owned.getInputStream(),StandardCharsets.UTF_8))) {
                     String line;
                     while ((line=input.readLine())!=null) synchronized(tail) {
@@ -86,7 +90,9 @@ final class StageplayExportJob implements AutoCloseable {
         int code=process.exitValue(); cleanupOwnedFiles(); process=null; reader=null;
         String message;
         synchronized(tail) { message=String.join(" | ",tail); tail.clear(); }
-        return code==0 ? "Exported film: "+output : "Film export failed (exit "+code+"): "+message;
+        // The output path and worker tail stay exact diagnostic arguments.
+        return code==0 ? UiMessages.text("editor.stageplay_export.done", Map.of("path", String.valueOf(output)))
+                : UiMessages.text("editor.stageplay_export.failed", Map.of("code", Integer.toString(code), "detail", message));
     }
 
     private void cleanupOwnedFiles() {

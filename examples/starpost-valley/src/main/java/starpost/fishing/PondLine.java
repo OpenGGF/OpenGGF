@@ -59,7 +59,7 @@ final class PondLine implements Actor {
     void debugLand(Shell shell, String id) {
         line.toX = play.farm().runner.x - 20;
         line.toY = play.farm().feetY() + 10;
-        show(shell, Fishing.land(shell.game, id, false));
+        show(shell, Fishing.land(shell.game, id, false, shell.messages()));
     }
 
     /** Debug: the line out bites now (on {@code id}, or the waters' own choice). */
@@ -178,7 +178,7 @@ final class PondLine implements Actor {
             }
             case Line.MISSED -> {
                 hooked = null;
-                shell.toast("IT GOT AWAY...");
+                shell.toast(shell.t("fish.pond.missed"));
             }
             default -> {
             }

@@ -7,8 +7,10 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
 import com.openggf.debug.DebugOverlayManager;
@@ -24,8 +26,17 @@ import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic1.dataselect.S1DataSelectImageCacheManager;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.dataselect.S2DataSelectImageCacheManager;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputHandler;
+import com.openggf.control.TouchControlContext;
+import com.openggf.control.TouchControls;
+import com.openggf.game.nativemenu.NativeExtra;
+import com.openggf.game.nativemenu.NativeMenuScreen;
+import com.openggf.game.EngineSettingsScreen;
+import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.SessionManager;
@@ -39,6 +50,13 @@ import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.game.RomDetectionService;
 import com.openggf.graphics.TilemapGpuRenderer;
+import com.openggf.graphics.FadeManager;
+import com.openggf.platform.HostCapabilities;
+import com.openggf.platform.HostWindow;
+import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PlatformRuntime;
+import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlDriver;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.io.TempDir;
@@ -61,6 +79,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -74,6 +93,8 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 
@@ -81,6 +102,149 @@ import static org.mockito.Mockito.clearInvocations;
 class TestEngine {
     @TempDir
     Path tempDir;
+
+    @Test
+    void tappingBlueSpheresBackRevealsTheShelfWhenTheVisitCannotBeParked() throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, true);
+        var engine = newTestEngine(config, new GraphicsManager());
+        var loop = engine.getGameLoop();
+        loop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
+        var title = mock(TitleScreenProvider.class);
+        var gameplay = SessionManager.openGameplaySession(new Sonic3kGameModule() {
+            @Override public TitleScreenProvider getTitleScreenProvider() { return title; }
+        });
+        GameplaySessionFactory.attachManagers(gameplay, EngineServices.current());
+        loop.setGameplayMode(gameplay);
+        engine.setInputHandler(new InputHandler());
+        var extra = mock(NativeExtra.class);
+        var screen = mock(NativeMenuScreen.class);
+        when(screen.mode()).thenReturn(GameMode.BLUE_SPHERES);
+        when(extra.open(any())).thenReturn(screen);
+        loop.openNativeExtra(extra);
+        assertEquals(GameMode.BLUE_SPHERES, engine.getCurrentGameMode());
+
+        var window = mock(HostWindow.class);
+        when(window.safeArea()).thenReturn(HostWindow.Insets.NONE);
+        var size = new HostWindow.Size(640, 448);
+        when(window.size()).thenReturn(size);
+        when(window.framebufferSize()).thenReturn(size);
+        setPrivateField(engine, "window", window);
+        setPrivateField(engine, "touchControls", new TouchControls(GamepadStateSource.noop()));
+        GlDriver previous = GL.driver();
+        try {
+            GL.install(mock(GlDriver.class));
+            engine.applyResolvedDisplayDimensions();
+            var events = (HostWindow.Events) invokePrivateMethod(engine, "windowEvents", new Class<?>[]{});
+            var layout = (TouchControls.Layout) invokePrivateMethod(engine, "touchLayout",
+                    new Class<?>[]{TouchControlContext.class}, TouchControlContext.MENU);
+            double x = layout.pause().x() * layout.scale();
+            double y = layout.pause().y() * layout.scale();
+            events.touch(1, HostWindow.TouchAction.DOWN, x, y);
+            events.touch(1, HostWindow.TouchAction.UP, x, y);
+            for (int frame = 0; frame < 60 && loop.resolveFadeManager().isActive(); frame++) {
+                loop.resolveFadeManager().update();
+            }
+        } finally {
+            GL.install(previous);
+        }
+
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
+        assertFalse(loop.resolveFadeManager().isActive());
+        assertNull(loop.getNativeMenuScreen());
+        verify(screen).reset();
+        verify(title, never()).initialize();
+    }
+
+    @Test
+    void touchPauseOpensEvenWhenSurfaceLossPausedGameplayFirst() throws Exception {
+        GraphicsManager graphics = mock(GraphicsManager.class);
+        when(graphics.getFadeManager()).thenReturn(mock(FadeManager.class));
+        Engine engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), graphics);
+        engine.setInputHandler(new InputHandler());
+        engine.getGameLoop().setGameMode(GameMode.LEVEL);
+        setPrivateField(engine, "touchControls", new TouchControls(GamepadStateSource.noop()));
+        HostWindow window = mock(HostWindow.class);
+        when(window.focused()).thenReturn(true);
+        when(window.framebufferSize()).thenReturn(new HostWindow.Size(640, 448));
+        setPrivateField(engine, "window", window);
+        var events = (HostWindow.Events) invokePrivateMethod(engine, "windowEvents", new Class<?>[]{});
+
+        events.lifecycle(HostWindow.Lifecycle.SURFACE_LOST);
+        assertTrue(engine.getGameLoop().isUserPaused());
+        assertNull(getPrivateField(engine, "touchPause"));
+        events.lifecycle(HostWindow.Lifecycle.PAUSE);
+        Object pauseMenu = getPrivateField(engine, "touchPause");
+        assertNotNull(pauseMenu);
+
+        // A pre-GL surface can be regained without trying to reshape it.
+        events.lifecycle(HostWindow.Lifecycle.SURFACE_REGAINED);
+        events.lifecycle(HostWindow.Lifecycle.RESUME);
+        assertTrue(engine.getGameLoop().isUserPaused());
+        assertSame(pauseMenu, getPrivateField(engine, "touchPause"));
+
+        setPrivateField(engine, "touchPauseSettings", mock(EngineSettingsScreen.class));
+        invokePrivateMethod(engine, "discardAbortedLiveFrame", new Class<?>[]{});
+        assertNull(getPrivateField(engine, "touchPause"));
+        assertNull(getPrivateField(engine, "touchPauseSettings"));
+
+        events.lifecycle(HostWindow.Lifecycle.PAUSE);
+        assertNotNull(getPrivateField(engine, "touchPause"));
+        setPrivateField(engine, "touchPauseSettings", mock(EngineSettingsScreen.class));
+        events.lifecycle(HostWindow.Lifecycle.SURFACE_LOST);
+        engine.returnToMasterTitleScreen();
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
+        assertNull(getPrivateField(engine, "touchPause"));
+        assertNull(getPrivateField(engine, "touchPauseSettings"));
+    }
+
+    @Test
+    void contextLossWhileSuspendedFlushesSavesAndReleasesOwnersWithoutCallingNativeGl() throws Exception {
+        GraphicsManager graphics = mock(GraphicsManager.class);
+        Engine engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), graphics);
+        engine.getGameLoop().setGameMode(GameMode.MASTER_TITLE_SCREEN);
+        HostWindow window = mock(HostWindow.class);
+        setPrivateField(engine, "window", window);
+        var events = (HostWindow.Events) invokePrivateMethod(engine, "windowEvents", new Class<?>[]{});
+        doAnswer(call -> {
+            GL.glDeleteTextures(1);
+            return null;
+        }).when(graphics).cleanup();
+        GlDriver previous = GL.driver();
+        GlDriver nativeDriver = mock(GlDriver.class);
+        GL.install(nativeDriver);
+        try (var saves = mockStatic(SessionSaveRequests.class)) {
+            events.lifecycle(HostWindow.Lifecycle.PAUSE);
+            events.lifecycle(HostWindow.Lifecycle.CONTEXT_LOST);
+            saves.verify(SessionSaveRequests::flushPendingSaves, times(2));
+
+            invokePrivateMethod(engine, "cleanup", new Class<?>[]{});
+            saves.verify(SessionSaveRequests::flushPendingSaves, times(3));
+            verify(graphics).cleanup();
+            verify((AudioManager) getPrivateField(engine, "audioManager")).destroy();
+            verify(window).close();
+            verifyNoInteractions(nativeDriver);
+            assertSame(nativeDriver, GL.driver());
+        } finally {
+            GL.install(previous);
+        }
+    }
+
+    @Test
+    void shaderDownloadCapabilityPreventsStartingDownload() throws Exception {
+        Engine engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), mock(GraphicsManager.class));
+        PlatformHost host = mock(PlatformHost.class);
+        when(host.capabilities()).thenReturn(HostCapabilities.BASIC);
+        PlatformRuntime.install(host);
+        try {
+            invokePrivateMethod(engine, "startDisplayShaderPackDownload", new Class<?>[]{});
+            verify(host, never()).storage();
+            assertEquals(false, getPrivateField(engine, "displayShaderPackDownloadInProgress"));
+            assertNull(getPrivateField(engine, "displayShaderPackStatus"));
+        } finally {
+            PlatformRuntime.clear();
+        }
+    }
 
     @Test
     void titleAudioBackendReinstallHonorsAudioEnabledLifecycle() throws Exception {
@@ -323,6 +487,35 @@ class TestEngine {
         assertEquals(1, Engine.computeIntegerScaleUpperBound(320, 224, 160, 112));
     }
 
+    /**
+     * Front-end screens centre their own 320 composition; the end-of-scene flush would add
+     * the NATIVE widescreen picture inset on top, so each flushes with the screen-space camera.
+     */
+    @Test
+    void frontEndScreensFlushWithTheScreenSpaceCamera() throws Exception {
+        EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
+        TestEnvironment.configureGameModuleFixture(new Sonic2GameModule() {
+            @Override public com.openggf.game.TitleScreenProvider getTitleScreenProvider() { return null; }
+            @Override public com.openggf.game.LevelSelectProvider getLevelSelectProvider() { return null; }
+            @Override public com.openggf.game.DataSelectProvider getDataSelectProvider() { return null; }
+        });
+        SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
+        AtomicInteger screenSpaceFlushes = new AtomicInteger();
+        GraphicsManager graphics = new GraphicsManager() {
+            @Override
+            public void flushScreenSpace() {
+                screenSpaceFlushes.incrementAndGet();
+            }
+        };
+        Engine engine = newTestEngine(config, graphics);
+        setPrivateField(engine, "camera", mock(Camera.class));
+        for (String draw : List.of("drawTitleScreen", "drawLevelSelect", "drawDataSelect")) {
+            int before = screenSpaceFlushes.get();
+            invokePrivateMethod(engine, draw, new Class<?>[]{});
+            assertEquals(before + 1, screenSpaceFlushes.get(), draw + " flushes in screen space");
+        }
+    }
+
     @Test
     void refreshLaunchSessionCachedConfig_updatesDebugViewCacheFromSessionOverride() throws Exception {
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
@@ -402,6 +595,32 @@ class TestEngine {
     }
 
     @Test
+    void firstMusicFadeAfterResumeContinuesTheGameAudioHistory() {
+        var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
+        try {
+            var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), new GraphicsManager(), audio);
+            audio.stopMusic();
+            var saved = audio.captureLogicalSnapshot();
+            var commands = audio.commandTimeline().entries();
+            audio.fadeOutMusic(); // Parking starts on the same frame as the snapshot.
+            audio.update();
+            audio.stopMusic();
+            assertTrue(audio.commandTimeline().entries().getLast().frame() > saved.commandTimelineFrame());
+
+            SuspensionTestAccess.binding(engine).capture().restoreAudio(saved);
+            audio.fadeOutMusic(); // Leave the resumed screen immediately.
+
+            var resumed = audio.commandTimeline().entries();
+            assertEquals(commands, resumed.subList(0, commands.size()));
+            assertEquals(commands.size() + 1, resumed.size());
+            assertEquals(saved.commandTimelineFrame(), resumed.getLast().frame());
+            assertEquals(saved.commandTimelineNextOrder(), resumed.getLast().order());
+        } finally {
+            audio.destroy();
+        }
+    }
+
+    @Test
     void firstResumeUsesTheSavedAspectWithoutAnotherMenuVisit() throws Exception {
         var config = SonicConfigurationService.createStandalone(tempDir);
         config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
@@ -449,9 +668,10 @@ class TestEngine {
         SuspensionTestAccess.set(SuspensionTestAccess.visit(engine), "suspendedGame", new SuspendedGame(GameMode.LEVEL,
                 new SuspendedGame.Pending(null, card), null, settings, null));
         var input = new com.openggf.control.InputHandler();
+        // Game Setup opens on Borrow from. Move past Team to Aspect ratio.
         for (int key : new int[] {org.lwjgl.glfw.GLFW.GLFW_KEY_TAB,
                 org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN,
-                org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT, org.lwjgl.glfw.GLFW.GLFW_KEY_TAB,
+                org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT, org.lwjgl.glfw.GLFW.GLFW_KEY_TAB,
                 org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER}) {
             input.handleKeyEvent(key, org.lwjgl.glfw.GLFW.GLFW_PRESS);
             screen.update(input);
@@ -520,6 +740,37 @@ class TestEngine {
         config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, true);
         engine.applyRequiredDisplayAspect(wide);
         assertEquals(320, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "trace test mode stays native");
+    }
+
+    @Test
+    void requiredWideCameraOverridesNativeDrawingOnlyForThatVisit() {
+        var stock = new Sonic2GameModule();
+        TestEnvironment.configureGameModuleFixture(stock);
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9");
+        config.setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
+        config.resolveDisplayAspect();
+        GraphicsManager graphics = mock(GraphicsManager.class);
+        when(graphics.getFadeManager()).thenReturn(mock(FadeManager.class));
+        Engine engine = newTestEngine(config, graphics);
+        Camera camera = SessionManager.getCurrentGameplayMode().getCamera();
+        engine.applyResolvedDisplayDimensions();
+
+        engine.applyRequiredDisplayAspect(stock);
+        assertEquals(400, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
+        assertEquals(320, camera.getWidth(), "stock games keep the player's native simulation");
+
+        var wide = new com.openggf.game.patch.DelegatingGameModule(stock, "test:wide") {
+            @Override public String requiredDisplayAspect() { return "WIDE_16_9"; }
+        };
+        engine.applyRequiredDisplayAspect(wide);
+        assertEquals(400, camera.getWidth(), "matching display aspect still needs a wide camera");
+        assertEquals("EDGE", config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
+
+        engine.getGameLoop().returnToMasterTitle();
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
+        assertEquals("NATIVE", config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
+        assertEquals("WIDE_16_9", config.getString(SonicConfiguration.DISPLAY_ASPECT));
     }
 
     @Test
@@ -1056,10 +1307,14 @@ class TestEngine {
     }
 
     private static Engine newTestEngine(SonicConfigurationService config, GraphicsManager graphics) {
+        return newTestEngine(config, graphics, mock(AudioManager.class));
+    }
+
+    private static Engine newTestEngine(SonicConfigurationService config, GraphicsManager graphics, AudioManager audio) {
         return new Engine(new EngineContext(
                 config,
                 graphics,
-                mock(AudioManager.class),
+                audio,
                 mock(RomManager.class),
                 mock(PerformanceProfiler.class),
                 mock(DebugOverlayManager.class),

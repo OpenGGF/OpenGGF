@@ -157,6 +157,85 @@ class TestInitializationTimingStreamLoader {
     }
 
     @Test
+    void standaloneWindowKeepsTheObservedHoldWithoutBorrowingTheNextRow() throws Exception {
+        var whole = load(event(0, 0, 1, 1, "display_clear", "resume")
+                + event(1, 0, 2, 1, "display_clear", "resume")
+                + event(1, 1, 2, 2, "level_setup", "vint_0")
+                + event(1, 2, 2, 2, "level_setup", "hold")
+                + event(2, 0, 2, 2, "level_setup", "resume"));
+        var leaf = whole.standaloneWindow(1, 2);
+        assertEquals(load(event(0, 0, 1, 1, "display_clear", "resume")
+                + event(0, 1, 1, 2, "level_setup", "vint_0")
+                + event(0, 2, 1, 2, "level_setup", "hold")).events(), leaf.events());
+        assertEquals(2, whole.eventsAt(2).getFirst().loadOrdinal());
+        assertFalse(whole.standaloneWindow(3, 4).hasRecordedInput());
+        assertThrows(IllegalArgumentException.class, () -> whole.standaloneWindow(2, 3));
+        var skipped = load(event(1, 0, 2, 1, "display_clear", "resume"));
+        assertThrows(IllegalArgumentException.class, () -> skipped.standaloneWindow(0, 2));
+    }
+
+    @Test
+    void standaloneLevelRequiresTheExactMovieAndManifestMember() throws Exception {
+        Path run = Path.of("src/test/resources/traces/s3k/runs/s3k-knuckles-complete-superemeralds");
+        Path level = run.resolve("aiz_2");
+        var metadata = TraceMetadata.load(level.resolve("metadata.json"));
+        Path movie = run.getParent().getParent().resolve("_movies").resolve(metadata.sourceBk2());
+        var leaf = InitializationTimingStreamLoader.loadStandaloneLevel(level, metadata, movie, Integer.MAX_VALUE, null);
+        assertEquals(55, leaf.events().size());
+        assertEquals(4357, leaf.events().getFirst().rawFrame());
+        assertEquals(1, leaf.events().getFirst().loadOrdinal());
+        assertEquals(InitializationTimingEvent.Phase.DISPLAY_CLEAR, leaf.events().getFirst().phase());
+        Path other = Files.createFile(temporaryDirectory.resolve(movie.getFileName()));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, metadata, run.resolve(metadata.sourceBk2()), Integer.MAX_VALUE, null));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, metadata, other, Integer.MAX_VALUE, null));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                run.resolve("aiz_3"), metadata, movie, Integer.MAX_VALUE, null));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, metadata, movie, metadata.bk2FrameOffset() + metadata.traceFrameCount() - 1, null));
+    }
+
+    @Test
+    void sharedMovieTimingRequiresTheRecordedSliceAndOneSource() throws Exception {
+        Path level = Files.createDirectory(temporaryDirectory.resolve("level"));
+        Path shared = Files.createDirectory(temporaryDirectory.resolve("_movies"));
+        Path movie = Files.createFile(shared.resolve("test.bk2"));
+        Path other = Files.createFile(level.resolve("test.bk2"));
+        Path file = Files.createDirectory(shared.resolve("test.bk2.timing")).resolve("initialization_timing.jsonl");
+        Path meta = Files.writeString(level.resolve("metadata.json"), """
+                {"trace_schema":5,"game":"s3k","trace_profile":"complete_run","zone":"test","act":1,
+                 "segment_index":1,"bk2_frame_offset":10,"trace_frame_count":2,
+                 "source_bk2":"test.bk2","rom_checksum":"abc"}
+                """);
+        var recording = TraceMetadata.load(meta);
+        String nativeRows = event(9, 0, 1, 1, "display_clear", "resume")
+                + event(11, 0, 2, 1, "display_clear", "resume")
+                + event(12, 0, 3, 1, "display_clear", "resume");
+        gzip(file.resolveSibling(file.getFileName() + ".gz"), nativeRows.getBytes(StandardCharsets.UTF_8));
+        var leaf = InitializationTimingStreamLoader.loadStandaloneLevel(level, recording, movie, 13, "ABC");
+        assertEquals(load(event(1, 0, 1, 1, "display_clear", "resume")).events(), leaf.events());
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, recording, other, 13, "abc"));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, recording, movie, 13, "other"));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, recording, movie, 12, "abc"));
+        String original = Files.readString(meta);
+        Files.writeString(meta, original.replace("offset\":10", "offset\":11"));
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, recording, movie, 13, "abc"));
+        Files.writeString(meta, original);
+        Files.writeString(file, nativeRows);
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, recording, movie, 13, "abc"));
+        Files.delete(file);
+        Files.writeString(level.resolve("initialization_timing.jsonl"), "");
+        assertThrows(IOException.class, () -> InitializationTimingStreamLoader.loadStandaloneLevel(
+                level, recording, movie, 13, "abc"));
+    }
+
+    @Test
     void holdEndsRowAndEveryServiceHasAnExplicitOutcome() {
         reject(event(0, 0, 1, 1, "display_clear", "hold")
                 + event(0, 1, 1, 1, "display_clear", "resume"));

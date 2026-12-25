@@ -9,7 +9,7 @@ public final class RingDrawInternalAccess {
             throw new SecurityException("Native ring emission belongs to the engine renderer");
         }
     }
-    /** Rebind the live external SST lookup after object-manager replacement/reset. */
+    /** Rebind the live external SST lookup after object-manager replacement. */
     public static void bindNativeSlots(RingManager manager) {
         engineCaller();
         manager.bindNativeSlots();
@@ -28,7 +28,40 @@ public final class RingDrawInternalAccess {
     }
     public static java.util.List<com.openggf.level.render.SpriteSlotEmission> slottedAttracted(
             RingManager manager, int bucket) {
-        engineCaller(); return manager.legacyAttractedRenderEntries().stream().filter(e -> e.bucket() == bucket).toList();
+        engineCaller(); return inBucket(manager.legacyAttractedRenderEntries(), bucket);
+    }
+    /**
+     * One caller check for an engine renderer's or ring object's lifetime instead of one stack walk
+     * per draw. Hold it in engine-private (rewind-transient) state bound to its ring manager;
+     * never hand it to creator code.
+     */
+    public static Engine engine(RingManager manager) {
+        engineCaller(); return new Engine(java.util.Objects.requireNonNull(manager));
+    }
+    /** Admitted ring drawing for one ring manager; methods match the checked static bridges. */
+    public static final class Engine {
+        private final RingManager manager;
+        private Engine(RingManager manager) { this.manager = manager; }
+        public boolean boundTo(RingManager manager) { return this.manager == manager; }
+        public void drawPlaced(int frameCounter, int cameraY, int screenYWrapMask) {
+            manager.drawPlaced(frameCounter, cameraY, screenYWrapMask);
+        }
+        /** NATIVE widescreen dormant rings, on the live placed rings' spin frame for {@code frameCounter}. */
+        public void drawDormantMargins(int frameCounter) {
+            manager.drawDormantMargins(frameCounter);
+        }
+        public void drawPlacedObject(RingSpawn ring, int frameCounter) { manager.drawPlacedObject(ring, frameCounter); }
+        public java.util.List<com.openggf.level.render.SpriteSlotEmission> slottedAttracted(int bucket) {
+            return inBucket(manager.legacyAttractedRenderEntries(), bucket);
+        }
+    }
+    /** Same unmodifiable result as a stream filter, without stream objects for the usual empty list. */
+    private static java.util.List<com.openggf.level.render.SpriteSlotEmission> inBucket(
+            java.util.List<com.openggf.level.render.SpriteSlotEmission> entries, int bucket) {
+        if (entries.isEmpty()) return java.util.List.of();
+        var matching = new java.util.ArrayList<com.openggf.level.render.SpriteSlotEmission>(entries.size());
+        for (var entry : entries) if (entry.bucket() == bucket) matching.add(entry);
+        return java.util.Collections.unmodifiableList(matching);
     }
 
 }

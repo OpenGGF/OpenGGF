@@ -1,0 +1,71 @@
+{
+  "trace_schema": 5,
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "game": "scd",
+  "run_id": "boss",
+  "source_bk2": "boss-to-next-round.bk2",
+  "segments": [
+    {
+      "dir": "000-R11A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 2388,
+      "trace_frame_count": 4220,
+      "zone_id": 0,
+      "act": 1,
+      "stage_file": "R11A"
+    },
+    {
+      "dir": "001-R12A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 6948,
+      "trace_frame_count": 4244,
+      "zone_id": 0,
+      "act": 2,
+      "stage_file": "R12A"
+    },
+    {
+      "dir": "002-R13D",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 11625,
+      "trace_frame_count": 2939,
+      "zone_id": 0,
+      "act": 3,
+      "stage_file": "R13D"
+    },
+    {
+      "dir": "003-R31A",
+      "kind": "level",
+      "trace_profile": "scd_stage",
+      "bk2_frame_offset": 15059,
+      "trace_frame_count": 541,
+      "zone_id": 1,
+      "act": 1,
+      "stage_file": "R31A"
+    }
+  ],
+  "transitions": [
+    {
+      "from_segment": 0,
+      "to_segment": 1,
+      "entry_kind": "level_advance",
+      "mode_change_bk2_frame": 6608
+    },
+    {
+      "from_segment": 1,
+      "to_segment": 2,
+      "entry_kind": "level_advance",
+      "mode_change_bk2_frame": 11192
+    },
+    {
+      "from_segment": 2,
+      "to_segment": 3,
+      "entry_kind": "level_advance",
+      "mode_change_bk2_frame": 14564
+    }
+  ],
+  "dynamic_art_gap_transitions": []
+}

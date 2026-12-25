@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -31,8 +32,9 @@ import java.util.stream.Stream;
  *
  * <p>Each project uses the example layout ({@code src/main/java}, {@code src/main/resources}
  * with {@code META-INF/openggf-mod.yaml}). Sources compile with {@code javac --release 25}
- * against the engine build classpath; the result is packaged by {@code ggfmod package
- * --warnings error}, so the mod validator runs and any warning fails the build. Jars are
+ * against the engine build classpath. Packaging rejects validation errors and warnings;
+ * only examples on the supported-consumption migration list may retain internal API
+ * reference warnings. Jars are
  * written as {@code <id>-<version>.jar}; the manifest records id, version, file, SHA-256 and
  * size, and is always written (possibly empty) so a stale list never survives a rebuild.
  *
@@ -42,8 +44,19 @@ import java.util.stream.Stream;
  * a generated entry that collides with a project resource fails the build, so a committed copy
  * can never shadow the build's value.
  *
+ * <p>For trusted first-party source projects Maven supplies {@code --trusted-generator-python}.
+ * This runs a project's optional {@code generate_resources.py} on its copied resources, just as
+ * the Creator Kit does. The ordinary package and validation commands never run project scripts.
+ * Additional generated assets are read from
+ * {@code bundled-mod-resources/<project>} beside the bundled jar output directory.
+ * Optional {@code bundled.properties}
+ * in the project sets {@code enabledByDefault=true|false}. The fallback is true
+ * and can be overridden with {@code --default-enabled=false}.
+ *
  * <p>Usage: {@code BundledModPackager <basedir> <jar-output-dir> <manifest-output>
- * [<project>[,<project>...]] [--overlay=<directory>]}, project paths relative to {@code basedir}.
+ * [<project>[,<project>...]] [--overlay=<directory>] [--default-enabled=true|false]
+ * [--trusted-generator-python=<executable>]},
+ * with project paths relative to {@code basedir}.
  * Maven runs it at {@code prepare-package} with the {@code openggf.bundled.mods} property.
  *
  * <p>Origin: Time Attack bundled-mod extraction, lane B (2026-10-08).
@@ -54,23 +67,32 @@ public final class BundledModPackager {
     private BundledModPackager() { }
 
     private static final String OVERLAY_OPTION = "--overlay=";
+    private static final String DEFAULT_ENABLED_OPTION = "--default-enabled=";
+    private static final String GENERATOR_OPTION = "--trusted-generator-python=";
 
     public static void main(String[] args) throws Exception {
         List<String> positional = new ArrayList<>();
         Path overlay = null;
+        String defaultEnabled = "true";
+        String generatorPython = null;
         for (String arg : args) {
             if (arg.startsWith(OVERLAY_OPTION)) overlay = Path.of(arg.substring(OVERLAY_OPTION.length()));
+            else if (arg.startsWith(GENERATOR_OPTION)) generatorPython = arg.substring(GENERATOR_OPTION.length());
+            else if (arg.startsWith(DEFAULT_ENABLED_OPTION)) {
+                defaultEnabled = arg.substring(DEFAULT_ENABLED_OPTION.length());
+            }
             else positional.add(arg);
         }
         if (positional.size() < 3 || positional.size() > 4) {
             System.err.println("Usage: BundledModPackager <basedir> <jar-output-dir> <manifest-output> "
-                    + "[<project>[,<project>...]] [--overlay=<directory>]");
+                    + "[<project>[,<project>...]] [--overlay=<directory>] [--default-enabled=true|false] "
+                    + "[--trusted-generator-python=<executable>]");
             System.exit(2);
         }
         try {
             BundledModManifest manifest = packageProjects(Path.of(positional.get(0)), Path.of(positional.get(1)),
                     Path.of(positional.get(2)), projects(positional.size() == 4 ? positional.get(3) : ""), overlay,
-                    System.getProperty("java.class.path"), System.out);
+                    defaultEnabled, generatorPython, System.getProperty("java.class.path"), System.out);
             System.out.println("Bundled mods: " + manifest.mods().size());
         } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
             System.err.println("Bundled mod packaging failed: " + failure.getMessage());
@@ -94,6 +116,15 @@ public final class BundledModPackager {
     public static BundledModManifest packageProjects(Path basedir, Path jarOutput, Path manifestOutput,
                                                      List<String> projects, Path overlay, String classpath,
                                                      PrintStream log) throws IOException {
+        return packageProjects(basedir, jarOutput, manifestOutput, projects, overlay, "true", null, classpath, log);
+    }
+
+    static BundledModManifest packageProjects(Path basedir, Path jarOutput, Path manifestOutput,
+                                              List<String> projects, Path overlay, String defaultEnabled,
+                                              String generatorPython, String classpath, PrintStream log) throws IOException {
+        if (!defaultEnabled.equals("true") && !defaultEnabled.equals("false")) {
+            throw new IllegalArgumentException("--default-enabled must be true or false");
+        }
         if (overlay != null && !Files.isDirectory(overlay, LinkOption.NOFOLLOW_LINKS)) {
             throw new IllegalArgumentException("Generated resource overlay is not a directory: " + overlay);
         }
@@ -102,6 +133,10 @@ public final class BundledModPackager {
         Path work = output.resolveSibling(output.getFileName() + "-work");
         recreate(output);
         deleteTree(work);
+        Path pendingMigration = base.resolve("tools/modding/supported-consumption-pending.txt");
+        List<String> legacyExamples = Files.isRegularFile(pendingMigration)
+                ? Files.readAllLines(pendingMigration).stream().map(String::strip).toList()
+                : List.of();
         List<BundledModManifest.Entry> entries = new ArrayList<>();
         for (String project : projects) {
             Path root = base.resolve(project).normalize();
@@ -115,6 +150,9 @@ public final class BundledModPackager {
             Path classes = Files.createDirectories(work.resolve(root.getFileName().toString()).resolve("classes"));
             compile(root.resolve("src/main/java"), classes, classpath);
             copyTree(resources, classes);
+            if (generatorPython != null) generateResources(base, root, classes, generatorPython, classpath);
+            Path generated = output.resolveSibling("bundled-mod-resources").resolve(project);
+            if (Files.isDirectory(generated)) applyOverlay(generated, classes);
             if (overlay != null) applyOverlay(overlay, classes);
             ModManifest manifest;
             try {
@@ -124,20 +162,60 @@ public final class BundledModPackager {
                 throw new IllegalArgumentException("Invalid manifest in " + project + ": " + failure.getMessage(), failure);
             }
             Path jar = output.resolve(manifest.id() + "-" + manifest.version() + ".jar");
-            int status = GgfModCli.run(new String[]{"package", "--input", classes.toString(),
-                    "--out", jar.toString(), "--warnings", "error"}, log);
-            if (status != 0) {
-                throw new IllegalStateException("ggfmod package rejected " + project + " (warnings are errors)");
+            boolean legacyExample = base.resolve("examples").equals(root.getParent())
+                    && legacyExamples.contains(root.getFileName().toString());
+            Set<String> allowedWarnings = legacyExample ? Set.of("NON_API_ENGINE_REFERENCE") : Set.of();
+            try {
+                ModJarValidator.Report report = JarPackager.packageDirectoryAllowingWarnings(classes, jar, allowedWarnings);
+                if (!report.findings().isEmpty()) {
+                    log.println(project + " retains " + report.findings().size() + " legacy engine API warnings");
+                }
+            } catch (JarPackager.ValidationFailure failure) {
+                failure.report().numberedLines().forEach(log::println);
+                throw new IllegalStateException("ggfmod package rejected " + project + " (warnings are errors)", failure);
+            }
+            java.util.Properties defaults = new java.util.Properties();
+            Path settings = root.resolve("bundled.properties");
+            if (Files.exists(settings)) {
+                try (var input = Files.newInputStream(settings)) { defaults.load(input); }
+            }
+            String enabled = defaults.getProperty("enabledByDefault", defaultEnabled);
+            if (!enabled.equals("true") && !enabled.equals("false")) {
+                throw new IllegalArgumentException("enabledByDefault must be true or false: " + project);
             }
             byte[] bytes = Files.readAllBytes(jar);
             entries.add(new BundledModManifest.Entry(manifest.id(), manifest.version(),
-                    jar.getFileName().toString(), sha256(bytes), bytes.length));
+                    jar.getFileName().toString(), sha256(bytes), bytes.length, Boolean.parseBoolean(enabled)));
             log.println("Bundled " + manifest.id() + " " + manifest.version() + " from " + project);
         }
         BundledModManifest manifest = new BundledModManifest(entries);
-        writeAtomically(manifestOutput.toAbsolutePath().normalize(), manifest.toJson());
+        byte[] listing = manifest.toJson();
+        BundledModManifest.parse(listing); // Keep the shipped index within the player's input limits.
+        writeAtomically(manifestOutput.toAbsolutePath().normalize(), listing);
         deleteTree(work);
         return manifest;
+    }
+
+    private static void generateResources(Path base, Path project, Path classes, String python,
+                                          String classpath) throws IOException {
+        Path script = project.resolve("generate_resources.py");
+        if (Files.notExists(script, LinkOption.NOFOLLOW_LINKS)) return;
+        if (!Files.isRegularFile(script, LinkOption.NOFOLLOW_LINKS)
+                || !script.toRealPath().equals(base.toRealPath().resolve(base.relativize(script)))) {
+            throw new IllegalArgumentException("Expected an unlinked project generator: " + script);
+        }
+        ProcessBuilder builder = new ProcessBuilder(python, script.toString(), classes.toString())
+                .directory(project.toFile()).inheritIO();
+        builder.environment().put("OPENGGF_CLI_CLASSPATH", classpath);
+        Process process = builder.start();
+        try {
+            int exit = process.waitFor();
+            if (exit != 0) throw new IOException("Resource generation failed for " + project + " (exit " + exit + ")");
+        } catch (InterruptedException interrupted) {
+            process.destroyForcibly();
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted generating resources for " + project, interrupted);
+        }
     }
 
     private static void compile(Path sources, Path classes, String classpath) throws IOException {

@@ -1,13 +1,17 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.WorldSessionPolicyAccess;
+import com.openggf.level.objects.StageplayActivationPolicy;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.Sonic3kPlcLoader;
 import com.openggf.game.sonic3k.difficulty.HiddenPalaceDuelRecipe;
 import com.openggf.game.sonic3k.runtime.HpzZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
@@ -48,7 +52,15 @@ import static com.openggf.game.sonic3k.objects.HpzKnucklesCutsceneSupport.*;
  * {@code collision_property} points. The fight ends in {@code loc_64310}.
  */
 public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
-        implements RewindRecreatable, ObjectVisualFacing.Source {
+        implements RewindRecreatable, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_64310 (sonic3k.asm:131851-131858) through the ceiling explosions at loc_643A4
+    // (sonic3k.asm:131898-131924).
+    @Override
+    public boolean playingDefeat() {
+        return routine >= 0x18 && routine <= 0x1C;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // Native Knuckles render bit 0 is logical left; animation-specific look-backs keep their art.
         return flipX ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
@@ -65,6 +77,11 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     }
 
     private static final Logger LOG = Logger.getLogger(CutsceneKnucklesHpzInstance.class.getName());
+    // loc_64472 (sonic3k.asm:131973-131984). A new Live Stageplay cast at the
+    // reappearance point selects the theft. Layout placements still start the duel.
+    private static final int THEFT_X = 0x1620;
+    private static final int THEFT_Y = 0x3AC;
+
     /** {@code word_63CEC}: camera Y range, X range, then the lock words for {@code sub_85D6A}. */
     private static final int CAMERA_MIN_Y = 0x180;
     private static final int CAMERA_MAX_Y = 0x480;
@@ -232,13 +249,24 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
 
     /** {@code loc_63D1A}. */
     private void updateInit() {
+        if (spawn.layoutIndex() < 0 && spawn.x() == THEFT_X && spawn.y() == THEFT_Y
+                && WorldSessionPolicyAccess.getService(services().worldSession(), StageplayActivationPolicy.class) != null) {
+            HpzZoneRuntimeState hpz = hpz(services());
+            if (hpz != null) {
+                initialized = true;
+                // The duel already installed this palette at loc_63DBC (sonic3k.asm:131367-131373).
+                loadCutscenePalette();
+                loc64472(hpz, true);
+                return;
+            }
+        }
         if (player1(services()) instanceof Knuckles) {
             // cmpi.b #2,(Player_1+character_id).w / beq.w CutsceneKnux_Delete
             ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
         var camera = services().camera();
-        int cameraX = camera.getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(camera) & 0xFFFF;
         int cameraY = camera.getY() & 0xFFFF;
         // Check_CameraInRange: outside the window the object stays in Delete_Sprite_If_Not_In_Range.
         if (cameraY < CAMERA_MIN_Y || cameraY > CAMERA_MAX_Y
@@ -259,9 +287,12 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
             events.setBossActive(true);
         }
         services().fadeOutMusic();
+        // loc_63D1A (sonic3k.asm:131334-131339).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         timer = 2 * 60;
         hpz.storeCameraBounds(camera.getMinX(), camera.getMaxX(), camera.getMinY(),
                 camera.getMaxYTarget());
+        NativeViewportFraming.approachArena(camera, LOCK_X, LOCK_X);
         // Check_CameraInRange stores $27 bits 7 (camera below $380) and 6 (right of $10E0).
         spawnDynamicObjectLowestFreeSlot(new HpzKnucklesBossMusicObjectInstance(
                 cameraY > LOCK_Y, cameraX > LOCK_X));
@@ -642,7 +673,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
             return;
         }
         y = (y + d1) & 0xFFFF;
-        int d0 = (short) (((services().camera().getX() & 0xFFFF) + 0xA0 - x) & 0xFFFF);
+        int d0 = (short) (((NativeViewportFraming.nativeX(services().camera()) & 0xFFFF) + 0xA0 - x) & 0xFFFF);
         if (d0 < 0) {
             d0 = -d0;
         }
@@ -691,6 +722,8 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     /** {@code loc_64310}: defeat. */
     private void loc64310() {
         routine = 0x18;
+        // loc_64310 (sonic3k.asm:131851-131858).
+        if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
         // clr.b (Update_HUD_timer).w
         if (services().levelGamestate() != null) {
             services().levelGamestate().pauseTimer();
@@ -709,7 +742,9 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         callback = CB_643A4;
         services().playSfx(Sonic3kSfx.DOOR_MOVE.id);
         setAnimation(ANI_6680A);
-        // Queue_Kos_Module ArtKosM_HPZKnuxDizzy: the standalone sheet is already loaded.
+        // loc_64356 queues the stars even when the renderer already has a sheet
+        // (sonic3k.asm:131880-131882, sonic3k.constants.asm:1361).
+        queuePatternModule(services(), Sonic3kConstants.ART_KOSM_HPZ_KNUX_DIZZY_ADDR, 0x500);
     }
 
     /** {@code loc_6438A}. */
@@ -767,8 +802,8 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
             xVel = d0;
         }
         moveSprite2();
-        if (((services().camera().getX() + 0x180) & 0xFFFF) < x) {
-            loc64472(hpz);
+        if (((NativeViewportFraming.nativeX(services().camera()) + 0x180) & 0xFFFF) < x) {
+            loc64472(hpz, false);
         }
     }
 
@@ -789,30 +824,43 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     }
 
     /** {@code loc_64472}: Knuckles reappears beside the Master Emerald. */
-    private void loc64472(HpzZoneRuntimeState hpz) {
+    private void loc64472(HpzZoneRuntimeState hpz, boolean directedCamera) {
         routine = 0x24;
         mappingSet = SET_GRAB;
         anim.mappingFrame = 0xA;
         setAnimation(ANI_6687B);
         highPriority = true;
-        x = 0x1620;
-        y = 0x3AC;
+        x = THEFT_X;
+        y = THEFT_Y;
         hpz.clearKnucklesCutsceneFlags();
         hpz.screenShake().writeFlag(0);
-        spawnDynamicObjectLowestFreeSlot(new HpzEmeraldTheftPlayerControlObjectInstance());
+        if (directedCamera) {
+            // The shot opens on the altar. Report the completed pan as loc_64D1A
+            // (sonic3k.asm:132666-132673) does, without locking the hidden focus
+            // player or changing the director's camera bounds.
+            hpz.setKnucklesCutsceneFlag(FLAG_CAMERA_READY);
+        } else {
+            spawnDynamicObjectLowestFreeSlot(new HpzEmeraldTheftPlayerControlObjectInstance());
+        }
         spawnDynamicObjectLowestFreeSlot(new HpzRobotnikShipObjectInstance(
                 new ObjectSpawn(HpzRobotnikShipObjectInstance.START_X,
                         HpzRobotnikShipObjectInstance.START_Y, 0, 0, 0, false, 0)));
-        spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
-                S3kCameraGradualObjectInstance.INC_END_X));
-        spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
-                S3kCameraGradualObjectInstance.DEC_START_Y));
-        // move.w (Camera_stored_max_Y_pos).w,(Camera_target_max_Y_pos).w
-        services().camera().setMaxYTarget((short) hpz.cameraStoredMaxY());
-        spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
-                S3kCameraGradualObjectInstance.INC_END_Y));
-        // Queue_Kos_Module ArtKosM_KnuxFinalBossCrane / Load_PLC_Raw PLC_KnuxHPZCutsceneShip:
-        // the standalone sheets are already loaded.
+        if (!directedCamera) {
+            spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
+                    S3kCameraGradualObjectInstance.INC_END_X));
+            spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
+                    S3kCameraGradualObjectInstance.DEC_START_Y));
+            // move.w (Camera_stored_max_Y_pos).w,(Camera_target_max_Y_pos).w
+            services().camera().setMaxYTarget((short) hpz.cameraStoredMaxY());
+            spawnDynamicObjectLowestFreeSlot(new S3kCameraGradualObjectInstance(
+                    S3kCameraGradualObjectInstance.INC_END_Y));
+        }
+        // loc_644FC starts the crane module, then overwrites the teleporter
+        // with the ship (sonic3k.asm:132011-132020, sonic3k.constants.asm:1373,1426).
+        queuePatternModule(services(), Sonic3kConstants.ART_KOSM_KNUX_FINAL_BOSS_CRANE_ADDR, 0x4A7);
+        Sonic3kPlcLoader.applyRawQuietly(List.of(new Sonic3kPlcLoader.RawPlcEntry(
+                Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP, Sonic3kConstants.ART_NEM_ROBOTNIK_SHIP_ADDR)),
+                services());
     }
 
     /** {@code loc_6451E}. */
@@ -1420,7 +1468,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         if (xVel == 0) {
             return;
         }
-        int cameraX = services().camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
         if ((short) xVel > 0) {
             if (((cameraX + 0x130) & 0xFFFF) <= x) {
                 xVel = 0;

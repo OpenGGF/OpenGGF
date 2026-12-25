@@ -4,12 +4,11 @@ Robotnik's workforce has unionised. The Flickies are marching on the base door,
 and his response is predictably mechanical: build badnik defenses, upgrade
 them, and survive a 15-wave general strike.
 
-This is an experimental S3K **mod scene** for OpenGGF's JVM build on the
-development line (Mod API 0.7 candidate). It owns its screen and rules without
+This is an experimental S3K **mod scene** for OpenGGF.
+It owns its screen and rules without
 changing the stock game's physics. Its Flickies, badniks, Robotnik, Launch Base
 background, music and sounds come from your **locked-on Sonic 3 & Knuckles ROM**
 at runtime. The packaged jar contains code and the original text font only.
-Native builds cannot load code mods.
 
 Each scene prepares the campaign waves and defense definitions once, sharing them with simulation and previews. Another scene owns its own immutable tables; drawing does not regenerate lineups.
 
@@ -117,10 +116,18 @@ contains decisions, verification scope and evidence.
 
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
+See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
 
 ```sh
 python3 examples/build_example.py robotnik-tower-defense --engine /absolute/engine.jar --sdk /absolute/sdk.jar --run --s3k /absolute/own-s3k.gen
 ```
 
 Use `--s1`, `--s2`, or `--s3k` for the games this example consumes. Explicit paths create isolated development configuration and saves; no ROM is copied or linked. The creator kit exports this example with a portable POM and `tools/build_project.py`; it needs no engine source checkout. Only production sources/resources enter the validated mod jar. Read [recipient installation](../../docs/modding/installing-mods.md) before sharing.
+
+## Translations
+
+Player-visible strings live in `src/main/resources/i18n/source/robotnik-tower-defense.arb` with
+translations for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. Strings
+outside `src/main/resources/art/font.txt` fall back to `SceneCanvas.text` with line wrapping via
+`BreakIterator`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

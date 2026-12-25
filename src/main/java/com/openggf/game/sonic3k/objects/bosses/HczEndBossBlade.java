@@ -6,6 +6,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.WaterSystem;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -91,8 +92,6 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
     private static final int GRAVITY = 0x20;
     /** Floor Y boundary below which the blade self-destructs (pixels). */
     private static final int FLOOR_Y_LIMIT = 0x1000;
-    /** Off-screen margin for deletion while flying. */
-    private static final int OFFSCREEN_MARGIN = 32;
     /** Y radius for floor collision checks (ROM: move.b #8,y_radius(a0) in loc_6B5E6). */
     private static final int Y_RADIUS = 8;
 
@@ -156,6 +155,7 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
     private int spinDownFrameIndex;    // index into SPIN_DOWN_FRAMES
     private int spinDownFrameTimer;    // ticks remaining for current frame
     private boolean spinDownInitialized;
+    private boolean deletionScheduled;
 
     /** Current mapping frame for rendering. */
     private int mappingFrame;
@@ -239,6 +239,10 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
             return;
         }
 
+        if (deletionScheduled) {
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
+        }
         // Children always follow defeat signal
         if (boss.isDefeatSignal()) {
             collisionFlags = 0;
@@ -437,12 +441,9 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
         currentY = yFixed >> 8;
         updateDynamicSpawn();
 
-        // Off-screen deletion
-        if (!isOnScreen(OFFSCREEN_MARGIN)) {
-            setDestroyed(true);
-            return;
-        }
-
+        // HCZEndBossBomb_Fall and HCZEndBossBomb_Sink test the floor
+        // even offscreen (sonic3k.asm:141541-141559). The impact still
+        // creates its water column and explosion beyond the camera edge.
         // ROM: ObjHitFloor_DoRoutine — check floor only when falling (yVel >= 0)
         if (yVel >= 0) {
             checkFloorAndSnap();
@@ -460,12 +461,8 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
         currentY = yFixed >> 8;
         updateDynamicSpawn();
 
-        // Off-screen / floor boundary safety net
+        // Keep the existing floor limit for a missing floor.
         if (currentY >= FLOOR_Y_LIMIT) {
-            setDestroyed(true);
-            return;
-        }
-        if (!isOnScreen(OFFSCREEN_MARGIN)) {
             setDestroyed(true);
             return;
         }
@@ -558,17 +555,16 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
             LOG.fine(() -> "HczEndBossBlade.onSpinDownComplete: SFX failed: " + e.getMessage());
         }
 
-        // 3. Spawn the damaging loc_6B77C impact explosion.
-        try {
-            boss.spawnDynamicChild(() ->
-                    new HczEndBossBladeImpactExplosion(boss, currentX, currentY));
-        } catch (Exception e) {
-            LOG.fine(() -> "HczEndBossBlade.onSpinDownComplete: explosion spawn failed: "
-                    + e.getMessage());
-        }
+        // HCZEndBossBomb_Explode creates both tables after the bomb, even
+        // when a lower slot has cleared since the ship allocated the blade
+        // (sonic3k.asm:141573-141580,177015-177024,177210-177225).
+        spawnChild(() -> new HczEndBossBladeImpactExplosion(boss, currentX, currentY));
 
-        // 4. Delete self (ROM: Go_Delete_Sprite)
-        setDestroyed(true);
+        // Go_Delete_Sprite installs Delete_Current_Sprite for the next
+        // dispatch. The current pass still returns through Child_DrawTouch_Sprite
+        // and the next player's damage pass can see this slot occupied
+        // (sonic3k.asm:141438-141443,179227-179230,36148-36157).
+        deletionScheduled = true;
 
         LOG.fine(() -> "HCZ End Boss Blade: spin-down complete at x=" + currentX
                 + " y=" + currentY + ", water chute + explosion spawned");

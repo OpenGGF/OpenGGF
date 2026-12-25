@@ -11,6 +11,10 @@ import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.data.compression.KosinskiReader;
 import com.openggf.game.resources.QueueDiagnosticSnapshot;
+import com.openggf.trace.timing.HardwareCompletionEdge;
+import com.openggf.trace.timing.HardwareTimingReplayPort;
+import com.openggf.trace.timing.HardwareTimingSchedule;
+import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,6 +48,89 @@ class TestS3kKosModuleQueue {
 
     @TempDir
     Path tempDir;
+
+    @Test
+    void levelEntryReadinessIncludesDeferredAndUnclaimedFreshWork() throws Exception {
+        Path romPath = tempDir.resolve("entry-empty-kosm.gen");
+        Files.write(romPath, EMPTY_KOSM);
+        try (Rom rom = new Rom()) {
+            assertTrue(rom.open(romPath.toString()));
+            HardwareTimingService timing = new HardwareTimingService();
+            S3kRuntimeArtCoordinator coordinator = new S3kRuntimeArtCoordinator(timing);
+            assertTrue(coordinator.levelEntryArtReady());
+            coordinator.deferFreshLevelRuntimeArt(rom, 0, 0);
+            assertEquals(List.of(), timing.pendingHandles());
+            assertFalse(coordinator.levelEntryArtReady(),
+                    "a producer can own work before any hardware handle exists");
+            var timingBefore = timing.capture();
+            var before = coordinator.capture();
+            for (int cycle = 0; cycle < 2; cycle++) {
+                timing.restore(timingBefore);
+                coordinator.restore(before);
+                assertFalse(coordinator.levelEntryArtReady());
+                coordinator.afterTimingService(HardwareServiceBoundary.PRE_MAIN_LOOP);
+                assertFalse(coordinator.levelEntryArtReady());
+                for (int row = 0; row < 16 && coordinator.moduleQueue().modulesLeft(); row++) {
+                    romFrameModuleStep(coordinator.moduleQueue());
+                }
+                assertFalse(coordinator.moduleQueue().modulesLeft());
+                assertFalse(coordinator.moduleQueue().hasPendingPhysicalModules());
+                assertFalse(coordinator.levelEntryArtReady(),
+                        "prepared terrain must still pass its marked native handoff");
+                coordinator.moduleQueue().claimReadyFreshLevelHandoffs();
+                assertTrue(coordinator.levelEntryArtReady());
+                assertEquals(List.of(), timing.pendingHandles());
+            }
+        }
+    }
+
+    @Test
+    void levelEntryReadinessIncludesPreparedParentsAndDirectWork() throws Exception {
+        Path romPath = tempDir.resolve("entry-prepared-kosm.gen");
+        Files.write(romPath, ABC_KOSM);
+        try (Rom rom = new Rom()) {
+            assertTrue(rom.open(romPath.toString()));
+            HardwareTimingService timing = new HardwareTimingService();
+            // Pure queue unit stimulus: defer admission of a real prepared job.
+            // This policy supplies no production gameplay or creator readiness.
+            timing.beginRecordedAdmission();
+            S3kRuntimeArtCoordinator coordinator = new S3kRuntimeArtCoordinator(timing);
+            var parent = coordinator.moduleQueue().queue(rom, 0, 0x500);
+            assertFalse(coordinator.levelEntryArtReady());
+            // An empty parent makes the physical/prepared distinction explicit.
+            Path emptyPath = tempDir.resolve("entry-empty-prepared.gen");
+            Files.write(emptyPath, EMPTY_KOSM);
+            try (Rom empty = new Rom()) {
+                assertTrue(empty.open(emptyPath.toString()));
+                HardwareTimingService held = new HardwareTimingService();
+                held.beginRecordedAdmission();
+                S3kRuntimeArtCoordinator prepared = new S3kRuntimeArtCoordinator(held);
+                var handle = prepared.moduleQueue().queue(empty, 0, 0x500);
+                romFrameModuleStep(prepared.moduleQueue());
+                assertFalse(prepared.moduleQueue().hasPendingPhysicalModules());
+                assertFalse(prepared.moduleQueue().isReady(handle));
+                assertFalse(prepared.levelEntryArtReady());
+            }
+            HardwareTimingService directTiming = new HardwareTimingService();
+            S3kRuntimeArtCoordinator direct = new S3kRuntimeArtCoordinator(directTiming);
+            direct.directQueue().queueStandardKos(rom, 2, 0);
+            assertFalse(direct.levelEntryArtReady(), "ordinary direct work is part of entry loading");
+            assertFalse(coordinator.moduleQueue().isReady(parent));
+        }
+    }
+
+    @Test
+    void levelEntryReadinessQueriesTheNativeProducerWithoutServicingIt() {
+        assertTrue(com.openggf.game.RuntimeArtCoordinator.NONE.levelEntryArtReady());
+        var producerReady = new java.util.concurrent.atomic.AtomicBoolean();
+        HardwareTimingService timing = new HardwareTimingService();
+        S3kRuntimeArtCoordinator coordinator = new S3kRuntimeArtCoordinator(timing, producerReady::get);
+        assertFalse(coordinator.levelEntryArtReady());
+        assertEquals(List.of(), timing.pendingHandles());
+        producerReady.set(true);
+        assertTrue(coordinator.levelEntryArtReady());
+        assertEquals(List.of(), timing.pendingHandles());
+    }
 
     @Test
     void overflowDescribesActualOccupantsWithoutSubmittingOrServicingWork() throws Exception {
@@ -538,6 +625,60 @@ class TestS3kKosModuleQueue {
 
             assertEquals(4, direct.physicalQueueSize());
             assertEquals(null, preparation(timing.capture()).activeChild());
+        }
+    }
+
+    @Test
+    void interruptedChildRequiresCompletedDecodeAndAnOtherwiseEmptyFifo() throws Exception {
+        Path romPath = tempDir.resolve("interrupted-kosm.gen");
+        Files.write(romPath, ABC_KOSM);
+        try (Rom rom = new Rom()) {
+            assertTrue(rom.open(romPath.toString()));
+            HardwareTimingService timing = new HardwareTimingService();
+            var port = new HardwareTimingReplayPort(timing.beginRecordedAdmission());
+            var observer = new TraceHardwareTimingBoundaryObserver(port);
+            var direct = new S3kKosDecompressionQueue(timing);
+            var queue = new S3kKosModuleQueue(timing, direct);
+            var parent = queue.queue(rom, 0, 0x500);
+            romFrameModuleStep(queue);
+            var child = preparation(timing.capture()).activeChild();
+            assertNotNull(child);
+            port.install(new HardwareTimingSchedule(List.of(
+                    new HardwareCompletionEdge(1, HardwareServiceBoundary.POST_OBJECTS,
+                            parent.kind(), parent.ordinal(), parent.submissionFingerprint()),
+                    new HardwareCompletionEdge(1, HardwareServiceBoundary.PRE_MAIN_LOOP,
+                            child.kind(), child.ordinal(), child.submissionFingerprint()))));
+            var beforeService = timing.capture();
+            var beforeObserver = port.capture();
+            observer.beginRawFrame(1);
+            timing.service(HardwareServiceBoundary.VINT_SERVICE);
+            observer.onBoundary(HardwareServiceBoundary.VINT_SERVICE);
+            queue.finishInterruptedDecompression(observer);
+            assertFalse(direct.isReady(child), "the edge cannot prepare a new child");
+
+            timing.restore(beforeService);
+            port.restore(beforeObserver);
+            queue.prepareQueuedModuleBeforeVSync();
+            observer.beginRawFrame(1);
+            timing.service(HardwareServiceBoundary.VINT_SERVICE);
+            observer.onBoundary(HardwareServiceBoundary.VINT_SERVICE);
+            var beforeTail = timing.capture();
+            var beforeFifo = direct.capture();
+            direct.queueStandardKos(rom, 2, S3kKosRamDestinations.BLOCK_TABLE);
+            queue.finishInterruptedDecompression(observer);
+            assertFalse(direct.isReady(child), "a later direct entry still prevents the claim");
+            assertEquals(2, direct.physicalQueueSize());
+
+            timing.restore(beforeTail);
+            direct.restore(beforeFifo);
+            queue.finishInterruptedDecompression(observer);
+            assertTrue(direct.isReady(child));
+            assertEquals(0, direct.physicalQueueSize());
+            assertFalse(queue.isReady(parent), "the ordinary module step still owns the claim");
+            queue.processModuleQueueAfterObjects();
+            observer.onBoundary(HardwareServiceBoundary.POST_OBJECTS);
+            assertArrayEquals(new byte[] {'A', 'B', 'C'}, queue.claim(parent));
+            port.verifySegmentEdges();
         }
     }
 

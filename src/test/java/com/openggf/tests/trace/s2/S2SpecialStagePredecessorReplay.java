@@ -152,13 +152,18 @@ final class S2SpecialStagePredecessorReplay {
                 .withRecording(bk2)
                 .withRecordingStartFrame(segment.bk2FrameOffset())
                 .withZoneAndAct(segment.zoneId(), segment.act() - 1)
+                .withEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace))
                 .withHardwareReadinessAdmissionPolicy(
                         trace.hardwareTimingSchedule().hasRecordedInput()
                                 ? HardwareReadinessAdmissionPolicy.RECORDED
                                 : HardwareReadinessAdmissionPolicy.LIVE)
                 .build();
-        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
-        TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+        if (TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(trace, fixture) != null) {
+            TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
+        } else {
+            TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+            TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+        }
         return fixture;
     }
 

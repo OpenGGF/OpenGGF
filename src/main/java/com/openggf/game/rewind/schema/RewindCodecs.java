@@ -1,5 +1,7 @@
 package com.openggf.game.rewind.schema;
 
+import com.openggf.platform.Records;
+
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.GenericFieldCapturer;
 import com.openggf.game.rewind.RewindStateful;
@@ -21,10 +23,8 @@ import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.nio.charset.StandardCharsets;
@@ -39,13 +39,28 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.SequencedSet;
 import java.util.Set;
+import java.util.SortedSet;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class RewindCodecs {
+    private static final Class<?> SEQUENCED_SET_TYPE = sequencedSetType();
+
+    private static Class<?> sequencedSetType() {
+        try {
+            return Class.forName("java.util.SequencedSet", false, Set.class.getClassLoader());
+        } catch (ClassNotFoundException olderRuntime) {
+            return null;
+        }
+    }
+
+    private static boolean isSequencedSet(Collection<?> collection) {
+        return SEQUENCED_SET_TYPE != null ? SEQUENCED_SET_TYPE.isInstance(collection)
+                : collection instanceof LinkedHashSet<?> || collection instanceof SortedSet<?>;
+    }
+
     private static final ConcurrentHashMap<Field, Optional<RewindCodec>> FIELD_CODEC_CACHE =
             new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Class<?>, List<Field>> PLAIN_STATE_FIELDS_CACHE =
@@ -78,6 +93,12 @@ public final class RewindCodecs {
     }
 
     private static Optional<RewindCodec> buildCodecFor(Field field) {
+        if (DefaultObjectRewindPolicies.restoresArrayInPlace(field)) {
+            if (!field.getType().isArray() || !supportedArrayComponent(field.getType().getComponentType()))
+                throw new IllegalArgumentException("In-place rewind array policy requires a supported array: " + field);
+            field.setAccessible(true);
+            return Optional.of(new ArrayCodec(field.getType().getComponentType(), true));
+        }
         if (DefaultObjectRewindPolicies.isOptionalObjectReference(field)) {
             field.setAccessible(true);
             return Optional.of(new ObjectReferenceCodec(field.getType(), ObjectReferenceCodec.Mode.OPTIONAL_NATIVE));
@@ -142,7 +163,7 @@ public final class RewindCodecs {
         if (isSupportedPlainStateHolder(type)) {
             return Optional.of(new PlainStateHolderCodec(type));
         }
-        if (type.isRecord() && supportedRecord(type)) {
+        if (Records.isRecord(type) && supportedRecord(type)) {
             return Optional.of(new RecordCodec(type));
         }
         return Optional.empty();
@@ -237,8 +258,8 @@ public final class RewindCodecs {
     }
 
     private static boolean supportedRecord(Class<?> type) {
-        for (RecordComponent component : type.getRecordComponents()) {
-            if (!isOpaqueRecordComponent(component.getType())) {
+        for (Records.Component component : Records.components(type)) {
+            if (!isOpaqueRecordComponent(component.type())) {
                 return false;
             }
         }
@@ -250,14 +271,14 @@ public final class RewindCodecs {
                 || WRAPPER_TYPES.contains(type)
                 || type == String.class
                 || type.isEnum()
-                || (type.isRecord() && supportedRecord(type));
+                || (Records.isRecord(type) && supportedRecord(type));
     }
 
     private static boolean isSupportedPlainStateHolder(Class<?> type) {
         if (type.isPrimitive()
                 || type.isArray()
                 || type.isEnum()
-                || type.isRecord()
+                || Records.isRecord(type)
                 || type.isInterface()
                 || Modifier.isAbstract(type.getModifiers())
                 || type.getSuperclass() != Object.class
@@ -576,8 +597,13 @@ public final class RewindCodecs {
     private static final class ArrayCodec implements RewindCodec {
         private final Class<?> componentType;
 
-        private ArrayCodec(Class<?> componentType) {
+        private final boolean restoreInPlace;
+
+        private ArrayCodec(Class<?> componentType) { this(componentType, false); }
+
+        private ArrayCodec(Class<?> componentType, boolean restoreInPlace) {
             this.componentType = componentType;
+            this.restoreInPlace = restoreInPlace;
         }
 
         @Override
@@ -593,15 +619,7 @@ public final class RewindCodecs {
                 List<Object> opaqueValues,
                 RewindCaptureContext context) {
 
-            Object array = get(field, target);
-            scalarData.writeInt(array == null ? -1 : Array.getLength(array));
-            if (array == null) {
-                return;
-            }
-            int length = Array.getLength(array);
-            for (int i = 0; i < length; i++) {
-                writeArrayValue(componentType, Array.get(array, i), scalarData, opaqueValues, context);
-            }
+            writeArrayBody(componentType, get(field, target), scalarData, opaqueValues, context);
         }
 
         @Override
@@ -624,7 +642,7 @@ public final class RewindCodecs {
                 return;
             }
             Object array;
-            if (isFinal(field)) {
+            if (restoreInPlace || isFinal(field)) {
                 array = requireExistingValue(field, target);
                 if (Array.getLength(array) != length) {
                     throw new IllegalStateException("Cannot restore final rewind array field " + field
@@ -634,11 +652,7 @@ public final class RewindCodecs {
                 array = Array.newInstance(componentType, length);
                 set(field, target, array);
             }
-            for (int i = 0; i < length; i++) {
-                Object existing = Array.get(array, i);
-                Object value = readArrayValue(componentType, existing, scalarData, opaqueValues, opaqueIndex, context);
-                Array.set(array, i, value);
-            }
+            restoreArrayElements(componentType, array, scalarData, opaqueValues, opaqueIndex, context);
         }
 
         @Override
@@ -960,7 +974,7 @@ public final class RewindCodecs {
                 return;
             }
             Iterable<?> elements = collection;
-            if (collection instanceof Set<?> && !(collection instanceof SequencedSet<?>)
+            if (collection instanceof Set<?> && !isSequencedSet(collection)
                     && isPlayerReferenceType(elementType) && collection.size() > 1) {
                 // Unordered sets (including identity-map-backed rider sets) change
                 // bucket order when rewind recreates players. Encode membership in
@@ -1327,27 +1341,18 @@ public final class RewindCodecs {
 
     private static final class RecordCodec implements RewindCodec {
         private final Class<?> type;
-        private final RecordComponent[] components;
-        private final Method[] accessors;
+        private final List<Records.Component> components;
         private final Constructor<?> constructor;
 
         private RecordCodec(Class<?> type) {
             this.type = type;
-            this.components = type.getRecordComponents();
-            this.accessors = new Method[components.length];
-            Class<?>[] componentTypes = new Class<?>[components.length];
-            for (int i = 0; i < components.length; i++) {
-                accessors[i] = components[i].getAccessor();
-                accessors[i].setAccessible(true);
-                componentTypes[i] = components[i].getType();
+            Records.Shape shape = Records.shape(type);
+            this.components = shape.components();
+            for (var component : components) {
+                component.accessor().setAccessible(true);
             }
-            try {
-                this.constructor = type.getDeclaredConstructor(componentTypes);
-                this.constructor.setAccessible(true);
-            } catch (NoSuchMethodException e) {
-                throw new IllegalStateException("Cannot find canonical record constructor for rewind type "
-                        + type.getName(), e);
-            }
+            this.constructor = shape.canonicalConstructor();
+            constructor.setAccessible(true);
         }
 
         @Override
@@ -1370,15 +1375,15 @@ public final class RewindCodecs {
         }
 
         private void captureRecordValue(Object record, RewindStateBuffer scalarData) {
-            for (int i = 0; i < components.length; i++) {
-                writeRecordComponent(components[i].getType(), readComponent(i, record), scalarData);
+            for (int i = 0; i < components.size(); i++) {
+                writeRecordComponent(components.get(i).type(), readComponent(i, record), scalarData);
             }
         }
 
         private Object readRecordValue(RewindStateBuffer.Reader scalarData) {
-            Object[] values = new Object[components.length];
-            for (int i = 0; i < components.length; i++) {
-                values[i] = readRecordComponent(components[i].getType(), scalarData);
+            Object[] values = new Object[components.size()];
+            for (int i = 0; i < components.size(); i++) {
+                values[i] = readRecordComponent(components.get(i).type(), scalarData);
             }
             try {
                 return constructor.newInstance(values);
@@ -1389,10 +1394,10 @@ public final class RewindCodecs {
 
         private Object readComponent(int index, Object record) {
             try {
-                return accessors[index].invoke(record);
+                return components.get(index).accessor().invoke(record);
             } catch (IllegalAccessException | InvocationTargetException e) {
                 throw new IllegalStateException("Cannot read rewind record component "
-                        + type.getName() + "." + components[index].getName(), e);
+                        + type.getName() + "." + components.get(index).name(), e);
             }
         }
     }
@@ -1666,8 +1671,36 @@ public final class RewindCodecs {
         if (array == null) {
             return;
         }
-        for (int i = 0; i < Array.getLength(array); i++) {
-            writeArrayValue(componentType, Array.get(array, i), scalarData, opaqueValues, context);
+        // Match the scalar encoding, including two-byte chars and raw floating-point bits.
+        switch (array) {
+            case byte[] values -> scalarData.writeBytes(values);
+            case boolean[] values -> {
+                for (boolean value : values) scalarData.writeBoolean(value);
+            }
+            case char[] values -> {
+                for (char value : values) scalarData.writeShort(value);
+            }
+            case short[] values -> {
+                for (short value : values) scalarData.writeShort(value);
+            }
+            case int[] values -> {
+                for (int value : values) scalarData.writeInt(value);
+            }
+            case long[] values -> {
+                for (long value : values) scalarData.writeLong(value);
+            }
+            case float[] values -> {
+                for (float value : values) scalarData.writeFloat(value);
+            }
+            case double[] values -> {
+                for (double value : values) scalarData.writeDouble(value);
+            }
+            case Object[] values -> {
+                for (Object value : values) {
+                    writeArrayValue(componentType, value, scalarData, opaqueValues, context);
+                }
+            }
+            default -> throw new IllegalArgumentException("Expected rewind array: " + array.getClass());
         }
     }
 
@@ -1686,16 +1719,48 @@ public final class RewindCodecs {
         Object array = existingArray != null && Array.getLength(existingArray) == length
                 ? existingArray
                 : Array.newInstance(componentType, length);
-        for (int i = 0; i < length; i++) {
-            Array.set(array, i, readArrayValue(
-                    componentType,
-                    Array.get(array, i),
-                    scalarData,
-                    opaqueValues,
-                    opaqueIndex,
-                    context));
-        }
+        restoreArrayElements(componentType, array, scalarData, opaqueValues, opaqueIndex, context);
         return array;
+    }
+
+    private static void restoreArrayElements(
+            Class<?> componentType,
+            Object array,
+            RewindStateBuffer.Reader scalarData,
+            Object[] opaqueValues,
+            RewindCodec.OpaqueIndex opaqueIndex,
+            RewindCaptureContext context) {
+
+        switch (array) {
+            case byte[] values -> scalarData.readBytesInto(values);
+            case boolean[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readBoolean();
+            }
+            case char[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = (char) scalarData.readShort();
+            }
+            case short[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readShort();
+            }
+            case int[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readInt();
+            }
+            case long[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readLong();
+            }
+            case float[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readFloat();
+            }
+            case double[] values -> {
+                for (int i = 0; i < values.length; i++) values[i] = scalarData.readDouble();
+            }
+            case Object[] values -> {
+                for (int i = 0; i < values.length; i++) {
+                    values[i] = readArrayValue(componentType, values[i], scalarData, opaqueValues, opaqueIndex, context);
+                }
+            }
+            default -> throw new IllegalArgumentException("Expected rewind array: " + array.getClass());
+        }
     }
 
     private static void writePaletteColor(Palette.Color color, RewindStateBuffer scalarData) {
@@ -1772,7 +1837,7 @@ public final class RewindCodecs {
             writeString(value, scalarData);
         } else if (type.isEnum()) {
             scalarData.writeInt(((Enum<?>) value).ordinal());
-        } else if (type.isRecord()) {
+        } else if (Records.isRecord(type)) {
             nestedRecordCodec(type).captureRecordValue(value, scalarData);
         } else {
             writeScalar(type, value, scalarData);
@@ -1793,7 +1858,7 @@ public final class RewindCodecs {
         if (type.isEnum()) {
             return type.getEnumConstants()[scalarData.readInt()];
         }
-        if (type.isRecord()) {
+        if (Records.isRecord(type)) {
             return nestedRecordCodec(type).readRecordValue(scalarData);
         }
         return readScalar(type, scalarData);

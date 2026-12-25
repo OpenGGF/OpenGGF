@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.InstaShieldHandle;
 import com.openggf.game.PlayableEntity;
@@ -74,6 +75,8 @@ public class InstaShieldObjectInstance extends ShieldObjectInstance implements I
                 && supplied.instaShieldArt() != null) {
             return new ShieldAnimationArtLifecycle.Art(supplied.instaShieldRenderer(), supplied.instaShieldArt().animationSet());
         }
+        StreamedArtOverride override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.INSTA_SHIELD);
+        if (override != null) return new ShieldAnimationArtLifecycle.Art(override);
         Sonic3kObjectArtProvider artProvider = getS3kArtProvider();
         if (artProvider != null) {
             PlayerSpriteRenderer renderer = artProvider.getShieldDplcRenderer(Sonic3kObjectArtKeys.INSTA_SHIELD,
@@ -86,7 +89,7 @@ public class InstaShieldObjectInstance extends ShieldObjectInstance implements I
         }
         // Cross-game donation is exposed through ObjectServices directly, not the host module's
         // gameService() registry. S2/S1 modules won't return CrossGameFeatureProvider here.
-        CrossGameFeatureProvider donor = services().crossGameFeatures();
+        CrossGameFeatureProvider donor = CrossGameFeatureInternalAccess.instaShieldSource(services().crossGameFeatures());
         if (donor != null) {
             PlayerSpriteRenderer renderer = com.openggf.game.CrossGameShieldArt.renderer(donor, (AbstractPlayableSprite) getPlayer());
             SpriteArtSet artSet = donor.getInstaShieldArtSet();
@@ -144,12 +147,11 @@ public class InstaShieldObjectInstance extends ShieldObjectInstance implements I
             return;
         }
         animationLifecycle.ensureArtLoaded(this::loadShieldArt);
-        PlayerSpriteRenderer dplcRenderer = animationLifecycle.renderer();
-        if (dplcRenderer != null) {
+        if (animationLifecycle.hasArt()) {
             int cx = player.getCentreX();
             int cy = player.getCentreY();
             boolean hFlip = player.getDirection() == Direction.LEFT;
-            dplcRenderer.drawFrame(animationLifecycle.mappingFrame(), cx, cy, hFlip, shieldRenderVFlip());
+            animationLifecycle.draw(cx, cy, hFlip, shieldRenderVFlip());
             return;
         }
         if (hasRenderer()) {
@@ -166,7 +168,7 @@ public class InstaShieldObjectInstance extends ShieldObjectInstance implements I
         GameModule module = services().gameModule();
         if (module == null) return null;
         ObjectArtProvider provider = module.getObjectArtProvider();
-        return (provider instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
+        return (Sonic3kObjectArtProvider.of(provider) instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
     }
 
     /**

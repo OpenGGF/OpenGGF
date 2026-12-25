@@ -1,5 +1,6 @@
 package com.openggf.configuration;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.game.ModApi;
 
 /**
@@ -97,6 +98,7 @@ public enum SonicConfiguration {
 	/**
 	 * Player 1 Start (Enter by default). During live gameplay it toggles the
 	 * same visible pause as {@link #PAUSE_KEY}; menus retain Start semantics.
+	 * With cartridge slow motion unlocked, live Start enters the campaign pause loop.
 	 * Recorded controller input retains the ROM-native pause behavior.
 	 */
 	START,
@@ -177,6 +179,10 @@ public enum SonicConfiguration {
 	 * Whether to enable Audio (Music/SFX)
 	 */
 	AUDIO_ENABLED,
+    /** Music volume from 0 to 100 percent; 0 silences music and keeps sound effects. */
+    AUDIO_MUSIC_VOLUME,
+    /** Sound-effect volume from 0 to 100 percent. */
+    AUDIO_SFX_VOLUME,
     AUDIO_HUB_MUSIC_ENABLED,
     AUDIO_HUB_MUSIC_VOLUME,
     /** Personal display filter for multiplayer player names and chat messages. */
@@ -260,6 +266,13 @@ public enum SonicConfiguration {
 	 * (register-level clean-room core).
 	 */
 	AUDIO_FM_CORE,
+
+	/**
+	 * Optional debug shortcut to flip {@link #AUDIO_FM_CORE} between
+	 * {@code fast} and {@code accurate} live while playing. Unbound by default;
+	 * requires {@link #DEBUG_VIEW_ENABLED} and honours configured modifiers.
+	 */
+	AUDIO_FM_CORE_TOGGLE_KEY,
 
 	/**
 	 * Whether to mute FM6 when playing a note on it (if DAC is enabled).
@@ -636,12 +649,14 @@ public enum SonicConfiguration {
 	CROSS_GAME_S1_DATA_SELECT_IMAGE_COORD_LOG_KEY,
 
 	/**
-	 * Which game to use as the donor for cross-game features: "s2" or "s3k".
+	 * Which game to use as the donor for cross-game features: "s1", "s2", "s3k" or "scd".
 	 * Only used when CROSS_GAME_FEATURES_ENABLED is true.
 	 */
 	CROSS_GAME_SOURCE,
 
 	/** Per-game launch profile for Sonic 1: launch.s1.rewind. */
+	LAUNCH_CD_REWIND, LAUNCH_CD_CROSS_GAME_SOURCE, LAUNCH_CD_DEBUG_TOOLS, LAUNCH_CD_ASPECT,
+	LAUNCH_CD_MAIN_CHARACTER, LAUNCH_CD_SIDEKICK,
 	LAUNCH_S1_REWIND,
 	/** Per-game launch profile for Sonic 1: launch.s1.crossGameSource. */
 	LAUNCH_S1_CROSS_GAME_SOURCE,
@@ -704,7 +719,7 @@ public enum SonicConfiguration {
 	DISCORD_RICH_PRESENCE_SHOW_TIMER,
 
 	/**
-	 * Shows the zone and act in Discord Rich Presence gameplay state text.
+	 * Shows zone, act and stage details in Discord Rich Presence gameplay state text.
 	 */
 	DISCORD_RICH_PRESENCE_SHOW_ZONE,
 
@@ -719,6 +734,67 @@ public enum SonicConfiguration {
 	REWIND_BUDGET_SECONDS,
 	REWIND_REFILL_ON_LIFE_LOSS,
 	REWIND_BONUS_STAGES,
-	REWIND_SPECIAL_STAGES;
+	REWIND_SPECIAL_STAGES,
+
+	/**
+	 * Widescreen draw mode: EDGE runs objects and the camera at the full display
+	 * width; NATIVE keeps the simulation at the native 320 pixels and draws the
+	 * extra width as a presentation-only margin. Appended to preserve ordinals.
+	 */
+	WIDESCREEN_DRAW_MODE,
+	/** How NATIVE draw mode presents not-yet-loaded objects in the margins: GREYSCALE, NORMAL or HIDDEN. */
+	WIDESCREEN_DORMANT_STYLE,
+	/**
+	 * Path of the Sonic CD (USA) disc image: its {@code .cue} sheet, whose track files sit beside it, or a
+	 * lossless chdman {@code .chd} (YAML {@code roms.soniccd}, listed with the other games' ROM keys). Blank means the disc is
+	 * found by its header in {@code roms.directory}. Appended to preserve existing enum ordinals.
+	 */
+	SONIC_CD_DISC,
+	/**
+	 * First-run setup guide state (YAML {@code hub.setupGuide}): blank until the guide is
+	 * finished ({@code done}) or skipped ({@code skipped}); the hub opens it automatically only
+	 * while blank. Appended to preserve existing enum ordinals.
+	 */
+	SETUP_GUIDE,
+
+	/** Selects native placement or engine free-fly for supported games. */
+	LEVEL_DEBUG_MODE,
+
+    SONIC_3_ROM,
+    SONIC_KNUCKLES_ROM,
+    KNUCKLES_IN_SONIC_2_ROM,
+
+    /** Level-load object capacity mode (YAML {@code objects.slotCapacity}). */
+    OBJECT_SLOT_CAPACITY,
+
+	/**
+	 * Heroes mode (YAML {@code characters.heroesMode}): while a sidekick team is present the
+	 * player may hand control to another team member mid-level. Engine feature, off by default.
+	 * Appended to preserve existing enum ordinals.
+	 */
+	HEROES_MODE,
+	/** Heroes mode: key that hands control to the previous team member. Appended to preserve ordinals. */
+	HEROES_SWITCH_BACK_KEY,
+	/** Heroes mode: key that hands control to the next team member. Appended to preserve ordinals. */
+	HEROES_SWITCH_FORWARD_KEY,
+
+	/** Host display preference for Japanese cartridge graphics, independent of PAL/NTSC timing. */
+	@EngineOnly
+	DISPLAY_JAPANESE_GRAPHICS,
+
+	/** Soundtrack saved in Sonic 3 &amp; Knuckles Game Setup. */
+	@EngineOnly
+	LAUNCH_S3K_SOUNDTRACK,
+
+	/** Running game's music selection, independent of edits made while suspended. */
+	@EngineOnly
+	S3K_USE_SONIC_3_MUSIC,
+
+	/** Per-player sources and shared rule choices, used with the custom donor. */
+	@EngineOnly CROSS_GAME_DONATIONS,
+	@EngineOnly LAUNCH_CD_DONATIONS,
+	@EngineOnly LAUNCH_S1_DONATIONS,
+	@EngineOnly LAUNCH_S2_DONATIONS,
+	@EngineOnly LAUNCH_S3K_DONATIONS;
 
 }

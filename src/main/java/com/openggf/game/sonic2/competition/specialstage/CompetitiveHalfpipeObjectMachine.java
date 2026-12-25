@@ -369,7 +369,8 @@ public final class CompetitiveHalfpipeObjectMachine {
         rainbow = false; audio.playSfx(GameSound.CHECKPOINT);
         var old = checkpoint.capture(); int sector = old.sector() + 1;
         int comparison = Short.compare((short) players.player(0).getRings(), (short) players.player(1).getRings());
-        int winner = Integer.signum(comparison); int phrase = winner == 0 ? 16 : winner > 0 ? 12 : 20;
+        int winner = Integer.signum(comparison);
+        int phrase = winner == 0 ? 16 : winner > 0 ? 12 : data.tailsName.winPhrase;
         checkpoint.restore(new CompetitiveHalfpipeCheckpoint.State(winner == 0 ? CompetitiveHalfpipeCheckpoint.Phase.TIE_MESSAGE
                 : CompetitiveHalfpipeCheckpoint.Phase.WINNER_HAND, sector, 10, 70, phrase,
                 winner == 0 ? 0 : winner > 0 ? 1 : 2, 28, false, List.of(),

@@ -171,7 +171,7 @@ The `buildIntroBandValues()` function computes per-band horizontal offsets:
 - If `source >> 1 >= 0x580`: all bands get the same offset (fully scrolled)
 - Otherwise: band 0 = `source >> 1`, remaining bands interpolate from there toward 0x580 using `step = (source/2 - 0x580) << 16 >> 5`
 
-When the intro transitions past camera X 0x1300, the deformation switches from `AIZ1_IntroDeform` to `AIZ1_Deform` (standard multi-layer parallax with water effects).
+The [terrain transition](#terrain-transition) switches the background from `AIZ1_IntroDeform` to `AIZ1_Deform` once the main blocks are ready.
 
 ### Child Objects
 
@@ -249,25 +249,14 @@ All launch upward at the same speed but scatter leftward at different rates.
 
 ### Terrain Transition
 
-At camera X = 0x1300, the `AIZ1_BackgroundEvent` routine detects the transition:
+On a fresh Sonic start, `loc_1C4D0` (sonic3k.asm:38951-38968) waits for
+camera X to reach `$1400`. It queues the main 16×16 blocks at
+`Block_table+$268` and the 8×8 art at tile `$0BE`, then sets `Events_fg_5`.
+A checkpoint start skips both requests.
 
-```asm
-AIZ1BGE_Intro:
-    tst.w   (Events_fg_5).w
-    beq.s   loc_4FBA4
-    tst.w   (Kos_decomp_queue_count).w    ; Wait for KosM decompression to finish
-    bne.w   loc_4FBA4
-    clr.w   (Events_fg_5).w
-    jsr     (AIZ1_Deform).l               ; Switch to normal deformation
-    ; ... set up normal BG drawing
-    addq.w  #4,(Events_routine_bg).w      ; Advance BG routine
-```
-
-The terrain data is swapped mid-scroll:
-- `Events_fg_5` is a flag set by the level event system when camera X crosses 0x1300-0x1400
-- The intro's 8x8 tile patterns and 16x16 chunk data are overlaid with the standard AIZ1 data
-- The Kosinski decompression queue is checked each frame until the swap data is fully decompressed
-- Once complete, the BG deformation switches from `AIZ1_IntroDeform` to `AIZ1_Deform`
+`AIZ1BGE_Intro` (sonic3k.asm:104621-104636) clears the flag and switches
+to `AIZ1_Deform` when the direct Kosinski queue drains. The separate
+module queue can still be loading the art.
 
 ### Art & Palette Resources
 
@@ -333,7 +322,7 @@ The bootstrap is computed during `Sonic3k.loadLevel()` and passed into the level
 
 ### AizPlaneIntroInstance (Master Object)
 
-**File:** `src/main/java/uk/co/jamesj999/sonic/game/sonic3k/objects/AizPlaneIntroInstance.java`
+[AizPlaneIntroInstance.java](../../../src/main/java/com/openggf/game/sonic3k/objects/AizPlaneIntroInstance.java)
 
 The master orchestrator is a single `AbstractObjectInstance` subclass that mirrors the ROM's stride-2 routine dispatch as a Java switch statement:
 
@@ -362,10 +351,9 @@ private void scrollVelocity(AbstractPlayableSprite player) {
 }
 ```
 
-**Static state** shared with the scroll handler:
-- `introScrollOffset` — Current `Events_fg_1` value (drives BG parallax)
-- `mainLevelPhaseActive` — Set when camera X >= 0x1400 (triggers terrain swap)
-- `mainLevelTerrainSwapAttempted` — Prevents duplicate swap attempts
+The scroll handler reads `introScrollOffset` from the plane while it
+controls the background. The plane is gone by the time Sonic reaches
+the [terrain swap](#terrain-swap-system).
 
 **Rendering:** The intro object renders as a `PlayerSpriteRenderer` in screen-space coordinates. The ROM uses `render_flags` without the on-screen bit, meaning positions are relative to screen origin (128,128 in VDP terms). The Java code converts this by adding `camera.getX() - 128` / `camera.getY() - 128` to the screen-space coordinates.
 
@@ -376,7 +364,7 @@ private void scrollVelocity(AbstractPlayableSprite player) {
 
 ### Scroll Handler (SwScrlAiz)
 
-**File:** `src/main/java/uk/co/jamesj999/sonic/game/sonic3k/scroll/SwScrlAiz.java`
+[SwScrlAiz.java](../../../src/main/java/com/openggf/game/sonic3k/scroll/SwScrlAiz.java)
 
 Implements `ZoneScrollHandler` for AIZ, with two modes:
 
@@ -441,31 +429,34 @@ The `AizIntroPaletteCycler` handles Super Sonic's palette cycling effect:
 
 ### Terrain Swap System
 
-**File:** `src/main/java/uk/co/jamesj999/sonic/game/sonic3k/objects/AizIntroTerrainSwap.java`
+[Sonic3kAIZEvents](../../../src/main/java/com/openggf/game/sonic3k/events/Sonic3kAIZEvents.java)
+submits both requests using the secondary pointers in the intro
+`LevelLoadBlock`. It saves the queue ordinals and `mainLevelPhaseActive`
+with the other zone events. The scroll handler and tile animator read
+the phase through `AizZoneRuntimeState`.
 
-When camera X reaches 0x1400, the intro terrain is replaced with standard AIZ1 terrain:
+[AizIntroTerrainSwap](../../../src/main/java/com/openggf/game/sonic3k/objects/AizIntroTerrainSwap.java)
+publishes the blocks when the direct queue drains. The level keeps the
+old chunk array for rewind and either installs the prebuilt tilemaps or
+invalidates the old ones. When the module queue finishes, the session’s
+pattern journal records the main terrain tiles (`$BE`–`$306`) and each
+destination in `PLC_0B` (sonic3k.asm:199787-199794) separately. The last
+zone tile is `$493`. The shared spikes and springs at `$494` are already
+resident from `PLC_SpikesSprings` (sonic3k.asm:176377-176379).
 
-```java
-static boolean applyMainLevelOverlays() {
-    // Load overlay data from ROM (secondary art/blocks from LevelLoadBlock entry 26)
-    OverlayData overlay = loadOverlayData();
+The end of the level’s pattern array depends on how the level started.
+After Data Select it reaches `$800` tiles. On return from Blue Spheres the
+level has `$7E0` tiles and the renderer caches the rings immediately above
+them. Padding the intro write to the old array length put those slots in
+the journal. Preparing the native widescreen margins then restored blank
+tiles over the rings, even with player rewind disabled.
 
-    // Apply chunk overlay (16x16 blocks) at offset = size of primary chunks
-    sonic3kLevel.applyChunkOverlay(overlay.mainLevelBlocks16x16(), overlay.chunkOverlayOffset());
-
-    // Apply pattern overlay (8x8 tiles) at offset = size of primary patterns
-    sonic3kLevel.applyPatternOverlay(overlay.mainLevelTiles8x8(), overlay.patternOverlayOffset());
-
-    // Swap to pre-built tilemaps or invalidate all tilemaps for rebuild
-    levelManager.swapToPrebuiltTilemaps() || levelManager.invalidateAllTilemaps();
-}
-```
-
-**Optimization:** The overlay data is pre-decompressed during level load (`preloadOverlayData()`), and transition tilemaps are pre-computed (`precomputeTransitionTilemaps()`). This moves the expensive Kosinski decompression and tilemap rebuild from the transition frame to level load time.
-
-The overlay data comes from the `LevelLoadBlock`:
-- Entry 0 (standard AIZ1): provides the primary art/blocks base sizes
-- Entry 26 (intro): provides the secondary art/blocks pointers → these are the "main level" overlays
+Rewinding before `$1400` restores the intro terrain and lets the camera
+trigger both requests again. Rewinding into the swap resumes the
+outstanding work from the saved ordinals. The in-level title card also
+keeps ticking during replay. Its exit queues enemy art at
+`loc_2D8CA` (sonic3k.asm:62335-62339), so delaying it can change the
+order of the requests. See the [Act 1 rewind check](../validation/levels/s3k-aiz1-sonic.md#rewinding-the-intro-terrain-swap).
 
 ---
 

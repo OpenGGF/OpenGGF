@@ -22,8 +22,7 @@ public final class HardwareTimingJob {
      * since it was taken. Every mutator clears it. Only claimed jobs qualify:
      * their preparation is no longer reachable through
      * {@code HardwareTimingService.coordinatorPreparation}, so nothing outside
-     * this class can mutate it behind the memo, and a spent ledger entry stays
-     * in the job list for the rest of the act. Successive rewind captures then
+     * this class can mutate it behind the memo. Successive rewind captures
      * share one immutable snapshot instead of re-cloning its payload and
      * preparation bytes each checkpoint.
      */

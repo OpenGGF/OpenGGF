@@ -22,6 +22,8 @@ import com.openggf.game.titlecard.TitleCardSpriteRenderer;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.FreshLevelTitleOwnerReplacement;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -75,6 +77,10 @@ public class Sonic3kTitleCardManager
      * Returns the configured viewport width in game pixels.
      * At native 320 equals SCREEN_WIDTH exactly (xOffset == 0 — byte-identical).
      */
+    /** Gameplay screen width for element retirement; a wider picture never changes it. */
+    private java.util.function.IntSupplier gameplayScreenWidth =
+            com.openggf.camera.CameraPresentationAccess::simulationScreenWidth;
+
     private int viewportWidth() {
         try {
             int w = GameServices.graphics().getProjectionWidth();
@@ -193,6 +199,10 @@ public class Sonic3kTitleCardManager
 
     // Art data
     private Pattern[] combinedPatterns;
+    /** Immutable combinedPatterns reference shared with the most recent capture/restore when unmodified. */
+    private Pattern[] sharedCombinedPatternsSnapshot;
+    /** Most recent captured/restored immutable snapshot, reused when all fields remain unchanged. */
+    private Snapshot lastSnapshot;
     private boolean artLoaded;
     private boolean artCached;
     private boolean omittedFreshLevelOwnerActive;
@@ -213,6 +223,7 @@ public class Sonic3kTitleCardManager
     private boolean freshLevelChildMovementObserved;
     private boolean freshLevelTitleReady;
     private boolean freshLevelTerrainStarted;
+    private boolean freshLevelTerrainDrained;
 
     /**
      * Immutable live-title snapshot. Array accessors clone their payload so a
@@ -230,6 +241,7 @@ public class Sonic3kTitleCardManager
             boolean freshLevelChildMovementObserved,
             boolean freshLevelTitleReady,
             boolean freshLevelTerrainStarted,
+            boolean freshLevelTerrainDrained,
             boolean resetLevelGamestateOnInLevelDisplay,
             int resetLevelGamestateCountdown,
             boolean heldLevelCounterDispatchOwned,
@@ -301,7 +313,11 @@ public class Sonic3kTitleCardManager
 
     @Override
     public Snapshot capture() {
-        return new Snapshot(
+        Snapshot cached = lastSnapshot;
+        if (cached != null && matchesSnapshot(cached)) {
+            return cached;
+        }
+        Snapshot captured = new Snapshot(
                 state, stateTimer, phaseCounter, exitChildrenGone, inLevelMode,
                 displayHoldFrames,
                 freshLevelTransitionMode,
@@ -309,6 +325,7 @@ public class Sonic3kTitleCardManager
                 freshLevelChildMovementObserved,
                 freshLevelTitleReady,
                 freshLevelTerrainStarted,
+                freshLevelTerrainDrained,
                 resetLevelGamestateOnInLevelDisplay, resetLevelGamestateCountdown,
                 heldLevelCounterDispatchOwned, retainedResultsHeldLevelCounterOwned,
                 inLevelPlayerControlLockOwned, inLevelGameplayOwnedExternally,
@@ -323,18 +340,73 @@ public class Sonic3kTitleCardManager
                 lastLoadedAct, artHandles, artDestinations, artLoading,
                 runtimeArtAdmissionLeaseId, runtimeArtAdmissionConsumed,
                 freshLevelRuntimeArtHandoffLevelIndex, publishedCard, preparedCard);
+        sharedCombinedPatternsSnapshot = captured.combinedPatterns;
+        lastSnapshot = captured;
+        return captured;
+    }
+
+    private boolean matchesSnapshot(Snapshot s) {
+        return state == s.state
+                && stateTimer == s.stateTimer
+                && phaseCounter == s.phaseCounter
+                && exitChildrenGone == s.exitChildrenGone
+                && inLevelMode == s.inLevelMode
+                && displayHoldFrames == s.displayHoldFrames
+                && freshLevelTransitionMode == s.freshLevelTransitionMode
+                && freshLevelTitleOwnerReplacedAtAssembly == s.freshLevelTitleOwnerReplacedAtAssembly
+                && freshLevelChildMovementObserved == s.freshLevelChildMovementObserved
+                && freshLevelTitleReady == s.freshLevelTitleReady
+                && freshLevelTerrainStarted == s.freshLevelTerrainStarted
+                && freshLevelTerrainDrained == s.freshLevelTerrainDrained
+                && resetLevelGamestateOnInLevelDisplay == s.resetLevelGamestateOnInLevelDisplay
+                && resetLevelGamestateCountdown == s.resetLevelGamestateCountdown
+                && heldLevelCounterDispatchOwned == s.heldLevelCounterDispatchOwned
+                && retainedResultsHeldLevelCounterOwned == s.retainedResultsHeldLevelCounterOwned
+                && inLevelPlayerControlLockOwned == s.inLevelPlayerControlLockOwned
+                && inLevelGameplayOwnedExternally == s.inLevelGameplayOwnedExternally
+                && inLevelExitDelayFrames == s.inLevelExitDelayFrames
+                && retainedControlPollFollowsTitleCompletion == s.retainedControlPollFollowsTitleCompletion
+                && inLevelArtAdmissionPollObserved == s.inLevelArtAdmissionPollObserved
+                && releasePreloadedActCameraOnComplete == s.releasePreloadedActCameraOnComplete
+                && preloadedActCompletionPrepared == s.preloadedActCompletionPrepared
+                && bonusMode == s.bonusMode
+                && currentZone == s.currentZone
+                && currentAct == s.currentAct
+                && actNumberVisible == s.actNumberVisible
+                && artLoaded == s.artLoaded
+                && artCached == s.artCached
+                && lastLoadedZone == s.lastLoadedZone
+                && lastLoadedAct == s.lastLoadedAct
+                && artLoading == s.artLoading
+                && runtimeArtAdmissionLeaseId == s.runtimeArtAdmissionLeaseId
+                && runtimeArtAdmissionConsumed == s.runtimeArtAdmissionConsumed
+                && freshLevelRuntimeArtHandoffLevelIndex == s.freshLevelRuntimeArtHandoffLevelIndex
+                && Objects.equals(publishedCard, s.publishedCard)
+                && Objects.equals(preparedCard, s.preparedCard)
+                && (combinedPatterns == null
+                        ? s.combinedPatterns == null
+                        : (s.combinedPatterns != null && sharedCombinedPatternsSnapshot == s.combinedPatterns))
+                && Arrays.equals(elemX, s.elemX)
+                && Arrays.equals(elemY, s.elemY)
+                && Arrays.equals(elemFrame, s.elemFrame)
+                && Arrays.equals(elemAtTarget, s.elemAtTarget)
+                && Arrays.equals(elemExiting, s.elemExiting)
+                && Arrays.equals(elemOutsideViewport, s.elemOutsideViewport)
+                && Arrays.equals(elemExited, s.elemExited)
+                && artHandles.equals(s.artHandles)
+                && artDestinations.equals(s.artDestinations);
     }
 
     @Override
     public void restore(Snapshot snapshot) {
         Objects.requireNonNull(snapshot, "snapshot");
-        requireElementArrayLength(snapshot.elemX().length);
-        requireElementArrayLength(snapshot.elemY().length);
-        requireElementArrayLength(snapshot.elemFrame().length);
-        requireElementArrayLength(snapshot.elemAtTarget().length);
-        requireElementArrayLength(snapshot.elemExiting().length);
-        requireElementArrayLength(snapshot.elemOutsideViewport().length);
-        requireElementArrayLength(snapshot.elemExited().length);
+        requireElementArrayLength(snapshot.elemX.length);
+        requireElementArrayLength(snapshot.elemY.length);
+        requireElementArrayLength(snapshot.elemFrame.length);
+        requireElementArrayLength(snapshot.elemAtTarget.length);
+        requireElementArrayLength(snapshot.elemExiting.length);
+        requireElementArrayLength(snapshot.elemOutsideViewport.length);
+        requireElementArrayLength(snapshot.elemExited.length);
         if (snapshot.artHandles().size() != snapshot.artDestinations().size()) {
             throw new IllegalStateException("title-card rewind handle/destination count mismatch");
         }
@@ -348,6 +420,7 @@ public class Sonic3kTitleCardManager
         freshLevelChildMovementObserved = snapshot.freshLevelChildMovementObserved();
         freshLevelTitleReady = snapshot.freshLevelTitleReady();
         freshLevelTerrainStarted = snapshot.freshLevelTerrainStarted();
+        freshLevelTerrainDrained = snapshot.freshLevelTerrainDrained();
         freshLevelTitleOwnerReplacedAtAssembly =
                 snapshot.freshLevelTitleOwnerReplacedAtAssembly();
         resetLevelGamestateOnInLevelDisplay =
@@ -367,17 +440,28 @@ public class Sonic3kTitleCardManager
         bonusMode = snapshot.bonusMode();
         currentZone = snapshot.currentZone();
         currentAct = snapshot.currentAct();
-        copy(snapshot.elemX(), elemX);
-        copy(snapshot.elemY(), elemY);
-        copy(snapshot.elemFrame(), elemFrame);
-        copy(snapshot.elemAtTarget(), elemAtTarget);
-        copy(snapshot.elemExiting(), elemExiting);
-        copy(snapshot.elemOutsideViewport(), elemOutsideViewport);
-        copy(snapshot.elemExited(), elemExited);
+        copy(snapshot.elemX, elemX);
+        copy(snapshot.elemY, elemY);
+        copy(snapshot.elemFrame, elemFrame);
+        copy(snapshot.elemAtTarget, elemAtTarget);
+        copy(snapshot.elemExiting, elemExiting);
+        copy(snapshot.elemOutsideViewport, elemOutsideViewport);
+        copy(snapshot.elemExited, elemExited);
         actNumberVisible = snapshot.actNumberVisible();
         publishedCard = snapshot.publishedCard();
         preparedCard = snapshot.preparedCard();
-        combinedPatterns = snapshot.combinedPatterns();
+        Pattern[] snapPatterns = snapshot.combinedPatterns;
+        if (snapPatterns == null) {
+            combinedPatterns = null;
+            sharedCombinedPatternsSnapshot = null;
+        } else if (sharedCombinedPatternsSnapshot != snapPatterns) {
+            if (combinedPatterns == null || combinedPatterns.length != snapPatterns.length) {
+                combinedPatterns = snapPatterns.clone();
+            } else {
+                System.arraycopy(snapPatterns, 0, combinedPatterns, 0, snapPatterns.length);
+            }
+            sharedCombinedPatternsSnapshot = snapPatterns;
+        }
         artLoaded = snapshot.artLoaded();
         artCached = snapshot.artCached();
         lastLoadedZone = snapshot.lastLoadedZone();
@@ -409,6 +493,7 @@ public class Sonic3kTitleCardManager
         } else {
             artQueue = null;
         }
+        lastSnapshot = snapshot;
     }
 
     @Override
@@ -498,6 +583,7 @@ public class Sonic3kTitleCardManager
         freshLevelChildMovementObserved = false;
         freshLevelTitleReady = false;
         freshLevelTerrainStarted = false;
+        freshLevelTerrainDrained = false;
         artLoading = false;
         state = Sonic3kTitleCardState.COMPLETE;
         stateTimer = 0;
@@ -675,9 +761,7 @@ public class Sonic3kTitleCardManager
         if (!GameServices.rom().isRomAvailable()) {
             return;
         }
-        int actArtAddr = (actIndex == 0)
-                ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
+        int actArtAddr = Sonic3kTitleCardMappings.actNumberArt(zoneIndex, actIndex);
         int artIndex = Sonic3kTitleCardMappings.zoneArtIndex(zoneIndex, actIndex);
         try {
             Rom rom = GameServices.rom().getRom();
@@ -751,13 +835,8 @@ public class Sonic3kTitleCardManager
         // recorded against the window and stayed pending for the rest of the
         // run, blocking every later module behind them.
         //
-        // Known-incomplete: loc_62CC also holds while Nem_decomp_queue is
-        // non-empty (:7779-7780), and S3K has no per-frame Nemesis drain
-        // (NemesisPlcServiceQueue has only S1/S2 consumers), so the engine
-        // leaves the loop earlier within the window than the ROM does. The
-        // parents simply wait pending until their recorded completions arrive,
-        // so the retirement schedule is unaffected; modelling that drain is
-        // what would make the submission row itself accurate.
+        // The Level title wait owns Nemesis readiness separately. Omitted
+        // presentation completes that work before ordinary event loads.
         publishFreshLevelRuntimeArtHandoffIfNeeded();
     }
 
@@ -933,6 +1012,7 @@ public class Sonic3kTitleCardManager
         freshLevelChildMovementObserved = false;
         freshLevelTitleReady = false;
         freshLevelTerrainStarted = false;
+        freshLevelTerrainDrained = false;
         this.freshLevelTitleOwnerReplacedAtAssembly = false;
         this.displayHoldFrames = DISPLAY_HOLD_FRAMES;
         this.state = Sonic3kTitleCardState.SLIDE_IN;
@@ -993,6 +1073,7 @@ public class Sonic3kTitleCardManager
         freshLevelChildMovementObserved = false;
         freshLevelTitleReady = false;
         freshLevelTerrainStarted = false;
+        freshLevelTerrainDrained = false;
         this.freshLevelTitleOwnerReplacedAtAssembly = false;
         this.state = Sonic3kTitleCardState.SLIDE_IN;
         this.stateTimer = 0;
@@ -1166,6 +1247,12 @@ public class Sonic3kTitleCardManager
         publishFreshLevelRuntimeArtHandoffIfNeeded(false);
     }
 
+    /** loc_7870 (sonic3k.asm:9772-9780) has returned to the native load. */
+    public void finishNativeFreshTerrainWait() {
+        if (!freshLevelTerrainStarted) throw new IllegalStateException("Terrain wait has not started");
+        freshLevelTerrainDrained = true;
+    }
+
     @Override
     public boolean shouldReleaseControl() {
         if (inLevelMode) {
@@ -1177,11 +1264,10 @@ public class Sonic3kTitleCardManager
 
     @Override
     public boolean installsImmediateFreshLevelPalette() {
-        // loc_5FC4 (sonic3k.asm:7543-7557) skips the black fade at $D01;
-        // the ending keeps its white entry rather than a title-owned black field.
-        var level = GameServices.levelOrNull();
-        return level == null
-                || !freshLevelTitleOwnerDeletesAtInit(level.getCurrentZone(), level.getCurrentAct());
+        // Both outgoing colours join loc_6000. The ending also installs
+        // line 0 at loc_61DA, then services Nemesis at loc_62CC even though
+        // its title object deletes itself (sonic3k.asm:7561-7568,7698-7701,7769-7781).
+        return true;
     }
 
     @Override
@@ -1208,10 +1294,13 @@ public class Sonic3kTitleCardManager
     public boolean shouldCompleteFreshLevelTransitionBoundary() {
         var loadingManager = GameServices.levelOrNull();
         if (loadingManager != null && com.openggf.level.NativeLevelLoadAccess.isPending(loadingManager)) return false;
-        return freshLevelTransitionMode
-                ? freshLevelTerrainStarted && !com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.current()
-                        .freshLevelArtWaitsForModuleQueue()
-                : shouldReleaseControl();
+        if (!freshLevelTransitionMode) return shouldReleaseControl();
+        // The initial Process_Sprites can submit new archives after loc_7870
+        // has returned (loc_6468, sonic3k.asm:7880-7887). Those jobs remain
+        // pending in LevelLoop and cannot reopen the earlier terrain wait.
+        return freshLevelTerrainStarted && (freshLevelTerrainDrained
+                || !com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.current()
+                        .freshLevelArtWaitsForModuleQueue());
     }
 
     @Override
@@ -1394,6 +1483,8 @@ public class Sonic3kTitleCardManager
         lastLoadedZone = -1;
         lastLoadedAct = -1;
         combinedPatterns = null;
+        sharedCombinedPatternsSnapshot = null;
+        lastSnapshot = null;
         artQueue = null;
         artHandles.clear();
         artDestinations.clear();
@@ -1405,6 +1496,7 @@ public class Sonic3kTitleCardManager
         freshLevelChildMovementObserved = false;
         freshLevelTitleReady = false;
         freshLevelTerrainStarted = false;
+        freshLevelTerrainDrained = false;
         freshLevelTitleOwnerReplacedAtAssembly = false;
         Arrays.fill(elemX, 0);
         Arrays.fill(elemY, 0);
@@ -1581,10 +1673,14 @@ public class Sonic3kTitleCardManager
     }
 
     /** Called only by the surviving fresh owner at its native SST dispatch. */
-    public void retireFreshTitleCardSstOwner() {
-        if (GameServices.module().getObjectArtProvider() instanceof Sonic3kObjectArtProvider art
+    public void retireFreshTitleCardSstOwner(boolean ownsRuntimeArtAdmission) {
+        // Omitted presentation can hold a teardown lease of its own on
+        // a declared native start. Let the real object retire it during
+        // its turn so later slots can run this pass. A placement-only
+        // graph without either lease must leave the visible owner alone.
+        if (Sonic3kObjectArtProvider.of(GameServices.module().getObjectArtProvider()) instanceof Sonic3kObjectArtProvider art
                 && art.retireSkippedFreshTitleCardSstOwner()) return;
-        consumeRuntimeArtAdmissionIfNeeded(true);
+        if (ownsRuntimeArtAdmission) consumeRuntimeArtAdmissionIfNeeded(true);
     }
 
     private void consumeRuntimeArtAdmissionIfNeeded() {
@@ -1595,7 +1691,7 @@ public class Sonic3kTitleCardManager
         if (!freshSstDispatch && !inLevelMode && GameServices.level().getObjectManager()!=null
                 && GameServices.level().getObjectManager().activeObjectsOfType(
                         com.openggf.game.sonic3k.objects.S3kFreshTitleCardOwnerObjectInstance.class)
-                        .stream().anyMatch(owner -> !owner.isDestroyed())) return;
+                        .stream().anyMatch(owner -> !owner.isDestroyed() && owner.ownsRuntimeArtAdmission())) return;
         if (bonusMode || runtimeArtAdmissionConsumed) {
             return;
         }
@@ -1678,9 +1774,10 @@ public class Sonic3kTitleCardManager
             return elemY[idx] + BANNER_RENDER_HEIGHT < 0;
         }
         int renderWidth = bonusMode ? 0x80 : ELEMENT_RENDER_WIDTH[idx];
-        // Elements are authored in native 320-space and rendered at xOffset().
-        // Retire them only after the rendered bound clears the live viewport.
-        return elemX[idx] + xOffset() - renderWidth >= viewportWidth();
+        // Elements are authored in native 320-space. Retirement is gameplay timing, so it
+        // uses the gameplay screen width (centred the same way), never a wider picture.
+        int screen = Math.max(SCREEN_WIDTH, gameplayScreenWidth.getAsInt());
+        return elemX[idx] + (screen - SCREEN_WIDTH) / 2 - renderWidth >= screen;
     }
 
     /** Slides an element toward its target or outward until its render bounds leave the screen. */
@@ -1747,6 +1844,7 @@ public class Sonic3kTitleCardManager
     // ---- Art loading ----
 
     private void loadAllArt(int zoneIndex, int actIndex) {
+        sharedCombinedPatternsSnapshot = null;
         try {
             if (!GameServices.rom().isRomAvailable()) {
                 LOG.warning("ROM not available for title card art");
@@ -1767,9 +1865,7 @@ public class Sonic3kTitleCardManager
                     Sonic3kConstants.VRAM_TITLE_CARD_ZONE_TEXT - VRAM_BASE);
 
             // 3. Load act number art → VRAM $53D (index $3D)
-            int actArtAddr = (actIndex == 0)
-                    ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                    : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
+            int actArtAddr = Sonic3kTitleCardMappings.actNumberArt(zoneIndex, actIndex);
             queueKosmArt(rom, actArtAddr,
                     Sonic3kConstants.VRAM_TITLE_CARD_ACT_NUM - VRAM_BASE);
 
@@ -1787,9 +1883,8 @@ public class Sonic3kTitleCardManager
             lastLoadedZone = zoneIndex;
             lastLoadedAct = actIndex;
             LOG.info("S3K title card art loaded for zone " + zoneIndex);
-        } catch (Exception e) {
-            LOG.warning("Failed to load S3K title card art: " + e.getMessage());
-            artLoaded = false;
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Failed to load S3K title card art for zone " + zoneIndex, failure);
         }
     }
 
@@ -1799,6 +1894,7 @@ public class Sonic3kTitleCardManager
      * and ArtKosM_BonusTitleCard at VRAM $54D instead of zone-specific art.
      */
     private void loadBonusArt() {
+        sharedCombinedPatternsSnapshot = null;
         try {
             if (!GameServices.rom().isRomAvailable()) {
                 LOG.warning("ROM not available for bonus title card art");
@@ -1836,9 +1932,8 @@ public class Sonic3kTitleCardManager
             lastLoadedZone = -2;  // Sentinel for "bonus art loaded"
             lastLoadedAct = -1;
             LOG.info("S3K bonus title card art loaded");
-        } catch (Exception e) {
-            LOG.warning("Failed to load S3K bonus title card art: " + e.getMessage());
-            artLoaded = false;
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Failed to load S3K bonus title card art", failure);
         }
     }
 
@@ -1848,7 +1943,7 @@ public class Sonic3kTitleCardManager
         artDestinations.clear();
     }
 
-    private void queueKosmArt(Rom rom, int romAddr, int destIndex) throws Exception {
+    private void queueKosmArt(Rom rom, int romAddr, int destIndex) throws IOException {
         artHandles.add(artQueue.queue(rom, romAddr, VRAM_BASE + destIndex));
         artDestinations.add(destIndex);
     }
@@ -1881,6 +1976,7 @@ public class Sonic3kTitleCardManager
                 Pattern pat = new Pattern();
                 pat.fromSegaFormat(tileData);
                 combinedPatterns[idx] = pat;
+                sharedCombinedPatternsSnapshot = null;
             }
         }
     }
@@ -1891,10 +1987,15 @@ public class Sonic3kTitleCardManager
         GraphicsManager gm = GameServices.graphics();
         if (gm == null) return;
 
-        for (int i = 0; i < combinedPatterns.length; i++) {
-            if (combinedPatterns[i] != null) {
-                gm.cachePatternTexture(combinedPatterns[i], PATTERN_BASE + i);
+        gm.beginPatternAtlasBatch();
+        try {
+            for (int i = 0; i < combinedPatterns.length; i++) {
+                if (combinedPatterns[i] != null) {
+                    gm.cachePatternTexture(combinedPatterns[i], PATTERN_BASE + i);
+                }
             }
+        } finally {
+            gm.endPatternAtlasBatch();
         }
         artCached = true;
     }

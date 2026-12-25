@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects.badniks;
 
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindCapturedReference;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -9,6 +10,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -62,13 +64,15 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
         WAIT,
         PREPARE,
         LAUNCH,
-        LAND
+        LAND,
+        DELETE
     }
 
     private State state = State.WAIT;
     private boolean initialized;
     private int animIndex = -1;
     private int animTimer;
+    @RewindCapturedReference(reason = "the visual child keeps its exact managed identity across reconstruction")
     private MantisChild child;
     private boolean waitPlaceholderRenderFlag;
     private boolean waitingForOnscreen = true;
@@ -89,7 +93,8 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
 
     @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
-        if (isDestroyed()) {
+        if (state == State.DELETE) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
             return;
         }
 
@@ -121,24 +126,44 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
             // not while the placeholder is still waiting off-screen; its slot
             // participates in the subsequent FindNextFreeObj order.
             ensureVisualChild();
-            updateDynamicSpawn(currentX, currentY);
-            return;
+        } else {
+            switch (state) {
+                case WAIT -> updateWait(player);
+                case PREPARE -> updatePrep();
+                case LAUNCH -> updateLaunch();
+                case LAND -> updateLand();
+            }
         }
 
-        switch (state) {
-            case WAIT -> updateWait(player);
-            case PREPARE -> updatePrep();
-            case LAUNCH -> updateLaunch();
-            case LAND -> updateLand();
+        // Obj_Mantis ends in Sprite_CheckDeleteTouch. loc_85088 clears the
+        // placement and sets status bit 7 now, leaving Delete_Current_Sprite
+        // for the next dispatch (sonic3k.asm:185793-185799,179103-179110,179039-179048).
+        if (!isInRange()) {
+            ObjectLifetimeOps.releaseSpawnForRespawn(services().objectManager(), this, spawn);
+            state = State.DELETE;
         }
+    }
 
-        updateDynamicSpawn(currentX, currentY);
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // Only the undrawn placeholder takes loc_85AF0's immediate delete
+        // (sonic3k.asm:180370-180393).
+        return !waitingForOnscreen;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return initialized && state != State.DELETE;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (state != State.DELETE) super.appendRenderCommands(commands);
     }
 
     @Override
     public void onUnload() {
-        destroyChild(child);
-        child = null;
+        if (child != null) child.detachFromParent();
     }
 
     @Override
@@ -154,7 +179,7 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
         // Obj_WaitOffscreen has not reached SetUp_ObjAttributes yet, so the
         // freshly loaded SST's collision_flags byte remains zero until the
         // first visible Obj_Mantis initialization pass.
-        return initialized ? super.getCollisionFlags() : 0;
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
     }
 
     private void initialize() {
@@ -295,12 +320,6 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
         return true;
     }
 
-    private static void destroyChild(AbstractObjectInstance child) {
-        if (child != null) {
-            child.setDestroyed(true);
-        }
-    }
-
     private static MantisBadnikInstance findLiveMantisParentForRewind(RewindRecreateContext ctx) {
         if (ctx == null || ctx.objectServices() == null || ctx.objectServices().objectManager() == null) {
             return null;
@@ -327,30 +346,54 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     private static final class MantisChild extends AbstractObjectInstance implements RewindRecreatable {
+        @RewindCapturedReference(reason = "the visual child follows its captured Mantis, not a nearby replacement")
         private MantisBadnikInstance parent;
+        private boolean deletionScheduled;
         private int currentX;
         private int currentY;
         private int mappingFrame = CHILD_IDLE_FRAME;
 
         private MantisChild(MantisBadnikInstance parent) {
-            super(parent.spawn, "MantisChild");
+            this(parent.spawn);
             this.parent = parent;
             syncFromParent();
         }
 
+        private MantisChild(ObjectSpawn spawn) {
+            super(spawn, "MantisChild");
+        }
+
         @Override
         public MantisChild recreateForRewind(RewindRecreateContext ctx) {
-            MantisBadnikInstance liveParent = findLiveMantisParentForRewind(ctx);
-            return liveParent == null ? null : new MantisChild(liveParent);
+            MantisBadnikInstance owner = ctx.hasKnownConstructionFamily()
+                    ? ctx.capturedParent(MantisBadnikInstance.class)
+                    : findLiveMantisParentForRewind(ctx);
+            // An orphan can still own the pending Delete_Current_Sprite dispatch.
+            return owner == null ? new MantisChild(ctx.spawn()) : new MantisChild(owner);
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
-            if (parent.isDestroyed()) {
-                setDestroyed(true);
+            if (deletionScheduled) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
                 return;
             }
-            syncFromParent();
+            if (parent != null && !parent.isDestroyed()) syncFromParent();
+            if (parent == null || parent.isDestroyed() || parent.state == State.DELETE) {
+                // Mantis_HeadChild_Main ends in Child_Draw_Sprite. A retired
+                // parent schedules Go_Delete_Sprite and the slot stays busy
+                // until the next dispatch (sonic3k.asm:185900-185906,
+                // 178137-178141,179227-179230).
+                detachFromParent();
+                deletionScheduled = true;
+            }
+        }
+
+        @Override
+        public boolean usesCustomOutOfRangeCheck() {
+            // Child_Draw_Sprite tests only its parent's status. The head
+            // can straddle a chunk boundary independently of the body.
+            return true;
         }
 
         @Override
@@ -397,7 +440,7 @@ public final class MantisBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (parent.isDestroyed()) {
+            if (parent == null || parent.isDestroyed()) {
                 return;
             }
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MGZ_MANTIS);

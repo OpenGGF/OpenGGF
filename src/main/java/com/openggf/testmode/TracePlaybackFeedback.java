@@ -9,9 +9,13 @@ import com.openggf.game.MenuFieldLines;
 import com.openggf.game.MenuStyle;
 import com.openggf.graphics.PixelFont;
 import com.openggf.trace.catalog.TraceEntry;
+import com.openggf.game.playback.PlaybackEntry;
+import com.openggf.game.playback.PlaybackFacts;
+import com.openggf.i18n.UiMessages;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static com.openggf.game.MenuFeedback.Cue.*;
 
@@ -56,7 +60,7 @@ public final class TracePlaybackFeedback {
             for (MenuChrome.FooterTarget target : footerTargets) {
                 if (!target.contains(pointer)) continue;
                 if (hasHeldFailure() && footerHasPages && target.index() == 0) {
-                    int direction = pointer.x() < target.x() + MenuChrome.keyCapWidth(target.hint().key()) / 2 ? -1 : 1;
+                    int direction = pointer.x() < target.directionSplit() ? -1 : 1;
                     page(direction);
                 } else acknowledge(!hasHeldFailure());
                 return;
@@ -98,13 +102,15 @@ public final class TracePlaybackFeedback {
     private void footer(List<MenuChrome.Hint> hints) {
         footerTargets = MenuChrome.footerLayout(W, null, hints, 0).targets();
         MenuChrome.footer(font, W, null, hints, controller());
+        com.openggf.game.TouchMenuFooter.pointerOwned();
     }
 
     public void render() {
         if (font == null) return;
         font.beginMegaBatch();
         try {
-            MenuChrome.page(font, W, "TRACE REPLAY", "ROM PARITY", "Replays the recording and compares it with the ROM");
+            MenuChrome.page(font, W, UiMessages.text("menu.trace_feedback.title_caps"), UiMessages.text("menu.trace_feedback.subtitle_caps"),
+                    UiMessages.text("menu.trace_feedback.summary"));
             if (hasHeldFailure()) {
                 renderFailure();
             } else if (selected != null && !stopped) {
@@ -123,22 +129,22 @@ public final class TracePlaybackFeedback {
      */
     private void renderLoading() {
         MenuChrome.descriptionBox(font, 9, 52, W - 18, 92, List.of(), List.of());
-        MenuChrome.label(font, "LOADING TRACE", 17, 59, MenuChrome.GOLD);
-        int x = 17 + MenuChrome.tag(font, 17, 75, "TRACE", MenuChrome.CYAN) + 4;
+        MenuChrome.label(font, UiMessages.text("menu.trace_feedback.loading_caps"), 17, 59, MenuChrome.GOLD);
+        int x = 17 + MenuChrome.tag(font, 17, 75, UiMessages.text("menu.trace_feedback.trace_tag"), MenuChrome.CYAN) + 4;
         x += MenuChrome.gameBadge(font, x, 75, selected.gameId()) + 6;
         MenuChrome.compact(font, MenuChrome.fitCompact(identity(selected), W - 17 - x), x, 76, MenuChrome.WHITE);
         MenuChrome.compact(font, MenuChrome.fitCompact(facts(selected), W - 34), 17, 89, MenuChrome.MUTED);
         MenuChrome.fill(font, 17, 102, W - 34, 1, MenuChrome.EDGE, .8f);
         MenuChrome.icon(font, MenuChrome.Icon.CHECK, 17, 108, MenuChrome.GREEN);
-        MenuChrome.compact(font, "Trace selected", 29, 108, MenuChrome.TEXT);
+        MenuChrome.compact(font, UiMessages.text("menu.trace_feedback.step_selected"), 29, 108, MenuChrome.TEXT);
         MenuChrome.triangle(font, 19, 120, 3, 'R', MenuChrome.GOLD, 1f);
-        MenuChrome.compact(font, "Preparing the recorded game and team", 29, 119, MenuChrome.GOLD);
+        MenuChrome.compact(font, UiMessages.text("menu.trace_feedback.step_preparing"), 29, 119, MenuChrome.GOLD);
         MenuChrome.fill(font, 19, 133, 3, 3, MenuChrome.DIM);
-        MenuChrome.compact(font, "Replay starts by itself", 29, 130, MenuChrome.DIM);
+        MenuChrome.compact(font, UiMessages.text("menu.trace_feedback.step_autostart"), 29, 130, MenuChrome.DIM);
         MenuChrome.icon(font, MenuChrome.Icon.INFO, 12, 156, MenuChrome.CYAN);
-        MenuChrome.compact(font, "During the replay, Tab opens its details.", 23, 156, MenuChrome.MUTED);
+        MenuChrome.compact(font, UiMessages.text("menu.trace_feedback.details_tip"), 23, 156, MenuChrome.MUTED);
         footerHasPages = false;
-        footer(List.of(MenuChrome.hint(backHint(), "CANCEL")));
+        footer(List.of(MenuChrome.hint(backHint(), UiMessages.text("menu.trace_feedback.cancel_caps"))));
     }
 
     private static String identity(TraceEntry entry) {
@@ -148,21 +154,13 @@ public final class TracePlaybackFeedback {
     /** One-based zone/act (or special stage / run size), team and exact length, as in the library summary. */
     private static String facts(TraceEntry entry) {
         List<String> facts = new ArrayList<>();
-        if (entry.isRun()) facts.add(entry.runManifest().segments().size() + " segments");
-        else {
-            String label = entry.displayLabel();
-            int special = label.indexOf("SPECIAL STAGE ");
-            facts.add(special >= 0 ? "Special stage " + label.substring(special + 14)
-                    : "Zone " + (entry.zone() + 1) + ", act " + (entry.act() + 1));
-        }
-        if (entry.team() != null && entry.team().mainCharacter() != null) {
-            List<String> members = new ArrayList<>();
-            members.add(entry.team().mainCharacter());
-            if (entry.team().sidekicks() != null) members.addAll(entry.team().sidekicks());
-            facts.add(String.join(" & ", members.stream().filter(name -> name != null && !name.isBlank())
-                    .map(name -> Character.toUpperCase(name.charAt(0)) + name.substring(1)).toList()));
-        }
-        if (entry.frameCount() > 0) facts.add(String.format(java.util.Locale.ROOT, "%,d frames", entry.frameCount()));
+        // Start, team and length come from metadata through the playback catalogue owner, never from the label.
+        facts.add(PlaybackFacts.traceStart(entry));
+        if (entry.team() != null && entry.team().mainCharacter() != null)
+            facts.add(PlaybackFacts.team(entry.team().mainCharacter(), entry.team().sidekicks()));
+        if (entry.frameCount() > 0) facts.add(PlaybackFacts.length(entry.isRun()
+                ? new PlaybackEntry.Extent.RunTraceFrames(entry.frameCount())
+                : new PlaybackEntry.Extent.TraceFrames(entry.frameCount())));
         return String.join("   ", facts);
     }
 
@@ -170,11 +168,12 @@ public final class TracePlaybackFeedback {
         List<MenuFieldLines.Line> lines = failureLines();
         int pages = Math.max(1, (lines.size() + fieldRows() - 1) / fieldRows());
         failurePage = Math.min(failurePage, pages - 1);
-        String title = TraceRunFailureStatus.current().isPresent() ? "TRACE FAILED" : "TRACE LAUNCH FAILED";
+        String title = TraceRunFailureStatus.current().isPresent() ? UiMessages.text("menu.trace_feedback.failed_caps")
+                : UiMessages.text("menu.trace_feedback.launch_failed_caps");
         MenuChrome.icon(font, MenuChrome.Icon.WARNING, 12, 50, MenuChrome.RED);
         MenuChrome.compact(font, title, 23, 50, MenuChrome.RED);
         if (pages > 1) {
-            String page = "Page " + (failurePage + 1) + " of " + pages;
+            String page = UiMessages.text("menu.trace_feedback.page", Map.of("page", failurePage + 1, "pages", pages));
             MenuChrome.compact(font, page, W - 12 - MenuChrome.compactWidth(page), 50, MenuChrome.DIM);
         }
         MenuChrome.descriptionBox(font, 9, 62, W - 18, 136, List.of(), List.of());
@@ -183,9 +182,9 @@ public final class TracePlaybackFeedback {
         MenuFieldLines.draw(font, lines, failurePage * fieldRows(), fieldRows(), 16, fieldTop() + MenuChrome.compactMetrics().above(), fieldPitch(),
                 labelWidth());
         List<MenuChrome.Hint> hints = new ArrayList<>();
-        if (pages > 1) hints.add(MenuChrome.leftRight(input, "PAGE"));
+        if (pages > 1) hints.add(MenuChrome.leftRight(input, UiMessages.text("menu.trace_feedback.page_caps")));
         // Either key clears the failure and returns to the Playback list with the same row selected.
-        hints.add(MenuChrome.hint(confirmHint(), "BACK TO LIST"));
+        hints.add(MenuChrome.hint(confirmHint(), UiMessages.text("menu.trace_feedback.back_to_list_caps")));
         footerHasPages = pages > 1;
         footer(hints);
     }
@@ -195,16 +194,16 @@ public final class TracePlaybackFeedback {
         var run = TraceRunFailureStatus.current();
         if (run.isPresent()) {
             var failure = run.get();
-            fields.add(new MenuFieldLines.Field("Segment", Long.toString(failure.segmentIndex())));
+            fields.add(new MenuFieldLines.Field(UiMessages.text("menu.trace_feedback.field.segment"), Long.toString(failure.segmentIndex())));
             if (failure.isComparison()) {
-                fields.add(new MenuFieldLines.Field("Expected", failure.expectedIdentity(), MenuChrome.GREEN));
-                fields.add(new MenuFieldLines.Field("Actual", failure.actualIdentity(), MenuChrome.RED));
-            } else fields.add(new MenuFieldLines.Field("Error", failure.reason(), MenuChrome.WHITE));
-            fields.add(new MenuFieldLines.Field("Cursor", Long.toString(failure.cursor())));
-            fields.add(new MenuFieldLines.Field("Steps", Long.toString(failure.stepCount())));
+                fields.add(new MenuFieldLines.Field(UiMessages.text("menu.trace_feedback.field.expected"), failure.expectedIdentity(), MenuChrome.GREEN));
+                fields.add(new MenuFieldLines.Field(UiMessages.text("menu.trace_feedback.field.actual"), failure.actualIdentity(), MenuChrome.RED));
+            } else fields.add(new MenuFieldLines.Field(UiMessages.text("menu.trace_feedback.field.error"), failure.reason(), MenuChrome.WHITE));
+            fields.add(new MenuFieldLines.Field(UiMessages.text("menu.trace_feedback.field.cursor"), Long.toString(failure.cursor())));
+            fields.add(new MenuFieldLines.Field(UiMessages.text("menu.trace_feedback.field.steps"), Long.toString(failure.stepCount())));
         } else TraceLaunchStatus.current().ifPresent(failure -> {
-            fields.add(new MenuFieldLines.Field("Trace", failure.traceLabel()));
-            fields.add(new MenuFieldLines.Field("Error", failure.reason(), MenuChrome.WHITE));
+            fields.add(new MenuFieldLines.Field(UiMessages.text("menu.trace_feedback.field.trace"), failure.traceLabel()));
+            fields.add(new MenuFieldLines.Field(UiMessages.text("menu.trace_feedback.field.error"), failure.reason(), MenuChrome.WHITE));
         });
         return fields;
     }
@@ -222,7 +221,7 @@ public final class TracePlaybackFeedback {
     static String failureHeadline() {
         var run = TraceRunFailureStatus.current();
         if (run.isPresent()) return run.get().isComparison()
-                ? "The replay stopped matching the recording" : "The replay stopped before the end";
+                ? UiMessages.text("menu.trace_feedback.stopped_matching") : UiMessages.text("menu.trace_feedback.stopped_early");
         return TraceLaunchStatus.current().map(TraceLaunchStatus.Failure::headline).orElse("");
     }
 

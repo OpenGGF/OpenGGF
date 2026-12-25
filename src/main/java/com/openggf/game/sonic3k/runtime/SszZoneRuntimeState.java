@@ -277,9 +277,8 @@ public final class SszZoneRuntimeState implements S3kZoneRuntimeState, com.openg
     public void setCarriedObjectSlot(int value) { unkFAA4 = (short) value; }
 
     /**
-     * {@code _unkFAA8}: {@code st} by {@code loc_7B888} when the beaten Mecha Sonic lands.
-     * {@code Check_TailsEndPose} reads it to end Player 2's pose, and {@code loc_7D078} holds the
-     * act's handover open until it clears. Nothing in act 1 clears it; the level reload does.
+     * Records the act-1 defeat landing at {@code loc_7B888}. The live results phase
+     * owns the {@code _unkFAA8} gate once the handover starts its results.
      */
     public boolean mechaSonicBeaten() { return mechaSonicBeaten; }
     public void setMechaSonicBeaten(boolean value) { mechaSonicBeaten = value; }

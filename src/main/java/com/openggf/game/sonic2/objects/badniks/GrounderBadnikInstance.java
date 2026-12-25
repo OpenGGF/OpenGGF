@@ -234,11 +234,7 @@ public class GrounderBadnikInstance extends AbstractBadnikInstance implements Re
         }
 
         // Check horizontal distance to player (ROM uses bls = <=)
-        // ROM loc_36ADC orients to the CLOSEST of MainCharacter/Sidekick
-        // (Obj_GetOrientationToPlayer, s2.asm:72755-72774) and tests the absolute
-        // horizontal distance against #$60 (abs.w d2 / cmpi.w #$60,d2 / bls). Use
-        // the same closest-player selection rather than only the main character so
-        // a leading sidekick can trigger and orient the Grounder.
+        // loc_36ADC (s2.asm:73483-73489) checks the closest X distance against #$60.
         int dx = closestPlayerDx();
         if (dx <= DETECTION_RANGE) {
             // Player detected - set flag, spawn rocks, start idle animation
@@ -272,11 +268,11 @@ public class GrounderBadnikInstance extends AbstractBadnikInstance implements Re
      * Returns the absolute horizontal distance to the closest player, matching
      * the ROM {@code Obj_GetOrientationToPlayer} selection (closest of
      * MainCharacter/Sidekick by absolute 16-bit signed X distance,
-     * s2.asm:72755-72770).
+     * s2.asm:72962-72977).
      */
     private int closestPlayerDx() {
         var nearest = services().playerQuery().nearestByRomX(
-                ObjectPlayerParticipationPolicy.NATIVE_P1_P2, currentX);
+                ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS, currentX);
         if (nearest == null || nearest.player() == null) {
             return Integer.MAX_VALUE;
         }
@@ -289,7 +285,7 @@ public class GrounderBadnikInstance extends AbstractBadnikInstance implements Re
      */
     private AbstractPlayableSprite closestPlayer() {
         var nearest = services().playerQuery().nearestByRomX(
-                ObjectPlayerParticipationPolicy.NATIVE_P1_P2, currentX);
+                ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS, currentX);
         return (nearest != null && nearest.player() instanceof AbstractPlayableSprite p) ? p : null;
     }
 
@@ -320,9 +316,7 @@ public class GrounderBadnikInstance extends AbstractBadnikInstance implements Re
         // ROM loc_36B0E orients to the CLOSEST player via Obj_GetOrientationToPlayer
         // and indexes Obj8D_Directions {-$100, +$100} by d0 (0=player left -> move
         // left, 2=player right -> move right), also setting the x_flip status bit
-        // (s2.asm:73296-73310). The engine update loop only passes the main
-        // character, so re-derive the orientation against the closest of
-        // MainCharacter/Sidekick to match the ROM when a sidekick is leading.
+        // (s2.asm:73503-73516). The team uses the same nearest-X selection.
         AbstractPlayableSprite target = closestPlayer();
         if (target == null) {
             target = player;

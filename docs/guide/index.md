@@ -6,9 +6,9 @@ runs its own implementation of the game logic, physics, rendering, and audio. No
 assets are included. You must supply your own legally obtained ROM files.
 
 The engine currently supports Sonic the Hedgehog (S1), Sonic the Hedgehog 2 (S2), and
-Sonic 3 & Knuckles (S3K) at varying levels of completeness. This guide follows the `0.7.20261105`
-release; the [0.7 release summary](../changelog/v0.7-release-summary.md)
-records its scope and limits.
+Sonic 3 & Knuckles (S3K) at varying levels of completeness, with Sonic CD in development
+from the user's own disc image ([status](playing/game-status.md#sonic-cd-development-preview)).
+This guide covers [OpenGGF 0.8.20261225](../changelog/v0.8-release-summary.md).
 
 For a tour of everything the engine can do, see [Features](features.md).
 
@@ -53,6 +53,7 @@ You want to add objects, bosses, zones, or engine improvements.
 - [Zone and Act Test Standard](contributing/level-test-standard.md) -- Route, character, rewind and load-boundary obligations
 - [Testing](contributing/testing.md) -- Writing and running tests
 - [Trace Replay Testing](contributing/trace-replay.md) -- BizHawk recordings, replay tests, and divergence analysis
+- [Making Your Own Traces](contributing/making-traces.md) -- Record a BK2, capture a v5 trace, validate it, and replay it locally
 
 ### I want to create levels
 
@@ -71,11 +72,13 @@ You want to add objects, bosses, zones, or engine improvements.
 ### I want to create mods
 
 Start with the [creator handbook](../modding/index.md) for the maintained workflow,
-formats, and samples. Mod API 0.7.0 is an unpublished, mutable candidate; use
-matching engine and SDK artifacts from one commit. The
+formats and samples. Use the engine and SDK from the 0.8 Creator Kit for
+Mod API 0.8.0. Rebuild mods compiled with the earlier candidate. The
 [release-policy descriptor](../../mod-api-release-policy.properties) owns the
 current API version and publication status; the
 [compatibility guide](../architecture/mod-api-compatibility.md) explains the contract.
+
+- [MICA and TALON: an original character in nine parts](../modding/guides/original-character/README.md) — the MICA and TALON concept-to-capture tutorial.
 
 ## Related Documents
 

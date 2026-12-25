@@ -94,6 +94,59 @@ adds only that existing library to this child's preload. All options are recorde
 Never apply these changes to global display/audio settings or another window.
 See the [measurement hazards](../../docs/agent-workflow/briefing-trace-rounds.md#measurement-hazards--all-produce-plausible-output).
 
+## Capture evidence checks
+
+Run `compare_capture_evidence.py` with Python 3.11+ and Pillow on separate
+capture directories. It reads existing evidence and writes JSON to stdout.
+A mismatch or invalid input exits 1. Keep original 8-bit RGB or RGBA PNGs
+unscaled. For an engine movie, extract lossless frames with zero-based
+numbering (`ffmpeg -i clip.mkv -fps_mode passthrough -start_number 0 frames/%05d.png`).
+
+```bash
+python3 tools/media/compare_capture_evidence.py control stock/run.json probe/run.json
+python3 tools/media/compare_capture_evidence.py pair native/sample.json engine/sample.json \
+  --source "$EXPECTED_COMMIT" --build "$EXPECTED_BUILD_SHA256" \
+  --native-source "$EXPECTED_ROM_SHA1" --native-build "$EMULATOR_SHA256" \
+  --movie "$EXPECTED_MOVIE_SHA256"
+```
+
+Supply one JSON sidecar per capture from its own observation log. Record
+`role`, `source` (full Git hash or native ROM hash), `build_sha256` (production
+build or emulator), `movie_sha256`, `config_sha256`, `clock` (e.g.
+`V_int_run_count`), `boundary` (`completed` or `pre-step`) and ordered `frames`.
+Use lowercase hex digests. Capture provenance must be trustworthy. The tool
+checks those declarations and hashes each PNG against its recorded
+`png_sha256`. Always use the observed `tick` at that boundary. Use
+one increasing clock interval. Split a wrap or reset into separate
+comparisons. Each image and output needs its own file inside its capture
+directory. The check rejects links that cross directories or reuse a
+file, even under another frame index or output name.
+
+- Engine sidecars include the [frame window](../../.agents/skills/trace-capture/SKILL.md)
+  manifest's `clip` object, including `frame_rows` and `skipped_lag_rows` when
+  omitting lag. Each frame gives `video_index`, `trace_row`, `tick` and
+  `png_sha256` for `frames/%05d.png` at that index. In the
+  [AIZ2 sample](../../docs/architecture/validation/levels/s3k-aiz2.md#fresh-original-movie-evidence),
+  `{"name":"frames:25550:26050"}` puts row 25758 at index 208.
+- `control` compares every frame of the uninstrumented `control` and
+  `diagnostic` runs. Pin the same production identities, configuration,
+  clip and input. Declare `outputs` on both sides, e.g. `{"state":"state.csv"}`
+  or `{}`. Exit 0 covers frame count, order, rows, ticks, dimensions, decoded
+  RGBA hashes and named file bytes only. Diagnostic fields do not affect it.
+- `pair` uses roles `native` and `engine`. Both name the same `event` and
+  `subject` and list only selected images. Supply the expected engine, emulator,
+  cartridge and movie hashes independently of the sidecars. Each native record gives `tick`, `png_sha256` and
+  `completed_frame` (`input_ordinal` for pre-step) for `f<number>.png`.
+  Native frame 26700 and engine index 208 share completed tick 26662.
+  Ticks must match uniquely in order on the same movie, clock and boundary.
+
+Pairing exits 3 with a table awaiting review. Before publishing, inspect the
+named subject in **both originals of every pair**. Rerun with
+`--review review.json` containing `reviewer`, the resulting `table_sha256`,
+`"all_native_visible":true` and `"all_engine_visible":true`. Exit 0 records
+that human attestation. The tool cannot determine visibility or pixel parity
+between native and engine captures.
+
 ## Mutator gameplay showcase captures
 
 `com.openggf.tools.MutatorGameplayCaptureTool` extends the normal gameplay capture
@@ -162,6 +215,29 @@ edits and LOAD restart/death effects reproducible. A configured speed is not a
 measured tick count; compare counter deltas and the observed fractional phase.
 These are offscreen gameplay observations, not normal Engine.loop, desktop input,
 physical speaker, ROM parity, stage-completion or full-route certification.
+
+## Game Speed smoothing captures
+
+Use `GameplayCaptureTool` with the packaged Lab and a 60 Hz P1 input log.
+Each log row represents one presentation, including the rows where Game Speed
+admits zero native ticks.
+
+```bash
+env -u DISPLAY -u WAYLAND_DISPLAY java --enable-native-access=ALL-UNNAMED \
+  -Dopenggf.headless.gl=surfaceless-egl \
+  -Dopenggf.saveRoot=/absolute/task/saves \
+  -cp /absolute/compiled/classpath com.openggf.tools.GameplayCaptureTool \
+  --game s3k --rom /absolute/original/Sonic3K.gen --zone aiz --act 1 --sidekick none \
+  --mod /absolute/checkout/target/example-mutators/example-mutators.jar \
+  --mutator game-speed:percent=25 --interactive-pacing --interpolation \
+  --input /absolute/task/input.txt --audio --fps 60 --out-dir /absolute/task/smoothed
+```
+
+Use `percent=50` for half speed. Drop `--interpolation` for a stepped comparison
+with the same input and audio settings. The smoothed capture writes one image
+per presentation and reports the requested alpha and renderer outcome in
+`pictures.csv`. The separate `--pictures-per-frame` option films phases of a
+canonical gameplay step and applies only outside interactive pacing.
 
 ## Native Mutator stage observations
 
@@ -251,3 +327,64 @@ Requirements: Python 3 with numpy and Pillow, and ffmpeg. Keep fonts,
 captures, frames and renders in the task directory; never commit them.
 Archive the edit file and its sources in OpenGGF-Media per the
 gameplay-highlights skill.
+
+# Website hero reels
+
+`hero_reels.py` regenerates the muted looping videos behind each game's
+title-card hero on the website (`promo-s1.mp4`, `promo-s2.mp4`,
+`promo-s3k.mp4`) from the current engine, with no hand editing. Each game has
+a committed manifest in [`hero-reels/`](hero-reels/) that lists its shots in
+order. A shot names its source, its start frame, its length in frames, a
+label and, where it differs from the source's own team, the characters:
+
+- `"source": "trace"` replays a committed trace fixture under
+  `src/test/resources/traces/<game>/` through `TraceCaptureTool`, the
+  sanctioned replay bootstrap. `start` is a trace row. Gameplay comes from the
+  fixture's BK2; trace rows are only compared, never applied.
+- `"source": "capture"` boots `zone`/`act` directly with `GameplayCaptureTool`
+  and drives it from a committed BK2 or input log (`input`, `input_start`).
+  `start` is the frame within the capture. `main` and `sidekick` name the team
+  (`sidekick` takes a comma-separated chain, such as `sonic,sonic,sonic`).
+  `expect_mode` and the optional `setup` keys (`x`, `y`, `rings`, `timer`, `emeralds`,
+  `star_post`, `donor`, `rewind`, `title_screen`, `interactive_pacing`,
+  `save_slots`, `extra_teams`, ...) map to the tool's flags. `save_slots` names a
+  committed JSON file of Data Select save payloads that the capture writes into
+  its private save root; `extra_teams` sets the Data Select extra team combos. Keep shots
+  inside their acts, not at a level start. A positioned start declares the `rings` and
+  `timer` (in frames) of the trace row it came from, so the HUD shows the recorded run's
+  ring count and time rather than 0 and 0:00. `rewind` is `"FRAME:LENGTH"` in capture frames and
+  holds the live rewind key; `donor` lends another game's art and features
+  (Sonic 1 only takes sidekicks with a donor). Author any new inputs with the
+  [bk2-input-authoring](../../.agents/skills/bk2-input-authoring/SKILL.md) or
+  Stageplay route planner workflows, never by hand.
+
+```bash
+python3 tools/media/hero_reels.py validate                 # manifests and inputs; no ROM or JVM
+python3 tools/media/hero_reels.py build --game all --out /task/hero-reels
+python3 tools/media/hero_reels.py sheet /task/hero-reels/promo-s2.mp4 /task/s2-sheet.png
+python3 -m unittest tools/media/test_hero_reels.py
+```
+
+`build` compiles through the Maven queue (`--skip-compile` reuses
+`target/classes`). It finds the original ROMs by SHA-1, the same way the test
+wrapper does, including the optional S&K + Sonic 2 lock-on dump: Knuckles in
+Sonic 2 shots need it for the lock-on chip's own art and palettes, and a shot
+that falls back to tier one (S&K stand-in art) fails the build. It runs one
+display-free surfaceless-EGL JVM per shot, one
+after another, in a private configuration directory. The checkout's
+`config.yaml` is never read or written. Shots are joined with hard cuts, or
+optional `dip_in`/`dip_out` frames, then scaled 2x with nearest-neighbour,
+faded at the loop ends and encoded as silent 640x448 60 fps H.264 with
+faststart. Each game writes its reel, a poster PNG and WebP, a contact sheet
+(one frame every 4 s) and `<name>.provenance.json`. The provenance records the
+engine commit, the manifest hash, the ROM SHA-1, input hashes, every shot's
+source and reel frame ranges, and the exact tool arguments.
+
+The build stops before publishing anything to `--out` if any of these happen:
+a ROM is missing, a JVM fails, a shot comes back with zero frames or too few,
+the leader dies inside a capture window, the game mode is unexpected, a
+black or frozen run appears inside a shot, or the encode misses its frame
+count, size, rate or byte budget. After engine changes, re-render and read
+the contact sheets: a shot that still passes these checks can still drift
+into dull footage. Move its window, or substitute a nearby shot and say why
+in its `note`.

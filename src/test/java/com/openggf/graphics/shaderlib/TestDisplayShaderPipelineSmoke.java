@@ -1,9 +1,12 @@
 package com.openggf.graphics.shaderlib;
 
+import com.openggf.graphics.ShaderLoader;
+import com.openggf.platform.gl.GL;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.lwjgl.system.Platform;
 
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -19,8 +22,59 @@ import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL13.*;
 import static org.lwjgl.opengl.GL20.*;
 import static org.lwjgl.opengl.GL30.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 
 public class TestDisplayShaderPipelineSmoke {
+
+    @Test
+    void scissorCannotClipCapturePassOrOutputAndIsRestored() {
+        try (GlContext ignored = GlContext.open()) {
+            var pipeline = new DisplayShaderPipeline();
+            try {
+                pipeline.resize(16, 16, 16, 16);
+                assertTrue(pipeline.activate(new DisplayShaderPreset("invert", ShaderPhase.FINAL, List.of(
+                        new DisplayShaderPass(null, """
+                                uniform sampler2D Texture;
+                                uniform vec2 OutputSize;
+                                void main() {
+                                    vec3 colour = texture2D(Texture, gl_FragCoord.xy / OutputSize).rgb;
+                                    gl_FragColor = vec4(vec3(1.0) - colour, 1.0);
+                                }
+                                """, GlslShape.FRAGMENT_ONLY, 1, ScaleType.SOURCE, false, WrapMode.CLAMP_TO_EDGE)))));
+                glViewport(0, 0, 16, 16);
+                glClearColor(1f, 0f, 0f, 1f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glScissor(0, 0, 1, 1);
+                glEnable(GL_SCISSOR_TEST);
+
+                try (var calls = mockStatic(GL.class, CALLS_REAL_METHODS)) {
+                    pipeline.apply(0, 0, 16, 16, 1);
+                    calls.verify(() -> GL.glGetUniformLocation(anyInt(), any(CharSequence.class)), never());
+                }
+
+                assertTrue(glIsEnabled(GL_SCISSOR_TEST));
+                int[] box = new int[4];
+                glGetIntegerv(GL_SCISSOR_BOX, box);
+                org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{0, 0, 1, 1}, box);
+                ByteBuffer pixel = ByteBuffer.allocateDirect(4);
+                glReadPixels(8, 8, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+                assertEquals(0, Byte.toUnsignedInt(pixel.get(0)));
+                assertEquals(255, Byte.toUnsignedInt(pixel.get(1)));
+                assertEquals(255, Byte.toUnsignedInt(pixel.get(2)));
+
+                glDisable(GL_SCISSOR_TEST);
+                pipeline.apply(0, 0, 16, 16, 2);
+                assertFalse(glIsEnabled(GL_SCISSOR_TEST));
+            } finally {
+                pipeline.dispose();
+            }
+        }
+    }
 
     @Test
     void frameStateRetainsViewportAndReusesTwoBackingsAcross600Frames() {
@@ -93,6 +147,44 @@ public class TestDisplayShaderPipelineSmoke {
                 pipeline.dispose();
             }
         }
+    }
+
+    @Test
+    void displayShaderUsesTheCurrentContextUpTo410AndRejectsNewerPresetsWithoutReplacingIt() {
+        try (GlContext ignored = GlContext.open()) {
+            int version = Math.min(410, glGetInteger(GL_MAJOR_VERSION) * 100 + glGetInteger(GL_MINOR_VERSION) * 10);
+            if (Platform.get() == Platform.MACOSX) {
+                assertEquals(410, version, "macOS must use Apple's OpenGL 4.1 core profile");
+            }
+            glDisable(GL_DITHER);
+            DisplayShaderPipeline pipeline = new DisplayShaderPipeline();
+            try {
+                pipeline.resize(32, 32, 32, 32);
+                String fragment = """
+                        #version %d core
+                        void main() {
+                            gl_FragColor = vec4(float(__VERSION__ - 300) / 255.0, 0.0, 0.0, 1.0);
+                        }
+                        """;
+                assertTrue(pipeline.activate(versionedPreset(fragment.formatted(version))), pipeline::lastActivationFailure);
+                int newer = version == 330 ? 400 : version + 10;
+                assertFalse(pipeline.activate(versionedPreset(fragment.formatted(newer))));
+                assertTrue(pipeline.lastActivationFailure().contains("GLSL version " + newer));
+                pipeline.apply(0, 0, 32, 32, 1);
+                ByteBuffer pixel = ByteBuffer.allocateDirect(4);
+                glReadPixels(16, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+                assertEquals(version - 300, Byte.toUnsignedInt(pixel.get(0)));
+                assertTrue(pipeline.isActive());
+            } finally {
+                pipeline.dispose();
+            }
+        }
+    }
+
+    private static DisplayShaderPreset versionedPreset(String source) {
+        return new DisplayShaderPreset("version check", ShaderPhase.FINAL, List.of(
+                new DisplayShaderPass(null, source, GlslShape.FRAGMENT_ONLY, 1, ScaleType.SOURCE,
+                        false, WrapMode.CLAMP_TO_EDGE)));
     }
 
     @Test
@@ -334,7 +426,11 @@ public class TestDisplayShaderPipelineSmoke {
                 glViewport(0, 0, 16, 16);
                 glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
                 glClear(GL_COLOR_BUFFER_BIT);
-                pipeline.apply(0, 0, 16, 16, 1, Map.of("RewindIntensity", 0.75f));
+                try (var calls = mockStatic(GL.class, CALLS_REAL_METHODS)) {
+                    pipeline.apply(0, 0, 16, 16, 1, Map.of("RewindIntensity", 0.25f));
+                    pipeline.apply(0, 0, 16, 16, 2, Map.of("RewindIntensity", 0.75f));
+                    calls.verify(() -> GL.glGetUniformLocation(anyInt(), any(CharSequence.class)), times(1));
+                }
 
                 ByteBuffer pixel = ByteBuffer.allocateDirect(4);
                 glReadPixels(8, 8, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
@@ -594,7 +690,10 @@ public class TestDisplayShaderPipelineSmoke {
                 glClearColor(0.2f, 0.4f, 0.6f, 1.0f);
                 glClear(GL_COLOR_BUFFER_BIT);
 
-                pass.apply(1.0f, 1.0f, RewindVhsEffectPass.REWIND_SCROLL_DIRECTION, true, 32, 32, 0, 0, 32, 32);
+                try (var calls = mockStatic(GL.class, CALLS_REAL_METHODS)) {
+                    pass.apply(1.0f, 1.0f, RewindVhsEffectPass.REWIND_SCROLL_DIRECTION, true, 32, 32, 0, 0, 32, 32);
+                    calls.verify(() -> GL.glGetUniformLocation(anyInt(), any(CharSequence.class)), never());
+                }
                 assertFalse(pass.isFailed(), "healthy apply must not latch failure");
 
                 // zero intensity is a no-op and must not affect health
@@ -634,7 +733,6 @@ public class TestDisplayShaderPipelineSmoke {
 
     private static int createSentinelProgram() {
         int vertex = compileSentinelShader(GL_VERTEX_SHADER, """
-                #version 410 core
                 void main() {
                     gl_Position = vec4(0.0);
                 }
@@ -644,7 +742,6 @@ public class TestDisplayShaderPipelineSmoke {
         boolean linked = false;
         try {
             fragment = compileSentinelShader(GL_FRAGMENT_SHADER, """
-                    #version 410 core
                     out vec4 FragColor;
                     void main() {
                         FragColor = vec4(1.0);
@@ -670,7 +767,7 @@ public class TestDisplayShaderPipelineSmoke {
         int shader = glCreateShader(type);
         boolean compiled = false;
         try {
-            glShaderSource(shader, source);
+            glShaderSource(shader, ShaderLoader.versionHeader() + source);
             glCompileShader(shader);
             assertEquals(GL_TRUE, glGetShaderi(shader, GL_COMPILE_STATUS), glGetShaderInfoLog(shader));
             compiled = true;
@@ -689,7 +786,7 @@ public class TestDisplayShaderPipelineSmoke {
 
         static GlContext open() {
             return new GlContext(PresentationOffscreenTestContext.openConfigured(64, 64,
-                    PresentationOffscreenTestContext.LegacyProfile.CORE_41));
+                    PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE));
         }
 
         @Override

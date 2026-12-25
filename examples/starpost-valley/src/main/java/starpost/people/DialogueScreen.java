@@ -100,14 +100,27 @@ final class DialogueScreen implements Screen {
     @Override
     public void draw(Shell shell, SceneCanvas canvas) {
         if (asking) {
-            String question = "GIVE THE " + held.name() + " TO " + actor.def.name + "?";
-            int w = Math.max(220, canvas.textWidth(question) + 40), h = 58;
+            String itemName = starpost.core.Msg.itemName(shell.messages(), held);
+            String whoName = starpost.core.Msg.text(shell.messages(), "people." + actor.def.id + ".name", actor.def.name);
+            String question = shell.t("people.gift.ask", java.util.Map.of("item", itemName, "name", whoName));
+            int maxQ = canvas.width() - 60;
+            java.util.List<String> qLines = Text.wrap(canvas, question, maxQ, shell.langTag());
+            int qlh = Text.lineHeight(canvas, qLines);
+            int maxW = 0;
+            for (String ql : qLines) maxW = Math.max(maxW, canvas.textWidth(ql));
+            int w = Math.max(220, Math.min(canvas.width() - 16, maxW + 44));
+            int h = Math.max(58, qLines.size() * qlh + 42);
             int x = (canvas.width() - w) / 2, y = canvas.height() - h - 30;
             Text.panel(canvas, x, y, w, h);
             shell.art.icons.draw(canvas, held, x + 10, y + 8, com.openggf.mods.scene.SceneDraw.plain());
-            Text.shadow(canvas, question, x + 30, y + 12, Text.WHITE);
-            Text.shadow(canvas, yes ? "> YES" : "  YES", canvas.width() / 2 - 60, y + 34, yes ? Text.YELLOW : Text.GREY);
-            Text.shadow(canvas, yes ? "  NO" : "> NO", canvas.width() / 2 + 20, y + 34, yes ? Text.GREY : Text.YELLOW);
+            for (int i = 0; i < qLines.size(); i++) {
+                Text.shadow(canvas, qLines.get(i), x + 30, y + 10 + i * qlh, Text.WHITE);
+            }
+            int by = y + h - 22;
+            String yesText = (yes ? "> " : "  ") + shell.t("ui.yes");
+            String noText = (yes ? "  " : "> ") + shell.t("ui.no");
+            Text.shadow(canvas, yesText, canvas.width() / 2 - 70, by, yes ? Text.YELLOW : Text.GREY);
+            Text.shadow(canvas, noText, canvas.width() / 2 + 16, by, yes ? Text.GREY : Text.YELLOW);
             return;
         }
         if (speech != null) {

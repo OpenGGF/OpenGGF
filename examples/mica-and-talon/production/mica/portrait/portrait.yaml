@@ -1,0 +1,75 @@
+{
+  "format": "openggf-mica-portrait-1",
+  "palette": "../../../art/mica/sheet/palette.yaml",
+  "palette_line": 1,
+  "native_source_label": "Map_SaveScreen / word_CF5C / ArtKos_SaveScreenMisc",
+  "mapping_source": "docs/skdisasm/General/Save Menu/Map - Save Screen General.asm",
+  "native_art": "General/Save Menu/Kosinski Art/Misc.kos",
+  "timing": "Static. The save slot owns the selection animation.",
+  "frames": [
+    {
+      "id": 5,
+      "file": "../../../art/mica/portrait/mica.png",
+      "native_source_label": "word_CF5C",
+      "dimensions": [
+        32,
+        40
+      ],
+      "hotspot": [
+        13,
+        40
+      ],
+      "native_reference_pieces": [
+        [
+          -18,
+          -40,
+          4,
+          3,
+          108,
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          -10,
+          -16,
+          3,
+          2,
+          120,
+          1,
+          0,
+          1,
+          1
+        ]
+      ]
+    }
+  ],
+  "palette_binding": "Each layer uses its character's shared screen palette. Index zero is transparent.",
+  "composition": "The solo uses the full rectangle with the hotspot between the boots. The two team layers share a card anchor, with MICA in front and TALON behind.",
+  "team": {
+    "bank": "portrait/mica-and-talon:mica+mica-and-talon:talon",
+    "id": 4,
+    "native_source_label": "word_CF36",
+    "dimensions": [
+      48,
+      40
+    ],
+    "hotspot": [
+      23,
+      40
+    ],
+    "layers": [
+      {
+        "file": "../../../art/mica/portrait/team-mica.png",
+        "palette": "../../../art/mica/sheet/palette.yaml",
+        "symbols": "123456789abcdef"
+      },
+      {
+        "file": "../../../art/talon/portrait/team-talon.png",
+        "palette": "../../../art/talon/sheet/palette.yaml",
+        "symbols": "ABCDEFGHIJKLMNO"
+      }
+    ]
+  }
+}

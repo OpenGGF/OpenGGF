@@ -31,6 +31,7 @@ final class PrefixSearch {
 
     /** Expansion policy over the shared machinery. */
     interface Expander {
+        default void beginPrefix(RouteSample entry) { }
         /** Checks one immutable prefix row; a reason stops the plan as {@link StopReason#PREFIX_DIVERGED}. */
         String checkPrefixRow(int row, RouteSample sample);
 
@@ -70,6 +71,8 @@ final class PrefixSearch {
     private final Cancellation cancel;
     private final SearchBudget budget;
     private final PlanProgress.Listener listener;
+
+    private Node bestUnfinishedFlight;
 
     long expansions;
     long steps;
@@ -156,8 +159,11 @@ final class PrefixSearch {
     Draft run() {
         try {
             boot();
+            expander.beginPrefix(last);
             var rows = new InputTape.Builder();
             for (int i = 0; i < immutable.size(); i++) {
+                if(cancelled()) return new Draft(null,StopReason.CANCELLED,"cancelled in immutable prefix",null);
+                if(outOfSteps()) return new Draft(null,StopReason.BUDGET_EXHAUSTED,"steps exhausted in immutable prefix",null);
                 step(immutable.row(i));
                 rows.add(immutable.row(i));
                 String diverged = expander.checkPrefixRow(i, last);
@@ -190,9 +196,12 @@ final class PrefixSearch {
                 }
                 expansions++;
                 Node next = expander.expand(this, current, frontier);
+                if (bestUnfinishedFlight != null && bestUnfinishedFlight.k >= best.k) best = bestUnfinishedFlight;
                 if (next != null && next.segmentRoot) frontier.clear();
                 if (next == null) next = nextFromFrontier(frontier, Integer.MAX_VALUE);
                 if (next == null) {
+                    if(cancelled()) return new Draft(null,StopReason.CANCELLED,"cancelled",best);
+                    if(outOfSteps()) return new Draft(null,StopReason.BUDGET_EXHAUSTED,"steps exhausted",best);
                     return expander.failure().isEmpty()
                             ? new Draft(null, StopReason.NO_PROGRESS, "every line stalled at progress " + best.k, best)
                             : new Draft(null, expander.failureReason(), expander.failure(), best);
@@ -206,6 +215,14 @@ final class PrefixSearch {
             return new Draft(null, StopReason.HOST_UNAVAILABLE, refused.getMessage(), null);
         } finally {
             closeWorld();
+        }
+    }
+
+    /** Retains a diagnostic flight independently of the search frontier. */
+    void retainUnfinishedFlight(Node candidate) {
+        if (bestUnfinishedFlight == null || candidate.k > bestUnfinishedFlight.k
+                || (candidate.k == bestUnfinishedFlight.k && candidate.rank > bestUnfinishedFlight.rank)) {
+            bestUnfinishedFlight = candidate;
         }
     }
 

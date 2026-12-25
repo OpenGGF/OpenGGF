@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * Immutable, payload-independent summary produced while scanning one trace-run
@@ -29,7 +30,21 @@ public record TraceRunSegmentDescriptor(
         TraceRunManifest.Transition entryBoundary,
         TraceRunManifest.Transition exitBoundary,
         int levelLoopRowCount,
-        TraceRunReplayWalker.SegmentExecutionPolicy executionPolicy) {
+        TraceRunReplayWalker.SegmentExecutionPolicy executionPolicy,
+        OptionalInt recordedEmeraldDelta) {
+
+    /** A descriptor without an independently observed special-stage award. */
+    public TraceRunSegmentDescriptor(
+            TraceRunManifest.Segment segment, Path segmentDirectory, TraceMetadata metadata,
+            int rowCount, TraceFrame openingFrame, List<Integer> rawFrames, BitSet laggedRows,
+            HardwareTimingSchedule hardwareTimingSchedule,
+            List<DynamicArtTransfer.Descriptor> terminalDynamicArtLedger,
+            TraceRunManifest.Transition entryBoundary, TraceRunManifest.Transition exitBoundary,
+            int levelLoopRowCount, TraceRunReplayWalker.SegmentExecutionPolicy executionPolicy) {
+        this(segment, segmentDirectory, metadata, rowCount, openingFrame, rawFrames,
+                laggedRows, hardwareTimingSchedule, terminalDynamicArtLedger,
+                entryBoundary, exitBoundary, levelLoopRowCount, executionPolicy, OptionalInt.empty());
+    }
 
     public TraceRunSegmentDescriptor {
         segment = Objects.requireNonNull(segment, "segment");
@@ -63,6 +78,7 @@ public record TraceRunSegmentDescriptor(
                 terminalDynamicArtLedger, "terminalDynamicArtLedger"));
         executionPolicy = Objects.requireNonNull(
                 executionPolicy, "executionPolicy");
+        recordedEmeraldDelta = Objects.requireNonNull(recordedEmeraldDelta, "recordedEmeraldDelta");
     }
 
     @Override

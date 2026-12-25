@@ -23,26 +23,30 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import java.util.List;
 
 /**
- * {@code loc_9039A}, the eight pieces {@code ChildObjDat_90626} hangs off
- * {@code Obj_LRZRockCrusher} (sonic3k.asm:197485-197615, ROM {@code $9039A}).
+ * {@code loc_9039A} (sonic3k.asm:197308-197443, ROM {@code $9039A}), the eight pieces
+ * {@code ChildObjDat_90626} hangs off {@code Obj_LRZRockCrusher}.
  *
- * <p>{@code CreateChild1_Normal} gives child {@code n} the subtype {@code 2n} and the offset pair
- * from the table: {@code (-$1C,$1C)}, {@code ($1C,$1C)}, {@code (-$24,$1C)}, {@code ($24,$1C)} for
- * the lower four and the same X offsets with {@code -$24} for the upper four (:197553-197570).
- * {@code loc_903CC} then runs {@code SetUp_ObjAttributes3} from {@code word_90614}
+ * <p>{@code CreateChild1_Normal} (sonic3k.asm:177015-177045) gives child {@code n} the subtype
+ * {@code 2n} and the offset pair from the table: {@code (-$1C,$1C)}, {@code ($1C,$1C)},
+ * {@code (-$24,$1C)}, {@code ($24,$1C)} for the lower four and the same X offsets with
+ * {@code -$24} for the upper four (sonic3k.asm:197550-197567). {@code loc_903CC}
+ * (sonic3k.asm:197330-197342) then runs {@code SetUp_ObjAttributes3} from {@code word_90614}
  * ({@code priority $200}, a {@code $C x $14} box, {@code mapping_frame} 1, {@code collision_flags}
  * {@code $8B}), and the pieces whose subtype is {@code $8} or more -- the upper row -- take
- * {@code mapping_frame} 2 and {@code collision_flags} {@code $12} instead (:197591-197597).
+ * {@code mapping_frame} 2 and {@code collision_flags} {@code $12} instead.
  *
- * <p>The shake is {@code loc_90436} (:197593-197615). {@code $40(a0)} is a per-frame delta added
- * to {@code child_dy}, {@code $2E(a0)} its remaining frames, and {@code byte_904AC} holds the four
- * {@code (frames, delta)} pairs {@code (1,8)}, {@code (3,-4)}, {@code (3,-4)}, {@code (7,2)}. The
- * pair is chosen by {@code (subtype & 8) >> 1} plus {@code 2} on every other visit
- * ({@code bchg #2,$38(a0)}), so the upper and lower rows read different halves of the table and
- * each row alternates between its two pairs.
+ * <p>The shake is {@code loc_90436} (sonic3k.asm:197366-197398). {@code $40(a0)} is a per-frame
+ * delta added to {@code child_dy}, {@code $2E(a0)} its remaining frames, and {@code byte_904AC}
+ * holds the four {@code (frames, delta)} pairs {@code (1,8)}, {@code (3,-4)}, {@code (3,-4)},
+ * {@code (7,2)}. On every second lower-row visit with {@code $38(a0)} bit 2 set
+ * ({@code bchg #1,$38(a0)}), {@code CreateChild3_NormalRepeated} spawns two {@code loc_904BA}
+ * rock chips from {@code ChildObjDat_90658} (sonic3k.asm:197568-197571) before
+ * {@code Refresh_ChildPosition}. The pair is chosen by {@code (subtype & 8) >> 1} plus {@code 2}
+ * on every other visit ({@code bchg #2,$38(a0)}), so the upper and lower rows read different
+ * halves of the table and each row alternates between its two pairs.
  *
- * <p>{@code $39(a0)} counts two shake bursts and {@code loc_90490} then returns the piece to
- * routine 4 with {@code $2E = (subtype & 8) >> 1 + 4} (:197616-197623).
+ * <p>{@code $39(a0)} counts two shake bursts and {@code loc_90490} (sonic3k.asm:197400-197408)
+ * then returns the piece to routine 4 with {@code $2E = (subtype & 8) >> 1 + 4}.
  */
 public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
         implements TouchResponseProvider, TouchResponseAttackable, RewindRecreatable {
@@ -55,13 +59,16 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
     /** {@code dc.b 1,$8B}: the lower row's frame and collision (:197543). */
     private static final int LOWER_FRAME = 1;
     private static final int LOWER_COLLISION_FLAGS = 0x8B;
-    /** {@code move.b #2,mapping_frame / move.b #$12,collision_flags} (:197595-197596). */
+    /** {@code move.b #2,mapping_frame / move.b #$12,collision_flags} (sonic3k.asm:197336-197337). */
     private static final int UPPER_FRAME = 2;
     private static final int UPPER_COLLISION_FLAGS = 0x12;
     /** {@code byte_904AC} (sonic3k.asm:197410-197414): four {@code (frames, delta)} pairs. */
     private static final int[][] SHAKE_TABLE = {{1, 8}, {3, -4}, {3, -4}, {7, 2}};
-    /** {@code move.b #2,$39(a0)} (:197624). */
+    /** {@code move.b #2,$39(a0)} (sonic3k.asm:197363). */
     private static final int SHAKE_BURSTS = 2;
+    /** {@code ChildObjDat_90658} (sonic3k.asm:197568-197571): two {@code loc_904BA} chips at {@code (0,$C)}. */
+    private static final int CHIP_COUNT = 2;
+    private static final int CHIP_SPAWN_DY = 0x0C;
 
     /** Set_IndexedVelocity(d0=0): Obj_VelocityIndex rows selected by even subtype. */
     private static final int[][] DEBRIS_VELOCITIES = {
@@ -89,6 +96,8 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
     private int bursts;
     /** ROM {@code $40(a0)}: the per-frame {@code child_dy} delta. */
     private int delta;
+    /** ROM {@code $38(a0)} bit 1: toggled on each lower-row bit-2 visit; releases chips when clear. */
+    private boolean chipBurstCooldown;
     /** ROM {@code $38(a0)} bit 2: which half of each row's table pair is next. */
     private boolean alternate;
     /** ROM {@code routine(a0)}: 2 = wait for the parent, 4 = countdown, 6 = shake, 8 = done. */
@@ -108,7 +117,7 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
         boolean upper = this.subtype >= 8;
         this.mappingFrame = upper ? UPPER_FRAME : LOWER_FRAME;
         this.collisionFlags = upper ? UPPER_COLLISION_FLAGS : LOWER_COLLISION_FLAGS;
-        // andi.b #4,d0 / move.b d0,$2E(a0) (:197598-197599).
+        // andi.b #4,d0 / move.b d0,$2E(a0) (sonic3k.asm:197340-197341).
         this.timer = this.subtype & 4;
     }
 
@@ -133,7 +142,7 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
             return;
         }
         switch (routine) {
-            // loc_903F4 (:197601-197606): wait for the parent's $38 bit 2.
+            // loc_903F4 (sonic3k.asm:197343-197348): wait for the parent's $38 bit 2.
             case 2 -> {
                 if (parent != null && parent.piecesReleased()) {
                     routine = 4;
@@ -154,11 +163,11 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
             if (hitFlashTimer == 0) hitCollisionDisabled = false;
         }
         // loc_903BA tails Child_DrawTouch_Sprite_FlickerMove after the routine
-        // and hit flash. Go_Delete_Sprite marks the parent's status bit7;
+        // and hit flash; it tests the parent's status bit 7 (sonic3k.asm:178227-178232).
+        // loc_90338 sets that bit when the falling crusher's $2E reaches $40
+        // (sonic3k.asm:197279-197283), long before Go_Delete_Sprite also sets it.
         // loc_849D8 then clears this child's touch and installs Obj_FlickerMove.
-        // The old engine kept following the retired parent forever, eventually
-        // carrying stale pieces into the seamless Act2 world-offset scan.
-        if (parent != null && parent.isDestroyed()) {
+        if (parent != null && (parent.flickering() || parent.isDestroyed())) {
             detachedHighPriority = parent.isHighPriority();
             detached = true;
             parent = null; // Obj_FlickerMove no longer reads parent3; retain only copied art priority.
@@ -204,7 +213,7 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
         }
     }
 
-    /** {@code loc_90436} (sonic3k.asm:197593-197615). */
+    /** {@code loc_90436} (sonic3k.asm:197366-197398). */
     private void shake() {
         // move.b $40(a0),d0 / add.b d0,$43(a0): the delta lands on child_dy, a BYTE.
         childDy = (byte) (childDy + delta);
@@ -214,15 +223,25 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
         }
         bursts--;
         if (bursts < 0) {
-            // loc_90490 (:197616-197622).
+            // loc_90490 (sonic3k.asm:197400-197408).
             routine = 4;
             timer = ((subtype & 8) >> 1) + 4;
             return;
         }
-        // lsr.w #1,d3 / bchg #2,$38(a0) / beq -> d1 = 0 when the bit WAS clear, 2 when it was
-        // set (:197609-197613). d3 is then a BYTE offset into byte_904AC, whose entries are
-        // (frames, delta) PAIRS, so the pair index is d3 / 2 and never leaves 0..3.
-        int rowByteOffset = (subtype & 8) >> 1;
+        // loc_90436 (sonic3k.asm:197373-197381): lower row only, on the $38 bit-2 half,
+        // and every second such visit via bchg #1,$38(a0). Runs before Refresh_ChildPosition.
+        int rowMask = subtype & 8;
+        if (rowMask == 0 && alternate) {
+            boolean wasSet = chipBurstCooldown;
+            chipBurstCooldown = !wasSet;
+            if (!wasSet) {
+                spawnChips();
+            }
+        }
+        // loc_9046E (sonic3k.asm:197383-197395): lsr.w #1,d3 / bchg #2,$38(a0) / beq -> d1 = 0
+        // when the bit WAS clear, 2 when it was set. d3 is then a BYTE offset into byte_904AC,
+        // whose entries are (frames, delta) PAIRS, so the pair index is d3 / 2 and never leaves 0..3.
+        int rowByteOffset = rowMask >> 1;
         boolean wasSet = alternate;
         alternate = !alternate;
         int byteOffset = rowByteOffset + (wasSet ? 2 : 0);
@@ -231,7 +250,26 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
         delta = pair[1];
     }
 
-    /** {@code Refresh_ChildPosition} (sonic3k.asm:197388-197401). */
+    /**
+     * {@code CreateChild3_NormalRepeated} on {@code ChildObjDat_90658}
+     * (sonic3k.asm:177092-177123,197568-197571): allocates two {@code loc_904BA} children
+     * after this piece's slot at the piece's pre-refresh position {@code (x_pos, y_pos + $C)}
+     * with subtypes {@code 0} and {@code 2}. Stops immediately if an allocation fails.
+     */
+    private void spawnChips() {
+        int chipX = getCentreX();
+        int chipY = (getCentreY() + CHIP_SPAWN_DY) & 0xFFFF;
+        for (int i = 0; i < CHIP_COUNT; i++) {
+            final int chipSubtype = i * 2;
+            LrzRockDebrisInstance chip = spawnChild(
+                    () -> LrzRockDebrisInstance.forCrusher(chipX, chipY, chipSubtype));
+            if (chip == null || chip.getSlotIndex() < 0) {
+                break;
+            }
+        }
+    }
+
+    /** {@code Refresh_ChildPosition} (sonic3k.asm:177372-177385). */
     private void refreshPosition() {
         if (parent == null) {
             return;
@@ -299,7 +337,7 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionProperty() {
-        // move.b #-1,collision_property(a0) for the upper row (:197492-197493): the ROM's
+        // move.b #-1,collision_property(a0) for the upper row (sonic3k.asm:197313-197315): the ROM's
         // "cannot be hurt" marker, the same value the parent carries.
         return subtype >= 8 ? -1 : 0;
     }
@@ -311,7 +349,7 @@ public final class LrzRockCrusherPieceInstance extends AbstractObjectInstance
 
     @Override
     public boolean isHighPriority() {
-        // The child copies art_tile from the parent (CreateChild1_Normal, :197040).
+        // The child copies art_tile from the parent (CreateChild1_Normal, sonic3k.asm:177015-177024).
         return detached ? detachedHighPriority : parent != null && parent.isHighPriority();
     }
 

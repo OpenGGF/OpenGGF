@@ -73,6 +73,22 @@ class TestAudioPresentationMixer {
     }
 
     @Test
+    void scalesMusicAndSoundEffectVoicesByTheirOwnGains() {
+        AudioPresentationMixer mixer = new AudioPresentationMixer(1);
+        PresentationVoice sfx = voice(1, 1_000, -1_000);
+        PresentationVoice music = musicVoice(2, 400, 400);
+
+        assertArrayEquals(new short[] {1_400, -600}, mixer.mix(fixedVoices(sfx, music), 1));
+
+        mixer.setGains(0, AudioPresentationMixer.UNITY_GAIN);
+        assertArrayEquals(new short[] {1_000, -1_000}, mixer.mix(fixedVoices(sfx, music), 1),
+                "music at zero leaves the sound effects untouched");
+
+        mixer.setGains(AudioPresentationMixer.UNITY_GAIN, AudioPresentationMixer.UNITY_GAIN / 2);
+        assertArrayEquals(new short[] {900, -100}, mixer.mix(fixedVoices(sfx, music), 1));
+    }
+
+    @Test
     void rejectsFramesBeyondDeclaredCapacity() {
         assertThrows(IllegalArgumentException.class,
                 () -> new AudioPresentationMixer(2).mix(fixedVoices(), 3));
@@ -99,6 +115,32 @@ class TestAudioPresentationMixer {
         assertArrayEquals(new short[] {50, 300}, out);
     }
 
+    @Test
+    void mixesPcmIntoOnlyTheSessionRangeAndStillReportsAFailedVoice() {
+        class FailingPcmVoice extends TestVoice implements PcmPresentationVoice {
+            FailingPcmVoice() { super(2); }
+
+            @Override
+            public void mixInto(long[] accumulation, int stereoFrames) {
+                accumulation[0] = -30_000;
+                throw new IllegalStateException("render failure");
+            }
+        }
+        List<PresentationVoice> failed = new ArrayList<>();
+        AudioPresentationMixer mixer = new AudioPresentationMixer(1, failed::add);
+        short[] session = {100, 200, 32_000, -32_000, 300, 400};
+        PresentationVoice nonPcm = voice(1, -5_000, 5_000);
+        mixer.mixPcmVoicesInPlace(fixedVoices(nonPcm), 1, session, 2);
+        assertArrayEquals(new short[] {100, 200, 32_000, -32_000, 300, 400}, session);
+
+        PresentationVoice failingPcm = new FailingPcmVoice();
+        DecodedPcm tone = new DecodedPcm("test", 2, 48_000, new short[] {1_000, -1_000});
+        PresentationVoice pcm = SampleBackedVoice.oneShot(3, 0, tone, 48_000, 1.0f, 1.0f);
+        mixer.mixPcmVoicesInPlace(fixedVoices(nonPcm, failingPcm, pcm), 1, session, 2);
+        assertArrayEquals(new short[] {100, 200, Short.MAX_VALUE, Short.MIN_VALUE, 300, 400}, session);
+        assertEquals(List.of(failingPcm), failed);
+    }
+
     private static PresentationVoice voice(long id, long left, long right) {
         return new TestVoice(id) {
             @Override
@@ -108,6 +150,21 @@ class TestAudioPresentationMixer {
                     accumulation[sample] += left;
                     accumulation[sample + 1] += right;
                 }
+            }
+        };
+    }
+
+    private static PresentationVoice musicVoice(long id, long left, long right) {
+        PresentationVoice inner = voice(id, left, right);
+        return new TestVoice(id) {
+            @Override
+            public void mixInto(long[] accumulation, int stereoFrames) {
+                inner.mixInto(accumulation, stereoFrames);
+            }
+
+            @Override
+            public boolean music() {
+                return true;
             }
         };
     }

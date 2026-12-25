@@ -1,9 +1,12 @@
 package com.openggf.stageplay;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.annotation.*;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.stageplay.route.StageplayRouteFootprint;
 import java.io.IOException;
 import java.util.*;
@@ -26,7 +29,7 @@ public final class StageplayGround {
     public sealed interface Performer permits Player, Visual {}
     public record Player(String game, String character, int path) implements Performer {
         public Player {
-            if (!Set.of("s1", "s2", "s3k").contains(game) || character == null || character.isBlank()
+            if (!StockGameCatalog.isStockCode(game) || character == null || character.isBlank()
                     || path < 0 || path > 1) throw new IllegalArgumentException("Invalid native player profile");
         }
     }
@@ -123,7 +126,7 @@ public final class StageplayGround {
         if (actor.isPresent()) {
             if (visual != null) throw new IllegalArgumentException("Player cast cannot use an object footprint");
             var track = scene.puppets().stream().filter(t -> t.actorId().equals(id)).findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Poser cast has no native standing profile"));
+                    .orElseThrow(() -> new IllegalArgumentException("A Posed player has no native standing profile"));
             return new Player(actor.get().gameId(), actor.get().character(), track.collisionPath());
         }
         if (scene.objectActors().stream().noneMatch(a -> a.id().equals(id))) throw new IllegalArgumentException("Unknown cast: " + id);
@@ -132,7 +135,7 @@ public final class StageplayGround {
 
     public static final class Json {
         private Json() {}
-        private static final ObjectMapper MAPPER = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+        private static final ObjectMapper MAPPER = EngineMappers.json().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
                 .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
         private static JsonNode read(String value, int bound) throws IOException {
             if (value.length() > bound) throw new IOException("Ground JSON exceeds its bound");
@@ -185,8 +188,17 @@ public final class StageplayGround {
             for (var q : batch.queries()) {
                 var node = array.addObject().put("id",q.id()).put("x",q.x()).put("top",q.top()).put("bottom",q.bottom());
                 if (!q.cast().isEmpty()) node.put("cast",q.cast());
-                if (q.performer() instanceof Player p) { if (q.cast().isEmpty()) node.set("player",MAPPER.valueToTree(p)); }
-                else { var v = (Visual) q.performer(); node.putObject("object").put("halfWidth",v.halfWidth()).put("height",v.height()).put("footOffset",v.footOffset()).put("path",v.path().index()); }
+                if (q.performer() instanceof Player p) {
+                    // The native editor also sends explicit players before they join the cast.
+                    // Write the wire fields directly, just as for an object footprint.
+                    if (q.cast().isEmpty()) {
+                        node.putObject("player").put("game", p.game()).put("character", p.character()).put("path", p.path());
+                    }
+                } else {
+                    var v = (Visual) q.performer();
+                    node.putObject("object").put("halfWidth", v.halfWidth()).put("height", v.height())
+                            .put("footOffset", v.footOffset()).put("path", v.path().index());
+                }
             }
             return MAPPER.writeValueAsString(root);
         }

@@ -1,5 +1,6 @@
 package com.openggf.graphics;
 
+import com.openggf.game.EngineOnly;
 import com.openggf.util.ShortIndexedView;
 import com.openggf.graphics.TilemapResidencyState.ForegroundResidencyState;
 import com.openggf.graphics.TilemapResidencyState.BackgroundResidencyState;
@@ -8,13 +9,12 @@ import com.openggf.util.IntIndexedView;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL30.GL_R32F;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * GPU renderer that draws a tilemap texture into the current framebuffer.
@@ -30,19 +30,34 @@ public class TilemapGpuRenderer {
     }
 
     private TilemapShaderProgram shader;
+    private Supplier<PatternAtlas> atlasSource = () -> null;
+
+    void setAtlasSource(Supplier<PatternAtlas> atlasSource) {
+        this.atlasSource = atlasSource;
+    }
 
     // Package-only diagnostic access keeps GL program ownership out of the Mod API.
     TilemapShaderProgram samplingShaderForDiagnostics() {
         return shader;
     }
 
-    private TilemapTexture backgroundTexture = new TilemapTexture();
+    private TilemapTexture backgroundTexture = new TilemapTexture(true);
     private boolean cinematicBackgroundActive;
 
     /** An owned descriptor texture keeps cinematic window uploads outside native GPU residency. */
     void withCinematicBackground(CinematicBackgroundResidency residency, Runnable draw) {
         if (cinematicBackgroundActive) throw new IllegalStateException("Nested cinematic background residency");
+        // Pending row spans belong to the native foreground texture; escalate them to a
+        // full upload so the restored residency republishes them after the private draw.
+        if (foregroundPendingSpanCount > 0 || foregroundPendingColumns.count() > 0) {
+            foregroundDirty = true;
+            foregroundPendingSpanCount = 0;
+            foregroundPendingColumns.clear();
+        }
         BackgroundResidencyState saved = captureBackgroundResidency();
+        // The private draw publishes its own foreground array, which clears the coverage owner
+        // of the native one; the native image may still be streaming, so restore it with it.
+        ForegroundCoverage savedCoverage = foregroundCoverage;
         var savedForeground = new ForegroundResidencyState(foregroundTexture, foregroundWindowTexture,
                 foregroundData, foregroundWidthTiles, foregroundHeightTiles, foregroundDirty,
                 foregroundWindow, foregroundVerticalScrollSplit, uploadedWindowDescriptors);
@@ -68,6 +83,7 @@ public class TilemapGpuRenderer {
             foregroundWidthTiles = savedForeground.width(); foregroundHeightTiles = savedForeground.height();
             foregroundDirty = savedForeground.dirty(); foregroundWindow = savedForeground.window();
             foregroundVerticalScrollSplit = savedForeground.split(); uploadedWindowDescriptors = savedForeground.uploadedWindow();
+            foregroundCoverage = savedCoverage;
             clipHorizontal = savedClipHorizontal;
             patternLookup = savedLookupTexture;
             lookupData = savedLookup; lookupSize = savedLookupSize; lookupDirty = savedLookupDirty;
@@ -103,9 +119,80 @@ public class TilemapGpuRenderer {
         bgVdpWrapHeight = state.bgVdpWrapHeight();
     }
 
-    private TilemapTexture foregroundTexture = new TilemapTexture();
-    int foregroundTextureForDiagnostics() { return foregroundTexture.getTextureId(); }
-    int backgroundTextureForDiagnostics() { return backgroundTexture.getTextureId(); }
+    private TilemapTexture foregroundTexture = new TilemapTexture(true);
+    private int preparedBackgroundColumn;
+
+    /** One lookup table, one allocation or one private background column per tick.
+     * The foreground is filled later alongside its matching collision column. */
+    PreparedLevelGraphics.Transfer stagePreparedPlanes(TilemapGpuRenderer live, int columnWidth, int tileBudget) {
+        if (lookupDirty) {
+            if (lookupSize <= 0 || lookupSize > tileBudget) {
+                throw new IllegalStateException("Invalid prepared pattern lookup");
+            }
+            patternLookup.upload(lookupData, lookupSize);
+            lookupDirty = false;
+            return PreparedLevelGraphics.Transfer.LOOKUP;
+        }
+        if (foregroundData != null && !foregroundTexture.hasStorage(foregroundWidthTiles, foregroundHeightTiles)) {
+            foregroundTexture.init(foregroundWidthTiles, foregroundHeightTiles);
+            return PreparedLevelGraphics.Transfer.FOREGROUND_STORAGE;
+        }
+        if (backgroundData == null) return PreparedLevelGraphics.Transfer.COMPLETE;
+        if (!backgroundTexture.hasStorage(backgroundWidthTiles, backgroundHeightTiles)) {
+            backgroundTexture.init(backgroundWidthTiles, backgroundHeightTiles);
+            return PreparedLevelGraphics.Transfer.BACKGROUND_STORAGE;
+        }
+        if (preparedBackgroundColumn == backgroundWidthTiles) return PreparedLevelGraphics.Transfer.COMPLETE;
+        int count = Math.min(Math.min(columnWidth, tileBudget / backgroundHeightTiles),
+                backgroundWidthTiles - preparedBackgroundColumn);
+        if (!live.backgroundTexture.uploadColumnsTo(backgroundTexture, backgroundData, backgroundWidthTiles, backgroundHeightTiles,
+                preparedBackgroundColumn, preparedBackgroundColumn, count)) {
+            throw new IllegalStateException("Invalid prepared background slice");
+        }
+        preparedBackgroundColumn += count;
+        return PreparedLevelGraphics.Transfer.BACKGROUND_COLUMN;
+    }
+
+    void uploadPreparedColumn(TilemapGpuRenderer live, int first, int count) {
+        if (foregroundData != null && !live.foregroundTexture.uploadColumnsTo(foregroundTexture, foregroundData,
+                foregroundWidthTiles, foregroundHeightTiles, first, first, count)) {
+            throw new IllegalStateException("Prepared foreground column outside its texture");
+        }
+    }
+
+    /** Refuse a stale layout. A synchronous full upload is never a valid handoff. */
+    void takePreparedPlanes(TilemapGpuRenderer prepared) {
+        if (foregroundData != prepared.foregroundData || backgroundData != prepared.backgroundData
+                || lookupData != prepared.lookupData || prepared.lookupDirty
+                || lookupData != null && prepared.patternLookup.getSize() != lookupSize
+                || foregroundData != null && !prepared.foregroundTexture.hasStorage(foregroundWidthTiles, foregroundHeightTiles)
+                || backgroundData != null && !prepared.backgroundTexture.hasStorage(backgroundWidthTiles, backgroundHeightTiles)) {
+            throw new IllegalStateException("Prepared terrain no longer matches the destination");
+        }
+        if (lookupData != null) {
+            var previous = patternLookup;
+            patternLookup = prepared.patternLookup;
+            prepared.patternLookup = previous;
+            lookupDirty = false;
+        }
+        if (foregroundData != null) {
+            foregroundTexture.exchangeStorage(prepared.foregroundTexture);
+            foregroundDirty = false;
+        }
+        if (backgroundData != null) {
+            backgroundTexture.exchangeStorage(prepared.backgroundTexture);
+            backgroundDirty = false;
+        }
+    }
+
+    void releasePreparedPlanes() {
+        patternLookup.cleanup();
+        foregroundTexture.cleanup();
+        backgroundTexture.cleanup();
+    }
+
+    TilemapTexture foregroundTextureForDiagnostics() { return foregroundTexture; }
+    TilemapTexture backgroundTextureForDiagnostics() { return backgroundTexture; }
     int lookupTextureForDiagnostics() { return patternLookup.getTextureId(); }
 
     private TilemapTexture foregroundWindowTexture = new TilemapTexture();
@@ -176,7 +263,7 @@ public class TilemapGpuRenderer {
     // Dummy 1x1 textures used as fallback when no real texture is available.
     // This prevents macOS OpenGL driver warnings about unbound samplers.
     private int dummyTextureId = 0;
-    private int dummyTexture1dId = 0;
+    private int dummyScrollTextureId = 0;
 
     private byte[] backgroundData;
     private byte[] backgroundColumnUploadData;
@@ -202,6 +289,22 @@ public class TilemapGpuRenderer {
     private int foregroundWidthTiles;
     private int foregroundHeightTiles;
     private boolean foregroundDirty = false;
+    // Disjoint row spans [first, end) of foregroundData awaiting upload into the existing
+    // texture. Edits in separate parts of the level stay separate uploads; past the cap
+    // the two closest spans merge.
+    private static final int MAX_FOREGROUND_ROW_SPANS = 8;
+    private final int[] foregroundPendingSpanFirst = new int[MAX_FOREGROUND_ROW_SPANS + 1];
+    private final int[] foregroundPendingSpanEnd = new int[MAX_FOREGROUND_ROW_SPANS + 1];
+    private int foregroundPendingSpanCount;
+    // Disjoint tile-column spans awaiting upload: columns a streamed image drew since
+    // its last upload (see ForegroundCoverage).
+    private final PendingSpans foregroundPendingColumns = new PendingSpans(MAX_FOREGROUND_ROW_SPANS);
+    // Owner of a foreground image still being drawn; consulted before each foreground draw.
+    private ForegroundCoverage foregroundCoverage;
+    // Range of the per-line foreground H-scroll words of the next draw, when known.
+    private boolean perLineForegroundRangeKnown;
+    private int perLineForegroundMinScroll;
+    private int perLineForegroundMaxScroll;
 
     private byte[] lookupData;
     private int lookupSize;
@@ -258,22 +361,26 @@ public class TilemapGpuRenderer {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
             glBindTexture(GL_TEXTURE_2D, 0);
 
-            // Create a dummy 1x1 1D texture for HScrollTexture when per-line scroll
-            // is not active. Without this, macOS rejects the draw call due to
-            // sampler1D bound to a GL_TEXTURE_2D target on unit 0.
-            dummyTexture1dId = glGenTextures();
-            glBindTexture(GL_TEXTURE_1D, dummyTexture1dId);
-            FloatBuffer pixel1d = MemoryUtil.memAllocFloat(1);
+            // Use a complete zero scroll table, with the same format and
+            // sampler state as the active one. Switching to per-line scroll
+            // should only change data, even on drivers specialising the first
+            // draw for a particular texture shape.
+            dummyScrollTextureId = glGenTextures();
+            glBindTexture(GL_TEXTURE_2D, dummyScrollTextureId);
+            FloatBuffer emptyScroll = MemoryUtil.memAllocFloat(HScrollBuffer.VISIBLE_LINES);
             try {
-                pixel1d.put(0.0f).flip();
-                glTexImage1D(GL_TEXTURE_1D, 0, GL_R32F, 1, 0, GL_RED, GL_FLOAT, pixel1d);
+                for (int i = 0; i < HScrollBuffer.VISIBLE_LINES; i++) {
+                    emptyScroll.put(0.0f);
+                }
+                emptyScroll.flip();
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, emptyScroll.remaining(), 1, 0, GL_RED, GL_FLOAT, emptyScroll);
             } finally {
-                MemoryUtil.memFree(pixel1d);
+                MemoryUtil.memFree(emptyScroll);
             }
-            glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glBindTexture(GL_TEXTURE_1D, 0);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glBindTexture(GL_TEXTURE_2D, 0);
 
             columnVScrollBuffer.init();
             foregroundLineScrollBuffer.init();
@@ -285,10 +392,16 @@ public class TilemapGpuRenderer {
 
     public void setTilemapData(Layer layer, byte[] data, int widthTiles, int heightTiles) {
         if (layer == Layer.FOREGROUND) {
+            if (data != foregroundData) {
+                // A coverage owner describes one array; another array needs its own registration.
+                this.foregroundCoverage = null;
+            }
             this.foregroundData = data;
             this.foregroundWidthTiles = widthTiles;
             this.foregroundHeightTiles = heightTiles;
             this.foregroundDirty = true;
+            this.foregroundPendingSpanCount = 0;
+            this.foregroundPendingColumns.clear();
         } else {
             this.backgroundData = data;
             this.backgroundWidthTiles = widthTiles;
@@ -302,6 +415,169 @@ public class TilemapGpuRenderer {
             this.backgroundContentGeneration++;
         }
     }
+
+    /**
+     * Republishes rows {@code firstRow..firstRow+rowCount-1} of the foreground array that
+     * is already resident. Any other array or geometry, or a pending full upload, takes
+     * the ordinary {@link #setTilemapData} path. Overlapping or adjacent spans join;
+     * separate ones upload separately, up to {@link #MAX_FOREGROUND_ROW_SPANS}.
+     */
+    void setForegroundTilemapRows(byte[] data, int widthTiles, int heightTiles, int firstRow, int rowCount) {
+        if (foregroundDirty || data != foregroundData || widthTiles != foregroundWidthTiles
+                || heightTiles != foregroundHeightTiles || rowCount <= 0
+                || firstRow < 0 || firstRow > heightTiles - rowCount) {
+            setTilemapData(Layer.FOREGROUND, data, widthTiles, heightTiles);
+            return;
+        }
+        int first = firstRow;
+        int end = firstRow + rowCount;
+        // Absorb every pending span the new one overlaps or touches.
+        for (int i = foregroundPendingSpanCount - 1; i >= 0; i--) {
+            if (foregroundPendingSpanFirst[i] <= end && first <= foregroundPendingSpanEnd[i]) {
+                first = Math.min(first, foregroundPendingSpanFirst[i]);
+                end = Math.max(end, foregroundPendingSpanEnd[i]);
+                removeForegroundPendingSpan(i);
+            }
+        }
+        foregroundPendingSpanFirst[foregroundPendingSpanCount] = first;
+        foregroundPendingSpanEnd[foregroundPendingSpanCount] = end;
+        foregroundPendingSpanCount++;
+        if (foregroundPendingSpanCount > MAX_FOREGROUND_ROW_SPANS) {
+            mergeClosestForegroundPendingSpans();
+        }
+    }
+
+    /**
+     * Republishes tile columns {@code firstColumn..firstColumn+columnCount-1} (every row)
+     * of the foreground array that is already resident. Any other array or geometry, or a
+     * pending full upload, takes the ordinary {@link #setTilemapData} path.
+     */
+    void setForegroundTilemapColumns(byte[] data, int widthTiles, int heightTiles,
+                                     int firstColumn, int columnCount) {
+        if (foregroundDirty || data != foregroundData || widthTiles != foregroundWidthTiles
+                || heightTiles != foregroundHeightTiles || columnCount <= 0
+                || firstColumn < 0 || firstColumn > widthTiles - columnCount) {
+            setTilemapData(Layer.FOREGROUND, data, widthTiles, heightTiles);
+            return;
+        }
+        foregroundPendingColumns.add(firstColumn, firstColumn + columnCount);
+    }
+
+    /**
+     * Registers the owner of the resident foreground array while parts of it are still
+     * undrawn, or clears it ({@code null}). Replacing the array clears it as well.
+     */
+    void setForegroundCoverage(byte[] data, ForegroundCoverage coverage) {
+        if (coverage == null) {
+            foregroundCoverage = null;
+        } else if (data == foregroundData) {
+            foregroundCoverage = coverage;
+        }
+    }
+
+    ForegroundCoverage foregroundCoverageForDiagnostics() { return foregroundCoverage; }
+
+    int foregroundPendingColumnCountForDiagnostics() { return foregroundPendingColumns.total(); }
+
+    /**
+     * Asks the coverage owner to draw what this foreground draw can sample: screen X
+     * {@code 0..windowWidth-1} shifted by the uniform world offset, or by each line's
+     * H-scroll word when per-line scroll is active (plus the at most 3px LZ shimmer).
+     * Per-line scroll whose words are not known here (a texture supplied by another
+     * owner) covers the whole image.
+     */
+    private void coverForegroundDraw(int windowWidth, float worldOffsetX) {
+        ForegroundCoverage coverage = foregroundCoverage;
+        byte[] data = foregroundData;
+        int first;
+        int last;
+        if (perLineScroll) {
+            if (!perLineForegroundRangeKnown) {
+                coverage.coverAll(data);
+                return;
+            }
+            first = -perLineForegroundMaxScroll;
+            last = -perLineForegroundMinScroll + windowWidth - 1;
+        } else {
+            first = (int) Math.floor(worldOffsetX);
+            last = first + windowWidth;
+        }
+        coverage.coverColumns(data, first - FOREGROUND_COVERAGE_SLACK_PX, last + FOREGROUND_COVERAGE_SLACK_PX);
+    }
+
+    /** Shimmer (3px) and fractional offsets, rounded up to a tile pair. */
+    private static final int FOREGROUND_COVERAGE_SLACK_PX = 16;
+
+    private void recordPerLineForegroundRange(IntIndexedView packedHScroll) {
+        int min = Integer.MAX_VALUE;
+        int max = Integer.MIN_VALUE;
+        for (int i = 0, n = packedHScroll.size(); i < n; i++) {
+            int word = (short) (packedHScroll.get(i) >>> 16);
+            min = Math.min(min, word);
+            max = Math.max(max, word);
+        }
+        perLineForegroundMinScroll = min;
+        perLineForegroundMaxScroll = max;
+        perLineForegroundRangeKnown = true;
+    }
+
+    private void recordPerLineForegroundRange(int[] packedHScroll) {
+        int min = Integer.MAX_VALUE;
+        int max = Integer.MIN_VALUE;
+        for (int packed : packedHScroll) {
+            int word = (short) (packed >>> 16);
+            min = Math.min(min, word);
+            max = Math.max(max, word);
+        }
+        perLineForegroundMinScroll = min;
+        perLineForegroundMaxScroll = max;
+        perLineForegroundRangeKnown = true;
+    }
+
+    private void removeForegroundPendingSpan(int index) {
+        foregroundPendingSpanCount--;
+        foregroundPendingSpanFirst[index] = foregroundPendingSpanFirst[foregroundPendingSpanCount];
+        foregroundPendingSpanEnd[index] = foregroundPendingSpanEnd[foregroundPendingSpanCount];
+    }
+
+    /** Joins the two disjoint spans with the fewest rows between them. */
+    private void mergeClosestForegroundPendingSpans() {
+        int bestA = 0;
+        int bestB = 1;
+        int bestGap = Integer.MAX_VALUE;
+        for (int a = 0; a < foregroundPendingSpanCount; a++) {
+            for (int b = a + 1; b < foregroundPendingSpanCount; b++) {
+                int gap = Math.max(foregroundPendingSpanFirst[a], foregroundPendingSpanFirst[b])
+                        - Math.min(foregroundPendingSpanEnd[a], foregroundPendingSpanEnd[b]);
+                if (gap < bestGap) {
+                    bestGap = gap;
+                    bestA = a;
+                    bestB = b;
+                }
+            }
+        }
+        foregroundPendingSpanFirst[bestA] = Math.min(foregroundPendingSpanFirst[bestA], foregroundPendingSpanFirst[bestB]);
+        foregroundPendingSpanEnd[bestA] = Math.max(foregroundPendingSpanEnd[bestA], foregroundPendingSpanEnd[bestB]);
+        removeForegroundPendingSpan(bestB);
+    }
+
+    /** Diagnostics: pending foreground rows, first pending row and span count (0 = none). */
+    int foregroundPendingRowCountForDiagnostics() {
+        int rows = 0;
+        for (int i = 0; i < foregroundPendingSpanCount; i++) {
+            rows += foregroundPendingSpanEnd[i] - foregroundPendingSpanFirst[i];
+        }
+        return rows;
+    }
+
+    int foregroundPendingFirstRowForDiagnostics() {
+        int first = Integer.MAX_VALUE;
+        for (int i = 0; i < foregroundPendingSpanCount; i++) first = Math.min(first, foregroundPendingSpanFirst[i]);
+        return first;
+    }
+
+    int foregroundPendingSpanCountForDiagnostics() { return foregroundPendingSpanCount; }
+    boolean foregroundFullUploadPendingForDiagnostics() { return foregroundDirty; }
 
     /**
      * Publishes a complete physical Plane B texture while retaining its logical
@@ -386,6 +662,7 @@ public class TilemapGpuRenderer {
     public void enablePerLineScroll(int hScrollTextureId, float screenHeight,
             float vdpWrapWidth, float nametableBase, float sampleYOffsetPx) {
         this.perLineScroll = true;
+        this.perLineForegroundRangeKnown = false;
         this.perLineHScrollTextureId = hScrollTextureId;
         this.perLineScreenHeight = screenHeight;
         this.perLineVdpWrapWidth = vdpWrapWidth;
@@ -405,7 +682,7 @@ public class TilemapGpuRenderer {
 
     /**
      * Enable per-scanline foreground scroll for the next render() call from packed HScroll data.
-     * Extracts FG values (high 16-bit word) and uploads them to a dedicated 1D texture.
+     * Extracts FG values (high 16-bit word) and uploads them to a dedicated one-row texture.
      */
     public void enablePerLineForegroundScroll(int[] packedHScroll) {
         if (packedHScroll == null || packedHScroll.length == 0) {
@@ -413,7 +690,8 @@ public class TilemapGpuRenderer {
             return;
         }
         foregroundLineScrollBuffer.upload(packedHScroll);
-        enablePerLineScroll(foregroundLineScrollBuffer.getTextureId(), 224.0f, 0.0f, 0.0f, 0.0f);
+        enablePerLineScroll(foregroundLineScrollBuffer.getTextureId(), foregroundLineScrollBuffer.lineCount(), 0.0f, 0.0f, 0.0f);
+        if (foregroundCoverage != null) recordPerLineForegroundRange(packedHScroll);
     }
 
     public void enablePerLineForegroundScroll(IntIndexedView packedHScroll) {
@@ -422,7 +700,8 @@ public class TilemapGpuRenderer {
             return;
         }
         foregroundLineScrollBuffer.upload(packedHScroll);
-        enablePerLineScroll(foregroundLineScrollBuffer.getTextureId(), 224.0f, 0.0f, 0.0f, 0.0f);
+        enablePerLineScroll(foregroundLineScrollBuffer.getTextureId(), foregroundLineScrollBuffer.lineCount(), 0.0f, 0.0f, 0.0f);
+        if (foregroundCoverage != null) recordPerLineForegroundRange(packedHScroll);
     }
 
     /**
@@ -580,10 +859,35 @@ public class TilemapGpuRenderer {
         }
 
         if (layer == Layer.FOREGROUND) {
+            if (foregroundCoverage != null) {
+                // Draws undrawn parts of the image this pass samples; queues their columns.
+                coverForegroundDraw(windowWidth, worldOffsetX);
+            }
             if (foregroundDirty) {
                 tilemapTexture.upload(tilemapData, tilemapWidthTiles, tilemapHeightTiles);
                 foregroundDirty = false;
+            } else {
+                for (int i = 0; i < foregroundPendingColumns.count(); i++) {
+                    int first = foregroundPendingColumns.first(i);
+                    if (!tilemapTexture.uploadColumns(tilemapData, tilemapWidthTiles, tilemapHeightTiles,
+                            first, first, foregroundPendingColumns.end(i) - first)) {
+                        tilemapTexture.upload(tilemapData, tilemapWidthTiles, tilemapHeightTiles);
+                        foregroundPendingSpanCount = 0;
+                        break;
+                    }
+                }
+                for (int i = 0; i < foregroundPendingSpanCount; i++) {
+                    int first = foregroundPendingSpanFirst[i];
+                    if (!tilemapTexture.uploadRows(tilemapData, tilemapWidthTiles, tilemapHeightTiles,
+                            first, first, foregroundPendingSpanEnd[i] - first)) {
+                        // Texture recreated or resized since the last full upload.
+                        tilemapTexture.upload(tilemapData, tilemapWidthTiles, tilemapHeightTiles);
+                        break;
+                    }
+                }
             }
+            foregroundPendingSpanCount = 0;
+            foregroundPendingColumns.clear();
         } else if (backgroundDirty) {
             tilemapTexture.upload(tilemapData, tilemapWidthTiles, tilemapHeightTiles);
             backgroundDirty = false;
@@ -606,31 +910,31 @@ public class TilemapGpuRenderer {
             lookupDirty = false;
         }
 
-        // Bind all sampler1D units before shader.use().
-        // macOS may validate samplers at program-use time.
         int patternLookupTextureId = patternLookup.getTextureId();
-        int boundPatternLookupTexture = patternLookupTextureId != 0 ? patternLookupTextureId : dummyTexture1dId;
-        int boundHScrollTexture = (perLineScroll && perLineHScrollTextureId != 0) ? perLineHScrollTextureId : dummyTexture1dId;
+        int boundPatternLookupTexture = patternLookupTextureId != 0 ? patternLookupTextureId : dummyScrollTextureId;
+        int boundHScrollTexture = (perLineScroll && perLineHScrollTextureId != 0) ? perLineHScrollTextureId : dummyScrollTextureId;
         int columnVScrollTextureId = columnVScrollBuffer.getTextureId();
         int boundColumnVScrollTexture = (perColumnVScroll && columnVScrollTextureId != 0)
-                ? columnVScrollTextureId : dummyTexture1dId;
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_1D, boundPatternLookupTexture);
-        glActiveTexture(GL_TEXTURE5);
-        glBindTexture(GL_TEXTURE_1D, boundHScrollTexture);
-        glActiveTexture(GL_TEXTURE6);
-        glBindTexture(GL_TEXTURE_1D, boundColumnVScrollTexture);
-
+                ? columnVScrollTextureId : dummyScrollTextureId;
+        if (backgroundProjection != null) {
+            if (backgroundProjection.columnVScrollTexture() != 0) {
+                boundColumnVScrollTexture = backgroundProjection.columnVScrollTexture();
+            }
+            int lineVScrollTextureId = backgroundProjection.lineVScrollTexture();
+            glActiveTexture(GL_TEXTURE7);
+            glBindTexture(GL_TEXTURE_2D, lineVScrollTextureId != 0 ? lineVScrollTextureId : dummyScrollTextureId);
+        }
         shader.use();
         if (columnPhaseShader != shader) {
             columnPhaseShader = shader;
-            columnPhaseLocation = org.lwjgl.opengl.GL20.glGetUniformLocation(shader.getProgramId(), "ColumnPhaseX");
+            columnPhaseLocation = com.openggf.platform.gl.GL.glGetUniformLocation(shader.getProgramId(), "ColumnPhaseX");
         }
-        org.lwjgl.opengl.GL20.glUniform1f(columnPhaseLocation, cinematicColumnPhaseX);
+        com.openggf.platform.gl.GL.glUniform1f(columnPhaseLocation, cinematicColumnPhaseX);
         shader.cacheUniformLocations();
         shader.setTotalPaletteLines((float) RenderContext.getTotalPaletteLines());
 
         shader.setTextureUnits(0, 1, 2, 3, 4);
+        shader.setSecondAtlasTexture(8);
         shader.setTilemapDimensions(tilemapWidthTiles, tilemapHeightTiles);
         shader.setTilemapRingBase(renderRingBaseX, renderRingBaseY);
         shader.setAtlasDimensions(atlasWidth, atlasHeight);
@@ -653,7 +957,9 @@ public class TilemapGpuRenderer {
         // Always assign HScrollTexture to unit 5 to satisfy macOS sampler validation.
         shader.setHScrollTexture(5);
         shader.setVScrollColumnTexture(6);
-        shader.setPerColumnVScroll(perColumnVScroll);
+        shader.setPerColumnVScroll(perColumnVScroll
+                || (backgroundProjection != null && backgroundProjection.columnVScrollTexture() != 0));
+        shader.setBackgroundProjection(backgroundProjection);
         // The column texture is sized from the configured screen width, while
         // windowWidth is the FBO render width for BG passes (e.g. 512 at native
         // 320), so the shader must sample with the texture's own entry count.
@@ -663,11 +969,16 @@ public class TilemapGpuRenderer {
         }
         shader.setShimmerParams(shimmerFrameCounter, shimmerStyle);
 
+        PatternAtlas atlas = atlasSource.get();
+        int secondPage = atlas != null && atlas.getTextureId() == atlasTextureId ? atlas.getTextureId(1) : 0;
+        glActiveTexture(GL_TEXTURE8);
+        glBindTexture(GL_TEXTURE_2D, secondPage != 0 ? secondPage : dummyTextureId);
+
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, tilemapTexture.getTextureId());
 
         glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_1D, boundPatternLookupTexture);
+        glBindTexture(GL_TEXTURE_2D, boundPatternLookupTexture);
 
         glActiveTexture(GL_TEXTURE2);
         glBindTexture(GL_TEXTURE_2D, atlasTextureId);
@@ -676,18 +987,18 @@ public class TilemapGpuRenderer {
         glBindTexture(GL_TEXTURE_2D, paletteTextureId);
 
         glActiveTexture(GL_TEXTURE4);
-        // Use dummy texture when no underwater palette is available to avoid
-        // macOS OpenGL driver warnings about unbound samplers.
-        glBindTexture(GL_TEXTURE_2D, underwaterPaletteTextureId != 0 ? underwaterPaletteTextureId : dummyTextureId);
+        // Keep both palette samplers valid and identically shaped even
+        // before a water split becomes active. Dry draws read only unit 3.
+        glBindTexture(GL_TEXTURE_2D, underwaterPaletteTextureId != 0 ? underwaterPaletteTextureId : paletteTextureId);
 
         // Always bind HScrollTexture to unit 5 to satisfy macOS sampler validation.
-        // Use dummy 1D texture when per-line scroll is not active.
+        // Use dummy one-row texture when per-line scroll is not active.
         glActiveTexture(GL_TEXTURE5);
-        glBindTexture(GL_TEXTURE_1D, boundHScrollTexture);
+        glBindTexture(GL_TEXTURE_2D, boundHScrollTexture);
 
         // Bind per-column VScroll texture (or dummy when disabled).
         glActiveTexture(GL_TEXTURE6);
-        glBindTexture(GL_TEXTURE_1D, boundColumnVScrollTexture);
+        glBindTexture(GL_TEXTURE_2D, boundColumnVScrollTexture);
 
         if (layer == Layer.FOREGROUND && foregroundWindow != null) {
             drawWithForegroundWindow(windowWidth, windowHeight, viewportX, viewportY, viewportWidth, viewportHeight);
@@ -794,15 +1105,22 @@ public class TilemapGpuRenderer {
     }
 
     private boolean clipHorizontal;
+    private TilemapGpuRendererInternalAccess.BackgroundProjection backgroundProjection;
+
+    void setBackgroundProjection(TilemapGpuRendererInternalAccess.BackgroundProjection projection) {
+        backgroundProjection = projection;
+    }
 
     /** One draw only; finite foreground layout sampling must not repeat at its edges. */
     void setClipHorizontal(boolean value) { clipHorizontal = value; }
 
     private void resetOneShotRenderState() {
         clipHorizontal = false;
+        backgroundProjection = null;
         foregroundWindow = null;
         foregroundVerticalScrollSplit = null;
         perLineScroll = false;
+        perLineForegroundRangeKnown = false;
         perLineScrollSampleYOffsetPx = 0.0f;
         upperBandWrapHeightPx = 0.0f;
         upperBandWrapWidthTiles = 0.0f;
@@ -813,7 +1131,7 @@ public class TilemapGpuRenderer {
     }
 
     protected boolean hasPendingOneShotRenderState() {
-        return clipHorizontal || foregroundWindow != null || foregroundVerticalScrollSplit != null || perLineScroll || perColumnVScroll
+        return clipHorizontal || backgroundProjection != null || foregroundWindow != null || foregroundVerticalScrollSplit != null || perLineScroll || perColumnVScroll
                 || perLineScrollSampleYOffsetPx != 0.0f
                 || upperBandWrapHeightPx != 0.0f
                 || upperBandWrapWidthTiles != 0.0f
@@ -925,6 +1243,7 @@ public class TilemapGpuRenderer {
     }
 
     /** @deprecated use {@link #getBackgroundRingBaseXTiles()}. */
+    @EngineOnly
     @Deprecated
     public int getBackgroundRingBaseTiles() {
         return getBackgroundRingBaseXTiles();
@@ -1110,14 +1429,15 @@ public class TilemapGpuRenderer {
             glDeleteTextures(dummyTextureId);
             dummyTextureId = 0;
         }
-        if (dummyTexture1dId != 0) {
-            glDeleteTextures(dummyTexture1dId);
-            dummyTexture1dId = 0;
+        if (dummyScrollTextureId != 0) {
+            glDeleteTextures(dummyScrollTextureId);
+            dummyScrollTextureId = 0;
         }
         columnVScrollBuffer.cleanup();
         foregroundLineScrollBuffer.cleanup();
         backgroundTexture.cleanup();
         foregroundTexture.cleanup();
+        foregroundPendingSpanCount = 0;
         foregroundWindowTexture.cleanup();
         uploadedWindowDescriptors = null;
         foregroundWindow = null;

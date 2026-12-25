@@ -4,6 +4,7 @@ import com.openggf.audio.GameSound;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.TouchCategory;
 import com.openggf.level.objects.TouchResponseResult;
+import com.openggf.level.objects.mod.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
@@ -34,6 +35,69 @@ final class Guard {
         return result.category() == TouchCategory.HURT
                 || (result.category() == TouchCategory.ENEMY || result.category() == TouchCategory.BOSS)
                 && !attacking(player);
+    }
+
+    /**
+     * Resolves a touch contact through {@link ModTouchPolicy} before native hurt dispatch.
+     */
+    static TouchResolution resolve(ObjectServices services, TouchContact contact, boolean consumeOnHit) {
+        var player = contact.player();
+        if (player.cpu() || !player.harmfulHitEligible()) {
+            return TouchResolution.nativeDispatch();
+        }
+        var run = services.gameService(RunState.class);
+        int recovery = run == null ? INVULNERABLE_FRAMES : run.hurtRecovery();
+        if (player.shield()) {
+            return TouchResolution.replaceHit(
+                    PlayerHitEdit.survive(player.rings(), ShieldChange.REMOVE, recovery), consumeOnHit);
+        }
+        int rings = player.rings();
+        int toll = run == null ? RunState.BASE_TOLL : run.toll(rings);
+        if (rings <= toll) {
+            if (run != null && run.revives > 0) {
+                return TouchResolution.replaceHit(
+                        PlayerHitEdit.survive(run.reviveRings(), ShieldChange.KEEP, REVIVE_INVULNERABLE_FRAMES),
+                        consumeOnHit);
+            }
+            return TouchResolution.replaceHit(PlayerHitEdit.lethal(), consumeOnHit);
+        }
+        return TouchResolution.replaceHit(
+                PlayerHitEdit.survive(rings - toll, ShieldChange.KEEP, recovery), consumeOnHit);
+    }
+
+    /** Applies audio, ring spill, and run bookkeeping after a committed {@link TouchEffect#REPLACED_HIT}. */
+    static boolean afterResolved(ObjectServices services, TouchOutcome outcome) {
+        if (outcome.effect() != TouchEffect.REPLACED_HIT) return false;
+        var before = outcome.contact().player();
+        var after = outcome.playerAfter();
+        var run = services.gameService(RunState.class);
+        Stage stage = Stage.find(services);
+        if (before.shield() && !after.shield()) {
+            services.audioManager().playSfx(GameSound.HURT);
+            if (stage != null) stage.onPlayerHit(0);
+            return true;
+        }
+        if (after.dead()) {
+            return true;
+        }
+        int rings = before.rings();
+        int toll = run == null ? RunState.BASE_TOLL : run.toll(rings);
+        if (rings <= toll && run != null && run.revives > 0) {
+            run.revives--;
+            run.freeRings += after.rings();
+            services.playSfx(0xBF); // S2 sfx_ContinueJingle.
+            if (stage != null) stage.onRevive();
+            return true;
+        }
+        int lost = Math.max(0, rings - after.rings());
+        services.audioManager().playSfx(GameSound.RING_SPILL);
+        if (stage != null) {
+            if (run == null || !run.rule(Rules.BRITTLE)) {
+                stage.spillRings(after.centreX(), after.centreY(), Math.max(1, lost / 2));
+            }
+            stage.onPlayerHit(lost);
+        }
+        return true;
     }
 
     /**

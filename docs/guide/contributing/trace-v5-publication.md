@@ -16,9 +16,24 @@ native implementation. Both are opaque provenance; neither selects parsing or
 replay. `lua_script_version` was removed, not renamed. V5 also removes
 `csv_version`, `ss_csv_version`, `hardware_timing_schema`, and `run_schema`.
 
+Refreshing canonical fixtures follows this order. Each box is a section below;
+nothing is copied into `src/test/resources/traces` before the approval step.
+
+```mermaid
+flowchart LR
+    A[Capture to a new<br/>scratch root] --> B[Validate and compare<br/>against the installed fleet]
+    B --> C[Replay Java tests<br/>from the scratch root]
+    C --> D[Freeze exact bytes<br/>and deltas]
+    D --> E[User approves<br/>those bytes]
+    E --> F[Install atomically<br/>and re-run gates]
+```
+
+For a first personal trace that is not published, use
+[Making your own traces](making-traces.md) instead.
+
 ## Capture matrix
 
-All production capture uses `tools/tracechaser/bizhawk-headless/run.sh --mode trace` with a
+Cartridge capture uses `tools/tracechaser/bizhawk-headless/run.sh --mode trace` with a
 verified user-supplied ROM and a destination that does not exist.
 
 | Family | Input and selector | Output shape |
@@ -27,18 +42,34 @@ verified user-supplied ROM and a destination that does not exist.
 | S1 complete/named run | BK2 + `--trace-profile complete_run` or `--run-id <id>` | segments; named runs include a manifest |
 | S1 credits demos | no BK2; `--trace-profile credits_demo --credits-target all` | all eight ROM-owned credits fixtures atomically |
 | S2 standard/level select | BK2 + profile; optional `--gameplay-segment <n>` | one selected gameplay segment |
-| S2 complete/named run | BK2 + `--trace-profile complete_run` or `--run-id <id>` | segments and optional manifest |
+| S2 complete/named run | BK2 + `--run-id <id>` | segments and mandatory manifest |
 | S3K standard | BK2 + `--trace-profile aiz_end_to_end`, `level_gated_reset_aware`, or `gameplay_unlock` | one fixture |
 | S3K complete/named run | BK2 + `--trace-profile complete_run` or `--run-id <id>` | level, bonus, and special-stage segments; optional manifest |
+
+Sonic CD (USA) uses the same native harness with `--scd-trace` and explicit
+CUE/BIN, BIOS and power-on BK2 inputs. See the [TraceChaser stage workflow](https://github.com/OpenGGF/TraceChaser/blob/main/bizhawk-headless/README.md#sonic-cd-stage-recorder)
+for capture and repeatability commands. A CD stage candidate contains
+`metadata.json`, `physics.csv.gz`, `aux_state.jsonl.gz` and
+`vint_service_timing.jsonl.gz`, even when the last stream is logically empty.
+Keep the candidate and the local movie in scratch. Freeze stored and logical
+sizes and SHA-256 before requesting approval of the exact candidate bytes.
 
 Ordinary level rows have 42 columns, or 43 with trailing `life_count`. Special stages have fixed game/profile
 widths: S1 14, S2 48, and S3K 20. Presence of
 `hardware_timing.jsonl` (or its `.gz` sibling) enables the one current hardware
-timing registry. The loader prefers a plain sibling when both exist and applies
-the same strict UTF-8 and event validation after decompression. Every run
+timing registry. The native recorder accepts `--compress-threshold 0` to
+gzip segment and interstitial timing even for an empty queue. Publish a
+single file per stream. The validator rejects a plain and gzip pair.
+The same strict UTF-8 and event checks apply after decompression. Every run
 manifest has `dynamic_art_gap_transitions`, including an empty array.
+
+<details>
+<summary>S3K initialization timing streams</summary>
+
 S3K complete-run capture can opt into a run-root `initialization_timing.jsonl`
-stream. Its absolute BK2 row namespace, independently selected ROM-backed phase
+stream. S1 and KiS2 complete runs use the same `--initialization-timing` flag;
+KiS2 represents every Level entry after the cold load, and
+`TestCommittedKis2InitializationTimingFixture` pins its committed payload. Its absolute BK2 row namespace, independently selected ROM-backed phase
 identity and fail-closed service windows are distinct from comparison payloads.
 Freeze its exact native logical bytes and deterministic gzip bytes with the
 candidate inventory; installation requires the same explicit approval as other
@@ -51,6 +82,8 @@ readiness during matching represented loads outside structural segments.
 the phase stream's absolute zero-based movie namespace. Existing interstitial
 provenance is unchanged and supplies no timing authority. Producer compression
 also covers empty/tiny initialization companions.
+
+</details>
 
 ## Candidate validation and comparison
 
@@ -137,7 +170,11 @@ python3 tools/testing/maven_queue.py -Dmse=off \
 The property is confined to test fixture-path resolution. It is absent from
 default configuration, never changes runtime/gameplay state, and only maps a
 path below `src/test/resources/traces` to the same relative path below the
-scratch root.
+scratch root. Absolute paths to user-local media and temporary negative
+controls keep their own files. They receive no installed coverage.
+Each sweep observation records its fixture root. The summary rejects a
+different root even if all names and row counts match. Older observations
+without a root can support only the installed set.
 
 ## Exact-byte publication
 
@@ -154,5 +191,6 @@ scratch root.
 6. Re-run native gates, validator/comparator, fixture guards, all eight credits
    replays, the full trace fleet, and the three-ROM Java suite.
 
-Recorded timing remains subject to hard rule 4 throughout: it may delay the
+Recorded timing remains subject to runtime invariant 4 in the root
+[AGENTS.md](../../../AGENTS.md#runtime-invariants) throughout: it may delay the
 readiness of matching production work and nothing else.

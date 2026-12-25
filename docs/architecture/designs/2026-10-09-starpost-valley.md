@@ -797,7 +797,9 @@ suite (23 engine-free tests at `94c3d883c`):
   - The title screen.
   - The opening cutscene to Sonic 1's ending theme, played by the real game with scripted
     input.
-  - The morning card, and the night tally in Sonic 1's own "SONIC HAS PASSED".
+  - The morning card, and the night tally headed "NICE HARVEST!" in Sonic & Knuckles'
+    ending-credits letters (`CreditsFont`: ArtNem_CreditsText laid out by CreditsText_PlaneMap)
+    (until 2026-12-06 Sonic 1's act-clear "SONIC HAS PASSED", which read as a death notice).
   - Buildings are assembled from Green Hill's pixels (`Facades`): sod roofs of the grass lip,
     checker walls, plank doors from block 6, windows of the lake.
 - **Farm systems.**
@@ -1028,6 +1030,16 @@ bands 1–15 Marble Zone, 16–30 Labyrinth Zone, 31–40 Scrap Brain Zone, with
   route's floors and arcs over its jumps, a few extra ring groups, spikes from chamber 4 (kept only
   if the exit, elevator and every placed thing stay reached), and air-bubble vents under water.
   Chamber seed = mix(section seed, day number, chamber): the same all day, new each morning.
+- **No dead ends (`ChamberGen.stranded`).** Everywhere the entry leads, by play or thrown by a
+  hit's knockback (HurtCharacter's $200 away, $400 up), lava's floor included, must still lead
+  by play to the doorway, the hatch or the elevator. Falling out of the bottom does not count: the
+  engine's bottom boundary faints the player before the controller's pit check fires. The model's
+  airborne wall sensors sit at the centre, as in `Sonic_DoLevelCollision`, so an overhang over a
+  pit pushes Sonic back onto the floor beside it. A pocket with no way out gets a yellow spring
+  on its floor (three at most); a lava-floored one cannot hold a spring, so the cut is refused (a
+  fresh seed for a generated chamber; a different window for a landmark). Door 13's master
+  showed the trap: a hit off the Broken Temple's first pillar dropped Sonic into a lava pocket the
+  room's edge had walled in.
 - **Landmarks** (every fifth chamber; S1 windows chosen by eye from kit surveys, hand-picked entry
   and find points, Star Post elevator placed by the check): 5 The Broken Temple (MZ2, Lava Ruby),
   10 The Battlements (MZ1, Pud's Super Sunflower seed), 15 The Pillared Shrine (MZ3, Record:

@@ -17,4 +17,12 @@ public enum Element {
         this.label = label;
         this.color = color;
     }
+
+    public String key() {
+        return name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    public String label(com.openggf.mods.ModMessages messages) {
+        return messages == null ? label : messages.text("element." + key());
+    }
 }

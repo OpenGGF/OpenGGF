@@ -70,6 +70,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     private final BitSet stayActive = new BitSet();
     /** Tracks spawns destroyed while in the window - prevents respawn until they leave the window. */
     private final BitSet destroyedInWindow = new BitSet();
+    // Layout indices whose last occupant broke. The loader can still respawn
+    // them. Only a successful admission should bring back the margin picture.
+    private final BitSet destroyedForPresentation = new BitSet();
     private final BitSet pendingCursorLoad = new BitSet();
     /**
      * S3K Load_Sprites runs its X-cursor loop only on a Camera_X_pos_coarse
@@ -83,6 +86,11 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     /** Reused result buffer for {@link #pendingCursorLoadSpawns()}; see its contract. */
     private final ArrayList<ObjectSpawn> drainedCursorLoadScratch = new ArrayList<>();
     private final BitSet deferredVerticalLoad = new BitSet();
+    /** Non-canonical occurrence keys inserted into spawnIndexMap; avoids O(N) full-map scans on restore. */
+    private final Set<ObjectSpawn> noncanonicalIndexKeys =
+            Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final int[] EMPTY_INT_ARRAY = new int[0];
+    private static final long[] EMPTY_LONG_ARRAY = new long[0];
     /**
      * ROM parity: tracks spawns whose instance was deleted via out_of_range
      * during ExecuteObjects but whose cursor position hasn't changed.
@@ -101,6 +109,16 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     private boolean counterBasedRespawn;
     private boolean execThenLoadPlacement;
+    /** Sonic CD frame order: the spawner runs before the object pass, not after it. */
+    private boolean spawnerBeforeObjectPass;
+    /** A reset positioned the first window without creating it; the next frame-start pass creates it first. */
+    private boolean firstWindowPending;
+    /** See {@link #spawnUntrackedEntriesWhileLive()}. */
+    private boolean untrackedEntriesSpawnWhileLive;
+    /** See {@link #unmarkEntryOnFailedSpawn()}. */
+    private boolean failedSpawnUnmarksEntry;
+    private SpawnCallback frameStartCreate;
+    private Runnable frameStartLoad;
     private boolean twoAxisCursorPlacement;
     /**
      * ROM parity: per-game windowing strategy. When it
@@ -139,11 +157,17 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     /**
      * ROM parity: tracks scroll direction from last Placement.update().
-     * S1 ObjPosLoad backward scan (camera scrolling left) processes objects
-     * in DESCENDING X order (a0 -= 6), while forward scan uses ascending X.
-     * syncActiveSpawnsLoad uses this to sort new spawns accordingly.
+     * The backward cursor walks the source list in reverse. Preserve the cursor's
+     * direction when materializing a batch through syncActiveSpawnsLoad.
      */
     private boolean lastScrollBackward;
+    private Comparator<ObjectSpawn> forwardLoadOrder = Comparator
+            .comparingInt(ObjectSpawn::x)
+            .thenComparingInt(this::getSpawnIndex);
+    private Comparator<ObjectSpawn> backwardLoadOrder = Comparator
+            .comparingInt(ObjectSpawn::x)
+            .reversed()
+            .thenComparing(Comparator.comparingInt(this::getSpawnIndex).reversed());
 
     /**
      * Callback for inline instance creation during cursor advancement.
@@ -245,8 +269,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     /**
      * Adjusts tracking state after a camera wrap-back so that the next
-     * {@link #update(int)} call sees a small positive delta instead of a
-     * large negative one, preventing a spurious {@link #refreshWindow(int)}.
+     * {@link #update(int)} call advances from the wrapped coarse position.
      *
      * @param wrapDelta positive distance the camera X was decreased
      */
@@ -320,6 +343,126 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         this.execThenLoadPlacement = true;
     }
 
+    /**
+     * Binds the owning manager's creation and load passes used by the frame-start
+     * spawner. The manager binds them once at construction; they run only while
+     * {@link #enableSpawnerBeforeObjectPass()} is in effect.
+     */
+    void bindFrameStartSpawner(SpawnCallback create, Runnable load) {
+        this.frameStartCreate = create;
+        this.frameStartLoad = load;
+    }
+
+    /**
+     * Counter-based placement whose spawner runs before the object pass, as Sonic CD's
+     * {@code SpawnObjects; RunObjects} (Level/Main.asm:402-403) with the camera the previous
+     * frame left. Its scan uses that camera's coarse X while preserving both layout cursors
+     * (SpawnObjects_Main, Level/Object Spawner.asm:109-120).
+     *
+     * <p>The level's first window loads in that same pass: {@code objSpawnRoutine} 0 runs
+     * {@code SpawnObjects_Init} and falls into the forward walk inside the first main-loop
+     * iteration's {@code SpawnObjects} (Object Spawner.asm:26-107; Level/Main.asm:400-403), after
+     * level initialization has filled its fixed slots, including Tidal Tempest's water surface
+     * written straight into the first dynamic slot ({@code move.b #4,object_spawn_pool+obj.id},
+     * r4/main.asm:249). A reset therefore positions the cursors without creating the window;
+     * {@link #runSpawnerBeforeObjectPass(int)} creates it into the slots those writes left free.
+     */
+    void enableSpawnerBeforeObjectPass() {
+        this.spawnerBeforeObjectPass = true;
+    }
+
+    /**
+     * Native cursors stop at the first record beyond the edge, even when a later
+     * record has a lower X. See OPL_MovedRight (_inc/ObjPosLoad.asm:185-201),
+     * ObjectsManager_GoingForward (s2.asm:33101-33117) and
+     * loc_1B8D2 (sonic3k.asm:37685-37704). Call before the next window reset.
+     */
+    void setStoredLayoutOrder(boolean storedOrder) {
+        if (storedOrder == usesStoredOrder()) {
+            return;
+        }
+        setStoredOrder(storedOrder);
+        replaceSpawns(nativePlacementSource);
+        forwardLoadOrder = storedOrder
+                ? Comparator.comparingInt(this::getSpawnIndex)
+                : Comparator.comparingInt(ObjectSpawn::x).thenComparingInt(this::getSpawnIndex);
+        backwardLoadOrder = forwardLoadOrder.reversed();
+    }
+
+    /**
+     * An entry without a saved-flags bit is spawned every time a cursor walks over it, whether or not an earlier
+     * object from it is still live: Sonic CD {@code SpawnObject} skips an entry only through its saved-flags
+     * {@code bset #7} (Object Spawner.asm:267-279); otherwise {@code .Spawn} (:281-282) takes the first free slot
+     * through {@code FindObjSlot} (:329-340), with no test of the slots already in use. An object that never despawns (or is still in range when its entry
+     * leaves the window and comes back) is copied again. Without this rule an entry has at most one live object.
+     */
+    void spawnUntrackedEntriesWhileLive() {
+        this.untrackedEntriesSpawnWhileLive = true;
+    }
+
+    /**
+     * A saved-flags entry whose spawn finds no free slot has its loaded bit cleared again before the scan stops
+     * (Sonic CD {@code .SpawnFailed}, {@code bclr #7,2(a2,d3.w)}, Object Spawner.asm:144-151, 198-201; see
+     * {@link com.openggf.game.internal.FailedSpawnUnmarksEntry}). Without the rule the bit stays set, as in Sonic 1.
+     */
+    void unmarkEntryOnFailedSpawn() {
+        this.failedSpawnUnmarksEntry = true;
+    }
+
+    /**
+     * The key of a further live copy of {@code source}, whose earlier object is still registered, under
+     * {@link #spawnUntrackedEntriesWhileLive()}; {@code null} (no new object) for a tracked entry or without the
+     * rule. The copy is a new identity bound to the source's layout index, so each copy keeps its own registration.
+     */
+    ObjectSpawn untrackedLiveCopy(ObjectSpawn source) {
+        if (!counterBasedRespawn && (!loadsStoredEntriesInline() || source.ownerModId() != null
+                || source.layoutIndex() < 0)) return null;
+        int index = untrackedEntriesSpawnWhileLive && !source.respawnTracked() ? getSpawnIndex(source) : -1;
+        if (index < 0) return null;
+        ObjectSpawn copy = identityCopy(source);
+        spawnIndexMap.put(copy, index);
+        noncanonicalIndexKeys.add(copy);
+        return copy;
+    }
+
+    private static ObjectSpawn identityCopy(ObjectSpawn source) {
+        return new ObjectSpawn(source.x(), source.y(), source.objectId(), source.subtype(),
+                source.renderFlags(), source.respawnTracked(), source.rawYWord(), source.layoutIndex(),
+                source.ownerModId(), source.objectKey(), source.authoredProperties());
+    }
+
+    /**
+     * The order a batch of newly admitted spawns is created in, so FindFreeObj hands out
+     * ascending slots in the spawner's walk order: forward scans walk the layout forwards
+     * ({@code a0 += 6}), backward scans backwards ({@code a0 -= 6}). By X, then by layout
+     * index for sorted layouts. Stored layouts use their source indices.
+     */
+    Comparator<ObjectSpawn> newSpawnLoadOrder() {
+        return lastScrollBackward ? backwardLoadOrder : forwardLoadOrder;
+    }
+
+    boolean spawnerBeforeObjectPass() {
+        return spawnerBeforeObjectPass;
+    }
+
+    /**
+     * Runs the frame-start spawner pass. A game whose reserved slots run in its own fixed pass
+     * calls this first, because the spawner precedes every slot (Level/Main.asm:402-403); the
+     * ordinary object pass then finds the cursors already at this camera and adds nothing.
+     * A no-op unless {@link #enableSpawnerBeforeObjectPass()} is in effect.
+     */
+    void runSpawnerBeforeObjectPass(int cameraX) {
+        if (!spawnerBeforeObjectPass) return;
+        if (firstWindowPending) {
+            // The reset's window is the front of the same layout walk: create it before the cursor
+            // continues to this pass's camera, so one walk hands out slots in stored order.
+            firstWindowPending = false;
+            frameStartLoad.run();
+        }
+        extendForPostCamera(cameraX, frameStartCreate);
+        frameStartLoad.run();
+    }
+
     void setTwoAxisCursorPlacement(boolean twoAxisCursorPlacement) {
         this.twoAxisCursorPlacement = twoAxisCursorPlacement;
         if (twoAxisCursorPlacement && objState.length < spawns.size()) {
@@ -331,19 +474,11 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         this.windowingStrategy = strategy != null ? strategy : ObjectWindowingStrategy.LEGACY;
     }
 
-    boolean reservedSlotWaitsForNextObjectPass(int slotIndex, boolean updating,
-            int currentGlobalExecSlot, ObjectSlotLayout slotLayout) {
-        if (!updating || currentGlobalExecSlot < 0 || !slotLayout.isDynamicSlot(slotIndex)) {
-            return false;
-        }
-        return slotIndex <= currentGlobalExecSlot;
-    }
-
     boolean reallocateToFirstFreeDynamicSlot(AbstractObjectInstance object,
             SlotAllocator slotAllocator, ObjectSlotLayout slotLayout,
             ObjectInstance[] execOrder, boolean updating,
             BitSet slotsFreedDuringObjectPass, java.util.function.IntSupplier plainAllocator) {
-        if (object == null || !slotLayout.isDynamicSlot(object.getSlotIndex())) {
+        if (object == null || !slotAllocator.isAllocatableSlot(object.getSlotIndex())) {
             return false;
         }
         int oldSlot = object.getSlotIndex();
@@ -357,7 +492,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             return false;
         }
         object.setSlotIndex(newSlot);
-        int oldExecIndex = slotLayout.toExecIndex(oldSlot);
+        // The native helper's historical offset is retained for native slots.
+        int oldExecIndex = slotAllocator.isOverflowSlot(oldSlot) ? oldSlot
+                : slotLayout.toExecIndex(oldSlot);
         if (oldExecIndex >= 0 && oldExecIndex < execOrder.length
                 && execOrder[oldExecIndex] == object) {
             execOrder[oldExecIndex] = null;
@@ -416,6 +553,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (rememberRespawnTrackedSpawn && spawn != null && spawn.respawnTracked()) {
             markRemembered(spawn);
         }
+        // A formation's root may disappear while other members remain.
+        // Each part owns its visibility (for example, uncollected rings).
+        if (!(instance instanceof DormantObjectFormation)) recordDestruction(spawn);
         removeFromActive(spawn);
         return true;
     }
@@ -440,7 +580,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     }
 
     /**
-     * Load_Sprites' Camera_Y strip start d3 (sonic3k.asm:37719-37763), or -1 when
+     * Camera_Y strip start d3 in loc_1B91A (sonic3k.asm:37720-37766), or -1 when
      * the pass loads nothing. The coarse words compare signed ({@code bge}), so a
      * wrapped camera moving from $FF00 to $0680 counts as moving down.
      */
@@ -519,7 +659,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      * <ul>
      *   <li>forward load / right trim edge = {@code loadCoarse + $280} at native width,
      *       widened only to {@code viewportWidth + $80} when that is larger
-     *       ({@code ObjectsManager_GoingForward} right cursor, s2.asm:33099;
+     *       ({@code ObjectsManager_GoingForward} right cursor, s2.asm:33101-33117;
      *       {@code GoingBackward} right trim, s2.asm:33076)</li>
      *   <li>backward load / left trim edge = {@code loadCoarse - $80}
      *       ({@code GoingBackward} left cursor, s2.asm:33045;
@@ -593,30 +733,43 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.PlacementSnapshot captureRewindState(
             int twoAxisCameraYCoarse, int s2LatchedCameraX) {
-        int[] activeIndices = active.stream()
-                .mapToInt(this::getSpawnIndex)
-                .filter(index -> index >= 0)
-                .toArray();
+        int[] activeIndices = collectActiveSpawnIndices();
 
-        List<com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry> counters =
-                new ArrayList<>();
-        for (Map.Entry<ObjectSpawn, Integer> entry : spawnToCounter.entrySet()) {
-            if (twoAxisCursorPlacement && !nativeUpfrontActive) continue;
-            int index = getSpawnIndex(entry.getKey());
-            if (index >= 0) {
-                counters.add(new com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry(
-                        index, entry.getValue()));
+        List<com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry> counters;
+        if (spawnToCounter.isEmpty() || (twoAxisCursorPlacement && !nativeUpfrontActive)) {
+            counters = List.of();
+        } else {
+            counters = new ArrayList<>(spawnToCounter.size());
+            for (Map.Entry<ObjectSpawn, Integer> entry : spawnToCounter.entrySet()) {
+                int index = getSpawnIndex(entry.getKey());
+                if (index >= 0) {
+                    counters.add(new com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry(
+                            index, entry.getValue()));
+                }
+            }
+            if (counters.size() > 1) {
+                counters.sort(Comparator.comparingInt(
+                        com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry::spawnIndex));
             }
         }
-        counters.sort(Comparator.comparingInt(
-                com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.SpawnCounterEntry::spawnIndex));
+
+        int[] pendingOrder;
+        if (pendingCursorLoadOrder.isEmpty()) {
+            pendingOrder = EMPTY_INT_ARRAY;
+        } else {
+            pendingOrder = new int[pendingCursorLoadOrder.size()];
+            for (int i = 0; i < pendingOrder.length; i++) {
+                pendingOrder[i] = pendingCursorLoadOrder.get(i);
+            }
+        }
 
         return new com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.PlacementSnapshot(
                 activeIndices,
-                remembered.toLongArray(),
-                stayActive.toLongArray(),
-                destroyedInWindow.toLongArray(),
-                dormant.toLongArray(),
+                remembered.isEmpty() ? EMPTY_LONG_ARRAY : remembered.toLongArray(),
+                stayActive.isEmpty() ? EMPTY_LONG_ARRAY : stayActive.toLongArray(),
+                destroyedInWindow.isEmpty() ? EMPTY_LONG_ARRAY : destroyedInWindow.toLongArray(),
+                dormant.isEmpty() ? EMPTY_LONG_ARRAY : dormant.toLongArray(),
+                destroyedForPresentation.isEmpty() ? EMPTY_LONG_ARRAY : destroyedForPresentation.toLongArray(),
                 cursorIndex,
                 lastCameraX,
                 lastCameraChunk,
@@ -630,13 +783,33 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
                 bwdCounter,
                 compactObjState(),
                 counters,
-                pendingCursorLoad.toLongArray(),
-                pendingCursorLoadOrder.stream()
-                        .mapToInt(Integer::intValue)
-                        .toArray(),
-                deferredVerticalLoad.toLongArray(),
+                pendingCursorLoad.isEmpty() ? EMPTY_LONG_ARRAY : pendingCursorLoad.toLongArray(),
+                pendingOrder,
+                deferredVerticalLoad.isEmpty() ? EMPTY_LONG_ARRAY : deferredVerticalLoad.toLongArray(),
                 twoAxisCameraYCoarse,
                 s2LatchedCameraX);
+    }
+
+    private int[] collectActiveSpawnIndices() {
+        if (active.isEmpty()) {
+            return EMPTY_INT_ARRAY;
+        }
+        int[] buf = new int[active.size()];
+        int count = 0;
+        for (ObjectSpawn spawn : active) {
+            int index = getSpawnIndex(spawn);
+            if (index >= 0) {
+                buf[count++] = index;
+            }
+        }
+        return count == buf.length ? buf : Arrays.copyOf(buf, count);
+    }
+
+    private static void restoreBitSet(BitSet target, long[] bits) {
+        target.clear();
+        if (bits.length != 0) {
+            target.or(BitSet.valueOf(bits));
+        }
     }
 
     /**
@@ -705,24 +878,19 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             }
         }
 
-        remembered.clear();
-        remembered.or(BitSet.valueOf(snapshot.rememberedBits()));
-        stayActive.clear();
-        stayActive.or(BitSet.valueOf(snapshot.stayActiveBits()));
-        destroyedInWindow.clear();
-        destroyedInWindow.or(BitSet.valueOf(snapshot.destroyedInWindowBits()));
-        dormant.clear();
-        dormant.or(BitSet.valueOf(snapshot.dormantBits()));
-        pendingCursorLoad.clear();
-        pendingCursorLoad.or(BitSet.valueOf(snapshot.pendingCursorLoadBits()));
+        restoreBitSet(remembered, snapshot.rememberedBits());
+        restoreBitSet(stayActive, snapshot.stayActiveBits());
+        restoreBitSet(destroyedInWindow, snapshot.destroyedInWindowBits());
+        restoreBitSet(dormant, snapshot.dormantBits());
+        restoreBitSet(destroyedForPresentation, snapshot.destroyedForPresentationBits());
+        restoreBitSet(pendingCursorLoad, snapshot.pendingCursorLoadBits());
         pendingCursorLoadOrder.clear();
         for (int index : snapshot.pendingCursorLoadOrder()) {
             if (index >= 0 && index < spawns.size() && pendingCursorLoad.get(index)) {
                 pendingCursorLoadOrder.add(index);
             }
         }
-        deferredVerticalLoad.clear();
-        deferredVerticalLoad.or(BitSet.valueOf(snapshot.deferredVerticalLoadBits()));
+        restoreBitSet(deferredVerticalLoad, snapshot.deferredVerticalLoadBits());
         int restoredTwoAxisCameraYCoarse = snapshot.twoAxisCameraYCoarse();
 
         cursorIndex = snapshot.cursorIndex();
@@ -737,8 +905,10 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         fwdCounter = snapshot.fwdCounter();
         bwdCounter = snapshot.bwdCounter();
         Arrays.fill(objState, 0);
-        for (int i = 0; i < snapshot.objState().length && i < objState.length; i++) {
-            objState[i] = snapshot.objState()[i] & 0xFF;
+        byte[] snapObjState = snapshot.objState();
+        int copyLen = Math.min(snapObjState.length, objState.length);
+        for (int i = 0; i < copyLen; i++) {
+            objState[i] = snapObjState[i] & 0xFF;
         }
 
         spawnToCounter.clear();
@@ -766,6 +936,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         nativeUpfrontActive = upfrontActive;
         replaceSpawns(newSpawns);
         occurrenceKeys.clear();
+        noncanonicalIndexKeys.clear();
         nativePlacementSource = List.copyOf(newSpawns);
         if (upfrontActive) {
             upfrontRespawnIndex = Math.max(upfrontRespawnIndex, newSpawns.size());
@@ -776,6 +947,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         remembered.clear();
         stayActive.clear();
         destroyedInWindow.clear();
+        destroyedForPresentation.clear();
         dormant.clear();
         pendingCursorLoad.clear();
         pendingCursorLoadOrder.clear();
@@ -902,6 +1074,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         remembered.clear();
         stayActive.clear();
         destroyedInWindow.clear();
+        destroyedForPresentation.clear();
         dormant.clear();
         pendingCursorLoad.clear();
         pendingCursorLoadOrder.clear();
@@ -926,6 +1099,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         }
         if (counterBasedRespawn) {
             resetCounterBased(cameraX);
+            firstWindowPending = spawnerBeforeObjectPass;
         } else {
             lastCameraX = cameraX;
             lastCameraChunk = toCoarseChunk(cameraX);
@@ -1023,13 +1197,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         }
 
         int cameraChunk = toCoarseChunk(cameraX);
-        if (counterBasedRespawn
+        if (counterBasedRespawn && !spawnerBeforeObjectPass
                 && Math.abs((long) cameraX - lastCameraX) > (getLoadAhead() + UNLOAD_BEHIND)) {
-            // Engine-specific catch-up for teleports/manual camera jumps.
-            // The ROM only advances one 0x80 chunk at a time because camera
-            // movement is continuous, but tests/editor flows can relocate the
-            // camera by several chunks between frames. Rebuild the current
-            // window immediately so the active set matches the jumped camera.
+            // Rebuild the destination window after an engine camera jump.
             lastScrollBackward = cameraX < lastCameraX;
             refreshCounterBased(cameraX);
             return;
@@ -1056,10 +1226,20 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             return;
         }
 
-        if (counterBasedRespawn) {
-            // S1 mode: two-cursor system with counter tracking.
-            // ROM processes exactly one chunk step per frame via v_opl_screen.
-            // Do not jump the cursor state directly to the current camera chunk.
+        if (counterBasedRespawn && spawnerBeforeObjectPass) {
+            // SpawnObjects_Main (Level/Object Spawner.asm:107-127) scans from
+            // the live coarse X and keeps the existing layout cursors.
+            lastScrollBackward = cameraChunk < lastCameraChunk;
+            if (lastScrollBackward) {
+                spawnBackwardCountered(cameraChunk);
+                trimRightCountered(cameraChunk);
+            } else {
+                spawnForwardCountered(cameraChunk);
+                trimLeftCountered(cameraChunk);
+            }
+            lastCameraChunk = cameraChunk;
+        } else if (counterBasedRespawn) {
+            // Engine policy for incremental counter-based cursor advancement.
             if (cameraChunk > lastCameraChunk) {
                 lastScrollBackward = false;
                 int oplChunk = Math.min(lastCameraChunk + CHUNK_STEP, cameraChunk);
@@ -1165,6 +1345,27 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         lastCameraChunk = cameraChunk;
     }
 
+    void rebuildRelocatedWindow(int cameraX, SpawnCallback create) {
+        lastCameraX = cameraX;
+        lastCameraChunk = toCoarseChunk(cameraX);
+        lastScrollBackward = false;
+        if (counterBasedRespawn) {
+            firstWindowPending = false;
+            inlineCallback = create;
+            try {
+                refreshCounterBased(cameraX);
+            } finally {
+                inlineCallback = null;
+            }
+        } else if (twoAxisCursorPlacement) {
+            resetTwoAxisWindow(cameraX);
+            cursorLoadPassPending = true;
+        } else {
+            refreshWindow(cameraX);
+            cursorLoadPassPending = true;
+        }
+    }
+
     public List<ObjectSpawn> getAllSpawns() {
         return spawns;
     }
@@ -1220,10 +1421,23 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (!persistsDestruction(spawn)) {
             return;
         }
-        remembered.set(index);
         if (instance.shouldStayActiveWhenRemembered()) {
-            stayActive.set(index);
+            rememberActiveShell(index);
+        } else {
+            remembered.set(index);
         }
+    }
+
+    void rememberActiveShell(int index) {
+        // An in-place shell can outlive the layout that assigned its
+        // respawn_addr. Load_Sprites clears the full Object_respawn_table
+        // (sonic3k.asm:37472-37479, sonic3k.constants.asm:357), even when
+        // the next act has fewer placements. Only its retained bit is
+        // addressed here. Loading still requires a real layout entry.
+        int capacity = Math.max(objState.length, spawns.size());
+        java.util.Objects.checkIndex(index, twoAxisCursorPlacement ? Math.max(0x300, capacity) : capacity);
+        remembered.set(index);
+        stayActive.set(index);
     }
 
     /**
@@ -1256,6 +1470,35 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     boolean isRemembered(ObjectSpawn spawn) {
         int index = respawnStateIndex(spawn);
         return index >= 0 && remembered.get(index);
+    }
+
+    void recordDestruction(ObjectSpawn spawn) {
+        int index = getSpawnIndex(spawn);
+        if (index >= 0) destroyedForPresentation.set(index);
+    }
+
+    void recordAdmission(ObjectSpawn spawn) {
+        if (destroyedForPresentation.isEmpty()) return;
+        int index = getSpawnIndex(spawn);
+        if (index >= 0) destroyedForPresentation.clear(index);
+    }
+
+    /** A broken object can be eligible for a future load while its pose stays hidden. */
+    boolean isRetiredForPresentation(ObjectSpawn spawn) {
+        int spawnIndex = getSpawnIndex(spawn);
+        if (spawnIndex < 0) return false;
+        if (destroyedForPresentation.get(spawnIndex)) return true;
+        int index = respawnStateIndex(spawn);
+        if (index >= 0 && (destroyedInWindow.get(index) || (remembered.get(index) && !stayActive.get(index))))
+            return true;
+        if (destroyedInWindow.get(spawnIndex) || (remembered.get(spawnIndex) && !stayActive.get(spawnIndex)))
+            return true;
+        if (counterBasedRespawn && spawn.respawnTracked() && !spawnToCounter.containsKey(spawn)) {
+            // S1 ObjPosLoad counters: an unloaded entry's byte is its cursor-projected
+            // counter; bit 7 still set while it is not loaded means it was destroyed.
+            return (objState[projectedCounter(cursorIndex, fwdCounter, spawnIndex)] & 0x80) != 0;
+        }
+        return false;
     }
 
     boolean isStayActive(ObjectSpawn spawn) {
@@ -1495,22 +1738,27 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         var reference = occurrenceKeys.get(key);
         ObjectSpawn occurrence = reference == null ? null : reference.get();
         if (occurrence == null) {
-            occurrence = new ObjectSpawn(source.x(), source.y(), source.objectId(), source.subtype(),
-                    source.renderFlags(), source.respawnTracked(), source.rawYWord(), source.layoutIndex(),
-                    source.ownerModId(), source.objectKey(), source.authoredProperties());
+            occurrence = identityCopy(source);
             occurrenceKeys.put(key, new java.lang.ref.WeakReference<>(occurrence));
         }
         return occurrence;
     }
 
     private void discardOccurrenceIndices() {
-        if (twoAxisCursorPlacement && !nativeUpfrontActive) {
-            spawnIndexMap.entrySet().removeIf(entry -> spawns.get(entry.getValue()) != entry.getKey());
+        if (!noncanonicalIndexKeys.isEmpty()) {
+            for (ObjectSpawn key : noncanonicalIndexKeys) {
+                Integer idx = spawnIndexMap.get(key);
+                if (idx != null && spawns.get(idx) != key) {
+                    spawnIndexMap.remove(key);
+                }
+            }
+            noncanonicalIndexKeys.clear();
         }
     }
 
+    /** A second (or later) live copy's key of one layout entry: two-axis occurrences and untracked live copies. */
     boolean isNoncanonicalOccurrence(ObjectSpawn occurrence) {
-        Integer source = spawnIndexMap.get(occurrence);
+        Integer source = occurrence == null ? null : spawnIndexMap.get(occurrence);
         return source != null && spawns.get(source) != occurrence;
     }
 
@@ -1521,6 +1769,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         int source = spawns.indexOf(occurrence);
         if (source < 0) throw new IllegalArgumentException("Occurrence has no canonical placement");
         spawnIndexMap.put(occurrence, source);
+        if (spawns.get(source) != occurrence) {
+            noncanonicalIndexKeys.add(occurrence);
+        }
         spawnToCounter.put(occurrence, respawnIndex);
     }
 
@@ -1539,15 +1790,40 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         objState[respawnIndex] |= 0x80;
     }
 
-    void forgetTwoAxisOccurrence(ObjectSpawn occurrence) {
-        if (!twoAxisCursorPlacement || nativeUpfrontActive) return;
-        spawnToCounter.remove(occurrence);
-        int index = getSpawnIndex(occurrence);
-        if (index >= 0 && spawns.get(index) != occurrence) spawnIndexMap.remove(occurrence);
+    void forgetOccurrence(ObjectSpawn occurrence) {
+        if (twoAxisCursorPlacement && !nativeUpfrontActive) {
+            spawnToCounter.remove(occurrence);
+        }
+        if (noncanonicalIndexKeys.remove(occurrence)) {
+            spawnIndexMap.remove(occurrence);
+        }
+    }
+
+    void restoreUntrackedCopies(Iterable<ObjectSpawn> live) {
+        if (!untrackedEntriesSpawnWhileLive) return;
+        for (ObjectSpawn key : live) {
+            if (key.respawnTracked() || spawnIndexMap.containsKey(key)) continue;
+            // A snapshot holds each copy's exact key, including the authored
+            // layout index. Rebuild only the derived source lookup.
+            int source = spawns.indexOf(key);
+            if (source < 0) continue;
+            spawnIndexMap.put(key, source);
+            noncanonicalIndexKeys.add(key);
+        }
     }
 
     int twoAxisYRespawnIndex(ObjectSpawn source) {
         return bwdCounter + getSpawnIndex(source) - leftCursorIndex;
+    }
+
+    /**
+     * Ordinary one-axis retail loader. ObjectsManager_Main (s2.asm:33032-33065,
+     * 33101-33120) visits a record once per cursor crossing. An extra gap scan
+     * would issue the same untracked allocation again on the next object pass.
+     */
+    boolean loadsStoredEntriesInline() {
+        return untrackedEntriesSpawnWhileLive && usesStoredOrder() && execThenLoadPlacement
+                && !counterBasedRespawn && !twoAxisCursorPlacement && !nativeUpfrontActive;
     }
 
     private void spawnForward(int cameraX) {
@@ -1557,7 +1833,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         // the loop continues when right_edge > object_x, i.e., object_x < right_edge.
         // Objects exactly AT the right boundary are NOT loaded — strict less-than.
         while (cursorIndex < spawns.size() && spawns.get(cursorIndex).x() < spawnLimit) {
-            trySpawn(cursorIndex);
+            if (!trySpawn(cursorIndex, inlineCallback)) break;
             cursorIndex++;
         }
     }
@@ -1624,8 +1900,8 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             if (windowStart >= previous.x()) {
                 break;
             }
+            if (!trySpawn(leftCursorIndex - 1, inlineCallback)) break;
             leftCursorIndex--;
-            trySpawn(leftCursorIndex);
         }
     }
 
@@ -1651,7 +1927,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         trySpawn(index, null);
     }
 
-    private void trySpawn(int index, SpawnCallback callback) {
+    private boolean trySpawn(int index, SpawnCallback callback) {
         ObjectSpawn spawn = spawns.get(index);
         // Clear dormant: this spawn is being re-considered by the non-counter
         // placement (spawnForward advancing the cursor, refreshWindow rebuilding
@@ -1663,16 +1939,26 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         // at line ~2614, trimLeftCountered at line ~2596, trimRightCountered at line ~2679).
         dormant.clear(index);
         if (remembered.get(index) && !stayActive.get(index)) {
-            return;
+            return true;
         }
         // Don't respawn if destroyed while still in the window
         if (destroyedInWindow.get(index)) {
-            return;
+            return true;
         }
         active.add(spawn);
         queueCursorLoad(index);
         if (callback != null) {
             boolean created = callback.tryCreate(spawn, -1);
+            if (!created && loadsStoredEntriesInline()) {
+                // ChkLoadObj sets the saved bit before allocation (s2.asm:33598-33610).
+                // .fullSST restores the backward index, so the retry sees that
+                // same bit (s2.asm:33064-33079). ObjectsManager_GoingForward
+                // retains its increment (s2.asm:33111-33120): do not suppress
+                // this entry on forward retry using the previous index's bit.
+                active.remove(spawn);
+                if (lastScrollBackward && spawn.respawnTracked()) remembered.set(index);
+                return false;
+            }
             if (twoAxisCursorPlacement) {
                 // Post-camera extension may see an S3K entry before it is
                 // vertically loadable. ROM loc_1BA92 falls through without
@@ -1687,6 +1973,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
                 }
             }
         }
+        return true;
     }
 
     private void queueCursorLoad(int index) {
@@ -1747,7 +2034,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     private void removePendingCursorLoad(int index) {
         pendingCursorLoad.clear(index);
-        pendingCursorLoadOrder.removeIf(candidate -> candidate == index);
+        for (int i = pendingCursorLoadOrder.size() - 1; i >= 0; i--) {
+            if (pendingCursorLoadOrder.get(i) == index) pendingCursorLoadOrder.remove(i);
+        }
     }
 
     List<ObjectSpawn> twoAxisYPassSpawns() {
@@ -1821,10 +2110,14 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (spawn.respawnTracked()) {
             // ROM: OPL_MovedRight increments the forward respawn counter
             // before OPL_SpawnObj tests/skips the remembered object
-            // (docs/s1disasm/s1disasm/_inc/ObjPosLoad.asm:195-203).
+            // (docs/s1disasm/_inc/ObjPosLoad.asm:195-203).
             int counter = fwdCounter & 0xFF;
             fwdCounter = (fwdCounter + 1) & 0xFF;
-            return trySpawnCountered(index, counter);
+            boolean canContinue = trySpawnCountered(index, counter);
+            // SpawnObjects_Forward (Level/Object Spawner.asm:198-204) also
+            // rewinds the saved-flags counter before parking on the failed entry.
+            if (!canContinue && failedSpawnUnmarksEntry) fwdCounter = counter;
+            return canContinue;
         } else {
             // Non-tracked objects always spawn (ROM: loc_DA3C bpl → OPL_MakeItem)
             if (!(remembered.get(index) && !stayActive.get(index))
@@ -1897,6 +2190,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      * from the left as the camera scrolls backward.
      */
     private void spawnBackwardCountered(int oplChunk) {
+        // OPL_MovedLeft (_inc/ObjPosLoad.asm:123-131) skips only this scan on
+        // borrow. The cursor never crosses X = 0, even with a live unflagged entry.
+        if (oplChunk < UNLOAD_BEHIND) return;
         int leftEdge = oplChunk - UNLOAD_BEHIND;
         // ROM: `cmp.w -6(a0),d6; bge.s stop` → continues when leftEdge < prev.x
         while (leftCursorIndex > 0) {
@@ -1947,12 +2243,10 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      * ExecuteObjects until they self-destruct via their own out_of_range
      * check (e.g., Ring_Animate → out_of_range → Ring_Delete).
      * <p>
-     * Previously, the engine removed spawns from the active set here,
-     * which caused syncActiveSpawnsUnload to force-unload objects. This
-     * freed their SST slots too early, causing downstream slot assignment
-     * differences (e.g., Batbrain timing gates firing 1 frame early).
-     * Objects are now kept active and unloaded via the separate
-     * out_of_range check in syncActiveSpawnsUnload.
+     * Retreat changes cursor accounting only. Retained instances stay active
+     * until execution-time object/manager lifetime checks unload them. Removing
+     * them here would free SST slots before the native execution boundary and
+     * change subsequent slot allocation.
      */
     private void trimRightCountered(int oplChunk) {
         int rightEdge = oplChunk + getLoadAhead();
@@ -2030,6 +2324,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             if (!created) {
                 active.remove(spawn);
                 spawnToCounter.remove(spawn);
+                if (failedSpawnUnmarksEntry) objState[counter & 0xFF] &= ~0x80;
                 return false;
             }
         }
@@ -2133,20 +2428,12 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      * edges; backward scans use the old/new left edges and descend through the
      * placement list, matching the ROM's right-to-left backward ObjPosLoad pass.
      * <p>
-     * In counter mode, this is a full forward scan that advances the cursor
-     * and updates lastCameraChunk/lastCameraX, because counter values must
-     * not be assigned twice (the next frame's update would see the already-
-     * updated cursor and skip re-processing).
-     * <p>
-     * In non-counter mode, cursor and lastCameraChunk are NOT updated,
-     * preserving the primary placement pass's ability to process the chunk
-     * boundary normally on the next frame.
+     * Counter-based and stored inline loaders commit the cursor in this pass:
+     * assigning the same counter or allocating a live copy twice is observable.
+     * Other loaders retain the gap scan and advance in the primary pass.
      */
     void extendForPostCamera(int postCameraX, SpawnCallback callback) {
-        if (counterBasedRespawn) {
-            // ROM parity: S1's ObjPosLoad runs AFTER DeformLayers (camera).
-            // Inline creation eliminates the one-frame pipeline delay
-            // between cursor advancement and instance creation.
+        if (counterBasedRespawn || loadsStoredEntriesInline()) {
             updateAndLoad(postCameraX, callback);
             return;
         }
@@ -2166,15 +2453,18 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         if (postChunk == lastCameraChunk) {
             return; // Camera didn't cross a chunk boundary
         }
+        boolean storedLayout = usesStoredOrder();
         if (postChunk > lastCameraChunk) {
             int oldWindowEnd = getWindowEnd(lastCameraX);
-            int newWindowEnd = postChunk + getLoadAhead();
+            int newWindowEnd = getWindowEnd(postCameraX);
             for (int i = cursorIndex; i < spawns.size(); i++) {
                 int sx = spawns.get(i).x();
                 if (sx >= newWindowEnd) {
                     break;
                 }
-                if (sx >= oldWindowEnd) {
+                // On a stored layout the cursor can still be behind a blocker.
+                // Visit every eligible record after it, even below the previous edge.
+                if (storedLayout || sx >= oldWindowEnd) {
                     if (legacyNoCreate) {
                         trySpawn(i);
                     } else {
@@ -2183,6 +2473,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
                 }
             }
         } else {
+            if (storedLayout && rawLeftLoadEdge(postCameraX) < 0) {
+                return;
+            }
             int oldWindowStart = getWindowStart(lastCameraX);
             int newWindowStart = getWindowStart(postCameraX);
             for (int i = leftCursorIndex - 1; i >= 0; i--) {
@@ -2192,7 +2485,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
                 }
                 // The first backward pass stops on equality, so the catch-up
                 // gap includes objects exactly on the previous left edge.
-                if (sx <= oldWindowStart) {
+                if (storedLayout || sx <= oldWindowStart) {
                     if (legacyNoCreate) {
                         trySpawn(i);
                     } else {

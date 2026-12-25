@@ -25,20 +25,22 @@ public record S3kSaveScreenLayoutObjects(
         deleteIcon = Objects.requireNonNull(deleteIcon, "deleteIcon");
         noSave = Objects.requireNonNull(noSave, "noSave");
         slots = List.copyOf(Objects.requireNonNull(slots, "slots"));
-        if (slots.size() != Sonic3kConstants.OBJ_DAT_SAVE_SCREEN_SLOT_COUNT) {
-            throw new IllegalArgumentException("Expected " + Sonic3kConstants.OBJ_DAT_SAVE_SCREEN_SLOT_COUNT
-                    + " authored save slots, got " + slots.size());
-        }
-        int objectCount = 4 + slots.size();
-        if (objectCount != Sonic3kConstants.OBJ_DAT_SAVE_SCREEN_OBJECT_COUNT) {
-            throw new IllegalArgumentException("Expected " + Sonic3kConstants.OBJ_DAT_SAVE_SCREEN_OBJECT_COUNT
-                    + " authored save-screen objects, got " + objectCount);
+        if (slots.isEmpty() || slots.size() > Sonic3kConstants.OBJ_DAT_SAVE_SCREEN_SLOT_COUNT) {
+            throw new IllegalArgumentException("Invalid Data Select slot count: " + slots.size());
         }
         for (int i = 0; i < slots.size(); i++) {
             if (slots.get(i).slotIndex() != i) {
                 throw new IllegalArgumentException("Expected slot index " + i + " but got " + slots.get(i).slotIndex());
             }
         }
+    }
+
+    S3kSaveScreenLayoutObjects withSlotCount(int count) {
+        if (count == slots.size()) return this;
+        int removedWidth = slots.getLast().worldX() - slots.get(count - 1).worldX();
+        SceneObject delete = new SceneObject(deleteIcon.worldX() - removedWidth,
+                deleteIcon.worldY(), deleteIcon.mappingFrame());
+        return new S3kSaveScreenLayoutObjects(titleText, selector, delete, noSave, slots.subList(0, count));
     }
 
     public static S3kSaveScreenLayoutObjects original() {

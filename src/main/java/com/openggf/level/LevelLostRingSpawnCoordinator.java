@@ -1,7 +1,9 @@
 package com.openggf.level;
 
+import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.rings.RingManagerInternalAccess;
 import com.openggf.game.mutators.GameplayMutatorPolicy;
 import com.openggf.game.mutators.GameplayMutatorPolicySource;
@@ -18,11 +20,9 @@ import java.util.List;
 /**
  * Owns lost-ring scattering and the deferred spawn queue behind it.
  *
- * <p>A hit taken inside an object's own tick cannot scatter its rings there:
- * the ROM's ring owner claims its object slots on the following pass. This
- * collaborator holds the queued spawns between those two passes, together with
- * the slots reserved on the object manager so the owner lands where the ROM
- * puts it.
+ * <p>Native damage can admit a live ring owner whose slot determines when
+ * the rest of the spill runs. Queued spawns instead retain their reservations
+ * here until the deferred pass.
  */
 final class LevelLostRingSpawnCoordinator
         implements RewindSnapshottable<LevelLostRingSpawnCoordinator.Snapshot> {
@@ -34,6 +34,10 @@ final class LevelLostRingSpawnCoordinator
     }
 
     void spawnImmediately(AbstractPlayableSprite player, int frameCounter) {
+        spawnImmediately(player, frameCounter, 0);
+    }
+
+    void spawnImmediately(AbstractPlayableSprite player, int frameCounter, int ownerDeltaX16_16) {
         if (levelManager.ringManager == null || player == null) {
             return;
         }
@@ -44,8 +48,25 @@ final class LevelLostRingSpawnCoordinator
         if (scatter.beyondNativeLimit()) {
             RingManagerInternalAccess.spawnLostRingsBeyondNativeLimit(
                     levelManager.ringManager, player, scatter.count(), frameCounter);
+        } else if (ownerDeltaX16_16 != 0
+                || (ObjectManagerInternalAccess.dispatchesPlainSpillOwner(levelManager.objectManager)
+                    && ObjectManagerInternalAccess.isDispatchingObjectSlots(levelManager.objectManager))) {
+            // Touch_ChkHurt2 (s2.asm:29494-29512) can hit from a later slot.
+            // RunNextObject (s2.asm:29844-29846) reaches a lower owner only on the next pass.
+            RingManagerInternalAccess.admitNativeSpillOwner(
+                    levelManager.ringManager, player, scatter.count(), ownerDeltaX16_16);
         } else {
             levelManager.ringManager.spawnLostRings(player, scatter.count(), frameCounter);
+        }
+    }
+
+    void spawnFromNativePlayerTouch(AbstractPlayableSprite player, int scheduledFrame) {
+        if (levelManager.ringManager == null) return;
+        Scatter scatter = resolveScatter(player);
+        if (scatter.beyondNativeLimit()) {
+            queue(player, scheduledFrame, false);
+        } else if (scatter.count() > 0) {
+            RingManagerInternalAccess.admitNativeSpillOwner(levelManager.ringManager, player, scatter.count(), 0);
         }
     }
 
@@ -69,14 +90,15 @@ final class LevelLostRingSpawnCoordinator
         boolean slotsFullyReserved = false;
         if (preallocatedFirstSlot >= 0 && objectManager != null
                 && objectManager.lostRingRemainderAllocatesAfterOwnerSlot()) {
-            // Only the native Obj37 portion reserves SST slots; full-inventory extras are slotless.
-            int requested = Math.min(count, 32);
+            // Every spill entry, including Ringfall's full-inventory extras, needs an SST;
+            // the reservation stops at the shared truncation seam.
+            int requested = scatter.beyondNativeLimit() ? count : Math.min(count, 32);
             int[] reserved = new int[requested];
             reserved[0] = preallocatedFirstSlot;
             int reservedCount = 1;
             int previousSlot = preallocatedFirstSlot;
             while (reservedCount < requested) {
-                int slot = objectManager.allocateSlotAfter(previousSlot);
+                int slot = ObjectManagerInternalAccess.allocateLostRingSpillSlot(objectManager, previousSlot);
                 if (slot < 0) {
                     break;
                 }
@@ -88,7 +110,8 @@ final class LevelLostRingSpawnCoordinator
         }
         pending.add(new PendingLostRingSpawn(
                 player, count, scatter.beyondNativeLimit(), player.getCentreX(), player.getCentreY(),
-                scheduledFrame, preallocatedSlots, slotsFullyReserved, deferOwnerRingClear));
+                scheduledFrame, preallocatedSlots, slotsFullyReserved, deferOwnerRingClear,
+                PlayerStageRoutines.captureLostRingTouchLayer(player)));
     }
 
     void processPending() {
@@ -103,7 +126,12 @@ final class LevelLostRingSpawnCoordinator
                 continue;
             }
             if (allowSpill(spawn.player()) && spawn.player().getRingCount() > 0) {
-                if (spawn.beyondNativeLimit()) {
+                if (spawn.touchLayer() >= 0) {
+                    RingManagerInternalAccess.spawnLayeredLostRingsWithInitialObjectStep(
+                            levelManager.ringManager, spawn.player(), spawn.ringCount(), frameCounter,
+                            spawn.x(), spawn.y(), spawn.preallocatedSlots(), spawn.slotsFullyReserved(),
+                            spawn.deferOwnerRingClear(), spawn.beyondNativeLimit(), spawn.touchLayer());
+                } else if (spawn.beyondNativeLimit()) {
                     RingManagerInternalAccess.spawnLostRingsBeyondNativeLimitWithInitialObjectStep(
                             levelManager.ringManager, spawn.player(), spawn.ringCount(), frameCounter,
                             spawn.x(), spawn.y(), spawn.preallocatedSlots(),
@@ -180,7 +208,7 @@ final class LevelLostRingSpawnCoordinator
             pendingSnapshots[i] = new PendingLostRingSpawnSnapshot(
                     spawn.player().getCode(), spawn.ringCount(), spawn.beyondNativeLimit(), spawn.x(), spawn.y(),
                     spawn.frameCounter(), spawn.preallocatedSlots(), spawn.slotsFullyReserved(),
-                    spawn.deferOwnerRingClear());
+                    spawn.deferOwnerRingClear(), spawn.touchLayer());
         }
         return new Snapshot(pendingSnapshots);
     }
@@ -203,7 +231,7 @@ final class LevelLostRingSpawnCoordinator
             pending.add(new PendingLostRingSpawn(
                     player, saved.ringCount(), saved.beyondNativeLimit(), saved.x(), saved.y(),
                     saved.frameCounter(), saved.preallocatedSlots(), saved.slotsFullyReserved(),
-                    saved.deferOwnerRingClear()));
+                    saved.deferOwnerRingClear(), saved.touchLayer()));
         }
     }
 
@@ -249,7 +277,7 @@ final class LevelLostRingSpawnCoordinator
 
     private record PendingLostRingSpawn(
             AbstractPlayableSprite player, int ringCount, boolean beyondNativeLimit, int x, int y, int frameCounter,
-            int[] preallocatedSlots, boolean slotsFullyReserved, boolean deferOwnerRingClear) {
+            int[] preallocatedSlots, boolean slotsFullyReserved, boolean deferOwnerRingClear, int touchLayer) {
         private PendingLostRingSpawn {
             preallocatedSlots = preallocatedSlots.clone();
         }
@@ -273,7 +301,7 @@ final class LevelLostRingSpawnCoordinator
 
     private record PendingLostRingSpawnSnapshot(
             String playerCode, int ringCount, boolean beyondNativeLimit, int x, int y, int frameCounter,
-            int[] preallocatedSlots, boolean slotsFullyReserved, boolean deferOwnerRingClear) {
+            int[] preallocatedSlots, boolean slotsFullyReserved, boolean deferOwnerRingClear, int touchLayer) {
         private PendingLostRingSpawnSnapshot {
             preallocatedSlots = preallocatedSlots.clone();
         }

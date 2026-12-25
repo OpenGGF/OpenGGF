@@ -288,7 +288,7 @@ class CombatRulesTest {
         Combat c = h.fight(dummy);
         c.loseEnergy(3);
         Card strike = Harness.give(c, SonicCards.SPIN_ATTACK);
-        assertEquals("Not enough Energy.", c.whyUnplayable(strike));
+        assertEquals("combat.error.not_enough_energy", c.whyUnplayable(strike).id());
         assertFalse(c.playCard(strike, dummy));
         assertNull(c.whyUnplayable(Harness.give(c, "sonic:jump_dash")));
     }

@@ -23,4 +23,40 @@ public enum NativePlayableRoutine {
         if (player.isHurt()) return HURT;
         return CONTROL;
     }
+
+    /**
+     * Reads the unsigned {@code Player_1+routine >= 6} gate used by
+     * {@code HCZ2_WallMove} and {@code ShakeScreen_Setup}
+     * (sonic3k.asm:106180-106182,104234-104238) and S2's
+     * {@code RunObjects} (s2.asm:29805-29822). Unlike {@link #resolve}, this
+     * reads stored primary state: a debug dispatcher bypass supplies no byte,
+     * and creator-overridable getters cannot replace the engine-owned state.
+     * The caller supplies the already resolved primary player.
+     */
+    public static boolean isAtOrBeyondDeathForNativeRead(AbstractPlayableSprite player) {
+        return deathGateByte(player) >= DEAD.byteValue;
+    }
+
+    /** Process_Sprites (sonic3k.asm:36005-36014) exempts the dedicated drown routine. */
+    public static boolean usesDeathDisplayForNativeRead(AbstractPlayableSprite player) {
+        int routine = deathGateByte(player);
+        return routine != DROWN.byteValue && routine >= DEAD.byteValue;
+    }
+
+    private static int deathGateByte(AbstractPlayableSprite player) {
+        // Only the threshold and the dedicated drowning routine matter. Read
+        // the engine-owned fields even if a creator overrides their getters.
+        Integer override = player.objectRoutineOverride;
+        if (override != null) {
+            return override & 0xFF;
+        }
+        if (player.dead) {
+            return DEAD.byteValue;
+        }
+        var rules = player.gameRules;
+        return player.drowningDeath && player.drownPreDeathTimer > 0
+                && rules != null && rules.drowningBubble() != null
+                && rules.drowningBubble().drownInstallsDedicatedPlayerRoutine()
+                ? DROWN.byteValue : CONTROL.byteValue;
+    }
 }

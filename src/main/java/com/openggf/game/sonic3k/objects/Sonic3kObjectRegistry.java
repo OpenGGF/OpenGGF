@@ -91,7 +91,16 @@ import java.util.function.Predicate;
  * use SK Set 1 as the canonical source; S3-only remappings share the
  * same underlying object names in most cases.
  */
-public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com.openggf.level.objects.MutatorPlacementClassifier, com.openggf.level.objects.HostObjectKeyRegistry , com.openggf.level.metadata.ObjectPropertyProvider, com.openggf.level.metadata.EditorPalettePolicyProvider, com.openggf.level.metadata.ObjectPreviewProvider, com.openggf.level.metadata.ObjectTableNameProvider, com.openggf.game.internal.DeferredLevelFixedObjectInstallation {
+public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com.openggf.level.objects.MutatorPlacementClassifier, com.openggf.level.objects.HostObjectKeyRegistry, com.openggf.level.objects.PlaneSwitcherSlotPolicy, com.openggf.level.metadata.ObjectPropertyProvider, com.openggf.level.metadata.EditorPalettePolicyProvider, com.openggf.level.metadata.ObjectPreviewProvider, com.openggf.level.metadata.ObjectTableNameProvider, com.openggf.game.internal.DeferredLevelFixedObjectInstallation {
+    @Override public boolean planeSwitcherRequiresObjectSlot(ObjectSpawn spawn) {
+        // loc_1BA92 (sonic3k.asm:37891-37913) can defer a placement on Y.
+        // The horizontal crossing runs in the live loc_1CEF2 slot
+        // (sonic3k.asm:39937-39946); the vertical crossing runs in loc_1CD8A
+        // (sonic3k.asm:39809-39818).
+        return spawn != null && spawn.ownerModId() == null
+                && spawn.objectId() == Sonic3kObjectIds.PATH_SWAP;
+    }
+
     @Override public boolean isPaletteCellEditable(int line, int color) {
         return com.openggf.game.sonic3k.Sonic3kEditorPalettePolicy.isEditable(line, color);
     }
@@ -138,6 +147,10 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
         if (spawn.objectKey() != null) return editorPreviewArtKey(spawn.objectKey())
                 .map(key -> com.openggf.level.metadata.ObjectPreview.frame(key, 0))
                 .orElseGet(com.openggf.level.metadata.ObjectPreview::empty);
+        return staticPlacementPreview(spawn);
+    }
+
+    public static com.openggf.level.metadata.ObjectPreview staticPlacementPreview(ObjectSpawn spawn) {
         return Sonic3kObjectPreviews.preview(spawn);
     }
 
@@ -179,6 +192,18 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
         if (romZoneId == Sonic3kZoneIds.ZONE_MHZ) {
             slots.install(4, MhzPollenSpawnerInstance::new);
         }
+        if (romZoneId == Sonic3kZoneIds.ZONE_GLOWING_SPHERE && act == 0) {
+            // loc_6A8A (sonic3k.asm:8374-8379) reserves Dynamic_object_RAM+2
+            // before Load_Sprites can allocate from the ordinary pool.
+            slots.install(5, () -> new PachinkoEnergyTrapObjectInstance(
+                    PachinkoEnergyTrapObjectInstance.NATIVE_SPAWN));
+        }
+    }
+
+    @Override
+    public void reportCoverage(List<ObjectSpawn> spawns) {
+        // ObjectManager calls this during level setup, before materializing placements.
+        ensureLoaded();
     }
 
     @Override
@@ -2489,6 +2514,57 @@ public class Sonic3kObjectRegistry extends AbstractObjectRegistry implements com
             case 0xB8 -> "DDZMissile";
             default -> String.format("S3K_Obj_%02X", objectId & 0xFF);
         };
+    }
+
+    // Hold the mirrored Eggman frame from AniRaw_EndSigns1 (sonic3k.asm:176568-176569).
+    // Child1_EndSignStub (sonic3k.asm:176555-176558) sits $18 below the face.
+    // ObjDat_SignpostStub (sonic3k.asm:176545-176549) extends 8 pixels to the ground.
+    private static final List<SignPiece> SUPPLY_SIGN = List.of(
+            new SignPiece(com.openggf.game.sonic3k.Sonic3kObjectArtKeys.END_SIGN, 3, 32),
+            new SignPiece(com.openggf.game.sonic3k.Sonic3kObjectArtKeys.SIGNPOST_STUB, 0, 8));
+
+    @Override
+    public List<SignPiece> supplySign() { return SUPPLY_SIGN; }
+
+    @Override
+    public SupplyPlatform supplyPlatform(int zone, int act) {
+        return switch (zone) {
+            // byte_254FA (sonic3k.asm:50794-50799) size 2 uses the stationary subtype.
+            // Platform_Stationary (sonic3k.asm:50235-50248). The mapping begins six pixels above the pad.
+            case Sonic3kZoneIds.ZONE_AIZ -> new SupplyPlatform(Sonic3kObjectIds.FLOATING_PLATFORM, 0x20, 26, false);
+            // HCZBlock_SizeData (sonic3k.asm:43271-43276) size 1 is the 64-pixel block.
+            case Sonic3kZoneIds.ZONE_HCZ -> new SupplyPlatform(Sonic3kObjectIds.HCZ_BLOCK, 1, 16, false);
+            // Hold Obj_CNZRisingPlatform (sonic3k.asm:67171-67189) before the rider arms it.
+            case Sonic3kZoneIds.ZONE_CNZ -> new SupplyPlatform(Sonic3kObjectIds.CNZ_RISING_PLATFORM, 0, 16, true);
+            // Obj_FBZPlatformBlocks (sonic3k.asm:80079-80094) size 1, zero travel.
+            case Sonic3kZoneIds.ZONE_FBZ -> new SupplyPlatform(Sonic3kObjectIds.FBZ_PLATFORM_BLOCKS, 0x10, 16, false);
+            // byte_89FB2 (sonic3k.asm:187501-187503) selects the stopped routine for subtype 4.
+            // Hold even this pose to keep sub_8A3C4 (sonic3k.asm:187958-187971) off the camera.
+            case Sonic3kZoneIds.ZONE_ICZ -> new SupplyPlatform(Sonic3kObjectIds.ICZ_PATH_FOLLOW_PLATFORM, 4, 20, true, 80);
+            // byte_24E34 (sonic3k.asm:50104-50107), LBZMovingPlatformIndex (sonic3k.asm:50203-50204).
+            case Sonic3kZoneIds.ZONE_LBZ -> new SupplyPlatform(Sonic3kObjectIds.LBZ_MOVING_PLATFORM, 0, 8, false);
+            // loc_3F3CC (sonic3k.asm:83852-83868) subtype zero keeps the sloped mushroom anchored.
+            case Sonic3kZoneIds.ZONE_MHZ -> new SupplyPlatform(Sonic3kObjectIds.MHZ_MUSHROOM_PLATFORM, 0, 24, false, 88);
+            // Hold the parent before Obj_SOZSwingingPlatform (sonic3k.asm:86370-86394) makes its chain.
+            case Sonic3kZoneIds.ZONE_SOZ -> new SupplyPlatform(Sonic3kObjectIds.CNZ_RISING_PLATFORM, 0, 16, true);
+            // LRZ3Platform_Index (sonic3k.asm:162070-162079) subtype 4 is the wide placed platform.
+            // LRZ and HPZ share the intact bridge at loc_20862 (sonic3k.asm:45085-45105).
+            case Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ -> act == 0
+                    ? new SupplyPlatform(0xAD, 4, 24, true, 88)
+                    : new SupplyPlatform(Sonic3kObjectIds.COLLAPSING_BRIDGE, 0, 16, true);
+            case Sonic3kZoneIds.ZONE_LRZ -> new SupplyPlatform(Sonic3kObjectIds.COLLAPSING_BRIDGE, 0, 16, true);
+            // Obj_SSZFloatingPlatform (sonic3k.asm:90014-90049) dips under a rider.
+            case Sonic3kZoneIds.ZONE_SSZ -> new SupplyPlatform(Sonic3kObjectIds.SSZ_FLOATING_PLATFORM, 0, 16, false);
+            // Obj_DEZFloatingPlatform (sonic3k.asm:51234-51267) needs the second act's extra tiles.
+            case Sonic3kZoneIds.ZONE_DEZ -> act == 1 ? new SupplyPlatform(Sonic3kObjectIds.BUMPER, 0, 16, false) : null;
+            default -> null;
+        };
+    }
+
+    // Obj_MonitorInit (sonic3k.asm:40501-40525) uses the intact monitor's subtype.
+    @Override
+    public ObjectSpawn supplyMonitor(int x, int y, com.openggf.game.mutators.MonitorContent content) {
+        return findSupplyMonitor(Sonic3kObjectIds.MONITOR, x, y, content);
     }
 
     @Override

@@ -2,7 +2,10 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.level.objects.ObjectVisualFacing;
 
+import com.openggf.game.GameModule;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.patch.DelegatingGameModule;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.difficulty.LbzAlarmRecipe;
@@ -223,7 +226,15 @@ public final class LbzAlarmObjectInstance extends AbstractObjectInstance
     }
 
     private AbstractObjectInstance createFlybotChild(ObjectSpawn flybotSpawn) {
-        ObjectInstance child = new Sonic3kObjectRegistry().create(flybotSpawn);
+        GameModule module = services().gameModule();
+        // The ROM child uses the stock pointer table, including in a patched level.
+        while (module instanceof DelegatingGameModule patched) {
+            module = patched.base();
+        }
+        var registry = module instanceof Sonic3kGameModule stock
+                ? stock.createObjectRegistry()
+                : new Sonic3kObjectRegistry();
+        ObjectInstance child = registry.create(flybotSpawn);
         if (child instanceof AbstractObjectInstance object) {
             return object;
         }

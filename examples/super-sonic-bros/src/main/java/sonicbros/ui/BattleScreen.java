@@ -1,9 +1,11 @@
 package sonicbros.ui;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import sonicbros.sim.Event;
 import sonicbros.sim.Fighter;
@@ -32,8 +34,6 @@ public final class BattleScreen implements Screen {
     private String pausedBy;
     private int pauseCursor;
     private boolean finished;
-    private int introHold;
-    private int nextIntro;
     private long t;
 
     /** Called with the decided match instead of opening the results (Classic mode). */
@@ -76,25 +76,29 @@ public final class BattleScreen implements Screen {
             slotOfPort.add(i);
         }
         match = new Match(rules != null ? rules : g.rules, built.arena(), entrants, g.seed ^ g.ticks * 0x9E3779B97F4A7C15L);
-        introHold = match.fighters.size() * 120;
-        nextIntro = 0;
         for (int p = 0; p < slotOfPort.size(); p++) {
             int st = g.slots[slotOfPort.get(p)].stocks;
             if (st > 0 && match.rules.mode == sonicbros.sim.Rules.Mode.STOCK) match.fighters.get(p).stocks = st;
         }
-        view = new MatchView(g.art, g.font, built, match);
+        view = new MatchView(g.art, g.font, built, match, g.messages());
         if (g.debugSuper) for (var f : match.fighters) f.superTimer = 60 * 60;
         String[] tags = new String[entrants.size()];
         int[] colors = new int[entrants.size()];
+        ModMessages m = g.messages();
         for (int p = 0; p < entrants.size(); p++) {
             int slot = slotOfPort.get(p);
             boolean cpu = g.slots[slot].kind == Slot.Kind.CPU;
-            tags[p] = cpu ? "CPU" : "P" + (slot + 1);
+            tags[p] = cpu ? m.text("common.cpu") : m.text("common.player", Map.of("number", slot + 1));
             colors[p] = Costumes.playerColor(slot, cpu);
         }
         view.setPlayers(tags, colors);
         g.forceMusic(built.stage().music());
         g.records.add("matches", 1);
+        // "Three!" is cued on the countdown's first step, the (COUNTDOWN - FIRST_STEP + 1)th
+        // update from now. A line still waiting (the stage's name behind "Choose your stage!",
+        // a Classic card's lines) that could not finish by then is dropped, so the countdown's
+        // lines land on its beats instead of one beat late.
+        g.voices.fitBefore(g.ticks + Match.COUNTDOWN - Match.FIRST_STEP + 1);
     }
 
     @Override public void update() {
@@ -123,23 +127,19 @@ public final class BattleScreen implements Screen {
             }
         }
         boolean wasOver = match.over;
-        if (introHold > 0) {
-            if (introHold % 120 == 0 && nextIntro < match.fighters.size()) {
-                g.voice("voice-" + match.fighters.get(nextIntro++).def.id + "-intro");
-            }
-            introHold--;
-            view.update(List.of(), g.width(), g.height(), false);
-            return;
-        }
-        if (match.countdown == 160) g.voice("ann-three");
-        else if (match.countdown == 110) g.voice("ann-two");
-        else if (match.countdown == 60) g.voice("ann-one");
-        else if (match.countdown == 10) g.voice("ann-go");
+        if (match.countdown == Match.FIRST_STEP) g.voiceCue("ann-three");
+        else if (match.countdown == 110) g.voiceCue("ann-two");
+        else if (match.countdown == 60) g.voiceCue("ann-one");
+        else if (match.countdown == 10) g.voiceCue("ann-go");
         boolean beforeSuddenDeath = match.suddenDeath;
         match.step(pads);
-        if (!beforeSuddenDeath && match.suddenDeath) g.voice("ann-sudden-death");
-        if (!wasOver && match.over) g.voice(match.rules.mode == Rules.Mode.TIME ? "ann-time" : "ann-game");
+        if (!beforeSuddenDeath && match.suddenDeath) {
+            g.voiceCue("ann-sudden-death");
+            g.voices.fitBefore(g.ticks + Match.COUNTDOWN - Match.FIRST_STEP + 1);
+        }
+        if (!wasOver && match.over) g.voiceCue(match.rules.mode == Rules.Mode.TIME ? "ann-time" : "ann-game");
         playSounds(match.events);
+        if (g.debugLog) logMoments();
         view.update(match.events, g.width(), g.height(), true);
         music();
         if (!wasOver && match.over) g.ctx.audio().fadeOutMusic();
@@ -177,6 +177,32 @@ public final class BattleScreen implements Screen {
         }
     }
 
+    private final StringBuilder log = new StringBuilder();
+    private boolean loggedOver;
+
+    /** Capture scouting: one line per KO, star KO and monitor, and everyone's damage each second. */
+    private void logMoments() {
+        for (Event e : match.events) {
+            String what = switch (e.type()) {
+                case Event.KO -> "KO side=" + e.a();
+                case Event.STAR_KO -> "STAR_KO";
+                case Event.ITEM -> "ITEM kind=" + e.a();
+                default -> null;
+            };
+            if (what != null) log.append(t).append(' ').append(what).append(" port=").append(e.port()).append('\n');
+        }
+        if (t % 60 == 0 || match.over && !loggedOver) {
+            loggedOver = match.over;
+            log.append(t).append(" STATE");
+            for (Fighter f : match.fighters) {
+                log.append(' ').append(f.def.id).append(':').append((int) f.damage).append('%')
+                        .append('/').append(f.stocks).append(f.superTimer > 0 ? "S" : "");
+            }
+            log.append(match.over ? " OVER" : "").append('\n');
+            g.ctx.storage().write("matchlog.txt", log.toString());
+        }
+    }
+
     private void music() {
         if (match.over) return;
         boolean power = false;
@@ -206,21 +232,29 @@ public final class BattleScreen implements Screen {
         view.draw(c, paused);
         if (banner != null && match.countdown > 0) {
             int w = g.width();
-            c.fill(0, 16, w, 16, 0xA0000000);
-            g.font.drawCentered(c, banner, w / 2, 20, 0xFFFFE040);
+            String shownBanner = BrosMessages.fitWidth(c, g.font, banner, w - 16);
+            int bh = Math.max(16, g.font.lineHeight(c, shownBanner) + 4);
+            c.fill(0, 16, w, bh, 0xA0000000);
+            g.font.drawCentered(c, shownBanner, w / 2, 16 + Math.max(2, (bh - g.font.lineHeight(c, shownBanner)) / 2), 0xFFFFE040);
         }
         if (paused) {
+            ModMessages m = g.messages();
             int w = g.width();
             int h = g.height();
             c.fill(0, 0, w, h, 0x80000000);
-            g.bigCentered(c, "PAUSE", 4, w / 2, 50, 0xFFFFFFFF, 0xFF80B0FF);
-            String[] items = {"CONTINUE", "QUIT MATCH"};
+            g.bigCentered(c, m.text("pause.heading"), 4, w / 2, 50, 0xFFFFFFFF, 0xFF80B0FF);
+            String[] items = {m.text("pause.continue"), m.text("pause.quit_match")};
+            int bw = Math.min(w - 40, Math.max(140, Math.max(g.font.width(c, items[0]), g.font.width(c, items[1])) + 28));
+            int bh = Math.max(20, Math.max(g.font.lineHeight(c, items[0]), g.font.lineHeight(c, items[1])) + 4);
             for (int i = 0; i < 2; i++) {
                 boolean sel = i == pauseCursor;
-                g.panel(c, w / 2 - 70, 100 + i * 24, 140, 20, sel ? 0xFFFFE040 : 0xFF405080);
-                g.textCentered(c, items[i], w / 2, 106 + i * 24, sel ? 0xFFFFE040 : 0xFFB0B8D0);
+                int by = 98 + i * (bh + 4);
+                g.panel(c, w / 2 - bw / 2, by, bw, bh, sel ? 0xFFFFE040 : 0xFF405080);
+                g.textCentered(c, items[i], w / 2, by + Math.max(2, (bh - g.font.lineHeight(c, items[i])) / 2), sel ? 0xFFFFE040 : 0xFFB0B8D0);
             }
-            g.textCentered(c, "PAUSED BY " + sonicbros.input.Controls.deviceName(pausedBy), w / 2, 160, 0x90FFFFFF);
+            String byLine = BrosMessages.fitWidth(c, g.font,
+                    m.text("pause.by", Map.of("device", BrosMessages.deviceName(m, pausedBy))), w - 20);
+            g.textCentered(c, byLine, w / 2, 160, 0x90FFFFFF);
         }
     }
 

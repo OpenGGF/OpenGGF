@@ -1,5 +1,7 @@
 package com.openggf.audio.session;
 
+import com.openggf.audio.smps.SmpsSequencerHost.RestoreFadeRules;
+
 import java.util.Objects;
 
 /**
@@ -46,6 +48,11 @@ public interface SmpsStatefulCommandPolicy {
         return true;
     }
 
+    /** How the host services the saved song's fade when an override ends. */
+    default RestoreFadeRules restoreFadeRules() {
+        return RestoreFadeRules.DEFAULT;
+    }
+
     /**
      * Whether starting an override stops the SFX already playing. S1's
      * extra-life branch clears the playing bit on every SFX track before it
@@ -57,9 +64,24 @@ public interface SmpsStatefulCommandPolicy {
         return false;
     }
 
+    /** Whether a global SFX stop releases the physical FM and PSG slots in order. */
+    default boolean stopsSfxInChannelOrder() {
+        return false;
+    }
+
     /** State and physical writes owned by the host's music-fade command. */
     default SmpsFadeOutEffects fadeOutEffects() {
         return SmpsFadeOutEffects.NONE;
+    }
+
+    /** Services per step of a songless local fade, or zero if it is not supported. */
+    default int songlessFadeOutServicesPerStep(int delay) {
+        return 0;
+    }
+
+    /** Whether the host stops all sound at the terminal step of its local fade. */
+    default boolean stopsAllSoundAtLocalFadeEnd() {
+        return false;
     }
 
     /** Whether the terminal driver-owned fade step invokes the host's global stop. */

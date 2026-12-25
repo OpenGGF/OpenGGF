@@ -97,6 +97,14 @@ public final class LbzSpinLauncherObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public boolean bypassesOffscreenSolidGate() {
+        // loc_28E28 calls sub_1DD24 before the slot's screen test
+        // (sonic3k.asm:56549-56578). Its fresh-contact entry loc_1DECE
+        // (sonic3k.asm:41360-41394) has no on-screen gate.
+        return true;
+    }
+
+    @Override
     public byte[] getSlopeData() {
         return SLOPE_DATA;
     }
@@ -189,6 +197,10 @@ public final class LbzSpinLauncherObjectInstance extends AbstractObjectInstance
         player.setGSpeed((short) LAUNCH_GROUND_SPEED);
         player.setAir(true);
         player.setJumping(false);
+        // sub_28E76 overwrites anim even when the launcher caught a climbing
+        // player. The roll dispatch bypasses the retained double-jump byte.
+        player.setForcedAnimationId(-1);
+        player.setAbilityMappingFrameControl(false);
         player.setAnimationId(Sonic3kAnimationIds.ROLL);
         return SIDE_LAUNCH_COOLDOWN;
     }

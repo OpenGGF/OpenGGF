@@ -149,9 +149,31 @@ class TestBundledModSource {
         byte[] corrupted = jar.clone();
         corrupted[corrupted.length - 30] ^= 0x01;
         Files.write(cached, corrupted);
+        var original = assertInstanceOf(ModDescriptor.class, first.entries().getFirst());
+        assertEquals(sha, original.retainedSource().immutableSha256(), "loaded bytes stay independent of the cache");
         BundledModSource repaired = open(resources, Optional.empty(), cache);
         assertArrayEquals(jar, Files.readAllBytes(cached), "a tampered cache entry is re-extracted");
         assertEquals(Map.of("time-attack", sha), repaired.trustedSha256ById());
+    }
+
+    @Test void malformedArchiveIsRepairedOnlyWhenItsBytesDifferFromTheManifest() throws Exception {
+        byte[] jar = modJar("time-attack", "1.0.0", true);
+        byte[] malformed = new byte[jar.length];
+        Path cache = Files.createDirectories(temp.resolve("cache"));
+        Path cached = Files.write(cache.resolve(sha256(jar) + ".jar"), malformed);
+        var source = open(resources(Map.of(
+                BundledModManifest.RESOURCE, manifest(entry("time-attack", "1.0.0", "ta.jar", jar)),
+                BundledModManifest.EMBEDDED_PREFIX + "ta.jar", jar)), Optional.empty(), cache);
+        assertEquals(Map.of("time-attack", sha256(jar)), source.trustedSha256ById());
+        assertArrayEquals(jar, Files.readAllBytes(cached));
+
+        var invalid = open(resources(Map.of(
+                BundledModManifest.RESOURCE, manifest(entry("time-attack", "1.0.0", "ta.jar", malformed)),
+                BundledModManifest.EMBEDDED_PREFIX + "ta.jar", malformed)), Optional.empty(), cache);
+        assertTrue(invalid.trustedSha256ById().isEmpty());
+        assertEquals("BUNDLED_MOD_INVALID", assertInstanceOf(InvalidModEntry.class, invalid.entries().getFirst())
+                .findings().getFirst().code());
+        assertFalse(Files.exists(cache.resolve(sha256(malformed) + ".jar")));
     }
 
     @Test void embeddedJarThatDoesNotMatchTheManifestIsRejectedWithoutPoisoningTheCache() throws Exception {
@@ -252,6 +274,29 @@ class TestBundledModSource {
                 "an explicit disable survives; trust comes from the manifest, not the saved entry");
         assertTrue(disabled.entries().stream().noneMatch(entry -> entry.id().equals("broken")),
                 "an unverified bundled entry receives no default");
+    }
+
+    @Test void disabledBundleStartsTrustedButOffAndRemembersExplicitEnable() throws Exception {
+        Path install = Files.createDirectories(temp.resolve("install/bundled")).getParent();
+        byte[] jar = modJar("characters", "1.0.0", true);
+        Files.write(install.resolve("bundled/characters.jar"), jar);
+        BundledModManifest.Entry enabled = entry("characters", "1.0.0", "characters.jar", jar);
+        BundledModManifest.Entry disabled = new BundledModManifest.Entry(enabled.id(), enabled.version(),
+                enabled.file(), enabled.sha256(), enabled.size(), false);
+        byte[] json = manifest(disabled);
+        assertFalse(BundledModManifest.parse(json).mods().getFirst().enabledByDefault());
+        try (BundledModSource source = open(resources(Map.of(BundledModManifest.RESOURCE, json)),
+                Optional.of(install), temp.resolve("c"))) {
+            ModState fresh = source.applyStartupDefaults(new ModState(1, List.of()), source.entries());
+            assertFalse(fresh.entries().getFirst().enabled());
+            assertTrue(fresh.entries().getFirst().trusted());
+            ModState saved = new ModState(1, List.of(new ModState.Entry("characters", true, 0)));
+            assertTrue(source.applyStartupDefaults(saved, source.entries()).entries().getFirst().enabled());
+        }
+        String legacy = new String(manifest(enabled), java.nio.charset.StandardCharsets.UTF_8)
+                .replaceAll(",?\\s*\"enabledByDefault\"\\s*:\\s*true", "");
+        assertTrue(BundledModManifest.parse(legacy.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                .mods().getFirst().enabledByDefault());
     }
 
     @Test void installDirectoryHonoursTheOverrideAndOtherwiseUsesTheEngineCodeSource() {

@@ -20,6 +20,7 @@ import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.audio.smps.SmpsSequencerHost;
 import com.openggf.audio.synth.Synthesizer;
 import com.openggf.audio.synth.VirtualSynthesizer;
+import com.openggf.tests.SharedArchUnitClasses;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -55,17 +56,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TestAudioPresentationArchitectureGuard {
-    private JavaClasses productionClasses;
-
     private JavaClasses productionClasses() {
-        // The bytecode is fixed for this test class. Keep fixture imports separate
-        // so negative examples cannot contaminate the production graph.
-        if (productionClasses == null) {
-            productionClasses = new ClassFileImporter()
-                    .withImportOption(new ImportOption.DoNotIncludeTests())
-                    .importPackages("com.openggf");
-        }
-        return productionClasses;
+        return SharedArchUnitClasses.production();
     }
 
     private static final Path AUDIO_ROOT =
@@ -124,8 +116,8 @@ class TestAudioPresentationArchitectureGuard {
     private static final Set<String> PCM_HISTORY_ITSELF = Set.of(
             "audio/runtime/PcmHistoryRing.java");
 
-    private static final Set<String> FINAL_PCM_SINK = Set.of(
-            "audio/output/OpenAlPcmSink.java");
+    private static final Set<String> DESKTOP_PCM_DEVICE = Set.of(
+            "desktop/OpenAlDevice.java");
 
     /** The one production site allowed to publish a presented packet. */
     private static final Set<String> PRESENTATION_FAN_OUT_OWNER = Set.of(
@@ -779,22 +771,22 @@ class TestAudioPresentationArchitectureGuard {
         }
         assertTrue(foreignAccesses.isEmpty(), () -> "source state accessed outside its owner: " + foreignAccesses);
         var matchedIngress = AudioManager.class.getDeclaredMethod("installMatchedSource",
-                com.openggf.data.Rom.class, GameAudioProfile.class);
+                com.openggf.data.Rom.class, GameAudioProfile.class, AudioRules.class);
         assertEquals(java.lang.reflect.Modifier.SYNCHRONIZED, matchedIngress.getModifiers(),
                 "the matched-source ingress uses the existing manager monitor without extending the creator API");
         assertEquals(void.class, matchedIngress.getReturnType());
         var matchedOperation = owner.getDeclaredMethod("installMatchedSource",
-                com.openggf.data.Rom.class, GameAudioProfile.class);
+                com.openggf.data.Rom.class, GameAudioProfile.class, AudioRules.class);
         assertEquals(java.lang.reflect.Modifier.PRIVATE, matchedOperation.getModifiers());
         String manager = Files.readString(AUDIO_ROOT.resolve("AudioManager.java"));
         java.util.function.UnaryOperator<String> compact = text -> text.replaceAll("\\s+", "");
-        assertEquals("sourcePublication.installMatchedSource(rom,audioProfile);",
+        assertEquals("sourcePublication.installMatchedSource(rom,audioProfile,rules);",
                 compact.apply(methodBody(manager, "synchronized void installMatchedSource(")));
         String operation = compact.apply(methodBody(
                 methodBody(manager, "private final class SourcePublication"),
                 "private void installMatchedSource("));
-        assertTrue(operation.startsWith("beginSourceMutation();try{BaseAudioSourceprevious=baseAudioSource;"
-                        + "if(previous.profile()==audioProfile&&previous.rom()==rom){return;}"),
+        assertTrue(operation.startsWith("beginSourceMutation();try{Objects.requireNonNull(rules,\"rules\");BaseAudioSourceprevious=baseAudioSource;"
+                        + "if(previous.profile()==audioProfile&&previous.rom()==rom&&rules.equals(previous.rules())){return;}"),
                 "mutation admission precedes even the identical or absent pair no-op");
         for (String boundary : List.of("nextGeneration(", "createSmpsLoader(", "loadDac(",
                 "getSequencerConfig(", "prepareBaseCoordination(", "applyBaseCoordination(",
@@ -829,24 +821,25 @@ class TestAudioPresentationArchitectureGuard {
         added.removeAll(stored);
         System.out.println("SourcePublication live low-level records: " + live.size()
                 + "\nRemoved: " + removed + "\nAdded: " + added);
-        // Exactly three intentional asset-reader boundaries were reviewed after
-        // the strict rule rejected them. The inherited debt remains byte-pinned
-        // after line-number normalization; this grants no general layer permission.
+        // These are the existing ROM dependencies whose signatures now carry a
+        // rules value. Pin the rest of the inherited debt byte for byte.
         List<String> reviewedDelta = List.of(
-                "Method <com.openggf.audio.AudioManager.installMatchedSource(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
-                "Method <com.openggf.audio.AudioManager$SourcePublication.installMatchedSource(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
-                "Method <com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(com.openggf.audio.AudioManager, com.openggf.data.Rom, com.openggf.audio.GameAudioProfile)> has parameter of type <com.openggf.data.Rom> in (AudioManagerInternalAccess.java:0)");
-        assertEquals(123, stored.size());
+                "Constructor <com.openggf.audio.AudioManager$BaseAudioSource.<init>(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules, com.openggf.audio.smps.SmpsLoader, com.openggf.audio.smps.DacData, com.openggf.audio.smps.SmpsSequencerConfig, long)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
+                "Method <com.openggf.audio.AudioManager$SourcePublication.reinstallsInstalledSource(com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules, com.openggf.data.Rom)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
+                "Method <com.openggf.audio.AudioManager.installMatchedSource(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
+                "Method <com.openggf.audio.AudioManager$SourcePublication.installMatchedSource(com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules)> has parameter of type <com.openggf.data.Rom> in (AudioManager.java:0)",
+                "Method <com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(com.openggf.audio.AudioManager, com.openggf.data.Rom, com.openggf.audio.GameAudioProfile, com.openggf.audio.AudioRules)> has parameter of type <com.openggf.data.Rom> in (AudioManagerInternalAccess.java:0)");
+        assertEquals(122, stored.size());
         assertTrue(stored.containsAll(reviewedDelta));
         List<String> inherited = stored.stream().filter(value -> !reviewedDelta.contains(value)).toList();
-        assertEquals(120, inherited.size());
+        assertEquals(117, inherited.size());
         byte[] inheritedBytes = (String.join("\n", inherited) + "\n")
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        assertEquals("ad9012cf9b961a727824f0a8cff98a9a789f89017a31cd0830206d6713b9f7ca", java.util.HexFormat.of().formatHex(
+        assertEquals("4be3e9fcab12e742a003e335eedbb91923c21277947f671a360fc5158c3168ec", java.util.HexFormat.of().formatHex(
                 java.security.MessageDigest.getInstance("SHA-256").digest(inheritedBytes)),
-                "all 120 inherited records remain exact; only the three reviewed records were added");
+                "all 117 records outside the five reviewed signatures remain exact");
         assertEquals(stored, live, "live dependencies must match the exact reviewed inventory, including multiplicity");
-        assertEquals(123, live.size());
+        assertEquals(122, live.size());
     }
 
     @Test
@@ -903,7 +896,7 @@ class TestAudioPresentationArchitectureGuard {
         assertTrue(sessionMix.contains("smpsSession.serviceForward()"),
                 "accelerated playback must interleave source services with synthesis");
         assertTrue(sessionMix.contains("smpsSession.renderFrames("));
-        assertTrue(sessionMix.contains("mixer.mixPcmVoices("));
+        assertTrue(sessionMix.contains("mixer.mixPcmVoicesInPlace("));
         assertFalse(sessionMix.contains("mixer.mix("));
 
         String factory = Files.readString(PRODUCTION_ROOT.resolve(
@@ -2309,7 +2302,7 @@ class TestAudioPresentationArchitectureGuard {
     void lwjglBackendDoesNotOwnIndependentMusicOrSfxSources()
             throws IOException {
         String source = Files.readString(
-                AUDIO_ROOT.resolve("LWJGLAudioBackend.java"));
+                AUDIO_ROOT.resolve("HostAudioBackend.java"));
         for (String forbidden : List.of(
                 "sfxSources", "musicSource", "playWav(",
                 "AL_LOOPING", "AL_PITCH", "alSourcei(source, AL_BUFFER")) {
@@ -2318,8 +2311,8 @@ class TestAudioPresentationArchitectureGuard {
     }
 
     @Test
-    void openAlImportsExistOnlyInTheFinalPcmSink() throws IOException {
-        try (var files = Files.walk(AUDIO_ROOT)) {
+    void openAlImportsExistOnlyInTheDesktopDevice() throws IOException {
+        try (var files = Files.walk(AUDIO_ROOT.getParent())) {
             List<Path> offenders = files
                     .filter(path -> path.toString().endsWith(".java"))
                     .filter(path -> {
@@ -2330,7 +2323,7 @@ class TestAudioPresentationArchitectureGuard {
                             throw new IllegalStateException(failure);
                         }
                     })
-                    .filter(path -> !path.endsWith("OpenAlPcmSink.java"))
+                    .filter(path -> !path.endsWith("desktop/OpenAlDevice.java"))
                     .toList();
             assertTrue(offenders.isEmpty(), offenders::toString);
         }
@@ -2339,14 +2332,14 @@ class TestAudioPresentationArchitectureGuard {
     @Test
     void finalPcmSinkOwnsOneStereoPresentationSource()
             throws IOException {
-        String source = Files.readString(
-                AUDIO_ROOT.resolve("output/OpenAlPcmSink.java"));
+        String sink = Files.readString(AUDIO_ROOT.resolve("output/QueuedPcmSink.java"));
+        String source = Files.readString(AUDIO_ROOT.resolve("../desktop/OpenAlDevice.java"));
         assertEquals(1, Pattern.compile(
                         "\\bint\\s+presentationSource\\b")
                 .matcher(source).results().count());
-        assertTrue(source.contains(
+        assertTrue(sink.contains(
                 "import com.openggf.audio.presentation.AudioPresentationFrameView;"));
-        assertTrue(source.contains(
+        assertTrue(sink.contains(
                 "void accept(AudioPresentationFrameView frame)"));
         assertTrue(source.contains("AL_FORMAT_STEREO16"));
         assertFalse(source.contains("AL_FORMAT_MONO"));
@@ -2441,6 +2434,7 @@ class TestAudioPresentationArchitectureGuard {
                 "AudioBackend.java",
                 "AbstractSmpsAudioBackend.java",
                 "LWJGLAudioBackend.java",
+                "HostAudioBackend.java",
                 "HeadlessSmpsAudioBackend.java",
                 "NullAudioBackend.java")) {
             String source = Files.readString(AUDIO_ROOT.resolve(backendFile));
@@ -2492,7 +2486,7 @@ class TestAudioPresentationArchitectureGuard {
         List<String> offenders = new ArrayList<>();
         for (String token : OPENAL_TOKENS) {
             offenders.addAll(productionOffenders(
-                    token, FINAL_PCM_SINK, Set.of()));
+                    token, DESKTOP_PCM_DEVICE, Set.of()));
         }
         assertEquals(List.of(), offenders.stream().sorted().distinct().toList(),
                 "OpenAL is written to only by the single final-PCM sink");

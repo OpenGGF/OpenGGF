@@ -2,18 +2,13 @@ package com.openggf.game.sonic2.objects.badniks;
 
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.AbstractBadnikInstance;
-import com.openggf.level.objects.AnimalObjectInstance;
 
 import com.openggf.debug.DebugRenderContext;
-import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
-import com.openggf.level.objects.ExplosionObjectInstance;
-import com.openggf.game.sonic2.objects.PointsObjectInstance;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
-import com.openggf.level.objects.ObjectManager;
-import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -32,7 +27,7 @@ import java.util.List;
  * fire a projectile, then resumes movement. Player can stand on it (platform).
  * Spawns a rider (Obj9B) and jet exhaust (Obj9C) as children.
  *
- * Based on disassembly Obj9A (s2.asm:74934-75020).
+ * Based on Obj9A (s2.asm:74982-75065).
  */
 public class TurtloidBadnikInstance extends AbstractBadnikInstance
         implements SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.Source {
@@ -82,6 +77,7 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
     private TurtloidRiderInstance rider;
     private TurtloidJetInstance jet;
     private boolean childrenSpawned;
+    private boolean platformActive;
 
     private final SolidObjectParams platformParams;
 
@@ -106,10 +102,13 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
     }
 
     private void ensureChildrenSpawned() {
-        if (childrenSpawned || services().objectManager() == null) {
+        if (childrenSpawned) {
             return;
         }
         childrenSpawned = true;
+        if (services().objectManager() == null) {
+            return;
+        }
 
         // Spawn rider (Obj9B) at offset (+4, -$18)
         int riderX = currentX + RIDER_X_OFFSET;
@@ -126,7 +125,13 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
 
     @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
-        ensureChildrenSpawned();
+        // Obj9A_Init (s2.asm:74994-75009) loads artwork and children.
+        // Obj9A_Main starts movement and top-solid contact on its next pass.
+        if (!childrenSpawned) {
+            ensureChildrenSpawned();
+            return;
+        }
+        platformActive = true;
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (state) {
             case MOVING -> updateMoving(player);
@@ -148,6 +153,15 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
         var parallax = services().parallaxManager();
         currentX += parallax.getTornadoVelocityX();
         currentY += parallax.getTornadoVelocityY();
+
+        // Obj9A_Main (s2.asm:75003-75009) deletes before the rider reads
+        // its parent. The rider's +4 offset can still be over the boundary.
+        SkyChaseObjectLifetime.deleteBehindScreen(this, services());
+    }
+
+    @Override
+    public boolean isPersistent() {
+        return !isDestroyed();
     }
 
     /**
@@ -205,14 +219,13 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
 
     /**
      * State 4: Shooting state, waiting for timer.
-     * ROM: loc_379EA - countdown timer, then resume movement.
+     * loc_379EA (s2.asm:75052-75061) resumes movement with the retained X fraction.
      */
     private void updateShooting() {
         timer--;
         if (timer < 0) {
             state = State.DONE;
             xVelocity = X_VELOCITY; // Resume moving left
-            motionState.xSub = motionState.xSub == 0 ? 0x8000 : 0;
             animFrame = 0; // Back to normal frame
             // Rider frame restored by rider's own update (follows parent frame)
         }
@@ -228,15 +241,11 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
         }
 
         int shotX = currentX + SHOT_X_OFFSET;
-        // SCZ top-lane Turtloids live in the screen-top band where the level-select
-        // trace shows the shot clearing Sonic on the Tornado; normal lanes use the
-        // direct Obj9A parent y_pos + $A spawn from loc_37AF2.
-        int shotY = currentY < 0x100
-                ? rider.getY() + SHOT_Y_OFFSET
-                : currentY + SHOT_Y_OFFSET;
+        // loc_37AF2 (s2.asm:75175-75187) offsets the parent's position.
+        int shotY = currentY + SHOT_Y_OFFSET;
 
         spawnFreeChild(() -> new BadnikProjectileInstance(
-                spawn,
+                new ObjectSpawn(shotX, shotY, Sonic2ObjectIds.PROJECTILE, 0x1C, 0, false, 0),
                 BadnikProjectileInstance.ProjectileType.TURTLOID_SHOT,
                 shotX, shotY,
                 SHOT_X_VEL, 0,
@@ -244,31 +253,8 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
                 false)); // No H-flip
     }
 
-    void onRiderDestroyed(int riderX, int riderY, AbstractPlayableSprite player) {
+    void onRiderDestroyed() {
         rider = null;
-
-        ObjectManager objectManager = services().objectManager();
-        if (objectManager == null) {
-            return;
-        }
-
-        spawnFreeChild(() -> new ExplosionObjectInstance(
-                0x27, riderX, riderY, services().renderManager()));
-
-        spawnFreeChild(() -> AnimalObjectInstance.deferredArtVariant(
-                new ObjectSpawn(riderX, riderY, 0x28, 0, 0, false, 0), services(), null));
-
-        int pointsValue = 100;
-        if (player != null) {
-            pointsValue = player.incrementBadnikChain();
-            services().gameState().addScore(pointsValue);
-        }
-
-        int finalPointsValue = pointsValue;
-        spawnFreeChild(() -> new PointsObjectInstance(
-                new ObjectSpawn(riderX, riderY, 0x29, 0, 0, false, 0), services(), finalPointsValue));
-
-        services().playSfx(Sonic2Sfx.EXPLOSION.id);
     }
 
     @Override
@@ -293,6 +279,11 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
 
     // SolidObjectProvider - platform behavior
     @Override
+    public boolean isSolidFor(PlayableEntity player) {
+        return platformActive;
+    }
+
+    @Override
     public SolidObjectParams getSolidParams() {
         return platformParams;
     }
@@ -313,7 +304,17 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
     }
 
     @Override
-    public boolean allowsZeroDistanceTopSolidLanding(PlayableEntity player) {
+    public boolean usesPlatformObjectLandingSnap() {
+        // With d3 as the contact height, the relative snap already matches
+        // PlatformObject_ChkYRange (s2.asm:35968-35985). A second snap after
+        // RideObject_SetRide (s2.asm:36016-36030) would erase the roll-clear lift.
+        return false;
+    }
+
+    @Override
+    public boolean rejectsZeroDistanceTopSolidLanding() {
+        // PlatformObject_ChkYRange (s2.asm:35968-35977) accepts only
+        // -$10 through -1 after subtracting the player's bottom plus four.
         return true;
     }
 

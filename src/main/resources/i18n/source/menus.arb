@@ -1,5 +1,190 @@
 {
   "@@locale": "en",
+  "menu.soniccd.stage8.cleared": "Special Stage 8 cleared",
+  "@menu.soniccd.stage8.cleared": {
+    "description": "Heading on the acknowledgement after clearing the secret Special Stage 8 in Sonic CD."
+  },
+  "menu.soniccd.stage8.back_to_title": "Back to title",
+  "@menu.soniccd.stage8.back_to_title": {
+    "description": "Button on the Special Stage 8 clear acknowledgement that returns to the Sonic CD title."
+  },
+  "menu.soniccd.garden.title": "D.A. Garden",
+  "@menu.soniccd.garden.title": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.select": "Choose an audio track from the disc.",
+  "@menu.soniccd.garden.select": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.playing_track": "Playing track {track}",
+  "@menu.soniccd.garden.playing_track": {
+    "description": "D.A. Garden disc music browser. Translate the complete message.",
+    "placeholders": {
+      "track": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.soniccd.garden.play_stop": "PLAY / STOP",
+  "@menu.soniccd.garden.play_stop": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.planet": "PLANET",
+  "@menu.soniccd.garden.planet": {
+    "description": "Footer action that opens the Present planet art view."
+  },
+  "menu.soniccd.garden.planet_title": "Present planet",
+  "@menu.soniccd.garden.planet_title": {
+    "description": "Page title for the still artwork of Little Planet in the Present time period."
+  },
+  "menu.soniccd.garden.tracks": "TRACKS",
+  "@menu.soniccd.garden.tracks": {
+    "description": "Footer action that returns from the planet art to the music tracks."
+  },
+  "menu.soniccd.garden.planet_unavailable": "Planet art unavailable",
+  "@menu.soniccd.garden.planet_unavailable": {
+    "description": "Shown when D.A. Garden cannot load the Present planet art."
+  },
+  "menu.soniccd.garden.present": "Present",
+  "@menu.soniccd.garden.present": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.good_future": "Good future",
+  "@menu.soniccd.garden.good_future": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.bad_future": "Bad future",
+  "@menu.soniccd.garden.bad_future": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.zone_track": "{zone} ({period})",
+  "@menu.soniccd.garden.zone_track": {
+    "description": "D.A. Garden disc music browser. Translate the complete message.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.soniccd.garden.boss": "Boss",
+  "@menu.soniccd.garden.boss": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.final_boss": "Final boss",
+  "@menu.soniccd.garden.final_boss": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.title_screen": "Title screen",
+  "@menu.soniccd.garden.title_screen": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.time_attack": "Time Attack",
+  "@menu.soniccd.garden.time_attack": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.results": "Results",
+  "@menu.soniccd.garden.results": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.speed_shoes": "Speed shoes",
+  "@menu.soniccd.garden.speed_shoes": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.invincibility": "Invincibility",
+  "@menu.soniccd.garden.invincibility": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.game_over": "Game over",
+  "@menu.soniccd.garden.game_over": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.special_stage": "Special stage",
+  "@menu.soniccd.garden.special_stage": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.ending": "Ending music",
+  "@menu.soniccd.garden.ending": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.garden.unknown_track": "Disc audio",
+  "@menu.soniccd.garden.unknown_track": {
+    "description": "D.A. Garden disc music browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.title": "Visual mode",
+  "@menu.soniccd.visual_mode.title": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.opening": "Opening video",
+  "@menu.soniccd.visual_mode.opening": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.good_ending": "Good ending",
+  "@menu.soniccd.visual_mode.good_ending": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.bad_ending": "Bad ending",
+  "@menu.soniccd.visual_mode.bad_ending": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.pencil_test": "Pencil Test",
+  "@menu.soniccd.visual_mode.pencil_test": {
+    "description": "Visual Mode row for the silent Sonic CD Pencil Test video."
+  },
+  "menu.soniccd.visual_mode.back_to_title": "Back to title",
+  "@menu.soniccd.visual_mode.back_to_title": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.visual_mode.help": "Use Back to stop a video and return here.",
+  "@menu.soniccd.visual_mode.help": {
+    "description": "Sonic CD Visual Mode browser. Translate the complete message."
+  },
+  "menu.soniccd.thank_you.title": "Thank You",
+  "@menu.soniccd.thank_you.title": {
+    "description": "Title of the Sonic CD disc-media preview after the good ending."
+  },
+  "menu.soniccd.thank_you.description": "Disc tile samples",
+  "@menu.soniccd.thank_you.description": {
+    "description": "Caption for a contact sheet of graphic tiles loaded from the Sonic CD disc."
+  },
+  "menu.soniccd.comin_soon.title": "Comin' Soon",
+  "@menu.soniccd.comin_soon.title": {
+    "description": "Stage-select row name and title of the OpenGGF disc-art preview."
+  },
+  "menu.soniccd.comin_soon.description": "Disc art preview",
+  "@menu.soniccd.comin_soon.description": {
+    "description": "Subtitle identifying the OpenGGF preview of art tiles from the disc."
+  },
+  "menu.soniccd.save_manager.title": "Sonic CD save data",
+  "@menu.soniccd.save_manager.title": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.description": "Resetting the save clears campaign progress, Time Stones, unlocks, and Time Attack records.",
+  "@menu.soniccd.save_manager.description": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.error": "The save could not be reset. You can retry or keep the current save.",
+  "@menu.soniccd.save_manager.error": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.keep": "Keep current save",
+  "@menu.soniccd.save_manager.keep": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.reset": "Reset Sonic CD save",
+  "@menu.soniccd.save_manager.reset": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.move": "Move",
+  "@menu.soniccd.save_manager.move": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
+  "menu.soniccd.save_manager.choose": "Choose",
+  "@menu.soniccd.save_manager.choose": {
+    "description": "Sonic CD save reset screen. Translate the complete message."
+  },
   "menu.text.value_details": "Value:\n{value}",
   "@menu.text.value_details": {
     "description": "OpenGGF host UI: menu.text.value_details. Translate the complete message; preserve named arguments.",
@@ -264,6 +449,18 @@
   "@menu.path.back_caps": {
     "description": "OpenGGF host UI: menu.path.back_caps. Translate the complete message; preserve named arguments."
   },
+  "menu.onboarding.split_s3_and_sk_pair": "Split S3 + S&K pair",
+  "@menu.onboarding.split_s3_and_sk_pair": {
+    "description": "OpenGGF host UI: menu.onboarding.split_s3_and_sk_pair. Translate the complete message; preserve named arguments."
+  },
+  "menu.onboarding.kis2_lock_on": "Knuckles in Sonic 2 lock-on",
+  "@menu.onboarding.kis2_lock_on": {
+    "description": "OpenGGF host UI: menu.onboarding.kis2_lock_on. Translate the complete message; preserve named arguments."
+  },
+  "menu.onboarding.sonic_cd": "Sonic CD",
+  "@menu.onboarding.sonic_cd": {
+    "description": "OpenGGF host UI: menu.onboarding.sonic_cd. Translate the complete message; preserve named arguments."
+  },
   "menu.onboarding.games_added": "{count, plural, one {# game added} other {# games added}}",
   "@menu.onboarding.games_added": {
     "description": "OpenGGF host UI: menu.onboarding.games_added. Translate the complete message; preserve named arguments.",
@@ -309,7 +506,7 @@
   "@menu.onboarding.locate_game_caps": {
     "description": "OpenGGF host UI: menu.onboarding.locate_game_caps. Translate the complete message; preserve named arguments."
   },
-  "menu.onboarding.choose_a_rom_file_any_filename": "Choose a ROM file (any filename)",
+  "menu.onboarding.choose_a_rom_file_any_filename": "Choose a cartridge or disc image",
   "@menu.onboarding.choose_a_rom_file_any_filename": {
     "description": "OpenGGF host UI: menu.onboarding.choose_a_rom_file_any_filename. Translate the complete message; preserve named arguments."
   },
@@ -329,7 +526,7 @@
   "@menu.onboarding.choose_a_folder": {
     "description": "OpenGGF host UI: menu.onboarding.choose_a_folder. Translate the complete message; preserve named arguments."
   },
-  "menu.onboarding.choose_a_rom_file": "Choose a ROM file",
+  "menu.onboarding.choose_a_rom_file": "Choose a game file",
   "@menu.onboarding.choose_a_rom_file": {
     "description": "OpenGGF host UI: menu.onboarding.choose_a_rom_file. Translate the complete message; preserve named arguments."
   },
@@ -349,15 +546,19 @@
   "@menu.onboarding.your_files_stay_where_they_are": {
     "description": "OpenGGF host UI: menu.onboarding.your_files_stay_where_they_are. Translate the complete message; preserve named arguments."
   },
+  "menu.onboarding.keeps_its_own_copy": "OpenGGF makes its own copy and leaves your file alone.",
+  "@menu.onboarding.keeps_its_own_copy": {
+    "description": "First-run setup guide, on hosts such as Android that copy each imported game into private app storage. Say plainly that the app keeps a copy and the player's original file is not changed or moved."
+  },
   "menu.onboarding.continue": "Continue",
   "@menu.onboarding.continue": {
     "description": "OpenGGF host UI: menu.onboarding.continue. Translate the complete message; preserve named arguments."
   },
-  "menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles": "Play Sonic 1, Sonic 2 and Sonic 3 & Knuckles.",
+  "menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles": "Play Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD.",
   "@menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles": {
     "description": "OpenGGF host UI: menu.onboarding.play_sonic_1_sonic_2_and_sonic_3_knuckles. Translate the complete message; preserve named arguments."
   },
-  "menu.onboarding.choose_your_own_mega_drive_genesis_roms": "Choose your own Mega Drive / Genesis ROMs.",
+  "menu.onboarding.choose_your_own_mega_drive_genesis_roms": "Choose your own cartridge or disc images.",
   "@menu.onboarding.choose_your_own_mega_drive_genesis_roms": {
     "description": "OpenGGF host UI: menu.onboarding.choose_your_own_mega_drive_genesis_roms. Translate the complete message; preserve named arguments."
   },
@@ -388,6 +589,328 @@
   "menu.onboarding.back_caps": "BACK",
   "@menu.onboarding.back_caps": {
     "description": "OpenGGF host UI: menu.onboarding.back_caps. Translate the complete message; preserve named arguments."
+  },
+  "menu.setup.language.title_caps": "SELECT LANGUAGE",
+  "@menu.setup.language.title_caps": {
+    "description": "First-run setup guide: page title of the first step, where the player picks the interface language from a list of language names, capitals."
+  },
+  "menu.setup.games.title_caps": "YOUR GAMES",
+  "@menu.setup.games.title_caps": {
+    "description": "First-run setup guide: Setup guide step 1 page title, capitals."
+  },
+  "menu.setup.style.title_caps": "HOW DO YOU WANT TO PLAY?",
+  "@menu.setup.style.title_caps": {
+    "description": "First-run setup guide: Setup guide step 2 page title: the play-style question, capitals."
+  },
+  "menu.setup.ready.title_caps": "READY TO PLAY",
+  "@menu.setup.ready.title_caps": {
+    "description": "First-run setup guide: Setup guide final page title, capitals."
+  },
+  "menu.setup.mp.title_caps": "PLAY TOGETHER",
+  "@menu.setup.mp.title_caps": {
+    "description": "First-run setup guide: Setup guide multiplayer page title, capitals."
+  },
+  "menu.setup.upgrade.title_caps": "WELCOME TO OPENGGF {version}",
+  "@menu.setup.upgrade.title_caps": {
+    "description": "First-run setup guide: Setup guide step 1 title for players upgrading from an earlier release. {version} is a release line such as 0.8.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.games.ready_count": "{count, plural, one {# game ready} other {# games ready}}",
+  "@menu.setup.games.ready_count": {
+    "description": "First-run setup guide: Heading above the game list: how many games can start now (Sonic CD counts only after its disc check).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.setup.games.ready": "Ready",
+  "@menu.setup.games.ready": {
+    "description": "First-run setup guide: Status of a cartridge game that can start."
+  },
+  "menu.setup.games.found": "Found",
+  "@menu.setup.games.found": {
+    "description": "First-run setup guide: Status of Sonic CD when its disc was identified by its header; the whole disc is checked when it starts."
+  },
+  "menu.setup.games.missing": "Not found",
+  "@menu.setup.games.missing": {
+    "description": "First-run setup guide: Status of a game with no image found."
+  },
+  "menu.setup.games.kept": "Already set up",
+  "@menu.setup.games.kept": {
+    "description": "First-run setup guide: Status for an upgrading player's game that was already set up and is kept unchanged."
+  },
+  "menu.setup.games.incomplete": "Incomplete",
+  "@menu.setup.games.incomplete": {
+    "description": "First-run setup guide: Status of a Sonic CD disc image with track files missing."
+  },
+  "menu.setup.games.wrong_release": "Wrong release",
+  "@menu.setup.games.wrong_release": {
+    "description": "First-run setup guide: Status of a Sonic CD disc that is not the USA release."
+  },
+  "menu.setup.games.cd_check_note": "Sonic CD: the whole disc is checked when you start it.",
+  "@menu.setup.games.cd_check_note": {
+    "description": "First-run setup guide: Explains that a found Sonic CD disc is only identified now and verified when the game starts."
+  },
+  "menu.setup.games.cd_hint": "Sonic CD needs the USA disc: its .cue with all 35 track files, or a .chd made from them.",
+  "@menu.setup.games.cd_hint": {
+    "description": "First-run setup guide: The Sonic CD formats OpenGGF accepts: the USA disc's .cue sheet with all 35 track files, or a .chd made from them. Keep .cue and .chd unchanged."
+  },
+  "menu.setup.games.optional": "Not needed to play the other games.",
+  "@menu.setup.games.optional": {
+    "description": "First-run setup guide: Under a Sonic CD problem: the other games do not need Sonic CD."
+  },
+  "menu.setup.games.locate_note": "One ROM file, or a Sonic CD .cue or .chd",
+  "@menu.setup.games.locate_note": {
+    "description": "First-run setup guide: Second line of Locate a game and the file picker's instruction. Keep .cue and .chd unchanged."
+  },
+  "menu.setup.games.empty_title": "No games found yet",
+  "@menu.setup.games.empty_title": {
+    "description": "First-run setup guide: Title of the empty library state."
+  },
+  "menu.setup.games.empty_hint": "Scan the folder that holds your games, or locate one file.",
+  "@menu.setup.games.empty_hint": {
+    "description": "First-run setup guide: Next step in the empty library state."
+  },
+  "menu.setup.games.cd_unusable_title": "This Sonic CD disc can't be used yet",
+  "@menu.setup.games.cd_unusable_title": {
+    "description": "First-run setup guide: Headline over an exact Sonic CD diagnostic."
+  },
+  "menu.setup.games.cd_fix_tracks": "Keep all 35 track files beside the .cue, or choose a .chd made from them.",
+  "@menu.setup.games.cd_fix_tracks": {
+    "description": "First-run setup guide: Fix for a .cue sheet whose track files are missing."
+  },
+  "menu.setup.games.cd_fix_chd": "Convert it with chdman, then choose the new .chd.",
+  "@menu.setup.games.cd_fix_chd": {
+    "description": "First-run setup guide: Fix for a CHD that OpenGGF cannot read (for example an older CHD version). chdman is a program name."
+  },
+  "menu.setup.games.scan_details_caps": "WHAT THE SCAN FOUND",
+  "@menu.setup.games.scan_details_caps": {
+    "description": "First-run setup guide: Title of the details page listing what the scan found, capitals."
+  },
+  "menu.setup.games.conflict": "{game} is already set up. Use the new file instead?",
+  "@menu.setup.games.conflict": {
+    "description": "First-run setup guide: Prompt when a scan finds a different file for a game that already works. {game} is a short game name.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.games.keep_current": "Keep current file",
+  "@menu.setup.games.keep_current": {
+    "description": "First-run setup guide: Safe default choice in the conflict prompt."
+  },
+  "menu.setup.games.use_new": "Use the new file",
+  "@menu.setup.games.use_new": {
+    "description": "First-run setup guide: Consequential choice in the conflict prompt."
+  },
+  "menu.setup.later": "Set up later",
+  "@menu.setup.later": {
+    "description": "First-run setup guide: Button that leaves the setup guide without adding games."
+  },
+  "menu.setup.later_note": "Add games from the hub whenever you like.",
+  "@menu.setup.later_note": {
+    "description": "First-run setup guide: Reassurance that games can be added later from the hub."
+  },
+  "menu.setup.style.stock": "Stock",
+  "@menu.setup.style.stock": {
+    "description": "First-run setup guide: Play style name: the original 4:3 games, closest to the originals."
+  },
+  "menu.setup.style.stock_note": "Original 4:3 picture, no rewind",
+  "@menu.setup.style.stock_note": {
+    "description": "First-run setup guide: One-line summary of the Stock play style."
+  },
+  "menu.setup.style.balanced": "Balanced",
+  "@menu.setup.style.balanced": {
+    "description": "First-run setup guide: Play style name: recommended balance of original gameplay and modern screens."
+  },
+  "menu.setup.style.balanced_note": "{aspect} picture, original gameplay",
+  "@menu.setup.style.balanced_note": {
+    "description": "First-run Balanced summary. {aspect} is the proposed aspect ratio, such as 16:9.",
+    "placeholders": {
+      "aspect": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.style.enhanced": "Enhanced",
+  "@menu.setup.style.enhanced": {
+    "description": "First-run setup guide: Play style name: Balanced plus smooth motion and rewind."
+  },
+  "menu.setup.style.enhanced_note": "{aspect}, original gameplay, smooth motion, rewind",
+  "@menu.setup.style.enhanced_note": {
+    "description": "First-run Enhanced summary. {aspect} is the proposed aspect ratio, such as 16:9.",
+    "placeholders": {
+      "aspect": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.style.multiplayer": "Just here for multiplayer",
+  "@menu.setup.style.multiplayer": {
+    "description": "First-run setup guide: Play style row for players who only want multiplayer; it is a shortcut, not a settings preset."
+  },
+  "menu.setup.style.multiplayer_note": "Go straight to playing with friends",
+  "@menu.setup.style.multiplayer_note": {
+    "description": "First-run setup guide: One-line summary of the multiplayer shortcut."
+  },
+  "menu.setup.style.keep": "Keep my settings",
+  "@menu.setup.style.keep": {
+    "description": "First-run setup guide: Upgrade-only row that keeps every current setting."
+  },
+  "menu.setup.style.keep_note": "Change nothing",
+  "@menu.setup.style.keep_note": {
+    "description": "First-run setup guide: One-line summary of Keep my settings."
+  },
+  "menu.setup.style.recommended_caps": "RECOMMENDED",
+  "@menu.setup.style.recommended_caps": {
+    "description": "First-run setup guide: Tag on the recommended play style, capitals."
+  },
+  "menu.setup.style.sets_caps": "THIS SETS",
+  "@menu.setup.style.sets_caps": {
+    "description": "First-run setup guide: Caption above the settings a play style writes, capitals."
+  },
+  "menu.setup.style.stock_caveat": "As close as we can get to the original games.",
+  "@menu.setup.style.stock_caveat": {
+    "description": "First-run setup guide: Honest caveat for Stock: it matches the original games as closely as OpenGGF can."
+  },
+  "menu.setup.style.smooth_caveat": "Smooth motion needs a display faster than 60 Hz.",
+  "@menu.setup.style.smooth_caveat": {
+    "description": "First-run setup guide: Caveat for smooth motion (render interpolation)."
+  },
+  "menu.setup.style.multiplayer_sets": "Changes no settings; opens Play together.",
+  "@menu.setup.style.multiplayer_sets": {
+    "description": "First-run setup guide: Says the multiplayer shortcut changes no settings."
+  },
+  "menu.setup.style.keep_sets": "Your current settings stay exactly as they are.",
+  "@menu.setup.style.keep_sets": {
+    "description": "First-run setup guide: Says Keep my settings changes nothing."
+  },
+  "menu.setup.mp.online": "Race online",
+  "@menu.setup.mp.online": {
+    "description": "First-run setup guide: Multiplayer route: online Time Attack rooms."
+  },
+  "menu.setup.mp.online_note": "Time Attack rooms: browse, host or join",
+  "@menu.setup.mp.online_note": {
+    "description": "First-run setup guide: Second line of Race online. Time Attack is the bundled mode's name."
+  },
+  "menu.setup.mp.local": "Two players, one screen",
+  "@menu.setup.mp.local": {
+    "description": "First-run setup guide: Multiplayer route: Sonic 2's own two-player mode on one screen."
+  },
+  "menu.setup.mp.local_note": "Sonic 2: choose 2 PLAYER on its title",
+  "@menu.setup.mp.local_note": {
+    "description": "First-run setup guide: How to reach Sonic 2's two-player mode. Keep 2 PLAYER as the game's own menu text."
+  },
+  "menu.setup.mp.rom_note": "Everyone in a room needs the same game as the host.",
+  "@menu.setup.mp.rom_note": {
+    "description": "First-run setup guide: Rooms admit only players with the host's game."
+  },
+  "menu.setup.mp.unavailable": "Time Attack is turned off. Turn it on in Mods.",
+  "@menu.setup.mp.unavailable": {
+    "description": "First-run setup guide: Shown when the bundled Time Attack mode is disabled."
+  },
+  "menu.setup.ready.play": "Play {game}",
+  "@menu.setup.ready.play": {
+    "description": "First-run setup guide: Primary button that starts a game. {game} is a short game name.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.ready.hub": "Go to all games",
+  "@menu.setup.ready.hub": {
+    "description": "First-run setup guide: Button that finishes the guide and shows the game shelf."
+  },
+  "menu.setup.ready.rerun": "Run this guide again any time from Extras.",
+  "@menu.setup.ready.rerun": {
+    "description": "First-run setup guide: Where to open the guide again."
+  },
+  "menu.setup.ready.no_games": "Add a game from the hub to start playing.",
+  "@menu.setup.ready.no_games": {
+    "description": "First-run setup guide: Final page message when no game was added."
+  },
+  "menu.setup.apply.title_caps": "APPLY PLAY STYLE?",
+  "@menu.setup.apply.title_caps": {
+    "description": "First-run setup guide: Title of the prompt that lists the settings a play style would change for an existing install, capitals."
+  },
+  "menu.setup.apply.note": "Game Setup choices for each game are kept.",
+  "@menu.setup.apply.note": {
+    "description": "First-run setup guide: Per-game Game Setup choices are never changed by the guide."
+  },
+  "menu.setup.apply.confirm": "Apply changes",
+  "@menu.setup.apply.confirm": {
+    "description": "First-run setup guide: Consequential choice that applies the listed setting changes."
+  },
+  "menu.setup.leave.title_caps": "LEAVE SETUP?",
+  "@menu.setup.leave.title_caps": {
+    "description": "First-run setup guide: Title of the prompt shown when leaving the guide, capitals."
+  },
+  "menu.setup.leave.detail": "Games you added stay added. Nothing else changes.",
+  "@menu.setup.leave.detail": {
+    "description": "First-run setup guide: What leaving keeps."
+  },
+  "menu.setup.leave.stay": "Keep setting up",
+  "@menu.setup.leave.stay": {
+    "description": "First-run setup guide: Safe default choice: continue the guide."
+  },
+  "menu.setup.leave.skip": "Skip for now",
+  "@menu.setup.leave.skip": {
+    "description": "First-run setup guide: Consequential choice: skip the guide; it then opens only from Extras."
+  },
+  "menu.setup.skip_caps": "SKIP",
+  "@menu.setup.skip_caps": {
+    "description": "First-run setup guide: Footer label for leaving the guide, capitals."
+  },
+  "menu.setup.extras.entry": "Setup guide",
+  "@menu.setup.extras.entry": {
+    "description": "First-run setup guide: Extras menu entry that opens the setup guide again."
+  },
+  "menu.licences.entry": "Open-source licences",
+  "@menu.licences.entry": {
+    "description": "Hub Extras row that opens the licence texts and notices bundled with the app."
+  },
+  "menu.licences.title": "Open-source licences",
+  "@menu.licences.title": {
+    "description": "Title of the page showing the licence texts and notices bundled with the app."
+  },
+  "menu.licences.intro": "OpenGGF is free software under the GNU General Public License, version 3. This app includes the parts listed below. Their licences and notices follow in full.",
+  "@menu.licences.intro": {
+    "description": "Opening paragraph of the open-source licences page. Keep licence names in English where they are proper names."
+  },
+  "menu.licences.included": "Included in this app",
+  "@menu.licences.included": {
+    "description": "Heading over the list of bundled software and its licence on the open-source licences page."
+  },
+  "menu.setup.upgrade.kept": "Your games and settings came with you.",
+  "@menu.setup.upgrade.kept": {
+    "description": "First-run setup guide: Heading for upgrading players whose games and settings carried over."
+  },
+  "menu.setup.mp.games_note": "Rooms race Sonic 1, Sonic 2 and Sonic 3 & Knuckles.",
+  "@menu.setup.mp.games_note": {
+    "description": "First-run setup guide: Which games Time Attack rooms race."
+  },
+  "menu.setup.games.new_label": "New",
+  "@menu.setup.games.new_label": {
+    "description": "First-run setup guide: Label before the newly found file's path in the conflict prompt."
+  },
+  "menu.setup.style.native_scope": "Sonic CD: wide picture only; same play as 4:3 not yet verified.",
+  "@menu.setup.style.native_scope": {
+    "description": "First-run setup guide: Native widescreen is verified to play exactly like 4:3 only for the cartridge games; Sonic CD gets the wide picture, unverified."
+  },
+  "menu.setup.style.others_kept": "Other settings keep their current values.",
+  "@menu.setup.style.others_kept": {
+    "description": "First-run setup guide: Says settings not listed keep their current values."
+  },
+  "menu.setup.games.unreadable": "Can't be read",
+  "@menu.setup.games.unreadable": {
+    "description": "First-run setup guide: status of a Sonic CD image that could not be read or uses an unsupported container (for example an older CHD)."
   },
   "menu.rom.locate_game": "LOCATE {game}",
   "@menu.rom.locate_game": {
@@ -592,6 +1115,14 @@
       }
     }
   },
+  "hub.notice.kis2_tier_one.tag_caps": "TIER ONE",
+  "@hub.notice.kis2_tier_one.tag_caps": {
+    "description": "Short amber status tag for the limited Knuckles in Sonic 2 launch."
+  },
+  "hub.notice.kis2_tier_one.body": "Knuckles in Sonic 2 uses Sonic 2's title screen, level select, special stages and ending in tier one, without Super Knuckles or the chip's artwork, palettes and Casino Night layouts.\nFor tier two, put your Sonic & Knuckles + Sonic 2 lock-on image in your ROM folder.",
+  "@hub.notice.kis2_tier_one.body": {
+    "description": "Shown before starting Knuckles in Sonic 2 when the optional lock-on image is missing. The newline starts a second paragraph."
+  },
   "hub.notice.dont_show_again": "Don't show again",
   "@hub.notice.dont_show_again": {
     "description": "Toggle in the support notice: hide this notice for this game and stage on later starts."
@@ -612,6 +1143,15 @@
   "hub.choose_game_rom": "Choose your {game} ROM file to play",
   "@hub.choose_game_rom": {
     "description": "OpenGGF host UI: hub.choose_game_rom. Translate the complete message; preserve named arguments.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "hub.choose_game_disc": "Put your {game} disc image in your ROM folder",
+  "@hub.choose_game_disc": {
+    "description": "OpenGGF host UI: hub.choose_game_disc. Translate the complete message; preserve named arguments.",
     "placeholders": {
       "game": {
         "type": "String"
@@ -727,6 +1267,14 @@
   "@hub.ui.recordings": {
     "description": "OpenGGF host UI: hub.ui.recordings. Translate the complete message; preserve named arguments."
   },
+  "hub.extras.blue_spheres": "Blue Spheres",
+  "@hub.extras.blue_spheres": {
+    "description": "OpenGGF host UI: Extras list entry for the S&K Blue Spheres lock-on game. Keep the game's name as players know it."
+  },
+  "hub.ui.extra_modes": "Extra modes",
+  "@hub.ui.extra_modes": {
+    "description": "OpenGGF host UI: hub.ui.extra_modes. Subtitle of the Extras list when it holds built-in modes. Translate the complete message; preserve named arguments."
+  },
   "hub.ui.extras": "Extras",
   "@hub.ui.extras": {
     "description": "OpenGGF host UI: hub.ui.extras. Translate the complete message; preserve named arguments."
@@ -814,6 +1362,34 @@
   "hub.ui.back_caps": "BACK",
   "@hub.ui.back_caps": {
     "description": "OpenGGF host UI: hub.ui.back_caps. Translate the complete message; preserve named arguments."
+  },
+  "hub.team_art_capacity.title_caps": "TEAM ART LIMIT",
+  "@hub.team_art_capacity.title_caps": {
+    "description": "Headline when the selected team exceeds the space for character art."
+  },
+  "hub.team_art_capacity.detail": "This team needs more space for character art. Choose fewer sidekicks and try again.",
+  "@hub.team_art_capacity.detail": {
+    "description": "Launch error when the selected team's art exceeds the available pattern space."
+  },
+  "hub.team_art_capacity.detail_reducible": "This team needs more space for character art than the game has. It fits with {count, plural, =0 {no sidekicks} one {its first sidekick} other {its first # sidekicks}}.",
+  "@hub.team_art_capacity.detail_reducible": {
+    "description": "Launch error when the selected team exceeds a character art limit and the player can reduce it from this page. count is how many of the team's leading sidekicks fit."
+  },
+  "hub.team_art_capacity.detail_fixed": "This team needs more space for character art than the game has. It fits with {count, plural, =0 {no sidekicks} one {its first sidekick} other {its first # sidekicks}}, but a mod or recording sets it, so it can't be reduced here.",
+  "@hub.team_art_capacity.detail_fixed": {
+    "description": "Launch error when the selected team exceeds a character art limit but comes from a source the player cannot edit here, such as a mod. count is how many leading sidekicks fit."
+  },
+  "hub.team_art_capacity.reduce": "{count, plural, =0 {Remove all sidekicks} one {Reduce team to # sidekick} other {Reduce team to # sidekicks}}",
+  "@hub.team_art_capacity.reduce": {
+    "description": "Button on the team art limit page that keeps only the team's first count sidekicks, saves that team and returns to the game card to launch again."
+  },
+  "hub.team_art_capacity.reduce_failed": "The smaller team could not be saved. Choose fewer sidekicks in the team settings and try again.",
+  "@hub.team_art_capacity.reduce_failed": {
+    "description": "Shown on the team art limit page when saving the reduced team failed."
+  },
+  "hub.action.reduce_team": "REDUCE TEAM",
+  "@hub.action.reduce_team": {
+    "description": "Footer key hint on the team art limit page for the button that reduces the team."
   },
   "hub.ui.unable_to_start_caps": "UNABLE TO START",
   "@hub.ui.unable_to_start_caps": {
@@ -914,6 +1490,14 @@
   "hub.ui.locate_rom_below": "Locate ROM below",
   "@hub.ui.locate_rom_below": {
     "description": "OpenGGF host UI: hub.ui.locate_rom_below. Translate the complete message; preserve named arguments."
+  },
+  "hub.ui.disc_missing_caps": "DISC MISSING",
+  "@hub.ui.disc_missing_caps": {
+    "description": "OpenGGF host UI: hub.ui.disc_missing_caps. Translate the complete message; preserve named arguments."
+  },
+  "hub.ui.start_for_details": "Start for details",
+  "@hub.ui.start_for_details": {
+    "description": "OpenGGF host UI: hub.ui.start_for_details. Translate the complete message; preserve named arguments."
   },
   "hub.ui.mod_game_caps": "MOD GAME",
   "@hub.ui.mod_game_caps": {
@@ -1150,7 +1734,7 @@
   },
   "legal.body": "OpenGGF is an independent, open-source reimplementation of the original Sonic the Hedgehog games for the Sega Mega Drive / Genesis. It is developed and verified against community-maintained disassemblies.\n\nNo copyrighted Sega assets are distributed with this engine. ROM data, sprites, music, and all other game assets must be supplied by the user from a legally obtained copy.\n\nThis project is not affiliated with or endorsed by Sega. Sonic the Hedgehog and all related characters, names, and trademarks are the property of Sega Corporation, to which no claim is made.",
   "@legal.body": {
-    "description": "Complete startup disclaimer. Preserve the legal meaning and all paragraphs; the screen paginates automatically. Product names remain proper names.",
+    "description": "Complete startup disclaimer. Preserve the legal meaning and all three paragraphs; the screen paginates automatically. Product names (OpenGGF, Sega, Sega Corporation, Sonic the Hedgehog, Sega Mega Drive / Genesis, ROM) stay exactly as written. The console belongs to the original games, not to OpenGGF. \"Reimplementation\" means the program was written anew; it is not a remake, port or emulator. \"Endorsed\" means approved, not supported. \"To which no claim is made\" refers to the characters, names and trademarks, not to Sega Corporation. In right-to-left languages, start each paragraph with a word in that script.",
     "x-openggf": {
       "critical": true
     }
@@ -1187,9 +1771,33 @@
   "@launch.item.character": {
     "description": "OpenGGF host UI: launch.item.character. Translate the complete message; preserve named arguments."
   },
-  "launch.item.sidekick": "Sidekick",
-  "@launch.item.sidekick": {
-    "description": "OpenGGF host UI: launch.item.sidekick. Translate the complete message; preserve named arguments."
+  "launch.team.sprites": "Sprites",
+  "@launch.team.sprites": {
+    "description": "Per-player source of the character artwork, animations and colours."
+  },
+  "launch.team.moves": "Moves",
+  "@launch.team.moves": {
+    "description": "Per-player source of the character's default abilities."
+  },
+  "launch.team.charge": "Charge moves",
+  "@launch.team.charge": {
+    "description": "Source of the spin dash and, for Sonic CD, the Super Peel-Out."
+  },
+  "launch.team.shield": "Insta-Shield",
+  "@launch.team.shield": {
+    "description": "Source of Sonic's brief mid-air shield attack."
+  },
+  "launch.team.speed": "Keep extra speed",
+  "@launch.team.speed": {
+    "description": "Shared rule. Keep speed above the normal maximum when holding a direction."
+  },
+  "launch.team.steering": "Roll-jump steering",
+  "@launch.team.steering": {
+    "description": "Shared rule. Allow steering in the air after jumping out of a roll."
+  },
+  "launch.team.save": "Save screen",
+  "@launch.team.save": {
+    "description": "Source of the save selection screen used to start a game."
   },
   "launch.item.team": "Team",
   "@launch.item.team": {
@@ -1228,53 +1836,23 @@
       }
     }
   },
-  "launch.stock_sidekick": "Stock for {game}: {sidekick}.",
-  "@launch.stock_sidekick": {
-    "description": "OpenGGF host UI: launch.stock_sidekick. Translate the complete message; preserve named arguments.",
+  "launch.mod_character": "{name} (mod: {mod})",
+  "@launch.mod_character": {
+    "description": "Game Setup value for a mod character. The mod argument is its owner ID.",
     "placeholders": {
-      "game": {
+      "name": {
         "type": "String"
       },
-      "sidekick": {
+      "mod": {
         "type": "String"
       }
     }
   },
-  "launch.global_aspect_help": "Global follows Settings > Display ({aspect}).",
-  "@launch.global_aspect_help": {
-    "description": "OpenGGF host UI: launch.global_aspect_help. Translate the complete message; preserve named arguments.",
+  "launch.mod_character_id": "Character ID: {id}",
+  "@launch.mod_character_id": {
+    "description": "Game Setup details showing the exact saved ID for a mod character or sidekick.",
     "placeholders": {
-      "aspect": {
-        "type": "String"
-      }
-    }
-  },
-  "launch.rewind_effective": "All games: {global}.  {game}: {effective}.",
-  "@launch.rewind_effective": {
-    "description": "OpenGGF host UI: launch.rewind_effective. Translate the complete message; preserve named arguments.",
-    "placeholders": {
-      "global": {
-        "type": "String"
-      },
-      "game": {
-        "type": "String"
-      },
-      "effective": {
-        "type": "String"
-      }
-    }
-  },
-  "launch.debug_effective": "All games: {global}.  {game}: {effective}.",
-  "@launch.debug_effective": {
-    "description": "OpenGGF host UI: launch.debug_effective. Translate the complete message; preserve named arguments.",
-    "placeholders": {
-      "global": {
-        "type": "String"
-      },
-      "game": {
-        "type": "String"
-      },
-      "effective": {
+      "id": {
         "type": "String"
       }
     }
@@ -1285,27 +1863,6 @@
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "launch.no_mods_change_game": "No enabled mods change {game}.",
-  "@launch.no_mods_change_game": {
-    "description": "OpenGGF host UI: launch.no_mods_change_game. Translate the complete message; preserve named arguments.",
-    "placeholders": {
-      "game": {
-        "type": "String"
-      }
-    }
-  },
-  "launch.mods_change_game": "{count, plural, one {# enabled mod changes {game}} other {# enabled mods change {game}}}.",
-  "@launch.mods_change_game": {
-    "description": "OpenGGF host UI: launch.mods_change_game. Translate the complete message; preserve named arguments.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "game": {
-        "type": "String"
       }
     }
   },
@@ -1389,6 +1946,10 @@
   "@launch.ui.screen_caps": {
     "description": "OpenGGF host UI: launch.ui.screen_caps. Translate the complete message; preserve named arguments."
   },
+  "launch.ui.options_caps": "OPTIONS",
+  "@launch.ui.options_caps": {
+    "description": "Group heading for display, gameplay and music settings in Game Setup."
+  },
   "launch.ui.extras_caps": "EXTRAS",
   "@launch.ui.extras_caps": {
     "description": "OpenGGF host UI: launch.ui.extras_caps. Translate the complete message; preserve named arguments."
@@ -1413,18 +1974,6 @@
   "@launch.ui.save_or_discard_caps": {
     "description": "OpenGGF host UI: launch.ui.save_or_discard_caps. Translate the complete message; preserve named arguments."
   },
-  "launch.ui.none_for_this_game_caps": "NONE FOR THIS GAME",
-  "@launch.ui.none_for_this_game_caps": {
-    "description": "OpenGGF host UI: launch.ui.none_for_this_game_caps. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.chosen_on_save_screen_caps": "CHOSEN ON SAVE SCREEN",
-  "@launch.ui.chosen_on_save_screen_caps": {
-    "description": "OpenGGF host UI: launch.ui.chosen_on_save_screen_caps. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.manage_mods_caps": "MANAGE MODS",
-  "@launch.ui.manage_mods_caps": {
-    "description": "OpenGGF host UI: launch.ui.manage_mods_caps. Translate the complete message; preserve named arguments."
-  },
   "launch.ui.use_global_caps": "USE GLOBAL",
   "@launch.ui.use_global_caps": {
     "description": "OpenGGF host UI: launch.ui.use_global_caps. Translate the complete message; preserve named arguments."
@@ -1433,53 +1982,9 @@
   "@launch.ui.use_stock_caps": {
     "description": "OpenGGF host UI: launch.ui.use_stock_caps. Translate the complete message; preserve named arguments."
   },
-  "launch.ui.using_global_caps": "USING GLOBAL",
-  "@launch.ui.using_global_caps": {
-    "description": "OpenGGF host UI: launch.ui.using_global_caps. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.already_stock_caps": "ALREADY STOCK",
-  "@launch.ui.already_stock_caps": {
-    "description": "OpenGGF host UI: launch.ui.already_stock_caps. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.who_you_play_as_borrow_from_changes_choices": "Who you play as. Borrow from changes choices.",
-  "@launch.ui.who_you_play_as_borrow_from_changes_choices": {
-    "description": "OpenGGF host UI: launch.ui.who_you_play_as_borrow_from_changes_choices. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k": "Tails needs Sonic 2 or 3&K; Knuckles needs 3&K.",
-  "@launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k": {
-    "description": "OpenGGF host UI: launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.the_partner_who_follows_you_none_plays_solo": "The partner who follows you. None plays solo.",
-  "@launch.ui.the_partner_who_follows_you_none_plays_solo": {
-    "description": "OpenGGF host UI: launch.ui.the_partner_who_follows_you_none_plays_solo. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.the_sonic_3_k_save_screen_picks_your_team": "The Sonic 3&K save screen picks your team.",
-  "@launch.ui.the_sonic_3_k_save_screen_picks_your_team": {
-    "description": "OpenGGF host UI: launch.ui.the_sonic_3_k_save_screen_picks_your_team. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.wider_screens_show_more_of_each_level": "Wider screens show more of each level.",
-  "@launch.ui.wider_screens_show_more_of_each_level": {
-    "description": "OpenGGF host UI: launch.ui.wider_screens_show_more_of_each_level. Translate the complete message; preserve named arguments."
-  },
   "launch.ui.21_9_and_32_9_are_experimental": "21:9 and 32:9 are EXPERIMENTAL.",
   "@launch.ui.21_9_and_32_9_are_experimental": {
     "description": "OpenGGF host UI: launch.ui.21_9_and_32_9_are_experimental. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.hold_the_rewind_key_to_step_back_in_time": "Hold the rewind key to step back in time.",
-  "@launch.ui.hold_the_rewind_key_to_step_back_in_time": {
-    "description": "OpenGGF host UI: launch.ui.hold_the_rewind_key_to_step_back_in_time. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.use_another_game_s_sprites_spindash_and_sounds": "Use another game's sprites, spindash and sounds.",
-  "@launch.ui.use_another_game_s_sprites_spindash_and_sounds": {
-    "description": "OpenGGF host UI: launch.ui.use_another_game_s_sprites_spindash_and_sounds. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.sonic_3_k_also_brings_its_save_screen": "Sonic 3&K also brings its save screen.",
-  "@launch.ui.sonic_3_k_also_brings_its_save_screen": {
-    "description": "OpenGGF host UI: launch.ui.sonic_3_k_also_brings_its_save_screen. Translate the complete message; preserve named arguments."
-  },
-  "launch.ui.debug_view_and_developer_tools_while_playing": "Debug view and developer tools while playing.",
-  "@launch.ui.debug_view_and_developer_tools_while_playing": {
-    "description": "OpenGGF host UI: launch.ui.debug_view_and_developer_tools_while_playing. Translate the complete message; preserve named arguments."
   },
   "launch.ui.your_paused_game_takes_this_when_it_resumes": "Your paused game takes this when it resumes.",
   "@launch.ui.your_paused_game_takes_this_when_it_resumes": {
@@ -1667,7 +2172,7 @@
       }
     }
   },
-  "import.help": "Drop one file or folder anywhere on the import screen, or choose Browse files. The path field supports normal typing, a controller keyboard, and Up to browse paths.\n\nEditable projects: .ogfproject\nLevels: a level folder, level.json, or a ZIP containing one level\nMods and mutators: mod JARs, or a ZIP containing one JAR\n\nReview the name, type and action before confirming. Projects and levels open in the editor. Mods install disabled; use Mods at the title screen to review, enable, trust code if required, and apply. Inspection does not run creator code. Canceling keeps the current project and mod choices.",
+  "import.help": "Drop one file or folder anywhere on the import screen, or choose Browse files. The path field supports normal typing, a controller keyboard, and Up to browse paths.\n\nEditable projects: .ogfproject, or a native project folder or ZIP\nLevels: a level folder, level.json, or a ZIP containing one level\nMods and mutators: mod JARs, or a ZIP containing one JAR\n\nReview the name, type and action before confirming. Projects and levels open in the editor. Mods install disabled; use Mods at the title screen to review, enable, trust code if required, and apply. Inspection does not run creator code. Canceling keeps the current project and mod choices.",
   "@import.help": {
     "description": "OpenGGF host UI: import.help. Translate the complete message; preserve named arguments."
   },
@@ -1734,18 +2239,6 @@
   "import.ui.drop_one_file_or_level_folder_onto_the_window": "Drop one file or level folder onto the window",
   "@import.ui.drop_one_file_or_level_folder_onto_the_window": {
     "description": "OpenGGF host UI: import.ui.drop_one_file_or_level_folder_onto_the_window. Translate the complete message; preserve named arguments."
-  },
-  "import.ui.drop_a_level_project": "Drop a level, project,",
-  "@import.ui.drop_a_level_project": {
-    "description": "OpenGGF host UI: import.ui.drop_a_level_project. Translate the complete message; preserve named arguments."
-  },
-  "import.ui.mod_or_mutator": "mod or mutator",
-  "@import.ui.mod_or_mutator": {
-    "description": "OpenGGF host UI: import.ui.mod_or_mutator. Translate the complete message; preserve named arguments."
-  },
-  "import.ui.or_choose_a_file_below": "or choose a file below",
-  "@import.ui.or_choose_a_file_below": {
-    "description": "OpenGGF host UI: import.ui.or_choose_a_file_below. Translate the complete message; preserve named arguments."
   },
   "import.ui.browse_files": "Browse files",
   "@import.ui.browse_files": {
@@ -2539,6 +3032,14 @@
       }
     }
   },
+  "hub.chip.sonic_3_music": "S3 MUSIC",
+  "@hub.chip.sonic_3_music": {
+    "description": "Short label when Sonic 3 music is selected for Sonic 3 & Knuckles."
+  },
+  "hub.chip.sonic_3_music_summary": "Sonic 3 music",
+  "@hub.chip.sonic_3_music_summary": {
+    "description": "Soundtrack choice in the list of Game Setup changes on the hub."
+  },
   "hub.chip.debug": "DEBUG {state, select, on {ON} other {OFF}}",
   "@hub.chip.debug": {
     "description": "OpenGGF host UI: hub.chip.debug. Translate the complete message; preserve named arguments.",
@@ -3159,18 +3660,6 @@
   "@launch.value.sonic_3_k": {
     "description": "OpenGGF host UI: launch.value.sonic_3_k. Preserve the complete message and its named arguments."
   },
-  "launch.ui.who_you_play_as_borrow_from_above_sets_the_choices": "Who you play as. Borrow from (above) sets the choices.",
-  "@launch.ui.who_you_play_as_borrow_from_above_sets_the_choices": {
-    "description": "OpenGGF host UI: launch.ui.who_you_play_as_borrow_from_above_sets_the_choices. Preserve the complete message and its named arguments."
-  },
-  "launch.ui.already_the_stock_setting": "Already the stock setting",
-  "@launch.ui.already_the_stock_setting": {
-    "description": "OpenGGF host UI: launch.ui.already_the_stock_setting. Preserve the complete message and its named arguments."
-  },
-  "launch.ui.using_the_global_setting": "Using the global setting",
-  "@launch.ui.using_the_global_setting": {
-    "description": "OpenGGF host UI: launch.ui.using_the_global_setting. Preserve the complete message and its named arguments."
-  },
   "menu.details.scroll": "SCROLL",
   "@menu.details.scroll": {
     "description": "OpenGGF host UI: menu.details.scroll. Preserve the complete message and its named arguments."
@@ -3200,10 +3689,10 @@
     "description": "OpenGGF host UI: legal.next_action. Preserve the complete message and its named arguments.",
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int"
       },
       "page": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -3408,7 +3897,7 @@
   "@menu.menugameonboarding.scan_cancelled": {
     "description": "Host menu presentation. Scan cancelled Preserve the complete message."
   },
-  "menu.menugameonboarding.choose_one_rom_file": "Choose one ROM file",
+  "menu.menugameonboarding.choose_one_rom_file": "Choose one cartridge or disc image",
   "@menu.menugameonboarding.choose_one_rom_file": {
     "description": "Host menu presentation. Choose one ROM file Preserve the complete message."
   },
@@ -3869,7 +4358,7 @@
   },
   "menu.mods.merge.trust_and_enable": "Trust and enable",
   "@menu.mods.merge.trust_and_enable": {
-    "description": "Host UI menu presentation; preserve the complete message and named arguments.",
+    "description": "Confirm button on the mod trust page (148 px wide). Trusting lets the mod's code run with full permissions. menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods quotes this label exactly, and the page title (menu.mods.merge.trust_and_enable_caps) should use the same verbs.",
     "x-openggf": {
       "critical": true
     }
@@ -3924,9 +4413,9 @@
       "critical": true
     }
   },
-  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Confirm trusts this jar and enables these mods.",
+  "menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": "Choosing \"Trust and enable\" marks this JAR as trusted and enables these mods.",
   "@menu.mods.merge.confirm_trusts_this_jar_and_enables_these_mods": {
-    "description": "Host UI menu presentation; preserve the complete message and named arguments.",
+    "description": "Mod trust confirmation page, below the warning that the mod runs code with full permissions. \"Trust and enable\" is the confirm button's label (menu.mods.merge.trust_and_enable); quote it exactly as that message is translated, with the language's usual quotation marks.",
     "x-openggf": {
       "critical": true
     }
@@ -4165,6 +4654,46 @@
       }
     }
   },
+  "menu.mods.reason.off": "Switched off",
+  "@menu.mods.reason.off": {
+    "description": "Mod details, after \"Status:\": the player has not switched this mod on."
+  },
+  "menu.mods.reason.needs_trust": "Contains code: switch it on, then confirm {action}",
+  "@menu.mods.reason.needs_trust": {
+    "description": "Mod details, after \"Status:\": this mod contains program code, so the player must switch it on and then confirm. {action} is the label of the button \"Trust and enable\" in the same language.",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.reason.dependency_missing": "Needs {id}, which is not installed",
+  "@menu.mods.reason.dependency_missing": {
+    "description": "Mod details, after \"Status:\": why this mod is not running. {id} is the short name of another mod it needs.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.reason.dependency_off": "Needs {id}, which is switched off",
+  "@menu.mods.reason.dependency_off": {
+    "description": "Mod details, after \"Status:\": why this mod is not running. {id} is the short name of another mod it needs.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.reason.dependency_blocked": "Needs {id}, which is not loaded",
+  "@menu.mods.reason.dependency_blocked": {
+    "description": "Mod details, after \"Status:\": why this mod is not running. {id} is the short name of another mod it needs, which has a problem of its own.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "mutator.menu.enabled": "Enabled",
   "@mutator.menu.enabled": {
     "description": "Host UI menu presentation; preserve the complete message and named arguments."
@@ -4310,5 +4839,1227 @@
   "hub.ui.playback_caps": "PLAYBACK",
   "@hub.ui.playback_caps": {
     "description": "Unified movie and trace playback action in the hub."
-  }
+  },
+  "editor.route_tape.field_host": "Host",
+  "editor.route_tape.host_level": "Level inlet",
+  "editor.route_tape.host_competition": "S2 Competition (title > 2P menu)",
+  "editor.route_tape.field_entry": "Entry",
+  "editor.route_tape.competition_unavailable": "Load S2 REV01 to use Competition.",
+  "editor.route_tape.prefix_locked": "The inherited prefix is locked.",
+  "editor.route_tape.locked_prefix": "Locked prefix",
+  "editor.route_tape.continuation": "Continuation",
+  "editor.route_tape.level_settings": "Level settings",
+  "editor.route_tape.setup_hint": "Choose a host and entry.",
+  "editor.route_tape.preview_none": "No preview — Replay to view",
+  "editor.route_tape.bizhawk_none": "BizHawk evidence: none",
+  "editor.route_tape.export_blocked_short": "Export blocked — provisional route",
+  "editor.route_tape.native_anchors": "Native anchors",
+  "editor.route_tape.fact_key": "Fact key",
+  "editor.route_tape.fact_value": "Equals",
+  "editor.route_tape.other_fact": "Other key",
+  "editor.route_tape.movement_objects": "Movement and objects",
+  "editor.route_tape.leg_hint": "Choose player and predicate.",
+  "editor.route_tape.apply_anchors": "Apply anchors",
+  "editor.route_tape.native_witness": "Native witness",
+  "editor.route_tape.native_rows": "Native rows",
+  "editor.route_tape.engine_rows": "Engine rows",
+  "editor.route_tape.anchor_boundary": "Observed boundary",
+  "editor.route_tape.anchor_hint": "Use observed completed-row anchors.",
+  "editor.route_tape.anchor_help": "ENGINE and BIZHAWK anchors must identify the same first gameplay boundary. Replay verifies the engine anchor; export verifies the native witness hash. Provisional export blockers cannot be cleared here.",
+  "editor.route_tape.missing_anchors": "Add observed native anchors before export",
+  "editor.route_tape.changed_anchors": "Replay to verify changed native anchors",
+  "editor.route_tape.fact_help": "Fact keys come from the S2 observer. Scan at the cursor to inspect present values; missing keys never satisfy a fact predicate.",
+  "crash.title": "Crash",
+  "@crash.title": {
+    "description": "OpenGGF host UI: crash.title. Translate the complete message; preserve named arguments."
+  },
+  "crash.headline.rewind": "Rewind couldn't rebuild that moment",
+  "@crash.headline.rewind": {
+    "description": "OpenGGF host UI: crash.headline.rewind. Translate the complete message; preserve named arguments."
+  },
+  "crash.headline.level_load": "The level couldn't finish loading",
+  "@crash.headline.level_load": {
+    "description": "OpenGGF host UI: crash.headline.level_load. Translate the complete message; preserve named arguments."
+  },
+  "crash.headline.engine": "The engine hit a fault it couldn't recover from",
+  "@crash.headline.engine": {
+    "description": "OpenGGF host UI: crash.headline.engine. Translate the complete message; preserve named arguments."
+  },
+  "crash.caption.rewind": "MICA got tangled in the tape.",
+  "@crash.caption.rewind": {
+    "description": "OpenGGF host UI: crash.caption.rewind. Translate the complete message; preserve named arguments."
+  },
+  "crash.caption.level_load": "MICA found a hole where the level should be.",
+  "@crash.caption.level_load": {
+    "description": "OpenGGF host UI: crash.caption.level_load. Translate the complete message; preserve named arguments."
+  },
+  "crash.caption.engine": "MICA is left holding the bomb.",
+  "@crash.caption.engine": {
+    "description": "OpenGGF host UI: crash.caption.engine. Translate the complete message; preserve named arguments."
+  },
+  "crash.meaning": "Play stopped so nothing else breaks. A report was saved.",
+  "@crash.meaning": {
+    "description": "OpenGGF host UI: crash.meaning. Translate the complete message; preserve named arguments."
+  },
+  "crash.meaning_unsaved": "Play stopped so nothing else breaks. The report couldn't be saved, so copy it now.",
+  "@crash.meaning_unsaved": {
+    "description": "OpenGGF host UI: crash.meaning_unsaved. Translate the complete message; preserve named arguments."
+  },
+  "crash.field.error": "Error",
+  "@crash.field.error": {
+    "description": "OpenGGF host UI: crash.field.error. Translate the complete message; preserve named arguments."
+  },
+  "crash.field.cause": "Cause",
+  "@crash.field.cause": {
+    "description": "OpenGGF host UI: crash.field.cause. Translate the complete message; preserve named arguments."
+  },
+  "crash.field.where": "Where",
+  "@crash.field.where": {
+    "description": "OpenGGF host UI: crash.field.where. Translate the complete message; preserve named arguments."
+  },
+  "crash.field.report": "Report",
+  "@crash.field.report": {
+    "description": "OpenGGF host UI: crash.field.report. Translate the complete message; preserve named arguments."
+  },
+  "crash.field.report_unsaved": "Not saved; see the log",
+  "@crash.field.report_unsaved": {
+    "description": "OpenGGF host UI: crash.field.report_unsaved. Translate the complete message; preserve named arguments."
+  },
+  "crash.action.report": "Report on GitHub",
+  "@crash.action.report": {
+    "description": "OpenGGF host UI: crash.action.report. Translate the complete message; preserve named arguments."
+  },
+  "crash.action.copy": "Copy report",
+  "@crash.action.copy": {
+    "description": "OpenGGF host UI: crash.action.copy. Translate the complete message; preserve named arguments."
+  },
+  "crash.action.details": "Details",
+  "@crash.action.details": {
+    "description": "OpenGGF host UI: crash.action.details. Translate the complete message; preserve named arguments."
+  },
+  "crash.action.return": "Return to games",
+  "@crash.action.return": {
+    "description": "OpenGGF host UI: crash.action.return. Translate the complete message; preserve named arguments."
+  },
+  "crash.hint.return": "RETURN",
+  "@crash.hint.return": {
+    "description": "OpenGGF host UI: crash.hint.return. Translate the complete message; preserve named arguments."
+  },
+  "crash.hint.qr": "QR CODE",
+  "@crash.hint.qr": {
+    "description": "OpenGGF host UI: crash.hint.qr. Translate the complete message; preserve named arguments."
+  },
+  "crash.hint.picture": "PICTURE",
+  "@crash.hint.picture": {
+    "description": "OpenGGF host UI: crash.hint.picture. Translate the complete message; preserve named arguments."
+  },
+  "crash.caption.qr": "Scan to open the report form on another device.",
+  "@crash.caption.qr": {
+    "description": "OpenGGF host UI: crash.caption.qr. Translate the complete message; preserve named arguments."
+  },
+  "crash.status.opened": "Opened the report form in your browser",
+  "@crash.status.opened": {
+    "description": "OpenGGF host UI: crash.status.opened. Translate the complete message; preserve named arguments."
+  },
+  "crash.status.link_copied": "No browser opened. The form's link is on your clipboard",
+  "@crash.status.link_copied": {
+    "description": "OpenGGF host UI: crash.status.link_copied. Translate the complete message; preserve named arguments."
+  },
+  "crash.status.unavailable": "No browser or clipboard. Attach the saved report instead",
+  "@crash.status.unavailable": {
+    "description": "OpenGGF host UI: crash.status.unavailable. Translate the complete message; preserve named arguments."
+  },
+  "crash.status.copied": "Report copied",
+  "@crash.status.copied": {
+    "description": "OpenGGF host UI: crash.status.copied. Translate the complete message; preserve named arguments."
+  },
+  "crash.status.copy_failed": "The clipboard is unavailable",
+  "@crash.status.copy_failed": {
+    "description": "OpenGGF host UI: crash.status.copy_failed. Translate the complete message; preserve named arguments."
+  },
+  "crash.details.title": "Crash report",
+  "@crash.details.title": {
+    "description": "OpenGGF host UI: crash.details.title. Translate the complete message; preserve named arguments."
+  },
+  "crash.details.session": "Session",
+  "@crash.details.session": {
+    "description": "OpenGGF host UI: crash.details.session. Translate the complete message; preserve named arguments."
+  },
+  "crash.details.build": "Version and system",
+  "@crash.details.build": {
+    "description": "OpenGGF host UI: crash.details.build. Translate the complete message; preserve named arguments."
+  },
+  "import.ui.native_project_disc_required": "Requires the matching disc to open in the editor",
+  "@import.ui.native_project_disc_required": {
+    "description": "Content import notice for a source-backed editor export"
+  },
+  "menu.escape_toast.hold": "Hold to return to games",
+  "@menu.escape_toast.hold": {
+    "description": "Gameplay toast shown while the player holds Escape (or the controller back button). Keeping it held leaves the game for the OpenGGF game hub. Keep it short: it shares a one-row plate with a key cap."
+  },
+  "menu.escape_toast.leaving": "Returning to games",
+  "@menu.escape_toast.leaving": {
+    "description": "Gameplay toast shown after the Escape hold completes, while OpenGGF fades back to the game hub. Keep it short: one-row plate."
+  },
+  "menu.shader_picker.title_caps": "DISPLAY SHADER",
+  "@menu.shader_picker.title_caps": {
+    "description": "Title of the in-game display shader picker, which applies a post-processing preset (CRT, scanlines, etc.) to the game picture."
+  },
+  "menu.shader_picker.library_tag": "LIBRARY",
+  "@menu.shader_picker.library_tag": {
+    "description": "Small capital tag beside the shader picker title: the list shows the installed shader preset library."
+  },
+  "menu.shader_picker.filter_label": "Filter:",
+  "@menu.shader_picker.filter_label": {
+    "description": "Label before the text the player types to filter shader presets by name."
+  },
+  "menu.shader_picker.filter_placeholder": "Type to filter",
+  "@menu.shader_picker.filter_placeholder": {
+    "description": "Placeholder in the empty shader filter field."
+  },
+  "menu.shader_picker.empty_library": "No shader presets installed",
+  "@menu.shader_picker.empty_library": {
+    "description": "Shown when the shader library folder has no presets."
+  },
+  "menu.shader_picker.empty_library_hint": "Download the libretro pack below.",
+  "@menu.shader_picker.empty_library_hint": {
+    "description": "Hint under the empty shader library: the F5 action below downloads the libretro GLSL shader pack. libretro is a project name."
+  },
+  "menu.shader_picker.no_matches": "No matching presets or folders",
+  "@menu.shader_picker.no_matches": {
+    "description": "Shown when the typed filter matches no shader preset or folder."
+  },
+  "menu.shader_picker.no_matches_hint": "Try a different filter.",
+  "@menu.shader_picker.no_matches_hint": {
+    "description": "Hint under the empty filtered shader list."
+  },
+  "menu.shader_picker.download_caps": "DOWNLOAD",
+  "@menu.shader_picker.download_caps": {
+    "description": "Shader picker action beside the F5 key cap: download or update the libretro shader pack."
+  },
+  "menu.shader_picker.filter_caps": "FILTER",
+  "@menu.shader_picker.filter_caps": {
+    "description": "Shader picker action beside the A-Z key cap: typing letters filters the list."
+  },
+  "menu.shader_picker.details_caps": "DETAILS",
+  "@menu.shader_picker.details_caps": {
+    "description": "Shader picker action beside the F1/R3 key cap: open the complete text reader."
+  },
+  "menu.shader_picker.up_caps": "UP",
+  "@menu.shader_picker.up_caps": {
+    "description": "Shader picker action and row tag: go up to the parent folder."
+  },
+  "menu.shader_picker.delete_caps": "DELETE",
+  "@menu.shader_picker.delete_caps": {
+    "description": "Shader picker action beside the Backspace key cap: delete the last typed filter character."
+  },
+  "menu.shader_picker.move_caps": "MOVE",
+  "@menu.shader_picker.move_caps": {
+    "description": "Shader picker footer action beside the up/down arrows: move the selection."
+  },
+  "menu.shader_picker.close_caps": "CLOSE",
+  "@menu.shader_picker.close_caps": {
+    "description": "Shader picker footer action beside the Esc key cap: close the picker."
+  },
+  "menu.shader_picker.active_tag": "ACTIVE",
+  "@menu.shader_picker.active_tag": {
+    "description": "Row tag on the shader preset that is currently applied."
+  },
+  "menu.shader_picker.open_caps": "OPEN",
+  "@menu.shader_picker.open_caps": {
+    "description": "Shader picker action and row tag for a folder: open it."
+  },
+  "menu.shader_picker.select_caps": "SELECT",
+  "@menu.shader_picker.select_caps": {
+    "description": "Shader picker confirm action when nothing is focused."
+  },
+  "menu.shader_picker.apply_caps": "APPLY",
+  "@menu.shader_picker.apply_caps": {
+    "description": "Shader picker confirm action on a preset: apply it to the game picture now."
+  },
+  "menu.shader_picker.parent_folder": "Parent folder",
+  "@menu.shader_picker.parent_folder": {
+    "description": "Row label for the entry that goes up one folder in the shader library."
+  },
+  "menu.shader_picker.folder": "Folder",
+  "@menu.shader_picker.folder": {
+    "description": "Detail line for a focused folder row in the shader library."
+  },
+  "menu.shader_picker.original_image": "Original game image",
+  "@menu.shader_picker.original_image": {
+    "description": "Detail line for the system row that turns display shaders off and shows the unprocessed game picture."
+  },
+  "menu.shader_pack.already_downloading": "Libretro GLSL: already downloading",
+  "@menu.shader_pack.already_downloading": {
+    "description": "Shader picker status: the libretro GLSL shader pack download is already running. Libretro GLSL is a product name."
+  },
+  "menu.shader_pack.invalid_root": "Libretro GLSL failed: invalid shader root",
+  "@menu.shader_pack.invalid_root": {
+    "description": "Shader picker status: the configured shader library folder is not a valid path, so the pack cannot be installed."
+  },
+  "menu.shader_pack.checking": "Libretro GLSL: checking",
+  "@menu.shader_pack.checking": {
+    "description": "Shader picker status: checking whether a newer libretro GLSL shader pack is available."
+  },
+  "menu.shader_pack.installed": "Libretro GLSL: installed",
+  "@menu.shader_pack.installed": {
+    "description": "Shader picker status: the libretro GLSL shader pack was downloaded and installed."
+  },
+  "menu.shader_pack.up_to_date": "Libretro GLSL: up to date",
+  "@menu.shader_pack.up_to_date": {
+    "description": "Shader picker status: the installed libretro GLSL shader pack is already the newest."
+  },
+  "menu.shader_pack.failed": "Libretro GLSL failed: {reason}",
+  "@menu.shader_pack.failed": {
+    "description": "Shader picker status when the shader pack download failed. reason is an exact failure code and stays untranslated.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "NETWORK"
+      }
+    }
+  },
+  "menu.shader_pack.downloading_percent": "Libretro GLSL: downloading {percent}%",
+  "@menu.shader_pack.downloading_percent": {
+    "description": "Shader picker status while the shader pack downloads. percent is 0-100; keep the percent sign where your language places it.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
+  "menu.shader_pack.downloading": "Libretro GLSL: downloading",
+  "@menu.shader_pack.downloading": {
+    "description": "Shader picker status while the shader pack downloads with an unknown size."
+  },
+  "menu.shader_pack.extracting": "Libretro GLSL: extracting {count}",
+  "@menu.shader_pack.extracting": {
+    "description": "Shader picker status while the shader pack archive is unpacked. count is the number of files extracted so far.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "120"
+      }
+    }
+  },
+  "menu.shader_pack.complete": "Libretro GLSL: complete",
+  "@menu.shader_pack.complete": {
+    "description": "Shader picker status when the shader pack operation finished."
+  },
+  "menu.shader_pack.complete_detail": "Libretro GLSL: {detail}",
+  "@menu.shader_pack.complete_detail": {
+    "description": "Shader picker status when the shader pack operation finished; detail is an exact folder path or state token and stays untranslated.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "example": "shaders/libretro-glsl"
+      }
+    }
+  },
+  "import.blocked.project_dialog": "Finish the current project dialog before importing content.",
+  "@import.blocked.project_dialog": {
+    "description": "Notice when a dropped or requested content import cannot open because an editor project dialog is open."
+  },
+  "import.blocked.shader_picker": "Close the display shader picker before importing content.",
+  "@import.blocked.shader_picker": {
+    "description": "Notice when content import cannot open because the display shader picker is open."
+  },
+  "import.blocked.transition": "Wait for the screen transition before importing content.",
+  "@import.blocked.transition": {
+    "description": "Notice when content import cannot open during a screen fade."
+  },
+  "import.blocked.other_screen": "Return to the master title or editor and close other dialogs to import content.",
+  "@import.blocked.other_screen": {
+    "description": "Notice when content import is requested from a screen that cannot accept it. The master title is OpenGGF's game hub screen."
+  },
+  "menu.setup_scan.limit_unreadable_none": "Stopped early, skipped unreadable files; scan their folder",
+  "@menu.setup_scan.limit_unreadable_none": {
+    "description": "Setup guide notice after a ROM search found no games, hit its file limit and skipped unreadable files: the player should search the specific folder that holds the games."
+  },
+  "menu.setup_scan.limit_unreadable_some": "Stopped early, skipped unreadable files; scan the rest",
+  "@menu.setup_scan.limit_unreadable_some": {
+    "description": "Setup guide notice after a ROM search found some games, hit its file limit and skipped unreadable files: search again for the remaining games."
+  },
+  "menu.setup_scan.limit_none": "Stopped early; scan the folder that holds them",
+  "@menu.setup_scan.limit_none": {
+    "description": "Setup guide notice after a ROM search hit its file limit before finding any game: search the folder that holds the game files."
+  },
+  "menu.setup_scan.limit_some": "Stopped early; scan the folder with the rest",
+  "@menu.setup_scan.limit_some": {
+    "description": "Setup guide notice after a ROM search hit its file limit having found some games: search the folder with the remaining game files."
+  },
+  "menu.setup_scan.unreadable_none": "Some files could not be read; check access to them",
+  "@menu.setup_scan.unreadable_none": {
+    "description": "Setup guide notice after a ROM search found no games and could not read some files (permissions)."
+  },
+  "menu.setup_scan.unreadable_some": "Skipped files that could not be read; check access to them",
+  "@menu.setup_scan.unreadable_some": {
+    "description": "Setup guide notice after a ROM search found some games but skipped files it could not read (permissions)."
+  },
+  "import.ui.drop_here": "Drop a level, project, mod or mutator here",
+  "@import.ui.drop_here": {
+    "description": "Content import drop target prompt, wrapped over two short rows. The player drags files from the desktop onto the window. A mutator is an optional gameplay-changing rule set."
+  },
+  "import.ui.project_detail": "A complete project, editable as saved",
+  "@import.ui.project_detail": {
+    "description": "Content import preview line for an editor project file: it opens exactly as it was saved."
+  },
+  "import.ui.level_size": "{width} x {height} blocks",
+  "@import.ui.level_size": {
+    "description": "Content import preview line giving a level's size in level blocks (terrain tiles). Numbers stay as given.",
+    "placeholders": {
+      "width": {
+        "type": "int",
+        "example": "64"
+      },
+      "height": {
+        "type": "int",
+        "example": "16"
+      }
+    }
+  },
+  "import.ui.level_detail": "Becomes a new editable project in the editor",
+  "@import.ui.level_detail": {
+    "description": "Content import preview line for a standalone level file: importing creates a new editor project from it."
+  },
+  "import.ui.mod_next_step": "{code, select, yes {Afterwards, turn it on and trust its code in Mods} other {Afterwards, turn it on in Mods}}",
+  "@import.ui.mod_next_step": {
+    "description": "Content import preview line for a mod: the install button installs it disabled; this says what to do next on the Mods screen. code is yes when the mod contains executable code the player must trust.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "yes"
+      }
+    }
+  },
+  "import.ui.invalid_path": "Cannot import this path: {reason}",
+  "@import.ui.invalid_path": {
+    "description": "Notice when a dropped file path is invalid. reason is the exact system diagnostic and stays untranslated.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Illegal char <:> at index 2"
+      }
+    }
+  },
+  "menu.display_toast.intel_driver": "Update Intel GPU driver to {version}+",
+  "@menu.display_toast.intel_driver": {
+    "description": "One-line startup warning for a slow Intel graphics driver on Windows 10. Keep within 312 pixels in the compact menu font, including the version. The plus sign means this version or newer.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "10.18.10.5059"
+      }
+    }
+  },
+  "menu.display_toast.interpolation_on": "Interpolation: On",
+  "@menu.display_toast.interpolation_on": {
+    "description": "Gameplay toast after the interpolation shortcut switches frame interpolation (smoothing between game frames on high-refresh displays) on. Keep it short: one line over gameplay."
+  },
+  "menu.display_toast.interpolation_off": "Interpolation: Off",
+  "@menu.display_toast.interpolation_off": {
+    "description": "Gameplay toast after the interpolation shortcut switches frame interpolation off. Keep it short: one line over gameplay."
+  },
+  "menu.display_toast.colour_raw_rgb": "Colour: Raw RGB",
+  "@menu.display_toast.colour_raw_rgb": {
+    "description": "Gameplay toast after the colour profile shortcut selects the Raw RGB profile (the console's palette values shown directly). Use the same profile name as settings.value.RAW_RGB. One line over gameplay."
+  },
+  "menu.display_toast.colour_md_analog": "Colour: Mega Drive analogue",
+  "@menu.display_toast.colour_md_analog": {
+    "description": "Gameplay toast after the colour profile shortcut selects the profile that imitates the Mega Drive's analogue video output. Use the same profile name as settings.value.MD_ANALOG. One line over gameplay."
+  },
+  "menu.display_toast.colour_ntsc_soft": "Colour: Soft NTSC",
+  "@menu.display_toast.colour_ntsc_soft": {
+    "description": "Gameplay toast after the colour profile shortcut selects the soft NTSC television profile. Use the same profile name as settings.value.NTSC_SOFT. One line over gameplay."
+  },
+  "menu.display_toast.shader": "Shader: {name}",
+  "@menu.display_toast.shader": {
+    "description": "Gameplay toast after the next/previous shader shortcut selects a display shader preset (CRT, scanlines and so on). name is the preset's file name and stays untranslated.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "crt-easymode"
+      }
+    }
+  },
+  "menu.display_toast.shader_failed": "Shader failed: {name}",
+  "@menu.display_toast.shader_failed": {
+    "description": "Gameplay toast when the shader preset chosen with the shortcut could not be compiled or loaded; the shortcut skips it from then on. name is the preset's file name and stays untranslated.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "crt-easymode"
+      }
+    }
+  },
+  "menu.display_toast.shader_off": "Shader: Off",
+  "@menu.display_toast.shader_off": {
+    "description": "Gameplay toast after the shader shortcut returns to no display shader (the plain picture)."
+  },
+  "menu.display_toast.shader_off_failed": "Shader failed: Off",
+  "@menu.display_toast.shader_off_failed": {
+    "description": "Gameplay toast in the rare case that returning to no display shader fails. Keep the wording parallel to menu.display_toast.shader_failed."
+  },
+  "menu.soniccd.disc.config_not_a_file": "roms.soniccd names {path}, which is not a file. Set it to the Sonic CD (USA) disc's .cue sheet or .chd, or leave it blank to search the ROM folder.",
+  "@menu.soniccd.disc.config_not_a_file": {
+    "description": "Sonic CD setup/launch error: the roms.soniccd setting in config.yaml points at something that is not a file. roms.soniccd is a configuration key and .cue/.chd are file extensions: keep them unchanged. path is the exact path and stays untranslated.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "roms/Sonic CD (USA).cue"
+      }
+    }
+  },
+  "menu.soniccd.disc.rom_folder_missing": "The ROM folder {folder} does not exist. Put the Sonic CD (USA) disc image, either its .cue sheet with all 35 track files or a lossless .chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).",
+  "@menu.soniccd.disc.rom_folder_missing": {
+    "description": "Sonic CD setup/launch error: the configured ROM folder is missing. The disc image is a .cue sheet with its 35 track files, or a CHD (compressed disc image) made from them. roms.directory and config.yaml are a configuration key and file name: keep them unchanged. folder is the exact path.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "roms"
+      }
+    }
+  },
+  "menu.soniccd.disc.not_found": "No Sonic CD disc image was found in {where}. Put the Sonic CD (USA) disc image, either its .cue sheet with all 35 track files or a lossless .chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).",
+  "@menu.soniccd.disc.not_found": {
+    "description": "Sonic CD setup/launch error: no disc image was found. where is the exact folder path, or a configuration key such as roms.soniccd, and stays untranslated. Keep roms.directory and config.yaml unchanged.",
+    "placeholders": {
+      "where": {
+        "type": "String",
+        "example": "roms"
+      }
+    }
+  },
+  "menu.soniccd.disc.image_missing_tracks": "{file}: a Sonic CD disc with {found} of its {total} tracks.",
+  "@menu.soniccd.disc.image_missing_tracks": {
+    "description": "Sonic CD disc check, one sentence about one image: it is Sonic CD but tracks are missing from its .cue sheet. file is the exact file name; found and total are track counts (total is 35).",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD (USA).cue"
+      },
+      "found": {
+        "type": "String",
+        "example": "12"
+      },
+      "total": {
+        "type": "String",
+        "example": "35"
+      }
+    }
+  },
+  "menu.soniccd.disc.image_unreadable": "{file}: the disc image could not be read ({reason}).",
+  "@menu.soniccd.disc.image_unreadable": {
+    "description": "Sonic CD disc check, one sentence about one image that could not be opened or decoded. file is the exact file name; reason is the exact read error and stays untranslated.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD (USA).cue"
+      },
+      "reason": {
+        "type": "String",
+        "example": "Track 02 file missing"
+      }
+    }
+  },
+  "menu.soniccd.disc.image_release": "{file} is the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release.",
+  "@menu.soniccd.disc.image_release": {
+    "description": "Sonic CD disc check, one sentence about one image: it is Sonic CD, but a regional release OpenGGF does not play. file is the exact file name; release is a stable region code: translate each branch as the name of that release.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD (Europe).cue"
+      },
+      "release": {
+        "type": "String",
+        "example": "EUROPE"
+      }
+    }
+  },
+  "menu.soniccd.disc.usa_only": "OpenGGF plays the USA release of Sonic CD.",
+  "@menu.soniccd.disc.usa_only": {
+    "description": "Closing sentence after the Sonic CD disc findings: only the USA release is supported."
+  },
+  "menu.soniccd.disc.verify_other_release": "{file} is not an unmodified Sonic CD (USA) disc: it matches the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release. OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.verify_other_release": {
+    "description": "Sonic CD launch error after verifying the whole disc: its content matches another regional release. file is the exact file name; release is a stable region code (translate each branch); Redump 29188 is a database reference and stays unchanged.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD.chd"
+      },
+      "release": {
+        "type": "String",
+        "example": "JAPAN"
+      }
+    }
+  },
+  "menu.soniccd.disc.verify_modified": "{file} is not an unmodified Sonic CD (USA) disc: its tracks differ from the USA release (a damaged, replaced or re-encoded track). OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.verify_modified": {
+    "description": "Sonic CD launch error after verifying the whole disc: some track content differs from the USA release. file is the exact file name; Redump 29188 is a database reference and stays unchanged.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "Sonic CD.chd"
+      }
+    }
+  },
+  "menu.soniccd.disc.replay_other_release": "The replay media is not an unmodified Sonic CD (USA) disc: it matches the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release. OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.replay_other_release": {
+    "description": "Sonic CD trace replay error: the disc opened for a recorded replay matches another regional release. release is a stable region code (translate each branch); Redump 29188 stays unchanged.",
+    "placeholders": {
+      "release": {
+        "type": "String",
+        "example": "JAPAN"
+      }
+    }
+  },
+  "menu.soniccd.disc.replay_modified": "The replay media is not an unmodified Sonic CD (USA) disc: its tracks differ from the USA release (a damaged, replaced or re-encoded track). OpenGGF plays the USA release (Redump 29188).",
+  "@menu.soniccd.disc.replay_modified": {
+    "description": "Sonic CD trace replay error: the disc opened for a recorded replay has track content that differs from the USA release. Redump 29188 stays unchanged."
+  },
+  "menu.presence.in_menus": "OpenGGF - In Menus",
+  "@menu.presence.in_menus": {
+    "description": "Discord Rich Presence line shown to the player's friends while the player is in OpenGGF's menus. OpenGGF is the product name; keep the separator style of menu.presence.details."
+  },
+  "menu.presence.details": "OpenGGF - {place}",
+  "@menu.presence.details": {
+    "description": "Discord Rich Presence headline shown to the player's friends. place is a game's name (a proper name, unchanged) or the name of the menu the player is on (menu.presence.menu).",
+    "placeholders": {
+      "place": {
+        "type": "String",
+        "example": "Sonic 3 & Knuckles"
+      }
+    }
+  },
+  "menu.presence.menu": "{menu, select, master_title {Master Title} title_screen {Title Screen} level_select {Level Select} data_select {Data Select} blue_spheres {Blue Spheres} mod_scene {Playing a Mod} legal_disclaimer {Legal Disclaimer} editor {Level Editor} credits {Credits} try_again {Try Again} ending {Ending} other {In Menus}}",
+  "@menu.presence.menu": {
+    "description": "Discord Rich Presence: the screen the player is on, shown to friends. menu is a stable screen code; translate each branch. Master Title is OpenGGF's game hub; Data Select is the save-file screen; Blue Spheres is the Sonic 3 & Knuckles Blue Spheres mini-game menu (a proper name); Try Again is the Sonic 1 ending screen of that name.",
+    "placeholders": {
+      "menu": {
+        "type": "String",
+        "example": "level_select"
+      }
+    }
+  },
+  "menu.presence.gameplay": "Gameplay",
+  "@menu.presence.gameplay": {
+    "description": "Discord Rich Presence: shown in place of the game's name when the running game has no display name."
+  },
+  "menu.presence.zone_act": "{zone} Act {act}",
+  "@menu.presence.zone_act": {
+    "description": "Discord Rich Presence state: the zone and act being played. zone is the game's own zone name and stays as the game writes it; act is the act number.",
+    "placeholders": {
+      "zone": {
+        "type": "String",
+        "example": "Angel Island Zone"
+      },
+      "act": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "menu.presence.zone_act_team": "{zone} Act {act} as {team}",
+  "@menu.presence.zone_act_team": {
+    "description": "Discord Rich Presence state: the zone and act being played, and the characters playing. zone is the game's own zone name; act is the act number; team is the characters' names (proper names, such as Sonic & Tails).",
+    "placeholders": {
+      "zone": {
+        "type": "String",
+        "example": "Angel Island Zone"
+      },
+      "act": {
+        "type": "int",
+        "example": "1"
+      },
+      "team": {
+        "type": "String",
+        "example": "Sonic & Tails"
+      }
+    }
+  },
+  "menu.presence.zone_team": "{zone} as {team}",
+  "@menu.presence.zone_team": {
+    "description": "Discord Rich Presence state: the zone being played (no act number), and the characters playing. zone is the game's own zone name; team is the characters' names.",
+    "placeholders": {
+      "zone": {
+        "type": "String",
+        "example": "Special Stage"
+      },
+      "team": {
+        "type": "String",
+        "example": "Sonic"
+      }
+    }
+  },
+  "menu.presence.stage.special": "{results, select, yes {{emerald, select, super {Special Stage {number} (Super Emerald) Results} other {Special Stage {number} Results}}} other {{emerald, select, super {Special Stage {number} (Super Emerald)} other {Special Stage {number}}}}}",
+  "@menu.presence.stage.special": {
+    "description": "Discord Rich Presence: the special stage being played, shown to friends. number is the stage number; results is yes on its results screen; emerald is super when the stage awards a Super Emerald (Sonic 3 & Knuckles), else chaos. Translate each branch.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "3"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      },
+      "emerald": {
+        "type": "String",
+        "example": "chaos"
+      }
+    }
+  },
+  "menu.presence.stage.special_unnumbered": "{results, select, yes {{emerald, select, super {Special Stage (Super Emerald) Results} other {Special Stage Results}}} other {{emerald, select, super {Special Stage (Super Emerald)} other {Special Stage}}}}",
+  "@menu.presence.stage.special_unnumbered": {
+    "description": "Discord Rich Presence: a special stage whose number is not known yet. results is yes on its results screen; emerald is super for a Super Emerald stage, else chaos. Translate each branch.",
+    "placeholders": {
+      "results": {
+        "type": "String",
+        "example": "no"
+      },
+      "emerald": {
+        "type": "String",
+        "example": "chaos"
+      }
+    }
+  },
+  "menu.presence.stage.competition_special": "{results, select, yes {2P Special Stage {number} Results} other {2P Special Stage {number}}}",
+  "@menu.presence.stage.competition_special": {
+    "description": "Discord Rich Presence: one special stage of Sonic 2's two-player competition. 2P means two players. number is the stage number; results is yes on that stage's results screen.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "2"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      }
+    }
+  },
+  "menu.presence.stage.competition_total": "2P Special Stage Results",
+  "@menu.presence.stage.competition_total": {
+    "description": "Discord Rich Presence: the overall results of Sonic 2's two-player special stages. 2P means two players."
+  },
+  "menu.presence.stage.blue_spheres_level": "{results, select, yes {Blue Spheres Level {number} Results} other {Blue Spheres Level {number}}}",
+  "@menu.presence.stage.blue_spheres_level": {
+    "description": "Discord Rich Presence: a level of the Blue Spheres mini-game (Blue Spheres is a proper name). number is the level number; results is yes on its results screen.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "12"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      }
+    }
+  },
+  "menu.presence.stage.blue_spheres_code": "{results, select, yes {Blue Spheres Stage {number} Results} other {Blue Spheres Stage {number}}}",
+  "@menu.presence.stage.blue_spheres_code": {
+    "description": "Discord Rich Presence: a single Blue Spheres stage entered by its code. number is the exact nine-digit stage code and stays unchanged; results is yes on its results screen.",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "000016643"
+      },
+      "results": {
+        "type": "String",
+        "example": "no"
+      }
+    }
+  },
+  "menu.presence.stage.bonus": "{bonus, select, gumball {Bonus Stage (Gumball Machine)} glowing_sphere {Bonus Stage (Glowing Spheres)} slot_machine {Bonus Stage (Slot Machine)} other {Bonus Stage}}",
+  "@menu.presence.stage.bonus": {
+    "description": "Discord Rich Presence: the Sonic 3 & Knuckles bonus stage being played. bonus is a stable code for the machine; translate each branch.",
+    "placeholders": {
+      "bonus": {
+        "type": "String",
+        "example": "gumball"
+      }
+    }
+  },
+  "menu.setup.aspect.prompt": "Choose a default for your {size} screen.",
+  "@menu.setup.aspect.prompt": {
+    "description": "Android setup asks for the default aspect ratio. {size} is the game surface in pixels, such as 2400 × 1080.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.setup.aspect.best_fit_caps": "BEST FIT",
+  "@menu.setup.aspect.best_fit_caps": {
+    "description": "Short uppercase tag beside the aspect ratio that leaves the least unused screen space."
+  },
+  "menu.mods.catalogue.all": "All packs",
+  "@menu.mods.catalogue.all": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.featured": "Featured",
+  "@menu.mods.catalogue.featured": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.recent": "Recently added",
+  "@menu.mods.catalogue.recent": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.compatible": "Compatible",
+  "@menu.mods.catalogue.compatible": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.music": "Music",
+  "@menu.mods.catalogue.music": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.reskins": "Reskins",
+  "@menu.mods.catalogue.reskins": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.campaigns": "Campaigns",
+  "@menu.mods.catalogue.campaigns": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.installed": "Installed",
+  "@menu.mods.catalogue.installed": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.updates": "Updates",
+  "@menu.mods.catalogue.updates": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.storage": "Storage",
+  "@menu.mods.catalogue.storage": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.install": "Install",
+  "@menu.mods.catalogue.install": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.update": "Update",
+  "@menu.mods.catalogue.update": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.remove": "Remove",
+  "@menu.mods.catalogue.remove": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.rollback": "Roll back",
+  "@menu.mods.catalogue.rollback": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.preview": "Screenshots",
+  "@menu.mods.catalogue.preview": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.cap": "Preview limit",
+  "@menu.mods.catalogue.cap": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.clear": "Clear previews",
+  "@menu.mods.catalogue.clear": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.refresh": "Refresh",
+  "@menu.mods.catalogue.refresh": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.cancel": "Cancel",
+  "@menu.mods.catalogue.cancel": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.retry": "Could not complete the request. Refresh Discover and try again.",
+  "@menu.mods.catalogue.retry": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.total": "Packs and rollback copies use {size}",
+  "@menu.mods.catalogue.total": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.noCache": "Off",
+  "@menu.mods.catalogue.noCache": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.used": "Previews use {size}  /  Limit {limit}",
+  "@menu.mods.catalogue.used": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.cacheNote": "Oldest previews clear first. Saves are kept.",
+  "@menu.mods.catalogue.cacheNote": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.local": "Browse the mods included with this build of OpenGGF.",
+  "@menu.mods.catalogue.local": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.noFeed": "Catalogue unavailable. Check the connection and try again.",
+  "@menu.mods.catalogue.noFeed": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.empty": "No packs have been published yet.",
+  "@menu.mods.catalogue.empty": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.noResults": "No packs match this filter.",
+  "@menu.mods.catalogue.noResults": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.megabytes": "{amount} MiB",
+  "@menu.mods.catalogue.megabytes": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.mods.catalogue.size": "{amount} KiB",
+  "@menu.mods.catalogue.size": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.mods.catalogue.release": "v{version}  /  {size}",
+  "@menu.mods.catalogue.release": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.credit": "By {authors}",
+  "@menu.mods.catalogue.credit": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "authors": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.required": "{game}  /  Mod API {range}",
+  "@menu.mods.catalogue.required": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.current": "Installed version {version}",
+  "@menu.mods.catalogue.current": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.withdrawnNote": "The installed version has been withdrawn and cannot be loaded.",
+  "@menu.mods.catalogue.withdrawnNote": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.blocked": "A bundled or manual mod already uses this ID.",
+  "@menu.mods.catalogue.blocked": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.restricted": "The installed engine does not support this Mod API.",
+  "@menu.mods.catalogue.restricted": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.needs": "Requires {game}",
+  "@menu.mods.catalogue.needs": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.old": "This catalogue has expired. Refresh it to install or roll back.",
+  "@menu.mods.catalogue.old": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.offlineNote": "Showing saved listings. Reconnect to install or update a pack.",
+  "@menu.mods.catalogue.offlineNote": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.date": "Added {date}  /  {licence}",
+  "@menu.mods.catalogue.date": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "licence": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.packageId": "Mod ID  {id}",
+  "@menu.mods.catalogue.packageId": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.clean": "Clear downloaded screenshots? Your packs and saves will be kept.",
+  "@menu.mods.catalogue.clean": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.disabled": "Install with this pack switched off? Enable it in Mods once the list reloads.",
+  "@menu.mods.catalogue.disabled": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.replace": "Update and switch this pack off? You can roll back to the previous copy unless it was withdrawn.",
+  "@menu.mods.catalogue.replace": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.undo": "Restore version {version} from this device? This switches the pack off and removes the newer copy.",
+  "@menu.mods.catalogue.undo": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.catalogue.delete": "Remove this pack and its rollback copy from this device? Your saves will be kept.",
+  "@menu.mods.catalogue.delete": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.loading": "Checking catalogue...",
+  "@menu.mods.catalogue.loading": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.imageBusy": "Loading screenshot...",
+  "@menu.mods.catalogue.imageBusy": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.busy": "Checking package...",
+  "@menu.mods.catalogue.busy": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.applying": "Updating stored files...",
+  "@menu.mods.catalogue.applying": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.images": "Screenshot {number} of {count}",
+  "@menu.mods.catalogue.images": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menu.mods.catalogue.unavailable": "Request failed",
+  "@menu.mods.catalogue.unavailable": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.expired": "Expired",
+  "@menu.mods.catalogue.expired": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.offline": "Offline",
+  "@menu.mods.catalogue.offline": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.conflict": "ID in use",
+  "@menu.mods.catalogue.conflict": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.withdrawn": "Withdrawn",
+  "@menu.mods.catalogue.withdrawn": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.api": "API mismatch",
+  "@menu.mods.catalogue.api": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.missing": "Game needed",
+  "@menu.mods.catalogue.missing": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.available": "Update available",
+  "@menu.mods.catalogue.available": {
+    "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.dirty": "Apply or discard changes before opening Discover.",
+  "@menu.mods.catalogue.dirty": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.catalogue.start": "No mods here yet. Open Discover to browse.",
+  "@menu.mods.catalogue.start": {
+    "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
+  },
+  "menu.mods.discover.title": "Discover",
+  "@menu.mods.discover.title": {
+    "description": "Action and page title for browsing the mods that ship with this build."
+  },
+  "menu.mods.discover.online": "Online mods",
+  "@menu.mods.discover.online": {
+    "description": "Button in Discover that connects to the signed data pack catalogue."
+  },
+  "menu.mods.discover.signed_packs": "Browse signed data packs.",
+  "@menu.mods.discover.signed_packs": {
+    "description": "Below Online mods in Discover. A digital signature authenticates the data pack listing."
+  },
+  "menu.mods.discover.bundled": "Bundled with OpenGGF",
+  "@menu.mods.discover.bundled": {
+    "description": "Identifies the source of all the mods in this offline list."
+  },
+  "menu.mods.discover.all": "All categories",
+  "@menu.mods.discover.all": {
+    "description": "Show every bundled mod."
+  },
+  "menu.mods.discover.arcade": "Arcade",
+  "@menu.mods.discover.arcade": {
+    "description": "Short games, sports and arcade modes."
+  },
+  "menu.mods.discover.adventures": "Adventures",
+  "@menu.mods.discover.adventures": {
+    "description": "Longer exploration and role-playing games."
+  },
+  "menu.mods.discover.challenges": "Challenges",
+  "@menu.mods.discover.challenges": {
+    "description": "Timed runs, practice modes and boss challenges."
+  },
+  "menu.mods.discover.remixes": "Remixes",
+  "@menu.mods.discover.remixes": {
+    "description": "Changes to existing levels, rules and enemies."
+  },
+  "menu.mods.discover.characters": "Characters",
+  "@menu.mods.discover.characters": {
+    "description": "Adds playable characters."
+  },
+  "menu.mods.discover.demos": "Demos",
+  "@menu.mods.discover.demos": {
+    "description": "Short examples of how to build a scene."
+  },
+  "menu.mods.discover.other": "Other",
+  "@menu.mods.discover.other": {
+    "description": "Bundled mods with no assigned category."
+  },
+  "menu.mods.discover.category_caps": "CATEGORY",
+  "@menu.mods.discover.category_caps": {
+    "description": "Left and right switch category in the mod browser."
+  },
+  "menu.mods.discover.extras": "Once enabled, open Extras.",
+  "@menu.mods.discover.extras": {
+    "description": "How to find a mod that adds an entry under Extras on the game shelf."
+  },
+  "menu.mods.discover.players": "Once enabled, choose a player in Game Setup.",
+  "@menu.mods.discover.players": {
+    "description": "How to use a bundled character once the player has applied the mod."
+  },
+  "menu.mods.discover.start": "Once enabled, start {game} from the shelf.",
+  "@menu.mods.discover.start": {
+    "description": "How to start a bundled example for a named game. Keep the short game code.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.byline": "By {authors}  v{version}",
+  "@menu.mods.discover.byline": {
+    "description": "Mod credits and release version. Keep the authors and version as supplied.",
+    "placeholders": {
+      "authors": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.rom_missing": "{game} ROM missing",
+  "@menu.mods.discover.rom_missing": {
+    "description": "The title screen cannot find the base game cartridge for this mod.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.rom_found": "{game} ROM found",
+  "@menu.mods.discover.rom_found": {
+    "description": "The title screen has the base game cartridge. A mod may need more files.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.missing_caps": "NO ROM",
+  "@menu.mods.discover.missing_caps": {
+    "description": "Compact tag for a missing base game cartridge."
+  },
+  "menu.mods.discover.manage": "Show in Mods",
+  "@menu.mods.discover.manage": {
+    "description": "Leave the browser and select this mod in the installed list without enabling it."
+  },
+  "touch.ok": "OK",
+  "touch.skip": "Skip",
+  "touch.pad.hold_slide": "HOLD + SLIDE",
+  "touch.pad.hold": "HOLD",
+  "touch.pad.slide": "SLIDE",
+  "touch.shelf.browse": "Swipe to browse. Tap the centre card to open.",
+  "touch.help.summary": "How to use touch controls and menus.",
+  "touch.help.menus": "MENUS",
+  "touch.help.swipe": "Swipe",
+  "touch.help.browse": "Swipe across game cards or up and down a list.",
+  "touch.help.tap": "Tap",
+  "touch.help.select": "Select a row. Tap again or use the gold check.",
+  "touch.help.back": "Back",
+  "touch.help.return": "Use the back arrow or Android Back to return.",
+  "touch.help.play": "IN GAME",
+  "touch.help.steer": "Steer",
+  "touch.help.move": "Press the pad and slide. Keep holding to move.",
+  "touch.help.jump": "Jump",
+  "touch.help.action": "Tap the round up arrow with your other thumb.",
+  "touch.help.pause": "Pause",
+  "touch.help.pause_menu": "Tap pause or use Android Back for options.",
+  "touch.help.rewind": "Rewind",
+  "touch.help.hold_rewind": "Hold the double arrow when rewind is available.",
+  "touch.pause.title": "Paused",
+  "touch.pause.resume": "Resume",
+  "touch.pause.settings": "Settings",
+  "touch.pause.main_menu": "Main menu",
+  "touch.pause.leave_title": "Leave this game?",
+  "touch.pause.loss": "Unsaved progress will be lost.",
+  "touch.pause.stay": "Stay paused",
+  "menu.setup.folder_limit.title": "Choose a game folder",
+  "menu.setup.folder_limit.detail": "Android blocks access to the Download folder when scanning. Choose a subfolder, or use Locate a game to open files in Download.",
+  "menu.setup.folder_limit.note": "Download needs Locate a game"
 }

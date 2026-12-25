@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.desktop.DesktopGlProfile;
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.Engine;
 import com.openggf.GameLoop;
 import com.openggf.ModSubsystem;
@@ -8,6 +10,7 @@ import com.openggf.audio.NullAudioBackend;
 import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.data.Rom;
 import com.openggf.data.RomIdentity;
@@ -16,8 +19,7 @@ import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRouting;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
-import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
@@ -30,7 +32,6 @@ import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 
-import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 
@@ -88,9 +89,8 @@ import static org.lwjgl.system.MemoryUtil.NULL;
  */
 public final class HeadlessGameBoot implements AutoCloseable {
     /**
-     * macOS answers a 2.1 context request with a legacy context that cannot compile the
-     * engine's {@code #version 410} shaders, so there the boot requests the 4.1 core
-     * profile {@code Engine} uses and skips the fixed-function matrix calls.
+     * macOS answers a 2.1 request with a legacy context that cannot compile our shaders.
+     * Use the same core context as Engine there and skip fixed-function matrix calls.
      */
     private final boolean coreProfile =
             System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("mac");
@@ -140,8 +140,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
     private long window = NULL;
     private SurfacelessEglContext eglContext;
 
-    // JOML projection state, mirroring VisualReferenceGenerator.
-    private final Matrix4f projectionMatrix = new Matrix4f();
+    // Projection matrix, mirroring VisualReferenceGenerator.
     private final float[] matrixBuffer = new float[16];
 
     private Rom rom;
@@ -159,6 +158,39 @@ public final class HeadlessGameBoot implements AutoCloseable {
 
     /** Capture the real title/launch flow before the first level assembly (Mutator Lab, 2026-10-07). */
     public void setBootToTitle(boolean enabled) { bootToTitle = enabled; }
+
+    /**
+     * Engine.maybeGenerateDonatedDataSelectImagesBeforeStartupMode: with S3K donating its Data
+     * Select, the host module's warm-up generates the host's slot previews before the startup
+     * mode, pumping render-thread work until it settles. Without it the donated screen falls back
+     * to S3K's placeholder previews.
+     */
+    static void warmUpDonatedDataSelect(com.openggf.game.GameModule module,
+                                        com.openggf.configuration.SonicConfigurationService config) {
+        warmUpDonatedDataSelect(module, config, com.openggf.game.CrossGameFeatureProvider.isS3kDonorActive(),
+                () -> GameServices.graphics().runPendingRenderThreadTasks());
+    }
+
+    static void warmUpDonatedDataSelect(com.openggf.game.GameModule module,
+                                        com.openggf.configuration.SonicConfigurationService config,
+                                        boolean s3kDonorActive, Runnable runRenderThreadTasks) {
+        if (module == null || !config.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED)
+                || !java.util.Set.of("s3k", DonationPlan.CUSTOM).contains(config.getString(SonicConfiguration.CROSS_GAME_SOURCE))
+                || !s3kDonorActive) {
+            return;
+        }
+        var warmup = module.getDonatedDataSelectWarmupTask();
+        if (warmup.isEmpty()) {
+            return;
+        }
+        var task = warmup.orElseThrow();
+        task.start();
+        while (task.isRunning()) {
+            runRenderThreadTasks.run();
+            Thread.onSpinWait();
+        }
+        runRenderThreadTasks.run();
+    }
 
     private com.openggf.game.session.LevelEntryProvenance entryProvenance;
 
@@ -367,16 +399,12 @@ public final class HeadlessGameBoot implements AutoCloseable {
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
         if (coreProfile) {
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-            glfwWindowHint(org.lwjgl.glfw.GLFW.GLFW_OPENGL_PROFILE, org.lwjgl.glfw.GLFW.GLFW_OPENGL_CORE_PROFILE);
-            glfwWindowHint(org.lwjgl.glfw.GLFW.GLFW_OPENGL_FORWARD_COMPAT, org.lwjgl.glfw.GLFW.GLFW_TRUE);
+            window = DesktopGlProfile.createCoreWindow(width, height, "Headless Game Boot");
         } else {
             glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
             glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+            window = glfwCreateWindow(width, height, "Headless Game Boot", NULL, NULL);
         }
-
-        window = glfwCreateWindow(width, height, "Headless Game Boot", NULL, NULL);
         if (window == NULL) {
             throw new RuntimeException("Failed to create GLFW window");
         }
@@ -393,6 +421,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
         graphicsManager.setHeadlessMode(false);
         try {
             graphicsManager.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+            com.openggf.graphics.SpriteSatInternalAccess.allowDefaultStencilReuse(graphicsManager);
         } catch (IOException e) {
             throw new RuntimeException("Failed to initialise GraphicsManager shader", e);
         }
@@ -401,8 +430,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
         graphicsManager.setProjectionWidth(logicalWidth);
         graphicsManager.applyResolvedDisplayWidth(logicalWidth);
 
-        projectionMatrix.identity().ortho2D(0, logicalWidth, 0, logicalHeight);
-        projectionMatrix.get(matrixBuffer);
+        OrthoMatrix.ortho2D(matrixBuffer, 0, logicalWidth, 0, logicalHeight);
         if (!coreProfile) {
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
@@ -507,14 +535,37 @@ public final class HeadlessGameBoot implements AutoCloseable {
                 services.romDetection().detectAndCreateModule(rom);
         GameModule rootModule = detected.orElseThrow(() ->
                 new IOException("No game module detected for ROM: " + description));
+        return bootSession(rootModule, com.openggf.game.StockGameDataSources.pinned(rom, rootModule),
+                zone, act, initialRngSeed, admissionPolicy);
+    }
+
+    /**
+     * Boots a stock module whose session source is not a cartridge ROM (Sonic CD's disc).
+     * The caller keeps ownership of the source; everything after the source is the same
+     * session, manager, team and level-load path as a ROM boot.
+     */
+    public GameLoop boot(com.openggf.game.GameDataSource source, GameModule rootModule, int zone, int act)
+            throws IOException {
+        java.util.Objects.requireNonNull(source, "source");
+        java.util.Objects.requireNonNull(rootModule, "rootModule");
+        if (source.rom().isPresent()) {
+            throw new IllegalArgumentException("ROM sources boot through the cartridge path");
+        }
+        com.openggf.graphics.color.DisplayColorProfileController.applySavedSettings(
+                engineServices.configuration(), engineServices.graphics());
+        return bootSession(rootModule, source, zone, act, null, HardwareReadinessAdmissionPolicy.LIVE);
+    }
+
+    private GameLoop bootSession(GameModule rootModule, com.openggf.game.GameDataSource source, int zone, int act,
+            Long initialRngSeed, HardwareReadinessAdmissionPolicy admissionPolicy) throws IOException {
+        EngineContext services = engineServices;
         // --- gameplay session + managers --------------------------------
         SessionManager.armNextGameplayAdmissionPolicy(admissionPolicy);
         disableExternalContentForDeterminism();
         var request = GameplayLaunchRequest.fromConfig(services.configuration(), rootModule.getGameId().code());
         GameModule resolved = services.moduleResolutionService().resolveForLaunch(
                 moduleDecorator.apply(rootModule, request), request, ModuleResolutionService.LaunchPolicy.DETERMINISTIC);
-        GameplayModeContext mode = SessionManager.openGameplaySession(rootModule, resolved,
-                com.openggf.game.StockGameDataSources.pinned(rom, rootModule), null);
+        GameplayModeContext mode = SessionManager.openGameplaySession(rootModule, resolved, source, null);
         GameModule module = mode.getWorldSession().resolvedGameModule();
         GameplaySessionFactory.attachManagers(mode, services, createGameplayCamera(services));
         if (!mode.isGameplayRuntimeReady()) {
@@ -529,6 +580,11 @@ public final class HeadlessGameBoot implements AutoCloseable {
         loop.setGameMode(GameMode.LEVEL);
         loop.setDataSelectActionHandler(action -> com.openggf.game.dataselect.NativeDataSelectLaunchFlow.launch(
                 action, services, loop, new com.openggf.game.dataselect.NativeDataSelectLaunchFlow.Host() {
+                    @Override public java.util.List<String> additionalMainCharacters() {
+                        // Only this boot's explicitly decorated registry, not arbitrary saved keys.
+                        return module.getPlayableCharacterRegistry().definitions().keySet().stream()
+                                .map(com.openggf.game.CharacterKey::persisted).toList();
+                    }
                     @Override public ModuleResolutionService.PreparedLaunch prepareLaunch() {
                         return services.moduleResolutionService().prepareLaunch(ModuleResolutionService.LaunchPolicy.DETERMINISTIC);
                     }
@@ -547,8 +603,19 @@ public final class HeadlessGameBoot implements AutoCloseable {
                         loop.setGameplayMode(gameplay);
                         GameModule current = gameplay.getWorldSession().resolvedGameModule();
                         GameModuleRegistry.setCurrent(current);
+                        // A saved roster can change the leader and the active host patch.
+                        // Resolve the custom rules against this session before constructing anyone.
+                        var config = services.configuration();
+                        if (config.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED)
+                                && DonationPlan.CUSTOM.equals(config.getString(SonicConfiguration.CROSS_GAME_SOURCE))) {
+                            try {
+                                services.crossGameFeatures().initialize(DonationPlan.CUSTOM);
+                            } catch (IOException failure) {
+                                throw new java.io.UncheckedIOException("Unable to load the saved team", failure);
+                            }
+                        }
                         GameplayTeamBootstrap.BootstrappedTeam launchTeam = GameplayTeamBootstrap.registerActiveTeam(
-                                current, gameplay.getSpriteManager(), services.configuration());
+                                current, gameplay.getSpriteManager(), config);
                         gameplay.getCamera().setFocusedSprite(launchTeam.mainSprite());
                         gameplay.getCamera().updatePosition(true);
                     }
@@ -593,6 +660,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
                         module, GameServices.sprites(), configService);
 
         if (bootToTitle) {
+            warmUpDonatedDataSelect(module, configService);
             GameServices.camera().setFocusedSprite(team.mainSprite());
             loop.initializeTitleScreenMode();
             return loop;
@@ -603,12 +671,18 @@ public final class HeadlessGameBoot implements AutoCloseable {
         }
         GameServices.level().loadZoneAndAct(zone, act);
 
-        // ScreenInit may already own Scroll_lock and both camera words.
-        // setFocusedSprite itself resets those words, so retain the entire
-        // game-owned camera binding while frozen, not only its forced snap.
-        if (!GameServices.camera().getFrozen()) {
-            GameServices.camera().setFocusedSprite(team.mainSprite());
-            GameServices.camera().updatePosition(true);
+        var camera = GameServices.camera();
+        // A load that runs its own first sprite pass has already set the
+        // camera before placing the player, so it owns that camera while the
+        // pass is pending and the production focus is bound. S3K is the case
+        // today: Get_LevelSizeStart then SpawnLevelMainSprites
+        // (sonic3k.asm:7791-7795, 7879-7885).
+        boolean nativeCameraBound = GameServices.level().hasPendingInitialProcessSpritesPass()
+                && camera.getFocusedSprite() == team.mainSprite();
+        // ScreenInit can also own both camera words under Scroll_lock.
+        if (!camera.getFrozen() && !nativeCameraBound) {
+            camera.setFocusedSprite(team.mainSprite());
+            camera.updatePosition(true);
         }
 
         return loop;

@@ -12,7 +12,7 @@ public final class S3kCompetitionViewRegisters implements RewindSnapshottable<S3
     public record State(boolean published, int foreground1, int background1,
                         int foreground2, int background2, List<Integer> horizontalScroll) {
         public State {
-            horizontalScroll = List.copyOf(horizontalScroll);
+            horizontalScroll = S3kCompetitionScrollWords.copyOfScrollWords(horizontalScroll);
             if (horizontalScroll.size() != 224) throw new IllegalArgumentException("Native Hscroll needs 224 longs");
         }
     }
@@ -41,6 +41,15 @@ public final class S3kCompetitionViewRegisters implements RewindSnapshottable<S3
                 full ? (short) foreground2 : state.foreground2(),
                 full ? (short) background2 : state.background2(),
                 phase == PlcLifecyclePhase.LAG ? state.horizontalScroll() : horizontalScroll);
+    }
+
+    void publish(PlcLifecyclePhase phase, S3kCompetitionScroll scroll) {
+        int foreground1 = scroll.foregroundVScroll(0), background1 = scroll.backgroundVScroll(0);
+        int foreground2 = scroll.foregroundVScroll(1), background2 = scroll.backgroundVScroll(1);
+        List<Integer> horizontalScroll = phase == PlcLifecyclePhase.LAG
+                ? state.horizontalScroll()
+                : new S3kCompetitionScrollWords(scroll.horizontalScrollBuffer());
+        publish(phase, foreground1, background1, foreground2, background2, horizontalScroll);
     }
 
     private static State cleared(int foreground2, int background2) {

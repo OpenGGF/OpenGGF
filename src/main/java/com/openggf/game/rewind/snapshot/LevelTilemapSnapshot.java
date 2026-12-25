@@ -3,7 +3,6 @@ package com.openggf.game.rewind.snapshot;
 /**
  * Immutable snapshot of the history-dependent persistent Plane B nametable.
  */
-@com.openggf.game.ModApi
 public record LevelTilemapSnapshot(
         byte[] descriptors,
         int originXTiles,

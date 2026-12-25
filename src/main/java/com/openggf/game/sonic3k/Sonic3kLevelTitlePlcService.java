@@ -170,6 +170,15 @@ public final class Sonic3kLevelTitlePlcService
         clearWaterScheduleSelection(freshLoad);
     }
 
+    @Override public void beginWaterScheduleSelection(
+            com.openggf.game.internal.WaterScheduleProducerKey key, boolean freshLoad) {
+        // The producer's key was claimed once by its own initializer; identity
+        // replaces the per-frame caller walk with the same owner decision.
+        if (!com.openggf.game.internal.WaterScheduleProducerKey.isProducerKey(key))
+            throw new SecurityException("Water selection belongs to its actual engine producer");
+        clearWaterScheduleSelection(freshLoad);
+    }
+
     private void clearWaterScheduleSelection(boolean freshLoad) {
         waterSchedule = WaterSchedule.UNOWNED;
         loadedWaterSelection = null;
@@ -183,6 +192,19 @@ public final class Sonic3kLevelTitlePlcService
         if (!isWaterSelectionOwner(com.openggf.util.EngineCallerAccess.callerOutside(
                 Sonic3kLevelTitlePlcService.class)))
             throw new SecurityException("Only the actual water owner can retain its selected identity");
+        retainOwnedWaterScheduleSelection(actualLevel, featureZone, featureAct, freshLoad);
+    }
+
+    @Override public void retainWaterScheduleSelection(
+            com.openggf.game.internal.WaterScheduleProducerKey key, com.openggf.level.Level actualLevel,
+            int featureZone, int featureAct, boolean freshLoad) {
+        if (!com.openggf.game.internal.WaterScheduleProducerKey.isProducerKey(key))
+            throw new SecurityException("Only the actual water owner can retain its selected identity");
+        retainOwnedWaterScheduleSelection(actualLevel, featureZone, featureAct, freshLoad);
+    }
+
+    private void retainOwnedWaterScheduleSelection(com.openggf.level.Level actualLevel,
+                                                   int featureZone, int featureAct, boolean freshLoad) {
         // Called only after the original water operation returns. InitWater
         // may stage a selection inside a pending assembly, but neither it nor
         // an ordinary producer creates or completes target admission.
@@ -199,8 +221,7 @@ public final class Sonic3kLevelTitlePlcService
     private static boolean isWaterSelectionOwner(Class<?> caller) {
         // The owner is package-private, so compare its exact loaded engine
         // class identity by loader/name without exposing or discovering it.
-        return caller.getClassLoader() == Sonic3kLevelTitlePlcService.class.getClassLoader()
-                && caller.getName().equals("com.openggf.level.LevelWaterCoordinator");
+        return com.openggf.game.internal.WaterScheduleProducerKey.isWaterProducer(caller);
     }
 
     private boolean waterTargetIsComplete(com.openggf.level.LevelManager manager) {
@@ -343,7 +364,7 @@ public final class Sonic3kLevelTitlePlcService
     }
 
     /** Level: clears the queue, appends the primary level PLC, then the character PLC. */
-    public void beginFreshZoneTitle(int zone, int act, String mainCharacter) throws IOException {
+    public void beginFreshZoneTitle(int zone, int act, S3kPlayerArt playerArt) throws IOException {
         Rom rom = requireRom(); // Fail before even clearing the old queue when the source is absent.
         resetForMissingSnapshot();
         var bootstrap = Sonic3kBootstrapResolver.resolve(zone, act);
@@ -351,9 +372,7 @@ public final class Sonic3kLevelTitlePlcService
         int primary = rom.readByte(Sonic3kConstants.LEVEL_LOAD_BLOCK_ADDR
                 + index * Sonic3kConstants.LEVEL_LOAD_BLOCK_ENTRY_SIZE) & 0xFF;
         if (primary != 0) append(primary);
-        // Level/loc_60B4: native Player_mode selects the common HUD/life PLC.
-        append("knuckles".equalsIgnoreCase(mainCharacter) ? 5
-                : "tails".equalsIgnoreCase(mainCharacter) ? 7 : 1);
+        append(playerArt.lifePlc);
     }
 
     /** SpecialStage_Results: Load_PLC_Raw PLC_SpecialResultsText before loc_2E0C4. */
@@ -416,14 +435,23 @@ public final class Sonic3kLevelTitlePlcService
     }
 
     private void append(int plcId) throws IOException {
+        append(plcId, RecipePurpose.READINESS);
+    }
+
+    /** Load_PLC in the level loop retains preceding descriptors and their service phase. */
+    public void appendEventReadiness(int plcId) throws IOException {
+        append(plcId, RecipePurpose.EVENT_READINESS);
+    }
+
+    private void append(int plcId, RecipePurpose purpose) throws IOException {
         Rom rom = requireRom();
         var definition = Sonic3kPlcLoader.parsePlc(rom, plcId);
         // FixBugs=0 leaves the sixteenth descriptor retained after shifting.
-        // Fresh-level recipes must stay within the retail fifteen usable slots.
-        if (queue.queuedEntryCount() + definition.entries().size() > 15) {
-            throw new IllegalStateException("fresh title PLCs occupy the retained sixteenth slot");
+        int occupied = queue.queuedEntryCount() + (queue.activeEntry() != null ? 1 : 0);
+        if (occupied + definition.entries().size() > 15) {
+            throw new IllegalStateException("Nemesis PLCs occupy the retained sixteenth slot");
         }
-        appendRecipe(definition, NemesisPlcPatternCounts.derive(rom, definition), RecipePurpose.READINESS);
+        appendRecipe(definition, NemesisPlcPatternCounts.derive(rom, definition), purpose);
     }
 
     /** Event Load_PLC_2 clears the same FIFO, including its paired recipe semantics. */
@@ -452,6 +480,22 @@ public final class Sonic3kLevelTitlePlcService
 
     public boolean isBusy() {
         return queue.isBusy();
+    }
+
+    /**
+     * loc_62CC cannot release a fresh title while its Nemesis queue is
+     * nonempty (sonic3k.asm:7769-7780). A presented card already ran the
+     * loop. For omitted presentation, finish only that title's pending
+     * readiness work, with the same six-pattern service and separate head
+     * preparation. An event or physical transfer still owns its own ticks.
+     */
+    void completeInitialPresentation() {
+        requireRecipes();
+        while (activePurpose == RecipePurpose.READINESS
+                || (activePurpose == null && queuedPurposes.peekFirst() == RecipePurpose.READINESS)) {
+            serviceVBlank(PlcLifecyclePhase.LEVEL_TITLE_CARD);
+            prepare(RecipePurpose.READINESS);
+        }
     }
 
     @Override
@@ -555,14 +599,20 @@ public final class Sonic3kLevelTitlePlcService
         // spends spare budget on a successor, even if another entry is queued.
         int budget = Math.min(3, entry.remainingPatterns());
         int cursor = entry.totalPatterns() - entry.remainingPatterns();
-        for (int pattern = 0; pattern < budget; pattern++) {
-            int offset = Math.multiplyExact(cursor + pattern, 32);
-            byte[] wholePattern = java.util.Arrays.copyOfRange(bytes, offset, offset + 32);
-            // Native VDP destination and Nem_decomp_destination are 16-bit.
-            int destination = (entry.destinationTile() * 32 + offset) & 0xFFFF;
-            if (!Sonic3kPlcLoader.publishConfirmedPattern(journal, services, level,
-                    destination, wholePattern)) return;
-            consume(1); // Only a confirmed complete physical write retires a pattern.
+        var graphics = services.graphicsManager();
+        if (graphics != null) graphics.beginPatternAtlasBatch();
+        try {
+            for (int pattern = 0; pattern < budget; pattern++) {
+                int offset = Math.multiplyExact(cursor + pattern, 32);
+                byte[] wholePattern = java.util.Arrays.copyOfRange(bytes, offset, offset + 32);
+                // Native VDP destination and Nem_decomp_destination are 16-bit.
+                int destination = (entry.destinationTile() * 32 + offset) & 0xFFFF;
+                if (!Sonic3kPlcLoader.publishConfirmedPattern(journal, services, level,
+                        destination, wholePattern)) return;
+                consume(1); // Only a confirmed complete physical write retires a pattern.
+            }
+        } finally {
+            if (graphics != null) graphics.endPatternAtlasBatch();
         }
     }
 

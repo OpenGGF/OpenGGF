@@ -1,5 +1,7 @@
 package com.openggf.game.sonic2.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
@@ -140,7 +142,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             0x8F,  // FrontLowerLeg
             0x00,  // UpperArm
             0x86,  // FrontThigh
-            0x2A,  // Head (hittable!)
+            COLLISION_HEAD,
             0x8B,  // Jet
             0x8F,  // BackLowerLeg
             0x9C,  // BackForearm
@@ -700,6 +702,15 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         }
     }
 
+    /**
+     * One attack per selection: loc_3D640 (s2.asm:82804-82821) advances angle(a0) as it picks
+     * each attack from byte_3D680, then the body runs it under routine_secondary $C.
+     */
+    @Override
+    public int attackCycle() {
+        return (bodyRoutine << 8) | attackIndex;
+    }
+
     /** State A: SelectAttack - pick next attack from pattern {2,0,2,4} */
     private void updateSelectAttack() {
         checkHit();
@@ -1020,6 +1031,13 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         }
     }
 
+    @Override
+    public boolean playingDefeat() {
+        // loc_3D8E6 through loc_3D922 (s2.asm:83102-83137). After
+        // the explosions the next dispatch takes the controller away.
+        return state.defeated && defeatPhase < 4;
+    }
+
     /** Defeat phase 2: 64 frames of explosions, then lock controls and walk player right */
     private void updateDefeatExplode(int vIntRunCount) {
         // ROM: Head stays attached during ground explosion phase (loc_3E282 every frame)
@@ -1055,7 +1073,9 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             int latchedLogicalInput = player.getLogicalInputState();
             visualControlOwners.acquire(player).setControlLocked(true);
             if (defeatWalkFrameCounter == 0) {
-                visualControlOwners.acquire(player).setForcedInputMask(latchedLogicalInput);
+                // The latched word keeps its pressed byte as well as its held byte.
+                PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(player), latchedLogicalInput,
+                        player.isLogicalJumpPressActive() ? AbstractPlayableSprite.INPUT_JUMP : 0);
             } else {
                 visualControlOwners.acquire(player).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
             }
@@ -1068,7 +1088,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         defeatWalkFrameCounter++;
 
         Camera camera = services().camera();
-        if (camera != null && camera.getX() >= DEFEAT_CAMERA_WALK_TARGET) {
+        if (camera != null && NativeViewportFraming.nativeX(camera) >= DEFEAT_CAMERA_WALK_TARGET) {
             // ROM: ObjC7_SetupEnding (s2.asm:83050-83124)
             // Advance to setup-ending phase. Do NOT trigger credits yet.
             defeatPhase = 6;
@@ -1172,7 +1192,10 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             // explosions can crowd it out. FixBugs=1 uses PlayMusic instead.
             services().playSfx(0xF9);
             releaseAllEndingSidekicks();
-            services().requestCreditsTransition();
+            // loc_3D9D6 (s2.asm:83196-83225) sets GameModeID_EndingSequence, DEZ's exit;
+            // an isolated act completes here instead.
+            com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                    () -> services().requestCreditsTransition());
             defeatPhase = 10;
             setDestroyed(true);
         }
@@ -1214,6 +1237,8 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
 
     private void triggerDefeatSequence() {
         if (state.defeated) return;
+        // ObjC7_CheckHit (s2.asm:83863-83877) branches to ObjC7_Beaten (s2.asm:83899-83908).
+        services().gameState().setBossDefeatConfirmedThisStep(true);
         state.defeated = true;
         services().gameState().addScore(1000);
         bodyRoutine = BODY_DEFEAT;
@@ -1445,7 +1470,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         }
     }
 
-    /** Initialize child collision flags (ROM: ObjC7_InitCollision, s2.asm:83282) */
+    /** ObjC7_InitCollision (s2.asm:83958-83982) first sets child flags after the rise. */
     private void initChildCollisions() {
         for (int i = 0; i < childComponents.size() && i < CHILD_COLLISION.length; i++) {
             if (childComponents.get(i) instanceof AbstractBossChild child) {
@@ -1873,21 +1898,20 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
 
             Sonic2DeathEggRobotInstance boss = (Sonic2DeathEggRobotInstance) parent;
 
-            // Check if punch was triggered
-            if (!punching) {
+            if (punching) {
+                updatePunch(player);
+            } else {
                 boolean triggered = isFront ? boss.consumeFrontPunchTrigger()
                         : boss.consumeBackPunchTrigger();
                 if (triggered) {
+                    // loc_3DAAC (s2.asm:83307-83317) and loc_3DD00 (s2.asm:83589-83599)
+                    // arm the wind-up and return before its first move.
                     punching = true;
                     punchPhase = 0;
                     punchTimer = 0x10;
                     savedY = currentY;
                     punchYVel = 0;
                 }
-            }
-
-            if (punching) {
-                updatePunch(player);
             }
             updateDynamicSpawn();
         }
@@ -1922,7 +1946,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                         services().playSfx(Sonic2Sfx.SPINDASH_RELEASE.id);
                     } else {
                         punchYVel += 0x20;
-                        currentY += (punchYVel >> 8);
+                        movePunch();
                     }
                 }
                 case 2 -> { // Travel
@@ -1934,8 +1958,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                         int dy = savedY - currentY;
                         punchYVel = dy << 3;
                     } else {
-                        currentX += (punchXVel >> 8);
-                        currentY += (punchYVel >> 8);
+                        movePunch();
                     }
                 }
                 case 4 -> { // Return
@@ -1945,11 +1968,19 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                         punchXVel = 0;
                         punchYVel = 0;
                     } else {
-                        currentX += (punchXVel >> 8);
-                        currentY += (punchYVel >> 8);
+                        movePunch();
                     }
                 }
             }
+        }
+
+        private void movePunch() {
+            // loc_3DACC (s2.asm:83320-83324), loc_3DB32 (s2.asm:83360-83363)
+            // and loc_3DB5A (s2.asm:83376-83379) call ObjectMove (s2.asm:30191-30204),
+            // retaining both subpixel words.
+            xFixed += (long) punchXVel << 8;
+            yFixed += (long) punchYVel << 8;
+            syncFromFixed();
         }
     }
 
@@ -2057,11 +2088,6 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                         headRoutine = 8;
                     }
                 }
-                case 8 -> {
-                    // ROM routine 8 (loc_3DC46): Active fight state — head is hittable.
-                    // ROM: move.b #-1,collision_property(a0) every frame
-                    collisionFlags = COLLISION_HEAD;
-                }
             }
             updateDynamicSpawn();
         }
@@ -2102,9 +2128,8 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
 
         @Override
         public int getCollisionProperty() {
-            // ROM: move.b #-1,collision_property(a0) every frame in routine 8.
-            // Value -1 (0xFF unsigned) tells Touch_Enemy to always process the hit;
-            // HP tracking is handled by the parent body's onHeadHit() method.
+            // loc_3DC46 (s2.asm:83495-83497) keeps the head's collision property
+            // at -1. The parent controls the flags and tracks the shared hit count.
             return -1;
         }
 
@@ -2578,7 +2603,8 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                     : renderManager.getRenderer(Sonic2ObjectArtKeys.DEZ_BOSS);
             if (renderer == null || !renderer.isReady()) return;
             if (detonating) {
-                renderer.drawFrameIndex(detonateFrame, currentX, currentY, false, false);
+                // loc_3DF4C (s2.asm:83809-83814) uses Obj58 mappings with low VDP priority.
+                renderer.drawFrameIndexForcedPriority(detonateFrame, currentX, currentY, false, false, -1, false);
             } else {
                 renderer.drawFrameIndex(FRAME_BOMB, currentX, currentY, false, false);
             }

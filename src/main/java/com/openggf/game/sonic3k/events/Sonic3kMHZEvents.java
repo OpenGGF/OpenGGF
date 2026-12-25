@@ -5,10 +5,20 @@ import com.openggf.game.mutation.LevelMutationSurface;
 import com.openggf.game.mutation.LayoutMutationContext;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
-import com.openggf.game.sonic3k.scroll.SwScrlMhz;
+import com.openggf.game.sonic3k.Sonic3kLevel;
+import com.openggf.game.rewind.RewindTransient;
+import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
+import com.openggf.game.sonic3k.resources.S3kKosRamDestinations;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
+import com.openggf.game.timing.HardwareWorkKind;
+import com.openggf.game.sonic3k.runtime.S3kScreenShake;
+import com.openggf.sprites.playable.NativePlayableRoutine;
+import java.nio.ByteBuffer;
+import static com.openggf.level.scroll.M68KMath.negWord;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.StillSpriteInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.MhzMinibossInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance;
@@ -20,12 +30,13 @@ import com.openggf.level.Chunk;
 import com.openggf.level.Level;
 import com.openggf.level.LevelConstants;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelTilemapRewindAccess;
 import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.game.RuntimeArtAdmissionPolicy;
+import com.openggf.game.TitleCardResetGates;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.resources.LoadOp;
-import com.openggf.level.resources.ResourceLoader;
+import com.openggf.level.resources.KosinskiModuleQueue;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
@@ -58,6 +69,9 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     private static final int ACT1_MINIBOSS_REPEAT_THRESHOLD_X = 0x4400;
     private static final int ACT1_MINIBOSS_REPEAT_OFFSET_X = 0x0200;
     private static final int ACT1_TO_ACT2_TRANSITION_OFFSET_X = -0x4200;
+    // sub_54CF4 (sonic3k.asm:112428-112452): Dynamic_object_RAM + object_size to Breathing_bubbles.
+    private static final int ACT1_TO_ACT2_FIRST_OFFSET_SLOT = 4;
+    private static final int ACT1_TO_ACT2_END_OFFSET_SLOT = 94;
     private static final int ACT2_INITIAL_ROUTINE = 0x04;
     private static final int ACT2_INIT_AUTUMN_X = 0x09C0;
     private static final int ACT2_INIT_GOLD_X = 0x2940;
@@ -144,16 +158,6 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             0x01, 0x02, 0x00, 0x03, 0x01, 0x04, 0x02, 0x00,
             0x04, 0x01, 0x03, 0x04, 0x02, 0x00, 0x04, 0x02
     };
-    private static final byte[] SCREEN_SHAKE_ARRAY_TIMED = {
-            1, -1, 1, -1, 2, -2, 2, -2, 3, -3, 3, -3, 4, -4, 4, -4,
-            5, -5, 5, -5
-    };
-    private static final byte[] SCREEN_SHAKE_ARRAY_CONTINUOUS = {
-            1, 2, 1, 3, 1, 2, 2, 1, 2, 3, 1, 2, 1, 2, 0, 0,
-            2, 0, 3, 2, 2, 3, 2, 2, 1, 3, 0, 0, 1, 0, 1, 3,
-            1, 2, 1, 3, 1, 2, 2, 1, 2, 3, 1, 2, 1, 2, 0, 0,
-            2, 0, 3, 2, 2, 3, 2, 2, 1, 3, 0, 0, 1, 0, 1, 3
-    };
     private static final int SEASON_PALETTE_START_LINE = 2;
     private static final int PALETTE_LINE_SIZE = 32;
     private static final int[][] ACT2_SEASON_TRIGGERS = {
@@ -179,9 +183,18 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     private boolean shipScrollLockSet;
     private boolean shipControllerSignalFlag;
     private int endBossWalkoffPrepEventFlag;
-    private int screenShakeFlag;
-    private int screenShakeOffset;
-    private int screenShakeLastOffset;
+    @RewindTransient(reason = "captured with the scalar publication by captureMhzState")
+    private final S3kScreenShake screenShake = new S3kScreenShake();
+    private boolean loopScrollInitialized;
+    private int loopActualCameraX;
+    private int loopAdjustedCameraX;
+    private int publishedBgCameraX;
+    private int middleBgCameraX;
+    private int nearBgCameraX;
+    private int publishedBgCameraY;
+    private int appliedScreenShakeOffset;
+    private int endBossArenaTallSupportX;
+    private int[] endBossArenaSpikeX = new int[6];
     private int shipHScrollCameraCopy;
     private int shipPrimaryHScroll;
     private int shipPlayerCarryBgY;
@@ -190,6 +203,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     private int shipPropellerY;
     private int act2BackgroundRoutine;
     private boolean endBossCustomLayoutQueued;
+    private long endBossCustomChunksOrdinal = -1;
+    private long endBossCustomBlocksOrdinal = -1;
     private boolean endBossArenaBackgroundActive;
     private int endBossArenaDrawPosition;
     private int endBossArenaDrawRowCount;
@@ -229,9 +244,13 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         shipScrollLockSet = false;
         shipControllerSignalFlag = false;
         endBossWalkoffPrepEventFlag = 0;
-        screenShakeFlag = 0;
-        screenShakeOffset = 0;
-        screenShakeLastOffset = 0;
+        screenShake.clear();
+        loopScrollInitialized = false;
+        loopActualCameraX = loopAdjustedCameraX = 0;
+        publishedBgCameraX = middleBgCameraX = nearBgCameraX = publishedBgCameraY = 0;
+        appliedScreenShakeOffset = 0;
+        endBossArenaTallSupportX = 0;
+        endBossArenaSpikeX = new int[6];
         shipHScrollCameraCopy = 0;
         shipPrimaryHScroll = 0;
         shipPlayerCarryBgY = 0;
@@ -240,6 +259,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         shipPropellerY = 0;
         act2BackgroundRoutine = 0;
         endBossCustomLayoutQueued = false;
+        endBossCustomChunksOrdinal = -1;
+        endBossCustomBlocksOrdinal = -1;
         endBossArenaBackgroundActive = false;
         endBossArenaDrawPosition = 0;
         endBossArenaDrawRowCount = 0;
@@ -271,6 +292,9 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             updateAct1ScreenEvent();
             updateAct1BackgroundEvent();
         } else if (act == 1) {
+            appliedScreenShakeOffset = screenShake.offset();
+            // MHZ2_ScreenEvent (sonic3k.asm:112488-112492) consumes last setup.
+            camera().setXCopy((short) (camera().getXCopy() + appliedScreenShakeOffset));
             updateAct2ScreenEvent();
             updateAct2BackgroundEvent(frameCounter);
         }
@@ -286,6 +310,11 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
      */
     public void updateSpecialEvents(int act) {
         levelRepeatOffset = 0;
+        // loc_54CB0 (sonic3k.asm:112402-112417) and
+        // loc_5564A (sonic3k.asm:113350-113359) move the arena and players back $200.
+        // Once the hosted exit replaces that arena, only its own wrap can
+        // move both the runner and the supply room by the same distance.
+        if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager())) return;
         if (act == 0) {
             updateAct1SpecialEvent();
         } else if (act == 1) {
@@ -385,6 +414,7 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
 
     private void updateAct1BackgroundEvent() {
         if (!actTransitionFlag) {
+            publishBackground();
             return;
         }
 
@@ -398,11 +428,23 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
                 camera.getMinX(), ACT1_TO_ACT2_TRANSITION_OFFSET_X);
         int postTransitionMaxX = offsetCameraBoundWord(
                 camera.getMaxX(), ACT1_TO_ACT2_TRANSITION_OFFSET_X);
-        var scroll = (SwScrlMhz) module().getScrollHandlerProvider().getHandler(Sonic3kZoneIds.ZONE_MHZ);
+        var level = levelManager();
+        // sub_54CF4 replaces loc_2B962 with Delete_Current_Sprite. Keep its
+        // slot occupied until Process_Sprites dispatches it in the new act.
+        // The target placement controller starts with a cleared respawn table.
+        for (var sprite : level.getObjectManager().activeObjectsOfType(StillSpriteInstance.class)) {
+            int slot = sprite.getSlotIndex();
+            if (slot >= ACT1_TO_ACT2_FIRST_OFFSET_SLOT && slot < ACT1_TO_ACT2_END_OFFSET_SLOT) {
+                sprite.deleteOnNextDispatch();
+            }
+        }
+        initializeBackgroundAtLoad();
         var handoff = seamlessTransitionResourceHandoffs().register(
-                new MhzActTransitionHandoff(levelManager().getCurrentLevel(), this,
-                        scroll.captureForActTransition(ACT1_TO_ACT2_TRANSITION_OFFSET_X)));
-        levelManager().requestSeamlessTransition(
+                new MhzActTransitionHandoff(level.getCurrentLevel(), this, loopAdjustedCameraX));
+        // MHZ1_BackgroundEvent (sonic3k.asm:112320-112349) clears the switches,
+        // swaps resources and rebases X in the same ScreenEvents dispatch.
+        com.openggf.game.sonic3k.Sonic3kLevelTriggerManager.reset();
+        level.applySynchronousScreenEventTransition(
                 SeamlessLevelTransitionRequest.builder(
                                 SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
                         .targetZoneAct(Sonic3kZoneIds.ZONE_MHZ, 1)
@@ -415,15 +457,18 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
                         // remain global work RAM until the title-card handoff.
                         .preserveLevelGamestate(true)
                         .objectSurvivalPolicy(
-                                SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.PERSISTENT_EXACT_SST)
-                        .preserveEndOfLevelActive(true)
-                        .showInLevelTitleCard(true)
+                                SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST)
+                        .romWorldObjectOffsetRange(ACT1_TO_ACT2_FIRST_OFFSET_SLOT,
+                                ACT1_TO_ACT2_END_OFFSET_SLOT)
+                        .preserveEndOfLevelState(true)
+                        // MHZ1_BackgroundEvent reloads the terrain during results.
+                        // loc_2DD06 (sonic3k.asm:62753-62765) later replaces the
+                        // retained results object's routine with Obj_TitleCard.
+                        // Obj_EndSignControlDoStart waits for its completion flag
+                        // (sonic3k.asm:180511-180515) before opening the camera bounds.
+                        .showInLevelTitleCard(false)
                         .resetLevelGamestateAtInLevelTitleCardDisplay(true)
-                        // Obj_EndSignControl is a distinct retained SST owner
-                        // after the title-card children finish. Its DoStart
-                        // poll reaches Change_Act2Sizes ten owner dispatches
-                        // later (sonic3k.asm:180498-180514).
-                        .inLevelTitleCardExitAdditionalDispatches(10)
+                        .inLevelTitleCardResetAdditionalDispatches(TitleCardResetGates.NATIVE_WAIT_GATE)
                         // MHZ1_BackgroundEvent subtracts $4200 from the live
                         // camera, Camera_X_pos_copy, min X, and max X after
                         // Load_Level. It does not recenter from Player_1.
@@ -432,9 +477,14 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
                         .postTransitionMaxX(postTransitionMaxX)
                         .postTransitionMinXTarget(postTransitionMinX)
                         .postTransitionMaxXTarget(postTransitionMaxX)
+                        .postTransitionMinY(camera.getMinY())
+                        .postTransitionMaxY(camera.getMaxY())
+                        .postTransitionMinYTarget(camera.getMinYTarget())
+                        .postTransitionMaxYTarget(camera.getMaxYTarget())
                         .playerOffset(ACT1_TO_ACT2_TRANSITION_OFFSET_X, 0)
                         .cameraOffset(ACT1_TO_ACT2_TRANSITION_OFFSET_X, 0)
                         .build());
+        level.markSynchronousSeamlessTransitionBoundary();
     }
 
     private static int offsetCameraBoundWord(short value, int offset) {
@@ -465,9 +515,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
 
     private void updateAct2ScreenEvent() {
         if (eventRoutine == 0) {
-            // loc_5545A returns the foreground to loc_54DB0 after arena redraw.
-            // Wait for this capsule's results, then re-enter loc_54DBE so its
-            // Events_fg_4 ship request can be consumed on the next dispatch.
+            // loc_54DB0 (sonic3k.asm:112507-112513) retains the foreground
+            // state until the title card or Act 2 results publish completion.
             if (gameStateOrNull() != null && gameState().isEndOfLevelFlag()) {
                 eventRoutine = ACT2_INITIAL_ROUTINE;
             }
@@ -481,13 +530,14 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             updateAct2Routine4CameraBounds();
             updateAct2SeasonTriggers();
         } else if (eventRoutine == ACT2_SHIP_START_ROUTINE) {
-            completeAct2ShipSetup();
+            advanceAct2ShipRedraw();
         } else if (eventRoutine == ACT2_SHIP_ACTIVE_ROUTINE) {
             updateAct2ShipActiveScrollState();
         }
     }
 
     private void updateAct2BackgroundEvent(int frameCounter) {
+        publishReadyEndBossCustomTerrain();
         if (act2BackgroundRoutine == 0) {
             updateAct2InitialBackgroundEvent();
         } else if (act2BackgroundRoutine == ACT2_BG_INITIAL_REDRAW_ROUTINE) {
@@ -507,7 +557,12 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         } else if (act2BackgroundRoutine == ACT2_BG_END_BOSS_FINAL_DRAW_ROUTINE) {
             updateAct2EndBossArenaFinalDrawEvent();
         }
-        updateScreenShakeSetup(frameCounter);
+        publishBackground();
+        // Only loc_55486 reaches loc_554B4. The early MHZ_Deform/redraw
+        // branches return through PlainDeformation without running setup.
+        if (act2BackgroundRoutine >= ACT2_BG_END_BOSS_ARENA_ROUTINE) {
+            updateScreenShakeSetup(frameCounter);
+        }
     }
 
     private void updateAct2InitialBackgroundEvent() {
@@ -529,21 +584,10 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         }
     }
 
-    private void updateScreenShakeSetup(int frameCounter) {
-        screenShakeLastOffset = screenShakeOffset;
-        if (screenShakeFlag == 0) {
-            screenShakeOffset = 0;
-            return;
-        }
-        if (screenShakeFlag < 0) {
-            screenShakeOffset = SCREEN_SHAKE_ARRAY_CONTINUOUS[frameCounter & 0x3F];
-            return;
-        }
-
-        screenShakeFlag--;
-        screenShakeOffset = screenShakeFlag < SCREEN_SHAKE_ARRAY_TIMED.length
-                ? SCREEN_SHAKE_ARRAY_TIMED[screenShakeFlag]
-                : 0;
+    private void updateScreenShakeSetup(int levelFrameCounter) {
+        var player = focusedPlayer();
+        screenShake.setup(levelFrameCounter, player == null
+                || NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(player));
     }
 
     private void updateAct2EndBossCustomLayoutEvent() {
@@ -567,45 +611,71 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             return;
         }
 
-        byte[] customLayout;
-        byte[] customBlocks16x16;
-        byte[] customChunks128x128;
-        byte[] customArt;
         try {
-            customLayout = rom().readBytes(Sonic3kConstants.MHZ_CUSTOM_LAYOUT_ADDR,
-                    Sonic3kConstants.LEVEL_LAYOUT_TOTAL_SIZE);
-            ResourceLoader loader = new ResourceLoader(rom());
-            customBlocks16x16 = loader.loadSingle(
-                    LoadOp.kosinskiBase(Sonic3kConstants.MHZ_CUSTOM_BLOCKS_16X16_KOS_ADDR));
-            customChunks128x128 = loader.loadSingle(
-                    LoadOp.kosinskiBase(Sonic3kConstants.MHZ_CUSTOM_CHUNKS_128X128_KOS_ADDR));
-            customArt = loader.loadSingle(
-                    LoadOp.kosinskiMBase(Sonic3kConstants.MHZ_CUSTOM_ART_KOSM_ADDR));
+            var rom = rom();
+            // loc_5528A copies the layout and submits chunks, blocks, then tile
+            // patterns to their native owners (sonic3k.asm:112987-113005).
+            var direct = directKosQueue();
+            if (direct.availableCapacity() < 2) {
+                throw new IllegalStateException("MHZ custom terrain needs two direct Kosinski slots");
+            }
+            var services = objectServices();
+            if (!moduleKosQueue().hasCapacity()
+                    || services.kosinskiModuleQueue().queuedArchiveCount()
+                    == KosinskiModuleQueue.CAPACITY) {
+                throw new IllegalStateException("MHZ custom terrain needs one Kosinski module slot");
+            }
+            endBossCustomChunksOrdinal = direct.queueStandardKos(rom,
+                    Sonic3kConstants.MHZ_CUSTOM_CHUNKS_128X128_KOS_ADDR,
+                    S3kKosRamDestinations.CHUNK_TABLE + Sonic3kConstants.MHZ_CUSTOM_CHUNK_TABLE_DEST_OFFSET).ordinal();
+            endBossCustomBlocksOrdinal = direct.queueStandardKos(rom,
+                    Sonic3kConstants.MHZ_CUSTOM_BLOCKS_16X16_KOS_ADDR,
+                    S3kKosRamDestinations.blockTableOffset(Sonic3kConstants.MHZ_CUSTOM_BLOCK_TABLE_DEST_OFFSET)).ordinal();
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services,
+                    Sonic3kConstants.MHZ_CUSTOM_ART_KOSM_ADDR, Sonic3kConstants.MHZ_CUSTOM_ART_TILE * 32)) {
+                throw new IllegalStateException("MHZ custom terrain art was rejected after capacity check");
+            }
         } catch (IOException ex) {
-            throw new IllegalStateException("Unable to read MHZ end-boss custom resources from S3K ROM", ex);
+            throw new IllegalStateException("Unable to queue MHZ end-boss custom resources from S3K ROM", ex);
         }
 
         zoneLayoutMutationPipeline().queue(context -> {
-            MutationEffects effects = applyCustomEndBossResourceLoads(
-                    context, customBlocks16x16, customChunks128x128, customArt);
-            int fgCols = readWord(customLayout, 0);
-            int bgCols = readWord(customLayout, 2);
-            int fgRows = readWord(customLayout, 4);
-            int bgRows = readWord(customLayout, 6);
-            copyCustomLayoutLayer(context.surface(), customLayout, 0, 8, fgCols, fgRows);
-            copyCustomLayoutLayer(context.surface(), customLayout, 1, 10, bgCols, bgRows);
-            return mergeEffects(effects, MutationEffects.redrawAllTilemaps());
+            LevelManager manager = levelManager();
+            if (!(manager.getCurrentLevel() instanceof Sonic3kLevel level)) {
+                throw new IllegalStateException("MHZ custom terrain requires the active S3K level");
+            }
+            try {
+                // loc_5528A (sonic3k.asm:112987-112995) replaces the full
+                // layout workspace, including zero row pointers. Find_Tile_FG
+                // (sonic3k.asm:19177-19196) resolves those pointers as written.
+                level.applySceneLayout(rom(), Sonic3kConstants.MHZ_CUSTOM_LAYOUT_ADDR);
+            } catch (IOException ex) {
+                throw new IllegalStateException("Unable to install the MHZ end-boss custom layout", ex);
+            }
+            LevelTilemapRewindAccess.rebindCurrentLevelGeometryAfterLayoutChange(manager);
+            return MutationEffects.redrawAllTilemaps();
         });
     }
 
-    private MutationEffects applyCustomEndBossResourceLoads(LayoutMutationContext context,
-                                                            byte[] customBlocks16x16,
-                                                            byte[] customChunks128x128,
-                                                            byte[] customArt) {
-        MutationEffects effects = MutationEffects.NONE;
-        effects = mergeEffects(effects, copyCustom16x16Blocks(context, customBlocks16x16));
-        effects = mergeEffects(effects, copyCustom128x128Chunks(context, customChunks128x128));
-        return mergeEffects(effects, copyCustomArt(context, customArt));
+    private void publishReadyEndBossCustomTerrain() {
+        byte[] chunks = claimEndBossCustomTerrain(endBossCustomChunksOrdinal);
+        if (chunks != null) {
+            endBossCustomChunksOrdinal = -1;
+            zoneLayoutMutationPipeline().queue(context -> copyCustom128x128Chunks(context, chunks));
+        }
+        byte[] blocks = claimEndBossCustomTerrain(endBossCustomBlocksOrdinal);
+        if (blocks != null) {
+            endBossCustomBlocksOrdinal = -1;
+            zoneLayoutMutationPipeline().queue(context -> copyCustom16x16Blocks(context, blocks));
+        }
+    }
+
+    private byte[] claimEndBossCustomTerrain(long ordinal) {
+        if (ordinal < 0) return null;
+        var handle = hardwareTiming().pendingHandle(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, ordinal)
+                .orElseThrow();
+        var queue = directKosQueue();
+        return queue.isReady(handle) ? queue.claim(handle) : null;
     }
 
     private MutationEffects copyCustom16x16Blocks(LayoutMutationContext context, byte[] customBlocks16x16) {
@@ -651,64 +721,6 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
             effects = mergeEffects(effects, surface.restoreBlockState(blockIndex, state));
         }
         return effects;
-    }
-
-    private MutationEffects copyCustomArt(LayoutMutationContext context, byte[] customArt) {
-        return copyArtToPatternTile(context, customArt, Sonic3kConstants.MHZ_CUSTOM_ART_TILE);
-    }
-
-    private MutationEffects copyArtToPatternTile(LayoutMutationContext context, byte[] art, int startPatternIndex) {
-        LevelMutationSurface surface = context.surface();
-        MutationEffects effects = MutationEffects.NONE;
-        int patternCount = art.length / Pattern.PATTERN_SIZE_IN_ROM;
-        for (int i = 0; i < patternCount; i++) {
-            int patternIndex = startPatternIndex + i;
-            int srcOffset = i * Pattern.PATTERN_SIZE_IN_ROM;
-            Pattern pattern = new Pattern();
-            pattern.fromSegaFormat(Arrays.copyOfRange(art, srcOffset,
-                    srcOffset + Pattern.PATTERN_SIZE_IN_ROM));
-            effects = mergeEffects(effects, surface.setPattern(patternIndex, pattern));
-        }
-        return effects;
-    }
-
-    private void copyCustomLayoutLayer(LevelMutationSurface surface, byte[] layoutData, int layer, int rowPtrOffset,
-                                       int cols, int rows) {
-        LevelManager manager = levelManager();
-        if (manager == null || manager.getCurrentLevel() == null || manager.getCurrentLevel().getMap() == null) {
-            return;
-        }
-        com.openggf.level.Map map = manager.getCurrentLevel().getMap();
-        int maxRows = Math.min(rows, map.getHeight());
-        int maxCols = Math.min(cols, map.getWidth());
-        for (int row = 0; row < maxRows; row++) {
-            int ptrPos = rowPtrOffset + row * 4;
-            if (ptrPos + 1 >= layoutData.length) {
-                break;
-            }
-            int rowDataAddr = decodeLayoutRowOffset(readWord(layoutData, ptrPos));
-            if (rowDataAddr < 0 || rowDataAddr >= layoutData.length) {
-                continue;
-            }
-            for (int col = 0; col < maxCols; col++) {
-                int srcIdx = rowDataAddr + col;
-                if (srcIdx >= layoutData.length) {
-                    break;
-                }
-                surface.setBlockInMapWithoutRedraw(layer, col, row, layoutData[srcIdx] & 0xFF);
-            }
-        }
-    }
-
-    private static int decodeLayoutRowOffset(int rowPointerWord) {
-        int pointer = rowPointerWord & Sonic3kConstants.LEVEL_LAYOUT_ROW_POINTER_MASK;
-        if (pointer == 0) {
-            return -1;
-        }
-        if (pointer >= Sonic3kConstants.LEVEL_LAYOUT_RAM_BASE) {
-            return pointer - Sonic3kConstants.LEVEL_LAYOUT_RAM_BASE;
-        }
-        return pointer;
     }
 
     private static int readWord(byte[] data, int offset) {
@@ -783,29 +795,30 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         endBossArenaScrollDataByte = currentEndBossScrollData()[endBossArenaScrollDataIndex];
         camera().setFrozen(true);
         specialEventsRoutine = ACT2_BG_END_BOSS_SPECIAL_EVENTS_ROUTINE;
-        endBossPillarArtQueued = true;
-        queueEndBossPillarArtMutation();
+        queueEndBossPillarArt();
+        // loc_5535A falls through to loc_55380 on the freeze pass
+        // (sonic3k.asm:113054-113073). The first row draws immediately.
+        advanceAct2EndBossArenaBottomUpDraw();
     }
 
-    private void queueEndBossPillarArtMutation() {
-        if (zoneLayoutMutationPipelineOrNull() == null) {
-            return;
-        }
-
-        byte[] pillarArt;
+    private void queueEndBossPillarArt() {
+        // loc_5535A (sonic3k.asm:113053-113062) submits the Pillar archive
+        // when the background event freezes the arena scroll.
         try {
-            ResourceLoader loader = new ResourceLoader(rom());
-            pillarArt = loader.loadSingle(
-                    LoadOp.kosinskiMBase(Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_PILLAR_ADDR));
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(objectServices(),
+                    Sonic3kConstants.ART_KOSM_MHZ_END_BOSS_PILLAR_ADDR,
+                    Sonic3kConstants.ART_TILE_MHZ_END_BOSS_PILLAR * Pattern.PATTERN_SIZE_IN_ROM)) {
+                throw new IllegalStateException("MHZ end-boss pillar art was rejected");
+            }
         } catch (IOException ex) {
-            throw new IllegalStateException("Unable to read MHZ end-boss pillar art from S3K ROM", ex);
+            throw new IllegalStateException("Unable to submit MHZ end-boss pillar art", ex);
         }
-
-        zoneLayoutMutationPipeline().queue(context ->
-                copyArtToPatternTile(context, pillarArt, Sonic3kConstants.ART_TILE_MHZ_END_BOSS_PILLAR));
+        endBossPillarArtQueued = true;
     }
 
     private void advanceAct2EndBossArenaBottomUpDraw() {
+        // Draw_PlaneVertSingleBottomUp (sonic3k.asm:103487-103503).
+        endBossArenaDrawPosition -= 0x10;
         endBossArenaDrawRowCount--;
         if (endBossArenaDrawRowCount >= 0) {
             return;
@@ -814,11 +827,13 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         endBossArenaDrawRowCount = ACT2_BG_END_BOSS_OBJECT_DRAW_ROWCOUNT;
         endBossArenaForegroundRefreshActive = true;
         act2BackgroundRoutine = ACT2_BG_END_BOSS_OBJECT_DRAW_ROUTINE;
+        // loc_553B6 (sonic3k.asm:113074-113083) consumes the first
+        // top-down row on the same pass as the last bottom-up row.
+        updateAct2EndBossArenaObjectDrawEvent();
     }
 
     private void updateAct2EndBossArenaObjectDrawEvent() {
-        endBossArenaDrawRowCount--;
-        if (endBossArenaDrawRowCount >= 0) {
+        if (drawArenaRowTopDown()) {
             return;
         }
 
@@ -831,6 +846,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         updateEndBossArenaSpikeState();
         spawnEndBossArenaHelpers();
         act2BackgroundRoutine = ACT2_BG_END_BOSS_POST_OBJECT_ROUTINE;
+        // loc_55420 (sonic3k.asm:113110-113115) immediately tests the flag.
+        updateAct2EndBossArenaRestoreSignalEvent();
     }
 
     private void spawnEndBossArenaHelpers() {
@@ -854,11 +871,20 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         endBossArenaDrawPosition = ACT2_BG_END_BOSS_RESTORE_DRAW_POSITION;
         endBossArenaDrawRowCount = ACT2_BG_END_BOSS_RESTORE_DRAW_ROWCOUNT;
         act2BackgroundRoutine = ACT2_BG_END_BOSS_RESTORE_DRAW_ROUTINE;
+        // loc_55424 (sonic3k.asm:113113-113125) starts the first
+        // restore pass on the negative signal, before the next object pass.
+        updateAct2EndBossArenaRestoreDrawEvent();
+    }
+
+    private boolean drawArenaRowTopDown() {
+        // Draw_PlaneVertTopDown (sonic3k.asm:103510-103526) advances
+        // the row even when the draw is outside the requested range.
+        endBossArenaDrawPosition += 0x10;
+        return --endBossArenaDrawRowCount >= 0;
     }
 
     private void updateAct2EndBossArenaRestoreDrawEvent() {
-        endBossArenaDrawRowCount--;
-        if (endBossArenaDrawRowCount >= 0) {
+        if (drawArenaRowTopDown()) {
             return;
         }
 
@@ -866,11 +892,12 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         endBossArenaDrawPosition = ACT2_BG_END_BOSS_FINAL_DRAW_POSITION;
         endBossArenaDrawRowCount = ACT2_BG_END_BOSS_FINAL_DRAW_ROWCOUNT;
         act2BackgroundRoutine = ACT2_BG_END_BOSS_FINAL_DRAW_ROUTINE;
+        // loc_5545A (sonic3k.asm:113125-113142) shares the handoff pass.
+        updateAct2EndBossArenaFinalDrawEvent();
     }
 
     private void updateAct2EndBossArenaFinalDrawEvent() {
-        endBossArenaDrawRowCount--;
-        if (endBossArenaDrawRowCount >= 0) {
+        if (drawArenaRowTopDown()) {
             return;
         }
 
@@ -1222,17 +1249,46 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         shipRedrawPosition = ACT2_SHIP_REDRAW_POSITION;
         shipRedrawRowCount = ACT2_SHIP_REDRAW_ROWCOUNT;
         eventRoutine = ACT2_SHIP_START_ROUTINE;
-        completeAct2ShipSetup();
+        advanceAct2ShipRedraw();
+    }
+
+    private void advanceAct2ShipRedraw() {
+        // loc_54E9C (sonic3k.asm:112597-112606) waits for the signed row count.
+        // Draw_PlaneVertBottomUp (:103475-103503) advances its second row only
+        // if the first did not underflow. The event owns both rewindable words.
+        shipRedrawPosition -= 0x10;
+        if (--shipRedrawRowCount >= 0) {
+            shipRedrawPosition -= 0x10;
+            --shipRedrawRowCount;
+        }
+        if (shipRedrawRowCount < 0) {
+            completeAct2ShipSetup();
+        }
     }
 
     private void completeAct2ShipSetup() {
         loadPalette(ACT2_SHIP_PALETTE_LINE, Sonic3kConstants.PAL_MHZ2_SHIP_ADDR);
         spawnShipSequenceObjects();
+        queueShipPropellerArt();
         shipHIntActive = true;
         shipHIntCounter = ACT2_SHIP_H_INT_COUNTER;
         shipSecondaryBgCameraXFixed = ACT2_SHIP_SECONDARY_BG_X_FIXED;
         shipEffectiveBgY = ACT2_SHIP_SECONDARY_BG_Y;
         eventRoutine = ACT2_SHIP_ACTIVE_ROUTINE;
+    }
+
+    private void queueShipPropellerArt() {
+        // loc_54F2A (sonic3k.asm:112638-112643) submits the physical archive
+        // after the allocation attempts and before the ship foreground activates.
+        try {
+            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(objectServices(),
+                    Sonic3kConstants.ART_KOSM_MHZ_SHIP_PROPELLER_ADDR,
+                    Sonic3kConstants.ARTTILE_MHZ_SHIP_PROPELLER * Pattern.PATTERN_SIZE_IN_ROM)) {
+                throw new IllegalStateException("MHZ ship propeller art was rejected");
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Unable to submit MHZ ship propeller art", ex);
+        }
     }
 
     private void spawnShipSequenceObjects() {
@@ -1247,6 +1303,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         shipSecondaryBgCameraXFixed -= motionAccumulator;
         shipEffectiveBgY = (ACT2_SHIP_SECONDARY_BG_Y + swingOffset + 5) & 0xFFFF;
         int highWord = (short) (shipSecondaryBgCameraXFixed >> 16);
+        // loc_55888 (sonic3k.asm:113545-113555) raises _unkFAA9 at the
+        // signed background threshold. loc_763D8 (:157304-157314) waits on it.
         if (!shipScrollLockSet && highWord <= ACT2_SHIP_SCROLL_LOCK_BG_X_HIGH_WORD) {
             shipScrollLockSet = true;
             shipControllerSignalFlag = true;
@@ -1277,7 +1335,7 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     }
 
     private int act2ScreenCameraXCopy() {
-        return ((camera().getX() & 0xFFFF) + screenShakeOffset) & 0xFFFF;
+        return ((camera().getX() & 0xFFFF) + screenShake.offset()) & 0xFFFF;
     }
 
     private void carryObjectControlledPlayerWithShipScroll(int previousShipPrimaryHScroll, int previousShipEffectiveBgY) {
@@ -1453,19 +1511,21 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     }
 
     public int getScreenShakeOffset() {
-        return screenShakeOffset;
+        return screenShake.offset();
     }
 
     public int getScreenShakeLastOffset() {
-        return screenShakeLastOffset;
+        return screenShake.lastOffset();
     }
 
     public void setScreenShakeFlagForTest(int screenShakeFlag) {
-        this.screenShakeFlag = screenShakeFlag;
+        requestScreenShake(screenShakeFlag);
     }
 
     public void setScreenShakeOffsetForTest(int screenShakeOffset) {
-        this.screenShakeOffset = screenShakeOffset;
+        ByteBuffer words = ByteBuffer.allocate(S3kScreenShake.captureBytes());
+        words.putInt(screenShake.flag()).putInt(screenShakeOffset).putInt(screenShake.lastOffset()).flip();
+        screenShake.restoreFrom(words);
     }
 
     public int getShipHScrollCameraCopy() {
@@ -1583,6 +1643,16 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     }
 
     public void validateRewindSidecarState() {
+        for (int word : new int[] {loopActualCameraX, loopAdjustedCameraX, publishedBgCameraX,
+                middleBgCameraX, nearBgCameraX, endBossArenaTallSupportX}) {
+            if (word < 0 || word > 0xFFFF) throw new IllegalArgumentException("Invalid MHZ unsigned word");
+        }
+        if (publishedBgCameraY != (short) publishedBgCameraY
+                || appliedScreenShakeOffset != (short) appliedScreenShakeOffset
+                || endBossArenaSpikeX == null || endBossArenaSpikeX.length != 6)
+            throw new IllegalArgumentException("Invalid MHZ publication words");
+        for (int word : endBossArenaSpikeX)
+            if (word < 0 || word > 0xFFFF) throw new IllegalArgumentException("Invalid MHZ helper word");
         if (endBossArenaSpikeTiers == null) {
             throw new IllegalArgumentException("MHZ rewind sidecar restored null endBossArenaSpikeTiers");
         }
@@ -1641,5 +1711,204 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
 
     public int getLevelRepeatOffset() {
         return levelRepeatOffset;
+    }
+
+    public void publishDeformOutputs(int bg, int middle, int near) {
+        publishedBgCameraX = bg & 0xFFFF; middleBgCameraX = middle & 0xFFFF; nearBgCameraX = near & 0xFFFF;
+    }
+    public void publishEndBossArenaHelperXPositions(int support, int[] spikes) {
+        endBossArenaTallSupportX = support & 0xFFFF;
+        Arrays.fill(endBossArenaSpikeX, 0);
+        if (spikes != null) for (int i = 0; i < Math.min(6, spikes.length); i++) endBossArenaSpikeX[i] = spikes[i] & 0xFFFF;
+    }
+    /** Object flag writes only; loc_76164 (sonic3k.asm:157133-157144). */
+    public void requestScreenShake(int frames) { screenShake.writeFlag(frames); }
+    public int getScreenShakeFlag() { return screenShake.flag(); }
+    public int appliedScreenShakeOffset() { return appliedScreenShakeOffset; }
+    public int loopAdjustedCameraX() { return loopAdjustedCameraX; }
+    public int publishedBgCameraX() { return publishedBgCameraX; }
+    public int middleBgCameraX() { return middleBgCameraX; }
+    public int nearBgCameraX() { return nearBgCameraX; }
+    public int endBossArenaTallSupportX() { return endBossArenaTallSupportX; }
+    public int endBossArenaSpikeX(int index) { return endBossArenaSpikeX[index]; }
+    void restoreAct1Transition(int adjustedCameraX) {
+        // Load_Level leaves the foreground routine unchanged. loc_54DB0
+        // (sonic3k.asm:112507-112513) waits before updating Act 2 bounds.
+        eventRoutine = 0;
+        // MHZ1_BackgroundEvent sets Events_fg_0 to the rebased camera and
+        // leaves Events_fg_1 at the previous adjusted position (112342-112355).
+        restoreLoopCarry(new LoopCarry(camera().getXCopy() & 0xFFFF, adjustedCameraX));
+    }
+
+    public record LoopCarry(int actualX, int adjustedX) { }
+
+    public void restoreLoopCarry(LoopCarry carry) {
+        loopScrollInitialized = true;
+        loopActualCameraX = carry.actualX();
+        loopAdjustedCameraX = carry.adjustedX();
+        publishBackground();
+    }
+    /** MHZ1_BackgroundInit (sonic3k.asm:112310-112317). No ordinary event dispatch. */
+    public void initializeBackgroundAtLoad() {
+        if (loopScrollInitialized) return;
+        loopScrollInitialized = true;
+        loopActualCameraX = loopAdjustedCameraX = camera().getXCopy() & 0xFFFF;
+        publishBackground();
+    }
+    /** MHZ2_BackgroundEvent (sonic3k.asm:112897-112904), then sub_5550C. */
+    private void publishBackground() {
+        int x = camera().getXCopy() & 0xFFFF;
+        int adjusted = adjustBgDuringLoop(x);
+        var deform = computeMhzDeform(adjusted, camera().getYCopy(), appliedScreenShakeOffset,
+                isBossAreaBackgroundDeformActive());
+        publishedBgCameraX = deform.bgCameraX() & 0xFFFF;
+        middleBgCameraX = deform.band1CameraX() & 0xFFFF;
+        nearBgCameraX = deform.band2CameraX() & 0xFFFF;
+        publishedBgCameraY = deform.bgCameraY();
+        // loc_555D2 (sonic3k.asm:113293-113307) writes helper positions after
+        // building the native ramp, before the following Process_Sprites.
+        if (!isShipHIntActive() && isEndBossArenaForegroundRefreshActive()) {
+            int nativeX = com.openggf.camera.NativeViewportFraming.nativeLeft(
+                    camera().getX(), camera().getWidth()) & 0xFFFF;
+            if ((short) (nativeX - 0x4180) >= -0x140) {
+                int start = (negWord(nativeX + appliedScreenShakeOffset - 0x80) & 0xFFFF) << 16;
+                int step = computeEndBossPillarRampStep(nativeX);
+                endBossArenaTallSupportX = helperX(start, step, 47, nativeX);
+                int[] lines = {40, 40, 30, 30, 17, 17};
+                for (int i = 0; i < lines.length; i++) {
+                    endBossArenaSpikeX[i] = helperX(start, step, lines[i], nativeX);
+                }
+                // loc_555D2 (sonic3k.asm:113293-113306) writes live X before the
+                // next player touch scan, which precedes the helpers' own updates.
+                for (var helper : levelManager().getObjectManager()
+                        .activeObjectsOfType(MhzEndBossArenaHelperInstance.class)) {
+                    helper.publishArenaX(endBossArenaTallSupportX, endBossArenaSpikeX);
+                }
+            }
+        }
+    }
+    private static int helperX(int start, int step, int line, int cameraX) {
+        return ((((short) ((start + step * line) >> 16) - 0x48) & 0x1FF) + cameraX) & 0xFFFF;
+    }
+    public record DeformOutputs(short bgCameraY, short bgCameraX, short band1CameraX, short band2CameraX) { }
+    private int adjustBgDuringLoop(int cameraX) {
+        int currentCameraX = cameraX & 0xFFFF;
+        if (!loopScrollInitialized) {
+            loopActualCameraX = currentCameraX;
+            loopAdjustedCameraX = currentCameraX;
+            loopScrollInitialized = true;
+            return loopAdjustedCameraX;
+        }
+
+        int delta = (short) (currentCameraX - loopActualCameraX);
+        loopActualCameraX = currentCameraX;
+        if (delta < 0) {
+            int magnitude = -delta;
+            if (magnitude >= 0x0100) {
+                magnitude -= 0x0200;
+            }
+            loopAdjustedCameraX = (loopAdjustedCameraX - magnitude) & 0xFFFF;
+        } else {
+            int magnitude = delta;
+            if (magnitude >= 0x0100) {
+                magnitude -= 0x0200;
+            }
+            loopAdjustedCameraX = (loopAdjustedCameraX + magnitude) & 0xFFFF;
+        }
+        return loopAdjustedCameraX;
+    }
+
+    public static DeformOutputs computeMhzDeform(int cameraX, int cameraY, int screenShakeOffset,
+                                                   boolean bossAreaDeformActive) {
+        short bgY = bossAreaDeformActive
+                ? computeBgY(cameraY, 0x280, 0x180)
+                : computeBgY(cameraY, 0, 0x76);
+        int adjustedCameraX = cameraX - (bossAreaDeformActive ? screenShakeOffset : 0);
+        int d0 = ((short) adjustedCameraX) << 16;
+        d0 >>= 1;
+        int d1 = d0;
+        d1 >>= 2;
+        d0 -= d1;
+        d1 >>= 1;
+
+        short bgX = (short) (highWord(d0) + (bossAreaDeformActive ? screenShakeOffset : 0));
+        d0 -= d1;
+        short band1 = highWord(d0);
+        d0 -= d1;
+        short band2 = highWord(d0);
+        return new DeformOutputs(bgY, bgX, band1, band2);
+    }
+
+    private static short computeBgY(int cameraY, int yOffset, int baseY) {
+        int d0 = ((short) (cameraY - yOffset)) << 16;
+        d0 >>= 3;
+        int d1 = d0;
+        d1 >>= 2;
+        d0 += d1;
+        return (short) (highWord(d0) + baseY);
+    }
+
+    private static short highWord(int value) {
+        return (short) (value >> 16);
+    }
+
+    public static int computeEndBossPillarRampStep(int cameraX) {
+        int distance = (short) (cameraX - 0x4180);
+        int scaled = distance * 0x5600;
+        scaled += scaled;
+        int scaledSwapped = swapWords(scaled);
+        int deltaWord = (short) (distance - (short) scaledSwapped);
+        deltaWord = (short) (deltaWord - 0x18);
+        int magnitude = deltaWord << 16;
+        boolean negative = magnitude < 0;
+        if (negative) {
+            magnitude = -magnitude;
+        }
+        // loc_55586: DIVU leaves the remainder in D2's high word.
+        // MOVE.W replaces only its low word before the second DIVU;
+        // discarding that remainder loses the fractional ramp entirely.
+        int highDividend = (magnitude >>> 16) & 0xFFFF;
+        int highQuotient = highDividend / 0x30;
+        int lowDividend = ((highDividend % 0x30) << 16) | (magnitude & 0xFFFF);
+        int lowQuotient = lowDividend / 0x30;
+        int step = (highQuotient << 16) | lowQuotient;
+        return negative ? -step : step;
+    }
+
+    private static int swapWords(int value) {
+        return (value << 16) | ((value >>> 16) & 0xFFFF);
+    }
+
+
+    public byte[] captureMhzState() {
+        byte[] scalars = ZoneEventSchemaSidecar.capture(this);
+        ByteBuffer out = ByteBuffer.allocate(12 + scalars.length + S3kScreenShake.captureBytes());
+        out.putInt(0x4D485A31).putInt(1).putInt(scalars.length).put(scalars);
+        screenShake.captureTo(out);
+        return out.array();
+    }
+    public static boolean hasValidMhzState(byte[] bytes) {
+        if (bytes == null || bytes.length < 24) return false;
+        ByteBuffer in = ByteBuffer.wrap(bytes);
+        if (in.getInt() != 0x4D485A31 || in.getInt() != 1) return false;
+        int length = in.getInt();
+        if (length < 0 || length != in.remaining() - 12) return false;
+        byte[] scalars = new byte[length]; in.get(scalars);
+        if (!ZoneEventSchemaSidecar.hasValidVariableLengthPayload(Sonic3kMHZEvents.class, scalars)) return false;
+        var probe = new Sonic3kMHZEvents();
+        try {
+            ZoneEventSchemaSidecar.restoreVariableLength(probe, scalars);
+            probe.validateRewindSidecarState();
+            if (!Arrays.equals(scalars, ZoneEventSchemaSidecar.capture(probe))) return false;
+        } catch (IllegalArgumentException | IndexOutOfBoundsException invalid) { return false; }
+        for (int i = 0; i < 3; i++) { int word = in.getInt(); if (word != (short) word) return false; }
+        return true;
+    }
+    public void restoreMhzState(byte[] bytes) {
+        if (!hasValidMhzState(bytes)) throw new IllegalArgumentException("Invalid MHZ publication");
+        ByteBuffer in = ByteBuffer.wrap(bytes); in.position(8);
+        byte[] scalars = new byte[in.getInt()]; in.get(scalars);
+        ZoneEventSchemaSidecar.restoreVariableLength(this, scalars);
+        screenShake.restoreFrom(in);
     }
 }

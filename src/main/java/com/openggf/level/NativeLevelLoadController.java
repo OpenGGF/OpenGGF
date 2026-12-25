@@ -3,6 +3,9 @@ package com.openggf.level;
 import com.openggf.game.InitialProcessSpritesLifecycle;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadMode;
+import com.openggf.game.LevelLoadRuntimeAccess;
+import com.openggf.game.LevelLoadRuntimeAccess.PlayerAssemblyY;
+import com.openggf.game.internal.LoadedLevelFrameCounter;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
 import com.openggf.game.session.SessionManager;
 import com.openggf.level.LevelManager.NativePlcLoadAdmission;
@@ -12,9 +15,18 @@ import java.io.IOException;
 final class NativeLevelLoadController {
     NativeLevelLoadPhaseAdmission admission = NativeLevelLoadPhaseAdmission.IMMEDIATE;
     PendingLoad pending;
+    PendingInitialization initialization;
+    private record PendingInitialization(LevelLoadAttempt attempt, Runnable completion, Runnable cleanup) { }
     boolean prefix;
     boolean titlePrefixReady;
     long ordinal;
+    private PlayerAssemblyY primaryPlayerAssemblyY;
+
+    PlayerAssemblyY takePrimaryPlayerAssemblyY() {
+        var publication = primaryPlayerAssemblyY;
+        primaryPlayerAssemblyY = null;
+        return publication;
+    }
 
     static final class PendingLoad {
         final LevelLoadAttempt attempt;
@@ -35,8 +47,9 @@ final class NativeLevelLoadController {
     }
 
     void execute(LevelManager manager, int levelIndex, LevelLoadMode loadMode, LevelLoadContext ctx) throws IOException {
-        if (pending != null) throw new IllegalStateException("A native level load is already pending");
+        if (pending != null || initialization != null) throw new IllegalStateException("A native initialization is already pending");
         titlePrefixReady = false;
+        primaryPlayerAssemblyY = null;
         manager.discardInitialProcessSpritesLifecycle();
         var attempt = new LevelLoadAttempt(manager.getWorldSession(), manager.spriteManager, loadMode, ctx,
                 cause -> manager.checkpointCoordinator.admitLoadPolicies(manager.getWorldSession(), cause, ctx, manager.getTransitions()));
@@ -63,7 +76,7 @@ final class NativeLevelLoadController {
             if (requestedSetup != InitialProcessSpritesLifecycle.NONE) {
                 manager.spriteManager.setFrameCounter(0);
             }
-            manager.publishInitialProcessSpritesLifecycle(requestedSetup);
+            publishPendingSetup(manager, ctx);
             if (loadMode == LevelLoadMode.FULL) {
                 manager.completedProductionLoadGeneration = Math.incrementExact(
                         manager.completedProductionLoadGeneration);
@@ -90,15 +103,73 @@ final class NativeLevelLoadController {
                 }
                 plcCleanupCompleted = true;
             } finally {
-                if (pending == null)
-                    manager.finishNativePlcLoadAdmission(plcAdmission, plcLoadCompleted && plcCleanupCompleted);
+                if (pending == null) {
+                    boolean succeeded = plcLoadCompleted && plcCleanupCompleted;
+                    manager.finishNativePlcLoadAdmission(plcAdmission, succeeded);
+                    if (succeeded) {
+                        primaryPlayerAssemblyY = LevelLoadRuntimeAccess.primaryPlayerAssemblyY(ctx);
+                    }
+                }
                 manager.nativePlcLoadAdmission = previousPlcAdmission;
             }
             // END HCZ1_DIRECT_FF_PROFILE_ADMISSION_FINISH
         }
     }
 
+    void beginInitialization(LevelManager manager, com.openggf.game.internal.NativeLevelLoadPlan plan,
+            Runnable zeroRoutineVInt, Runnable completion, Runnable cleanup) {
+        if (pending != null || initialization != null) throw new IllegalStateException("A native initialization is already pending");
+        var context = new LevelLoadContext();
+        var attempt = new LevelLoadAttempt(manager.getWorldSession(), manager.spriteManager, LevelLoadMode.FULL, context);
+        initialization = new PendingInitialization(attempt, completion, cleanup);
+        try {
+            attempt.executeInitializationPlan(plan, zeroRoutineVInt, ordinal = Math.incrementExact(ordinal), admission);
+            finishInitialization();
+        } catch (RuntimeException | Error failure) {
+            closeInitialization(() -> { throw failure; }); throw failure;
+        }
+    }
+
+    @FunctionalInterface
+    private interface InitializationCleanup extends AutoCloseable {
+        @Override void close();
+    }
+
+    /** Detach once; structured cleanup preserves a terminal failure and suppresses cleanup failure. */
+    private void closeInitialization(Runnable terminalAction) {
+        var current = initialization;
+        initialization = null;
+        try (InitializationCleanup cleanup = () -> { if (current != null) current.cleanup.run(); }) {
+            terminalAction.run();
+        }
+    }
+
+    private static void publishPendingSetup(LevelManager manager, LevelLoadContext context) {
+        // A resumable profile can already have published and consumed this pass.
+        // Publishing NONE again would erase loc_64DC's held-button baseline
+        // before the first LevelLoop poll (sonic3k.asm:7906-7918).
+        if (!LevelLoadRuntimeAccess.initialObjectsConsumed(context)) {
+            manager.publishInitialProcessSpritesLifecycle(context.requestedInitialProcessSpritesLifecycle());
+        }
+    }
+
+    private void finishInitialization() {
+        var current = initialization;
+        if (current == null || !current.attempt.isComplete()) return;
+        closeInitialization(current.completion);
+    }
+
+    com.openggf.game.internal.NativeLevelLoadPhaseAdmission.PreparedPhase preparedPhase() {
+        return initialization != null ? initialization.attempt.preparedPhase()
+                : pending == null ? null : pending.attempt.preparedPhase();
+    }
+
     void resume(LevelManager manager) {
+        if (initialization != null) {
+            try { initialization.attempt.resume(admission); finishInitialization(); }
+            catch (RuntimeException | Error failure) { closeInitialization(() -> { throw failure; }); throw failure; }
+            return;
+        }
         PendingLoad current = pending;
         if (current == null) return;
         var previous = manager.nativePlcLoadAdmission;
@@ -110,7 +181,7 @@ final class NativeLevelLoadController {
             current.attempt.resume(admission);
             if (!current.attempt.isComplete()) return;
             manager.writeCurrentLevel(current.context.getLevel());
-            manager.publishInitialProcessSpritesLifecycle(current.context.requestedInitialProcessSpritesLifecycle());
+            publishPendingSetup(manager, current.context);
             current.completion.run();
             cleanupStarted = true;
             current.cleanup.run();
@@ -176,11 +247,20 @@ final class NativeLevelLoadController {
     boolean deferRuntimeCompletion(LevelManager manager, LevelLoadContext context, LevelLoadMode mode,
                                    com.openggf.game.LevelLoadCause cause) {
         if (pending == null) return false;
+        if (cause == com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD
+                && context.isShowTitleCard() && context.isQueueFreshLevelRuntimeArt()) {
+            // A restart re-enters the current level directly, without the
+            // zone-change helper that normally arms the title boundary.
+            manager.freshLevelTransitionBoundary.beginNativeContinuation();
+        }
         pending.completion = () -> {
             if (mode != LevelLoadMode.PREVIEW_CAPTURE) manager.applyPersistedEditorEdits();
             manager.restoreCheckpointRuntimeState(context);
-            // The prefix has serviced real V-ints; never restore the pre-load clock.
-            manager.frameCounter = 0;
+            // The host's completed continuation leaves the same level frame as a synchronous load.
+            // Sonic CD has already run iteration 1 (Level/Main.asm:333-335, 400-425).
+            // The prefix has serviced real V-ints, so keep its V-int clock.
+            LevelFrameRuntimeAccess.resetLevelFrameCounter(manager,
+                    LoadedLevelFrameCounter.forHost(manager.activeGameModule()));
             manager.resetNativeRuntimeFrameBridge();
             if (cause == com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD) manager.markNativeRespawnBoundary();
         };

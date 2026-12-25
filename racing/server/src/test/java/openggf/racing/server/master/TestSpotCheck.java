@@ -22,6 +22,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestSpotCheck {
     private final List<RelayRoomManager> ownedManagers = new ArrayList<>();
@@ -60,28 +61,21 @@ class TestSpotCheck {
             VerifierRegistry verifiers = new VerifierRegistry(() -> now[0], 60_000);
             PlayerIdentity worker = PlayerIdentity.loadOrCreate(dir.resolve("worker"));
             verifiers.register(worker.publicKeyEncoded(), Set.of("0.6:cafe"));
+            PlayerIdentity masterIdentity = PlayerIdentity.loadOrCreate(dir.resolve("master"));
             RelayRoomManager manager = own(new RelayRoomManager(
-                    PlayerIdentity.loadOrCreate(dir.resolve("master")), ladder,
+                    masterIdentity, ladder,
                     TrackValidationProfileSource.none(), List.of(Runnable::run),
                     Runnable::run, () -> now[0], (roomId, count) -> { },
                     (roomId, owner, zone, act) -> { }, config, jobs,
                     new VerdictConsequences(store, ladder, () -> now[0], 0), verifiers));
             PlayerIdentity original = PlayerIdentity.loadOrCreate(dir.resolve("original"));
             PlayerIdentity replacement = PlayerIdentity.loadOrCreate(dir.resolve("replacement"));
-            SessionRegistry.RoomEntry entry = new SessionRegistry(() -> now[0], config)
-                    .create(new ControlMessage.RoomDescriptor(
-                                    "Casual", "s3k", 0, 0, "OPEN", null, 8, false),
-                            "RELAY", original.fingerprint(), "host", 0, "0.6:cafe");
-            manager.createRelayRoom(entry);
+            SessionRegistry.RoomEntry entry = openOfficial(manager, config, now, masterIdentity);
             var access = manager.find(entry.roomId()).orElseThrow();
             Connection oldConnection = admit(manager, access, entry.roomId(), original, "Old");
             String oldToken = last(oldConnection,
                     ControlMessage.JoinAccepted.class).sessionToken();
-            access.room().onText(oldConnection, ControlCodec.encode(oldToken,
-                    new ControlMessage.SetReady(true)));
-            access.room().onText(oldConnection, ControlCodec.encode(oldToken,
-                    new ControlMessage.RoundConfigure(new ControlMessage.RoundConfig(
-                            "s3k", 0, 0, 10, "OPEN", null))));
+            assertTrue(access.room().requestStartRound(ROUND));
             now[0] += 3_000;
             access.room().tick();
             finish(access, oldConnection, oldToken, 1, 100, 5,
@@ -119,30 +113,23 @@ class TestSpotCheck {
             VerifierRegistry verifiers = new VerifierRegistry(() -> now[0], 60_000);
             PlayerIdentity worker = PlayerIdentity.loadOrCreate(dir.resolve("worker"));
             verifiers.register(worker.publicKeyEncoded(), Set.of("0.6:cafe"));
+            PlayerIdentity masterIdentity = PlayerIdentity.loadOrCreate(dir.resolve("master"));
             RelayRoomManager manager = own(new RelayRoomManager(
-                    PlayerIdentity.loadOrCreate(dir.resolve("master")), ladder,
+                    masterIdentity, ladder,
                     TrackValidationProfileSource.none(), List.of(Runnable::run),
                     Runnable::run, () -> now[0], (roomId, count) -> { },
                     (roomId, owner, zone, act) -> { }, config, jobs,
                     consequences, verifiers));
             PlayerIdentity first = PlayerIdentity.loadOrCreate(dir.resolve("first"));
             PlayerIdentity second = PlayerIdentity.loadOrCreate(dir.resolve("second"));
-            SessionRegistry.RoomEntry entry = new SessionRegistry(() -> now[0], config)
-                    .create(new ControlMessage.RoomDescriptor(
-                                    "Casual", "s3k", 0, 0, "OPEN", null, 8, false),
-                            "RELAY", first.fingerprint(), "host", 0, "0.6:cafe");
-            manager.createRelayRoom(entry);
+            SessionRegistry.RoomEntry entry = openOfficial(manager, config, now, masterIdentity);
             var access = manager.find(entry.roomId()).orElseThrow();
             Connection firstConnection = admit(manager, access, entry.roomId(), first, "A");
             Connection secondConnection = admit(manager, access, entry.roomId(), second, "B");
             String firstToken = last(firstConnection,
                     ControlMessage.JoinAccepted.class).sessionToken();
-            // Small rooms wait for everyone to be ready under the default rule.
-            access.room().onText(firstConnection, ControlCodec.encode(firstToken,
-                    new ControlMessage.SetReadyRule("AUTO")));
-            access.room().onText(firstConnection, ControlCodec.encode(firstToken,
-                    new ControlMessage.RoundConfigure(new ControlMessage.RoundConfig(
-                            "s3k", 0, 0, 10, "OPEN", null))));
+            // The master starts an official room's rounds; nobody in it is an owner.
+            assertTrue(access.room().requestStartRound(ROUND));
             now[0] += 3_000;
             access.room().tick();
             String secondToken = last(secondConnection,
@@ -163,7 +150,7 @@ class TestSpotCheck {
             assertEquals(firstFinish.inputRecordingHashHex(),
                     firstJob.inputRecordingHashHex());
             assertEquals(firstFinish.ghostStreamHashHex(), firstJob.ghostStreamHashHex());
-            assertEquals(firstFinish.firstInputFrame(), firstJob.firstInputFrame());
+            assertEquals(firstFinish.clockStartFrame(), firstJob.firstInputFrame());
             assertEquals(secondFinish.finishFrame(), secondJob.finishFrame());
             List<ControlMessage.StandingsRow> before = access.room().round().standings();
 
@@ -173,10 +160,15 @@ class TestSpotCheck {
             jobs.complete(leased.jobId(), "worker").orElseThrow();
             consequences.apply(new IdentityStore.VerdictRecord(
                     first.fingerprint(), leased.attemptRef(), "aa".repeat(32),
-                    VerdictCodec.RESULT_FAIL_DIVERGENT, "sig", now[0]), "worker");
+                    VerdictCodec.RESULT_FAIL_DIVERGENT, "sig", now[0]), "worker", leased);
             manager.onVerdict(leased, false);
             assertEquals(before, access.room().round().standings());
-            assertEquals(TrustLadder.Tier.SANCTIONED, ladder.tierOf(first.fingerprint()));
+            assertFalse(ladder.isBanned(first.fingerprint()),
+                    "a failed spot check goes to a moderator instead of banning");
+            IdentityStore.ModerationItemRecord item = store.moderationItems().getFirst();
+            assertEquals(leased.jobId(), item.jobId());
+            assertEquals(entry.roomId(), item.roomId());
+            assertTrue(item.open());
 
             now[0] += config.uploadDeadlineSeconds() * 1000L + 1;
             assertEquals(1, manager.voidExpiredUploads());
@@ -195,6 +187,153 @@ class TestSpotCheck {
             manager.tickAll();
             assertEquals(2, jobs.size(), "hourly throttle must suppress repeat spot-check");
         }
+    }
+
+    @Test
+    void playerMadeCasualRoomsAreNeverSpotChecked(@TempDir Path dir) throws Exception {
+        long[] now = {1_000_000};
+        Path yaml = dir.resolve("master.yaml");
+        Files.writeString(yaml, "plaintextForTest: true\nspotCheckTopTimes: 2\n");
+        MasterConfig config = MasterConfig.load(yaml);
+        try (SqliteIdentityStore store = new SqliteIdentityStore(dir.resolve("ids.db"))) {
+            TrustLadder ladder = new TrustLadder(store,
+                    new NewIdentityCache(100, 60_000, () -> now[0]),
+                    config.thresholds(), () -> now[0]);
+            VerificationJobQueue jobs = new VerificationJobQueue(() -> now[0], 1000);
+            VerifierRegistry verifiers = new VerifierRegistry(() -> now[0], 60_000);
+            PlayerIdentity worker = PlayerIdentity.loadOrCreate(dir.resolve("worker"));
+            verifiers.register(worker.publicKeyEncoded(), Set.of("0.6:cafe"));
+            RelayRoomManager manager = own(new RelayRoomManager(
+                    PlayerIdentity.loadOrCreate(dir.resolve("master")), ladder,
+                    TrackValidationProfileSource.none(), List.of(Runnable::run),
+                    Runnable::run, () -> now[0], (roomId, count) -> { },
+                    (roomId, owner, zone, act) -> { }, config, jobs,
+                    new VerdictConsequences(store, ladder, () -> now[0], 0), verifiers));
+            PlayerIdentity first = PlayerIdentity.loadOrCreate(dir.resolve("first"));
+            PlayerIdentity second = PlayerIdentity.loadOrCreate(dir.resolve("second"));
+            SessionRegistry.RoomEntry entry = new SessionRegistry(() -> now[0], config)
+                    .create(new ControlMessage.RoomDescriptor(
+                                    "Casual", "s3k", 0, 0, "OPEN", null, 8, false),
+                            "RELAY", first.fingerprint(), "host", 0, "0.6:cafe");
+            manager.createRelayRoom(entry);
+            var access = manager.find(entry.roomId()).orElseThrow();
+            Connection firstConnection = admit(manager, access, entry.roomId(), first, "A");
+            Connection secondConnection = admit(manager, access, entry.roomId(), second, "B");
+            assertTrue(access.room().requestStartRound(ROUND));
+            now[0] += 3_000;
+            access.room().tick();
+            ControlMessage.AttemptFinish firstFinish = finish(access, firstConnection,
+                    last(firstConnection, ControlMessage.JoinAccepted.class).sessionToken(),
+                    1, 100, 5, "aa".repeat(32), 100, now);
+            finish(access, secondConnection,
+                    last(secondConnection, ControlMessage.JoinAccepted.class).sessionToken(),
+                    1, 120, 7, "bb".repeat(32), 300, now);
+            now[0] += 10_000 + HostRoundEngine.FINISH_GRACE_MILLIS + 1;
+            manager.tickAll();
+            assertEquals(HostRoundEngine.Phase.ROUND_END, access.room().round().phase());
+            assertEquals(0, jobs.size(), "a player's own room is never spot-checked");
+
+            // Nor does any other caller get a spot check of a casual finish there.
+            manager.requestVerification(entry.roomId(), 0, first.fingerprint(), firstFinish,
+                    "s3k:0:0", "sonic", "0.6:cafe", true);
+            assertEquals(0, jobs.size());
+            assertFalse(firstConnection.text.stream()
+                    .map(text -> ControlCodec.decode(text).message())
+                    .anyMatch(ControlMessage.RecordingRequest.class::isInstance));
+        }
+    }
+
+    @Test
+    void officialRoomCleanRoundsNeedTwoAdmittedFinishers(@TempDir Path dir) throws Exception {
+        long[] now = {1_000_000};
+        MasterConfig config = MasterConfig.defaults();
+        try (SqliteIdentityStore store = new SqliteIdentityStore(dir.resolve("ids.db"))) {
+            TrustLadder ladder = new TrustLadder(store,
+                    new NewIdentityCache(100, 60_000, () -> now[0]),
+                    config.thresholds(), () -> now[0]);
+            PlayerIdentity masterIdentity = PlayerIdentity.loadOrCreate(dir.resolve("master"));
+            RelayRoomManager manager = own(new RelayRoomManager(masterIdentity, ladder,
+                    TrackValidationProfileSource.none(), List.of(Runnable::run),
+                    Runnable::run, () -> now[0], (roomId, count) -> { },
+                    (roomId, owner, zone, act) -> { }, config,
+                    new VerificationJobQueue(() -> now[0], 1000),
+                    new VerdictConsequences(store, ladder, () -> now[0], 0)));
+            PlayerIdentity first = PlayerIdentity.loadOrCreate(dir.resolve("first"));
+            PlayerIdentity second = PlayerIdentity.loadOrCreate(dir.resolve("second"));
+            SessionRegistry.RoomEntry entry = openOfficial(manager, config, now, masterIdentity);
+            var access = manager.find(entry.roomId()).orElseThrow();
+            Connection firstConnection = admit(manager, access, entry.roomId(), first, "A");
+            Connection secondConnection = admit(manager, access, entry.roomId(), second, "B");
+            String firstToken = last(firstConnection, ControlMessage.JoinAccepted.class)
+                    .sessionToken();
+            String secondToken = last(secondConnection, ControlMessage.JoinAccepted.class)
+                    .sessionToken();
+
+            // Round one: only the first player finishes. Alone, that earns nothing.
+            assertTrue(access.room().requestStartRound(ROUND));
+            now[0] += 3_000;
+            access.room().tick();
+            finish(access, firstConnection, firstToken, 1, 100, 5, "aa".repeat(32), 100, now);
+            now[0] += 10_000 + HostRoundEngine.FINISH_GRACE_MILLIS + 1;
+            manager.tickAll();
+            assertEquals(HostRoundEngine.Phase.ROUND_END, access.room().round().phase());
+            assertEquals(0, cleanRounds(store, first.fingerprint()),
+                    "a solo finish in an official room earns no clean round");
+            assertEquals(0, cleanRounds(store, second.fingerprint()));
+
+            // Round two: both finish, so both earn one.
+            now[0] += HostRoundEngine.ROUND_END_LINGER_MILLIS;
+            manager.tickAll();
+            assertTrue(access.room().requestStartRound(ROUND));
+            now[0] += 3_000;
+            access.room().tick();
+            finish(access, firstConnection, firstToken, 2, 100, 5, "cc".repeat(32), 100, now);
+            finish(access, secondConnection, secondToken, 1, 120, 7, "dd".repeat(32), 300, now);
+            now[0] += 10_000 + HostRoundEngine.FINISH_GRACE_MILLIS + 1;
+            manager.tickAll();
+            assertEquals(HostRoundEngine.Phase.ROUND_END, access.room().round().phase());
+            assertEquals(1, cleanRounds(store, first.fingerprint()));
+            assertEquals(1, cleanRounds(store, second.fingerprint()));
+
+            // A player's own room keeps the plain rule: a solo finish counts.
+            PlayerIdentity solo = PlayerIdentity.loadOrCreate(dir.resolve("solo"));
+            SessionRegistry.RoomEntry casual = new SessionRegistry(() -> now[0], config)
+                    .create(new ControlMessage.RoomDescriptor(
+                                    "Casual", "s3k", 0, 0, "OPEN", null, 8, false),
+                            "RELAY", solo.fingerprint(), "host", 0, "0.6:cafe");
+            manager.createRelayRoom(casual);
+            var own = manager.find(casual.roomId()).orElseThrow();
+            Connection soloConnection = admit(manager, own, casual.roomId(), solo, "S");
+            assertTrue(own.room().requestStartRound(ROUND));
+            now[0] += 3_000;
+            own.room().tick();
+            finish(own, soloConnection, last(soloConnection, ControlMessage.JoinAccepted.class)
+                    .sessionToken(), 1, 100, 5, "ee".repeat(32), 100, now);
+            now[0] += 10_000 + HostRoundEngine.FINISH_GRACE_MILLIS + 1;
+            manager.tickAll();
+            assertEquals(1, cleanRounds(store, solo.fingerprint()));
+        }
+    }
+
+    private static final ControlMessage.RoundConfig ROUND =
+            new ControlMessage.RoundConfig("s3k", 0, 0, 10, "OPEN", null);
+
+    /** Opens a master-owned official room the way {@link OfficialRoomDirector} does. */
+    private static SessionRegistry.RoomEntry openOfficial(RelayRoomManager manager,
+                                                          MasterConfig config, long[] now,
+                                                          PlayerIdentity master) throws Exception {
+        OfficialRoomConfig official = new OfficialRoomConfig("s3k-check", "Official", "s3k",
+                List.of("s3k:0:0"), 8, 1, OfficialRoomConfig.NextTrack.ROTATION, "0.6:cafe");
+        SessionRegistry.RoomEntry entry = new SessionRegistry(() -> now[0], config)
+                .reserveOfficial(official.roomId(), 0, official.descriptor(config.chatModeLimit()),
+                        master.fingerprint(), official.determinismFingerprint(),
+                        official.voteTrackKeys(), "official-instance");
+        manager.prepareOfficialRoom(entry, official).join().publish(null);
+        return entry;
+    }
+
+    private static int cleanRounds(SqliteIdentityStore store, String fingerprint) {
+        return store.find(fingerprint).map(IdentityStore.IdentityRecord::cleanRounds).orElse(0);
     }
 
     private static ControlMessage.AttemptFinish finish(

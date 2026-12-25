@@ -1,18 +1,19 @@
 package com.openggf.graphics.shaderlib;
 
 import com.openggf.tests.TestSessionOutputPaths;
+import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
-import org.lwjgl.opengl.GL;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.lwjgl.glfw.GLFW.*;
+import static org.lwjgl.opengl.GL11.GL_VERSION;
+import static org.lwjgl.opengl.GL11.glGetString;
+import static org.lwjgl.opengl.GL20.GL_SHADING_LANGUAGE_VERSION;
 
 public class TestDisplayShaderPackDiagnostics {
     private static final String ENABLED_PROPERTY = "shaderlib.diagnostic.enabled";
@@ -40,7 +41,10 @@ public class TestDisplayShaderPackDiagnostics {
         int attempted = 0;
         int passed = 0;
 
-        try (GlContext ignored = GlContext.open()) {
+        String context;
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(64, 64,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            context = glGetString(GL_VERSION) + " / GLSL " + glGetString(GL_SHADING_LANGUAGE_VERSION);
             DisplayShaderPipeline pipeline = new DisplayShaderPipeline();
             pipeline.resize(320, 224, 640, 448);
             for (DisplayShaderPresetRef ref : library.entries()) {
@@ -68,7 +72,7 @@ public class TestDisplayShaderPackDiagnostics {
         }
 
         Files.createDirectories(report.getParent());
-        String reportText = reportText(root, attempted, passed, failures);
+        String reportText = reportText(root, context, attempted, passed, failures);
         Files.writeString(report, reportText);
         System.out.println("Display shader diagnostic report: " + report);
         System.out.println("Attempted " + attempted + ", passed " + passed + ", failed " + failures.size());
@@ -92,9 +96,10 @@ public class TestDisplayShaderPackDiagnostics {
                         + ".\n" + reportText);
     }
 
-    private static String reportText(Path root, int attempted, int passed, List<String> failures) {
+    private static String reportText(Path root, String context, int attempted, int passed, List<String> failures) {
         StringBuilder out = new StringBuilder();
         out.append("Display shader compatibility report\n");
+        out.append("Context: ").append(context).append('\n');
         out.append("Root: ").append(root).append('\n');
         out.append("Attempted: ").append(attempted).append('\n');
         out.append("Passed: ").append(passed).append('\n');
@@ -103,50 +108,5 @@ public class TestDisplayShaderPackDiagnostics {
             out.append(failure).append("\n\n");
         }
         return out.toString();
-    }
-
-    private static final class GlContext implements AutoCloseable {
-        private final long window;
-
-        private GlContext(long window) {
-            this.window = window;
-        }
-
-        static GlContext open() {
-            boolean initialized = glfwInit();
-            Assumptions.assumeTrue(initialized, "GLFW init failed; skipping shader diagnostic");
-
-            long window = 0L;
-            try {
-                glfwDefaultWindowHints();
-                glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-                glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-                glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-                glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-                glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-
-                window = glfwCreateWindow(64, 64, "DisplayShaderPackDiagnostics", 0L, 0L);
-                Assumptions.assumeTrue(window != 0L, "OpenGL 4.1 core context unavailable; skipping shader diagnostic");
-                glfwMakeContextCurrent(window);
-                GL.createCapabilities();
-                return new GlContext(window);
-            } catch (Throwable t) {
-                if (window != 0L) {
-                    glfwDestroyWindow(window);
-                }
-                glfwTerminate();
-                Assumptions.assumeTrue(false, "OpenGL context unavailable; skipping shader diagnostic: " + t);
-                return null;
-            }
-        }
-
-        @Override
-        public void close() {
-            glfwMakeContextCurrent(0L);
-            if (window != 0L) {
-                glfwDestroyWindow(window);
-            }
-            glfwTerminate();
-        }
     }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a reproducible, versioned unpublished creator kit from local artifacts.
+"""Create a reproducible, versioned creator kit from local artifacts.
 
 Contains only matching packaged jars, generated API docs, handbook, launchers and
 authored starter sources. No ROMs, runtime config, build trees or saves are copied.
@@ -12,10 +12,13 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
 import zipfile
+
+from build_project import MEDIA_INPUTS
 
 ROOT = Path(__file__).resolve().parents[2]
 CAMPAIGN_SOURCE = Path("src/test/resources/mods/sample-two-act-campaign-src/project")
@@ -84,14 +87,63 @@ def pending_migration(root):
     return {line.strip() for line in listing.read_text().splitlines() if line.strip() and not line.startswith("#")}
 
 
-def export_examples(root):
+def bundled_mica_art(project, engine):
+    """Use the same authored inventory and converted sheets as the matching player package."""
+    with zipfile.ZipFile(io.BytesIO(engine)) as engine_jar:
+        try:
+            manifest = json.loads(engine_jar.read("META-INF/openggf/bundled-mods.json"))
+            records = [mod for mod in manifest["mods"] if mod["id"] == "mica-and-talon"]
+            if len(records) != 1 or manifest["formatVersion"] != 1:
+                raise ValueError("Expected one bundled MICA and TALON mod in the engine manifest")
+            record = records[0]
+            packed = engine_jar.read("openggf-bundled/" + record["file"])
+        except KeyError as error:
+            raise ValueError("Missing bundled MICA and TALON mod; rebuild with -Puniversal-jar") from error
+    if len(packed) != record["size"] or hashlib.sha256(packed).hexdigest() != record["sha256"]:
+        raise ValueError("Bundled MICA and TALON mod differs from the engine manifest")
+
+    # Read the repository's own resource declaration without running its build.
+    # Never scan target/ or copy arbitrary files from the nested jar.
+    inventory = runpy.run_path(str(ROOT / "examples/mica-and-talon/build.py"))["INVENTORY"]
+    art = {}
+    with zipfile.ZipFile(io.BytesIO(packed)) as bundle:
+        names = set(bundle.namelist())
+        if len(names) != len(bundle.infolist()):
+            raise ValueError("Duplicate entry in bundled MICA and TALON mod")
+        for _, _, sheet in inventory["sheets"]:
+            if sheet not in names or not (data := bundle.read(sheet)).startswith(b"GGFP"):
+                raise ValueError(f"Missing or invalid MICA and TALON playable sheet: {sheet}")
+            art[sheet] = data
+        for source, destination, patterns in inventory["surfaces"]:
+            directory = project / source
+            for pattern in patterns:
+                for file in sorted(directory.glob(pattern)):
+                    name = (Path(destination) / file.relative_to(directory)).as_posix()
+                    if (not file.is_file() or file.resolve() != file.absolute() or name not in names
+                            or bundle.read(name) != file.read_bytes()):
+                        raise ValueError(f"Missing, linked or stale MICA and TALON surface: {name}")
+                    art[name] = bundle.read(name)
+        # A deleted source file disappears from the glob. Do not silently
+        # export a partial character from a stale, otherwise valid engine.
+        missing = sorted(name for name in names
+                         if name.startswith("art/") and not name.endswith("/") and name not in art)
+        if missing:
+            raise ValueError(f"Undeclared or removed MICA and TALON art: {missing[0]}")
+    return art
+
+
+def export_examples(root, *, engine=None, api_description=""):
     entries = {}
     pending = pending_migration(root)
     for name, project in exported_projects(root).items():
         generator = project / "generate_resources.py"
         if generator.is_file():
             entries["examples/" + name + "/generate_resources.py"] = generator.read_bytes()
-        # Example mods are MIT, unlike the GPL-3 engine; the notice travels with each copy.
+            if name == "mica-and-talon":
+                # Deck opens the portable song directly, without a Java build or a mod install.
+                music = runpy.run_path(str(ROOT / "examples/mica-and-talon/generate_resources.py"))
+                entries[f"examples/{name}/{music['FULL_SONG']}.smps.zip"] = music["portable_song"](project)
+        # Example mods are MIT, unlike the GPL-3 engine (will-it-run is GPL-2.0-or-later); the notice travels with each copy.
         licence = project / "LICENSE"
         if licence.is_file():
             entries["examples/" + name + "/LICENSE"] = licence.read_bytes()
@@ -101,6 +153,12 @@ def export_examples(root):
                 if (file.is_file() and "__pycache__" not in relative.parts and file.suffix != ".pyc"
                         and file.name != "ggfmod.local.json"):
                     entries["examples/" + name + "/" + relative.as_posix()] = file.read_bytes()
+        if name == "mica-and-talon" and engine is not None:
+            for resource, data in bundled_mica_art(project, engine).items():
+                path = f"examples/{name}/src/main/resources/{resource}"
+                if path in entries:
+                    raise ValueError(f"Bundled art collides with a source resource: {resource}")
+                entries[path] = data
         # Controller recipes are creator inputs; rendered captures, ROMs and
         # runtime state are not. Never follow a linked walkthrough source.
         walkthroughs = project / "walkthroughs"
@@ -126,67 +184,89 @@ def export_examples(root):
                     template.read_text().replace("{{PACKAGE}}", "creator.exported").replace("{{MOD_ID}}", mod_id).encode())
         readme = project / "README.md"
         manifest = (project / "src/main/resources/META-INF/openggf-mod.yaml").read_text()
-        base_game = re.search(r"(?m)^baseGame:\s*(s1|s2|s3k)\s*$", manifest)
-        game = base_game.group(1) if base_game else "s2"
-        test_rom = f" --{game} /absolute/own-{game}.gen" if base_game else ""
+        base_game = re.search(r"(?m)^baseGame:\s*(\w+)\s*$", manifest)
+        game = base_game.group(1) if base_game else None
+        launch_game = game if game in MEDIA_INPUTS else "s2"
+        launch_media = ('--scd "/absolute/own-scd.chd"' if launch_game == "scd"
+                        else f'--{launch_game} "/absolute/own-{launch_game}.gen"')
+        run_media = f" {launch_media}" if game else ""
+        test_media = run_media if game in MEDIA_INPUTS else ""
         legacy = " --expert-legacy" if name in pending else ""
         legacy_note = ("\nThis example still references engine internals outside the supported Mod API\n"
                        "while its facades are written, so its commands pass `--expert-legacy`. Do not\n"
                        "copy those references into a new mod.\n") if legacy else ""
+        if not game:
+            play_help = "This project supplies its own game content. You can play it without a ROM."
+        elif game == "any":
+            play_help = ("This project can use more than one game. The command shows a Sonic 2 path as an "
+                         "example. Check the project notes for the games you need.")
+        else:
+            play_help = "Replace the sample media path with the path to your own copy of the game."
         instructions = f'''# Build {name} from the creator kit
 
-Use a Java **25 JDK** and Python 3, or Maven **3.8 or newer**. Keep `engine.jar`
-and `sdk.jar` from the same creator kit/source commit; this is a mutable candidate.
+Open a terminal **in this example's folder**. Use a Java 25 JDK, Python 3 and
+the engine and SDK from this kit. For the first lesson, see `handbook/getting-started.md`
+in the kit. {api_description}
 {legacy_note}
-From this project directory, build with the portable launcher:
+## Build and play
 
 ```sh
 python3 ../../tools/build_project.py .{legacy}
+sh ../../ggfmod run target/classes
 ```
 
-Run all authored Jupiter tests (including the exported adapters for older check
-programs) with the matching kit's separate testkit:
+On Windows, use PowerShell.
+
+```powershell
+py -3 ../../tools/build_project.py .{legacy}
+../../ggfmod.ps1 run target/classes
+```
+
+Look for `Packaged` before starting the game. The file to share is
+`target/{name}-mod.jar`. The run command uses the current folder for game
+settings and saves. After edits, close the game and repeat the two commands.
+Only build and run projects you trust. Some run a source generator during the build.
+
+## Play with separate settings
+
+{play_help} This alternative command builds the project, writes a fresh
+`target/play/config.yaml` and keeps saves under `target/play`.
 
 ```sh
-python3 ../../tools/build_project.py .{legacy} --test --testkit ../../mod-testkit.jar{test_rom}
+python3 ../../tools/build_project.py .{legacy} --run{run_media}
 ```
 
-Native gameplay tests need your original ROMs. The command includes the declared
-base game when present; add `--s1`, `--s2` or `--s3k` for other tested games or donors.
+For a cartridge, use `--s1`, `--s2` or `--s3k`. For Sonic CD (USA), use `--scd`
+with a .cue or .chd. Save private paths in `ggfmod.local.json` if needed.
+See `handbook/tools/project-setup.md` in the kit for the format and the Maven
+workflow. Leave personal paths out of version control.
 
-The test launcher resolves pinned JUnit Platform Console 1.10.3 through Maven,
-compiles only `src/test` into `target/test-classes`, and fails on test failure or
-empty discovery. No test dependencies or classes enter the mod jar. Source
-generators are in `tools/`; run them from this project directory.
-
-The distributable is **`target/{name}-mod.jar`**. Only `src/main` classes
-and resources enter that jar. Alternatively, build with Maven and matching absolute
-artifact paths:
+## Check the example
 
 ```sh
-mvn package -Dopenggf.engine.jar=/absolute/kit/engine.jar -Dopenggf.sdk.jar=/absolute/kit/sdk.jar
+python3 ../../tools/build_project.py .{legacy} --test --testkit ../../mod-testkit.jar{test_media}
 ```
 
-Launch with your own ROM paths. This example supplies the {game} path; add the
-required game/donor paths using `--s1`, `--s2` or `--s3k` as needed:
+Tests that use the real game need your own media. Add `--s1`, `--s2`, `--s3k` or
+`--scd` for other tested games or donors. Add `--doctor --format json` to check
+the prerequisites without building.
+
+The launcher uses Maven 3.8 or newer to fetch JUnit Platform Console 1.10.3 if
+it isn't cached. It compiles tests into `target/test-classes` and fails if no
+tests are discovered. Only main classes and resources enter the mod JAR.
+
+### Optional Maven build
+
+With matching absolute paths, run
 
 ```sh
-python3 ../../tools/build_project.py .{legacy} --run --{game} /absolute/own-{game}.gen
+mvn package -Dopenggf.engine.jar="/absolute/kit/engine.jar" -Dopenggf.sdk.jar="/absolute/kit/sdk.jar"
 ```
-
-Use `--doctor --format json` for read-only prerequisite checks; add `--test` to
-check test prerequisites. Optional project-local `ggfmod.local.json` (schemaVersion 1)
-can store engine/sdk/testkit and s1/s2/s3k paths relative to that file; CLI flags
-override them. See `../../handbook/getting-started.md` for the strict schema.
-Keep this personal file out of version control. It never enters exported resources.
-
-The launcher keeps generated runtime configuration and saves under `target/play`.
-ROMs are read from your explicit paths and are not included in the exported project.
 
 ## Project behavior and source notes
 
-The original project notes follow. Checkout paths and play/build scripts mentioned
-there refer to the pinned source tree; use the creator-kit commands above here.
+The original project notes follow. Their checkout paths and scripts refer to the
+source repository. Use the creator-kit commands above in this copy.
 
 '''
         entries[f"examples/{name}/README.md"] = instructions.encode() + (readme.read_bytes() if readme.exists() else b"")
@@ -314,16 +394,73 @@ def collect(root, commit, allow_dirty=False, source_dirty=False):
     if dirty and not allow_dirty:
         raise ValueError("Artifact or current kit sources were dirty; commit and rebuild, or use --allow-dirty for a labelled local development kit")
     policy = dict(line.split("=", 1) for line in (root / "mod-api-release-policy.properties").read_text().splitlines() if "=" in line and not line.startswith("#"))
+    # Keep the notices readable without unpacking engine.jar. Some notices
+    # refer to licence texts without a .txt suffix.
+    for name in ("LICENSE", "NOTICE.md", "CREDITS.md"):
+        entries[name] = (root / name).read_bytes()
+    for path in sorted((root / "LICENSES").iterdir()):
+        if path.is_file() and not path.is_symlink() and path.name.endswith((".txt", "-LICENSE")):
+            entries["LICENSES/" + path.name] = path.read_bytes()
     for file in sorted((root / "docs/modding").rglob("*")):
         if file.is_file():
             entries["handbook/" + file.relative_to(root / "docs/modding").as_posix()] = file.read_bytes()
-    for file in ("build_project.py",):
+    for file in ("build_project.py", "copy_example.py", "prepare_catalogue.py", "catalogue-repository/README.md",
+                 "catalogue-repository/.github/workflows/catalogue.yml", "catalogue-repository/withdrawn.txt",
+                 "catalogue-repository/submissions/.gitkeep"):
         entries["tools/" + file] = (root / "tools/modding" / file).read_bytes()
-    entries.update(export_examples(root))
+    api_version = policy["currentApi"]
+    if policy["currentStatus"] == "published":
+        api_description = f"Published Mod API {api_version}. Its immutable signature baseline is tracked with the release."
+    else:
+        api_description = f"Mutable unpublished Mod API {api_version} candidate."
+    entries.update(export_examples(root, engine=entries["engine.jar"], api_description=api_description))
     relocate_markdown_links(root, entries, commit)
     entries["ggfmod"] = b'#!/bin/sh\nset -eu\nkit=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec "${JAVA_HOME:+$JAVA_HOME/bin/}java" --enable-native-access=ALL-UNNAMED -cp "$kit/engine.jar:$kit/sdk.jar" com.openggf.tools.modsdk.GgfModCli "$@"\n'
     entries["ggfmod.ps1"] = b'param([Parameter(ValueFromRemainingArguments=$true)][string[]]$CommandArgs)\n$javaExe = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME "bin/java" } else { "java" }\n& $javaExe --enable-native-access=ALL-UNNAMED -cp "$PSScriptRoot/engine.jar$([IO.Path]::PathSeparator)$PSScriptRoot/sdk.jar" com.openggf.tools.modsdk.GgfModCli @CommandArgs\nexit $LASTEXITCODE\n'
-    entries["README.md"] = f'# OpenGGF {release} creator kit\n\nMutable unpublished Mod API {policy["currentApi"]} {policy["currentStatus"]}, built at {commit}. Read handbook/getting-started.md. Java 25 and Python 3 for portable builds; Maven 3.8+ for uncached test dependencies or advanced builds. No ROMs are included. This kit does not publish or freeze an API baseline.\n\nUse `sh ggfmod init /absolute/project --id my-mod --kind scene --package example.mymod`. Use `python3 tools/build_project.py /absolute/project --doctor` then the same command without `--doctor` to build starters or exported examples. Add `--test --testkit /absolute/kit/mod-testkit.jar` for tests or `--run` with the required supplied ROM paths to play. Matching engine.jar and sdk.jar default to this kit; optional local paths are documented in the handbook. The Maven workflow remains available. API docs are in api-docs.jar (unzip to browse); testkit support is in mod-testkit.jar.\n'.encode()
+    entries["README.md"] = f"""# OpenGGF {release} creator kit
+
+**[Make your first game](handbook/getting-started.md)**. Play the built-in starter,
+move the starting point and play it again. You need a Java 25 JDK and Python 3.
+You can finish this lesson without a ROM, Maven or any previous Java experience.
+
+Open a terminal here, beside `ggfmod` and `engine.jar`. Keep this kit separate
+from your usual game and saves. The first lesson gives commands for macOS, Linux
+and Windows and shows you which game to pick.
+
+## Change the music in Angel Island
+
+On macOS or Linux, run these commands. In PowerShell, replace `sh ggfmod`
+with `.\\ggfmod.ps1`.
+
+```sh
+sh ggfmod init island-song --id island-song --kind music --game s3k
+sh ggfmod package --input island-song/src/main/resources --out island-song.jar --warnings error
+```
+
+The JAR contains a short test tone. Follow the [music lesson](handbook/quickstarts/music-pack.md)
+to replace it with your own tune. [Preview your changes](handbook/quickstarts/preview.md)
+before you package again. Choose a new output name for each JAR. You only need
+your Sonic 3 & Knuckles ROM to play the result in the game.
+
+## Choose a different project
+
+- Have Sonic 2? [Replace a tune](handbook/quickstarts/emerald-hill-music.md) or
+  [redraw the signpost](handbook/quickstarts/reskin.md) without writing code.
+- [Change one playable pose](handbook/quickstarts/playable-skin.md) or
+  [add mod settings](handbook/settings.md).
+- [Edit a bundled example from Discover](handbook/guides/discover-examples.md).
+  Run `python3 tools/copy_example.py hello-scene ../my-scene` for a fresh copy.
+- [Choose a lesson](handbook/index.md) or [find a worked example](handbook/guides/example-projects.md).
+  Each project in `examples/` includes its own README. For games that use a
+  cartridge or disc, supply your own copy.
+- [Get help with a build](handbook/troubleshooting.md), [test a mod](handbook/testing.md)
+  or [open the API reference](handbook/getting-started.md#open-the-api-reference).
+
+## About this build
+
+{api_description} Source commit `{commit}`. Keep `engine.jar`, `sdk.jar` and
+`mod-testkit.jar` together. See `creator-kit.json` for versions and file hashes.
+""".encode()
     entries["creator-kit.json"] = json.dumps({"formatVersion": 1, "engineVersion": release, "apiVersion": policy["currentApi"], "apiStatus": policy["currentStatus"], "sourceCommit": commit, "sourceDirty": dirty, "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(entries.items())}}, indent=2, sort_keys=True).encode() + b"\n"
     return entries
 

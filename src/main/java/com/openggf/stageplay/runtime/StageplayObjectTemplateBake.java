@@ -47,10 +47,8 @@ final class StageplayObjectTemplateBake {
         config.setSessionOverride(SonicConfiguration.LIVE_REWIND_ENABLED, false);
         config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, 320);
         config.setSessionOverride(SonicConfiguration.SCREEN_HEIGHT_PIXELS, 224);
-        var rom =
-                Objects.requireNonNull(
-                        library.sourceRom(actor.gameId()),
-                        "Supply object source ROM " + actor.gameId());
+        var dataSource = library.source(actor.gameId());
+        var rom = dataSource.rom().orElse(null);
         GameModule module =
                 new StageplayWorldModule(
                         GameModuleRegistry.createStockModule(GameId.fromCode(actor.gameId())),
@@ -62,12 +60,12 @@ final class StageplayObjectTemplateBake {
                         .beginRewindReplay(0, 0, com.openggf.audio.rewind.AudioReplayReason.SEEK)) {
             GameplayModeContext temporary = null;
             try {
-                services.roms().setRom(rom);
+                if (rom != null) services.roms().setRom(rom);
                 RenderContext.reset();
                 services.graphics().clearPaletteTextures();
                 temporary =
                         SessionManager.openGameplaySession(
-                                module, module, StockGameDataSources.pinned(rom, module), null);
+                                module, module, dataSource, null);
                 GameplaySessionFactory.attachManagers(temporary, services);
                 services.graphics()
                         .bindRuntimeManagedReferences(
@@ -99,6 +97,10 @@ final class StageplayObjectTemplateBake {
                 // draw
                 // or gameplay tick; capture consumes their raw ROM colors rather than a displayed
                 // fade.
+                // An object whose visible routine (not its constructor) writes its own colours
+                // applies only those writes here, without an update or frame step.
+                if (picture && root instanceof DirectedAppearancePreparation appearance)
+                    appearance.prepareDirectedAppearance();
                 temporary.getLevelManager().reloadLevelPalettes();
                 var snapshot = picture ? direction.captureDynamic(root) : null;
                 // Free retains native initialization/AI ownership. Only an explicitly declared
@@ -116,7 +118,7 @@ final class StageplayObjectTemplateBake {
                                 + actor.id()
                                 + ": "
                                 + failure.getMessage()
-                                + ". Start as Free in its native set, then switch once appearance"
+                                + ". Start as Live in its native set, then switch once appearance"
                                 + " initializes",
                         failure);
             } finally {

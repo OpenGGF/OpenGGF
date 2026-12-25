@@ -6,6 +6,8 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.SidekickCpuRules;
 import com.openggf.physics.Direction;
 
+import static com.openggf.level.objects.PlayableSheetAnimationBinding.FLY_IN_ID;
+
 /**
  * Tails-specific respawn strategy: flies in from above the leader's position,
  * homing in horizontally and vertically until reaching the target.
@@ -25,10 +27,6 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
     private static final int LEADER_DEAD_ROUTINE_THRESHOLD = 6;
 
     private final SidekickCpuController controller;
-    private int offscreenFlightFrames;
-    private int diagnosticTargetX;
-    private int diagnosticTargetY;
-    private boolean approachRunsObjectPhysics;
 
     public TailsRespawnStrategy(SidekickCpuController controller) {
         this.controller = controller;
@@ -46,9 +44,9 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
 
     @Override
     public boolean beginApproach(AbstractPlayableSprite sidekick, AbstractPlayableSprite leader) {
-        offscreenFlightFrames = 0;
-        diagnosticTargetX = leader.getCentreX() & 0xFFFF;
-        diagnosticTargetY = leader.getCentreY() & 0xFFFF;
+        // TailsCPU_Respawn (s2.asm:39122-39130) sets the target before
+        // applying the vertical offset to Tails himself.
+        controller.setApproachTarget(leader.getCentreX(), leader.getCentreY());
         com.openggf.level.LevelMotionAccess.cut(sidekick.currentLevelManagerIfAvailable(),
                 com.openggf.level.MotionCut.player(sidekick));
         sidekick.setCentreXPreserveSubpixel(leader.getCentreX());
@@ -64,11 +62,6 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
         sidekick.setCentreYPreserveSubpixel((short) (leader.getCentreY() + respawnYOffset));
         SidekickCpuRules rules = sidekickCpuRulesOrNull(sidekick);
         boolean catchUpMarker = rules != null && rules.sidekickRespawnEntersCatchUpFlight();
-        // Obj02 continues through its normal movement dispatcher after
-        // TailsCPU_Respawn returns. S2 therefore runs the spawn-frame physics
-        // whenever inherited object_control bit 0 is clear; S3K's catch-up
-        // marker writes $81 and remains fully scripted.
-        approachRunsObjectPhysics = !catchUpMarker && !sidekick.isObjectControlSuppressesMovement();
         if (catchUpMarker) {
             // S3K Tails_Catch_Up_Flying loc_13B50 (sonic3k.asm:26543-26546)
             // zeroes x_vel, y_vel, and ground_vel immediately after teleporting.
@@ -114,20 +107,27 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
             // untouched. That lets later native movement writes replace Fly;
             // CNZ1, for example, enters Status_Roll during this approach and
             // publishes TailsAni_Roll while TailsCPU_Flying remains active.
-            sidekick.setForcedAnimationId(-1);
+            sidekick.setForcedAnimationId(sidekick.isObjectControlSuppressesMovement()
+                    ? flyInAnimation(sidekick, -1) : -1);
         }
         return true;
+    }
+
+    // The sidekick controller is constructed before creator art is installed.
+    // Resolve the optional fly-in cycle at scripted entry, when the bound sheet is available.
+    private static int flyInAnimation(AbstractPlayableSprite sidekick, int fallback) {
+        var animations = sidekick.getAnimationSet();
+        return animations != null && animations.getScript(FLY_IN_ID) != null ? FLY_IN_ID : fallback;
     }
 
     /**
      * S2 TailsCPU_Normal's dead-Sonic branch enters TailsCPU_Flying directly:
      * it writes routine 4 and flight state, but does not run TailsCPU_Respawn's
-     * teleport-to-above-Sonic setup (docs/s2disasm/s2.asm:39254-39264).
+     * teleport-to-above-Sonic setup (docs/s2disasm/s2.asm:39261-39270).
      */
     public void beginDeadLeaderFlight(AbstractPlayableSprite sidekick, AbstractPlayableSprite leader) {
-        offscreenFlightFrames = 0;
-        diagnosticTargetX = leader.getCentreX() & 0xFFFF;
-        diagnosticTargetY = controller.clampTargetYToWater(leader.getCentreY()) & 0xFFFF;
+        // TailsCPU_Normal (s2.asm:39261-39270) changes the routine and
+        // flight state. The first flying tick continues the current timer.
         sidekick.setAir(true);
         sidekick.clearRollingFlagPreserveRadii();
         sidekick.clearUnderwaterStatusPreserveWaterPhysics();
@@ -137,7 +137,7 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
         sidekick.setDirection(Direction.RIGHT);
         sidekick.setSpindash(false);
         sidekick.setSpindashCounter((short) 0);
-        sidekick.setForcedAnimationId(flyAnimId);
+        sidekick.setForcedAnimationId(flyInAnimation(sidekick, flyAnimId));
         sidekick.setControlLocked(true);
         ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
     }
@@ -152,15 +152,8 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
             // S2 TailsCPU_Flying does not write anim on its ordinary homing path
             // (docs/s2disasm/s2.asm:39142-39228).
             sidekick.setForcedAnimationId(flyAnimId);
-        }
-        approachRunsObjectPhysics = !catchUpMarker && !sidekick.isObjectControlSuppressesMovement();
-        if (catchUpMarker) {
             sidekick.setControlLocked(true);
             ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
-        } else {
-            // S2 TailsCPU_Flying does not touch obj_control during ordinary
-            // fly-in updates. Preserve the live suppression bit and let
-            // requiresPhysics() mirror whether Obj02_Control would fall through.
         }
 
         if (handleS2FlyingOffscreenTimeout(sidekick)) {
@@ -170,8 +163,7 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
         int targetX = leader.getCentreX(SidekickCpuController.ROM_FOLLOW_DELAY_FRAMES);
         int targetY = controller.clampTargetYToWater(
                 leader.getCentreY(SidekickCpuController.ROM_FOLLOW_DELAY_FRAMES));
-        diagnosticTargetX = targetX & 0xFFFF;
-        diagnosticTargetY = targetY & 0xFFFF;
+        controller.setApproachTarget(targetX, targetY);
         int sidekickX = sidekick.getCentreX();
         int sidekickY = sidekick.getCentreY();
 
@@ -237,7 +229,13 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
 
     @Override
     public boolean requiresPhysics() {
-        return approachRunsObjectPhysics;
+        // Obj02_Control_Part2 tests obj_control bit 0 live on the sprite
+        // (docs/s2disasm/s2.asm:38973); S3K's catch-up marker writes $81 and
+        // stays fully scripted.
+        AbstractPlayableSprite sidekick = controller.ownerBody();
+        return sidekick != null
+                && !usesS3kCatchUpMarker(sidekick)
+                && !sidekick.isObjectControlSuppressesMovement();
     }
 
     /**
@@ -280,24 +278,24 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
 
     @Override
     public int consumeApproachDespawnCarryFrames() {
-        int frames = offscreenFlightFrames;
-        offscreenFlightFrames = 0;
+        int frames = controller.approachDespawnCounter();
+        controller.resetDespawnCounter();
         return frames;
     }
 
     @Override
     public int diagnosticRespawnCounter(int controllerValue) {
-        return offscreenFlightFrames;
+        return controller.approachDespawnCounter();
     }
 
     @Override
     public int diagnosticTargetX(int controllerValue) {
-        return diagnosticTargetX;
+        return controller.approachTargetX();
     }
 
     @Override
     public int diagnosticTargetY(int controllerValue) {
-        return diagnosticTargetY;
+        return controller.approachTargetY();
     }
 
     private boolean handleS2FlyingOffscreenTimeout(AbstractPlayableSprite sidekick) {
@@ -309,19 +307,19 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
                 ? sidekick.isRenderFlagOnScreen()
                 : sidekick.currentCamera() != null && sidekick.currentCamera().isOnScreen(sidekick);
         if (onScreen) {
-            offscreenFlightFrames = 0;
+            controller.resetDespawnCounter();
             return false;
         }
-        offscreenFlightFrames++;
-        if (offscreenFlightFrames < S2_FLYING_OFFSCREEN_TIMEOUT_FRAMES) {
+        int frames = controller.incrementDespawnCounter();
+        if (frames < S2_FLYING_OFFSCREEN_TIMEOUT_FRAMES) {
             return false;
         }
 
         // S2 TailsCPU_Flying timeout writes Tails_respawn_counter=0,
         // Tails_CPU_routine=2, obj_control=$81, Status_InAir, x_pos=0,
-        // y_pos=0, and fly animation (docs/s2disasm/s2.asm:38795-38806).
+        // y_pos=0, and fly animation (docs/s2disasm/s2.asm:39142-39155).
         // This is distinct from TailsCPU_CheckDespawn's $4000 marker.
-        offscreenFlightFrames = 0;
+        controller.resetDespawnCounter();
         sidekick.clearRollingFlagPreserveRadii();
         sidekick.clearUnderwaterStatusPreserveWaterPhysics();
         sidekick.setOnObject(false);

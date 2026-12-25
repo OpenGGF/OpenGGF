@@ -44,6 +44,8 @@ public final class S3kSlotPlayerRuntime {
     // applied to position this frame rather than lagging into the next one.
     @com.openggf.game.rewind.RewindTransient(reason="Structural movement callback always binds the current enclosing runtime")
     private Runnable preMoveInteractionHook;
+    @com.openggf.game.rewind.RewindTransient(reason="Structural fade callback always binds the enclosing Slot runtime")
+    private Runnable goalFadeStartedHook;
     @com.openggf.game.rewind.RewindTransient(reason="Nullable exit phase is captured explicitly beside movement state")
     private S3kSlotExitSequence exitSequence;
     record RewindState(com.openggf.game.rewind.schema.RewindObjectStateBlob movement, com.openggf.game.rewind.schema.RewindObjectStateBlob exit) { }
@@ -77,6 +79,10 @@ public final class S3kSlotPlayerRuntime {
      */
     public void setPreMoveInteractionHook(Runnable preMoveInteractionHook) {
         this.preMoveInteractionHook = preMoveInteractionHook;
+    }
+
+    void setGoalFadeStartedHook(Runnable goalFadeStartedHook) {
+        this.goalFadeStartedHook = goalFadeStartedHook;
     }
 
     public void initialize(AbstractPlayableSprite player) {
@@ -203,7 +209,7 @@ public final class S3kSlotPlayerRuntime {
      * angle field starting at frame 4 (once Stat_table's high byte first went
      * non-zero) even though angle should stay at whatever value the player had
      * on bonus-stage entry for the entire stage. This method (and
-     * {@link #tickExitFrame}, {@link #syncDebugState}, {@link #leaveDebugMode})
+     * {@link #syncDebugState}, {@link #leaveDebugMode})
      * intentionally leave {@code player.angle} untouched.
      */
     public void tick(AbstractPlayableSprite player, boolean up, boolean down,
@@ -228,6 +234,13 @@ public final class S3kSlotPlayerRuntime {
         if (exitSequence != null) {
             if (debugActive) {
                 leaveDebugMode(player);
+            }
+            // loc_4BC1E (sonic3k.asm:99010-99018) writes character_id
+            // before loc_4B97C (sonic3k.asm:98716-98721) dispatches Animate.
+            boolean wasFading = exitSequence.stopsPaletteCycle();
+            exitSequence.tick();
+            if (!wasFading && exitSequence.isFading() && goalFadeStartedHook != null) {
+                goalFadeStartedHook.run();
             }
             syncPlayerToSlotOrigin(player);
             player.updateSensors(originalX, originalY);
@@ -337,27 +350,12 @@ public final class S3kSlotPlayerRuntime {
         return exitSequence != null;
     }
 
-    public boolean isExitFading() {
-        return exitSequence != null && exitSequence.isFading();
-    }
-
     public boolean isExitComplete() {
         return exitSequence != null && exitSequence.isComplete();
     }
 
     public S3kSlotExitSequence activeExitSequence() {
         return exitSequence;
-    }
-
-    public void tickExitFrame(AbstractPlayableSprite player) {
-        if (exitSequence == null || player == null) {
-            return;
-        }
-        short originalX = player.getX();
-        short originalY = player.getY();
-        exitSequence.tick();
-        syncPlayerToSlotOrigin(player);
-        player.updateSensors(originalX, originalY);
     }
 
     public boolean isDebugActive() {

@@ -47,7 +47,14 @@ import java.util.Objects;
  * {@code loc_81CA4} saves and starts {@code $D01}.
  */
 public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
-        implements DdzCreateBossExplosionObjectInstance.ExplosionStopFlag, ObjectVisualFacing.Source {
+        implements DdzCreateBossExplosionObjectInstance.ExplosionStopFlag, ObjectVisualFacing.Source,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_81BF2 through loc_81CA4 (sonic3k.asm:173849-173912) end the explosion phase on white.
+    @Override
+    public boolean playingDefeat() {
+        return exitMode && routine != 6;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The native frontal robot and fixed rear/ship/turret roles have no horizontal-facing state; flight/push velocity does not rotate the performer.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
@@ -302,7 +309,9 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
         camera.setMinY((short) cameraY);
         // Camera_max_Y_pos and Camera_target_max_Y_pos.
         camera.setMaxY((short) cameraY);
-        yPos = ((cameraY + 0xE0) & 0xFFFF) << 16;
+        // loc_81A28 (sonic3k.asm:173689-173707) stores only the integer
+        // word. The fraction from the first fight survives the rise and chase.
+        yPos = (((cameraY + 0xE0) & 0xFFFF) << 16) | (yPos & 0xFFFF);
         xVel = 0;
         yVel = -0x200;
         for (int i = 0; i < 3; i++) {
@@ -459,6 +468,9 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
     private void beginExit(DdzZoneRuntimeState ddz) {
         // HUD_AddToScore d0 = 100.
         services().gameState().addScore(100);
+        if (com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())) {
+            services().gameState().setBossDefeatConfirmedThisStep(true);
+        }
         exitMode = true;
         routine = 0;
         statusDestroyed = true;
@@ -467,6 +479,8 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
             visualControlOwners.acquire(player).setControlLocked(true);
             if (player.getSuperStateController() instanceof com.openggf.game.sonic3k.Sonic3kSuperStateController superState) {
                 superState.holdDoomsdayRingDrain();
+            } else if (player.getSuperStateController() instanceof com.openggf.sprites.playable.ProfileSuperStateController authored) {
+                authored.holdDoomsdayRingDrain();
             }
         }
         Camera camera = services().camera();
@@ -546,6 +560,8 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
                 if (player != null && player.getSuperStateController()
                         instanceof com.openggf.game.sonic3k.Sonic3kSuperStateController superState) {
                     superState.clearDoomsdayPalette();
+                } else if (player != null && player.getSuperStateController() instanceof com.openggf.sprites.playable.ProfileSuperStateController authored) {
+                    authored.clearDoomsdayPalette();
                 }
             }
             case 6 -> {
@@ -555,7 +571,11 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
                     return;
                 }
                 S3kFullSaveGame.complete(services());
-                services().requestZoneAndAct(0x0D, 1, true);
+                // loc_81CA4 (sonic3k.asm:173905-173911): StartNewLevel $D01 is Doomsday's exit to
+                // the ending; an isolated act completes here instead.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                        () -> com.openggf.level.objects.NativeLevelExitInternalAccess
+                                .requestNamedLevelAdvance(services(), 0x0D, 1));
                 deleteNow();
             }
             default -> throw new IllegalStateException("DDZ end boss exit routine " + routine);

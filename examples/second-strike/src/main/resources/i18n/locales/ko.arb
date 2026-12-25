@@ -1,0 +1,32 @@
+{
+  "@@locale": "ko",
+  "@@name": "한국어",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "Second Strike",
+  "mod.description": "협동하는 적, 부족한 링 경로, 재구성된 원작 공격을 갖춘 Sonic 3 & Knuckles용 실험적 하드 모드 레이어입니다. 제작된 콘텐츠는 Angel Island와 초반 캠페인에 집중되어 있습니다.",
+  "title.badge": "SECOND STRIKE",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "e085ebd288e8bb31caff2be5e0e8f55cd44e024c9dcd375ae9b039cb09bbf61f",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "78458e056a34e511864e6c3365a96f158435433e3f0e25ff01f00ecdb1baa211",
+      "reviewed": false
+    }
+  },
+  "@title.badge": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "bb12d9a4f8eca1de9045f7bd459cd9bf16996bae15c521facfc2897f0d2967db",
+      "reviewed": false
+    }
+  }
+}

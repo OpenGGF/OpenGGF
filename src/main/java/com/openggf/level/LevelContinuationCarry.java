@@ -62,17 +62,21 @@ public final class LevelContinuationCarry {
     }
 
     /**
-     * Installs a carried bank at an already-loaded standalone entry. The caller
-     * owns the entry observation; this neither submits a load nor writes live
-     * counters. The same production ScreenEvents and rewind state own it from here.
+     * Stages the bank for an already-loaded standalone entry. The load's own
+     * restore gives the shield. The destination screen event owns both counter writes.
      */
-    public static void installLoadedCounterBank(LevelManager manager, int rings, long timerFrames) {
+    public static void installLoadedBank(LevelManager manager, int rings, long timerFrames,
+                                         ShieldType shield, AbstractPlayableSprite player) {
         var transitions = manager.getTransitions();
         if (transitions.continuationCarry != null) {
             throw new IllegalStateException("continuation bank already owned");
         }
         transitions.continuationCarry = new State(manager.getCurrentZone(), manager.getCurrentAct(),
-                rings, timerFrames, null, Phase.LOADED, true);
+                rings, timerFrames, shield, Phase.LOADING, true);
+        if (player != null) {
+            restoreShield(transitions, player);
+        }
+        finishLoad(transitions, true);
     }
 
     /** One-shot destination screen-event bank, distinct from the fresh-player shield restore. */

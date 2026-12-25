@@ -12,8 +12,10 @@ import slaytherobotnik.core.Combat;
 import slaytherobotnik.core.Creature;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.Keyword;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.Power;
 import slaytherobotnik.core.Powers;
+import slaytherobotnik.core.TextKeys;
 
 /**
  * Sonic's card pool (blue). Sonic hits fast and often: <b>Combo</b> cards repeat their
@@ -42,7 +44,7 @@ public final class SonicCards {
         rares(c);
     }
 
-    private static CardDef.Builder card(String id, String name, String type, String rarity) {
+    private static CardDef.Builder card(String id, String name, CardType type, String rarity) {
         return CardDef.builder(id, name, COLOR, type, rarity);
     }
 
@@ -425,7 +427,7 @@ public final class SonicCards {
                 .cost(1).upgradedCost(0).target(CardTarget.SELF)
                 .keywords(Keyword.EXHAUST)
                 .text("Put a card from your exhaust pile into your hand.")
-                .effect(p -> p.combat().chooseFrom("Choose a card to return to your hand.",
+                .effect(p -> p.combat().chooseFrom(Msg.of("choice.return_exhaust"),
                         () -> {
                             var list = new java.util.ArrayList<>(p.player().exhaustPile());
                             list.remove(p.card());
@@ -460,6 +462,11 @@ public final class SonicCards {
             public String description() {
                 return "At the end of your turn, lose " + amount() + " Focus.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -474,6 +481,11 @@ public final class SonicCards {
             public String description() {
                 return "Whenever a card is Exhausted, gain " + amount() + " Block.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -487,6 +499,11 @@ public final class SonicCards {
             @Override
             public String description() {
                 return "Whenever a card is Exhausted, draw " + amount() + (amount() == 1 ? " card." : " cards.");
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }
@@ -514,6 +531,11 @@ public final class SonicCards {
             public String description() {
                 return "Your next Combo card this turn repeats " + amount() + " more times.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -528,6 +550,11 @@ public final class SonicCards {
             public String description() {
                 return "At the start of each turn, gain " + amount() + " Focus.";
             }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
+            }
         };
     }
 
@@ -541,6 +568,11 @@ public final class SonicCards {
             @Override
             public String description() {
                 return "Whenever you play a card, gain " + amount() + " Block.";
+            }
+
+            @Override
+            public Msg descriptionMsg() {
+                return Msg.of(TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }

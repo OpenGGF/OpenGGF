@@ -1,5 +1,6 @@
 package com.openggf.tests;
 
+import com.openggf.GameLoop;
 import com.openggf.LevelFrameResult;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
@@ -8,6 +9,8 @@ import com.openggf.tools.RecordingFrameDriver;
 import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 import com.openggf.game.GameServices;
 import com.openggf.audio.presentation.PresentationMode;
+
+import java.util.function.Supplier;
 
 /**
  * Headless test runner that simulates the full game loop update cycle.
@@ -50,6 +53,10 @@ public class HeadlessTestRunner {
      */
     public HeadlessTestRunner(AbstractPlayableSprite sprite) {
         this.driver = new RecordingFrameDriver(sprite);
+    }
+
+    HeadlessTestRunner(AbstractPlayableSprite sprite, Supplier<GameLoop> gameLoopOwner) {
+        this.driver = new RecordingFrameDriver(sprite, gameLoopOwner);
     }
 
     /**
@@ -133,6 +140,20 @@ public class HeadlessTestRunner {
      */
     public void setBk2Movie(Bk2Movie movie, int bk2FrameOffset) {
         driver.setBk2Movie(movie, bk2FrameOffset);
+    }
+
+    Bk2Movie recordedMovie() {
+        return driver.recordedMovie();
+    }
+
+    /** Observe the post-object camera coordinates before the normal scroll step. */
+    public void observeBeforeCameraScroll(Runnable observer) {
+        driver.setStepWrapper((section, step) -> {
+            if ("camera-scroll".equals(section)) {
+                observer.run();
+            }
+            step.run();
+        });
     }
 
     public void installHardwareTimingReplayObserver(
@@ -263,6 +284,14 @@ public class HeadlessTestRunner {
     /**
      * Returns the number of BK2 recording frames remaining.
      */
+    public boolean drivesRecordedBonusEntry() {
+        return driver.drivesRecordedBonusEntry();
+    }
+
+    public boolean drivesProductionDestination() {
+        return driver.drivesProductionDestination();
+    }
+
     public int getRecordingFramesRemaining() {
         return driver.getRecordingFramesRemaining();
     }

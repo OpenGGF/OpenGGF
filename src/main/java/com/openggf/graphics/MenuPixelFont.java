@@ -8,7 +8,7 @@ import com.openggf.graphics.text.PlacedGlyph;
 import com.openggf.graphics.text.ShapedLine;
 import com.openggf.graphics.text.TextFace;
 import com.openggf.graphics.text.TextLanguage;
-import org.lwjgl.system.MemoryUtil;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -17,8 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE;
+import static com.openggf.platform.gl.GL.*;
 
 /**
  * Menu typography with two native pixel sizes: one authored proportional family in light 6x8 cells and
@@ -332,17 +331,7 @@ public final class MenuPixelFont extends PixelFont {
     /** Native arrow heads and stems; never route control icons through ASCII substitutions. */
     private void drawSymbol(char arrow, int x, int y, int cellWidth, int cellHeight, int scale,
                            float r, float g, float b, float a) {
-        int[] rows = switch (arrow) {
-            case '\u2190' -> new int[]{0, 4, 8, 31, 8, 4, 0};
-            case '\u2191' -> new int[]{4, 10, 21, 4, 4, 4, 4};
-            case '\u2192' -> new int[]{0, 4, 2, 31, 2, 4, 0};
-            case '\u2193' -> new int[]{4, 4, 4, 4, 21, 10, 4};
-            case '✓' -> new int[]{0, 1, 2, 20, 8, 0, 0};
-            case '✗' -> new int[]{0, 17, 10, 4, 10, 17, 0};
-            case '·' -> new int[]{0, 0, 0, 4, 0, 0, 0};
-            case '•' -> new int[]{0, 0, 14, 14, 14, 0, 0};
-            default -> throw new IllegalArgumentException("Unsupported menu symbol");
-        };
+        int[] rows = MenuGlyphs.symbolRows(arrow);
         int left = x + (cellWidth - 5) * scale / 2;
         int top = y + (cellHeight - 7) * scale / 2;
         for (int row = 0; row < rows.length; row++) {

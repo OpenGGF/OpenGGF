@@ -13,6 +13,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 
@@ -24,7 +25,15 @@ import java.util.List;
  * <p>ROM reference: {@code Obj_LBZTriggerBridge} (sonic3k.asm:51693-51844).
  */
 public final class LbzTriggerBridgeInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SpawnRewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, SpawnRewindRecreatable, RomObjectCodePointerProvider,
+        com.openggf.level.objects.RomWorldPositionedObject, ObjectVisualFacing.NonDirectional {
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Offset_ObjectsDuringTransition changes the live words only.
+        // The bridge's range test still reads its saved placement origin.
+        updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
+    }
 
     /**
      * Word 0 of this object's S3K SST holds its live ROM code pointer.
@@ -123,8 +132,22 @@ public final class LbzTriggerBridgeInstance extends AbstractObjectInstance
     }
 
     @Override
+    public SolidRoutineProfile getSolidRoutineProfile() {
+        // SolidObjectFull2 (sonic3k.asm:41096-41104) dispatches both native
+        // player slots without the ordinary full-solid P2 render gate.
+        return SolidRoutineProfile.fullSolid(false, false, true);
+    }
+
+    @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return !isDestroyed() && getX() != OFFSCREEN_X;
+        return !isDestroyed() && getX() != OFFSCREEN_X && isWithinSolidContactBounds();
+    }
+
+    @Override
+    public boolean suppressSlopeSampleThisFrame(PlayableEntity player) {
+        // loc_25FFE (sonic3k.asm:51743-51761) skips the entire contact pass
+        // on a clear retained render bit, leaving an existing rider latched.
+        return !isWithinSolidContactBounds();
     }
 
     @Override
@@ -134,12 +157,12 @@ public final class LbzTriggerBridgeInstance extends AbstractObjectInstance
 
     @Override
     public int getOnScreenHalfWidth() {
-        return widthPixels + SOLID_WIDTH_EXTRA;
+        return widthPixels;
     }
 
     @Override
     public int getOnScreenHalfHeight() {
-        return heightPixels + 1;
+        return heightPixels;
     }
 
     @Override

@@ -85,6 +85,7 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
     private CaptureCloud lastCaptureCloud;
     private boolean waitingForOnscreen = true;
     private boolean placeholderRenderedOnscreen;
+    private boolean setupPending;
 
     public IczFreezerObjectInstance(ObjectSpawn spawn) {
         super(spawn, "ICZFreezer");
@@ -108,9 +109,18 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
             }
             waitingForOnscreen = false;
             placeholderRenderedOnscreen = false;
+            setupPending = true;
             return;
         }
         waitingForOnscreen = false;
+        if (setupPending) {
+            // loc_85B02 (sonic3k.asm:180391-180393) restored the caller.
+            // Obj_ICZFreezer (sonic3k.asm:188251-188256) installs loc_8A656
+            // and returns through Sprite_CheckDeleteTouch. Even a player
+            // already in range cannot start the jet on this setup pass.
+            setupPending = false;
+            return;
+        }
 
         if (!frostCycleActive) {
             if (nearestPlayerXDistance(playerEntity) < ACTIVATE_X_RANGE) {
@@ -192,13 +202,10 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
         ObjectPlayerQuery query = new ObjectPlayerQuery(
                 () -> playerEntity,
                 () -> serviceQuery != null ? serviceQuery.sidekicks() : List.of());
-        int nearest = Integer.MAX_VALUE;
-        for (PlayableEntity player : query.playersFor(PLAYER_PARTICIPATION)) {
-            int projectedX = (player.getCentreX() + (player.getXSpeed() >> 8)) & 0xFFFF;
-            int delta = (short) ((x - projectedX) & 0xFFFF);
-            nearest = Math.min(nearest, Math.abs(delta));
-        }
-        return nearest;
+        // loc_8A656 and loc_8A67E (sonic3k.asm:188259-188277) call
+        // Find_SonicTails (sonic3k.asm:178339-178364) after the player slots
+        // have moved. Projecting another step changes the number of puffs.
+        return query.nearestByRomX(PLAYER_PARTICIPATION, x).distance();
     }
 
     private void playSfx(int sfxId) {
@@ -359,10 +366,11 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
         // loc_8A748 starts at $1F, then scans after the underflow.
         private static final int CAPTURE_DELAY_FRAMES = 0x1F;
         private static final int OFF_PHASE_DELETE_DELAY = 0x1F;
-        private static final int CAPTURE_MIN_X = -0x10;
-        private static final int CAPTURE_MAX_X = 0x20;
-        private static final int CAPTURE_MIN_Y = -0x28;
-        private static final int CAPTURE_MAX_Y = 0x50;
+        // word_8AA30 (sonic3k.asm:188663-188664) stores start offsets and extents.
+        private static final int CAPTURE_LEFT = -0x10;
+        private static final int CAPTURE_WIDTH = 0x20;
+        private static final int CAPTURE_TOP = -0x28;
+        private static final int CAPTURE_HEIGHT = 0x50;
 
         private final IczFreezerObjectInstance parent;
         private int x;
@@ -461,10 +469,15 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
                 return false;
             }
 
-            int dx = player.getCentreX() - x;
-            int dy = player.getCentreY() - y;
-            return dx >= CAPTURE_MIN_X && dx < CAPTURE_MAX_X
-                    && dy >= CAPTURE_MIN_Y && dy < CAPTURE_MAX_Y;
+            // Check_PlayerInRange (sonic3k.asm:180085-180117) computes
+            // both bounds as words and compares the centre coordinates unsigned.
+            int playerX = player.getCentreX() & 0xFFFF;
+            int playerY = player.getCentreY() & 0xFFFF;
+            int left = (x + CAPTURE_LEFT) & 0xFFFF;
+            int top = (y + CAPTURE_TOP) & 0xFFFF;
+            int right = (left + CAPTURE_WIDTH) & 0xFFFF;
+            int bottom = (top + CAPTURE_HEIGHT) & 0xFFFF;
+            return playerX >= left && playerX < right && playerY >= top && playerY < bottom;
         }
 
         private boolean capture(AbstractPlayableSprite player, boolean engineSidekickExtension) {
@@ -651,8 +664,7 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
                         || attacker.getYSpeed() < 0) {
                     continue;
                 }
-                int animation = attacker.getAnimationId();
-                if (animation != 2 && animation != 9) {
+                if (!Sonic3kSpinContact.isRollOrCharge(attacker)) {
                     continue;
                 }
                 int dx = (short) (attacker.getCentreX() - motion.x);
@@ -789,13 +801,17 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
             for (int i = 0; i < DEBRIS_COUNT; i++) {
                 int[] velocity = VELOCITY_INDEX[i];
                 int debrisSubtype = i * 2;
+                // CreateChild1_Normal adds the signed offsets in ChildObjDat_8AAEA
+                // before the child selects its velocity (sonic3k.asm:177027-177039,188757-188782).
+                int childX = getX() - 12 + (i % 4) * 8;
+                int childY = getY() - 8 + (i / 4) * 8;
                 if (engineSidekickExtension) {
                     IceDebris child = new IceDebris(
-                            getX(), getY(), debrisSubtype, velocity[0], velocity[1]);
+                            childX, childY, debrisSubtype, velocity[0], velocity[1]);
                     services().objectManager().addRewindableAuxiliaryDynamicObject(child);
                 } else {
                     spawnChild(() -> new IceDebris(
-                            getX(), getY(), debrisSubtype, velocity[0], velocity[1]));
+                            childX, childY, debrisSubtype, velocity[0], velocity[1]));
                 }
             }
         }
@@ -994,9 +1010,14 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
         }
 
         @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
+        protected void beforeDebrisMotion() {
             animateRaw();
-            super.update(vIntRunCount, player);
+        }
+
+        @Override
+        protected boolean usesDeferredRangeRetirement() {
+            // loc_8A8DC (sonic3k.asm:188512-188527) installs AnimateRaw_MoveChkDel and tail-calls Set_IndexedVelocity.
+            return true;
         }
 
         private void animateRaw() {
@@ -1025,6 +1046,7 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
+            if (isPendingRangeRetirement()) return;
             PatternSpriteRenderer renderer = getRenderer(ART_KEY);
             if (renderer != null) {
                 renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false, PALETTE);

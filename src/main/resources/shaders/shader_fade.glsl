@@ -1,4 +1,3 @@
-#version 410 core
 
 // Fade overlay shader for screen transitions
 // Used for fade-to-white and fade-from-white effects when entering/exiting special stages

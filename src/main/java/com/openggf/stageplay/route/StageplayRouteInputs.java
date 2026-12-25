@@ -1,5 +1,6 @@
 package com.openggf.stageplay.route;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.data.PhysicalImage;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomImageCatalogue;
@@ -39,25 +40,11 @@ public final class StageplayRouteInputs {
     public static Snapshot capture(
             StageplayDocument document, StageplayRouteRequest request, Path root, RomManager roms)
             throws IOException {
-        var selected = new LinkedHashMap<String, RomImageCatalogue.Resolution>();
-        for (String game : StageplayRomTransport.requiredGames(document)) {
-            RomIdentity identity =
-                    switch (game) {
-                        case "s1" -> RomIdentity.S1;
-                        case "s2" -> RomIdentity.S2;
-                        default -> RomIdentity.S3K;
-                    };
-            selected.put(
-                    game,
-                    roms.resolveLogicalRom(identity)
-                            .orElseThrow(
-                                    () ->
-                                            new IOException(
-                                                    "Route helper needs the configured logical "
-                                                            + game
-                                                            + " ROM")));
-        }
-        return capture(document, request, root, selected);
+        Path normalized = root.toAbsolutePath().normalize();
+        String romDescriptor = StageplayRomTransport.configured(StageplayRomTransport.requiredGames(document), roms);
+        String assetDescriptor = StageplayRouteAssets.capture(document, normalized);
+        return new Snapshot(document, request, normalized, romDescriptor, assetDescriptor,
+                fingerprint(document, request, normalized, romDescriptor, assetDescriptor));
     }
 
     public static Snapshot capture(
@@ -107,6 +94,16 @@ public final class StageplayRouteInputs {
                 fingerprint(document, request, normalized, romDescriptor, assetDescriptor));
     }
 
+    /** Freshly verifies explicit cartridge or hosted-media inputs on each capture. */
+    public static Snapshot captureSources(StageplayDocument document, StageplayRouteRequest request,
+                                          Path root, java.util.Map<String, Path> paths) throws IOException {
+        Path normalized = root.toAbsolutePath().normalize();
+        String romDescriptor = StageplayRomTransport.supplied(paths);
+        String assetDescriptor = StageplayRouteAssets.capture(document, normalized);
+        return new Snapshot(document, request, normalized, romDescriptor, assetDescriptor,
+                fingerprint(document, request, normalized, romDescriptor, assetDescriptor));
+    }
+
     public static String fingerprint(
             StageplayDocument document,
             StageplayRouteRequest request,
@@ -127,7 +124,7 @@ public final class StageplayRouteInputs {
             hash.update(romDescriptor.getBytes(StandardCharsets.UTF_8));
             hash.update((byte) 0);
             hash.update(assetDescriptor.getBytes(StandardCharsets.UTF_8));
-            return java.util.HexFormat.of().formatHex(hash.digest());
+            return HexBytes.format(hash.digest());
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
         }

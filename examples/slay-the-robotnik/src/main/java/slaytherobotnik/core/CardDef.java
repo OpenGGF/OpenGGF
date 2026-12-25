@@ -39,7 +39,7 @@ public final class CardDef {
     private final String id;
     private final String name;
     private final String color;
-    private final String type;
+    private final CardType type;
     private final String rarity;
     private final String target;
     private final int cost;
@@ -56,6 +56,9 @@ public final class CardDef {
     private final Set<String> upgradedKeywords;
     private final String text;
     private final String upgradedText;
+    private final boolean hasUpgradedText;
+    private final Set<String> basePlaceholders;
+    private final Set<String> upgradedPlaceholders;
     private final CardEffect effect;
     private final CardHooks hooks;
     private final PlayCondition condition;
@@ -86,7 +89,10 @@ public final class CardDef {
         up.removeAll(b.removeOnUpgrade);
         this.upgradedKeywords = Set.copyOf(up);
         this.text = b.text;
+        this.hasUpgradedText = b.upgradedText != null;
         this.upgradedText = b.upgradedText == null ? b.text : b.upgradedText;
+        this.basePlaceholders = extractPlaceholders(this.text);
+        this.upgradedPlaceholders = this.hasUpgradedText ? extractPlaceholders(this.upgradedText) : this.basePlaceholders;
         this.effect = b.effect;
         this.hooks = b.hooks;
         this.condition = b.condition;
@@ -95,7 +101,7 @@ public final class CardDef {
         this.art = b.art == null ? b.id : b.art;
     }
 
-    public static Builder builder(String id, String name, String color, String type, String rarity) {
+    public static Builder builder(String id, String name, String color, CardType type, String rarity) {
         return new Builder(id, name, color, type, rarity);
     }
 
@@ -104,7 +110,7 @@ public final class CardDef {
     /** One of the {@link CardColor} constants. */
     public String color() { return color; }
     /** One of the {@link CardType} constants. */
-    public String type() { return type; }
+    public CardType type() { return type; }
     /** One of the {@link CardRarity} constants. */
     public String rarity() { return rarity; }
     /** One of the {@link CardTarget} constants. */
@@ -128,6 +134,21 @@ public final class CardDef {
     public Set<String> keywords(boolean upgraded) { return upgraded ? upgradedKeywords : keywords; }
     /** Raw text with placeholders; keywords are not included. */
     public String text(boolean upgraded) { return upgraded ? upgradedText : text; }
+    /** True when the upgraded card uses distinct text wording rather than only different numbers. */
+    public boolean hasUpgradedText() { return hasUpgradedText; }
+    /** Catalog message ID for this card's description text. */
+    public String textKey(boolean upgraded) { return TextKeys.cardText(id, upgraded && hasUpgradedText); }
+    /** Exact named ICU placeholders required by this card's text message. */
+    public Set<String> placeholders(boolean upgraded) { return upgraded ? upgradedPlaceholders : basePlaceholders; }
+
+    private static Set<String> extractPlaceholders(String raw) {
+        Set<String> out = new LinkedHashSet<>();
+        if (raw.contains("{D}")) out.add("damage");
+        if (raw.contains("{B}")) out.add("block");
+        if (raw.contains("{M}") || raw.contains("{M|")) out.add("magic");
+        if (raw.contains("{C}")) out.add("combo");
+        return Set.copyOf(out);
+    }
 
     @Override
     public String toString() {
@@ -139,7 +160,7 @@ public final class CardDef {
         private final String id;
         private final String name;
         private final String color;
-        private final String type;
+        private final CardType type;
         private final String rarity;
         private String target = CardTarget.NONE;
         private int cost = 1;
@@ -164,7 +185,7 @@ public final class CardDef {
         private boolean upgradable = true;
         private String art;
 
-        private Builder(String id, String name, String color, String type, String rarity) {
+        private Builder(String id, String name, String color, CardType type, String rarity) {
             this.id = Objects.requireNonNull(id);
             this.name = Objects.requireNonNull(name);
             this.color = Objects.requireNonNull(color);
@@ -220,6 +241,6 @@ public final class CardDef {
     @FunctionalInterface
     public interface PlayCondition {
         /** Returns {@code null} when playable, otherwise the reason shown to the player. */
-        String blockedReason(Combat combat, Card card);
+        Msg blockedReason(Combat combat, Card card);
     }
 }

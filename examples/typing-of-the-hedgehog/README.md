@@ -1,6 +1,6 @@
 # Typing of the Hedgehog — type to save South Island
 
-A code mod for OpenGGF's JVM build, after *The Typing of the Dead*: on "3, 2, 1, START!"
+A code mod for OpenGGF, after *The Typing of the Dead*: on "3, 2, 1, START!"
 Sonic runs through selected parts of a real stock act, stopping four times
 on open ground where the zone's badniks come for him
 carrying words. Type a word and Sonic homing-attacks its badnik. Type the rings that fly
@@ -18,8 +18,7 @@ generated voice cast: a B-movie announcer, Robotnik and Tails.
 
 ## Requirements
 
-- Java 25 and the OpenGGF JVM build (code mods don't load in native builds) from the `develop` line,
-  which carries the Mod API 0.7 candidate.
+- A Java 25 JDK for building. A matching native or Java build of OpenGGF for playing.
 - Any of your **Sonic 1**, **Sonic 2** or **Sonic 3 & Knuckles** ROMs, set up as for the
   stock games. Each game you own adds its chapter; the others stay locked.
 
@@ -59,23 +58,34 @@ light up on the keyboard Sonic wears as you type: gold for a hit, red for a miss
 - **Monitors.** Some fights bring a monitor with a word: *shield*, *speed shoes* (slow
   motion), *invincible*, *super ring*, *extra life*. The Eggman monitor is a trap.
 - **Rescues.** Freed animals carry a short word; typing it rescues them for points.
-- **Bosses.** ROM-art puppets use typing attack windows. Green Hill, Final Zone,
-  Emerald Hill and Death Egg have dedicated adaptations of their original attacks;
-  the other bosses use their ROM-art rigs with a shared moving-hazard pattern.
-  Type its short dodge word to hop aside and return standing; miss it and
-  Sonic loses rings. Green Hill patrols with its swinging wrecking ball. Final Zone alternates
-  crushing cylinder pairs and falling plasma: each pillar has a word, and only the one showing
-  Robotnik takes a hit (an empty pillar costs time). Death Egg walks, launches rocket fists,
-  tracks Sonic with its landing sensor and impact hazard, and drops bombs; its body keeps a
-  clear gap from his stand. Strike its exposed head between attacks.
-  Emerald Hill charges with its drill and opens its cockpit afterward. Strike windows keep
-  the phrase, talk-back and trivia styles. Talk-back speaks and displays the whole taunt
-  while you echo a short clause or quotation. A completed dodge releases its attack immediately.
-  Death Egg takes twelve hits, the others eight. The four dedicated arenas fill the 400-pixel
-  view through entry and tally.
-  Boss Rush uses the same fights at the act's start; native boss AI is retired during typing.
-- **Scoring.** Kills chain into a multiplier; the tally adds speed, accuracy, ring and
-  perfect bonuses and grades the act S to E.
+- **Bosses.** Green Hill 3, Final Zone, Emerald Hill 2 and Death Egg fight the game's own
+  boss objects. Sonic walks into the stock arena and stands his ground while the boss runs its
+  native routine: its art, animation, attacks and children, palette hit flash, hit sound,
+  invulnerability window, hit count, explosions and escape. A completed word (phrase, talk-back
+  or trivia answer) sends Sonic's homing strike at the boss's live attackable box, and the
+  boss's own hit check decides whether it lands. While the boss is flashing after a hit,
+  entering, escaping, off screen or otherwise not hittable by its own routine, Sonic holds
+  his stance and leaps the moment it can be struck. Final Zone's Eggman is struck through his
+  solid body as in the original. A hazard closing on Sonic raises a short dodge word: type it
+  and he runs away from the boss's advance toward open arena, the way you would outrun the
+  Death Egg Robot. When the attack is faster than his run or he has no room, he jumps in place
+  and lands where he took off. He never passes through or behind the boss. Each boss attack
+  raises one dodge word, and the next waits for the boss's own next attack. Between attacks he
+  walks back to a spot on his side with room to retreat both ways. When the Death Egg Robot
+  rises for its jet stomp, the dodge word charges a spindash and he rolls out from under it as it
+  drops. Dodge words are three letters on stock bosses (3–5 letters on puppets) so you can react
+  in time, and you can multiplex into a dodge word mid-phrase by typing its opening letter (your
+  locked phrase parks with its progress saved and resumes automatically once the dodge finishes,
+  is cancelled with Backspace, or expires). Miss the word and he loses rings. Hit counts
+  are the boss's own: eight for each, and at Death Egg, Silver Sonic (eight) and then the Death
+  Egg Robot (twelve). Talk-back speaks and displays the whole taunt while you echo a short clause
+  or quotation. Acts without a forward rail, and Boss Rush, keep ROM-art puppet fights with
+  typing attack windows, because they have no live stock boss to fight.
+- **Scoring.** Kills chain into a multiplier; consecutive words typed with zero wrong
+  characters and no Backspace across badniks, bosses, dodges and Typing School build a
+  session-wide **PERFECT** combo that survives hits and pays a tier bonus every ten words
+  (`PERFECT x10`, `x20`, …), with your best saved in your profile. The tally adds speed,
+  accuracy, ring and perfect bonuses and grades the act S to E.
 
 The menus take typed words too: type STORY, ARCADE, BOSS RUSH, ENDLESS, TYPING SCHOOL,
 RECORDS or OPTIONS, or use the arrows and Enter. Leave the title alone for twenty seconds
@@ -88,16 +98,46 @@ and it plays a demo, typing by itself; any key returns.
 - **Arcade**: any cleared act, with a local top 10 per act and difficulty.
 - **Boss Rush**: cleared bosses back to back; each win raises that boss's star level.
 - **Endless**: one fight in a cleared zone with escalating waves.
-- **Tails' Typing School**: home row, top row, bottom row, numbers, capitals and
-  punctuation lessons; Ring Rush, Sudden Death, Reflex, Long Words, Phrases and Boss
+- **Tails' Typing School**: home row, top row, bottom row (your layout's rows), numbers,
+  capitals and punctuation lessons; Ring Rush, Sudden Death, Reflex, Long Words, Phrases and Boss
   Training drills graded A to E; a Final Exam once every drill is at C or better; and a
   per-key speed and accuracy map of your keyboard.
 - **Records**: your best scores, grades and keys.
 - **Options**: difficulty (Easy, Normal, Hard, Expert: enemy speed and word length), word
   lists mixed as you like (Standard, Sonic Lore, Tricky, and your own `words.txt` in the
   mod's save folder, one word or phrase per line), Capitals, Punctuation, No-Fail,
-  Slow-Motion, and VOICE: MEGA DRIVE (the engine renders the voice cast through a Mega
-  Drive-style DAC), CLEAN, or OFF.
+  Slow-Motion, VOICE: MEGA DRIVE (the engine renders the voice cast through a Mega
+  Drive-style DAC), CLEAN, or OFF, and KEYBOARD (below).
+
+## Your keyboard
+
+Typing always scores the characters your operating system sends, so any layout types the
+English words correctly. The keyboard guide (Tails' keyboard, the one on Sonic's back and the
+next-key and Shift highlights) and the Typing School's row lessons follow your layout:
+
+- **AUTO** (the default) reads your computer's layout and redraws the guide when you switch
+  layouts. Where the layout cannot be read (some platforms, headless runs), AUTO guesses from
+  OpenGGF's language: French AZERTY, German QWERTZ, Spanish, Italian, Portuguese, Brazilian
+  ABNT2 or Japanese JIS, otherwise US QWERTY (UK QWERTY for British English). The first time
+  it has to guess for a language other than English, the hub asks you to confirm the guess.
+- **OPTIONS > KEYBOARD** picks a layout by hand: US or UK QWERTY, French AZERTY, German
+  QWERTZ, Spanish, Italian, Portuguese, Brazilian ABNT2, Japanese JIS, Dvorak or Colemak.
+- The row lessons use your board's rows: the home row is `qsdfghjklm` on AZERTY and
+  `aoeuidhtns` on Dvorak. When a row cannot spell enough words, key groups such as
+  `qsd lkj` fill the lesson. The per-key accuracy map keys on characters, so it stays right
+  if you change layout.
+- If your keyboard is typing another script (Cyrillic, Arabic, Thai, an input method's
+  Chinese or Japanese...), a notice asks you to switch to a Latin layout. Those letters never
+  count as misses.
+
+## Translations
+
+The player-visible UI — title, hub, menus, Options and keyboard layout names, the first-launch
+keyboard confirm screen, non-Latin script notice, Tails' School lessons and speech bubbles,
+in-game HUD, results and records — follows OpenGGF's language setting through an ARB catalog
+under `src/main/resources/i18n/` (English source plus machine-draft translations for all 19
+languages). The English words, drills, phrases and boss prompts you type stay in English so
+typing practice and typed-text matching remain unchanged across languages.
 
 ## Acts
 
@@ -149,9 +189,20 @@ continuous stock-start route or reproduce the stock boss's AI.
   the same badniks again, so the run continues exactly as authored however long the fight
   took. `TestTypingHedgehogRails` plays every shipped route through the real course, typed at
   once, held, retried and from another clock phase, and compares the native state.
+- **Stock bosses.** On a continuous course the arena fight is the stock boss object
+  (`GenuineBoss`). The course reads it through the Mod API: `CourseControl.bosses()` gives each
+  live boss's position, remaining hits, defeat state and own attack window, and `CourseControl.touchBoxes()` gives
+  the row's live touch boxes as boss, badnik or hazard. A landed homing strike calls
+  `CourseControl.directAttack()`: for that row the held player meets the native touch response
+  and solid contacts as an attacking free player would, so the boss's own hit routine runs
+  (flash, sound, cooldown and count), while harmful contact cannot hurt him. The mod draws only
+  its word plates, the HUD pips (read from the boss's count) and Sonic's homing path.
 - **Puppets.** Typing badniks, effects and bosses are records in the course's stagehand,
   drawn by slotless auxiliary objects with the zone's ROM art; they never touch native
-  object slots and stay out of rewind snapshots.
+  object slots and stay out of rewind snapshots. The public `AuxiliaryObjectCollection`
+  retains their presentation ownership, recreates missing puppets after checkpoint restores,
+  and retires them through the original manager on removal or level replacement. The course
+  calls it at presentation boundaries, including while the native world is held.
 - **Cast and bosses as data.** `cast/<game>.txt` lists each zone's badniks with their stock
   art keys and ROM animation frames; `bosses/<game>.txt` builds each boss from ROM sprite
   parts per mood (idle, window open, lunge, hit, laugh, defeat, flee), with pendulums

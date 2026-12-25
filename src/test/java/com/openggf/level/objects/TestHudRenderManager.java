@@ -3,6 +3,9 @@ package com.openggf.level.objects;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.LevelState;
+import com.openggf.game.internal.HudLivesNumberProvider;
+import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Pattern;
 import com.openggf.level.Palette;
@@ -70,10 +73,12 @@ public class TestHudRenderManager {
         assertEquals(32, fixture.hud().presentationReadouts().get(1).valueWidth());
     }
 
-    @Test
-    void ringDigitsReadThePublishedCounterRatherThanTheSilentGameplayWrite() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void ringDigitsReadThePublishedCounterRatherThanTheSilentGameplayWrite(boolean hosted) {
         HudFixture fixture = hudFixture(0, "0:00", 0, 3, false, false);
-        HudProfileAccess.install(fixture.hud(), singleNumericRow(HudMetric.RINGS, 3));
+        if (hosted) HudProfileAccess.setHostLives(fixture.hud(), 3);
+        else HudProfileAccess.install(fixture.hud(), singleNumericRow(HudMetric.RINGS, 3));
         var state = new com.openggf.game.LevelGamestate();
         com.openggf.game.LevelRingDisplay.publish(state);
         com.openggf.game.LevelRingDisplay.writeWithoutRefresh(state, 50);
@@ -174,12 +179,53 @@ public class TestHudRenderManager {
     void lifeCountCanUseItsContainingHudPiecePaletteIndependentlyOfTheIcon() {
         HudFixture fixture = hudFixture(0, "0:00", 0, 3, false, false);
         fixture.hud().setHudPalettes(1, 0);
-        HudPaletteBridgeAccess.setLivesNumberPaletteLine(fixture.hud(), 1);
+        HudPaletteBridgeAccess.installLivesNumbers(fixture.hud(),
+                new Sonic3kGameModule().getGameService(HudLivesNumberProvider.class));
         fixture.hud().draw(fixture.levelState(), null);
         verify(fixture.graphicsManager()).renderPatternWithId(eq(223),
                 argThat(desc -> desc.getPaletteIndex() == 1), eq(56), eq(208));
         verify(fixture.graphicsManager()).renderPatternWithId(eq(0x28026),
                 argThat(desc -> desc.getPaletteIndex() == 0), eq(16), eq(200));
+    }
+
+    @Test
+    void onlyStockGameLivesUseTheRawTensTileFromTheRegisteredDebugBank() {
+        HudFixture fixture = hudFixture(0, "0:00", 0, 217, false, false);
+        var hud = fixture.hud();
+        HudPaletteBridgeAccess.installLivesNumbers(hud,
+                new Sonic3kGameModule().getGameService(HudLivesNumberProvider.class));
+        assertEquals(List.of(new Draw(227, 56, 208)), livesDraws(fixture),
+                "no neighbouring cache entry may stand in for missing debug art");
+        hud.setHexDigitsPatternIndex(700);
+        var nativeDigits = List.of(new Draw(711, 48, 208), new Draw(227, 56, 208));
+        assertEquals(nativeDigits, livesDraws(fixture));
+
+        var capped = List.of(new Draw(229, 48, 208), new Draw(229, 56, 208));
+        HudProfileAccess.install(hud, new HudProfile(HudProfile.stock().rows()));
+        assertEquals(capped, livesDraws(fixture));
+        HudProfileAccess.install(hud, HudProfile.stock());
+        HudProfileAccess.setHostLives(hud, 217);
+        assertEquals(capped, livesDraws(fixture));
+        HudProfileAccess.setHostLives(hud, -1);
+        HudProfileAccess.setHostProfile(hud, HudProfile.stock());
+        assertEquals(capped, livesDraws(fixture));
+        HudProfileAccess.setHostProfile(hud, null);
+        assertEquals(nativeDigits, livesDraws(fixture));
+    }
+
+    @Test
+    void sonic2KeepsItsExistingCounterEvenWithDebugArtLoaded() {
+        HudFixture fixture = hudFixture(0, "0:00", 0, 217, false, false);
+        fixture.hud().setHexDigitsPatternIndex(700);
+        HudPaletteBridgeAccess.installLivesNumbers(fixture.hud(),
+                new Sonic2GameModule().getGameService(HudLivesNumberProvider.class));
+        assertEquals(List.of(new Draw(229, 48, 208), new Draw(229, 56, 208)), livesDraws(fixture));
+    }
+
+    private static List<Draw> livesDraws(HudFixture fixture) {
+        fixture.draws().clear();
+        fixture.hud().draw(fixture.levelState(), null);
+        return fixture.draws().stream().filter(draw -> draw.y() == 208).toList();
     }
 
     @Test
@@ -253,24 +299,47 @@ public class TestHudRenderManager {
                 HudMetric.TIME, 16, 24, 56, 24, 4, HudWarningPolicy.NONE))));
         com.openggf.level.Pattern[] digits = new com.openggf.level.Pattern[22];
         for (int i = 0; i < digits.length; i++) digits[i] = new com.openggf.level.Pattern();
-        digits[21].setPixel(3, 0, (byte) 1); // the lower dot's ink and shadow: columns 3-5
+        digits[20].setPixel(3, 3, (byte) 1); // the upper dot must not leak into the point
+        digits[20].setPixel(3, 7, (byte) 1);
+        digits[21].setPixel(3, 0, (byte) 1);
         digits[21].setPixel(5, 1, (byte) 2);
-        HudProfileAccess.measureTimeSeparators(fixture.hud(), digits);
+        HudProfileAccess.installTimeSeparators(fixture.hud(), fixture.graphicsManager(), digits, 222);
+        var point = org.mockito.ArgumentCaptor.forClass(Pattern.class);
+        verify(fixture.graphicsManager()).cachePatternTexture(point.capture(), eq(222));
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                int expected = y < 2 && x == 3 ? 1 : y == 2 && x == 5 ? 2 : 0;
+                assertEquals(expected, point.getValue().getPixel(x, y));
+            }
+        }
         HudProfileAccess.setHostTime(fixture.hud(), 3 * 60 + 17, true);
 
         fixture.hud().draw(fixture.levelState(), null);
 
         List<Draw> time = fixture.draws().stream().filter(draw -> draw.patternId() >= 200
-                && draw.patternId() <= 221).toList();
+                && draw.patternId() <= 222).toList();
         assertEquals(List.of(
                 new Draw(200, 56, 24), new Draw(201, 56, 32),   // 0
                 new Draw(220, 63, 24), new Draw(221, 63, 32),   // : two pixels after the digit
                 new Draw(200, 70, 24), new Draw(201, 70, 32),   // 0 one pixel after the colon
                 new Draw(206, 78, 24), new Draw(207, 78, 32),   // 3
-                new Draw(221, 85, 33), new Draw(221, 85, 34),   // . the colon's lower dot, on the baseline
+                new Draw(222, 85, 33),                         // . a single tile on the baseline
                 new Draw(204, 92, 24), new Draw(205, 92, 32),   // 2
                 new Draw(216, 100, 24), new Draw(217, 100, 32)), time,
                 "0:03.28 for 197 frames, with the separators packed");
+    }
+
+    @Test
+    void hundredthsWithoutInstalledPointLeaveItsCellEmpty() {
+        HudFixture fixture = hudFixture(0, "0:00", 0, 3, false, false);
+        HudProfileAccess.install(fixture.hud(), new HudProfile(List.of(new HudRow(true, HudLabel.TIME,
+                HudMetric.TIME, 16, 24, 56, 24, 4, HudWarningPolicy.NONE))));
+        HudProfileAccess.setHostTime(fixture.hud(), 197, true);
+        fixture.hud().draw(fixture.levelState(), null);
+
+        assertTrue(fixture.draws().contains(new Draw(221, 64, 32)), "ordinary colon");
+        assertTrue(fixture.draws().contains(new Draw(204, 96, 24)), "first hundredth");
+        assertFalse(fixture.draws().stream().anyMatch(draw -> draw.x() == 88), "no partial lower tile");
     }
 
     @Test
@@ -281,7 +350,7 @@ public class TestHudRenderManager {
         com.openggf.level.Pattern[] digits = new com.openggf.level.Pattern[22];
         for (int i = 0; i < digits.length; i++) digits[i] = new com.openggf.level.Pattern();
         digits[21].setPixel(3, 0, (byte) 1);
-        HudProfileAccess.measureTimeSeparators(fixture.hud(), digits);
+        HudProfileAccess.installTimeSeparators(fixture.hud(), fixture.graphicsManager(), digits, 222);
 
         fixture.hud().draw(fixture.levelState(), null);
 

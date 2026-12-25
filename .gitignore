@@ -31,6 +31,43 @@ __pycache__/
 
 # Archives
 *.7z
+# Downloaded archives, installers and disc images dropped at the repo root or
+# docs/ top level (tool downloads, user-supplied discs). Anchored so tracked
+# fixtures such as compressed traces and CHD test images stay unaffected.
+/*.zip
+/*.tar
+/*.tar.gz
+/*.tgz
+/*.tar.xz
+/*.tar.bz2
+/*.tar.zst
+/*.rar
+/*.AppImage
+/*.exe
+/*.msi
+/*.dmg
+/*.deb
+/*.rpm
+/*.chd
+/*.iso
+/*.cue
+/docs/*.zip
+/docs/*.tar
+/docs/*.tar.gz
+/docs/*.tgz
+/docs/*.tar.xz
+/docs/*.tar.bz2
+/docs/*.tar.zst
+/docs/*.rar
+/docs/*.AppImage
+/docs/*.exe
+/docs/*.msi
+/docs/*.dmg
+/docs/*.deb
+/docs/*.rpm
+/docs/*.chd
+/docs/*.iso
+/docs/*.cue
 
 # stable-retro (large, install via pip)
 stable-retro-*/
@@ -48,6 +85,7 @@ stable-retro-*.zip
 
 # Debug tools (uncompiled standalone scripts)
 tools/*
+!tools/README.md
 !tools/git/
 !tools/parity/
 /tools/parity/__pycache__/
@@ -86,7 +124,15 @@ tools/*
 !tools/disasm/
 !tools/disasm/*.py
 /tools/disasm/__pycache__/
+!tools/android/
+/tools/android/__pycache__/
+!tools/soniccd/
+/tools/soniccd/__pycache__/
 /tools/testing/__pycache__/
+!tools/challenge/
+!tools/challenge/capture_host.py
+!tools/challenge/check_host_lifecycle.py
+/tools/challenge/__pycache__/
 /.openggf/test-runs/
 !tools/audio/lib/s1_audio_parity_protocol.sh
 !tools/audio/nuked-opn2/
@@ -98,6 +144,8 @@ tools/*
 !tools/traces/build_s1_credits_raw_host_evidence.py
 !tools/traces/no_replace_output.py
 !tools/timing/
+!tools/release/
+/tools/release/__pycache__/
 
 # Windows Explorer folder metadata
 desktop.ini
@@ -129,7 +177,6 @@ docs/clownacy/
 docs/gensplusgx/
 docs/lz_comp2/
 /docs/kis2disasm
-/docs/scddisasm
 docs/s2ssedit-0.2.0/
 docs/SMPS-rips/
 docs/SMPS_Research_Pack/
@@ -217,6 +264,13 @@ tools/bizhawk/NUL
 /.worktrees/
 /mods/
 
+# Android local SDK/build state
+/android/local.properties
+/android/.gradle/
+/android/build/
+/android/app/build/
+
 # Local credentials and disposable diagnostic output (never commit)
 /identity/
 /ghosts/
+machine-state/

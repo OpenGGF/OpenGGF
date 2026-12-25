@@ -3,8 +3,16 @@ package com.openggf.level.objects;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.S3kHiddenMonitorInstance;
+import com.openggf.game.sonic3k.objects.S3kSignpostInstance;
+import com.openggf.game.sonic3k.objects.Sonic3kMonitorObjectInstance;
+import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -153,6 +161,52 @@ class TestObjectLifetimeOps {
 
         assertTrue(replacement.getSlotIndex() >= 0);
         assertTrue(objectManager.getActiveObjects().contains(replacement));
+    }
+
+    @Test
+    void aRevealedMonitorRemembersTheMarkerEvenAfterMovingOverAnotherBox() {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        var camera = GameServices.camera();
+        camera.setX((short) 0);
+        camera.setY((short) 0);
+        var other = new ObjectSpawn(96, 160, Sonic3kObjectIds.MONITOR, 3, 0, false, 160, 0);
+        var marker = new ObjectSpawn(160, 160, Sonic3kObjectIds.HIDDEN_MONITOR, 3, 0, false, 160, 1);
+        var services = new TestObjectServices().withCamera(camera);
+        var manager = new ObjectManager(List.of(other, marker), new Sonic3kObjectRegistry(),
+                0, null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.enableExecThenLoadPlacement();
+        manager.reset(0);
+        var hidden = manager.activeObjectsOfType(S3kHiddenMonitorInstance.class).iterator().next();
+        int slot = hidden.getSlotIndex();
+        var sign = manager.createDynamicObject(() -> new S3kSignpostInstance(160, 0));
+        sign.offsetNativePositionWordsPreserveSubpixel(0, 160);
+        sign.setLanded(true);
+        var player = new Sonic("sonic", (short) 96, (short) 160);
+        hidden.update(1, player);
+        var shell = manager.activeObjectsOfType(Sonic3kMonitorObjectInstance.class).stream()
+                .filter(box -> box.getSlotIndex() == slot).findFirst().orElseThrow();
+        assertFalse(manager.isRemembered(marker));
+        shell.offsetNativePositionWordsPreserveSubpixel(-64, 0);
+        var revealed = manager.rewindSnapshottable().capture();
+        player.setAnimationId(Sonic3kAnimationIds.ROLL);
+        var contact = new TouchResponseResult(0, 14, 14, TouchCategory.SPECIAL);
+        shell.onTouchResponse(player, contact, 2);
+        assertTrue(manager.isRemembered(marker));
+        assertFalse(manager.isRemembered(other));
+
+        manager.rewindSnapshottable().restore(revealed);
+        assertFalse(manager.isRemembered(marker));
+        var restored = manager.activeObjectsOfType(Sonic3kMonitorObjectInstance.class).stream()
+                .filter(box -> box.getSlotIndex() == slot).findFirst().orElseThrow();
+        restored.onTouchResponse(player, contact, 2);
+        assertTrue(manager.isRemembered(marker));
+        assertFalse(manager.isRemembered(other));
+
+        var neighbour = manager.activeObjectsOfType(Sonic3kMonitorObjectInstance.class).stream()
+                .filter(box -> box.getSlotIndex() != slot).findFirst().orElseThrow();
+        neighbour.onTouchResponse(player, contact, 3);
+        assertTrue(manager.isRemembered(other));
     }
 
     @Test

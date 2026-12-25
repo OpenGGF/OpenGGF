@@ -19,6 +19,7 @@ public final class InitializationTimingReplayPort implements NativeLevelLoadPhas
     private boolean held;
     private boolean aborted;
     private Long validatedLoad;
+    private Integer displayClearStartRow;
 
     private record PhaseIdentity(long load, int ordinal, Phase phase, String fingerprint) {
         static PhaseIdentity of(PreparedPhase phase) {
@@ -53,6 +54,25 @@ public final class InitializationTimingReplayPort implements NativeLevelLoadPhas
         }
         rawFrame = nextRawFrame;
         held = false;
+    }
+
+    /**
+     * Returns the recorded load the engine never began before {@code nextRawFrame},
+     * or {@code null}. Only an unstarted load qualifies: no phase is pending and
+     * the overdue observation is the first phase of a load after the last retired
+     * one. Such a run never asked this port for admission, so nothing was held,
+     * serviced or released. A missed observation inside a begun load is still a
+     * contract violation and {@link #beginRawFrame} rejects it.
+     */
+    public InitializationTimingEvent unbegunLoadBefore(int nextRawFrame) {
+        requireActiveRun();
+        if (active != null || cursor >= schedule.events().size()) return null;
+        InitializationTimingEvent event = schedule.events().get(cursor);
+        if (event.rawFrame() >= nextRawFrame || event.phaseOrdinal() != 1
+                || (retired != null && event.loadOrdinal() <= retired.load())) {
+            return null;
+        }
+        return event;
     }
 
     /** Opaque membership proof for work submitted during an observed loading row. */
@@ -123,6 +143,7 @@ public final class InitializationTimingReplayPort implements NativeLevelLoadPhas
         active = requested;
         if (requested.phase() == Phase.DISPLAY_CLEAR && !Objects.equals(validatedLoad, requested.load())) {
             validatedLoad = requested.load();
+            displayClearStartRow = requested.ordinal() == 1 ? rawFrame : null;
             preparedLoadObserver.accept(representedLoadRow());
         }
         cursor++;
@@ -149,6 +170,8 @@ public final class InitializationTimingReplayPort implements NativeLevelLoadPhas
             case INITIAL_PLACEMENT -> Phase.INITIAL_PLACEMENT;
             case INITIAL_OBJECTS -> Phase.INITIAL_OBJECTS;
             case INITIAL_PRESENTATION -> Phase.INITIAL_PRESENTATION;
+            case SPECIAL_STAGE_SETUP -> Phase.SPECIAL_STAGE_SETUP;
+            case SPECIAL_STAGE_ENTRY_TAIL -> Phase.SPECIAL_STAGE_ENTRY_TAIL;
         };
         return event.loadOrdinal() == phase.load() && event.phaseOrdinal() == phase.ordinal()
                 && nativePhase == phase.phase() && event.submissionFingerprint().equals(phase.fingerprint());
@@ -203,6 +226,25 @@ public final class InitializationTimingReplayPort implements NativeLevelLoadPhas
         requireActiveRun();
         verifyScheduleConsumed();
         if (active != null) throw new IllegalStateException("initialization phase remains pending at run end");
+    }
+
+    /**
+     * Verifies the end of a standalone leaf with an observed production destination
+     * request. The caller supplies the last source row and the leaf's final row
+     * in the same physical namespace. The pending phase stays held.
+     * @return true only if the destination has reached initial presentation,
+     *         allowing the caller to check the pending submissions at that boundary
+     */
+    public boolean verifyStandaloneLeafComplete(int lastSourceRow, int finalRow) {
+        requireActiveRun();
+        verifyScheduleConsumed();
+        if (active == null) return false;
+        if (!held || !Objects.equals(rawFrame, finalRow) || lastSourceRow < 0
+                || !Objects.equals(validatedLoad, active.load()) || displayClearStartRow == null
+                || displayClearStartRow <= lastSourceRow) {
+            throw new IllegalStateException("initialization is not held in a destination load on the final leaf row");
+        }
+        return active.phase() == Phase.INITIAL_PRESENTATION;
     }
 
     public void abort() {

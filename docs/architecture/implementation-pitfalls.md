@@ -13,6 +13,22 @@ inventory includes reported recovery boundaries as well as unresolved fallback;
 review each owner rather than deleting catches indiscriminately. Remove retired
 rows; do not add new engine catch-and-fallback allowances.
 
+**Measure updates and picture gaps separately.** At 60 Hz, swap timestamps
+rounded to 33,333,333 ns can precede the second region deadline by one
+nanosecond. Submitting another blocking swap there costs a whole refresh.
+Check both sides of the deadline and a steady display before injecting a
+delay. The [live clock comparison](validation/performance/2026-12-20-android-frame-pacing.md)
+also checks that catch-up cannot manufacture a display lock on immediate
+swaps or compound a bottleneck in gameplay itself.
+
+**Check the complete Android window when batching clipped draws.** Joining
+strips across tile columns passed the Linux GLES comparison but changed
+the Sonic 2 emblem on Android at fractional scale. Keep the column edges
+and compare both sizes on the Android renderer. For image comparisons
+only, hold touch opacity constant. The idle fade uses wall time and even
+two stock runs can differ at the same game update. Keep normal fading
+and disable readback for timing. See the [window checks](validation/performance/2026-12-20-android-frame-pacing.md#sonic-2-logo).
+
 **A resumable load outlives its caller's stack frame.** A load returning at a
 prepared HOLD has not completed or failed. Keep saved respawn/ring banks,
 caller-owned presentation flags and continuation-carry state until that exact
@@ -22,6 +38,27 @@ all clock values matched. Register terminal cleanup with the existing load
 owner, report success only after real completion, and preserve primary/suppressed
 failure identity. Verify a real return route as well as once-only cleanup; see
 [load ownership evidence](designs/2026-11-03-synchronous-load-vint-accounting.md#enclosing-ownership-corrections).
+
+**Observation anchors can become rewind state.** A host's first gameplay anchor
+looked immutable when synchronous loading always completed before route search.
+Visible title waits let lookahead cross that anchor and restore an earlier leave
+checkpoint. Capture both first-gameplay and latest-level anchors in the host's
+checkpoint, or the earlier observation acquires a future fact and deterministic
+search fails. Refuse planner checkpoints while initialization is still registering
+owners; replay neutral rows through that phase. `TestCompetitionTitleRoute` covers
+restoring a leave checkpoint after lookahead has passed control release.
+
+**A returned native load may still own visible startup waits.** Competition
+positioned probes must drive the real title continuation to control release
+before injecting gameplay effects, counting ordinary frames or capturing a
+stable rewind graph. Structural load return precedes the first native player
+walk and HUD-art registration. Use `Sonic2CompetitionTestFlow` to drive those
+waits through the fixture's admitted-token runner; never replace them with a
+fixed skip or make early gameplay assertions pass by unlocking actors.
+`Level_TtlCard` (s2.asm:4914-4949) and `Level_FromCheckpoint`
+(s2.asm:4980-5086) own the boundary. Read-only pixel witnesses must also use the
+active output geometry and pattern projection: a former field index can read
+unrelated resident art even when the source bytes are correct.
 
 **A counter's name does not establish its native clock.** In S2 continuous
 loads, title object passes and gameplay have distinct clock ownership. Obj2C
@@ -45,6 +82,12 @@ step execute admission. The MHZ2 rendering witness checks the admitted palette
 against the ROM and stages its camera without an extra object pass.
 
 
+**Check the clock and the route into the level.** Two Sonic 2 routes can
+show the same level counter and camera but different water ripples. Pausing
+can cross an eighth interrupt without scrolling. Compare the starting phase,
+the low three bits of the interrupt counter and the table actually displayed.
+See the [Chemical Plant check](validation/levels/s2-cpz.md#ripple-timing).
+
 **A handler capture is not proof of a stored world checkpoint.** Cold headless
 loading can leave parallax's active selection uninitialized even when a zone
 handler is available directly. Initialize through the ordinary production entry
@@ -67,6 +110,42 @@ bit2-clear sprite or fixed presentation mask hides the native scene. Project fro
 copies plus shake, refresh derived playable offsets at the existing post-camera
 Render_Sprites boundary, and preserve both native words. See the
 [ending lifecycle evidence](designs/2026-10-13-s3k-ending-lifecycle.md).
+
+Looping arena cameras and actors can occupy different images of the same track.
+In the hosted arena probe, camera X1936 and actor X1072 still placed P1 at screen
+X160 through the native 1024px wrap; raw subtraction put a nearby ghost offscreen.
+Derive the display origin from P1's native wrapped SAT anchor, including its range
+half extent, and keep the native camera unchanged. Check a ghost relative to P1,
+not only a ghost placed relative to the renderer's own camera origin: that latter
+fixture can pass while hiding an image-selection error. The
+[hosted arena validation](validation/2026-11-07-s3k-hosted-arena-lane-b.md) retains
+the failed probes, accepted SAT evidence and RGB-alpha checks (2026-11-07).
+
+A native death's life-loss row is earlier than its reload request. A direct
+checkpoint-reload comparison must wait for and consume the same production
+respawn request as GameLoop. Calling the owner at life loss produced unequal
+`prePhysicsYSpeed` and `prePhysicsCentreY`, even though position, lives and timer
+matched. Compare the full captured player and keep those fields in the oracle;
+fix the invocation boundary instead of excluding them. See the
+[hosted checkpoint evidence](validation/2026-11-07-s3k-hosted-arena-lane-b.md).
+
+Cross-boot rewind comparisons must compare ROM resources by contents, while
+retaining the snapshot's gameplay bytes. A resumed S2 object pass held separate
+`SpriteAnimationSet` instances with equal scripts in the live and replay boots.
+Canonicalize every script field, including trailing ROM bytes, inside compact
+blob opaque values; retain the blob schema, type and every scalar byte. Negative
+controls must change both a resource frame and a scalar byte and fail equality.
+Do not drop the opaque array or compare resource `toString()` values. The
+[Competition engine evidence](validation/2026-11-07-s3k-hosted-arena-lane-b.md)
+records this oracle correction and its bounded replay test.
+
+Clearing the active gameplay session does not reset a cached game module. For a
+cold-boot equivalence test, reset both SessionManager and GameModuleRegistry
+before each side. Reusing S2's module produced PLC load epochs 3/5 and title-card
+frame counts 53/106 while all gameplay owners matched. Keep those lifetime fields
+in the oracle; isolate the boots instead of filtering the fields. The
+[complete checkpoint comparison](validation/2026-11-07-s3k-hosted-arena-lane-b.md)
+compares every registered owner after this fixture correction (2026-11-07).
 
 Capture boot must preserve an existing native camera binding. After ScreenInit
 sets `Scroll_lock`, even `Camera.setFocusedSprite` resets physical and render-copy
@@ -115,6 +194,14 @@ existing dependent-owner failure/retry semantics. The saved-slot HPZ
 roundtrip reproduced four second-title errors before the repair, then passed
 actual disk/session reloads; see the
 [task evidence](plans/2026-10-13-s3k-playable-completion.md#saved-slot-hpz-to-ssz-roundtrips-2026-10-17).
+
+**Verified test ROM properties do not populate a standalone title catalogue.**
+A rendering fixture can boot with mocked ROM services while `MasterTitleScreen`
+finds no catalogue images and enters onboarding. Before testing Resume, dismiss
+that modal through normal Back and neutral input and assert resume zoom actually
+started. Otherwise Enter can open the onboarding browser and a pixel assertion
+measures that screen. `TestEngineSuspensionRendering` preserves this precondition
+without requiring a ROM or changing its scene colours and publication cadence.
 
 
 **Changing dispatch order must preserve captured physical parent ownership.**
@@ -433,9 +520,18 @@ for direct calls, engine-invoked creator method references and legitimate engine
 method references such as `List.forEach(registry::register)`. Preserve inherited
 owned adapters while validating fresh publication against its verified owner.
 Use the internal `EngineCallerAccess` inspection bridge for new admission gates;
-its immutable JDK walker comes from the `EngineContext` bootstrap factory, without
-locating a live gameplay session. Keep lower-level consumers on the utility bridge
+its immutable JDK walker comes from `EngineCallerInspectionBootstrap`, without
+locating a live gameplay session. Android's APK-only implementation requires
+that externally loaded creator classes stay disabled because API 29 exposes
+frame names without defining loaders. Keep lower-level consumers on the utility bridge
 and inspect a module-lineage provider's actual defining loader before calling it.
+Each inspection walks and allocates stack frames, so a per-tile or per-bucket
+gate on the draw path is a measurable garbage source. Hot engine loops take
+a checked handle once per batch or render host (`PresentationGraphicsAccess.batch`,
+`ObjectDrawInternalAccess.bucketPass`, `RingDrawInternalAccess.engine`,
+`SpriteSatInternalAccess.engine`) and keep it in locals or engine-private
+fields bound to that host (rewind-transient on objects, such as Sonic 1's placed
+rings); never cache a verdict keyed on a reported caller.
 Origin: [October 7 mod framework readiness](plans/2026-10-07-mod-framework-product-readiness.md).
 
 **Returned concrete values can contain deferred creator callbacks.** An owned
@@ -817,9 +913,13 @@ uncaptured `final` scalar, or an object reference not captured as a rewind id fa
 fails `TestStaticStateRewindCoverageGuard` — fix it with a `RewindSnapshottable` adapter,
 not a baseline entry, unless the gap is genuinely intentional.
 New concrete object classes also change `TestRemainingRewindTailInventory`, an
-ordinary-suite check outside `-Pguards`. Run its real round-trip sweep and update
-the test/resource totals only after verifying the new class passes or has honest
-graph coverage. A passing coverage guard alone does not check those totals.
+ordinary-suite check outside `-Pguards`. It compares discovered class identities
+with `isolated-round-trip-classes.txt` and the named graph dispositions in
+`RewindRoundTripHarness`; aggregate totals cannot substitute for a class. Declare
+the actual isolated round-trip or focused graph route, verify its execution, and
+retain its per-class outcome through `TestRewindHarnessCoverageRatchet`. A named
+graph row does not execute its test, and a passing coverage guard does not prove
+the inventory or the graph behavior.
 
 **A completed gameplay tick may precede completed publication.** The outer PLC
 frame publishes dynamic-art diagnostics in `finish()`, after the gameplay body
@@ -1073,6 +1173,17 @@ deliberately overrides the GPU operations; an earlier native test can conceal
 the dependency. Verify the recorder independently and real pixels with both
 incoming blend states (GitHub issue sweep, 2026-10-13).
 
+**A slow GL query can be waiting on the previous draw.** In the
+[Angel Island intro](validation/performance/2026-12-20-android-first-sprite.md),
+the first instanced priority sprite cost about 78 ms on SwiftShader. Most
+of it appeared in a later renderbuffer binding query. In a diagnostic build,
+finish outstanding work, time the draw through completion, then repeat it
+with the same state. A linked program alone didn't avoid this cost. The
+stencil operation and the palette sampler's wrap mode both mattered.
+Compare direct entry with the title menu route. The menus can hide the
+first use of a second program. Keep forced completion and duplicate draws
+out of the live loop.
+
 **The bucket encoding differs per game and the engine defaults are silent.** S1/S2
 store the bucket as a byte (`move.b #4,priority(a0)` is bucket 4); S3K stores the
 display-list byte offset as a word (`move.w #$280,priority(a0)` is bucket 5, `$80` is
@@ -1131,6 +1242,18 @@ without clearing it. FBZ2's laser-room children need both properties preserved.
 Reversed tile planes also retain the VDP order B-low, A-low, B-high, A-high,
 and both planes' opaque high pixels contribute to the sprite-occlusion mask.
 See the [FBZ2 graphics audit](audits/2026-09-14-fbz2-laser-room-graphics.md).
+
+**A retained headless mode can outlive its engine-root reset.**
+`HeadlessTestFixture.build()` calls `TestEnvironment.resetPerTest()`, which replaces
+`EngineServices.current()` while an already attached `GameplayModeContext` retains
+its original engine context and registered object clock. Reading
+`EngineTiming.vIntRunCounter()` afterward can compare an orphaned counter and
+falsely report a rewind failure. Custom-module fixtures that open their mode
+before building the fixture must retain that owning `EngineContext`, restore it
+after the builder reset and assert `isObjectClockBound()` before comparing native
+polling/replay. Use full registry capture/restore for full rewind evidence; do not
+change production timing to repair a test's mismatched service owners. The Post
+Two Ambush native-input and encounter fixtures exposed this on 2026-10-07.
 
 **Route rewind probes need the whole owner state.** A recreated object can match
 its own snapshot while reading a future static counter or a reset helper timer.
@@ -1322,6 +1445,13 @@ Defer sink replacement requested inside `accept()` until the producer finishes
 its frame's capture/history boundary. Origin: Sitar Hero matched baseline/current
 allocation check and speaker-failure lifecycle, 2026-10-06.
 
+**Check the allocation counter on its own.** A warmed cursor loop can still
+cross a compilation threshold in the JDK's allocation counter. On Temurin
+25.0.5.1+2, two consecutive reads with no work between them could differ by
+896 bytes. Use the [counter probe and interpreter control](validation/audio/2026-12-17-openal-cursor-allocation.md)
+before attributing a fixed byte count to the sink. Keep the zero-byte budget
+and check that one deliberate allocation fails it.
+
 **External audio clocks are not rewind frame numbers.** GameLoop's audio clock
 continues through title/fade intervals while live rewind records gameplay only
 and resets its origin on level loads. `recordExternalStep` must observe the
@@ -1403,6 +1533,16 @@ large-jump reseed when the wrap lands on a lag frame (2026-09-16 AIZ2 forest
 regression). The `$200` wrap equals the 64-tile plane width, so a retained
 scroll register still aliases onto the same ring cells.
 
+**Bind changing tiles when preparing the sprite table.** A private atlas
+range prevents collisions with other owners. The same owner can still reuse
+it before the previous table reaches the screen. In Tractor Factor, changing
+which cells held exhaust moved the wheels into the wrong strips on Doomsday.
+Bind the mapping's used cells with `SpritePresentationRenderer.bindPatternBank`
+before submitting its pieces. Compare the pixels with the pose that supplied
+the published mapping. The current gameplay step can already be drawing a
+different pose. [The alternating silhouette check](validation/levels/s3k-ddz.md#hosted-player-in-flight)
+caught the mixture even when repeated draws of the same frame were identical.
+
 **Rewind DMA history is not current pattern memory.** LRZ Act2's first rewind
 restored old miniboss pixels over PLC `$30` even though the seamless load had
 installed the correct spike-ball/flame art. KosM's last-written payload was
@@ -1411,6 +1551,14 @@ same addresses. Capture the live image of tracked ranges; retain the requested
 logical image while a physical restore is deferred. A snapshot graph comparison
 alone missed this because both graphs retained the same stale journal. Check
 actual pattern pixels and rendered consumers after restore as well (2026-09-24).
+
+**Journal only the tiles a load writes.** A level can start with a larger
+pattern bank than it has on a return load. Padding an overlay to the end of
+the first bank can put the next level's sprite cache in the restore range.
+Native widescreen prepares offscreen objects inside a snapshot and restore
+even when live rewind is off. Check the [Angel Island return from Blue
+Spheres](validation/levels/s3k-aiz1-sonic.md#ring-visibility-after-blue-spheres)
+for a pixel test that catches this.
 
 **Private palette residency is not retained SAT state.** Chaos donor objects
 keep native palette bits in published `Tile` records. Adding a private GPU bank
@@ -1567,6 +1715,28 @@ release the seeded ring and continue sampling layout rows. Retaining the initial
 all five widths and rewind. LRZ3 already required the same release for its
 `DrawBGAsYouMove`/`DrawTilesVDeform2` paths.
 
+
+### A streamed foreground draws from its layout record, not the live level
+
+Level loads draw the flat foreground image column by column
+(`LevelTilemapManager.beginForegroundStream`): the camera's columns on the load
+frame, a budgeted slice per rendered frame, and any column a foreground draw is
+about to sample first (`TilemapGpuRenderer` asks the registered
+`ForegroundCoverage` owner with the draw's real X range, including per-line
+H-scroll). An undrawn column is drawn from `ForegroundLayoutBaseline`'s record,
+never from the live map: a layout written without a redraw request must not reach
+the image, exactly as with the whole-level build it replaces. A redraw request
+updates the record first, so later columns show the edit. Gameplay tile reads and
+writes draw only their own column; they must not advance the stream (one slice
+per render-side ensure). `TestStreamedForegroundBuild` and
+`TestForegroundCoverageDraw` are the oracles (2026-11-13 streamed level load).
+
+Moving work off a path can leave that path cold. Once the foreground streamed,
+the whole-image writer (`writeChunkAt`) no longer ran before the AIZ1 fire
+transition's install-frame prebuild, which then took 43 ms instead of about 13:
+the same code, not yet compiled while the load filled the compiler queue. Both
+writers now share `writeChunkTiles`, and a streamed load skips that prebuild.
+Compare a moved cost against the old frame on the same build before crediting it.
 
 ### HUD warning phase is not elapsed time
 
@@ -1890,6 +2060,15 @@ deletion or freeze its last position to avoid the dangling reference: both
 change native allocation/position behavior.
 
 
+Android title cards (2026-12-21). A screen-space draw under the HUD drains
+the level queue. Its flush consumes the recorded viewport. The HUD that
+follows needs a fresh viewport and the same framebuffer checks as the level.
+Keep the card at camera zero and preserve private draw and read targets.
+Compare completed swaps over [matching gameplay updates](validation/performance/2026-12-21-android-title-card.md).
+A whole intro average can hide a two-second drop. Stop a separate run with
+the card still visible to keep those pictures in the display history.
+
+
 DDZ widescreen capture (2026-09-23): normalized float transport is not the
 VDP scroll contract. Decode HScroll back to an integer before modulo; a tiny
 wrap-boundary residue can select unrendered column512 of an800px allocation.
@@ -1897,6 +2076,22 @@ The live repeated-render regression catches the cloud seam, while an isolated
 core-context shader test did not. Test the production render path as well as
 coordinate-coded textures. All declared sampler uniforms need compatible
 texture-unit bindings even when their shader branch is disabled.
+
+
+Android terrain (2026-12-21). A slow buffer upload can be the first place
+the renderer waits for earlier draws. Vary the viewport and time completed
+passes separately before changing the upload. Keep those waits out of frame
+rate measurements. On SwiftShader the two foreground draws took four times
+as long when both viewport dimensions doubled.
+
+Both plane shaders count rows from the top. At a fractional scale a pixel
+centre can land exactly on a row boundary. A nearest framebuffer blit picked
+the other row in [the Android comparison](validation/performance/2026-12-21-android-terrain.md).
+Check full-window pixels, the separate priority mask and the admission path.
+An input overlay or title card may flush the level before the final scene
+pass, and the Android host can enter with blending enabled. A high-priority
+background replay must still sit between the low and high foreground draws.
+Only combine priorities when nothing has to draw between them.
 
 
 Exact-SST act transitions (MHZ/HCZ,2026-09-23): checking the rebuilt manager
@@ -2332,6 +2527,21 @@ same SST4/5/6 and P1 as the fixture callback, with VInt unchanged, then matched
 all three boss milestones. Match the actual callback/slot/input boundary before
 reauthoring ordinary controls; never suppress setup or shift gameplay clocks.
 
+**A routine comparison is not a dispatch witness.** The S3K complete-run
+recorder writes main `player_present=1` even while the native slot is cleared;
+`TraceCharacterState.routineFromSprite` normally derives 2 from constructed
+engine state. Neither proves that `Sonic_Init` or the first `Process_Sprites`
+ran. At the four fresh shrine handoffs, native zero radii/collision pointers,
+absent sidekick, old rings and cleared objects identify pre-player load state.
+The executed engine gate rejects phase admission and requests initial sprites
+with heuristic 2; a compiled, comparison-only HPZS first-dispatch observer emits
+no witness. Preserve that controlled zero instead of claiming early execution.
+`loc_62B6` (sonic3k.asm:7762-7767) skips the shrine title, but not
+`loc_7870`'s terrain wait (sonic3k.asm:9772-9780). Model the real production
+continuation with independently observed timing; never fit the 61 recorded rows,
+force the routine, remove objects or skip the native scan. See the
+[bounded current-source record](validation/levels/s3k-mhz-act1.md#fresh-shrine-routine-frontier--2026-11-07).
+
 **A width override does not resize an already-created test camera.** The ROM
 Jupiter extension creates its gameplay managers before a test's session override.
 A local HeadlessTestFixture can retain that camera. Explicitly refresh its viewport
@@ -2483,6 +2693,19 @@ architecture guard repair; existing native component/22-V-int and immediate-scen
 rewind-release semantics are unchanged.
 
 
+**Scene capture must observe the uploaded palette generation.** CPU palette colors
+may already contain the next cycle while production drawing still uses the
+previous V-int publication. Copying live colors into a scene can rotate only
+animated colors, despite identical tile and player geometry. Keep a defensive
+color copy at the existing upload owner and read it through
+`PaletteUploadPresentation.copyDisplayedPaletteArgb`; never publish pending
+writes just to capture a picture. Headless rows without an upload retain the
+live-palette fallback. Origin: Competition fix lane G, 2026-11-08; exact smoke
+batch 17 reproduced 24,783 waterfall pixel differences, and texture readback
+identified only indices 19,20,30,31. See the
+[lane validation](validation/2026-11-07-s3k-hosted-arena-lane-b.md#fix-lane-g--2026-11-08).
+
+
 **A restored palette owner can rebind without submitting new work.** Whole-world
 restore first reinstalls the displayed fade and its captured pending bit, then
 restores the logical animation owner. A matching mode/steps/line-mask request
@@ -2630,6 +2853,36 @@ subpixel word: compare foot pixels for landing support, and exact fractions only
 when both runs consume identical inputs. See the
 [Stageplay design](designs/2026-10-21-stageplay.md).
 
+
+### Rewind the last published image as well as the animation clock
+
+In Three Openings, restoring the Sonic 1 palette colours left the next palette
+write out of phase. Keep the palette timers and the cycler's private Labyrinth
+underwater bank in the existing pattern animator snapshot. Save the actual
+tiles too. The handler counters describe the next update. A positive timer
+can leave a future flower frame visible for four ticks after restore. A 36-tick
+GHZ interval happened to end on matching art. A 12-tick interval exposed the
+difference when comparing full GPU images, even with matching positions and
+producer PCM.
+
+### Standalone presentation needs its supplied output owner
+
+In Three Openings, calling `setRom` after binding the standalone menu producer
+rebuilt presentation and replaced the capture sink. Requests succeeded but the
+recording contained only a header. Load SMPS data through the profile loader,
+retain the supplied configuration and verify the emitted PCM.
+
+### Window projection and visibility
+
+PixelFont uses a bottom-up projection from a 224-pixel origin. The 1024×700
+top-left projection for the panes put its text offscreen. Give text its own
+projection and verify a captured frame.
+
+In the 2026-10-08 X11 startup investigation, GLFW waited for VisibilityNotify
+while ConfigureNotify events kept its queue busy. A plain Xlib control window
+also failed to map on the locked desktop. The Three Openings host creates a
+hidden window, requests the map and holds its title until the window is
+viewable. Use `tools/challenge/check_window_startup.py` to compare the two.
 
 ### Offline native worlds need the complete presentation binding (Stageplay, 2026-10-21)
 
@@ -2824,3 +3077,48 @@ An extra initialization return or unconditional next-frame deferral adds delay;
 do not offset that by fitting the caller's constant. Start the helper at its
 owning ROM trigger (MHZ1 uses the controller's player clamp, not its later generic
 actor). See the [music audit](audits/2026-11-02-music-transitions.md).
+
+### Sonic CD per-stage state belongs to its stage load
+
+A player goes from stage to stage in one process, so any Sonic CD state that
+survives a stage change is a gameplay bug. Native `LevelStart` clears the
+object RAM, camera RAM and the `flowerPosBuf` block (`levelVIntCounter`,
+`wwzBeamMode`) on every stage load (Level/Main.asm:177-216). Register new
+per-stage state at one of these reset points, never in a test:
+
+- `SonicCdLevelInitProfile` init steps (switch flags, Random, the camera's
+  `camYCenter` from the stage's CamBounds, time-travel level start);
+- `CdPlayerStage.resetForLevel` for player state outside the player object
+  (water, the movement manager's transient state and stage word);
+- the `StageLoadClearsStageRam` game service, through which the shared level
+  owner rebuilds the object window from the new start camera and starts the
+  object V-int clock at zero instead of carrying the previous stage's.
+
+State that native does carry (score, lives, the time-travel and good-future
+flags, time stones) stays with the campaign owners (`CdTimeTravel`,
+`CdSceneCoordinator`). `TestSonicCdStageChangeIsolation` replays two stage
+pairs in both orders and requires each stage to equal itself alone, row for
+row; `CdFixtureReplay.replaySequence` is the harness. Before these resets,
+46 of 182 ordered pairs of 14 stages differed (lane SESSION, 2026-11-13).
+
+### Read a frozen scroll raster once per picture
+
+`ScrollProjection.horizontal()` returns a private copy of the whole array.
+Reading it inside the row loop in `LevelScrollPresentation` copied about
+200 KiB per picture when the widescreen camera held at a level edge.
+Read it once and combine the foreground and background words in that
+copy. Keep the projection immutable for other views. When profiling,
+record the actual logical width and viewport. A preset name alone missed
+the difference between fresh and saved Android settings in the
+[Angel Island measurements](validation/performance/2026-12-21-android-terrain.md).
+
+### A new GL context must forget the old context's object names
+
+GL object names restart in each context. A `HeadlessGameBoot` closes its
+context without the graphics owner's cleanup, so a lazily created renderer,
+texture, program or VAO name kept in a static or long-lived field names
+nothing, or another object, in the next boot's context (a 1D scroll texture
+name bound as 2D, GL 0x502 at the native SAT stencil save). Register such
+owners in `GraphicsManager.forgetObjectsOfPreviousContext`, which `init` runs
+before creating the new context's objects. `TestSonicCdSecondBootPicture`
+requires a second boot to draw the first boot's frames pixel for pixel.

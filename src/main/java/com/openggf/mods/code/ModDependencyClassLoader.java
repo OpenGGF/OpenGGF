@@ -12,12 +12,16 @@ import java.util.Objects;
  * Parent-first to engine classes, then owner-local classes, then direct declared
  * dependencies. Dependency lookup deliberately does not traverse transitively.
  */
-public final class ModDependencyClassLoader extends URLClassLoader {
+public final class ModDependencyClassLoader extends URLClassLoader implements ModClasses {
     static {
         registerAsParallelCapable();
     }
 
     private final List<ModDependencyClassLoader> dependencyLoaders;
+
+    @Override public boolean owns(Class<?> type) {
+        return type.getClassLoader() == this;
+    }
 
     public ModDependencyClassLoader(String modId, URL[] jarUrls, ClassLoader engineParent,
                                     List<ModDependencyClassLoader> dependencyLoaders) {

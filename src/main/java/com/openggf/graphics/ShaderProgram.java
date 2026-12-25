@@ -3,7 +3,7 @@ package com.openggf.graphics;
 import java.io.IOException;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL20.*;
+import static com.openggf.platform.gl.GL.*;
 
 @com.openggf.game.ModApi
 public class ShaderProgram {
@@ -20,7 +20,7 @@ public class ShaderProgram {
     private int totalPaletteLinesLocation = -1;
     private int ghostModeLocation = -1;
     private int ghostAlphaLocation = -1;
-    private int presentationHueLocation=-1,presentationOpacityLocation=-1;
+    private int presentationHueLocation=-1,presentationOpacityLocation=-1,presentationTintLocation=-1;
     protected boolean uniformsCached = false;
 
     public int getProgramId() {
@@ -49,6 +49,7 @@ public class ShaderProgram {
         ghostAlphaLocation = glGetUniformLocation(programId, "GhostAlpha");
         presentationHueLocation=glGetUniformLocation(programId,"PresentationHue");
         presentationOpacityLocation=glGetUniformLocation(programId,"PresentationOpacity");
+        presentationTintLocation=glGetUniformLocation(programId,"PresentationTint");
         uniformsCached = true;
     }
 
@@ -97,8 +98,15 @@ public class ShaderProgram {
     }
 
     void setPresentationColor(float hue,float opacity) {
+        setPresentationColor(hue,opacity,0);
+    }
+
+    /** {@code tint} is 0xAARRGGBB: alpha is the blend weight toward the shaded RGB tint. */
+    void setPresentationColor(float hue,float opacity,int tint) {
         if(presentationHueLocation>=0) glUniform1f(presentationHueLocation,hue);
         if(presentationOpacityLocation>=0) glUniform1f(presentationOpacityLocation,opacity);
+        if(presentationTintLocation>=0) glUniform4f(presentationTintLocation,(tint>>16&255)/255f,
+                (tint>>8&255)/255f,(tint&255)/255f,(tint>>>24)/255f);
     }
 
     /**
@@ -128,6 +136,19 @@ public class ShaderProgram {
             programId = 0;
             LOGGER.severe("Shader linking failed:\n" + log);
             throw new RuntimeException("Shader linking failed: " + log);
+        }
+
+        int opacity = glGetUniformLocation(programId, "PresentationOpacity");
+        int logicalHeight = glGetUniformLocation(programId, "LogicalHeight");
+        if (opacity >= 0 || logicalHeight >= 0) {
+            int previous = glGetInteger(GL_CURRENT_PROGRAM);
+            glUseProgram(programId);
+            try {
+                if (opacity >= 0) glUniform1f(opacity, 1.0f);
+                if (logicalHeight >= 0) glUniform1f(logicalHeight, HScrollBuffer.VISIBLE_LINES);
+            } finally {
+                glUseProgram(previous);
+            }
         }
 
         // Detach and delete shader objects - they're no longer needed after linking.

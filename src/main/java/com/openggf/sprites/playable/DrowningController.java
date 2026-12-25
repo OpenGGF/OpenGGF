@@ -8,6 +8,7 @@ import com.openggf.sprites.playable.PlayableSpriteRuntimeServices;
 import com.openggf.game.rules.GameRules;
 import com.openggf.level.objects.BreathingBubbleInstance;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectRenderManager;
@@ -144,6 +145,7 @@ public class DrowningController {
      * @return true if the player should drown (air depleted)
      */
     public boolean update() {
+        if (LevelFrameRuntimeAccess.airClockPaused(player)) return false;
         // ROM order checks the one-second air timer before the pending
         // mouth-bubble timer, so same-frame expirations use the fresh air-event
         // burst state. See S1 Drown_Countdown, S2 Obj0A_Countdown, and S3K
@@ -428,8 +430,10 @@ public class DrowningController {
         }
         GameAudioProfile profile = audioManager.getAudioProfile();
         if (profile != null) {
+            Boolean raw = PlayableSpriteInternalAccess.nativeSecondaryInvincibility(player);
             musicId = profile.resolveAirResetMusic(musicId,
-                    player.getInvincibleFrames() > 0,
+                    // ResumeMusic (s2.asm:42306-42313): raw status first, then global Super.
+                    raw != null ? raw : player.getInvincibleFrames() > 0,
                     player.isSuperSonic(),
                     bossOwnsMusic());
         }
@@ -459,12 +463,35 @@ public class DrowningController {
     public void replenishAir() {
         remainingAir = INITIAL_AIR;
         frameTimer = FRAMES_PER_SECOND;
+        if (PlayableSpriteRuntimeServices.levelEventsOrNull(player)
+                instanceof com.openggf.game.internal.FixedAirCountdown fixed) {
+            fixed.onAirReplenished(player);
+        }
 
         if (drowningMusicStarted) {
             // Restart the level music from the beginning (original Sonic 2 behavior)
             restartZoneMusic();
             drowningMusicStarted = false;
         }
+    }
+
+    /**
+     * Heroes mode: this body just became the leader and takes over the countdown music from
+     * {@code previous} (the old leader's countdown, possibly null). Music already playing keeps
+     * playing when this body is also in its countdown; otherwise the leader's own state decides:
+     * a body in the countdown starts the drowning music, a body with air restarts the level music.
+     */
+    void takeCountdownAudio(DrowningController previous, boolean inWater) {
+        boolean wasPlaying = previous != null && previous.drowningMusicStarted;
+        if (previous != null) previous.drowningMusicStarted = false;
+        boolean wants = inWater && remainingAir <= DROWNING_MUSIC_LEVEL;
+        if (wants && !wasPlaying && !drowningMusicStarted) {
+            GameAudioProfile audioProfile = audioManager.getAudioProfile();
+            if (audioProfile != null) audioManager.playMusic(audioProfile.getDrowningMusicId());
+        } else if (!wants && wasPlaying) {
+            restartZoneMusic();
+        }
+        drowningMusicStarted = wants;
     }
 
     public int getRemainingAir() {

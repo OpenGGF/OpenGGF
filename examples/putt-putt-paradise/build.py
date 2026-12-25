@@ -48,9 +48,16 @@ def main():
     jar = OUTPUT / "putt-putt-paradise.jar"
     resources = PROJECT / "src/main/resources"
     manifest = resources / "META-INF/openggf-mod.yaml"
-    # This code-only example deliberately packages just its manifest and compiled Java.
     if not args.dry_run and not manifest.is_file():
         parser.error(f"missing mod manifest: {manifest}")
+    i18n_root = resources / "i18n"
+    if not args.dry_run and (i18n_root / "source").is_dir():
+        sys.path.insert(0, str(ROOT / "tools/i18n"))
+        import catalogs
+        try:
+            catalogs.inspect(i18n_root)
+        except catalogs.CatalogError as error:
+            sys.exit(f"Text catalog error: {error}\nCheck it with: python3 tools/i18n/catalogs.py --root {i18n_root} check")
     sources = sorted((PROJECT / "src/main/java").rglob("*.java"))
     if not sources:
         parser.error("no creator Java sources found")
@@ -67,10 +74,13 @@ def main():
         classes.mkdir(parents=True)
     run([java_tool("javac"), "--release", "25", "-cp", classpath, "-d", str(classes), *map(str, sources)])
     if args.dry_run:
-        print(f"Copy manifest only: {manifest} -> {classes / 'META-INF/openggf-mod.yaml'}")
+        print(f"Copy resources: {resources} -> {classes}")
     else:
-        (classes / "META-INF").mkdir()
-        shutil.copyfile(manifest, classes / "META-INF/openggf-mod.yaml")
+        for path in sorted(resources.rglob("*")):
+            if path.is_file():
+                destination = classes / path.relative_to(resources)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, destination)
         jar.unlink(missing_ok=True)
     cli = [java_tool("java"), "--enable-native-access=ALL-UNNAMED", "-cp", classpath, "com.openggf.tools.modsdk.GgfModCli"]
     run([*cli, "package", "--input", str(classes), "--out", str(jar)])

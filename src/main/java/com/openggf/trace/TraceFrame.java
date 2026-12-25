@@ -158,6 +158,17 @@ public record TraceFrame(
             lagCounter, animationId, mappingFrame, sidekick, lives);
     }
 
+    /** Comparison projection after the observed native loop completes. */
+    TraceFrame withCompletedObjectPassFrom(TraceFrame completed) {
+        return new TraceFrame(frame, input, completed.x(), completed.y(),
+                completed.xSpeed(), completed.ySpeed(), completed.gSpeed(), completed.angle(),
+                completed.air(), completed.rolling(), completed.groundMode(),
+                completed.xSub(), completed.ySub(), completed.routine(),
+                completed.cameraX(), completed.cameraY(), completed.rings(), completed.statusByte(),
+                gameplayFrameCounter, completed.standOnObj(), vblankCounter, lagCounter,
+                completed.animationId(), completed.mappingFrame(), completed.sidekick(), completed.lives());
+    }
+
     /** V5 level-row column count (recordings without the life_count column). */
     private static final int V5_COLUMNS = 42;
 

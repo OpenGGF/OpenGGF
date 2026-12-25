@@ -45,7 +45,7 @@ import java.util.List;
  * <b>Disassembly Reference:</b> s2.asm ObjD5 (CNZ Elevator), lines 58376-58498
  */
 public class ElevatorObjectInstance extends BoxObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // ObjD5 moves a platform vertically; its inversion bit is not horizontal facing.
 
     // State constants (from disassembly routine offsets)
@@ -118,6 +118,12 @@ public class ElevatorObjectInstance extends BoxObjectInstance
         yVel = 0;
         state = STATE_WAIT_FOR_CONTACT;
 
+        updateDynamicSpawn(x, y);
+    }
+
+    @Override
+    public void placeStationaryX(int centreX) {
+        x = centreX;
         updateDynamicSpawn(x, y);
     }
 

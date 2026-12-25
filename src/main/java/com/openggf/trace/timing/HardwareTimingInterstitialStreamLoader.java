@@ -1,5 +1,7 @@
 package com.openggf.trace.timing;
 
+import com.openggf.serialization.EngineMappers;
+
 import static com.openggf.trace.timing.StrictTimingFields.*;
 
 import com.fasterxml.jackson.core.JsonFactory;
@@ -10,9 +12,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.game.timing.RecordedOrdinalSpan;
+import com.openggf.trace.TraceFiles;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -50,7 +52,7 @@ public final class HardwareTimingInterstitialStreamLoader {
             "event", "origin", "after_segment", "after_segment_index", "bk2_frame",
             "boundary", "kind", "ordinal", "submission_fingerprint");
     private static final Pattern FINGERPRINT = Pattern.compile("sha256:[0-9a-f]{64}");
-    private static final ObjectMapper MAPPER = new ObjectMapper(new JsonFactory()
+    private static final ObjectMapper MAPPER = EngineMappers.json(new JsonFactory()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION));
 
     /**
@@ -66,14 +68,14 @@ public final class HardwareTimingInterstitialStreamLoader {
     }
 
     public static HardwareTimingInterstitialSpans load(Path runDirectory) throws IOException {
-        Path path = runDirectory.resolve(FILE_NAME);
-        if (!Files.isRegularFile(path)) {
-            return HardwareTimingInterstitialSpans.empty();
-        }
-        if (Files.size(path) == 0) {
+        Path path = TraceFiles.resolve(runDirectory, FILE_NAME);
+        if (path == null) {
             return HardwareTimingInterstitialSpans.empty();
         }
         String content = decodeUtf8(path, FILE_NAME);
+        if (content.isEmpty()) {
+            return HardwareTimingInterstitialSpans.empty();
+        }
         if (!content.endsWith("\n") || content.indexOf('\r') >= 0) {
             throw rejected(path, FILE_NAME + " must use LF-terminated UTF-8 lines");
         }

@@ -43,6 +43,7 @@ public class SpikerBadnikInstance extends AbstractBadnikInstance implements Rewi
     private static final int DETECT_RANGE_Y = 0x80; // +/- 128px
 
     private enum State {
+        INIT,       // Routine 0
         MOVE,       // Routine 2
         PAUSE,      // Routine 4
         THROW_PREP  // Routine 6
@@ -69,7 +70,7 @@ public class SpikerBadnikInstance extends AbstractBadnikInstance implements Rewi
         this.moveTimer = MOVE_TIMER_INIT;
         this.pauseTimer = 0;
         this.throwTimer = 0;
-        this.state = State.MOVE;
+        this.state = State.INIT;
         this.returnState = State.MOVE;
         this.motionState = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, X_VELOCITY, 0);
         this.hasThrown = false;
@@ -93,6 +94,9 @@ public class SpikerBadnikInstance extends AbstractBadnikInstance implements Rewi
         animateThisFrame = false;
 
         switch (state) {
+            // Obj92_Init (s2.asm:73993-73998) loads the subobject and returns.
+            // loc_36F3C (s2.asm:74001-74011) patrols on the next object pass.
+            case INIT -> state = State.MOVE;
             case MOVE -> updateMove(player);
             case PAUSE -> updatePause(player);
             case THROW_PREP -> updateThrowPrep();
@@ -222,7 +226,7 @@ public class SpikerBadnikInstance extends AbstractBadnikInstance implements Rewi
 
     @Override
     protected int getCollisionSizeIndex() {
-        return COLLISION_SIZE_INDEX;
+        return state == State.INIT ? 0 : COLLISION_SIZE_INDEX;
     }
 
     @Override

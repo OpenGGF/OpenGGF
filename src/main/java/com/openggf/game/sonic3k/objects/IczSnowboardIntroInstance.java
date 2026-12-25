@@ -15,6 +15,7 @@ import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.render.HostedPlayerBody;
 import java.util.List;
 
 /**
@@ -182,6 +183,9 @@ public class IczSnowboardIntroInstance extends AbstractObjectInstance implements
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (sonicSnowboardOverlayActive) {
+            // During the descent the object owns Sonic's entire picture, including the board.
+            if (HostedPlayerBody.drawRider(ownedPlayer, currentX, currentY)) return;
+            if (IczSnowboardArtLoader.drawCustomPlayer(services(), currentMappingFrame, currentX, currentY)) return;
             PatternSpriteRenderer sonicRenderer = IczSnowboardArtLoader.sonicSnowboardRenderer(services());
             if (sonicRenderer != null && sonicRenderer.isReady()) {
                 sonicRenderer.drawFrameIndex(clampFrame(currentMappingFrame,
@@ -190,7 +194,7 @@ public class IczSnowboardIntroInstance extends AbstractObjectInstance implements
         } else {
             PatternSpriteRenderer boardRenderer = IczSnowboardArtLoader.snowboardRenderer(services());
             if (boardRenderer != null && boardRenderer.isReady()) {
-                boardRenderer.drawFrameIndex(clampFrame(currentMappingFrame,
+                IczSnowboardArtLoader.drawNative(services(), boardRenderer, clampFrame(currentMappingFrame,
                         Sonic3kConstants.MAP_SNOWBOARD_FRAMES), currentX, currentY);
             }
         }
@@ -447,7 +451,7 @@ public class IczSnowboardIntroInstance extends AbstractObjectInstance implements
         player.setAir(true);
         player.setXSpeed((short) POST_CRASH_X_SPEED);
         player.setYSpeed((short) POST_CRASH_Y_SPEED);
-        player.setAnimationId(0x19);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HURT_INTRO);
         releasePlayerLocks(player);
         releaseDormantSidekicksForCrashHandoff();
         S3kIczEventWriteSupport.triggerScreenShake(services(), CRASH_SCREEN_SHAKE_FRAMES);
@@ -716,7 +720,7 @@ public class IczSnowboardIntroInstance extends AbstractObjectInstance implements
             if (renderer != null && renderer.isReady()) {
                 int frameCount = Sonic3kConstants.MAP_SNOWBOARD_FRAMES;
                 int frame = frameCount > 0 ? Math.min(mappingFrame, frameCount - 1) : 0;
-                renderer.drawFrameIndex(frame, motion.x, motion.y);
+                IczSnowboardArtLoader.drawNative(services(), renderer, frame, motion.x, motion.y);
             }
         }
 
@@ -774,7 +778,7 @@ public class IczSnowboardIntroInstance extends AbstractObjectInstance implements
         public void appendRenderCommands(List<GLCommand> commands) {
             PatternSpriteRenderer renderer = IczSnowboardArtLoader.dustRenderer(services());
             if (renderer != null && renderer.isReady()) {
-                renderer.drawFrameIndex(frame, x, y);
+                IczSnowboardArtLoader.drawNative(services(), renderer, frame, x, y);
             }
         }
 

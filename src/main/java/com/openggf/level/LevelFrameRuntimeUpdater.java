@@ -1,8 +1,13 @@
 package com.openggf.level;
 
+import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.NativeGameStateOps;
+import com.openggf.game.internal.CampaignPauseControls.Continuation;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.StageRingTouchOrder;
 import com.openggf.level.animation.StageRingAnimationFrameProvider;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.rings.RingManagerInternalAccess;
 
 /**
@@ -11,17 +16,41 @@ import com.openggf.level.rings.RingManagerInternalAccess;
  */
 final class LevelFrameRuntimeUpdater {
     private final LevelManager levelManager;
+    int frozenWaterSurfaceFrames;
+    boolean waterSurfaceFrozen;
 
     LevelFrameRuntimeUpdater(LevelManager levelManager) {
         this.levelManager = levelManager;
+    }
+
+    void resetWaterSurfaceClock() {
+        frozenWaterSurfaceFrames = 0;
+        waterSurfaceFrozen = false;
+    }
+
+    void advanceWaterSurfaceClock() {
+        var state = levelManager.boundaryGameState();
+        var phase = state == null ? Continuation.NONE
+                : NativeGameStateOps.campaignPauseContinuation(state);
+        // Surf_Action (1B LZ Water Surface.asm:41-60) and loc_1F296
+        // (sonic3k.asm:43249-43256) hold the continuous mapping until the next
+        // ordinary body sees pause clear. The initial Start row selects it.
+        waterSurfaceFrozen = phase == Continuation.ENTER
+                || phase != Continuation.NONE && state.isGamePaused();
+        if (waterSurfaceFrozen) frozenWaterSurfaceFrames++;
     }
 
     void applyTouchResponses(PlayableEntity player) {
         var nativeOrder = com.openggf.game.session.WorldSessionPolicyAccess.getService(
                 levelManager.getWorldSession(), com.openggf.game.competition.NativeTouchResponseOrder.class);
         boolean nativePlayer = nativeOrder != null && nativeOrder.owns(player);
-        if (nativePlayer) {
+        var module = levelManager.activeGameModule();
+        boolean ringsFirst = nativePlayer || (module != null
+                && module.getGameService(StageRingTouchOrder.class) == StageRingTouchOrder.BEFORE_OBJECTS);
+        if (ringsFirst) {
             collectRingsForTouchResponse(player);
+        }
+        if (nativePlayer) {
             nativeOrder.afterRings(player);
         }
         if (levelManager.objectManager != null) {
@@ -31,12 +60,16 @@ final class LevelFrameRuntimeUpdater {
                     levelManager.frameCounter,
                     true);
         }
-        if (!nativePlayer) collectRingsForTouchResponse(player);
+        if (!ringsFirst) collectRingsForTouchResponse(player);
     }
 
     private void collectRingsForTouchResponse(PlayableEntity player) {
         if (levelManager.ringManager != null && player instanceof com.openggf.sprites.playable.AbstractPlayableSprite playable && !playable.getDead()) {
-            levelManager.ringManager.collectAttractedRing(playable, levelManager.frameCounter);
+            // S3K scans attracted rings with the retained dynamic objects.
+            // Placed rings still have their independent player-side test.
+            if (!ObjectManagerInternalAccess.usesRetainedTouchResponseList(levelManager.objectManager)) {
+                levelManager.ringManager.collectAttractedRing(playable, levelManager.frameCounter);
+            }
             levelManager.ringManager.attractStageRings(playable);
             if (!levelManager.ringManager.usesObjectTouchCollection()) {
                 levelManager.ringManager.collectStageRings(playable, levelManager.frameCounter);
@@ -64,12 +97,25 @@ final class LevelFrameRuntimeUpdater {
 
     void updateLevelState(com.openggf.sprites.playable.AbstractPlayableSprite playable,
             com.openggf.game.session.WorldSession worldSession) {
+        // A hosted runway is outside competition time, including the
+        // destination approach up to and including its native trigger.
+        if (LevelFrameRuntimeAccess.runwayHoldsClock(levelManager)) return;
         if (levelManager.levelGamestate != null) {
             var roster = com.openggf.game.competition.NativeCompetitionRoster.from(worldSession);
             if (roster == null) {
-                if (!levelManager.isHudSuppressed()) levelManager.levelGamestate.update();
-                if (levelManager.levelGamestate.isTimeOver() && playable != null && !playable.getDead()) {
-                    playable.applyHurtOrDeath(0, com.openggf.game.DamageCause.TIME_OVER, false);
+                var game = levelManager.boundaryGameState();
+                // The ordinary body can run with pause set. HUD_Update .chktime
+                // (_inc/HUD Update.asm:33-37), Hud_ChkTime (s2.asm:87894-87898),
+                // and loc_DD64 (sonic3k.asm:17742-17745) hold the timer and Time Over.
+                if (game != null && game.isGamePaused() || LevelDebugPlacement.freezesLevelTimer(levelManager, game)) return;
+                var state = levelManager.levelGamestate;
+                if (!levelManager.isHudSuppressed()) state.update();
+                if (state.isTimeOver() && playable != null) {
+                    if (LevelDebugPlacement.preventsTimeOver(playable)) {
+                        state.setTimerFrames(state.getTimerFrames() - 60L * 60L);
+                    } else if (!playable.getDead()) {
+                        playable.applyHurtOrDeath(0, com.openggf.game.DamageCause.TIME_OVER, false);
+                    }
                 }
             } else {
                 // One canonical world tick owns both native timer banks. Split
@@ -88,14 +134,7 @@ final class LevelFrameRuntimeUpdater {
     }
 
     void updateParallaxAndAnimatedContent() {
-        if (levelManager.parallaxManager != null) {
-            levelManager.parallaxManager.update(
-                    levelManager.currentZone,
-                    levelManager.currentAct,
-                    levelManager.camera,
-                    levelManager.frameCounter,
-                    levelManager.level);
-        }
+        updateParallax(false);
         if (levelManager.animatedPatternManager != null) {
             levelManager.animatedPatternManager.update();
         }
@@ -171,20 +210,16 @@ final class LevelFrameRuntimeUpdater {
         if (levelManager.parallaxManager == null || levelManager.camera == null) {
             return;
         }
-        if (rebuild) levelManager.parallaxManager.rebuildDerivedOutput(
-                levelManager.currentZone,
-                levelManager.currentAct,
-                levelManager.camera,
-                levelManager.frameCounter,
-                levelManager.level);
-        else levelManager.parallaxManager.update(
-                levelManager.currentZone,
-                levelManager.currentAct,
-                levelManager.camera,
-                levelManager.frameCounter,
-                levelManager.level);
+        updateParallax(rebuild);
         levelManager.camera.setShakeOffsets(
                 levelManager.parallaxManager.getShakeOffsetX(),
                 levelManager.parallaxManager.getShakeOffsetY());
+    }
+
+    private void updateParallax(boolean rebuild) {
+        if (levelManager.parallaxManager == null) return;
+        levelManager.parallaxManager.updateLevelOutput(levelManager.currentZone, levelManager.currentAct,
+                levelManager.camera, levelManager.frameCounter, levelManager.level, rebuild,
+                levelManager.runway.distance());
     }
 }

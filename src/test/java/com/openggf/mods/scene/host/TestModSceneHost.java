@@ -15,6 +15,8 @@ import com.openggf.audio.AudioManager;
 import com.openggf.audio.StreamedMusicPort;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.TouchMenuPointer;
+import com.openggf.platform.HostWindow.TouchAction;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.GameModule;
@@ -208,6 +210,20 @@ class TestModSceneHost {
             @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
         }), services(new ArrayList<>()), 320, 224);
         assertFalse(retained[0].audio().playSfx("voice-alert"));
+        var audio = retained[0].audio();
+        assertFalse(audio.playGeneratedSfx(8000, new short[4000]));
+        assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(8000, new short[4001]));
+        assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(7999, new short[1]));
+        assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(48001, new short[1]));
+        assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(24000, new short[0]));
+        assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(24000, null));
+        assertTrue(audio.playSample(8000, new short[80_000], 1, -1).isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> audio.playSample(8000, new short[80_001], 1, 0));
+        assertThrows(IllegalArgumentException.class, () -> audio.playSample(48001, new short[1], 1, 0));
+        assertThrows(IllegalArgumentException.class, () -> audio.playSample(24000, new short[1], 1.1f, 0));
+        assertThrows(IllegalArgumentException.class, () -> audio.playSample(24000, new short[1], 1, Float.NaN));
+        assertFalse(audio.playSfx("s2", 0xB5));
+        assertFalse(audio.playMusic(Map.of()));
         assertThrows(IllegalArgumentException.class, () -> retained[0].audio().playSfx("../alert"));
         host.close();
     }
@@ -465,6 +481,23 @@ class TestModSceneHost {
         assertTrue(seen.get(2).rightDown() && !seen.get(2).rightPressed(), "held, not pressed again");
         assertTrue(seen.get(3).rightReleased() && !seen.get(3).rightDown());
         assertFalse(seen.get(4).lastInputWasMouse(), "a key press hands the last input back to the keyboard");
+
+        var touch = new TouchMenuPointer();
+        touch.touchScene(input, 1, TouchAction.DOWN, 200, 80);
+        touch.touchScene(input, 1, TouchAction.UP, 200, 80);
+        tick.run();
+        tick.run();
+        assertTrue(seen.get(5).leftPressed() && seen.get(5).leftDown(), "quick taps survive until the scene tick");
+        assertTrue(seen.get(6).leftReleased());
+        touch.touchScene(input, 2, TouchAction.DOWN, 100, 80);
+        tick.run();
+        touch.touchScene(input, 2, TouchAction.MOVE, 160, 80);
+        tick.run();
+        assertEquals(80, seen.get(8).x());
+        assertTrue(seen.get(8).leftDown() && !seen.get(8).leftPressed());
+        touch.cancel();
+        tick.run();
+        assertTrue(seen.get(9).leftReleased());
         host.close();
     }
 
@@ -819,8 +852,8 @@ class TestModSceneHost {
         var session = com.openggf.control.InputHandlerInternalAccess.textInput(input);
         Object previousCourse = new Object();
         com.openggf.control.InputHandlerInternalAccess.captureKeyboardText(input, previousCourse);
-        session.preedit(com.openggf.control.Composition.fromCodepoints("古".codePoints().toArray(), new int[] {1}, 0, 1));
-        session.preedit(com.openggf.control.Composition.EMPTY);
+        session.preedit(com.openggf.platform.text.Composition.fromCodepoints("古".codePoints().toArray(), new int[] {1}, 0, 1));
+        session.preedit(com.openggf.platform.text.Composition.EMPTY);
         com.openggf.control.MenuInput.handleCharEvent(input, '古');
         var typed = new ArrayList<String>();
         var host = new ModSceneHost();

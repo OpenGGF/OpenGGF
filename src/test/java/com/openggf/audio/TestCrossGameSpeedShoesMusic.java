@@ -12,6 +12,7 @@ import com.openggf.game.sonic1.audio.Sonic1SmpsSequencerConfig;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2SmpsConstants;
 import com.openggf.game.sonic2.audio.Sonic2SmpsSequencerConfig;
+import com.openggf.game.sonic3k.audio.Sonic3kAudioRules;
 import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
 import com.openggf.game.sonic3k.audio.Sonic3kSmpsSequencerConfig;
 import com.openggf.game.sonic3k.audio.smps.Sonic3kCoordFlagHandler;
@@ -140,8 +141,10 @@ class TestCrossGameSpeedShoesMusic {
                 "music-" + musicId);
         music.setId(musicId);
         loader.musicResults.put(musicId, music);
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(
-                loader, speedUpCommand, slowDownCommand, speedMode) {
+        AudioRules rules = speedMode == GameAudioProfile.SpeedMode.FRAME_MULTIPLY
+                ? Sonic3kAudioRules.RULES : AudioRules.DEFAULT;
+        audio.setAudio(new AudioTestFixtures.StubAudioProfile(
+                loader, speedUpCommand, slowDownCommand) {
             @Override
             public SmpsSequencerConfig getSequencerConfig() {
                 return config;
@@ -160,7 +163,7 @@ class TestCrossGameSpeedShoesMusic {
                     owner.register("s3k", Sonic3kCoordFlagHandler::new);
                 }
             }
-        });
+        }, rules);
         audio.setRom(new Rom());
     }
 

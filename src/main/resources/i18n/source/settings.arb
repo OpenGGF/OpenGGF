@@ -1,5 +1,13 @@
 {
   "@@locale": "en",
+  "settings.key.display_japanese_graphics.label": "Japanese graphics",
+  "@settings.key.display_japanese_graphics.label": {
+    "description": "Settings label for the Japanese console artwork in Sonic 2 and Sonic 3 & Knuckles."
+  },
+  "settings.key.display_japanese_graphics.help": "Show Miles instead of Tails and hide trademark symbols in Sonic 2 and Sonic 3 & Knuckles.",
+  "@settings.key.display_japanese_graphics.help": {
+    "description": "Miles and Tails refer to the same character. The original artwork uses these names in Latin letters."
+  },
   "settings.key.display_sprite_scanline_limit.label": "Sprite scanline limit",
   "@settings.key.display_sprite_scanline_limit.label": {
     "description": "Settings label for stable configuration key DISPLAY_SPRITE_SCANLINE_LIMIT (display.spriteScanlineLimit)."
@@ -104,6 +112,30 @@
   "@settings.key.widescreen_deadzone_mode.help": {
     "description": "Settings help for stable configuration key WIDESCREEN_DEADZONE_MODE. Technical YAML documentation remains separate."
   },
+  "settings.key.widescreen_draw_mode.label": "Wide screen gameplay",
+  "@settings.key.widescreen_draw_mode.label": {
+    "description": "Settings label for stable configuration key WIDESCREEN_DRAW_MODE (display.widescreenDrawMode)."
+  },
+  "settings.key.widescreen_draw_mode.help": "Edge lets objects wake up across the whole wide screen. Native keeps the original game's screen for gameplay and shows the extra width as scenery, so every screen size plays the same.",
+  "@settings.key.widescreen_draw_mode.help": {
+    "description": "Settings help for stable configuration key WIDESCREEN_DRAW_MODE. Technical YAML documentation remains separate."
+  },
+  "settings.key.object_slot_capacity.label": "Object slot limit",
+  "@settings.key.object_slot_capacity.label": {
+    "description": "Settings label for OBJECT_SLOT_CAPACITY (objects.slotCapacity)."
+  },
+  "settings.key.object_slot_capacity.help": "Auto adds room for objects in Edge widescreen or when a mutator needs it. Applies at the next fresh level load.",
+  "@settings.key.object_slot_capacity.help": {
+    "description": "Settings help for the object slot limit."
+  },
+  "settings.key.widescreen_dormant_style.label": "Sleeping objects",
+  "@settings.key.widescreen_dormant_style.label": {
+    "description": "Settings label for stable configuration key WIDESCREEN_DORMANT_STYLE (display.widescreenDormantStyle)."
+  },
+  "settings.key.widescreen_dormant_style.help": "In Native mode, how objects that have not woken up yet look in the extra width.",
+  "@settings.key.widescreen_dormant_style.help": {
+    "description": "Settings help for stable configuration key WIDESCREEN_DORMANT_STYLE. Technical YAML documentation remains separate."
+  },
   "settings.key.display_hud_anchor.label": "HUD position",
   "@settings.key.display_hud_anchor.label": {
     "description": "Settings label for stable configuration key DISPLAY_HUD_ANCHOR (display.hudAnchor)."
@@ -156,7 +188,7 @@
   "@settings.key.display_interpolation.label": {
     "description": "Settings label for stable configuration key DISPLAY_INTERPOLATION (display.interpolation)."
   },
-  "settings.key.display_interpolation.help": "Smooths motion between game ticks. Works when pictures run faster than the region rate. Adds up to one tick of visual latency. Recordings and screenshots stay exact.",
+  "settings.key.display_interpolation.help": "Smooths motion above the region rate and at fractional Game Speed in levels. Adds up to one native tick of visual latency. Live recordings and screenshots stay exact.",
   "@settings.key.display_interpolation.help": {
     "description": "Settings help for stable configuration key DISPLAY_INTERPOLATION."
   },
@@ -360,6 +392,22 @@
   "@settings.key.audio_enabled.help": {
     "description": "Settings help for stable configuration key AUDIO_ENABLED. Technical YAML documentation remains separate."
   },
+  "settings.key.audio_music_volume.label": "Music volume",
+  "@settings.key.audio_music_volume.label": {
+    "description": "Settings label for stable configuration key AUDIO_MUSIC_VOLUME (audio.musicVolume)."
+  },
+  "settings.key.audio_music_volume.help": "Game music volume. At 0% music is silent and sound effects still play, which suits recording.",
+  "@settings.key.audio_music_volume.help": {
+    "description": "Settings help for stable configuration key AUDIO_MUSIC_VOLUME. Technical YAML documentation remains separate."
+  },
+  "settings.key.audio_sfx_volume.label": "Sound effects volume",
+  "@settings.key.audio_sfx_volume.label": {
+    "description": "Settings label for stable configuration key AUDIO_SFX_VOLUME (audio.sfxVolume)."
+  },
+  "settings.key.audio_sfx_volume.help": "Game sound effects volume.",
+  "@settings.key.audio_sfx_volume.help": {
+    "description": "Settings help for stable configuration key AUDIO_SFX_VOLUME. Technical YAML documentation remains separate."
+  },
   "settings.key.audio_hub_music_enabled.label": "Hub music",
   "@settings.key.audio_hub_music_enabled.label": {
     "description": "Settings label for stable configuration key AUDIO_HUB_MUSIC_ENABLED (audio.hubMusicEnabled)."
@@ -447,6 +495,14 @@
   "settings.key.hub_dismissed_notices.help": "Game support notices hidden with Don't show again",
   "@settings.key.hub_dismissed_notices.help": {
     "description": "Settings help for stable configuration key HUB_DISMISSED_NOTICES. Technical YAML documentation remains separate."
+  },
+  "settings.key.setup_guide.label": "Setup guide",
+  "@settings.key.setup_guide.label": {
+    "description": "Settings label for stable configuration key SETUP_GUIDE (hub.setupGuide)."
+  },
+  "settings.key.setup_guide.help": "Whether the setup guide has finished. Clear it to see the guide at the next start; Extras always opens it.",
+  "@settings.key.setup_guide.help": {
+    "description": "Settings help for stable configuration key SETUP_GUIDE. Technical YAML documentation remains separate."
   },
   "settings.key.hub_continue_s1_character.label": "Continue s1 character",
   "@settings.key.hub_continue_s1_character.label": {
@@ -536,6 +592,38 @@
   "@settings.key.sidekick_character_code.help": {
     "description": "Settings help for stable configuration key SIDEKICK_CHARACTER_CODE. Technical YAML documentation remains separate."
   },
+  "settings.key.heroes_mode.label": "Heroes mode",
+  "@settings.key.heroes_mode.label": {
+    "description": "Settings label for stable configuration key HEROES_MODE (characters.heroesMode). Heroes mode lets the player take control of another member of the character team."
+  },
+  "settings.key.heroes_mode.help": "With a sidekick team, the switch shortcuts or a pad's triggers hand control to another team member.",
+  "@settings.key.heroes_mode.help": {
+    "description": "Settings help for stable configuration key HEROES_MODE. Technical YAML documentation remains separate."
+  },
+  "settings.key.heroes_switch_back_key.label": "Heroes: previous character",
+  "@settings.key.heroes_switch_back_key.label": {
+    "description": "Settings label for stable configuration key HEROES_SWITCH_BACK_KEY (characters.heroesSwitchBackKey)."
+  },
+  "settings.key.heroes_switch_back_key.help": "In Heroes mode, take control of the previous team member; a pad's left trigger also does.",
+  "@settings.key.heroes_switch_back_key.help": {
+    "description": "Settings help for stable configuration key HEROES_SWITCH_BACK_KEY. Technical YAML documentation remains separate."
+  },
+  "settings.key.heroes_switch_forward_key.label": "Heroes: next character",
+  "@settings.key.heroes_switch_forward_key.label": {
+    "description": "Settings label for stable configuration key HEROES_SWITCH_FORWARD_KEY (characters.heroesSwitchForwardKey)."
+  },
+  "settings.key.heroes_switch_forward_key.help": "In Heroes mode, take control of the next team member; a pad's right trigger also does.",
+  "@settings.key.heroes_switch_forward_key.help": {
+    "description": "Settings help for stable configuration key HEROES_SWITCH_FORWARD_KEY. Technical YAML documentation remains separate."
+  },
+  "settings.heroes.needs_a_sidekick": "Needs a sidekick: this game has none. Borrow from another game in Game Setup, or use a mod that adds characters.",
+  "@settings.heroes.needs_a_sidekick": {
+    "description": "Settings help in place of the Heroes mode description when the current game cannot field a sidekick team. Borrow from names the Game Setup row for cross-game donation."
+  },
+  "settings.heroes.unavailable_flash": "Needs a sidekick",
+  "@settings.heroes.unavailable_flash": {
+    "description": "Short footer status flashed when the player tries to change the greyed-out Heroes mode setting; keep it under about 16 characters."
+  },
   "settings.key.data_select_extra_player_combos.label": "Extra character teams",
   "@settings.key.data_select_extra_player_combos.label": {
     "description": "Settings label for stable configuration key DATA_SELECT_EXTRA_PLAYER_COMBOS (characters.dataSelectExtraCombos)."
@@ -567,6 +655,38 @@
   "settings.key.sonic_3k_rom.help": "Filename of the Sonic 3&K ROM",
   "@settings.key.sonic_3k_rom.help": {
     "description": "Settings help for stable configuration key SONIC_3K_ROM. Technical YAML documentation remains separate."
+  },
+  "settings.key.sonic_cd_disc.label": "Sonic CD disc (.cue/.chd)",
+  "@settings.key.sonic_cd_disc.label": {
+    "description": "Settings label for stable configuration key SONIC_CD_DISC (roms.soniccd)."
+  },
+  "settings.key.sonic_cd_disc.help": "Path of the Sonic CD (USA) disc's .cue sheet or lossless .chd; blank finds the disc in the ROM folder",
+  "@settings.key.sonic_cd_disc.help": {
+    "description": "Settings help for stable configuration key SONIC_CD_DISC. Technical YAML documentation remains separate."
+  },
+  "settings.key.sonic_3_rom.label": "Sonic 3 cartridge",
+  "@settings.key.sonic_3_rom.label": {
+    "description": "Settings label for stable configuration key SONIC_3_ROM (roms.sonic3)."
+  },
+  "settings.key.sonic_3_rom.help": "Path to the Sonic 3 half of a split pair",
+  "@settings.key.sonic_3_rom.help": {
+    "description": "Settings help for stable configuration key SONIC_3_ROM. Technical YAML documentation remains separate."
+  },
+  "settings.key.sonic_knuckles_rom.label": "Sonic & Knuckles cartridge",
+  "@settings.key.sonic_knuckles_rom.label": {
+    "description": "Settings label for stable configuration key SONIC_KNUCKLES_ROM (roms.sonicKnuckles)."
+  },
+  "settings.key.sonic_knuckles_rom.help": "Path to the Sonic & Knuckles half of a split pair",
+  "@settings.key.sonic_knuckles_rom.help": {
+    "description": "Settings help for stable configuration key SONIC_KNUCKLES_ROM. Technical YAML documentation remains separate."
+  },
+  "settings.key.knuckles_in_sonic_2_rom.label": "Knuckles in Sonic 2 lock-on",
+  "@settings.key.knuckles_in_sonic_2_rom.label": {
+    "description": "Settings label for stable configuration key KNUCKLES_IN_SONIC_2_ROM (roms.knucklesInSonic2)."
+  },
+  "settings.key.knuckles_in_sonic_2_rom.help": "Path to the optional Knuckles in Sonic 2 lock-on dump",
+  "@settings.key.knuckles_in_sonic_2_rom.help": {
+    "description": "Settings help for stable configuration key KNUCKLES_IN_SONIC_2_ROM. Technical YAML documentation remains separate."
   },
   "settings.key.roms_directory.label": "ROM folder",
   "@settings.key.roms_directory.label": {
@@ -896,6 +1016,14 @@
   "@settings.key.launch_s3k_main_character.help": {
     "description": "Settings help for stable configuration key LAUNCH_S3K_MAIN_CHARACTER. Technical YAML documentation remains separate."
   },
+  "settings.key.launch_s3k_soundtrack.label": "Soundtrack",
+  "@settings.key.launch_s3k_soundtrack.label": {
+    "description": "Music selection in Sonic 3 & Knuckles Game Setup."
+  },
+  "settings.key.launch_s3k_soundtrack.help": "Changes music and jingles. Sound effects stay the same.",
+  "@settings.key.launch_s3k_soundtrack.help": {
+    "description": "Help for the Sonic 3 & Knuckles soundtrack selection."
+  },
   "settings.key.launch_s3k_sidekick.label": "S3K: Sidekick",
   "@settings.key.launch_s3k_sidekick.label": {
     "description": "Settings label for stable configuration key LAUNCH_S3K_SIDEKICK (launch.s3k.sidekick)."
@@ -920,11 +1048,11 @@
   "@settings.key.discord_rich_presence_show_timer.help": {
     "description": "Settings help for stable configuration key DISCORD_RICH_PRESENCE_SHOW_TIMER. Technical YAML documentation remains separate."
   },
-  "settings.key.discord_rich_presence_show_zone.label": "Show zone and act in Discord",
+  "settings.key.discord_rich_presence_show_zone.label": "Show zone or stage in Discord",
   "@settings.key.discord_rich_presence_show_zone.label": {
     "description": "Settings label for stable configuration key DISCORD_RICH_PRESENCE_SHOW_ZONE (discord.showZone)."
   },
-  "settings.key.discord_rich_presence_show_zone.help": "Show the zone and act in Discord.",
+  "settings.key.discord_rich_presence_show_zone.help": "Show the zone and act, special stage number or bonus stage name in Discord.",
   "@settings.key.discord_rich_presence_show_zone.help": {
     "description": "Settings help for stable configuration key DISCORD_RICH_PRESENCE_SHOW_ZONE. Technical YAML documentation remains separate."
   },
@@ -1024,6 +1152,22 @@
   "@settings.key.capture_toggle_key.help": {
     "description": "Settings help for stable configuration key CAPTURE_TOGGLE_KEY. Technical YAML documentation remains separate."
   },
+  "settings.key.level_debug_mode.label": "Level debug mode",
+  "@settings.key.level_debug_mode.label": {
+    "description": "Settings label for LEVEL_DEBUG_MODE (debug.flags.levelDebugMode)."
+  },
+  "settings.key.level_debug_mode.help": "Use the cartridge cheat and placement controls where supported, or select engine free-fly for the debug movement shortcut.",
+  "@settings.key.level_debug_mode.help": {
+    "description": "Settings help for LEVEL_DEBUG_MODE."
+  },
+  "settings.value.engine": "Engine free-fly",
+  "@settings.value.engine": {
+    "description": "Level debug mode setting for the engine movement shortcut."
+  },
+  "settings.value.rom": "ROM placement",
+  "@settings.value.rom": {
+    "description": "Level debug mode setting for the cartridge item placement controls."
+  },
   "settings.key.debug_view_enabled.label": "Debug tools",
   "@settings.key.debug_view_enabled.label": {
     "description": "Settings label for stable configuration key DEBUG_VIEW_ENABLED (debug.flags.debugView)."
@@ -1087,6 +1231,14 @@
   "settings.key.debug_last_checkpoint_key.help": "Reload at the furthest-right checkpoint",
   "@settings.key.debug_last_checkpoint_key.help": {
     "description": "Settings help for stable configuration key DEBUG_LAST_CHECKPOINT_KEY. Technical YAML documentation remains separate."
+  },
+  "settings.key.audio_fm_core_toggle_key.label": "FM sound chip toggle shortcut",
+  "@settings.key.audio_fm_core_toggle_key.label": {
+    "description": "Settings label for stable configuration key AUDIO_FM_CORE_TOGGLE_KEY (debug.keys.fmCoreToggle)."
+  },
+  "settings.key.audio_fm_core_toggle_key.help": "Optional debug shortcut to switch between the fast and accurate FM sound chips live (unbound by default)",
+  "@settings.key.audio_fm_core_toggle_key.help": {
+    "description": "Settings help for stable configuration key AUDIO_FM_CORE_TOGGLE_KEY. Technical YAML documentation remains separate."
   },
   "settings.key.level_select_key.label": "Level select shortcut",
   "@settings.key.level_select_key.label": {
@@ -1428,6 +1580,50 @@
   "@settings.value.FIT": {
     "description": "OpenGGF host UI: settings.value.FIT. Translate the complete message; preserve named arguments."
   },
+  "settings.value.custom": "Custom",
+  "@settings.value.custom": {
+    "description": "Source choice for a team with individually assigned games."
+  },
+  "settings.key.cross_game_donations.label": "Team",
+  "@settings.key.cross_game_donations.label": {
+    "description": "Short label for the saved team sources. Keep game abbreviations."
+  },
+  "settings.key.cross_game_donations.help": "One source per player, in order. For example, s2,s3k.",
+  "@settings.key.cross_game_donations.help": {
+    "description": "Custom team sources in roster order. Preserve the literal game codes and separator in s2,s3k."
+  },
+  "settings.key.launch_s1_donations.label": "S1 · Team",
+  "@settings.key.launch_s1_donations.label": {
+    "description": "Short label for the saved team sources. Keep game abbreviations."
+  },
+  "settings.key.launch_s1_donations.help": "One source per player, in order. For example, s2,s3k.",
+  "@settings.key.launch_s1_donations.help": {
+    "description": "Custom team sources in roster order. Preserve the literal game codes and separator in s2,s3k."
+  },
+  "settings.key.launch_s2_donations.label": "S2 · Team",
+  "@settings.key.launch_s2_donations.label": {
+    "description": "Short label for the saved team sources. Keep game abbreviations."
+  },
+  "settings.key.launch_s2_donations.help": "One source per player, in order. For example, s2,s3k.",
+  "@settings.key.launch_s2_donations.help": {
+    "description": "Custom team sources in roster order. Preserve the literal game codes and separator in s2,s3k."
+  },
+  "settings.key.launch_s3k_donations.label": "S3K · Team",
+  "@settings.key.launch_s3k_donations.label": {
+    "description": "Short label for the saved team sources. Keep game abbreviations."
+  },
+  "settings.key.launch_s3k_donations.help": "One source per player, in order. For example, s2,s3k.",
+  "@settings.key.launch_s3k_donations.help": {
+    "description": "Custom team sources in roster order. Preserve the literal game codes and separator in s2,s3k."
+  },
+  "settings.key.launch_cd_donations.label": "SCD · Team",
+  "@settings.key.launch_cd_donations.label": {
+    "description": "Short label for the saved team sources. Keep game abbreviations."
+  },
+  "settings.key.launch_cd_donations.help": "One source per player, in order. For example, s2,s3k.",
+  "@settings.key.launch_cd_donations.help": {
+    "description": "Custom team sources in roster order. Preserve the literal game codes and separator in s2,s3k."
+  },
   "settings.value.s1": "Sonic 1",
   "@settings.value.s1": {
     "description": "OpenGGF host UI: settings.value.s1. Translate the complete message; preserve named arguments."
@@ -1460,13 +1656,25 @@
   "@settings.value.size": {
     "description": "OpenGGF host UI: settings.value.size. Translate the complete message; preserve named arguments."
   },
+  "settings.value.s3": "Sonic 3",
+  "@settings.value.s3": {
+    "description": "Original Sonic 3 music in the Sonic 3 & Knuckles soundtrack selection."
+  },
   "settings.value.s3k": "Sonic 3 & Knuckles",
   "@settings.value.s3k": {
     "description": "OpenGGF host UI: settings.value.s3k. Translate the complete message; preserve named arguments."
   },
+  "settings.value.scd": "Sonic CD",
+  "@settings.value.scd": {
+    "description": "OpenGGF host UI: settings.value.scd. Translate the complete message; preserve named arguments."
+  },
   "settings.value.on": "On",
   "@settings.value.on": {
     "description": "OpenGGF host UI: settings.value.on. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.unavailable": "Unavailable",
+  "@settings.value.unavailable": {
+    "description": "Value shown on a settings row that cannot be used with the current game, such as Heroes mode without sidekicks."
   },
   "settings.value.FINAL": "FINAL",
   "@settings.value.FINAL": {
@@ -1511,6 +1719,34 @@
   "settings.value.LEFT_EDGE": "Left edge",
   "@settings.value.LEFT_EDGE": {
     "description": "OpenGGF host UI: settings.value.LEFT_EDGE. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.EDGE": "Edge",
+  "@settings.value.EDGE": {
+    "description": "OpenGGF host UI: settings.value.EDGE. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.NATIVE": "Native",
+  "@settings.value.NATIVE": {
+    "description": "OpenGGF host UI: settings.value.NATIVE. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.ROM": "ROM limit",
+  "@settings.value.ROM": {
+    "description": "Option that uses the original game's object slot limit."
+  },
+  "settings.value.EXTENDED": "Extended",
+  "@settings.value.EXTENDED": {
+    "description": "Option that allows extra object slots after the original table fills."
+  },
+  "settings.value.GREYSCALE": "Greyscale",
+  "@settings.value.GREYSCALE": {
+    "description": "OpenGGF host UI: settings.value.GREYSCALE. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.NORMAL": "Normal colour",
+  "@settings.value.NORMAL": {
+    "description": "OpenGGF host UI: settings.value.NORMAL. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.HIDDEN": "Hidden",
+  "@settings.value.HIDDEN": {
+    "description": "OpenGGF host UI: settings.value.HIDDEN. Translate the complete message; preserve named arguments."
   },
   "settings.value.PROPORTIONAL": "Scale with screen width",
   "@settings.value.PROPORTIONAL": {
@@ -1993,6 +2229,73 @@
   "@settings.screen.unbind_this_shortcut": {
     "description": "OpenGGF host UI: settings.screen.unbind_this_shortcut. Translate the complete message; preserve named arguments."
   },
+  "settings.category.mods": "Mods",
+  "@settings.category.mods": {
+    "description": "Settings tab for enabled mods with preferences."
+  },
+  "settings.mods.intro": "Choose a mod to change its settings.",
+  "@settings.mods.intro": {
+    "description": "Help when the Mods tab is in focus."
+  },
+  "settings.mods.scope": "Changes apply the next time you start this mod. Engine settings are saved separately.",
+  "@settings.mods.scope": {
+    "description": "Save scope for a group of mod preferences."
+  },
+  "settings.mods.binding_help": "Press a key or use a controller to replace that binding. The other one stays the same.",
+  "@settings.mods.binding_help": {
+    "description": "Each action has a keyboard and a controller binding."
+  },
+  "settings.mods.reset": "Restore defaults",
+  "@settings.mods.reset": {
+    "description": "Action to restore the current group."
+  },
+  "settings.mods.reset_prompt": "Restore the defaults for this group?",
+  "@settings.mods.reset_prompt": {
+    "description": "Confirm before resetting a group of mod preferences."
+  },
+  "settings.mods.reset_help": "Restore the original values for this group. Other groups stay as they are.",
+  "@settings.mods.reset_help": {
+    "description": "Help for the mod group reset action."
+  },
+  "settings.mods.save_prompt": "Save changes to this group?",
+  "@settings.mods.save_prompt": {
+    "description": "The player is leaving the group with unsaved changes."
+  },
+  "settings.mods.unreadable": "This settings file is unreadable or uses a different version. It has been left untouched.",
+  "@settings.mods.unreadable": {
+    "description": "Shown instead of opening an incompatible mod save."
+  },
+  "settings.mods.listening": "Listening…",
+  "@settings.mods.listening": {
+    "description": "Waiting for a new key or gamepad binding."
+  },
+  "settings.mods.capture": "Press a key or button, pull a trigger or move a stick. Tap {button} to bind it.",
+  "@settings.mods.capture": {
+    "description": "During capture, a tap binds the east face button and a hold cancels.",
+    "placeholders": {
+      "button": {"type": "String"}
+    }
+  },
+  "settings.mods.hold_cancel": "HOLD TO CANCEL",
+  "@settings.mods.hold_cancel": {
+    "description": "Hint beside the gamepad back button."
+  },
+  "settings.mods.clear": "UNBIND",
+  "@settings.mods.clear": {
+    "description": "Clear one keyboard or controller binding."
+  },
+  "settings.mods.pad": "Pad {number} · {button}",
+  "@settings.mods.pad": {
+    "description": "One-based controller number followed by a physical button or axis name.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "button": {
+        "type": "String"
+      }
+    }
+  },
   "settings.category.display": "Display",
   "@settings.category.display": {
     "description": "OpenGGF host UI: settings.category.display. Translate the complete message; preserve named arguments."
@@ -2264,14 +2567,13 @@
       }
     }
   },
-  "settings.sidekicks.add_help": "Adds a sidekick to the end of the line, up to {max}.",
+  "settings.sidekicks.add_help": "Adds a sidekick to the end of the line.",
   "@settings.sidekicks.add_help": {
-    "description": "Sidekick team editor in Settings: help for Add sidekick.",
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
+    "description": "Settings team editor: help for the Add sidekick row."
+  },
+  "settings.sidekicks.performance_warning": "Large teams may slow the game down.",
+  "@settings.sidekicks.performance_warning": {
+    "description": "Settings team editor: performance warning for teams with more than 32 CPU sidekicks."
   },
   "settings.sidekicks.default_help": "Restores the stock line: {team}.",
   "@settings.sidekicks.default_help": {
@@ -2408,7 +2710,7 @@
   "@settings.key.rewind_budget_scope.label": {
     "description": "Rewind budget label."
   },
-  "settings.key.rewind_budget_scope.help": "Choose when your rewind allowance refills. Replaying the same boundary never refills it again.",
+  "settings.key.rewind_budget_scope.help": "Choose when your rewind allowance refills, or Never to spend it once. Replaying the same boundary never refills it again.",
   "@settings.key.rewind_budget_scope.help": {
     "description": "Rewind budget help."
   },
@@ -2460,6 +2762,14 @@
   "@settings.rewind.scope.zone": {
     "description": "Rewind budget setting text."
   },
+  "settings.rewind.scope.never": "Never",
+  "@settings.rewind.scope.never": {
+    "description": "Rewind budget setting text: the allowance is spent once and never refills."
+  },
+  "settings.rewind.never_refills_help": "Not used while Rewind is Never.",
+  "@settings.rewind.never_refills_help": {
+    "description": "Rewind budget setting text: why Refill on life loss is inactive under the Never scope."
+  },
   "settings.rewind.unlimited": "Unlimited",
   "@settings.rewind.unlimited": {
     "description": "Rewind budget setting text."
@@ -2489,6 +2799,10 @@
   "@settings.value.zone": {
     "description": "Rewind setting enum display value."
   },
+  "settings.value.never": "Never",
+  "@settings.value.never": {
+    "description": "Rewind setting enum display value."
+  },
   "settings.value.unlimited": "Unlimited",
   "@settings.value.unlimited": {
     "description": "Rewind setting enum display value."
@@ -2516,5 +2830,78 @@
   "settings.value.60": "60 s",
   "@settings.value.60": {
     "description": "Rewind setting enum display value."
+  },
+  "settings.key.launch_cd_rewind.label": "Sonic CD: Rewind",
+  "@settings.key.launch_cd_rewind.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_REWIND."
+  },
+  "settings.key.launch_cd_rewind.help": "Use the global rewind setting, or turn rewind on or off for Sonic CD.",
+  "@settings.key.launch_cd_rewind.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_REWIND."
+  },
+  "settings.key.launch_cd_cross_game_source.label": "Sonic CD: Borrow from",
+  "@settings.key.launch_cd_cross_game_source.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_CROSS_GAME_SOURCE."
+  },
+  "settings.key.launch_cd_cross_game_source.help": "Choose the cartridge game supplying characters and abilities for Sonic CD.",
+  "@settings.key.launch_cd_cross_game_source.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_CROSS_GAME_SOURCE."
+  },
+  "settings.key.launch_cd_debug_tools.label": "Sonic CD: Debug tools",
+  "@settings.key.launch_cd_debug_tools.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_DEBUG_TOOLS."
+  },
+  "settings.key.launch_cd_debug_tools.help": "Use the global debug setting, or turn debug tools on or off for Sonic CD.",
+  "@settings.key.launch_cd_debug_tools.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_DEBUG_TOOLS."
+  },
+  "settings.key.launch_cd_aspect.label": "Sonic CD: Screen shape",
+  "@settings.key.launch_cd_aspect.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_ASPECT."
+  },
+  "settings.key.launch_cd_aspect.help": "Use the global screen shape, or choose a screen shape for Sonic CD.",
+  "@settings.key.launch_cd_aspect.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_ASPECT."
+  },
+  "settings.key.launch_cd_main_character.label": "Sonic CD: Main character",
+  "@settings.key.launch_cd_main_character.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_MAIN_CHARACTER."
+  },
+  "settings.key.launch_cd_main_character.help": "Choose the main character from the selected donor game.",
+  "@settings.key.launch_cd_main_character.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_MAIN_CHARACTER."
+  },
+  "settings.key.launch_cd_sidekick.label": "Sonic CD: Sidekick",
+  "@settings.key.launch_cd_sidekick.label": {
+    "description": "Settings label for stable configuration key LAUNCH_CD_SIDEKICK."
+  },
+  "settings.key.launch_cd_sidekick.help": "Choose a sidekick from the selected donor game, or play alone.",
+  "@settings.key.launch_cd_sidekick.help": {
+    "description": "Settings help for stable configuration key LAUNCH_CD_SIDEKICK."
+  },
+  "settings.touch.title": "Touch controls",
+  "settings.touch.cancel": "Cancel",
+  "settings.touch.save": "Save changes",
+  "settings.touch.swap": "Swap sides",
+  "settings.touch.movement": "Movement pad",
+  "settings.touch.jump": "Jump / Confirm",
+  "settings.touch.pause": "Pause / Back / Skip",
+  "settings.touch.rewind": "Rewind",
+  "settings.touch.save_error": "Could not save touch controls.",
+  "settings.touch.percent": "{value}%",
+  "settings.touch.size.label": "Control size",
+  "settings.touch.size.help": "Changes the pad and button size.",
+  "settings.touch.opacity.label": "Control opacity",
+  "settings.touch.opacity.help": "Sets how strongly the controls show.",
+  "settings.touch.left_handed.label": "Left-handed layout",
+  "settings.touch.left_handed.help": "Moves the pad to the right.",
+  "settings.touch.vibration.label": "Vibration",
+  "settings.touch.vibration.help": "Pulses on jump and menu confirm.",
+  "@settings.touch.percent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
   }
 }

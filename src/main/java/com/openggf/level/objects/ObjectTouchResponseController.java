@@ -1,10 +1,13 @@
 package com.openggf.level.objects;
 
+import com.openggf.sprites.playable.PlayableArchetype;
+
 import com.openggf.game.mutators.PlayerFluidContextAccess;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.CollisionModel;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.AttractedRingTouchEntry;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.ObjectInteractionRules;
 import com.openggf.game.rules.PlayerCapabilityRules;
@@ -19,17 +22,19 @@ import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.rings.LostRingObjectInstance;
+import com.openggf.level.rings.RingManagerInternalAccess;
 import com.openggf.level.spawn.AbstractPlacementManager;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.DamageCause;
+import com.openggf.game.ShieldType;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.playable.SidekickCpuController;
-import com.openggf.sprites.playable.Tails;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.game.GroundMode;
@@ -90,6 +95,7 @@ final class ObjectTouchResponseController {
     private static final int SHIELD_TOUCH_HALF_SIZE = 0x18;
     private static final int SHIELD_TOUCH_SIZE = SHIELD_TOUCH_HALF_SIZE * 2;
     private static final int SHIELD_REACTION_BOUNCE_BIT = 1 << 3;
+    private static final int SHIELD_REACTION_LIGHTNING_BIT = 1 << 5;
     /**
      * ROM Touch_ChkValue lost-ring re-collection gate (s2.asm:85405-85428): a spilled ring
      * is only collected when {@code invulnerable_time < 90}.
@@ -125,6 +131,62 @@ final class ObjectTouchResponseController {
         }
     }
 
+    /**
+     * One live native touch box, as the main player's next touch pass would read it: the object,
+     * its ROM-centre box (width/height radii from the game's touch table), the decoded category
+     * and the collision property byte (nonzero on a multi-hit boss body).
+     */
+    record LiveTouchBox(ObjectInstance object, int x, int y, int widthRadius, int heightRadius,
+            TouchCategory category, int property) { }
+
+    /**
+     * Read-only view of the main player's live touch boxes, with the scan's own admission gates
+     * (suspension, contact policy, per-frame skip, actor profile, render bit). Objects whose
+     * collision flags are zero (a boss in its post-hit invulnerability, an inactive part) are
+     * absent. Nothing is dispatched or recorded.
+     */
+    List<LiveTouchBox> liveTouchBoxes(PlayableEntity player) {
+        List<LiveTouchBox> out = new java.util.ArrayList<>();
+        var host = objectManager.services().gameModule();
+        boolean requiresObjectRenderBit = host == null || host.getPolicies() == null
+                || host.getPolicies().rules().objectInteraction() == null
+                || host.getPolicies().rules().objectInteraction().touchScanRequiresObjectRenderBit();
+        var policies = com.openggf.game.mutators.NativeObjectPolicyAccess.port(objectManager.services());
+        for (ObjectInstance instance : objectManager.getTouchResponseObjects()) {
+            if (instance == null || objectCallbacks.call(instance, instance::isDestroyed)) continue;
+            if (ObjectDirectionAccess.suspended(objectManager, instance)) continue;
+            if (player != null && policies != null && !policies.permitsContact(instance, player)) continue;
+            if (objectCallbacks.call(instance, instance::isSkipTouchThisFrame)) continue;
+            TouchResponseProvider provider = (TouchResponseProvider) instance;
+            TouchResponseProvider.TouchRegion[] regions = objectCallbacks.call(instance, provider::getMultiTouchRegions);
+            TouchResponseProfile profile = regions != null
+                    ? objectCallbacks.call(instance, () -> provider.getTouchResponseProfile(true))
+                    : objectCallbacks.call(instance, provider::getTouchResponseProfile);
+            if (!isCandidateForActor(false, profile)) continue;
+            if (requiresObjectRenderBit && profile.requiresRenderFlagForTouch()
+                    && instance instanceof AbstractObjectInstance aoi
+                    && !objectCallbacks.call(instance, aoi::isOnScreenForTouch)) continue;
+            int property = objectCallbacks.call(instance, provider::getCollisionProperty) & 0xFF;
+            if (regions != null) {
+                for (var region : regions) {
+                    int flags = region.collisionFlags() & 0xFF;
+                    if (flags == 0) continue;
+                    out.add(new LiveTouchBox(instance, region.x(), region.y(),
+                            table.getWidthRadius(flags & 0x3F), table.getHeightRadius(flags & 0x3F),
+                            decodeCategory(flags, profile), property));
+                }
+                continue;
+            }
+            int flags = objectCallbacks.call(instance, provider::getCollisionFlags) & 0xFF;
+            if (flags == 0) continue;
+            out.add(new LiveTouchBox(instance, objectCallbacks.call(instance, instance::getCollisionX),
+                    objectCallbacks.call(instance, instance::getCollisionY),
+                    table.getWidthRadius(flags & 0x3F), table.getHeightRadius(flags & 0x3F),
+                    decodeCategory(flags, profile), property));
+        }
+        return out;
+    }
+
     boolean hadSpecialTouchThisFrame(PlayableEntity player) {
         return player != null
                 && lastSpecialTouchFrame.getOrDefault(player, Integer.MIN_VALUE) == currentFrameCounter;
@@ -145,8 +207,10 @@ final class ObjectTouchResponseController {
             if (instance == null || objectCallbacks.call(instance, instance::isDestroyed)) {
                 continue;
             }
+            // HyperTouch_ChkValue (sonic3k.asm:21373-21379) reads the render bit
+            // set by the completed sprite pass before dispatching any collision type.
             if (instance instanceof AbstractObjectInstance object
-                    && !objectCallbacks.call(instance, object::isOnScreenForTouch)) {
+                    && !objectCallbacks.call(instance, object::wasVisibleInCompletedSpritePass)) {
                 continue;
             }
             if (!(instance instanceof TouchResponseProvider provider)) {
@@ -162,7 +226,10 @@ final class ObjectTouchResponseController {
             if (category == TouchCategory.ENEMY) {
                 int property = objectCallbacks.call(instance, provider::getCollisionProperty) & 0xFF;
                 if (property == 0 && instance instanceof PoweredScreenAttackable attackable) {
+                    int slot = instance instanceof AbstractObjectInstance enemy
+                            ? objectCallbacks.slotIndex(enemy) : -1;
                     objectCallbacks.run(instance, () -> attackable.onPoweredScreenAttack(player));
+                    retainPoweredEnemyExplosionContact(instance, slot, flags);
                 }
                 continue;
             }
@@ -195,6 +262,54 @@ final class ObjectTouchResponseController {
         }
     }
 
+    private int listedSstSlot(ObjectInstance instance) {
+        return instance instanceof AbstractObjectInstance object && !objectCallbacks.isDestroyed(object)
+                ? objectCallbacks.slotIndex(object) : -1;
+    }
+
+    private int listedSstCollisionFlags(ObjectInstance instance) {
+        return instance instanceof TouchResponseProvider provider
+                ? objectCallbacks.call(instance, provider::getCollisionFlags) & 0xFF : 0;
+    }
+
+    private void retainKilledEnemySst(ObjectInstance enemy, int slot, int flags) {
+        // Touch_EnemyNormal (sonic3k.asm:20981-21006) installs Obj_Explosion over
+        // the enemy's SST without clearing collision_flags; loc_1E626 clears them
+        // only on the explosion's own dispatch (sonic3k.asm:42226-42237). A later
+        // player's Touch_Loop this frame dereferences the listed word and still
+        // tests the enemy's byte (sonic3k.asm:20694-20699).
+        if (flags != 0 && objectManager.carriesSstWordCollisionListThisFrame()) {
+            ObjectManagerInternalAccess.retainPoweredDestroyedEnemySst(objectManager, enemy, slot, flags);
+        }
+    }
+
+    private void retainPoweredEnemyExplosionContact(ObjectInstance enemy, int slot, int flags) {
+        // HyperTouch_DestroyEnemy (sonic3k.asm:21394-21424) keeps collision_flags
+        // when it installs Obj_Explosion. The explosion initializer clears it.
+        if (slot >= 0 && objectCallbacks.isDestroyed(enemy)
+                && objectManager.currentNativeSstOwner(slot) instanceof ExplosionObjectInstance explosion) {
+            objectCallbacks.run(explosion, () -> explosion.retainPendingEnemyContact(flags));
+            objectManager.initialCollisionResponseList().rebindRetainedAddress(slot, explosion);
+        }
+    }
+
+    /**
+     * Heroes mode: the main double buffer belongs to the leader role. Moves the old leader's
+     * overlaps into its own follower entry and the new leader's follower entry into the main
+     * buffer, so neither body sees a fresh touch edge for an object it already overlaps.
+     */
+    void handOverMainRole(PlayableEntity oldLeader, PlayableEntity newLeader) {
+        OverlapBufferPair former = new OverlapBufferPair();
+        former.overlapping.addAll(overlapping);
+        OverlapBufferPair incoming = sidekickOverlaps.remove(newLeader);
+        bufferA.clear();
+        bufferB.clear();
+        overlapping = bufferA;
+        building = bufferB;
+        if (incoming != null) overlapping.addAll(incoming.overlapping);
+        sidekickOverlaps.put(oldLeader, former);
+    }
+
     /**
      * Captures the double-buffer overlap state for rewind. Encodes set
      * content as slot indices (object Java refs change identity on
@@ -216,6 +331,9 @@ final class ObjectTouchResponseController {
      */
     com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.TouchResponseOverlapState
             captureRewindState() {
+        if (overlapping.isEmpty() && building.isEmpty() && sidekickOverlaps.isEmpty()) {
+            return com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.TouchResponseOverlapState.empty();
+        }
         Set<ObjectInstance> live = liveObjects();
         int[] mainOver = collectSlotIndices(overlapping, live);
         int[] mainBuild = collectSlotIndices(building, live);
@@ -341,13 +459,13 @@ final class ObjectTouchResponseController {
             return;
         }
 
-        if (player.isDebugMode()) {
+        if (com.openggf.game.LevelDebugPlacement.bypassesInteractions(player)) {
             overlapping.clear();
             debugState.clear();
             return;
         }
 
-        // ROM Sonic_Display (sonic3k.asm:22055-22057) and S2/S1 equivalents
+        // ROM loc_10C7E (sonic3k.asm:22054-22058) and S2/S1 equivalents
         // skip TouchResponse when object_control's bit 7 (or $A0 in S3K) is
         // set — i.e. flight/CATCH_UP_FLIGHT/FLIGHT_AUTO_RECOVERY/super/debug
         // states where the controlling object owns the sprite. Without this
@@ -389,15 +507,17 @@ final class ObjectTouchResponseController {
         currentPlayer = player;
         int playerWidth = 0x10; // Normal width
         PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull(player);
-        // TouchResponse branches to Touch_NoInstaShield unless character_id is
-        // Sonic, so Tails flight and Knuckles glide (double_jump_flag=1) keep the
-        // normal box and vulnerability.
+        // TouchResponse (sonic3k.asm:20650-20667) requires Sonic and checks
+        // Status_Invincible before the Insta-Shield attack flag. Both branches
+        // of Sonic_Transform set that bit with a zero timer
+        // (sonic3k.asm:23530-23546).
         if (capabilityRules != null && capabilityRules.instaShieldEnabled()
                 && player instanceof AbstractPlayableSprite abilitySprite
                 && abilitySprite.getSecondaryAbility() == SecondaryAbility.INSTA_SHIELD
                 && player.getDoubleJumpFlag() == 1
                 && player.getShieldType() == null
-                && player.getInvincibleFrames() == 0) {
+                && player.getInvincibleFrames() == 0
+                && !player.isSuperSonic()) {
             instaShieldActive = true;
             playerX = player.getCentreX() - 0x18;
             playerY = player.getCentreY() - 0x18;
@@ -518,58 +638,61 @@ final class ObjectTouchResponseController {
             int playerX, int playerY, int playerHeight, int playerWidth,
             Set<ObjectInstance> buildingSet, Set<ObjectInstance> overlappingSet,
             boolean isSidekick, boolean usePreUpdateState) {
-        Collection<ObjectInstance> touchObjects = objectManager.getTouchResponseObjects();
         boolean usePreviousCollisionResponseList =
                 usePreUpdateState && objectManager.touchUsesPreviousCollisionResponseList();
+        var rings = usePreviousCollisionResponseList
+                ? objectManager.retainedAttractedRingTouchEntries()
+                : List.<AttractedRingTouchEntry>of();
+        // Keep the original positions of suspended entries for the merge. The
+        // ordinary loop below still skips their contact.
+        Collection<ObjectInstance> touchObjects = rings.isEmpty()
+                ? objectManager.getTouchResponseObjects()
+                : objectManager.initialCollisionResponseList().playerReadView();
+        java.util.function.IntPredicate touchRing = rings.isEmpty() ? null
+                : slot -> player instanceof AbstractPlayableSprite sprite
+                    && RingManagerInternalAccess.touchRetainedAttractedRing(
+                            objectManager.services().ringManager(), slot, sprite,
+                            playerX, playerY, playerHeight, playerWidth,
+                            lostRingCollectionInvulnerableFrames(sprite, isSidekick));
+        int ringIndex = 0;
+        int precedingObjects = 0;
 
+        var host = objectManager.services().gameModule();
+        // Preserve existing fixture/default and list-driven behavior when no host is bound.
+        boolean requiresObjectRenderBit = host == null || host.getPolicies() == null
+                || host.getPolicies().rules().objectInteraction() == null
+                || host.getPolicies().rules().objectInteraction().touchScanRequiresObjectRenderBit();
         var policies = com.openggf.game.mutators.NativeObjectPolicyAccess.port(objectManager.services());
         for (ObjectInstance instance : touchObjects) {
+            while (ringIndex < rings.size() && rings.get(ringIndex).precedingObjects() == precedingObjects) {
+                if (touchRing.test(rings.get(ringIndex++).slot())) return;
+            }
+            precedingObjects++;
             if (ObjectDirectionAccess.suspended(objectManager, instance)) continue;
             if (policies != null && !policies.permitsContact(instance, player)) continue;
             TouchResponseProvider provider = (TouchResponseProvider) instance;
-            if (objectCallbacks.call(instance, instance::isSkipTouchThisFrame)) {
+            if (objectCallbacks.test(instance, ObjectInstance::isSkipTouchThisFrame)) {
                 continue;
             }
 
             // Multi-region providers (e.g., spiked pole helix) check each region independently
-            TouchResponseProvider.TouchRegion[] regions = objectCallbacks.call(
-                    instance, provider::getMultiTouchRegions);
+            TouchResponseProvider.TouchRegion[] regions = objectCallbacks.read(
+                    instance, provider, TouchResponseProvider::getMultiTouchRegions);
             TouchResponseProfile touchProfile = regions != null
-                    ? objectCallbacks.call(instance,
-                            () -> provider.getTouchResponseProfile(true))
-                    : objectCallbacks.call(instance, provider::getTouchResponseProfile);
+                    ? objectCallbacks.read(instance, provider, p -> p.getTouchResponseProfile(true))
+                    : objectCallbacks.read(instance, provider, TouchResponseProvider::getTouchResponseProfile);
             if (!isCandidateForActor(isSidekick, touchProfile)) {
                 continue;
             }
 
-            // ROM parity (S1-specific provenance):
-            // S1's ReactToItem (docs/s1disasm/_incObj/sub ReactToItem.asm:26-27)
-            // gates each iteration on `tst.b obRender(a1) / bpl.s .next`. If
-            // obRender bit 7 is clear (object not yet displayed by
-            // DisplaySprite), the entire object is skipped. This covers:
-            //   (a) First-frame objects whose DisplaySprite hasn't run yet
-            //   (b) Objects that were offscreen on the previous frame
-            //   (c) Objects created by higher-slot makers that haven't run yet
-            //
-            // Note: this gate is NOT universal across games. S2's TouchResponse
-            // (docs/s2disasm/s2.asm Touch_Loop ~line 84537) iterates objects
-            // and only checks `collision_flags(a1)` -- there is no render-flag
-            // gate, so an off-screen object with a non-zero collision_flags is
-            // still considered for touch. S3K does not iterate at all: it
-            // pre-builds Collision_response_list during ExecuteObjects and
-            // walks only objects that opted in, so the equivalent of the bit-7
-            // check happens at list-add time, not at touch time.
-            //
-            // The engine's TouchResponseProvider.requiresRenderFlagForTouch()
-            // defaults to true for portability with the S1 behaviour (the most
-            // restrictive of the three). Per-object opt-out is available if a
-            // future S2/S3K-specific object needs to skip the render-flag gate.
-            // Use isOnScreenForTouch() as the engine's equivalent of obRender
-            // bit 7.
+            // Host-wide scan policy precedes any object-local opt-out. A profile
+            // cannot re-enable a gate absent from the host ROM's touch scan.
+            // Previous collision-response-list admission remains its own mechanism.
             if (!usePreviousCollisionResponseList
+                    && requiresObjectRenderBit
                     && touchProfile.requiresRenderFlagForTouch()
                     && instance instanceof AbstractObjectInstance aoi
-                    && !objectCallbacks.call(instance, aoi::isOnScreenForTouch)) {
+                    && !objectCallbacks.test(aoi, AbstractObjectInstance::isOnScreenForTouch)) {
                 continue;
             }
             if (regions != null) {
@@ -577,17 +700,17 @@ final class ObjectTouchResponseController {
                         instance, provider, touchProfile, regions, playerWidth,
                         buildingSet, overlappingSet, isSidekick);
                 if (hit) {
-                    break;
+                    return;
                 }
                 continue;
             }
             int flags;
             if (usePreUpdateState && !usePreviousCollisionResponseList) {
-                int preFlags = objectCallbacks.call(instance, instance::getPreUpdateCollisionFlags);
+                int preFlags = objectCallbacks.readInt(instance, instance, ObjectInstance::getPreUpdateCollisionFlags);
                 flags = (preFlags >= 0) ? preFlags
-                        : objectCallbacks.call(instance, provider::getCollisionFlags);
+                        : objectCallbacks.readInt(instance, provider, TouchResponseProvider::getCollisionFlags);
             } else {
-                flags = objectCallbacks.call(instance, provider::getCollisionFlags);
+                flags = objectCallbacks.readInt(instance, provider, TouchResponseProvider::getCollisionFlags);
             }
             if (flags == 0) {
                 continue; // Skip collision for objects with no collision flags
@@ -611,10 +734,10 @@ final class ObjectTouchResponseController {
                     || (usePreviousCollisionResponseList
                     && instance instanceof LostRingObjectInstance);
             boolean useFrameStartSnapshot = usePreUpdateState && !useCurrentTouchState;
-            int objX = objectCallbacks.call(instance,
-                    useFrameStartSnapshot ? instance::getPreUpdateCollisionX : instance::getCollisionX);
-            int objY = objectCallbacks.call(instance,
-                    useFrameStartSnapshot ? instance::getPreUpdateCollisionY : instance::getCollisionY);
+            int objX = objectCallbacks.readInt(instance, instance,
+                    useFrameStartSnapshot ? ObjectInstance::getPreUpdateCollisionX : ObjectInstance::getCollisionX);
+            int objY = objectCallbacks.readInt(instance, instance,
+                    useFrameStartSnapshot ? ObjectInstance::getPreUpdateCollisionY : ObjectInstance::getCollisionY);
             if (category == TouchCategory.HURT
                     && tryShieldDeflect(player, instance, provider, touchProfile,
                             objX, objY, width, height)) {
@@ -622,15 +745,15 @@ final class ObjectTouchResponseController {
             }
             boolean overlap = isOverlapping(playerX, playerY, playerHeight, objX, objY, width, height, playerWidth);
             int slotIndex = instance instanceof AbstractObjectInstance aoi
-                    ? objectCallbacks.call(instance, aoi::getSlotIndex)
+                    ? objectCallbacks.slotIndex(aoi)
                     : -1;
             if (debugState.isEnabled()) {
                 debugState.addHit(
                         new TouchResponseDebugHit(slotIndex,
-                                objectCallbacks.call(instance, instance::getSpawn), objX, objY, flags, sizeIndex,
+                                objectCallbacks.read(instance, instance, ObjectInstance::getSpawn), objX, objY, flags, sizeIndex,
                                  width, height, category, overlap,
                                 instance instanceof AbstractObjectInstance aoi
-                                        ? objectCallbacks.call(instance, aoi::traceDebugDetails) : ""));
+                                        ? objectCallbacks.read(instance, aoi, AbstractObjectInstance::traceDebugDetails) : ""));
             }
             if (!overlap) {
                 continue;
@@ -644,8 +767,16 @@ final class ObjectTouchResponseController {
                 // Touch_ChkHurt_Bounce_Projectile clears collision_flags
                 // (sonic3k.asm:20656-20676, 21039-21083).
                 if (instaShieldActive && player == currentPlayer) {
-                    break;
+                    return;
                 }
+            }
+
+            // loc_206950 (r8/player_object_collide.asm:85-93) sends $40 to the layer check.
+            // An object with raw type $C0 can also decode to SPECIAL for dispatch.
+            if (category == TouchCategory.SPECIAL && (flags & 0xC0) == 0x40
+                    && !stageAdmitsSpecialTouch(player, instance)) {
+                buildingSet.remove(instance);
+                return;
             }
 
             // Type-keyed lost-ring collectible: ROM Touch_ChkValue ring branch
@@ -668,7 +799,7 @@ final class ObjectTouchResponseController {
                         lostRing.markCollected(currentFrameCounter, player);
                     }
                 }
-                break; // ROM: rts — first overlapping object ends the loop (both paths).
+                return; // ROM: rts — first overlapping object ends the loop (both paths).
             }
             // ROM touch checks run every frame for BOSS/HURT/ENEMY. SPECIAL
             // (collision_flags 0x40-0x7F) objects in ROM are run every
@@ -733,7 +864,10 @@ final class ObjectTouchResponseController {
             // (docs/skdisasm/sonic3k.asm:21052-21054) both do the same
             // `moveq #-1,d0 / rts`, so all three games abandon the touch loop on a
             // suppressed damaging contact and no rules record is warranted.
-            break;
+            return;
+        }
+        while (ringIndex < rings.size()) {
+            if (touchRing.test(rings.get(ringIndex++).slot())) return;
         }
     }
 
@@ -748,14 +882,14 @@ final class ObjectTouchResponseController {
     }
 
     private boolean usesCurrentTouchState(ObjectInstance instance) {
-        return objectCallbacks.call(instance, instance::usesCurrentTouchResponseState);
+        return objectCallbacks.test(instance, ObjectInstance::usesCurrentTouchResponseState);
     }
 
     /**
      * Unified multi-region touch check for both player and sidekick.
-     * Each region is checked separately; if any overlaps, the object is treated as
-     * overlapping with the first matching region's collision flags applied.
-     * One hit per object per frame is sufficient — returns after first overlapping region.
+     * Regions are checked in order using their own collision flags. The first
+     * ordinary overlap consumes the scan. Native supplemental hurt checks
+     * return to the next region.
      */
     private boolean processMultiRegionTouch(PlayableEntity player,
             int playerX, int playerY, int playerHeight,
@@ -793,18 +927,18 @@ final class ObjectTouchResponseController {
             int height = table.getHeightRadius(sizeIndex);
             TouchCategory category = decodeCategory(flags, profile);
 
-            boolean overlap = isOverlappingXY(playerX, playerY, playerHeight,
+            boolean overlap = isOverlapping(playerX, playerY, playerHeight,
                     region.x(), region.y(), width, height, playerWidth);
             if (debugState.isEnabled()) {
                 int slotIndex = instance instanceof AbstractObjectInstance aoi
-                        ? objectCallbacks.call(instance, aoi::getSlotIndex)
+                        ? objectCallbacks.slotIndex(aoi)
                         : -1;
                 debugState.addHit(
                         new TouchResponseDebugHit(slotIndex,
-                                objectCallbacks.call(instance, instance::getSpawn), region.x(), region.y(),
+                                objectCallbacks.read(instance, instance, ObjectInstance::getSpawn), region.x(), region.y(),
                                  flags, sizeIndex, width, height, category, overlap,
                                 instance instanceof AbstractObjectInstance aoi
-                                        ? objectCallbacks.call(instance, aoi::traceDebugDetails) : ""));
+                                        ? objectCallbacks.read(instance, aoi, AbstractObjectInstance::traceDebugDetails) : ""));
             }
             if (!overlap) {
                 continue;
@@ -841,7 +975,10 @@ final class ObjectTouchResponseController {
                     handleTouchResponse(player, instance, listener, result, profile, region.y());
                 }
             }
-            // ROM parity: ReactToItem ALWAYS exits on first overlap, even
+            if (category == TouchCategory.HURT && instance instanceof SupplementalHurtTouchRegions) {
+                continue;
+            }
+            // ROM parity: the ordinary region scan exits on first overlap, even
             // when the response is edge-trigger suppressed. Match the
             // single-region break-on-first-overlap behaviour.
             //
@@ -911,6 +1048,15 @@ final class ObjectTouchResponseController {
             objectCallbacks.run(instance,
                     () -> listener.onTouchResponse(sidekick, result, currentFrameCounter));
         }
+        com.openggf.level.objects.mod.ModTouchPolicy modPolicy =
+                instance instanceof com.openggf.level.objects.mod.ModTouchPolicy casted ? casted : null;
+        com.openggf.level.objects.mod.TouchContact modContact = null;
+        if (modPolicy != null) {
+            modContact = buildModTouchContact(sidekick, instance, result, resolvedTouchY, true);
+            if (dispatchModTouchPolicyPreNative(modPolicy, modContact, sidekick, instance, result, profile, true)) {
+                return;
+            }
+        }
         if (result.category() == TouchCategory.SPECIAL
                 && profile.enablesPostSpecialTouchAirborneSideVelocityPreservation()) {
             lastSpecialTouchFrame.put(sidekick, currentFrameCounter);
@@ -919,7 +1065,7 @@ final class ObjectTouchResponseController {
         switch (result.category()) {
             case HURT -> applySidekickHurt(sidekick, instance, result);
             case ENEMY -> {
-                if (isPlayerAttacking(sidekick, instance)) {
+                if (isPlayerAttacking(sidekick, instance, result, resolvedTouchY)) {
                     // ROM: Touch_Enemy_Part2 checks collision_property BEFORE decrementing HP.
                     int hpBeforeHit = 0;
                     if (instance instanceof TouchResponseProvider provider2) {
@@ -934,10 +1080,13 @@ final class ObjectTouchResponseController {
                     // it does not exclude the object from the later hurt pass.
                     boolean wasAlreadyDestroyed = instance instanceof AbstractObjectInstance preAoi
                             && preAoi.isDestroyed();
+                    int killedSlot = listedSstSlot(instance);
+                    int killedFlags = listedSstCollisionFlags(instance);
                     if (instance instanceof TouchResponseAttackable attackable) {
                         objectCallbacks.run(instance,
                                 () -> attackable.onPlayerAttack(sidekick, result));
                     }
+                    retainKilledEnemySst(instance, killedSlot, killedFlags);
                     // ROM byte zero-test gate, not signed compare (see player path
                     // above): S2 s2.asm:85282-85290 Touch_Enemy_Part2 tst.b
                     // collision_property/beq; S1 React_Enemy tst.b obColProp/beq;
@@ -964,7 +1113,7 @@ final class ObjectTouchResponseController {
                 // Listener handles object-specific logic.
             }
             case BOSS -> {
-                if (isPlayerAttacking(sidekick, instance)) {
+                if (isPlayerAttacking(sidekick, instance, result, resolvedTouchY)) {
                     if (instance instanceof TouchResponseAttackable attackable) {
                         objectCallbacks.run(instance,
                                 () -> attackable.onPlayerAttack(sidekick, result));
@@ -974,6 +1123,9 @@ final class ObjectTouchResponseController {
                     applySidekickHurt(sidekick, instance, result);
                 }
             }
+        }
+        if (modPolicy != null) {
+            dispatchModTouchPolicyPostNative(modPolicy, modContact, sidekick, instance, result, resolvedTouchY, true);
         }
     }
 
@@ -989,36 +1141,27 @@ final class ObjectTouchResponseController {
                 : instance != null
                         ? objectCallbacks.call(instance, instance::getCollisionX)
                         : sidekick.getCentreX();
-        // HurtCharacter's common tail always publishes $1A (sonic3k.asm:21357).
+        // HurtCharacter's common tail loc_10320 (sonic3k.asm:21143-21146) always publishes $1A.
         // Where the ROM appears to keep the prior byte it is the solid
         // push-release tail erasing it later in the same frame, which
         // ObjectSolidContactController owns; the touch path has no say in it.
         sidekick.applyHurt(sourceX);
     }
 
-    private boolean isOverlapping(int playerX, int playerY, int playerHeight,
+    private static boolean isOverlapping(int playerX, int playerY, int playerHeight,
             int objectX, int objectY, int objectWidth, int objectHeight, int playerWidth) {
-        int dx = objectX - objectWidth - playerX;
-        if (dx < 0) {
-            int sum = (dx & 0xFFFF) + ((objectWidth * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dx > playerWidth) {
-            return false;
-        }
+        return overlapsWordAxis(playerX, playerWidth, objectX, objectWidth)
+                && overlapsWordAxis(playerY, playerHeight, objectY, objectHeight);
+    }
 
-        int dy = objectY - objectHeight - playerY;
-        if (dy < 0) {
-            int sum = (dy & 0xFFFF) + ((objectHeight * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dy > playerHeight) {
-            return false;
-        }
-
-        return true;
+    private static boolean overlapsWordAxis(int playerEdge, int playerSize, int objectCentre, int objectRadius) {
+        // Touch_CheckCollision (s2.asm:85225-85266), React_CheckHitboxOverlap
+        // (_incObj/Sonic ReactToItem.asm:136-176), and Touch_Width
+        // (sonic3k.asm:20710-20747) branch on the unsigned WORD borrow.
+        int distance = ((objectCentre - objectRadius) & 0xFFFF) - (playerEdge & 0xFFFF);
+        return distance < 0
+                ? (distance & 0xFFFF) + 2 * objectRadius > 0xFFFF
+                : distance <= playerSize;
     }
 
     private boolean isRectOverlapping(int playerLeft, int playerTop, int playerWidth, int playerHeight,
@@ -1035,35 +1178,6 @@ final class ObjectTouchResponseController {
                 && playerTop <= objectBottom;
     }
 
-    /**
-     * Overlap check using raw x/y coordinates instead of ObjectSpawn.
-     * Used by multi-region touch collision.
-     */
-    private boolean isOverlappingXY(int playerX, int playerY, int playerHeight,
-            int objX, int objY, int objectWidth, int objectHeight, int playerWidth) {
-        int dx = objX - objectWidth - playerX;
-        if (dx < 0) {
-            int sum = (dx & 0xFFFF) + ((objectWidth * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dx > playerWidth) {
-            return false;
-        }
-
-        int dy = objY - objectHeight - playerY;
-        if (dy < 0) {
-            int sum = (dy & 0xFFFF) + ((objectHeight * 2) & 0xFFFF);
-            if (sum <= 0xFFFF) {
-                return false;
-            }
-        } else if (dy > playerHeight) {
-            return false;
-        }
-
-        return true;
-    }
-
     /** The native touch category for {@code flags}, as this controller would dispatch them. */
     static TouchCategory nativeCategory(int flags, TouchResponseProfile profile) {
         return decodeCategory(flags, profile);
@@ -1077,11 +1191,8 @@ final class ObjectTouchResponseController {
         }
         if (categoryBits == 0xC0 && profile != null
                 && profile.categoryDecodeMode() == TouchCategoryDecodeMode.S3K_SPECIAL_PROPERTY) {
-            // ROM: S3K Touch_ChkValue sends every $C0 collision flag to
-            // Touch_Special (sonic3k.asm:20809-20814). Touch_Special only
-            // increments collision_property for selected size indices and
-            // otherwise returns (sonic3k.asm:21198-21230); it is never the
-            // generic boss-bounce path.
+            // S3K Touch_ChkValue (sonic3k.asm:20809-20814) sends every $C0 flag to Touch_Special.
+            // Touch_Special (sonic3k.asm:21198-21230) increments collision_property for selected size indices.
             return TouchCategory.SPECIAL;
         }
         if (categoryBits == 0xC0 && profile != null) {
@@ -1105,8 +1216,7 @@ final class ObjectTouchResponseController {
 
     private static boolean isSonic1TouchSpecialPropertyIndex(int sizeIndex) {
         return switch (sizeIndex) {
-            // S1 React_Special increments obColProp for $D7 and $E1 only:
-            // docs/s1disasm/_incObj/sub ReactToItem.asm:377-427.
+            // S1 React_Special (_incObj/Sonic ReactToItem.asm:510-521) routes $D7 and $E1 to property handlers.
             case 0x17, 0x21 -> true;
             default -> false;
         };
@@ -1130,12 +1240,21 @@ final class ObjectTouchResponseController {
     private void handleTouchResponse(PlayableEntity player, ObjectInstance instance,
             TouchResponseListener listener, TouchResponseResult result, TouchResponseProfile profile,
             int resolvedTouchY) {
-        if (player == null) {
+        if (player == null || HostedPlayerBoost.breakSpikes(player, instance)) {
             return;
         }
         if (listener != null) {
             objectCallbacks.run(instance,
                     () -> listener.onTouchResponse(player, result, currentFrameCounter));
+        }
+        com.openggf.level.objects.mod.ModTouchPolicy modPolicy =
+                instance instanceof com.openggf.level.objects.mod.ModTouchPolicy casted ? casted : null;
+        com.openggf.level.objects.mod.TouchContact modContact = null;
+        if (modPolicy != null) {
+            modContact = buildModTouchContact(player, instance, result, resolvedTouchY, false);
+            if (dispatchModTouchPolicyPreNative(modPolicy, modContact, player, instance, result, profile, false)) {
+                return;
+            }
         }
         if (result.category() == TouchCategory.SPECIAL
                 && profile.enablesPostSpecialTouchAirborneSideVelocityPreservation()) {
@@ -1145,7 +1264,7 @@ final class ObjectTouchResponseController {
         switch (result.category()) {
             case HURT -> applyHurt(player, instance, result, profile);
             case ENEMY -> {
-                if (isPlayerAttacking(player, instance)) {
+                if (isPlayerAttacking(player, instance, result, resolvedTouchY)) {
                     // ROM: Touch_Enemy_Part2 checks collision_property BEFORE decrementing HP.
                     // Capture HP before onPlayerAttack (which may decrement it).
                     int hpBeforeHit = 0;
@@ -1161,10 +1280,13 @@ final class ObjectTouchResponseController {
                             && preAoi.isDestroyed();
                     var homing = homingAttack();
                     if (homing != null) homing.beforeAttack(player, instance);
+                    int killedSlot = listedSstSlot(instance);
+                    int killedFlags = listedSstCollisionFlags(instance);
                     if (instance instanceof TouchResponseAttackable attackable) {
                         objectCallbacks.run(instance,
                                 () -> attackable.onPlayerAttack(player, result));
                     }
+                    retainKilledEnemySst(instance, killedSlot, killedFlags);
                     // ROM gates the boss-rebound on a BYTE zero-test, not a signed
                     // compare. All three games tst.b the gated byte and beq to the
                     // kill path; a NONZERO byte (incl. the 0xFF "always-bounce" the
@@ -1194,7 +1316,7 @@ final class ObjectTouchResponseController {
                         boolean isNowDestroyed = instance instanceof AbstractObjectInstance postAoi
                                 && postAoi.isDestroyed();
                         if (isNowDestroyed) {
-                            applyEnemyBounce(player, resolvedTouchY);
+                            if (!HostedPlayerBoost.attacking(player)) applyEnemyBounce(player, resolvedTouchY);
                             if (homing != null) homing.afterAttack(player, instance, false);
                         }
                     }
@@ -1206,7 +1328,7 @@ final class ObjectTouchResponseController {
                 // Listener handles object-specific logic.
             }
             case BOSS -> {
-                if (isPlayerAttacking(player, instance)) {
+                if (isPlayerAttacking(player, instance, result, resolvedTouchY)) {
                     var homing = homingAttack();
                     if (homing != null) homing.beforeAttack(player, instance);
                     if (instance instanceof TouchResponseAttackable attackable) {
@@ -1220,6 +1342,160 @@ final class ObjectTouchResponseController {
                 }
             }
         }
+        if (modPolicy != null) {
+            dispatchModTouchPolicyPostNative(modPolicy, modContact, player, instance, result, resolvedTouchY, false);
+        }
+    }
+
+    private com.openggf.level.objects.mod.TouchContact buildModTouchContact(
+            PlayableEntity player, ObjectInstance instance, TouchResponseResult result,
+            int resolvedTouchY, boolean isSidekick) {
+        return new com.openggf.level.objects.mod.TouchContact(
+                snapshotModTouchPlayer(player, instance, result, resolvedTouchY, isSidekick),
+                result,
+                currentFrameCounter);
+    }
+
+    private com.openggf.level.objects.mod.TouchPlayerFacts snapshotModTouchPlayer(
+            PlayableEntity player, ObjectInstance instance, TouchResponseResult result,
+            int resolvedTouchY, boolean isSidekick) {
+        boolean attacking = isPlayerAttacking(player, instance, result, resolvedTouchY);
+        boolean cpu = player.isCpuControlled();
+        boolean debug = player.isDebugMode();
+        boolean dead = player.getDead();
+        boolean superForm = player instanceof AbstractPlayableSprite aps && aps.isSuperSonic();
+        int recovery = player instanceof AbstractPlayableSprite aps ? aps.getInvulnerableFrames() : 0;
+        boolean invulnerable = player instanceof AbstractPlayableSprite aps
+                && (aps.getInvulnerable() || aps.getInvincibleFrames() > 0);
+        boolean harmfulCategory = result.category() == TouchCategory.HURT
+                || ((result.category() == TouchCategory.ENEMY || result.category() == TouchCategory.BOSS) && !attacking);
+        boolean harmfulEligible = harmfulCategory && !dead && !debug && !invulnerable && !superForm;
+        boolean specialEligible = result.category() == TouchCategory.SPECIAL && !dead && !debug;
+        return new com.openggf.level.objects.mod.TouchPlayerFacts(
+                isSidekick ? 1 : 0,
+                player.getCentreX(),
+                player.getCentreY(),
+                player.getRingCount(),
+                recovery,
+                player.hasShield(),
+                player.getAir(),
+                attacking,
+                cpu,
+                debug,
+                dead,
+                superForm,
+                harmfulEligible,
+                specialEligible);
+    }
+
+    /**
+     * Evaluates {@link com.openggf.level.objects.mod.ModTouchPolicy#resolve} before native
+     * dispatch. Returns {@code true} when native dispatch is replaced/handled and should be skipped.
+     */
+    private boolean dispatchModTouchPolicyPreNative(
+            com.openggf.level.objects.mod.ModTouchPolicy policy,
+            com.openggf.level.objects.mod.TouchContact contact,
+            PlayableEntity player, ObjectInstance instance, TouchResponseResult result,
+            TouchResponseProfile profile, boolean isSidekick) {
+        com.openggf.level.objects.mod.TouchResolution resolution = objectCallbacks.call(
+                instance, () -> policy.resolve(contact));
+        if (resolution == null || resolution instanceof com.openggf.level.objects.mod.TouchResolution.NativeTouch) {
+            return false;
+        }
+        if (resolution instanceof com.openggf.level.objects.mod.TouchResolution.ReplacedHit replaced) {
+            if (!contact.player().harmfulHitEligible()) {
+                var after = snapshotModTouchPlayer(player, instance, result, 0, isSidekick);
+                objectCallbacks.run(instance, () -> policy.resolved(
+                        new com.openggf.level.objects.mod.TouchOutcome(
+                                contact, com.openggf.level.objects.mod.TouchEffect.SUPPRESSED, after, false)));
+                return true;
+            }
+            var edit = replaced.edit();
+            if (edit.disposition() == com.openggf.level.objects.mod.HitDisposition.DIE) {
+                if (player instanceof AbstractPlayableSprite aps) {
+                    aps.setRingCount(0);
+                    aps.applyForcedDeath(DamageCause.NORMAL);
+                }
+            } else {
+                if (player instanceof AbstractPlayableSprite aps) {
+                    aps.setRingCount(edit.ringsAfter());
+                    applyModShieldChange(aps, edit.shield());
+                    aps.setInvulnerableFrames(edit.recoveryFrames());
+                    if (edit.knockback() == com.openggf.level.objects.mod.HitKnockback.NATIVE) {
+                        int sourceX = (result != null && result.hasRegionX())
+                                ? result.regionX()
+                                : instance != null
+                                        ? objectCallbacks.call(instance, instance::getCollisionX)
+                                        : player.getCentreX();
+                        aps.applyMotionOnlyHurtKnockback(sourceX, DamageCause.NORMAL);
+                    }
+                }
+            }
+            boolean consumed = false;
+            if (replaced.consumeObject() && instance instanceof AbstractObjectInstance aoi) {
+                ObjectLifetimeOps.deleteNoRespawn(aoi);
+                consumed = true;
+            }
+            boolean finalConsumed = consumed;
+            var after = snapshotModTouchPlayer(player, instance, result, 0, isSidekick);
+            objectCallbacks.run(instance, () -> policy.resolved(
+                    new com.openggf.level.objects.mod.TouchOutcome(
+                            contact, com.openggf.level.objects.mod.TouchEffect.REPLACED_HIT, after, finalConsumed)));
+            return true;
+        }
+        if (resolution instanceof com.openggf.level.objects.mod.TouchResolution.SpecialPickup pickup) {
+            if (!contact.player().specialPickupEligible()) {
+                var after = snapshotModTouchPlayer(player, instance, result, 0, isSidekick);
+                objectCallbacks.run(instance, () -> policy.resolved(
+                        new com.openggf.level.objects.mod.TouchOutcome(
+                                contact, com.openggf.level.objects.mod.TouchEffect.SUPPRESSED, after, false)));
+                return true;
+            }
+            if (result.category() == TouchCategory.SPECIAL
+                    && profile.enablesPostSpecialTouchAirborneSideVelocityPreservation()) {
+                lastSpecialTouchFrame.put(player, currentFrameCounter);
+            }
+            var reward = pickup.reward();
+            if (player instanceof AbstractPlayableSprite aps) {
+                if (reward.addRings() > 0) {
+                    aps.addRings(reward.addRings());
+                }
+                applyModShieldChange(aps, reward.shield());
+            }
+            boolean consumed = false;
+            if (pickup.consumeObject() && instance instanceof AbstractObjectInstance aoi) {
+                ObjectLifetimeOps.deleteNoRespawn(aoi);
+                consumed = true;
+            }
+            boolean finalConsumed = consumed;
+            var after = snapshotModTouchPlayer(player, instance, result, 0, isSidekick);
+            objectCallbacks.run(instance, () -> policy.resolved(
+                    new com.openggf.level.objects.mod.TouchOutcome(
+                            contact, com.openggf.level.objects.mod.TouchEffect.PICKUP, after, finalConsumed)));
+            return true;
+        }
+        return false;
+    }
+
+    private void dispatchModTouchPolicyPostNative(
+            com.openggf.level.objects.mod.ModTouchPolicy policy,
+            com.openggf.level.objects.mod.TouchContact contact,
+            PlayableEntity player, ObjectInstance instance, TouchResponseResult result,
+            int resolvedTouchY, boolean isSidekick) {
+        boolean consumed = instance instanceof AbstractObjectInstance aoi && aoi.isDestroyed();
+        var after = snapshotModTouchPlayer(player, instance, result, resolvedTouchY, isSidekick);
+        objectCallbacks.run(instance, () -> policy.resolved(
+                new com.openggf.level.objects.mod.TouchOutcome(
+                        contact, com.openggf.level.objects.mod.TouchEffect.NATIVE, after, consumed)));
+    }
+
+    private static void applyModShieldChange(
+            AbstractPlayableSprite player, com.openggf.level.objects.mod.ShieldChange change) {
+        if (change == com.openggf.level.objects.mod.ShieldChange.REMOVE) {
+            player.removeShield();
+        } else if (change == com.openggf.level.objects.mod.ShieldChange.GRANT_STANDARD) {
+            player.giveShield(com.openggf.game.ShieldType.BASIC);
+        }
     }
 
     /** The homing-attack mutator observes leader attacks; native touch results stay authoritative. */
@@ -1229,15 +1505,24 @@ final class ObjectTouchResponseController {
                 services.worldSession(), com.openggf.game.mutators.HomingAttackRuntime.class);
     }
 
-    private boolean isPlayerAttacking(PlayableEntity player, ObjectInstance target) {
+    private boolean isPlayerAttacking(PlayableEntity player, ObjectInstance target,
+            TouchResponseResult result, int resolvedTouchY) {
         if (player == null) {
             return false;
         }
-        if (player.isSuperSonic()
-                || player.getInvincibleFrames() > 0
-                || isSpinAttackAnimation(player)
-                || (instaShieldActive && player == currentPlayer)) {
-            return true;
+        if (result.category() == TouchCategory.ENEMY && HostedPlayerBoost.attacking(player)) return true;
+        Boolean raw = com.openggf.sprites.playable.PlayableSpriteInternalAccess.nativeSecondaryInvincibility(player);
+        if (raw != null) {
+            // Touch_Enemy (s2.asm:85479-85486): global powered form and time are not this bit.
+            if (raw || isSpinAttackAnimation(player) || (instaShieldActive && player == currentPlayer)) return true;
+        } else {
+            if (player.isSuperSonic()
+                    || player.getInvincibleFrames() > 0
+                    || stageTouchesAsInvincible(player)
+                    || isSpinAttackAnimation(player)
+                    || (instaShieldActive && player == currentPlayer)) {
+                return true;
+            }
         }
 
         PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull(player);
@@ -1249,11 +1534,32 @@ final class ObjectTouchResponseController {
                 return flag == 1 || flag == 3;
             }
             if (capabilityRules.elementalShieldsEnabled()) {
-                return isS3kAbilityAttack(player, target);
+                return isS3kAbilityAttack(player, target, result, resolvedTouchY);
             }
         }
 
         return false;
+    }
+
+    /**
+     * The game's {@link com.openggf.game.internal.PlayerStageRoutines} touch state that counts as invincibility
+     * (Sonic CD's {@code timeWarp}); false for a provider without stage routines.
+     */
+    private static boolean stageTouchesAsInvincible(PlayableEntity player) {
+        if (!(player instanceof AbstractPlayableSprite sprite)) return false;
+        var module = sprite.currentGameModule();
+        var provider = module != null ? module.getPhysicsProvider() : null;
+        return provider instanceof com.openggf.game.internal.PlayerStageRoutines routines
+                && routines.touchesAsInvincible(sprite);
+    }
+
+    /** The game's {@link com.openggf.game.internal.PlayerStageRoutines} gate on a special touch; true without one. */
+    private static boolean stageAdmitsSpecialTouch(PlayableEntity player, ObjectInstance instance) {
+        if (!(player instanceof AbstractPlayableSprite sprite)) return true;
+        var module = sprite.currentGameModule();
+        var provider = module != null ? module.getPhysicsProvider() : null;
+        return !(provider instanceof com.openggf.game.internal.PlayerStageRoutines routines)
+                || routines.admitsSpecialTouch(sprite, instance);
     }
 
     private boolean isSpinAttackAnimation(PlayableEntity player) {
@@ -1270,21 +1576,30 @@ final class ObjectTouchResponseController {
         return player.getRolling();
     }
 
-    private boolean isS3kAbilityAttack(PlayableEntity player, ObjectInstance target) {
-        if (player instanceof Tails tails) {
+    private boolean isS3kAbilityAttack(PlayableEntity player, ObjectInstance target,
+            TouchResponseResult result, int resolvedTouchY) {
+        if (player instanceof AbstractPlayableSprite tails && PlayableArchetype.isTails(player)) {
             return player.getDoubleJumpFlag() != 0
                     && !PlayerFluidContextAccess.movementUnderwater(tails)
-                    && isTailsFlightAttackAngle(player, target);
+                    && isTailsFlightAttackAngle(player, target, result, resolvedTouchY);
         }
         return false;
     }
 
-    private boolean isTailsFlightAttackAngle(PlayableEntity player, ObjectInstance target) {
+    private boolean isTailsFlightAttackAngle(PlayableEntity player, ObjectInstance target,
+            TouchResponseResult result, int resolvedTouchY) {
         if (target == null) {
             return false;
         }
-        int dx = (short) (player.getCentreX() - target.getCollisionX());
-        int dy = (short) (player.getCentreY() - target.getCollisionY());
+        // Touch_Enemy measures GetArcTan from x_pos/y_pos(a1), the touched
+        // object's own position (sonic3k.asm:20936-20943). A matched child
+        // region is that touched object, so use its centre, not the
+        // composite parent's collision origin.
+        boolean region = result != null && result.hasRegionX();
+        int touchX = region ? result.regionX() : target.getCollisionX();
+        int touchY = region ? resolvedTouchY : target.getCollisionY();
+        int dx = (short) (player.getCentreX() - touchX);
+        int dy = (short) (player.getCentreY() - touchY);
         int angle = segaAngle(dx, dy);
         return ((angle - 0x20) & 0xFF) < 0x40;
     }
@@ -1315,7 +1630,7 @@ final class ObjectTouchResponseController {
      * negates THEN halves both via {@code asr.w} ({@code neg / neg / asr / asr}),
      * gated by {@code bossHitHalvesBounceVelocity}.
      * S3K additionally negates ground velocity ({@code bossHitNegatesGroundSpeed}).
-     * KiS2 ordinary boss hits also leave active glide; multi-sprite hits retain it.
+     * S3K and KiS2 ordinary boss hits end active Knuckles glide.
      * None of these paths sets the air flag.
      */
     private void applyBossBounce(PlayableEntity player, TouchResponseProfile profile) {
@@ -1334,14 +1649,17 @@ final class ObjectTouchResponseController {
         }
         if (rules != null && rules.bossHitEndsActiveGlide()
                 && (profile == null || profile.attackBouncePolicy() != TouchAttackBouncePolicy.BOSS_REFLECT)
-                && player instanceof AbstractPlayableSprite sprite
+                && player instanceof Knuckles sprite
                 && sprite.getDoubleJumpFlag() == 1) {
-            // KiS2 gameRevision=3 Touch_Enemy_Part2: only the ordinary
-            // collision_property rebound exits active glide; the multi-sprite
-            // boss_hitcount2 branch returns before these writes. Sliding stays active.
+            // Touch_Enemy .bossnotdefeated (sonic3k.asm:20945-20977)
+            // reaches this tail even when the hit defeats the boss.
+            // KiS2 gameRevision=3 Touch_Enemy_Part2 has the same ordinary-hit
+            // tail; its multi-sprite boss_hitcount2 branch returns earlier.
             sprite.setDoubleJumpFlag(2);
-            sprite.setAnimationId(0x21);
-            sprite.setForcedAnimationId(0x21);
+            int dropAnim = sprite.resolveAnimationId(com.openggf.game.CanonicalAnimation.GLIDE_DROP);
+            int resolvedDrop = dropAnim >= 0 ? dropAnim : 0x21;
+            sprite.setAnimationId(resolvedDrop);
+            sprite.setForcedAnimationId(resolvedDrop);
             sprite.setObjectMappingFrameControl(false);
             // ROM clears x_flip, then sets it when the reflected x_vel is >= 0.
             sprite.setDirection((short) negX < 0
@@ -1385,7 +1703,14 @@ final class ObjectTouchResponseController {
 
     private void applyHurt(PlayableEntity player, ObjectInstance instance, TouchResponseResult result,
             TouchResponseProfile profile) {
-        if (player.getInvulnerable()) {
+        if (player.getInvulnerable() || stageTouchesAsInvincible(player)) {
+            return;
+        }
+
+        // Touch_ChkHurt (sonic3k.asm:21039-21054) checks the selected
+        // shield against the object's shield_reaction before damage.
+        if (result != null && player.getShieldType() == ShieldType.LIGHTNING
+                && (result.shieldReactionFlags() & SHIELD_REACTION_LIGHTNING_BIT) != 0) {
             return;
         }
 
@@ -1426,10 +1751,21 @@ final class ObjectTouchResponseController {
             if (hadRings && !player.hasShield() && !suppressLostRingSpawn) {
                 // Requires the concrete playable type, but still goes through ObjectServices.
                 if (player instanceof AbstractPlayableSprite aps) {
-                    // ROM Obj37 allocation becomes visible after the current player slot's
-                    // hurt handling, but later playable slots do not refresh their CPU
-                    // interact latch from those new rings until their next object tick.
-                    objectManager.services().spawnLostRingsAfterCurrentFrame(aps, currentFrameCounter - 1);
+                    var level = objectManager.services().levelManager();
+                    // HurtPlayer takes one slot during the player's scan. Deferring the entire spill
+                    // would miss its turn in this pass (Level/Palmtree Panic/Player Object Collision.asm:229-238).
+                    var module = objectManager.services().gameModule();
+                    boolean admitOwner = ObjectManagerInternalAccess.dispatchesPlainSpillOwner(objectManager)
+                            || (module != null && module.getGameService(
+                                    com.openggf.game.internal.LostRingSpillAtOwnerTurn.class) != null)
+                            || (objectManager.touchUsesPreviousCollisionResponseList()
+                                && objectManager.lostRingRemainderAllocatesAfterOwnerSlot());
+                    if (level != null && admitOwner) {
+                        com.openggf.level.LevelLostRingSpawnInternalAccess.admitPlayerTouchSpill(
+                                level, aps, currentFrameCounter - 1);
+                    } else {
+                        objectManager.services().spawnLostRingsAfterCurrentFrame(aps, currentFrameCounter - 1);
+                    }
                 }
             }
             player.applyHurtOrDeath(sourceX, cause, hadRings);

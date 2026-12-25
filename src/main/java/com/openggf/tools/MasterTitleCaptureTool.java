@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.desktop.DesktopGlProfile;
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
@@ -167,21 +169,17 @@ public final class MasterTitleCaptureTool {
             glfwWindowHint(GLFW_FOCUSED, GLFW_FALSE);
             glfwWindowHint(GLFW_FOCUS_ON_SHOW, GLFW_FALSE);
             glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-            glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
             int fbw = width * scale;
             int fbh = 224 * scale;
             if (surfaceless) {
                 egl = SurfacelessEglContext.create(fbw, fbh, true);
             } else {
-                window = glfwCreateWindow(fbw, fbh, "Master title capture", NULL, NULL);
+                window = DesktopGlProfile.createCoreWindow(fbw, fbh, "Master title capture");
                 if (window == NULL) throw new IllegalStateException("Failed to create hidden window");
                 glfwMakeContextCurrent(window);
             }
             GL.createCapabilities();
-            float[] projection = new org.joml.Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]);
+            float[] projection = OrthoMatrix.ortho2D(0, width, 0, 224);
             List<Scene> all = new java.util.ArrayList<>(scenes);
             if (paused != null) all.addAll(pausedScenes);
             else all.addAll(pausedScenes.subList(10, 13));
@@ -228,7 +226,7 @@ public final class MasterTitleCaptureTool {
                 MasterTitleScreen screen;
                 if (scene.name().contains("standalone")) {
                     var entries = new java.util.ArrayList<MasterTitleEntry>();
-                    for (var game : MasterTitleScreen.GameEntry.values()) entries.add(new MasterTitleEntry.Stock(game));
+                    for (var game : MasterTitleScreen.GameEntry.values()) if (game.cartridge()) entries.add(new MasterTitleEntry.Stock(game));
                     entries.add(new MasterTitleEntry.Standalone("sample", "Sample game", false));
                     screen = new MasterTitleScreen(config, new com.openggf.game.launch.LaunchProfileStore(config), entries);
                 } else screen = new MasterTitleScreen(config);

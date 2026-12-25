@@ -42,6 +42,10 @@ public final class Creature {
     private int anim;
     /** Frames since leaving the screen; creatures far away rest. */
     public int offscreen;
+    /** Staged swimmers and flyers keep this height instead of hovering over the floor (NaN: free). */
+    public float holdY = Float.NaN;
+    /** A staged steady course (pixels per tick, 0: free); used by debug spawns for film shots. */
+    public float driveVx;
 
     public Creature(Species species, String id, float x, float y, long seed) {
         this.species = species;
@@ -124,10 +128,15 @@ public final class Creature {
             case REST -> targetVx = 0;
             default -> targetVx = facing * speed * 0.6f;
         }
+        if (driveVx != 0 && state != FLEE && state != ATTACK) {
+            facing = driveVx > 0 ? 1 : -1;
+            targetVx = driveVx;
+        }
         vx += (targetVx - vx) * 0.15f;
         if (flies()) {
             int floor = t.groundBelow((int) x, (int) y - 4, 200);
-            float wantY = (floor < 0 ? y : floor - flyHeight) + (float) Math.sin(anim * 0.05 + homeX) * 8;
+            float wantY = (Float.isNaN(holdY) ? (floor < 0 ? y : floor - flyHeight) : holdY)
+                    + (float) Math.sin(anim * 0.05 + homeX) * 8;
             if (state == ATTACK) {
                 wantY = shipY;
             }

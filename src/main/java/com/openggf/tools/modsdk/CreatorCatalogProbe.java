@@ -1,6 +1,7 @@
 package com.openggf.tools.modsdk;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.serialization.EngineMappers;
+
 import com.openggf.StockMusicDomains;
 import com.openggf.io.ModInputLimits;
 import com.openggf.mods.*;
@@ -50,7 +51,7 @@ public final class CreatorCatalogProbe {
             report.put("cases", cases);
             report.put("rejections", rejectionCases(work.resolve("malicious")));
             report.put("acceptance", "All effective owners register once without rejection/fault; only the existing 128-window cap blocks excess enabled owners; diagnostics/order repeat identically; production repository/asset limits reject excess before activation. Timings/heap are observations for this JVM, not product guarantees.");
-            System.out.println(new ObjectMapper().writeValueAsString(report));
+            System.out.println(EngineMappers.json().writeValueAsString(report));
         } finally { deleteTree(work); }
     }
 
@@ -166,7 +167,9 @@ public final class CreatorCatalogProbe {
     private static void writeFixture(Path jar, String id, Path compiled, long assetBytes) throws Exception {
         try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar))) {
             out.setLevel(1);
-            String manifest = "formatVersion: 1\nid: " + id + "\nname: Catalog Probe\nversion: 1.0.0\nauthors: [OpenGGF]\ndescription: Original bounded scalability fixture.\nengineApiRange: \">=0.7.0 <0.8.0\"\ntype: patch\nbaseGame: s2\ndependencies: []\naudioOverrides: {}\nartOverrides: {}\n" + (compiled == null ? "" : "entrypoint: creatorprobe.ProbeMod\n");
+            String manifest = "formatVersion: 1\nid: " + id + "\nname: Catalog Probe\nversion: 1.0.0\nauthors: [OpenGGF]\ndescription: Original bounded scalability fixture.\n"
+                    + "engineApiRange: \"" + ProjectScaffolder.starterApiRange() + "\"\n"
+                    + "type: patch\nbaseGame: s2\ndependencies: []\naudioOverrides: {}\nartOverrides: {}\n" + (compiled == null ? "" : "entrypoint: creatorprobe.ProbeMod\n");
             entry(out, "META-INF/openggf-mod.yaml"); out.write(manifest.getBytes(StandardCharsets.UTF_8)); out.closeEntry();
             if (compiled != null) try (var paths = Files.walk(compiled)) {
                 for (Path file : paths.filter(Files::isRegularFile).sorted().toList()) {

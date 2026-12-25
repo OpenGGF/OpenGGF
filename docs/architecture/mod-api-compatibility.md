@@ -1,9 +1,130 @@
 # Mod API compatibility surface
 
-OpenGGF Mod API 0.7 (`0.7.0`) is the unpublished, mutable compiled-mod candidate
-carried by `develop` and `next` after the 0.6 release rollover. No Mod API baseline
-has been published yet. The runtime-visible, type-only `com.openggf.game.ModApi`
-annotation marks its roots.
+Mod API `0.8.0` is the first published contract. OpenGGF `0.8.20261225`
+supports that version alone. The runtime-visible, type-only
+`com.openggf.game.ModApi` annotation marks the API roots.
+
+If you built a code mod with the 0.7.0 candidate, rebuild it with the
+[0.8 Creator Kit](../modding/getting-started.md#updating-an-older-project)
+before declaring `engineApiRange: ">=0.8.0 <0.9.0"`. The old SDK changed
+between builds. Editing the manifest alone cannot repair a binary compiled
+against a different method or record shape. A translation or catalogue edit
+changes resources and needs no new API version.
+
+The [release policy](../../mod-api-release-policy.properties) records
+`publishedBaselines=0.8.0`. The [published signature list](../../src/test/resources/mods/mod-api-signatures-0.8.0.txt)
+is immutable. Maintenance releases on the same line must match it exactly.
+
+## Development history and migration notes
+
+The entries below record how the 0.7 candidate evolved before publication.
+References to regenerating its pin or sharing a version across branches
+describe that development period. For the current rules, see
+[release policy and compatibility checks](#release-policy-and-compatibility-checks).
+
+`com.openggf.mods.ui.MenuSounds` lets creator title providers and level input overlays
+play menu sounds where no gameplay observation callback exists. `playNative(int)` plays
+a native sound queue ID of the current game and rejects IDs outside 1..255;
+`play(GameSound)` plays the current game's mapping of a semantic sound. Neither hands
+creators the audio manager, a session or a service locator. `MutatorConfigurationScreen`
+cues use the same entry point. The descriptor and `ModApiVersion` remain unpublished
+candidate `0.7.0`; the normalized signature pin includes the new class.
+
+`LevelOverlayCanvas.levelPicture(GraphicsManager)` builds a level overlay over the whole
+drawn picture of the level camera bound to that graphics manager; creators pass no camera. In NATIVE widescreen draw mode that picture is wider than the
+camera's 320-pixel gameplay window; `worldX()` and `worldY()` name the world pixel at the
+canvas's top-left, including camera shake, so creators draw world-anchored pictures without
+reading the engine's presentation inset. `SceneContext.hudEdgeAnchored()` reports the
+player's widescreen HUD anchor (`display.hudAnchor`: `LEFT_EDGE` pins HUD content to the
+screen edges, `DEFAULT` keeps it in the centred native frame), matching what
+`LevelOverlayCanvas.hudOriginX()` gives level overlays. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes the
+four members.
+
+`NativeLettering` (with its `Face` enum) draws the host's ROM menu, title-card and HUD
+lettering on a `PixelCanvas` during a level. A module supplies faces through the internal
+`NativeLetteringSource` game service; Sonic 2 and Sonic 3 & Knuckles do, and `load` returns
+null elsewhere. It extends the unpublished candidate `0.7.0`, and the signature pin includes the
+class, the enum and their members. `load(SceneRomArt, Face)` gives mod scenes the same faces
+through the scene host's ROM art (internal `NativeLetteringHost`); it returns null for ROM art
+the host did not build from a game module.
+
+`PixelCanvas` gains default `text` and `textWidth`, so canvases that creators receive only
+as `PixelCanvas` (`LevelOverlayCanvas`, `GameplayObserver.drawOverlay`,
+`TitleScreenProvider.drawOverlay`) draw text in every script the host interface supports;
+`SceneCanvas` keeps both abstract. `SceneCanvas` gains default `textHeight`, the line pitch of
+a string, because Arabic, Urdu, Devanagari, Bengali and Thai need 20-22 pixels where menu-font
+text needs 10. Strings covered by the outlined menu atlas keep its cells; other strings are
+shaped by host text in the active interface language and drawn as one cached image (scene
+canvases) or its pixel runs (fill-only canvases), through the engine-internal `SceneText`.
+Mod bitmap fonts decide fallback from their own glyph sets; no coverage query is added. The
+three members extend the unpublished candidate `0.7.0`, and the signature pin includes them.
+
+`GameModule` can ask the host to blend a fractional `gameplayStepsPerFrame` budget.
+`requestsPresentationInterpolation` admits that render-only picture for unpaused
+forward level play, and `presentationRemainderHundredths` (0..99) is the blend
+phase. An out-of-range remainder, rewind, and a step budget Game Speed
+already owns decline the module phase. The player's saved interpolation
+preference then decides the picture. The request does not change that saved
+preference and does not enable above-rate smoothing. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin includes
+the two methods.
+
+Creator ergonomics adds `LevelPatch.addObject` for verified owned factory placements on
+native levels, `AuxiliaryObjectCollection` for derived non-rewindable visuals, and
+`SceneMenuChrome`/`MenuTheme` for scene menu drawing. Ownership and placement identities
+remain engine-assigned; native geometry/event owners are retained. Auxiliary collections
+reconcile current desired identities after checkpoint removal without restoring model state.
+The descriptor and `ModApiVersion` description remain unpublished candidate `0.7.0`;
+the normalized signature pin includes these additions. No published baseline changes.
+
+Hosted arena runs gain `ArenaOptions` and `ArenaMode` in `com.openggf.game.arena`.
+`RunSpec` appends an `arenaOptions` component: a native solo mode (`MATCH_RACE` or
+`TIME_ATTACK`) and a lap total from 1 to 9. Every previous `RunSpec` constructor remains and
+supplies `ArenaOptions.DEFAULT` (`MATCH_RACE`, five laps); act runs must keep that default.
+`TrackValidationProfile` accepts lap counts up to `MAX_LAP_COUNT` (9) instead of 5.
+The former eight-argument canonical constructor keeps its descriptor as a delegating
+constructor; `equals` and `hashCode` now include the new component. The descriptor and
+`ModApiVersion` remain unpublished candidate `0.7.0`; the signature pin is regenerated.
+
+Racing rooms carry their arena lap total. `ControlMessage.RoundConfig` appends an `int laps`
+component (1 to 9, `DEFAULT_ARENA_LAPS` 5, with `MIN_ARENA_LAPS`/`MAX_ARENA_LAPS`); the
+previous 10- and 6-argument constructors remain and the new 11-argument constructor supplies
+five laps. `TrackValidationProfile.maxSwapSourcesFor(int laps)` scales an arena profile's swap
+budget to a room's lap total. Racing protocol 10 carries the field, so protocol 9 peers are
+refused at the handshake. The descriptor and `ModApiVersion` remain unpublished candidate
+`0.7.0`; the signature pin is regenerated. No published baseline changes.
+
+`EndingSpriteSet.Surface` gains four constants, appended to preserve existing ordinals:
+`S2_SOLO_PHOTOS` (a solo lead's companion search photos), `S3K_MINI_TORNADO_PILOT` and
+`S3K_SOLO_MINI_TORNADO_PILOT` (the mid-size Tornado's cockpit head, native selectors 12 and 13),
+and `S3K_SOLO_EYECATCH` (the partner's seat on the final S3 graphics card). Three existing
+constants change meaning. `S3K_TORNADO_PILOT` and its solo form also accept selector 11, the
+Sonic seat a Tails-role lead flies with. `S3K_EYECATCH` also accepts the Tails-seat body
+selectors 10 and 11. `S3K_PASSENGER` now addresses the mid-size Tornado's rider, native
+selectors 14 and 15; it previously addressed selectors 22 and 23, which are that plane's exhaust
+flame, so any set authored for those selectors must be redrawn for the rider. The mutable `0.7`
+signature pin and `ModApiVersion` description include the additions; the descriptor remains
+unpublished candidate `0.7.0` with no published baseline.
+
+Heroes mode appends three saved keys to `SonicConfiguration`: `HEROES_MODE`
+(`characters.heroesMode`, off by default), `HEROES_SWITCH_BACK_KEY` and
+`HEROES_SWITCH_FORWARD_KEY` (`characters.heroesSwitchBackKey` and
+`characters.heroesSwitchForwardKey`, A and S). `GameSound` appends `TEAM_SWITCH` and
+`TEAM_SWITCH_REFUSED`, which each game's audio profile maps to one of its own sound effects.
+`GameplayRunPolicy` appends a `teamSwitch` component: `stock()` sets it, `isolatedAct()`,
+`competition()` and every earlier constructor leave it off, and `RunSpec` carries it through.
+`SpriteManagerSnapshot` appends a nullable `teamRoles` component (the new nested `TeamRoles`
+record: the switched leader, follower order, controller owners and the buffered switch); its
+earlier constructors remain and supply `null`, which restores no roles. `InputHandler` adds
+`heroesSwitchPress(int, int)`, the edge-triggered switch press from keys or triggers. Existing ordinals are
+preserved; the mutable `0.7` signature pin and the `ModApiVersion` description include the
+additions, and the descriptor remains unpublished candidate `0.7.0`.
+
+The engine saves `display.japaneseGraphics` and shows it in Display settings.
+Appending `SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS` preserves existing
+ordinals. Java enum iteration can expose this value, but `@EngineOnly` excludes
+the field from the Mod API signature and supported mod references.
 
 The five saved rewind allowance preferences (`REWIND_BUDGET_SCOPE`,
 `REWIND_BUDGET_SECONDS`, `REWIND_REFILL_ON_LIFE_LOSS`, `REWIND_BONUS_STAGES`,
@@ -18,15 +139,56 @@ to preserve existing enum ordinals. The mutable `0.7` signature pin and
 release descriptor remains unpublished candidate `0.7.0` with no published
 baselines or branch-policy changes.
 
+`SonicConfiguration.WIDESCREEN_DRAW_MODE` (`display.widescreenDrawMode`, `EDGE` or
+`NATIVE`) and `SonicConfiguration.WIDESCREEN_DORMANT_STYLE`
+(`display.widescreenDormantStyle`) are appended to preserve existing ordinals. Their
+renderer helpers live in non-API access classes, so `Camera`, `RewindRegistry` and
+`ObjectManager` gain no members. The mutable `0.7` signature pin and `ModApiVersion`
+candidate description include the two constants; descriptor candidate `0.7.0` and the
+empty published-baseline set are unchanged.
+
 The saved `SonicConfiguration.UI_LANGUAGE` preference adds an open-ended BCP 47
 host-interface language tag, with `auto` following the system language. Language catalogs,
 selection, layout and activation remain internal host owners. Existing enum ordinals are
 preserved. The mutable `0.7` signature pin includes the new constant; descriptor candidate
 `0.7.0` and the empty published-baseline set are unchanged.
 
+`SonicConfiguration.SONIC_CD_DISC` adds the saved key `roms.soniccd`: the path of the
+Sonic CD (USA) disc image's `.cue` sheet (or, later on the same candidate with no surface
+change, a lossless `.chd`), listed beside the other games' ROM keys. It
+is appended to preserve existing enum ordinals. The mutable `0.7` signature pin
+(regenerated with `ModApiSignatureSurface --snapshot`) and the `ModApiVersion`
+candidate description include it; descriptor candidate `0.7.0` and the empty
+published-baseline set are unchanged.
+
+The mutable 0.7 candidate exposes the hosted run's drawn camera rectangle via
+`RunHandle.viewport()` and admits a bounded set of retiring ghost poses via
+`GhostPose.retiring()`. The existing `GhostPose` constructors still produce
+live poses. Time Attack hosts with relevance filtering advertise viewport
+reports with an empty protocol 9 ghost aggregate at tick −1. Peers that do
+not send a viewport retain player-centred relevance. Existing aggregate and
+frame batches keep their wire layouts.
+
+The appended `SonicConfiguration.LEVEL_DEBUG_MODE` key sets
+`debug.flags.levelDebugMode`. The `rom` default selects cartridge item
+placement when the game module supplies it. The `engine` value selects free-fly.
+This addition retains candidate 0.7.0 and existing enum ordinals.
+
+`SonicConfiguration.SETUP_GUIDE` adds the saved key `hub.setupGuide`: the hub-owned state of
+the first-run setup guide (blank, `done` or `skipped`). It is appended to preserve existing
+enum ordinals. The mutable `0.7` signature pin (regenerated with
+`ModApiSignatureSurface --snapshot`) and the `ModApiVersion` candidate description include
+it; descriptor candidate `0.7.0` and the empty published-baseline set are unchanged.
+
 Stageplay uses the engine's unpublished 0.7.0 candidate. Canonical documents
-(version seven) and screenplays (version six) accept only their current shape;
-there is no published Stageplay format to migrate. Every set uses the same native
+are version 10 and screenplays version 8. OpenGGF 0.7 wrote document version 9
+and screenplay version 7, so those still decode: a v9 document gains empty
+`puppets[].modes` (its Live players never switch to Posed) and a v7 screenplay
+cannot carry key `mode` fields. Older versions are rejected. `PlayerMode`,
+`PlayerModeKey`, the `PuppetTrack.modes` component, `PuppetStatus.POSED`,
+`playerModeAt` and `PREVIOUS_VERSION` are candidate additions; the four-argument
+`PuppetTrack` constructor and the serialized `FREE`/`PUPPET`/`POSE` and
+`puppets` names are kept, and the editor labels them Live, Held and Posed. Every set uses the same native
 world, camera, donor cast, activation and hand-back behavior. A terrain-only shot
 uses an ordinary `CLEAR_OBJECTS` command; rings retain their separate native owner.
 `WorldPolicy` contains only `LIVE`. The mutable candidate signature pin reflects
@@ -114,12 +276,9 @@ root, so gameplay patches and donor choices do not replace stock-card art.
 This is an additive unpublished 0.7 candidate change; the descriptor and
 `ModApiVersion` remain at 0.7.0, with the candidate signature pin regenerated.
 
-The exact current candidate inventory is
-`src/test/resources/mods/mod-api-signatures-0.7.txt`. `TestModApiSignatureSurface`
-requires that file to be unique, sorted canonical UTF-8 text and exactly equal to
-the dependency-complete runtime surface. This major/minor filename denotes a
-replaceable candidate pin; it carries no compatibility promise. Earlier 1.x and
-2.x labels were provisional development markers and carry no compatibility promise.
+`TestModApiSignatureSurface` compares the sorted, canonical UTF-8 inventory
+with the dependency-complete runtime surface. The retired `0.7` major/minor
+pin and earlier provisional 1.x and 2.x labels carry no compatibility promise.
 
 `RunInput.physicalInput()` adds an immutable physical snapshot for an admitted
 run-host frame, matching the existing scene input value types. Its default is
@@ -147,10 +306,11 @@ without the registry retain conservative declaration checks. The normalized
 signature and engine-internal inventory tests remain authoritative, with version,
 descriptor and candidate/published pin coupling unchanged.
 
+## Release policy and compatibility checks
+
 The root [`mod-api-release-policy.properties`](../../mod-api-release-policy.properties)
 descriptor is the sole authority for branch topology, current version and status,
-and the published-baseline set. This guide explains that policy but does not define
-version state. The current descriptor has an empty published set.
+and the published baselines. This release lists only `0.8.0`.
 
 `targetBranch` identifies the primary destination checked by CI. An optional
 `candidateBranchAliases` comma-separated list admits the other development branch
@@ -161,19 +321,19 @@ checking. Master and published policies cannot have aliases, and a candidate API
 cannot lead either the primary or any aliased engine line. Feature-branch pushes
 validate the descriptor without a destination; pull requests check their base.
 
-Currently `targetBranch=develop` and `candidateBranchAliases=next` let both branches
-carry `0.7.prerelease` with the unpublished `0.7.0` API candidate. `nextLine=0.8`
-reserves the later independent line; it does not change the shared POM version.
-To split `next` onto 0.8 again, clear aliases in both descriptors, set its primary
-target to `next`, and update its POM, bundle version and runnable examples together.
-Before master promotion, clear aliases and select `targetBranch=master` with the
-matching release/API policy. No baseline is published by branch synchronization.
+The 0.8 release targets `master`. The descriptor reserves 0.9 for `develop`
+and 0.10 for `next` after rollover. The
+[publication runbook](../project/v0.8-mod-api-publication-runbook.md)
+describes how to carry the published contract onto both branches.
 
-Creator manifests should declare the maintained candidate range:
+Manifest `formatVersion: 1` names a separate wire format. Use this range
+for mods rebuilt with the 0.8 SDK.
 
 ```yaml
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 ```
+
+## Earlier gameplay and presentation changes
 
 `PlayerLandingRules.hurtLandingClearsObjectControl` selects the shipped S2/S3K
 hurt-landing release; S1 leaves that byte intact. The five-argument constructor
@@ -181,9 +341,6 @@ sets this gate explicitly, while the existing four-argument constructor retains
 the former behavior. Its accessor, component and constructor extend the mutable
 `0.7` signature pin. The descriptor and runtime description remain aligned at
 unpublished candidate `0.7.0`.
-
-Manifest `formatVersion: 1` is a separate wire-format version. It does not mean
-Mod API 1.x and must not be used to infer compiled-code compatibility.
 
 The controlled-entry follow-up changes `CourseControl.advanceEntryPresentation()`
 from `void` to `boolean`: it reports whether the row advanced an active entry
@@ -258,6 +415,12 @@ still occurs normally. The canonical record constructor gains this boolean, so
 rebuild compiled mods using that constructor. Candidate `0.7.0` remains unpublished;
 the runtime candidate description and normalized pin are updated together. The
 release descriptor retains its existing candidate version and publication state.
+
+`PowerUpRules.invincibilityTimerDecimation` gives the level frames per decrement of
+the invincibility timer: 1 for Sonic 1 and Sonic 2, 8 for Sonic 3&K, whose byte timer
+counts `(20*60)/8` down only when `Level_frame_counter & 7` is zero. The canonical
+record constructor gains this int, so rebuild compiled mods using that constructor.
+Candidate `0.7.0` remains unpublished.
 
 The bundled-mod lane adds bounded binary owner storage: `ModStorage.readBytes`,
 `ModStorage.writeBytes`, and the `MAX_TEXT_BYTES` (1 MiB) and `MAX_BINARY_BYTES` (4 MiB)
@@ -361,6 +524,15 @@ Its lifetime follows scene audio stop/fade/close. This is an additive change to 
 pin regenerated. The release descriptor's version/status remain unchanged, as required
 for ordinary candidate regeneration.
 
+Scene songs and moving samples (2026-12-24) add four default `SceneAudio` methods and one
+interface. `playMusic(Map<String, byte[]>)` reads an SMPS package from memory with the
+bundled packages' reader and limits, refuses stock references, and plays it through the
+donor route. `setMusicVolumePercent(int)` scales that scene's music under the player's
+setting until the scene closes. `playSfx(String, int)` reaches a stock ROM's effects with
+no running game. `playSample` returns a `SceneVoice` whose volume and position can change;
+its 32 voices share the scene sample pool. Hosts without the capabilities validate the
+arguments and return false or empty.
+
 Typing of the Hedgehog (2026-10-09) adds four candidate capabilities. Multi-game
 code mods: `baseGame: any` may register objects, object art, service bundles and
 per-game patches (each patch names `s1`, `s2` or `s3k` and expands only into that
@@ -387,7 +559,7 @@ overload is retained. DNS types stay package-private. This changes the unpublish
 candidate; the normalized pin is regenerated in place and the descriptor/runtime
 version remains 0.7.0.
 
-Before changing the candidate surface:
+Before changing a future candidate surface on a development branch, follow these steps.
 
 1. Run `TestModApiSignatureSurface` and inspect every added or changed line.
 2. Annotate every newly reachable engine type.
@@ -398,14 +570,15 @@ Before changing the candidate surface:
 5. Regenerate the sorted LF snapshot and rerun the Javadoc, SDK packaging, and
    maintained sample tests.
 
-On PowerShell, the snapshot tool needs both compiled engine classes and ASM. Use:
+On PowerShell, write a comparison copy under `target`. The snapshot tool
+needs both compiled engine classes and ASM. Keep published pins read-only.
 
 ```powershell
 mvn "-DskipTests" compile
 mvn dependency:build-classpath "-Dmdep.outputFile=target/mod-api-snapshot-classpath.txt"
 $cp = "target/classes;$((Get-Content target/mod-api-snapshot-classpath.txt -Raw).Trim())"
 java -cp $cp com.openggf.mods.code.ModApiSignatureSurface --snapshot |
-    Set-Content -Encoding utf8NoBOM src/test/resources/mods/mod-api-signatures-0.7.txt
+    Set-Content -Encoding utf8NoBOM target/mod-api-snapshot.txt
 ```
 
 The commit-message and CI policy hooks require the candidate pin when a `@ModApi`
@@ -526,15 +699,15 @@ artifact. Architecture guards ignore only the `@ModApi` marker edge and the
 release tool's exact inventory lookup; the annotation does not establish runtime
 ownership.
 
-Until publication, ordinary compatible or incompatible 0.7 development keeps
-`0.7.0` and replaces the major/minor candidate pin in place. At promotion from
-`master`, change the descriptor status and published-baseline set, rename the pin
-to the immutable full SemVer form
-`mod-api-signatures-MAJOR.MINOR.PATCH.txt`, and update `ModApiVersion`'s supported
-contracts. A later engine accepts a creator manifest when its `engineApiRange`
-contains either the current contract or any retained published contract.
+The 0.8 promotion retires the mutable 0.7 pin. Published pins use the
+full-version form `mod-api-signatures-MAJOR.MINOR.PATCH.txt`. Change the
+descriptor, `ModApiVersion.CURRENT` and pin inventory together. The published
+API line must equal `masterLine`. A later engine accepts a manifest when
+`engineApiRange` contains its current contract or a retained published
+contract. See the [Dec 25 runbook](../project/v0.8-mod-api-publication-runbook.md)
+for the first rollover.
 
-Published pins are immutable evidence: on a later configured release line,
+On a later configured release line,
 additions are allowed but removals and signature changes are not. A maintenance
 patch on the same release line must have exactly the same recursive surface as the
 previous published baseline. Any incompatible successor requires an explicit
@@ -545,6 +718,15 @@ types. A public or protected signature may not leak an unannotated engine type o
 an unreviewed third-party type. Before publication, removals, narrowing changes,
 record-shape changes, and unannotation require intentional candidate review and a
 pin rewrite; after publication they require an explicit compatibility decision.
+
+## Level event provider candidate migration
+
+The unpublished 0.7.0 candidate removes
+`LevelEventProvider.restoreEventOwnedObjectsAfterPlacementReset()` and its mod
+wrapper. Mods that implemented or called this method should remove the override
+or call and rebuild against the candidate. Native level startup keeps the
+installed event objects through the first dispatch. The normalized 0.7
+signature pin removes the method.
 
 ## Game contract candidate migration
 
@@ -609,42 +791,68 @@ configured donor selection, registered mod suppliers, palette refresh/order,
 Tails banks, aliases and restoration retain their existing implementations.
 No factory, registry, callback, facade or model replacement is introduced.
 
+## Game policy ownership candidate migration
+
+The reviewed unpublished 0.7 candidate moves game-wide behavioural rules from the
+physics provider to the module ([design](designs/2026-11-15-game-policies.md),
+0.8 roadmap Milestone 1). `GameModule.getPolicies()` is a new abstract method
+returning the immutable `com.openggf.game.rules.GamePolicies` record.
+Slice 1 introduced `GameRules rules`. `GameModule.getRules()`,
+`DelegatingGameModule.getRules()` and the abstract `PhysicsProvider.getRules()` are
+removed, `PhysicsProvider.fixed` drops its `GameRules` parameter, and
+`StandaloneGameSpec` gains `policies()` and `Builder.policies(GamePolicies)`
+(defaults to Sonic 2-compatible game and audio rules).
+`CrossGameFeatureProvider.getHybridRules()` becomes `getHybridPolicies()`.
+`GameRules` and its narrow records are unchanged.
+
+Creators move rule edits from physics wrappers to `getPolicies()`; patches built on
+`DelegatingGameModule` inherit the base value. Rebuild compiled mods: the removed
+methods and changed `fixed` descriptor are binary-incompatible, and an unchanged
+`>=0.7.0 <0.8.0` manifest cannot distinguish the old contract. The maintained
+standalone samples, the `infinite-sonic` and `sonic-survivors` examples and the
+creator guides change in the same commit.
+
+Slice 2 adds the required `AudioRules audio` component. Supply the base value when
+a patch changes only `GameRules`. Standalone games can use `AudioRules.DEFAULT`.
+Move playback-mode overrides and the SMPS fade timing from `GameAudioProfile` to
+the module's `AudioRules`. The profile still supplies ROM catalogues, loaders and
+driver services. Direct users of `AudioManager.setAudioProfile(profile)` move to
+`setAudio(profile, rules)`. The record constructor, removed profile methods and
+changed installation method require recompilation against the regenerated
+candidate pin. The release descriptor and `ModApiVersion.CURRENT` remain
+at unpublished candidate 0.7.0. The donation composer is engine-owned.
+
 ## 0.7 reset inventory
 
 The reset removed provisional compatibility shims before establishing the first
-baseline. `TestNoProvisionalModApiShims` is the executable evidence that these
-members remain absent.
+baseline. The signature pin tracks the current creator API. This is the
+historical inventory of removed members.
 
-| Removed member or family | Evidence marker |
-| --- | --- |
-| Legacy `CheckpointState.RewindState` constructor | canonical-record constructor assertion |
-| Legacy `CameraSnapshot` constructor | canonical-record constructor assertion |
-| Legacy `GameStateSnapshot` constructor | canonical-record constructor assertion |
-| Legacy `WaterSystemSnapshot.DynamicWaterEntry` constructor | canonical-record constructor assertion |
-| Legacy `CollisionRules` constructor families | exact canonical-plus-`AirCollisionRules` constructor set |
-| Legacy `ObjectInteractionRules` constructor | canonical-record constructor assertion |
-| Legacy `PlayerAnimationRules` constructor | canonical-record constructor assertion |
-| Legacy `PlayerCapabilityRules` constructor | canonical-record constructor assertion |
-| Legacy `RingRules` constructor families | canonical-record constructor assertion |
-| Legacy `SidekickCpuRules` constructor | canonical-record constructor assertion |
-| Legacy `PerObjectRewindSnapshot.SidekickCpuRewindExtra` constructor | canonical-record constructor assertion |
-| Legacy `PerObjectRewindSnapshot.PlayerRewindExtra` constructor | canonical-record constructor assertion |
-| Legacy `ModZoneContribution` constructor | canonical-record constructor assertion |
-| Legacy `PlayableSpriteMovement.RewindState` constructor | canonical-record constructor assertion |
-| Legacy `PlayableSpriteController.RewindState` constructor | canonical-record constructor assertion |
-| Legacy `TraceMetadata` constructor | canonical-record constructor assertion |
-| `SpriteManager.drawUnifiedBucketWithPriority(int, GraphicsManager, Runnable, Runnable)` | reflected method-absence assertion |
-| `ObjectManager.snapshotPersistentDynamicObjectsForTransition()` | reflected method-absence assertion |
-| `AbstractPlayableSprite.mgzTopPlatformCarrySolidContactObject` | reflected field-absence assertion |
-| `AbstractPlayableSprite.mgzTopPlatformSpringHandoffPending` | reflected field-absence assertion |
-| `AbstractPlayableSprite.mgzTopPlatformSpringHandoffXVel` | reflected field-absence assertion |
-| `AbstractPlayableSprite.mgzTopPlatformSpringHandoffYVel` | reflected field-absence assertion |
-| Provisional compatibility comments and marker phrases in production Java | exact empty marker allowlist |
+- Legacy `CheckpointState.RewindState` constructor
+- Legacy `CameraSnapshot` constructor
+- Legacy `GameStateSnapshot` constructor
+- Legacy `WaterSystemSnapshot.DynamicWaterEntry` constructor
+- Legacy `CollisionRules` constructor families
+- Legacy `ObjectInteractionRules` constructor
+- Legacy `PlayerAnimationRules` constructor
+- Legacy `PlayerCapabilityRules` constructor
+- Legacy `RingRules` constructor families
+- Legacy `SidekickCpuRules` constructor
+- Legacy `PerObjectRewindSnapshot.SidekickCpuRewindExtra` constructor
+- Legacy `PerObjectRewindSnapshot.PlayerRewindExtra` constructor
+- Legacy `ModZoneContribution` constructor
+- Legacy `PlayableSpriteMovement.RewindState` constructor
+- Legacy `PlayableSpriteController.RewindState` constructor
+- Legacy `TraceMetadata` constructor
+- `SpriteManager.drawUnifiedBucketWithPriority(int, GraphicsManager, Runnable, Runnable)`
+- `ObjectManager.snapshotPersistentDynamicObjectsForTransition()`
+- `AbstractPlayableSprite.mgzTopPlatformCarrySolidContactObject`
+- `AbstractPlayableSprite.mgzTopPlatformSpringHandoffPending`
+- `AbstractPlayableSprite.mgzTopPlatformSpringHandoffXVel`
+- `AbstractPlayableSprite.mgzTopPlatformSpringHandoffYVel`
 
-The underlying current behaviors remain available through their canonical 0.7
-owners; this inventory records deleted shims, not removed product capabilities.
 Zone declarations use named `ModZoneContribution.singleAct(...)` and
-`multiAct(...)` factories; the record retains only its canonical constructor.
+`multiAct(...)` factories.
 
 ## Historical development corpus
 
@@ -685,6 +893,15 @@ binding bit (alongside the campaign’s captured tile priority and display bucke
 and `AbstractPlayableSprite.hasLatchedSolidObjectBinding()` exposes
 it to restore reconciliation. This updates the unpublished 0.7 candidate pin in
 place; the descriptor and runtime version remain 0.7.0, with no published baseline.
+
+`PlayerRewindExtra.forcedInputMask()` keeps its `int` signature but now carries
+two bytes of the forced logical pad word: the held byte (`Ctrl_*_held_logical`)
+in bits 0-7, as before, and the separate pressed byte (`Ctrl_*_pressed_logical`)
+in bits 8-15. Scripted objects such as loc_86334 can hold a button without
+pressing it, so the two bytes differ. A creator reading the value as a held mask
+should mask it with `0xFF`. The signature pin is unchanged; the descriptor and
+`ModApiVersion` description remain unpublished candidate `0.7.0`, and no published
+baseline changes.
 
 Player raw-frame ownership now separates object scripts from player abilities.
 `AbstractPlayableSprite.setAbilityMappingFrameControl(boolean)` and
@@ -918,6 +1135,74 @@ Music judgments follow consumed samples, input follows monotonic observed events
 and the example alone owns curated charts, GH III reference rules and calibration.
 No diagnostic/trace rows become gameplay authority.
 
+### Bounded native placement plans
+
+The unpublished 0.7 candidate adds `ModContext.registerLevelPlacementPlan` and
+immutable `LevelPlacementPlan`/`Bounds`/`ObjectAddition`/`RingAddition` values. The registration
+publisher derives owner and base game from the frozen transaction. Its opaque
+`RegisteredLevelPlacements` service is engine-internal, has no public constructor,
+and is not recursively reachable from a creator signature. The level assembly
+boundary replaces only detached placement lists on the concrete decoded native
+level; it does not wrap native S3K levels or supersede prepared/deferred resources.
+Runtime validation executes in the registration owner's fault boundary and commits
+all active disjoint plans atomically. Added native-ring identities are engine-allocated
+above the original decoded identity range, never supplied by creators. The descriptor and runtime version remain
+candidate `0.7.0`; the mutable `0.7` pin is regenerated without published baselines.
+
+### Controlled course boss reads and directed attacks
+
+`CourseControl.bosses()` lists the row's live hit-counting bosses by slot as
+`BossState` values: centre position, remaining hits, whether the boss is beaten,
+whether its native defeat presentation is still playing, and `attackReady`.
+`attackReady` is true only while the boss's own state accepts a player attack.
+For touch-hit bosses that means a live attackable collision category, which their
+routines clear through post-hit invulnerability, entry, defeat and escape. Bosses
+struck through solid contact report their own hit window instead, such as Final
+Zone's cylinder phase with `BossFinal_HitFlash` clear. `attackCycle` identifies the
+attack the boss's own routine is running and changes when the next one begins. By
+default it packs `routine` and `routineSecondary`. Emerald Hill's drill car adds its
+facing, which `loc_2F484` flips at each turn. The Death Egg Robot reports its body
+routine and attack index, which `loc_3D640` advances once per attack. A controller can
+use it to allow one reaction per attack without a timer of its own.
+`CourseControl.touchBoxes()` lists the row's live touch boxes that the native
+touch pass would test against the main player. Each `TouchBox` is a slot, a
+semantic `TouchRole` (`BOSS`, `BADNIK` or `HAZARD`), a centre and half-sizes.
+Special boxes are left out. Both are read-only views of the frame and expose
+no object instances.
+
+`CourseControl.directAttack()` arms one controlled row. The held main player
+then meets the native touch response and new solid contacts as an attacking free
+player would. Harmful contact cannot hurt him on that row, and the arm clears when
+the frame closes. A controller can therefore place its held player against a boss,
+and the boss's own hit routine decides the outcome (flash, sound, cooldown, count
+and defeat). Bosses whose hit is a solid side contact, such as Sonic 1 Final Zone's
+`BossFinal_Eggman_Crush`, take it through their solid routine. The change is
+additive to the mutable `0.7` pin. The descriptor and `ModApiVersion.CURRENT`
+remain candidate `0.7.0`, and no published baseline changes.
+
+### Controlled course retries and entry art
+
+`CourseControl.restartFromCheckpoint()` runs the native checkpoint reload in
+a no-save course with an active checkpoint. It leaves life accounting to the
+controller. It rejects calls outside the frame and before checkpoint activation.
+The reload replaces the level visit. Resolve services again via
+`CourseControl.objectServices()` before requesting a new fade.
+
+`CourseControl.levelEntryArtReady()` reads the active gameplay context's
+coordinator during the controlled frame.
+
+`RuntimeArtCoordinator.levelEntryArtReady()` is an additive query with default
+`true`. A controlled entry may advance ordinary neutral rows, then release input
+only after its presentation and game-owned art producers have finished. The S3K
+implementation includes not-yet-submitted terrain, physical and prepared module
+work, direct work, unconsumed fresh handoffs, and deferred title/enemy producers.
+It submits or services no work and consumes no diagnostic or trace state. The
+native coordinator's provider reference is resolved lazily, preserving stock
+initialization. Other controlled modes retain their existing input defaults.
+This refreshes the mutable `0.7` signature pin and runtime description while the
+release descriptor continues to declare candidate `0.7.0`; no published baseline
+or version bump is introduced.
+
 ### Scene-owned direct peer messaging
 
 `SceneContext.network()` reaches `SceneNetwork`, `ScenePeer`, `ScenePeer.State`
@@ -986,6 +1271,17 @@ unannotated `RingManagerInternalAccess`, so `RingManager`'s creator surface is
 unchanged. This regenerates the mutable `0.7` pin with three additive entries
 (constructor, accessor, record component) and no removals; `0.7.0` stays unpublished.
 
+Starting-state and ring hunger mutators add five capabilities: `STARTING_RINGS`,
+`STARTING_TIME` and `RING_HUNGER` at LIVE scope, and `STARTING_SCORE` and
+`STARTING_LIVES` at LAUNCH scope, so score and lives can only change when a new
+game session launches. The sealed `StartingStatePolicy` (records `Rings`, `Time`,
+`Score`, `Lives`, with bound constants) and the record `RingHungerPolicy` join
+`MutatorPolicy`'s permitted types. Their consumers are engine-owned
+(`StartingStateRuntime`, `RingHungerRuntime`) and write through the native counter
+owners. Capture hosts use the unannotated `MutatorLaunchRequests`, which is not
+creator surface. This regenerates the mutable `0.7` pin with additive entries only
+and no removals; `0.7.0` stays unpublished.
+
 ## Bounded ROM-part cue candidate
 
 Sitar Hero's fumble follow-up adds `SceneMusicPlayer.PLAYHEAD` and the default
@@ -999,6 +1295,18 @@ normalized 0.7 candidate pin gains exactly two additive entries, with no removal
 retains unpublished candidate `0.7.0` and its existing schema/publication state.
 See the [creator recipe](../modding/guides/mod-scenes.md) and
 [fumble implementation plan](plans/2026-10-08-sitar-hero-fumble-feedback.md).
+
+### Part echo (post-freeze exception)
+
+Sitar Hero's Star Power adds the default `setPartEcho(int,double,double)` method,
+the one post-freeze exception approved on 22 December 2026. The production host
+runs a bounded ping-pong feedback delay over the selected part's audible residual
+(after part muting and whammy), with band-limited repeats, a smoothed send, a
+one-second line allocated once per player on first use and nothing allocated per
+audio callback. The backing, cues and song clock are untouched; the finite tail
+fades the repeats. A player implementation that does not override it ignores the call. The candidate pin gains
+exactly one additive entry, with no removals. A mod built against it needs an
+engine with the method: on an older engine the call fails with `NoSuchMethodError`.
 
 ## Scene music from any supplied ROM candidate
 
@@ -1029,6 +1337,23 @@ no additional API surface is needed. The descriptor accepts strict `key=value` l
 so candidate notes belong here, rather than in descriptor comments. See the
 [creator recipe](../modding/guides/creator-helpers.md#rom-art-without-repeated-decoding) and the
 [design note](designs/2026-10-09-starpost-valley.md#20-rom-art-polish-lane).
+
+## Mod text catalog candidate
+
+`ModMessages` (`com.openggf.mods`) is the owner-bound reader for a mod's own ARB
+catalog at `i18n/source/*.arb` and `i18n/locales/<tag>.arb`, reached only through
+`ModContext.messages()` and the default `SceneContext.messages()`. It adds four
+abstract members (`text(id)`, `text(id, arguments)`, `languageTag()`)
+and two accessors to the unpublished `0.7` pin. The implementation,
+`ModMessageCatalog`, is engine-only: validation reads the catalog from the mod's
+bounded snapshot (64 documents, 1 MiB each, 8 MiB together, the collection-entry
+limit for messages), records problems as WARNING findings and degrades a broken
+locale or source to English. The host reads reserved `mod.*` and `mutator.*` IDs
+for its own mod text, so mutator descriptors and the manifest gain no fields.
+`languageTag()` is the player's language as a BCP 47 string (`java.util.Locale` is not
+on the platform allowlist); it doubles as the cache key for laid-out text, so there is no
+separate revision counter. Catalog content, language lists and message IDs are resources
+and internal code, outside the signature pin. See the [creator workflow](../guide/contributing/translations.md#translate-a-mod).
 
 ## Scene SFX candidate
 
@@ -1199,6 +1524,80 @@ candidate remains `0.7.0`; descriptor topology/status and published baselines
 are unchanged. Competition activation still requires a connected native session,
 arena and results provider; the mode names alone expose no playable product.
 
+### Blue Spheres host mode (2026-11-12)
+
+The S&K Blue Spheres extra adds one appended `GameMode` value, `BLUE_SPHERES`,
+for its native title, level-code menu and results screens. Existing enum
+positions are unchanged. The Blue Spheres session, stage generator and
+special-stage return route are engine internals outside the creator surface.
+The exact mutable `0.7` pin gains only that field; the candidate remains
+`0.7.0`, and descriptor topology/status and published baselines are unchanged.
+
+### Sonic CD creator presentation and Peel Out (2026-12-06)
+
+Two appended enum values extend the candidate. `CharacterPresentation.Host.SCD`
+lets a character supply Sonic CD's HUD life icon, 1-up face, signpost poses and
+results-name glyphs (`Font(SCD, RESULTS)`); CD's title, special stage, time warp
+and endings stay native. `CanonicalAnimation.PEELOUT` is an optional
+speed-driven sheet key with four slope sets, bound to Sonic CD's top-speed tier;
+other hosts and sheets without it keep `RUN`. Existing enum positions are
+unchanged. The mutable `0.7` pin gains only those two fields; the candidate
+remains `0.7.0`, and descriptor topology/status and published baselines are
+unchanged.
+
+### Scene Stageplay cutscenes (2026-12-20)
+
+A full-screen mod scene can play a Stageplay scene and get control back on the same scene
+instance. `StageplayCutscene.load(ModContext, String)` reads a compiled `.stageplay` and the
+files it names through the owner's bounded `ModAssetRoot` and typed `LoadOp`s during
+registration, recording the owner from the context (never from creator input).
+`SceneContext.playStageplay(StageplayCutscene, boolean skippable)` starts it after the current
+callback; the scene host plays it full-screen through the scene's ROM library, and the same
+scene and context receive `ModScene.stageplayEnded(SceneContext, StageplayCutscene.Result)` once,
+inside the owner's fault boundary. `Result` carries the asset, an `Outcome`
+(`COMPLETED`, `SKIPPED` by player 1 Start, `FAILED` when the scene cannot read a ROM the
+cutscene needs), the frames shown and a failure message; other stage failures are engine faults
+and propagate. Input is reset at both ends and driver music is restored.
+Actors are detached; native player binding stays with `StageplayPlayback`. The mutable `0.7`
+pin gains the `StageplayCutscene` type with its nested `Outcome` and `Result`, one
+`SceneContext` default and one `ModScene` default; the candidate remains `0.7.0`, and
+descriptor topology/status and published baselines are unchanged.
+
+### Scene keyboard layout (2026-12-20)
+
+Two default `SceneContext` methods extend the candidate. `keyboardLayoutAvailable()`
+reports whether the host can read the player's operating-system keyboard layout, and
+`keyCharacter(int key)` returns the code point an existing `SceneKeys` key (a US
+position) types without Shift in that layout, or 0. There are no new types, key
+constants, layout tables, script or language values in the SDK: mods derive a script
+with `Character.UnicodeScript` and keep their own layout lists. The desktop host
+installs the engine-internal `SceneKeyNames` port backed by GLFW's
+`glfwGetKeyName(key, 0)` on the main thread; headless runs, tests and hosts without
+layout-aware key names keep `SceneKeyNames.unavailable()`, so both methods report
+nothing. The host snapshot rereads at most every 30 ticks while a scene asks and on
+focus gain. The mutable `0.7` pin gains only those two method lines; the candidate
+remains `0.7.0`, and descriptor topology/status and published baselines are unchanged.
+
+### Stageplay dialogue skin fonts (2026-12-20)
+
+`StageplayDocument.DialogueSkin` gains an optional `font` record component and the
+engine-owned `StageplayDocument.DialogueFont` enum: `SCENE` (`""`, the default scene
+font), `S2_MENU` (`"s2-menu"`) and `S3K_MENU` (`"s3k-menu"`), the 8x8 level-select
+lettering decoded from that game's ROM. The nine-argument skin constructor remains
+and chooses `SCENE`; unknown ids are rejected. Canonical documents and screenplays
+write `font` only when it names a ROM face, so scenes that choose none keep their
+exact bytes and the Stageplay version stays 10. Menu fonts lay out in fixed 8 px
+cells on a 10 px row pitch under a 12 px name row, fold lowercase to capitals, and
+draw any grapheme the face lacks in its own scene-font cell. `StageplayDialogue`
+adds `menuGlyph`, `advance` and `textWidth` for that layout. The mutable `0.7` pin
+gains only these additions; the candidate remains `0.7.0`, and descriptor
+topology/status and published baselines are unchanged.
+
+A Java record pattern must match all ten components. The constructor overload
+does not preserve nine-component source patterns. See the
+[dialogue skin migration](../modding/guides/mod-scenes.md#updating-a-java-dialogue-skin-pattern)
+before rebuilding a mod that destructures a skin.
+
 ### Stageplay unified worlds (2026-10-22)
 
 The unpublished engine-aligned 0.7.0 candidate has one `LIVE` world policy.
@@ -1281,3 +1680,62 @@ terminal-bearing default bridge is allowed; calling, referencing or overriding i
 is unsupported. Creator annotations and the legacy validator allowlist grant no
 supported access. The SDK's `OpenGGFSupported` javac plugin checks attributed source
 before constant folding; `ModValidator.SUPPORTED_ONLY` checks compiled payloads.
+The class-size ratchet excludes standalone Mod API markers and counts their
+declarations in the effective source budget.
+
+The 0.7 candidate audit uses the bundled mod declarations in `pom.xml`,
+maintained example projects, SDK starters and the creator handbook as the evidence
+for supported consumption. The
+[API signature surface guard](../../src/test/java/com/openggf/mods/TestModApiSignatureSurface.java)
+checks the compiled `@ModApi` surface against the versioned signature pin. The
+[pending migration list](../../tools/modding/supported-consumption-pending.txt)
+tracks the existing expert-legacy examples.
+
+The sprite's raw protected state, per-frame manager dispatch and movement
+controller plumbing are engine-only. Character authors retain the construction,
+drawing, ability and subclass rewind hooks. Objects and scenes retain their
+`PlayableEntity`, `ObjectServices`, `LevelPatch` and `SceneAudio` contracts.
+`RewindTransient` remains a direct creator contract for fields that deliberately
+do not participate in rewind.
+
+The two trace event roots pulled in their sealed parent and sibling records.
+The candidate drops that hierarchy. Multiplayer keeps the typed control-message
+hierarchy and Time Attack's ghost and room APIs. JSON codecs, authentication and
+relay records, and route-maintenance helpers are internal. The sealed declaration
+still names those variants so clients can receive typed messages through the
+existing peer APIs.
+
+The table counts declared fields, constructors and methods for each of the five
+classes. Package rows count lines owned by types in that package, including
+annotations and record components.
+
+| Pin scope | Before | After |
+| --- | ---: | ---: |
+| All pin lines | 24,750 | 21,256 |
+| AbstractPlayableSprite | 595 | 154 |
+| LevelManager | 300 | 48 |
+| ObjectManager | 181 | 15 |
+| AudioManager | 113 | 56 |
+| PlayableSpriteMovement | 21 | 0 |
+| trace | 1,452 | 0 |
+| net.protocol | 1,924 | 1,562 |
+
+The unpublished playable-sheet v2 animation record now carries canonical timing,
+end-action, next-animation and slope-set metadata. The 0.7 candidate signature
+pin is regenerated from the compiled surface; the API version remains 0.7.0.
+Host animation binding remains engine-owned and art suppliers need no game context.
+
+S3K Competition miniature body/tail surfaces reuse `StageSpriteSet` native IDs
+and hotspots, with missing-ID native fallback. Configured registered creator
+characters substitute their archetype wheel slot without supplying miniature
+physics. This additive change updates the mutable 0.7 signatures and runtime
+description under the release descriptor's unchanged unpublished candidate
+0.7.0 policy. No published baseline changes.
+
+## Sonic CD media capabilities
+
+The 0.8.0 contract includes file-addressed scene art, program object-art intake,
+placement-addition ordering and native run/host capabilities. Shared orchestration consumes module/media
+capabilities. A missing cartridge capability never means standalone assets can
+supply stock CD bytes. See [CD mod contracts](../modding/ggfmod.md#sonic-cd-runtime-mods)
+for supported formats and explicit refusals.

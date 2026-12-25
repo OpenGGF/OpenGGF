@@ -105,6 +105,10 @@ public abstract class Sonic3kZoneEvents {
         return GameServices.sprites();
     }
 
+    protected SpriteManager spriteManagerOrNull() {
+        return GameServices.spritesOrNull();
+    }
+
     protected GraphicsManager graphics() {
         return GameServices.graphics();
     }
@@ -295,6 +299,8 @@ public abstract class Sonic3kZoneEvents {
      * @param plcId the PLC ID (0x00–0x7B)
      */
     protected static void applyPlc(int plcId) {
+        var graphics = GameServices.graphics();
+        graphics.beginPatternAtlasBatch();
         try {
             LevelManager levelManager = GameServices.level();
             Level level = levelManager.getCurrentLevel();
@@ -311,6 +317,8 @@ public abstract class Sonic3kZoneEvents {
             } else {
                 LOGGER.warning(String.format("Failed to apply PLC 0x%02X: %s", plcId, e.getMessage()));
             }
+        } finally {
+            graphics.endPatternAtlasBatch();
         }
     }
 

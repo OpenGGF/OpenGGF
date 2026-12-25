@@ -24,6 +24,9 @@ public class InputHandler {
 	private static final int MAX_SCENE_INPUT_EVENTS = 4096;
 	boolean[] keys = new boolean[MAX_KEYS];
 	boolean[] previousKeys = new boolean[MAX_KEYS];
+	private int latchedPointerPresses;
+	int touchSwipe;
+	private final java.util.BitSet touchMenuPresses = new java.util.BitSet(MAX_KEYS);
 	boolean[] mouseButtons = new boolean[MAX_MOUSE_BUTTONS];
 	boolean[] previousMouseButtons = new boolean[MAX_MOUSE_BUTTONS];
 	private final Supplier<InputBindings> inputBindingsSource;
@@ -37,6 +40,7 @@ public class InputHandler {
 	private int droppedSceneEvents;
 	private LogicalInputSnapshot logicalSnapshot = LogicalInputSnapshot.neutral();
 	private LogicalInputSnapshot logicalOverride;
+	ExclusiveHeldInput exclusiveHeldInput;
     private boolean nativeInputPublished;
     RecordedInputOwnership.Lease recordedInputOwner;
 	private LogicalInputSnapshot physicalGamepadSnapshot = LogicalInputSnapshot.neutral();
@@ -47,6 +51,7 @@ public class InputHandler {
 	/** Engine-internal ({@link MouseWheel#of}); not part of the creator API. */
 	final MouseWheel wheel = new MouseWheel(this);
 	private boolean controllerPresentation;
+	private boolean touchPresentation;
 	// Host-only: while a window-level editor front end owns the pads, mappings see a neutral pad.
 	private boolean gamepadSuppressed;
 	private boolean keyboardPresentationPending;
@@ -194,7 +199,7 @@ public class InputHandler {
 	}
 
 	public static InputHandler live(Supplier<InputBindings> inputBindingsSource) {
-		return new InputHandler(inputBindingsSource, new GamepadInputManager(new GlfwGamepadStateSource()));
+		return new InputHandler(inputBindingsSource, InputHandlerInternalAccess.hostGamepads());
 	}
 
 	InputHandler(Supplier<InputBindings> inputBindingsSource, GamepadInputManager gamepadInputManager) {
@@ -217,6 +222,7 @@ public class InputHandler {
 	 * @param action GLFW_PRESS, GLFW_RELEASE, or GLFW_REPEAT
 	 */
 	public void handleKeyEvent(int key, int action) {
+		if (exclusiveHeldInput != null) return;
 		if (!textInput.key(key, action)) return;
 		if (key >= 0 && key < MAX_KEYS) {
 			boolean wasDown = keys[key];
@@ -245,7 +251,8 @@ public class InputHandler {
 	 * timestamps, so transitions are timestamped when this poll observes them.
 	 */
 	public void pollPhysicalGamepads() {
-		List<GamepadStateSource.DeviceState> devices = gamepadInputManager.pollPhysicalDevices();
+		if (exclusiveHeldInput != null) return;
+		List<GamepadStateSource.DeviceState> devices = gamepadInputManager.pollPhysicalDevices(inputBindings);
 		trackSceneGamepads(devices, monotonicClock.getAsLong());
         observeGameplayPads();
 	}
@@ -257,6 +264,9 @@ public class InputHandler {
 	 * cannot inject actions when a scene subsequently opens.
 	 */
 	public PhysicalInput capturePhysicalInput() {
+		if (exclusiveHeldInput != null) {
+			return new PhysicalInput(monotonicClock.getAsLong(), List.of(), List.of(), List.of(), 0);
+		}
 		List<Integer> heldKeys = new ArrayList<>();
 		for (int key = 0; key < keys.length; key++) {
 			if (keys[key] && !textInput.hidesKey(key)) heldKeys.add(key);
@@ -311,6 +321,7 @@ public class InputHandler {
 	}
 
 	public void handleMouseMove(double x, double y) {
+		if (exclusiveHeldInput != null) return;
 		mouseX = x;
 		mouseY = y;
 		mouseInputSeen = true;
@@ -318,10 +329,12 @@ public class InputHandler {
 
 	/** The wheel reaches mouse-input tracking through {@link MouseWheel#scroll}. */
 	void noteMouseInput() {
+		if (exclusiveHeldInput != null) return;
 		mouseInputSeen = true;
 	}
 
 	public void handleMouseButton(int button, int action) {
+		if (exclusiveHeldInput != null) return;
 		mouseInputSeen = true;
 		if (button >= 0 && button < MAX_MOUSE_BUTTONS) {
 			if (action == GLFW_PRESS || action == GLFW_REPEAT) {
@@ -340,6 +353,7 @@ public class InputHandler {
 	 * @return Whether the key is pressed or not
 	 */
 	public boolean isKeyDown(int keyCode) {
+		if (exclusiveHeldInput != null) return false;
 		// The twin of the guard in isKeyPressed, and load-bearing for the same
 		// reason. An unbound binding is -1, and so is rewindKey() when live
 		// rewind is unbound, so without this the pad-substitution tail below
@@ -367,12 +381,14 @@ public class InputHandler {
 	 * the caller owns rewind permission, allowances and press-edge detection.
 	 */
 	public boolean isRewindHeld() {
+		if (exclusiveHeldInput != null) return false;
 		return logicalOverride == null && (isPhysicalKeyDown(inputBindings.rewindKey())
 				|| !gamepadSuppressed && gamepadInputManager.isRewindHeld());
 	}
 
 	/** Returns raw keyboard state, ignoring any trace/replay logical override. */
 	public boolean isPhysicalKeyDown(int keyCode) {
+		if (exclusiveHeldInput != null) return false;
 		return keyCode >= 0 && keyCode < MAX_KEYS && keys[keyCode] && !hiddenByTextCapture(keyCode);
 	}
 
@@ -480,6 +496,8 @@ public class InputHandler {
 	 * @return Whether the key was just pressed
 	 */
 	public boolean isKeyPressed(int keyCode) {
+		if (exclusiveHeldInput != null) return false;
+		if (!mappingKeyboard && touchMenuKeyPressed(keyCode)) return true;
 		// An explicitly empty binding resolves to -1, and so do the unbound
 		// debugModeKey()/frameStepKey() bindings -- so without this an unbound
 		// shortcut matches a pad-substitution branch below and fires from a held
@@ -533,6 +551,7 @@ public class InputHandler {
     }
 
     boolean menuKeyPressed(int key) {
+        if (touchMenuKeyPressed(key)) return true;
         var sample = admittedPhysicalSample();
         return logicalOverride == null && sample != null && gameplayKey(key) ? sample.pressed(key) && !hiddenByTextCapture(key)
                 : isRawKeyPressed(key);
@@ -560,6 +579,7 @@ public class InputHandler {
 	 * accept any input to dismiss.
 	 */
 	public boolean isAnyKeyJustPressed() {
+		if (exclusiveHeldInput != null) return false;
 		for (int i = 0; i < MAX_KEYS; i++) {
 			if (keys[i] && !previousKeys[i] && !hiddenByTextCapture(i)) {
 				return true;
@@ -621,6 +641,9 @@ public class InputHandler {
 				appendSceneEvent(timestamp, PhysicalInputEvent.Kind.KEY, PhysicalInputEvent.KEYBOARD_DEVICE, key, 0);
 			}
 		}
+		latchedPointerPresses = 0;
+		touchSwipe = 0;
+		touchMenuPresses.clear();
 		java.util.Arrays.fill(keys, false);
 		java.util.Arrays.fill(previousKeys, false);
         for (int key = 0; key < MAX_KEYS; key++) orderedGameplay.observe(key, false);
@@ -636,15 +659,25 @@ public class InputHandler {
 	}
 
 	public boolean isMouseButtonDown(int button) {
+		if (exclusiveHeldInput != null) return false;
 		if (button >= 0 && button < MAX_MOUSE_BUTTONS) {
 			return mouseButtons[button];
 		}
 		return false;
 	}
 
+	void latchPointerPress(int button) {
+		if (exclusiveHeldInput != null) return;
+		mouseInputSeen = true;
+		latchedPointerPresses |= 1 << button;
+	}
+
+	boolean hostBackPressed() { return (latchedPointerPresses & (1 << GLFW_MOUSE_BUTTON_RIGHT)) != 0; }
+
 	public boolean isMouseButtonPressed(int button) {
+		if (exclusiveHeldInput != null) return false;
 		if (button >= 0 && button < MAX_MOUSE_BUTTONS) {
-			return mouseButtons[button] && !previousMouseButtons[button];
+			return (latchedPointerPresses & (1 << button)) != 0 || mouseButtons[button] && !previousMouseButtons[button];
 		}
 		return false;
 	}
@@ -659,6 +692,7 @@ public class InputHandler {
 
     /** A synchronous native row borrows publication authority, never live-input acknowledgment. */
     <T> T withNativeInput(LogicalInputSnapshot nativeInput, Supplier<T> row) {
+        requireNoExclusiveOwner();
         var previousSnapshot = logicalSnapshot;
         var previousOverride = logicalOverride;
         boolean previousPublication = nativeInputPublished;
@@ -674,6 +708,7 @@ public class InputHandler {
     }
 
 	public void setLogicalOverride(LogicalInputSnapshot override) {
+		requireNoExclusiveOwner();
 		retainedGameplayInput = null;
 		if (inputPass != null) inputPass.carry = null;
 		logicalOverride = override != null ? override : LogicalInputSnapshot.neutral();
@@ -682,6 +717,7 @@ public class InputHandler {
     }
 
 	public void clearLogicalOverride() {
+		requireNoExclusiveOwner();
 		logicalOverride = null;
 	}
 
@@ -698,6 +734,7 @@ public class InputHandler {
 	}
 
 	public void refreshLogicalSnapshot() {
+		if (exclusiveHeldInput != null) return;
         // Native gameplay rereads the already-admitted row. Only replay takeover
         // owns suppression of live transitions/carry and controller history.
         if (nativeInputPublished) return;
@@ -738,6 +775,7 @@ public class InputHandler {
             if (rebound) discardOrderedGameplayInput();
             if (gamepadInputManager.hasPresentationPress() && !keyboardPresentationPending) {
 				controllerPresentation = true;
+				touchPresentation = false;
 			}
 			keyboardPresentationPending = false;
 		} else {
@@ -801,12 +839,37 @@ public class InputHandler {
 	}
 
 	LogicalInputSnapshot menuWithoutMappedKeyboard() {
+		if (exclusiveHeldInput != null) return logicalSnapshot;
 		// An override already owns logical input; it contains no live keyboard mapping.
 		return logicalOverride != null ? logicalOverride : menuGamepadSnapshot;
 	}
 
+	/**
+	 * Heroes-mode switch press this frame: -1 hands control to the previous team member, +1 to
+	 * the next, 0 neither (or both). The configured keys and the primary pad's triggers (LT back,
+	 * RT forward) are physical controls; replayed logical rows never carry them, so a logical
+	 * override reads 0 and the switch owner replays its own press log instead.
+	 */
+	public int heroesSwitchPress(int backKey, int forwardKey) {
+		if (exclusiveHeldInput != null || logicalOverride != null) return 0;
+		boolean pads = gamepadEdgesVisible();
+		boolean back = isRawKeyPressed(backKey) || pads && mappedLeftTriggerPressed();
+		boolean forward = isRawKeyPressed(forwardKey) || pads && mappedRightTriggerPressed();
+		return back == forward ? 0 : back ? -1 : 1;
+	}
+
+	private boolean mappedLeftTriggerPressed() {
+		return mappingKeyboard && inputPass != null ? inputPass.priorGamepad.leftTriggerPressed()
+				: gamepadInputManager.isLeftTriggerPressed();
+	}
+
+	private boolean mappedRightTriggerPressed() {
+		return mappingKeyboard && inputPass != null ? inputPass.priorGamepad.rightTriggerPressed()
+				: gamepadInputManager.isRightTriggerPressed();
+	}
+
 	private boolean gamepadEdgesVisible() {
-		return !gamepadSuppressed && (inputPass == null || !inputPass.acknowledged);
+		return exclusiveHeldInput == null && !gamepadSuppressed && (inputPass == null || !inputPass.acknowledged);
 	}
 
 	private boolean mappedDebugPressed() {
@@ -859,12 +922,32 @@ public class InputHandler {
 
 	boolean playerPadIsPrimary(int player) { return gamepadInputManager.playerPadIsPrimary(player); }
 
+	boolean usesTouchPresentation() { return touchPresentation; }
+
+	void noteTouchInput() {
+		if (exclusiveHeldInput != null) return;
+		touchPresentation = true;
+		controllerPresentation = false;
+		keyboardPresentationPending = false;
+	}
+
+	boolean touchMenuKeyPressed(int key) {
+		return logicalOverride == null && key >= 0 && touchMenuPresses.get(key);
+	}
+
+	void latchTouchMenuKey(int key) {
+		if (exclusiveHeldInput != null) return;
+		if (key >= 0 && key < MAX_KEYS) touchMenuPresses.set(key);
+	}
+
 	void noteKeyboardInput() {
+		touchPresentation = false;
 		controllerPresentation = false;
 		keyboardPresentationPending = true;
 	}
 
 	void appendMenuCodepoint(int codepoint) {
+		if (exclusiveHeldInput != null) return;
 		if (textInput.acceptsCommit() && Character.isValidCodePoint(codepoint)
 				&& (codepoint < 0xD800 || codepoint > 0xDFFF) && !Character.isISOControl(codepoint)
 				&& menuTypedText.length() < 4096) {
@@ -894,6 +977,19 @@ public class InputHandler {
 	}
 
 	LogicalInputSnapshot physicalMenuGamepad() { return physicalGamepadSnapshot; }
+
+	void installExclusiveSnapshot(LogicalInputSnapshot snapshot) {
+		logicalSnapshot = snapshot;
+		physicalGamepadSnapshot = menuGamepadSnapshot = LogicalInputSnapshot.neutral();
+		discardRetainedGameplayInput();
+		pendingSceneEvents.clear();
+		menuTypedText.setLength(0);
+		droppedSceneEvents = 0;
+	}
+
+	private void requireNoExclusiveOwner() {
+		if (exclusiveHeldInput != null) throw new IllegalStateException("Input has an exclusive held-pad owner");
+	}
 
 	public LogicalInputSnapshot logical() {
 		return logicalSnapshot;
@@ -929,6 +1025,9 @@ public class InputHandler {
 						withoutPresses(inputPass.physicalGamepad.player1()), withoutPresses(inputPass.physicalGamepad.player2()));
 			}
 		}
+		latchedPointerPresses = 0;
+		touchSwipe = 0;
+		touchMenuPresses.clear();
 		textInput.endFrame();
 		wheel.endPass();
 		menuFrame++;

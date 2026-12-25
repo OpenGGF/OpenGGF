@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
@@ -17,7 +18,14 @@ import java.util.List;
 
 /** Obj_DEZMiniboss $A6: independent eye publishes both eight-hit phases. */
 public final class DezMinibossInstance extends DezMinibossSprite implements SpawnRewindRecreatable, ObjectVisualFacing.Source,
-        com.openggf.level.objects.observe.HitPointSource {
+        com.openggf.level.objects.observe.HitPointSource,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_7EECC (sonic3k.asm:169500-169506) moves to the defeat wait, then the sign controller.
+    @Override
+    public boolean playingDefeat() {
+        return codePointer == 0x85668;
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The eye and its radial ring/phase geometry have no native logical horizontal facing.
         return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
@@ -45,7 +53,7 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
         art.service(services());
         switch(codePointer) {
             case 0x7DE28 -> {
-                if(cameraGate.update(services().camera(),()->services().playMusic(Sonic3kMusic.MINIBOSS_S3.id), nativeFramedCameraX())) {
+                if(cameraGate.updateArena(services().camera(),()->services().playMusic(Sonic3kMusic.MINIBOSS_S3.id))) {
                     codePointer=0x7DE46; arenaMinX+=0x40; arenaMaxX+=0x100;
                 }
             }
@@ -90,7 +98,7 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
     }
     private void initialize() {
         var camera=services().camera();
-        int x=nativeFramedCameraX(),y=camera.getY()&0xFFFF;
+        int x=NativeViewportFraming.nativeX(camera)&0xFFFF,y=camera.getY()&0xFFFF;
         if(y<0x18C || y>0x38C || x<0x3400 || x>0x3780) {
             if(isCoarseXOutOfRange(getX(),x,coarseXCullRange())) ObjectLifetimeOps.destroyRespawnableOffscreen(this);
             return;
@@ -98,10 +106,12 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
         // Placement can precede installation of its zone runtime.
         if (!(services().zoneRuntimeState() instanceof S3kDezZoneRuntimeState state)) return;
         state.setBossFlag(true);
+        // Obj_DEZMiniboss (sonic3k.asm:167755-167772).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         state.setCameraStoredMinX(camera.getMinX()); state.setCameraStoredMaxX(camera.getMaxX());
         state.setCameraStoredMinY(camera.getMinY()); state.setCameraStoredMaxY(camera.getMaxYTarget());
         services().fadeOutMusic();
-        cameraGate.begin(camera,new S3kSharedBossCameraGate.LockBounds(0x28C,0x28C,0x3680,0x36C0),120,x);
+        cameraGate.beginArena(camera,new S3kSharedBossCameraGate.LockBounds(0x28C,0x28C,0x3680,0x36C0),120);
         codePointer=0x7DE28; word3A=0x4000; word3C=0x8000;
         spawnChild(()->new DezMinibossEye(this));
         for(int i=0;i<8;i++) {
@@ -114,12 +124,6 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
                     services().graphicsManager(),S3kPaletteOwners.DEZ_MINIBOSS,S3kPaletteOwners.PRIORITY_OBJECT_OVERRIDE,
                     1,services().rom().readBytes(0x7EFFC,32));
         } catch(IOException failure) { throw new UncheckedIOException(failure); }
-    }
-    private int nativeFramedCameraX() {
-        var camera = services().camera();
-        int excess = Math.max(0, com.openggf.camera.DeadzoneGeometry.rightEdge(camera.getWidth())
-                - com.openggf.camera.DeadzoneGeometry.rightEdge(320));
-        return (camera.getX() + excess) & 0xFFFF;
     }
     private void phaseOne() {
         switch(routine) {
@@ -185,6 +189,8 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
             if(!active) spawnChild(()->new DezMinibossBeam(this,arenaMinY));
         } else {
             status|=0x80; codePointer=0x85668;
+            // loc_7EECC (sonic3k.asm:169500-169506).
+            if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
             // CreateBossExp00 runs Obj_BossExpControl1 at the copied position;
             // unlike CreateBossExp0E it never follows the soon-deleted boss.
             spawnChild(()->new DezMinibossExplosionController(getX(),getY(),0));

@@ -91,6 +91,22 @@ class TestPlayableGroundTransitions {
         assertEquals(1, c.resets);
     }
 
+    @Test void levelLoadClearsPersistentInteractSlotButDismountKeepsIt() {
+        Character c = new Character();
+        c.setInteractSlotIndex(10);
+        c.setLatchedSolidObject(0, null);
+        assertEquals(10, c.getInteractSlotIndex(), "dismount keeps the persistent slot");
+        var snapshot = c.captureRewindState();
+        c.resetState();
+        assertEquals(-1, c.getInteractSlotIndex(), "level load returns interact to the cleared word");
+        c.restoreRewindState(snapshot);
+        assertEquals(10, c.getInteractSlotIndex(), "rewind restores the captured slot");
+        c.setSyntheticLatchedSolidObject(0x30);
+        c.resetState();
+        assertEquals(-1, c.getInteractSlotIndex());
+        assertEquals(0, c.getLatchedSolidObjectId());
+    }
+
     @Test void freshStockPlayersLeaveScriptedScreenOriginsAndRenderInWorldSpace() {
         for (var c : new AbstractPlayableSprite[]{new Sonic("sonic", (short) 100, (short) 200),
                 new Tails("tails", (short) 100, (short) 200),

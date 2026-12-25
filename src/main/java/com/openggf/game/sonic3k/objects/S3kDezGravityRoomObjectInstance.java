@@ -14,6 +14,8 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.CollisionSystem;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.managers.SpinDashState;
+import com.openggf.sprites.managers.PlayableMovementInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
@@ -231,7 +233,10 @@ public final class S3kDezGravityRoomObjectInstance extends AbstractObjectInstanc
         short originalX = player.getX();
         short originalY = player.getY();
         player.move(player.getXSpeed(), player.getYSpeed());
-        jumpAngle(player);
+        player.returnAngleToZero();
+        // Player_JumpAngle continues into Player_JumpFlip (sonic3k.asm:24000-24061).
+        // A negative flip_type follows Player_JumpRightFlip even with negative inertia.
+        PlayableMovementInternalAccess.advanceAirborneFlipAngle(player, (byte) player.getFlipType() < 0);
         ObjectServices objectServices = tryServices();
         CollisionSystem collisionSystem =
                 objectServices == null ? null : objectServices.collisionSystem();
@@ -239,34 +244,43 @@ public final class S3kDezGravityRoomObjectInstance extends AbstractObjectInstanc
             // This object owns movement while object_control skips the normal player
             // routine. Prepare probes from its new velocity before the native terrain
             // dispatch; a previous grounded/quadrant activation cannot suppress it.
+            // The regular player slot may have landed just before loc_49730.
+            // Its grounded sensor selection would omit CheckRightWallDist
+            // even though SonicKnux_DoLevelCollision checks it on descent
+            // (sonic3k.asm:24095-24112). Prepare the airborne probes here.
+            player.setAir(true);
             player.updateSensors(originalX, originalY);
             // SonicKnux_DoLevelCollision dispatches horizontal-motion quadrants to
             // the direct floor tails, loc_12084 (sonic3k.asm:24259-24264) and
             // loc_12158 (sonic3k.asm:24352-24357). The terrain owner supplies
             // separation/angle; this caller must supply their velocity/TouchFloor tail.
             int quadrant = TrigLookupTable.calcMovementQuadrant(player.getXSpeed(), player.getYSpeed());
-            collisionSystem.resolveAirCollision(player, landed -> {
-                if (quadrant == 0x40 || quadrant == 0xC0) {
-                    landOnDirectFloor(landed);
-                }
-            });
+            collisionSystem.resolveAirCollision(player, landed -> landOnFloor(landed, quadrant));
         }
         // bset #Status_InAir,status(a1) (:95783): a landing inside the corridor is undone on
         // the same frame it happens, which is what keeps the blow going over floor terrain.
         player.setAir(true);
     }
 
-    /**
-     * Direct floor tail used by this room's horizontal-motion terrain dispatch.
-     * loc_12158 (sonic3k.asm:24352-24357) writes velocity before calling
-     * Player_TouchFloor_Check_Spindash (sonic3k.asm:24364-24430).
-     * The downward-motion landing callback remains outside this bounded correction.
-     */
-    private void landOnDirectFloor(AbstractPlayableSprite player) {
-        player.setYSpeed((short) 0);
-        player.setGSpeed(player.getXSpeed());
+    private void landOnFloor(AbstractPlayableSprite player, int quadrant) {
+        // loc_11F7A (sonic3k.asm:24126-24159) uses the floor angle only
+        // on descent. Flat ground shares the direct velocity tail of
+        // loc_12158 (sonic3k.asm:24352-24357). Slopes project the remaining
+        // Y speed into ground speed after the room's TouchFloor call.
+        int angle = player.getAngle();
+        boolean steep = quadrant == 0 && ((angle + 0x20) & 0x40) != 0;
+        boolean gentle = quadrant == 0 && !steep && ((angle + 0x10) & 0x20) != 0;
+        if (steep) {
+            player.setXSpeed((short) 0);
+            player.setYSpeed((short) Math.min(0xFC0, player.getYSpeed()));
+        } else if (gentle) {
+            player.setYSpeed((short) (player.getYSpeed() >> 1));
+        } else {
+            player.setYSpeed((short) 0);
+            player.setGSpeed(player.getXSpeed());
+        }
         int savedDoubleJumpFlag = player.getDoubleJumpFlag();
-        if (!player.getSpindash()) {
+        if (!SpinDashState.isCharging(player)) {
             int centreX = player.getCentreX();
             int centreY = player.getCentreY();
             int radiusDelta = player.getRolling()
@@ -298,25 +312,9 @@ public final class S3kDezGravityRoomObjectInstance extends AbstractObjectInstanc
         player.setLookDelayCounter((short) 0);
         services().gameState().resetItemBonus();
         player.applyPostObjectLandingAbilities(savedDoubleJumpFlag);
-    }
-
-    /**
-     * {@code Player_JumpAngle} (:24558-24574): {@code angle} walks toward 0 by two a frame and
-     * stops there. The corridor calls it directly because the player's own airborne tail is
-     * not running while {@code object_control} is set.
-     */
-    private static void jumpAngle(AbstractPlayableSprite player) {
-        int angle = player.getAngle() & 0xFF;
-        if (angle == 0) {
-            return;
+        if (steep || gentle) {
+            player.setGSpeed((short) ((byte) angle < 0 ? -player.getYSpeed() : player.getYSpeed()));
         }
-        if (angle >= 0x80) {
-            int raised = angle + 2;
-            player.setAngle((byte) (raised > 0xFF ? 0 : raised));
-            return;
-        }
-        int lowered = angle - 2;
-        player.setAngle((byte) (lowered < 0 ? 0 : lowered));
     }
 
     /** {@code addi.w #$38} only runs inside the same window the capture used. */

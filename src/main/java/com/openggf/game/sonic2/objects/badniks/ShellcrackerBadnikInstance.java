@@ -10,6 +10,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.objects.PatrolMovementHelper;
@@ -161,28 +162,8 @@ public class ShellcrackerBadnikInstance extends AbstractBadnikInstance implement
      * If in range → go to ATTACK_WAIT (routine 6) with timer 8
      */
     private void updateWalking(AbstractPlayableSprite player) {
-        if (player != null) {
-            int dx = currentX - player.getCentreX();
-            // d0 = 0 if dx >= 0 (player LEFT), d0 = 2 if dx < 0 (player RIGHT)
-            boolean playerIsLeft = dx >= 0;
-
-            // ROM: tst.w d0 / beq.s loc_3805E → player LEFT always goes to range check
-            // ROM: btst x_flip / beq.s loc_38068 → player RIGHT + x_flip clear → skip
-            // facingLeft = true when x_flip is clear (art default = faces left)
-            boolean shouldDetect = playerIsLeft || !facingLeft;
-
-            if (shouldDetect) {
-                // Range check: (dx + $60) unsigned < $C0, i.e. -$60 <= dx < $60
-                int adjusted = dx + DETECT_RANGE_HALF;
-                if (adjusted >= 0 && adjusted < DETECT_RANGE_HALF * 2) {
-                    // Player detected → transition to attack
-                    // ROM: move.b #6,routine(a0) / move.w #8,objoff_2A(a0)
-                    state = State.ATTACK_WAIT;
-                    animFrame = 0;
-                    timer = ATTACK_WAIT_TIMER_SHORT;
-                    return;
-                }
-            }
+        if (startAttackIfPlayerInRange(player)) {
+            return;
         }
 
         // ObjectMove + ObjCheckFloorDist via PatrolMovementHelper
@@ -229,24 +210,8 @@ public class ShellcrackerBadnikInstance extends AbstractBadnikInstance implement
      */
     private void updatePaused(AbstractPlayableSprite player) {
         // ROM: _btst #render_flags.on_screen / _beq.s loc_380E4
-        if (isOnScreenX() && player != null) {
-            int dx = currentX - player.getCentreX();
-            boolean playerIsLeft = dx >= 0;
-
-            // Same detection logic as walking
-            // ROM: tst.w d0 / beq.s loc_380DA / btst x_flip / beq.s loc_380E4
-            boolean shouldDetect = playerIsLeft || !facingLeft;
-
-            if (shouldDetect) {
-                int adjusted = dx + DETECT_RANGE_HALF;
-                if (adjusted >= 0 && adjusted < DETECT_RANGE_HALF * 2) {
-                    // Player in range → attack
-                    state = State.ATTACK_WAIT;
-                    animFrame = 0;
-                    timer = ATTACK_WAIT_TIMER_SHORT;
-                    return;
-                }
-            }
+        if (isOnScreenX() && startAttackIfPlayerInRange(player)) {
+            return;
         }
 
         // Count down timer
@@ -257,6 +222,31 @@ public class ShellcrackerBadnikInstance extends AbstractBadnikInstance implement
             state = State.WALKING;
             timer = WALK_TIMER_INIT;
         }
+    }
+
+    private boolean startAttackIfPlayerInRange(AbstractPlayableSprite updatePlayer) {
+        // Obj_GetOrientationToPlayer (s2.asm:72962-72981) selects the nearer
+        // horizontal target, preferring the main player at equal distance.
+        var services = tryServices();
+        PlayableEntity target = updatePlayer;
+        if (services != null) {
+            var nearest = services.playerQuery().nearestByRomX(
+                    ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS, currentX);
+            if (nearest.player() != null) {
+                target = nearest.player();
+            }
+        }
+        if (target == null) {
+            return false;
+        }
+        int dx = (short) (currentX - target.getCentreX());
+        if ((dx < 0 && facingLeft) || dx < -DETECT_RANGE_HALF || dx >= DETECT_RANGE_HALF) {
+            return false;
+        }
+        state = State.ATTACK_WAIT;
+        animFrame = 0;
+        timer = ATTACK_WAIT_TIMER_SHORT;
+        return true;
     }
 
     /**

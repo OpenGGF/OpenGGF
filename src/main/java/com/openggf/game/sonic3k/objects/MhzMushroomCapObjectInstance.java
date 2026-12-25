@@ -188,9 +188,6 @@ public final class MhzMushroomCapObjectInstance extends AbstractObjectInstance
         // every frame (sonic3k.asm:82323-82327). A sprite that has left those slots (MHZ1's
         // carry-in Tails) has no SST record, so keep none for it either.
         previousYVelocities.keySet().removeIf(rider -> rider != player && !participants.contains(rider));
-        if (!standingPlayers.isEmpty()) {
-            animationState.setAnimId(ANIM_BOUNCE);
-        }
         animationState.update();
         mappingFrame = animationState.getMappingFrame();
         updatePosition(vIntRunCount);
@@ -207,6 +204,14 @@ public final class MhzMushroomCapObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isTopSolidOnly() {
+        return true;
+    }
+
+    @Override
+    public boolean suppressesObjectEdgeBalance() {
+        // Obj_MHZMushroomCap (sonic3k.asm:82175-82203) sets status bit 7.
+        // Sonic_Move (sonic3k.asm:22488-22497) and Tails at
+        // loc_14A16 (sonic3k.asm:27847-27862) then skip the width test.
         return true;
     }
 
@@ -264,7 +269,12 @@ public final class MhzMushroomCapObjectInstance extends AbstractObjectInstance
         if (contact.standing() && player instanceof AbstractPlayableSprite sprite) {
             standingPlayers.add(sprite);
             // Obj_MHZMushroomCap calls SolidObjectTop before BounceCharacter
-            // (sonic3k.asm:82211-82227), so launch after the contact snap.
+            // (sonic3k.asm:82205-82232). Its $FC reset runs before the solid
+            // pass; the standing handler then selects the next bounce.
+            // An unchanged anim write must preserve the pending $FC reset.
+            if (animationState.getAnimId() != ANIM_BOUNCE) {
+                animationState.setAnimId(ANIM_BOUNCE);
+            }
             launchStandingPlayerOnSpringFrame(sprite, frameCounter);
         }
     }

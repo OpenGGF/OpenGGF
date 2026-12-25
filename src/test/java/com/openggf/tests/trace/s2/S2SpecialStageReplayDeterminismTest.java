@@ -1,7 +1,13 @@
 package com.openggf.tests.trace.s2;
 
+import com.openggf.data.RomIdentity;
+import com.openggf.data.RomManager;
+import com.openggf.game.GameServices;
+import com.openggf.game.sonic2.kis2.Kis2SpecialStageProvider;
 import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
+import com.openggf.tests.trace.TraceFixtureRoot;
+import com.openggf.tests.trace.TraceReplayRomCatalogueExtension;
 import com.openggf.trace.DivergenceReport;
 import com.openggf.trace.SpecialStageTraceData;
 import org.junit.jupiter.api.Test;
@@ -12,6 +18,8 @@ import java.nio.file.Path;
 
 import static com.openggf.tests.trace.s2.AbstractS2SpecialStageTraceReplayTest.TRACE_DIRECTORY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
@@ -25,6 +33,25 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @FullReset
 @ExtendWith(SingletonResetExtension.class)
 class S2SpecialStageReplayDeterminismTest {
+
+    @Test
+    @ExtendWith(TraceReplayRomCatalogueExtension.class)
+    void lockOnReplayInitializesTheResolvedSpecialStageProvider() throws Exception {
+        File romFile = com.openggf.tests.RomTestUtils.ensureSonic2RomAvailable();
+        assumeTrue(romFile != null && romFile.isFile(), "Sonic 2 ROM required");
+        assumeTrue(RomManager.getInstance().catalogue().isAvailable(RomIdentity.KIS2),
+                "KiS2 lock-on ROM required");
+
+        Path runRoot = TraceFixtureRoot.resolve(
+                Path.of("src/test/resources/traces/kis2/runs/kis2-full-run-all-emeralds"));
+        SpecialStageTraceData trace = SpecialStageTraceData.load(runRoot.resolve("ss"));
+        AbstractS2SpecialStageTraceReplayTest.bootHarness(trace, runRoot, romFile);
+
+        var provider = assertInstanceOf(Kis2SpecialStageProvider.class,
+                GameServices.module().getSpecialStageProvider());
+        assertTrue(provider.getManager().isInitialized(), "replay must initialize the module's provider");
+        assertEquals("ss-knuckles", provider.getManager().getDataLoader().mainPlayerDynamicArtOwner());
+    }
 
     @Test
     void twoReplaysProduceIdenticalReportJson() throws Exception {

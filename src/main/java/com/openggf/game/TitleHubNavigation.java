@@ -13,7 +13,7 @@ import com.openggf.control.MenuInput;
 final class TitleHubNavigation {
     enum Zone { TABS, CARD, ACTIONS }
 
-    /** Engine-wide header tabs. Extras appears only when mods register title entries. */
+    /** Engine-wide header tabs. Extras appears only when a built-in extra or a mod title entry exists. */
     enum Tab {
         MODS("MODS"), SETTINGS("SETTINGS"), EXTRAS("EXTRAS"), ADVANCED("ADVANCED"), QUIT("QUIT");
         final String label;
@@ -63,8 +63,11 @@ final class TitleHubNavigation {
 
     /** Visible tabs in drawing order. */
     Tab[] tabs() {
-        return extrasVisible ? Tab.values()
-                : new Tab[] { Tab.MODS, Tab.SETTINGS, Tab.ADVANCED, Tab.QUIT };
+        if (com.openggf.platform.PlatformRuntime.capabilities().modManager()) {
+            return extrasVisible ? Tab.values() : new Tab[] { Tab.MODS, Tab.SETTINGS, Tab.ADVANCED, Tab.QUIT };
+        }
+        return extrasVisible ? new Tab[] { Tab.SETTINGS, Tab.EXTRAS, Tab.ADVANCED, Tab.QUIT }
+                : new Tab[] { Tab.SETTINGS, Tab.ADVANCED, Tab.QUIT };
     }
 
     int tabIndex() { return tab; }

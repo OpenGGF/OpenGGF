@@ -1,0 +1,148 @@
+package com.openggf.game.soniccd;
+
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.data.RomByteReader;
+import com.openggf.game.AnimationFamilies;
+import com.openggf.game.CanonicalAnimation;
+import com.openggf.game.DonorCapabilities;
+import com.openggf.game.PlayerCharacter;
+import com.openggf.game.internal.HostedGameDonor;
+import com.openggf.game.soniccd.audio.CdFmSmpsLoader;
+import com.openggf.game.soniccd.audio.CdFmSoundAssets;
+import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
+import com.openggf.game.soniccd.level.CdStageCatalogue;
+import com.openggf.game.soniccd.level.CdStageLoader;
+import com.openggf.game.soniccd.media.CdHostedMedia;
+import com.openggf.game.soniccd.player.CdAnimationIds;
+import com.openggf.game.soniccd.player.CdSonicAnimation;
+import com.openggf.sprites.art.PlayerSpriteArtProvider;
+
+import java.io.IOException;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Set;
+
+/** Prepares CD Sonic and the detached MDINIT FM bank for a cartridge host. */
+final class CdGameDonor implements HostedGameDonor.Source {
+    private static final CdStagePayload ART_SOURCE = CdStagePayload.R11A;
+
+    static DonorCapabilities capabilities() {
+        return CAPABILITIES;
+    }
+
+    static com.openggf.game.internal.DonorLifeArt.Portrait portrait(SonicConfigurationService config) throws IOException {
+        try (var disc = new CdHostedMedia().openConfiguredMedia(config)) {
+            var image = new CdStageLoader(disc).readStage(ART_SOURCE);
+            var palette = CdPlayerArt.normalPalette(image, CdStageCatalogue.entry(ART_SOURCE));
+            int icons = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(ART_SOURCE).lifeIconArt();
+            int zone = com.openggf.game.soniccd.level.CdLevel.nativeTimeZone(ART_SOURCE.stage().period());
+            return new com.openggf.game.internal.DonorLifeArt.Portrait(
+                    com.openggf.util.PatternDecompressor.fromBytes(image.slice(icons + zone * 128, 128)), palette);
+        }
+    }
+
+    @Override
+    public HostedGameDonor load(SonicConfigurationService config) throws IOException {
+        try (var disc = new CdHostedMedia().openConfiguredMedia(config)) {
+            var image = new CdStageLoader(disc).readStage(ART_SOURCE);
+            var entry = CdStageCatalogue.entry(ART_SOURCE);
+            var art = CdPlayerArt.load(image, entry);
+            var palette = CdPlayerArt.normalPalette(image, entry);
+            var effects = new CdFmSmpsLoader(CdFmSoundAssets.fromPrograms(disc.assets()));
+            PlayerSpriteArtProvider playerArt = character ->
+                    character != null && "sonic".equalsIgnoreCase(character.trim()) ? art : null;
+            return new HostedGameDonor(CAPABILITIES, playerArt, palette,
+                    SonicCdAudioProfile.forDonation(), effects);
+        }
+    }
+
+    /**
+     * CD Sonic's native vocabulary for cartridge donation: Ani_Sonic's first $1F entries keep
+     * Sonic 1's order (scddisasm src/Level/_Objects/Sonic/Data/Animations.asm:2-30), then CD's
+     * own entries.
+     */
+    static final DonorCapabilities CAPABILITIES = new Capabilities("/animation-families/cd.json");
+
+    /**
+     * The disc host's declaration for creator sheets. Binding installs each family on the host's
+     * exact script, so the profile matches Ani_Sonic's lengths where CD runs longer than Sonic 1:
+     * SonAni_Balance, SonAni_Skid and SonAni_Spring
+     * (scddisasm src/Level/_Objects/Sonic/Data/Animations.asm:69-87).
+     */
+    static final DonorCapabilities HOST_CAPABILITIES = CAPABILITIES;
+
+    private static final class Capabilities implements DonorCapabilities {
+        private final Map<Integer, AnimationFamilies.Binding> families;
+        private final Map<CanonicalAnimation, CanonicalAnimation> fallbacks;
+
+        private Capabilities(String familyProfile) {
+            families = AnimationFamilies.load(familyProfile);
+            fallbacks = AnimationFamilies.fallbacks(families, buildCompatibility(families));
+        }
+
+        private static Map<CanonicalAnimation, CanonicalAnimation> buildCompatibility(
+                Map<Integer, AnimationFamilies.Binding> families) {
+            var map = new EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
+            for (var binding : families.values()) {
+                if (binding.animation() != null) map.put(binding.animation(), binding.animation());
+            }
+            map.putAll(Map.ofEntries(
+                    // Shared-family equivalents in Sonic CD
+                    Map.entry(CanonicalAnimation.SKID,           CanonicalAnimation.STOP),
+                    Map.entry(CanonicalAnimation.BUBBLE,         CanonicalAnimation.GET_AIR),
+                    Map.entry(CanonicalAnimation.SLIDE,          CanonicalAnimation.WATER_SLIDE),
+                    Map.entry(CanonicalAnimation.HURT_FALL,      CanonicalAnimation.WATER_SLIDE),
+                    Map.entry(CanonicalAnimation.HURT_INTRO,     CanonicalAnimation.WATER_SLIDE),
+                    Map.entry(CanonicalAnimation.HURT2,          CanonicalAnimation.HURT),
+                    Map.entry(CanonicalAnimation.BLANK,          CanonicalAnimation.NULL_ANIM),
+                    // Non-native poses -> nearest CD native script
+                    Map.entry(CanonicalAnimation.SPINDASH,       CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.BALANCE2,       CanonicalAnimation.BALANCE),
+                    Map.entry(CanonicalAnimation.BALANCE4,       CanonicalAnimation.BALANCE3),
+                    Map.entry(CanonicalAnimation.HANG2,          CanonicalAnimation.HANG),
+                    Map.entry(CanonicalAnimation.TAILS_CARRIED,  CanonicalAnimation.HANG),
+                    Map.entry(CanonicalAnimation.BLINK,          CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.GET_UP,         CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.VICTORY,        CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.SUPER_TRANSFORM, CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.GLIDE,          CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.GLIDE_DROP,     CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.GLIDE_LAND,     CanonicalAnimation.WAIT),
+                    Map.entry(CanonicalAnimation.GLIDE_SLIDE,    CanonicalAnimation.PUSH),
+                    Map.entry(CanonicalAnimation.FLY,            CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY,      CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_ASCEND, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_CARRY, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_CARRY_ASCEND, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_FLY_TIRED, CanonicalAnimation.SPRING),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM,     CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM_ASCEND, CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM_CARRY, CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.TAILS_SWIM_TIRED, CanonicalAnimation.FLOAT2),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE,    CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_UP, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_UP, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_DOWN, CanonicalAnimation.ROLL),
+                    Map.entry(CanonicalAnimation.HOMING_DIVE_DOWN, CanonicalAnimation.ROLL)
+            ));
+            return Map.copyOf(map);
+        }
+
+        @Override public Set<PlayerCharacter> getPlayableCharacters() { return Set.of(PlayerCharacter.SONIC_ALONE); }
+        @Override public boolean hasSpindash() { return true; }
+        @Override public boolean hasSuperTransform() { return false; }
+        @Override public boolean hasHyperTransform() { return false; }
+        @Override public boolean hasInstaShield() { return false; }
+        @Override public boolean hasTailsFlight() { return false; }
+        @Override public boolean hasElementalShields() { return false; }
+        @Override public boolean hasSidekick() { return false; }
+        @Override public Map<Integer, AnimationFamilies.Binding> getAnimationFamilies() { return families; }
+        @Override public Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() { return fallbacks; }
+        @Override public int resolveNativeId(CanonicalAnimation pose) {
+            int familyId = AnimationFamilies.resolve(families, pose);
+            return familyId >= 0 ? familyId : CdAnimationIds.resolveNative(pose);
+        }
+        @Override public PlayerSpriteArtProvider getPlayerArtProvider(RomByteReader reader) { return null; }
+    }
+}

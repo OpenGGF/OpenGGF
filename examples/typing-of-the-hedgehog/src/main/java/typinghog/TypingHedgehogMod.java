@@ -1,9 +1,9 @@
 package typinghog;
 
 import com.openggf.game.GameServiceBundle;
-import com.openggf.level.scroll.DirectedScrollPresentation;
 import com.openggf.mods.code.GgfMod;
 import com.openggf.mods.code.ModContext;
+import com.openggf.stageplay.runtime.DirectedWorldPresenter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -68,17 +68,18 @@ public final class TypingHedgehogMod implements GgfMod {
                 Map.copyOf(typinghog.hub.model.TextArt.parse(text(context, "hub/art.txt", ""))),
                 typinghog.rails.SectionPlan.parse(text(context, "sections.txt", "")));
         var storage = context.storage();
+        // The host's language, for the keyboard guide's default layout when the OS layout is unknown.
+        var messages = context.messages();
         // WIDE_16_9: rails and object activation are validated at this 400-pixel view.
         context.requireDisplayWidth(400);
         context.registerObject("puppet", (spawn, registry) -> new typinghog.play.Puppet(spawn));
         context.registerServiceBundle("course", () -> {
             Stagehand stagehand = new Stagehand();
-            Course course = new Course(storage, assets, stagehand);
-            return GameServiceBundle.builder()
+            Course course = new Course(storage, assets, stagehand, messages);
+            return DirectedWorldPresenter.enableDirectedScroll(GameServiceBundle.builder()
                     .frameController("course", course)
                     .service(Course.class, course)
-                    .service(Stagehand.class, stagehand)
-                    .service(DirectedScrollPresentation.class, DirectedScrollPresentation.ENABLED)
+                    .service(Stagehand.class, stagehand))
                     .build();
         });
         for (String game : games) context.registerGamePatch(new TypingPatch(game, badniks.get(game)));

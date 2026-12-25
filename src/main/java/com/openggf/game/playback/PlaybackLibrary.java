@@ -1,6 +1,7 @@
 package com.openggf.game.playback;
 
 import com.openggf.game.recording.UserRecordingCatalog;
+import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.trace.catalog.TraceCatalog;
 import com.openggf.version.BuildIdentity;
 
@@ -34,8 +35,12 @@ public record PlaybackLibrary(List<PlaybackEntry> entries, List<String> issues) 
             Path traces = resolve(base, traceRoot);
             if (readableDirectory(traces, "Trace catalog", issues)) {
                 try {
+                    HostedGameMedia.Availability cdMedia = null;
                     for (var trace : TraceCatalog.scan(traces, issues::add)) {
-                        entries.add(new PlaybackEntry.Trace(trace));
+                        if (trace.cdPayload() != null && cdMedia == null) {
+                            cdMedia = PlaybackEntry.Trace.probeCdMedia();
+                        }
+                        entries.add(new PlaybackEntry.Trace(trace, trace.cdPayload() == null ? null : cdMedia));
                         representedMovies.add(identityPath(trace.bk2Path()));
                     }
                 } catch (UncheckedIOException | SecurityException failure) {

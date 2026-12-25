@@ -259,7 +259,7 @@ public class TestPostLoadAssemblyBehavior {
     }
 
     @Test
-    public void s1ProfileAppendsSevenOrderedPostLoadStepsToFourteenCoreSteps() {
+    public void s1ProfileAppendsEightOrderedPostLoadStepsToFourteenCoreSteps() {
         Sonic1LevelInitProfile profile = newS1Profile();
         List<String> core = profile.levelLoadSteps(new LevelLoadContext()).stream()
                 .map(InitStep::name).toList();
@@ -276,9 +276,10 @@ public class TestPostLoadAssemblyBehavior {
         assertEquals(core, assembled.subList(0, core.size()),
                 "post-load assembly must preserve the complete resource prefix");
         assertEquals(List.of("RestoreCheckpoint", "SpawnPlayer", "ResetPlayerState", "InitCamera",
-                        "InitBackgroundScroll", "InitLevelEvents", "RequestTitleCard"),
+                        "InitBackgroundScroll", "InitLevelEvents", "PrimeLevelEntryPresentation",
+                        "RequestTitleCard"),
                 assembled.subList(core.size(), assembled.size()),
-                "S1 initializes native background scroll after the camera and before level events");
+                "S1 initializes native background scroll after the camera, before level events and the title-card presentation");
     }
 
     @Test

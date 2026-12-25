@@ -20,8 +20,8 @@ import java.util.List;
  *   <li>0-4: Tails animation frames</li>
  *   <li>5-8: Sonic emerging animation</li>
  *   <li>9: Sonic's hand</li>
- *   <li>10 ($A): Logo top with TM (non-Japanese)</li>
- *   <li>11 ($B): Logo top with TM (Japanese)</li>
+ *   <li>10 ($A): Logo top without TM (Japan)</li>
+ *   <li>11 ($B): Logo top with TM (overseas)</li>
  *   <li>12 ($C): Small star</li>
  *   <li>13 ($D): Medium star</li>
  *   <li>14 ($E): Large star</li>
@@ -190,7 +190,7 @@ public final class TitleScreenMappings {
                 piece(0x10, 0x20, 2, 2, 0x27F, false, false, 0, true)
         ));
 
-        // Frame 10 ($A) (Map_obj0E_038C) - Logo top with TM (non-Japanese)
+        // Frame 10 ($A) (Map_obj0E_038C) - Logo top without TM (Japan)
         frames.add(frame(
                 piece(-0x50, 0x00, 4, 1, 0x283, false, false, 3, true),
                 piece(-0x30, 0x00, 3, 1, 0x287, false, false, 3, true),
@@ -200,7 +200,7 @@ public final class TitleScreenMappings {
                 piece(0x08, 0x00, 2, 1, 0x10, false, false, 0, false)
         ));
 
-        // Frame 11 ($B) (Map_obj0E_03BE) - Logo top with TM (Japanese)
+        // Frame 11 ($B) (Map_obj0E_03BE) - Logo top with TM (overseas)
         frames.add(frame(
                 piece(-0x50, 0x00, 4, 1, 0x283, false, false, 3, true),
                 piece(-0x30, 0x00, 3, 1, 0x287, false, false, 3, true),

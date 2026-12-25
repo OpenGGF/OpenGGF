@@ -5,6 +5,9 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
+import com.openggf.control.MenuInput;
+import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.launch.LaunchProfile;
 import com.openggf.game.launch.LaunchProfileStore;
 import com.openggf.game.launch.LaunchToggle;
@@ -24,6 +27,9 @@ import static com.openggf.game.launch.LaunchProfile.Row.WIDESCREEN;
 import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_BACK;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN;
@@ -58,8 +64,8 @@ class TestLaunchConfigPanel {
         assertTrue(panel.isModsRowFocusedForTest(), "Up from the first row wraps to the Mods row");
         pressFrame(panel, input, GLFW_KEY_S);
         assertEquals(LaunchProfile.Row.CROSS_GAME, panel.selectedRowForTest());
-        for (int i = 0; i < 4; i++) pressFrame(panel, input, GLFW_KEY_S);
-        assertEquals(REWIND, panel.selectedRowForTest(), "Character, Sidekick, Aspect ratio, then Rewind");
+        for (int i = 0; i < 3; i++) pressFrame(panel, input, GLFW_KEY_S);
+        assertEquals(REWIND, panel.selectedRowForTest(), "Team, Aspect ratio, then Rewind");
     }
 
     @Test
@@ -193,6 +199,22 @@ class TestLaunchConfigPanel {
     }
 
     @Test
+    void touchStepsAroundTheValueAndCanFocusALabelWithoutEditing() {
+        SonicConfigurationService config = configuredWasd();
+        var panel = panel(config, LaunchProfile.stockFor(SONIC_3K), new TrackingStore(config));
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        InputHandlerInternalAccess.noteTouch(input);
+        int y = panel.rowY(LaunchConfigPanel.Item.REWIND) + 4;
+        panel.update(input, new MenuInput.Pointer(28, y, true, true, false, 0));
+        assertEquals(REWIND, panel.selectedRowForTest());
+        assertEquals(LaunchToggle.DEFAULT, panel.currentProfileForTest().rewind());
+        panel.update(input, new MenuInput.Pointer(300, y, true, true, false, 0));
+        assertEquals(LaunchToggle.ON, panel.currentProfileForTest().rewind());
+        panel.update(input, new MenuInput.Pointer(170, y, true, true, false, 0));
+        assertEquals(LaunchToggle.DEFAULT, panel.currentProfileForTest().rewind());
+    }
+
+    @Test
     void gamepadCanReachAndActivateSaveChanges() {
         SonicConfigurationService config = configuredWasd();
         LaunchConfigPanel panel = panel(config, LaunchProfile.stockFor(SONIC_3K), new TrackingStore(config));
@@ -220,7 +242,7 @@ class TestLaunchConfigPanel {
         FakeGamepadStateSource source = new FakeGamepadStateSource();
         InputHandler input = new InputHandler(InputBindingFactory.supplier(config), source);
 
-        for (int i = 0; i < 4; i++) pressGamepadFrame(panel, input, source, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        for (int i = 0; i < 3; i++) pressGamepadFrame(panel, input, source, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         assertEquals(REWIND, panel.selectedRowForTest());
         pressGamepadFrame(panel, input, source, GLFW_GAMEPAD_BUTTON_DPAD_UP);
         assertEquals(WIDESCREEN, panel.selectedRowForTest());
@@ -269,22 +291,63 @@ class TestLaunchConfigPanel {
         LaunchConfigPanel panel = panel(config, LaunchProfile.stockFor(SONIC_3K), new TrackingStore(config));
 
         List<LaunchConfigPanel.RowView> rows = panel.rowViews();
-        assertIterableEquals(List.of("Borrow from", "Character", "Sidekick", "Aspect ratio", "Rewind", "Debug tools"),
+        assertIterableEquals(List.of("Borrow from", "Team", "Aspect ratio", "Rewind", "Debug tools", "Soundtrack"),
                 rows.stream().map(LaunchConfigPanel.RowView::label).toList());
         assertEquals("Off", rows.get(0).value());
-        assertEquals("Use global (16:9)", rows.get(3).value());
-        assertEquals("Use global (On)", rows.get(4).value(), "Default shows the all-games value it follows");
-        assertEquals("Use global (Off)", rows.get(5).value());
+        assertEquals("Sonic + Tails", rows.get(1).value());
+        assertEquals("Use global (16:9)", rows.get(2).value());
+        assertEquals("Use global (On)", rows.get(3).value(), "Default shows the all-games value it follows");
+        assertEquals("Use global (Off)", rows.get(4).value());
+        assertEquals("Sonic 3&K", rows.getLast().value());
 
         LaunchConfigPanel pinned = panel(config,
                 new LaunchProfile(LaunchToggle.OFF, "s2", LaunchToggle.ON, "ULTRA_21_9", "sonic", "tails"),
                 new TrackingStore(config));
         List<LaunchConfigPanel.RowView> pinnedRows = pinned.rowViews();
         assertEquals("Sonic 2", pinnedRows.get(0).value());
-        assertEquals("21:9", pinnedRows.get(3).value());
-        assertTrue(pinnedRows.get(3).experimental());
-        assertEquals("Off", pinnedRows.get(4).value());
-        assertEquals("On", pinnedRows.get(5).value());
+        assertEquals("21:9", pinnedRows.get(2).value());
+        assertTrue(pinnedRows.get(2).experimental());
+        assertEquals("Off", pinnedRows.get(3).value());
+        assertEquals("On", pinnedRows.get(4).value());
+    }
+
+    @Test
+    void soundtrackIsASonic3kOnlyRowAndResetsIndependently() {
+        var config = configuredWasd();
+        var store = new LaunchProfileStore(config);
+        for (var game : MasterTitleScreen.GameEntry.values()) {
+            var panel = new LaunchConfigPanel(game, store.load(game), store, config, null, null);
+            assertEquals(game == SONIC_3K, panel.focusableItemsForTest().contains(LaunchConfigPanel.Item.SOUNDTRACK));
+        }
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var font = new RecordingFont();
+        var panel = new LaunchConfigPanel(SONIC_3K, store.load(SONIC_3K), store, config, font, null);
+        panel.focus(LaunchProfile.Row.SOUNDTRACK);
+        pressFrame(panel, input, GLFW_KEY_A);
+        assertEquals(1, panel.unsavedCount());
+        assertEquals(List.of("Soundtrack", "Sonic 3&K -> Sonic 3"), panel.changeSummaryLines());
+        assertEquals("Sonic 3", panel.rowViews().getLast().value());
+        assertFalse(store.load(SONIC_3K).sonic3Music(), "The choice is a draft until saved");
+        panel.render(320);
+        assertEquals(71f, font.y("OPTIONS"));
+        assertEquals(123f, font.y("Soundtrack"));
+        assertEquals(135, panel.rowY(LaunchConfigPanel.Item.MODS));
+        int bottom = 0;
+        for (var item : panel.focusableItemsForTest()) {
+            if (item == LaunchConfigPanel.Item.SAVE) continue;
+            int[] box = panel.hitBox(item);
+            assertTrue(box[1] >= bottom, item.label());
+            bottom = box[1] + box[3];
+        }
+        assertTrue(bottom <= 163, "The last row must clear the description");
+        panel.focus(REWIND);
+        pressFrame(panel, input, GLFW_KEY_D);
+        pressFrame(panel, input, GLFW_KEY_BACKSPACE);
+        assertTrue(panel.currentProfileForTest().sonic3Music());
+        panel.focus(LaunchProfile.Row.SOUNDTRACK);
+        pressFrame(panel, input, GLFW_KEY_BACKSPACE);
+        assertEquals(0, panel.unsavedCount());
+        assertEquals(LaunchProfile.stockFor(SONIC_3K), panel.currentProfileForTest());
     }
 
     @Test
@@ -314,18 +377,22 @@ class TestLaunchConfigPanel {
     }
 
     @Test
-    void s3kSaveScreenReplacesCharacterRowsWithAFixedTeamRow() {
+    void s3kPresetExplainsSaveSelectionAndAllowsOpeningTheTeamEditor() {
         SonicConfigurationService config = configuredWasd();
         LaunchConfigPanel panel = new LaunchConfigPanel(MasterTitleScreen.GameEntry.SONIC_2,
                 new LaunchProfile(false, "s3k", false, "global", "knuckles", "tails"),
                 new TrackingStore(config), config, null, null);
         InputHandler input = new InputHandler(InputBindingFactory.supplier(config));
 
-        assertIterableEquals(List.of("Borrow from", "Aspect ratio", "Rewind", "Debug tools"),
+        assertIterableEquals(List.of("Borrow from", "Team", "Aspect ratio", "Rewind", "Debug tools"),
                 panel.rowViews().stream().map(LaunchConfigPanel.RowView::label).toList());
         assertEquals(LaunchProfile.Row.CROSS_GAME, panel.selectedRowForTest(), "the donor leads Players");
         pressFrame(panel, input, GLFW_KEY_S);
-        assertEquals(WIDESCREEN, panel.selectedRowForTest(), "the team row is information, not a focus stop");
+        assertEquals(MAIN_CHARACTER, panel.selectedRowForTest());
+        assertEquals("Chosen on the save screen", panel.rowViews().get(1).value());
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        pressFrame(panel, input, GLFW_KEY_ESCAPE);
+        assertEquals(0, panel.unsavedCount(), "Looking at a preset does not convert it to custom");
         pressFrame(panel, input, GLFW_KEY_W);
         pressFrame(panel, input, GLFW_KEY_W);
         assertTrue(panel.isModsRowFocusedForTest());
@@ -354,7 +421,7 @@ class TestLaunchConfigPanel {
         panel.focus(DEBUG_TOOLS);
         assertEquals(DEBUG_TOOLS, panel.selectedRowForTest());
         panel.focus(SIDEKICK);
-        assertEquals(SIDEKICK, panel.selectedRowForTest());
+        assertEquals(MAIN_CHARACTER, panel.selectedRowForTest(), "Both team chips land on Team");
     }
 
     @Test
@@ -369,7 +436,7 @@ class TestLaunchConfigPanel {
     }
 
     /**
-     * Borrow from leads Players with its dependent Character/Sidekick (or the fixed Team row)
+     * Borrow from leads Players with its Team row
      * below it, on the same 13 px pitch and bottom as before: every row's label is drawn inside
      * its own pointer band, the bands do not overlap, and the captions sit between groups.
      */
@@ -382,10 +449,9 @@ class TestLaunchConfigPanel {
             LaunchConfigPanel panel = new LaunchConfigPanel(MasterTitleScreen.GameEntry.SONIC_2, profile,
                     new TrackingStore(config), config, font, null);
             panel.render(320);
-            boolean team = profile.usesS3kDataSelectCharacters();
             assertEquals(32f, font.y("PLAYERS"));
-            assertEquals(team ? 71f : 84f, font.y("SCREEN"), "the one-row Team closes the Players gap");
-            assertEquals(team ? 97f : 110f, font.y("EXTRAS"));
+            assertEquals(71f, font.y("SCREEN"));
+            assertEquals(97f, font.y("EXTRAS"));
             List<String> order = new ArrayList<>();
             List<int[]> boxes = new ArrayList<>();
             for (var item : panel.focusableItemsForTest()) {
@@ -398,15 +464,196 @@ class TestLaunchConfigPanel {
                 for (int[] other : boxes) assertTrue(box[1] >= other[1] + other[3], item.label() + " band overlaps the row above");
                 boxes.add(box);
             }
-            if (profile.usesS3kDataSelectCharacters()) {
-                assertEquals(List.of("Borrow from", "Aspect ratio", "Rewind", "Debug tools", "Mods"), order);
-                assertEquals(panel.rowY(LaunchConfigPanel.Item.BORROW) + 14f, font.y("Team"), "Team sits directly under its donor");
-            } else {
-                assertEquals(List.of("Borrow from", "Character", "Sidekick", "Aspect ratio", "Rewind", "Debug tools", "Mods"), order);
-            }
-            assertEquals(team ? 135 : 148, panel.rowY(LaunchConfigPanel.Item.MODS));
+            assertEquals(List.of("Borrow from", "Team", "Aspect ratio", "Rewind", "Debug tools", "Mods"), order);
+            assertEquals(panel.rowY(LaunchConfigPanel.Item.BORROW) + 14f, font.y("Team"), "Team sits directly under its donor");
+            assertEquals(135, panel.rowY(LaunchConfigPanel.Item.MODS));
             assertTrue(panel.rowY(LaunchConfigPanel.Item.MODS) + 10 < 163, "rows end above the description box");
         }
+    }
+
+    @Test
+    void modTeamRowsShowNamesAndOwnersWithExactIdsOnFocus() {
+        SonicConfigurationService config = configuredWasd();
+        LaunchProfile profile = new LaunchProfile(false, "off", false, "global",
+                "sample-team:lead", "sample-team:partner");
+        LaunchProfileStore store = new LaunchProfileStore(config) {
+            @Override
+            public LaunchProfile sanitize(LaunchProfile profile, MasterTitleScreen.GameEntry entry) {
+                return profile;
+            }
+
+            @Override
+            public String characterName(String code, MasterTitleScreen.GameEntry entry) {
+                return switch (code) {
+                    case "sample-team:lead" -> "Runner";
+                    case "sample-team:partner" -> "Flyer";
+                    default -> super.characterName(code, entry);
+                };
+            }
+        };
+        RecordingFont font = new RecordingFont();
+        LaunchConfigPanel panel = new LaunchConfigPanel(MasterTitleScreen.GameEntry.SONIC_1,
+                profile, store, config, font, null);
+        panel.render(320);
+        assertEquals("Runner (mod: sample-team) + Flyer (mod: sample-team)", panel.rowViews().get(1).value());
+        panel.focus(MAIN_CHARACTER);
+        panel.render(320);
+        assertTrue(font.texts.contains("Character ID: sample-team:lead"));
+        panel.focus(SIDEKICK);
+        panel.render(320);
+        assertTrue(font.texts.contains("Character ID: sample-team:partner"));
+    }
+
+    @Test
+    void sidekickEditorAddsAnOrderedTeamToTheGameSetupDraft() {
+        SonicConfigurationService config = configuredWasd();
+        var game = MasterTitleScreen.GameEntry.SONIC_2;
+        var store = new TrackingStore(config);
+        var original = LaunchProfile.stockFor(game);
+        var font = new RecordingFont();
+        var panel = new LaunchConfigPanel(game, original, store, config, font, null);
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        panel.focus(SIDEKICK);
+
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        panel.render(320);
+        assertTrue(font.texts.contains("+"));
+        // Left wraps from the first card to Add. The character row then selects Sonic.
+        keys(panel, input, GLFW_KEY_A, GLFW_KEY_ENTER, GLFW_KEY_A, GLFW_KEY_ESCAPE);
+        assertEquals(original, panel.currentProfileForTest(), "Back discards editor changes");
+
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_A, GLFW_KEY_ENTER, GLFW_KEY_A,
+                GLFW_KEY_W, GLFW_KEY_W, GLFW_KEY_ENTER);
+        assertEquals(List.of("tails", "sonic"), panel.currentProfileForTest().sidekickCodes());
+        assertEquals(LaunchConfigPanel.Result.NONE, panel.consumeResult(), "Done returns to the unsaved draft");
+        pressFrame(panel, input, GLFW_KEY_TAB);
+        assertEquals(LaunchConfigPanel.Result.CLOSED, panel.consumeResult());
+        assertEquals(List.of("tails", "sonic"), panel.currentProfileForTest().sidekickCodes());
+    }
+
+    private static void keys(LaunchConfigPanel panel, InputHandler input, int... keys) {
+        for (int key : keys) pressFrame(panel, input, key);
+    }
+
+    @Test
+    void teamCreatesMixedSourcesAndResetsOtherRowsIndependently() {
+        var config = configuredWasd();
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var game = MasterTitleScreen.GameEntry.SONIC_1;
+        var store = new LaunchProfileStore(config);
+        var panel = new LaunchConfigPanel(game, LaunchProfile.stockFor(game), store, config, null, null);
+        // Tails defaults to S2. Add another member, choose Knuckles and finish the draft.
+        keys(panel, input, GLFW_KEY_S, GLFW_KEY_ENTER, GLFW_KEY_S, GLFW_KEY_D, GLFW_KEY_W,
+                GLFW_KEY_D, GLFW_KEY_ENTER, GLFW_KEY_D, GLFW_KEY_TAB);
+        var mixed = panel.currentProfileForTest();
+        assertEquals(List.of("tails", "knuckles"), mixed.teamCodes());
+        assertEquals("s2,s3k", mixed.donations().encode());
+        assertEquals("off", store.load(game).crossGameSource());
+        assertEquals("Tails S2 + Knuckles S3K", panel.rowViews().get(1).value());
+        panel.focus(REWIND);
+        keys(panel, input, GLFW_KEY_D, GLFW_KEY_BACKSPACE);
+        assertEquals(mixed, panel.currentProfileForTest());
+        panel.focus(LaunchProfile.Row.CROSS_GAME);
+        keys(panel, input, GLFW_KEY_D, GLFW_KEY_A);
+        assertEquals(mixed, panel.currentProfileForTest(), "Cycling back to Custom restores its slots");
+        store.save(game, mixed);
+        assertEquals(mixed, store.load(game));
+        panel.focus(MAIN_CHARACTER);
+        keys(panel, input, GLFW_KEY_BACKSPACE);
+        panel.focus(LaunchProfile.Row.CROSS_GAME);
+        keys(panel, input, GLFW_KEY_A);
+        assertNull(panel.currentProfileForTest().donations(), "Resetting Team retires its custom draft");
+    }
+
+    @Test
+    void changesToOneOfTwoIdenticalCharactersShowUpInTheLeavePrompt() {
+        var config = configuredWasd();
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var original = LaunchProfile.stockFor(SONIC_3K).withDonations(DonationPlan.parse(GameId.S3K,
+                List.of("sonic", "sonic"), "s2,s2"));
+        var panel = panel(config, original, new TrackingStore(config));
+        panel.focus(MAIN_CHARACTER);
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_D, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_S,
+                GLFW_KEY_ENTER, GLFW_KEY_D, GLFW_KEY_ESCAPE, GLFW_KEY_TAB);
+        assertEquals("s2,s2+sprites=s3k", panel.currentProfileForTest().donations().encode());
+        assertEquals(1, panel.unsavedCount());
+        assertEquals(List.of("2 · Sprites", "S2 -> S3K"), panel.changeSummaryLines());
+        pressFrame(panel, input, GLFW_KEY_ESCAPE);
+        assertTrue(panel.isPromptOpenForTest());
+    }
+
+    @Test
+    void movingAndRemovingACardPreservesEveryOtherSlotsOverrides() {
+        var config = configuredWasd();
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var original = LaunchProfile.stockFor(SONIC_3K).withDonations(DonationPlan.parse(GameId.S3K,
+                List.of("sonic", "sonic", "tails"), "s2+sound=s1,scd+sprites=s2,s3k+sprites=s2"));
+        var panel = panel(config, original, new TrackingStore(config));
+        panel.focus(MAIN_CHARACTER);
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_D);
+        click(panel, input, 60, 164);
+        click(panel, input, 60, 162); // Move the CD player to the front.
+        click(panel, input, 60, 164);
+        click(panel, input, 250, 162); // Remove the same player.
+        click(panel, input, 150, 190);
+        assertEquals(List.of("sonic", "tails"), panel.currentProfileForTest().teamCodes());
+        assertEquals("s2+sound=s1,s3k+sprites=s2", panel.currentProfileForTest().donations().encode());
+    }
+
+    @Test
+    void enteringKnucklesInSonic2StartsSoloAndStillAllowsCompanions() {
+        var config = configuredWasd();
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var game = MasterTitleScreen.GameEntry.SONIC_2;
+        var service = new com.openggf.game.patch.ModuleResolutionService(
+                com.openggf.game.session.BuiltInPatches.registrations(), com.openggf.game.patch.PatchEnablement.ALL_ENABLED,
+                new com.openggf.game.patch.LogicalRomResolver(() -> new byte[0x200000]), config);
+        var launch = service.prepareLaunch(com.openggf.game.patch.ModuleResolutionService.LaunchPolicy.STANDARD);
+        var store = new LaunchProfileStore(config, service, launch);
+        var panel = new LaunchConfigPanel(game, LaunchProfile.stockFor(game), store, config, null, null);
+        panel.focus(MAIN_CHARACTER);
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_S, GLFW_KEY_A, GLFW_KEY_TAB);
+        assertEquals(List.of("knuckles"), panel.currentProfileForTest().teamCodes());
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_D, GLFW_KEY_ENTER, GLFW_KEY_TAB);
+        assertEquals(List.of("knuckles", "tails"), panel.currentProfileForTest().teamCodes());
+        var base = GameModuleRegistry.createStockModule(GameId.S2);
+        var applier = new com.openggf.game.launch.LaunchProfileApplier(config);
+        applier.apply(panel.currentProfileForTest(), game, store);
+        var request = com.openggf.game.patch.GameplayLaunchRequest.fromConfig(config, "s2");
+        assertNotSame(base, service.resolveForLaunch(launch, base, request));
+
+        // An explicitly selected S3&K player must not activate the host patch.
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_D, GLFW_KEY_TAB);
+        assertEquals("s3k,s2", panel.currentProfileForTest().donations().encode());
+        applier.apply(panel.currentProfileForTest(), game, store);
+        assertSame(base, service.resolveForLaunch(launch, base, request));
+    }
+
+    @Test
+    void pointerCanChooseSharedRulesAndReturnToTheDraftWithoutATeamChange() {
+        var config = configuredWasd();
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var game = MasterTitleScreen.GameEntry.SONIC_1;
+        var panel = new LaunchConfigPanel(game, LaunchProfile.stockFor(game), new TrackingStore(config), config, null, null);
+        panel.setTeamMedia(null, java.util.Set.of(GameId.S1, GameId.S3K));
+        click(panel, input, 178, 181); // portrait strip
+        click(panel, input, 212, 163); // gameplay
+        click(panel, input, 280, 40);
+        click(panel, input, 280, 70);
+        click(panel, input, 280, 100);
+        pressFrame(panel, input, GLFW_KEY_ESCAPE);
+        click(panel, input, 150, 190);
+        var draft = panel.currentProfileForTest();
+        assertEquals("s1;speed=s3k;steer=s3k;save=s3k", draft.donations().encode());
+        assertEquals("sonic", draft.mainCharacter());
+        assertEquals("none", draft.sidekick());
+        panel.focus(LaunchProfile.Row.MAIN_CHARACTER);
+        pressFrame(panel, input, GLFW_KEY_BACKSPACE);
+        assertEquals(draft, panel.currentProfileForTest(), "Resetting the roster keeps the shared rules");
+    }
+
+    private static void click(LaunchConfigPanel panel, InputHandler input, int x, int y) {
+        panel.update(input, new MenuInput.Pointer(x, y, true, true, false, 0));
     }
 
     private static final class RecordingFont extends com.openggf.graphics.PixelFont {
@@ -448,7 +695,7 @@ class TestLaunchConfigPanel {
             assertEquals(LaunchProfile.Row.CROSS_GAME, panel.selectedRowForTest(),
                     "donor " + panel.currentProfileForTest().crossGameSource() + " keeps the focus on Borrow from");
         }
-        assertTrue(sawTeam, "the cycle reaches the S3K donor that swaps Character and Sidekick for Team");
+        assertTrue(sawTeam, "the cycle reaches the S3K preset");
         pressFrame(panel, input, GLFW_KEY_S);
         assertEquals(MAIN_CHARACTER, panel.selectedRowForTest(), "Down from Borrow from reaches the character it sets");
     }

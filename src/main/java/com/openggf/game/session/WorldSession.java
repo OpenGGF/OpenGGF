@@ -40,6 +40,18 @@ public final class WorldSession {
     // construction.
     private Level currentLevel;
     PatternWindowState patternWindowState = PatternWindowState.EMPTY;
+    final com.openggf.game.mutators.HomingAttackRuntime homing =
+            new com.openggf.game.mutators.HomingAttackRuntime(() -> {
+                var policy = WorldSessionPolicyAccess.getService(this,
+                        com.openggf.game.mutators.HomingAttackRuntime.Policy.class);
+                return policy == null ? com.openggf.game.mutators.HomingAttackRuntime.Policy.STOCK : policy;
+            });
+    final com.openggf.game.mutators.BetaFlightRuntime betaFlight =
+            new com.openggf.game.mutators.BetaFlightRuntime(() -> {
+                var policy = WorldSessionPolicyAccess.getService(this,
+                        com.openggf.game.mutators.BetaFlightRuntime.Policy.class);
+                return policy == null ? com.openggf.game.mutators.BetaFlightRuntime.Policy.STOCK : policy;
+            });
     final WorldSessionPolicyState policies;
     final WorldPolicyHistory policyHistory = new WorldPolicyHistory();
 
@@ -79,6 +91,13 @@ public final class WorldSession {
         worldPhysicalData = dataFactory == null ? null
                 : Objects.requireNonNull(dataFactory.open(java.lang.invoke.MethodHandles.lookup(), this),
                         "world native DATA owner");
+    }
+
+    /** A detached build inherits the run's resolved simulation policy, without consulting live configuration. */
+    WorldSession(GameModule root, GameModule module, GameDataSource source, SaveSessionContext save,
+                 LoadTimeSimulationMode timing) {
+        this(root, module, source, save);
+        loadTimeSimulationMode = Objects.requireNonNull(timing);
     }
 
     public GameModule rootGameModule() {

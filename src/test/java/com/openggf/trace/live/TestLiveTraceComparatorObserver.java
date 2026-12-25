@@ -9,6 +9,7 @@ import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.resources.PlcLifecycleService;
 import com.openggf.level.render.TileLoadRequest;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.trace.DivergenceReport;
 import com.openggf.trace.DynamicArtTransfer;
 import com.openggf.trace.FrameComparison;
 import com.openggf.trace.ToleranceConfig;
@@ -238,6 +239,13 @@ class TestLiveTraceComparatorObserver {
         assertEquals(1, observed.size());
         assertFalse(observed.getFirst().hasDivergence());
         assertEquals(1, comparator.laggedFrames());
+
+        // The art heartbeat has fields even with an empty queue. A later
+        // observation with no compared fields adds no coverage.
+        comparator.ingestExternalComparison(new FrameComparison(1, Map.of()));
+        assertEquals(2, observed.size());
+        assertEquals(1, comparator.comparedFrameCount());
+        assertEquals(1, new DivergenceReport(observed).comparedFrameCount());
     }
 
     @Test
@@ -444,6 +452,7 @@ class TestLiveTraceComparatorObserver {
         assertFalse(comparator.hasDeferredTerminalDynamicArt());
         assertEquals(2, observed.size(),
                 "terminal base and DPLC deltas must each publish exactly once");
+        assertEquals(1, comparator.comparedFrameCount(), "Both observations belong to one row");
         assertFalse(observed.getLast().fields().containsKey("input_alignment"),
                 "the terminal DPLC observer event must not repeat base fields");
         assertTrue(observed.getLast().fields().containsKey(

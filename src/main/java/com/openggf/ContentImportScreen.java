@@ -1,5 +1,7 @@
 package com.openggf;
 
+import com.openggf.platform.EngineThreads;
+
 import com.openggf.i18n.UiMessages;
 import com.openggf.ContentImportService.PreparedImport;
 import com.openggf.control.InputHandler;
@@ -40,6 +42,9 @@ public final class ContentImportScreen implements AutoCloseable {
     /** The host retains its normal unsaved-project and mod activation boundaries. */
     public interface Host {
         void openProject(EditorProjectDocument candidate);
+        default void openNativeProject(com.openggf.editor.project.NativeEditorProjectPackage candidate) {
+            throw new UnsupportedOperationException("This editor cannot open native projects");
+        }
         void importLevel(ModLevelDefinition level, GameId game);
         void modInstalled(Path installedPath);
         default boolean allowedToInstallMods() { return true; }
@@ -70,7 +75,7 @@ public final class ContentImportScreen implements AutoCloseable {
 
     public ContentImportScreen(ContentImportService service, Host host) {
         this(Objects.requireNonNull(service, "service")::inspect, service::installMod, host,
-                command -> Thread.ofVirtual().name("content-import-worker").start(command));
+                command -> EngineThreads.start("content-import-worker", command));
     }
 
     ContentImportScreen(Inspection inspection, Installation installation, Host host, Executor worker) {
@@ -232,6 +237,10 @@ public final class ContentImportScreen implements AutoCloseable {
             }
             return;
         }
+        if (accepted.kind() == ContentImportService.Kind.PROJECT && accepted.nativeProject().isPresent()) {
+            openNativeProject(accepted);
+            return;
+        }
         open = false;
         try {
             switch (accepted.kind()) {
@@ -244,6 +253,22 @@ public final class ContentImportScreen implements AutoCloseable {
         } catch (RuntimeException failure) {
             open = true; selected = 0; report(failure);
         } finally { closeLease(accepted); }
+    }
+
+    private void openNativeProject(PreparedImport accepted) {
+        open = false;
+        try {
+            host.openNativeProject(accepted.nativeProject().orElseThrow());
+            host.closed();
+            MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+        } catch (IllegalArgumentException | IllegalStateException | UnsupportedOperationException
+                 | java.io.UncheckedIOException failure) {
+            open = true;
+            selected = 0;
+            report(failure);
+        } finally {
+            closeLease(accepted);
+        }
     }
 
     private EditorProjectMenu.Action gameAction(String label, GameId game) {
@@ -316,8 +341,10 @@ public final class ContentImportScreen implements AutoCloseable {
             MenuChrome.fill(font, width - 13, y, 1, Math.min(5, 148 - y), MenuChrome.EDGE);
         }
         if (!busy()) {
-            centered(font, UiMessages.text("import.ui.drop_a_level_project"), 63, MenuChrome.WHITE);
-            centered(font, "mod or mutator here", 75, MenuChrome.WHITE);
+            // One complete sentence, wrapped by measured width over the two prompt rows.
+            List<String> prompt = MenuStyle.wrap(UiMessages.text("import.ui.drop_here"), width - 40, MenuStyle.COMPACT);
+            centered(font, prompt.isEmpty() ? "" : prompt.getFirst(), 63, MenuChrome.WHITE);
+            if (prompt.size() > 1) centered(font, com.openggf.graphics.text.HostText.joinWrapped(prompt.subList(1, prompt.size())), 75, MenuChrome.WHITE);
             int center = width / 2;
             MenuChrome.fill(font, center - 2, 95, 4, 15, MenuChrome.CYAN);
             MenuChrome.fill(font, center - 5, 105, 10, 3, MenuChrome.CYAN);
@@ -407,6 +434,7 @@ public final class ContentImportScreen implements AutoCloseable {
             case S1 -> UiMessages.text("editor.editor_project_workspace.sonic_1_1t0f5st");
             case S2 -> UiMessages.text("editor.editor_project_workspace.sonic_2_1t0f5su");
             case S3K -> UiMessages.text("launch.value.sonic_3_k");
+            case SCD -> "Sonic CD";
             case STANDALONE -> UiMessages.text("import.ui.standalone");
         };
     }

@@ -10,6 +10,7 @@ import slaytherobotnik.core.Combat;
 import slaytherobotnik.core.EncounterDef;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.EventDef;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.Relic;
 import slaytherobotnik.core.RelicTier;
 import slaytherobotnik.core.RestOption;
@@ -18,6 +19,7 @@ import slaytherobotnik.core.Rng;
 import slaytherobotnik.core.RoomType;
 import slaytherobotnik.core.RunRngs;
 import slaytherobotnik.core.RunState;
+import slaytherobotnik.core.TextKeys;
 import slaytherobotnik.map.ActMap;
 import slaytherobotnik.map.MapGenerator;
 import slaytherobotnik.map.MapNode;
@@ -113,15 +115,12 @@ public final class Run {
         room = new StartRoom(this, tornadoSpeech(), TornadoBonuses.forAct(this));
     }
 
-    private String tornadoSpeech() {
-        String zone = act().zoneName();
+    private Msg tornadoSpeech() {
+        Msg zone = Msg.of(TextKeys.actZone(state.act()));
         return switch (state.character().id()) {
-            case "tails" -> "Sonic: \"My turn to fly! Hang on up there, Tails - " + zone
-                    + " dead ahead. Grab whatever you need from the cargo hold!\"";
-            case "knuckles" -> "Tails: \"Hang on tight, Knuckles! " + zone
-                    + " is right below us. Grab whatever you need from the back!\"";
-            default -> "Tails: \"There it is, Sonic, " + zone
-                    + "! I packed some gear in the cargo hold. Take your pick!\"";
+            case "tails" -> Msg.of("start.speech.tails", "zone", zone);
+            case "knuckles" -> Msg.of("start.speech.knuckles", "zone", zone);
+            default -> Msg.of("start.speech.sonic", "zone", zone);
         };
     }
 
@@ -364,7 +363,7 @@ public final class Run {
         Combat combat = finished.combat();
         if (!combat.won()) {
             state.setHp(0);
-            room = new GameOverRoom(finished.encounterName(), score(false));
+            room = new GameOverRoom(finished.encounterId(), finished.encounterName(), score(false));
             return;
         }
         String type = finished.roomType();
@@ -447,15 +446,15 @@ public final class Run {
             canRest &= relic.canRest(state);
         }
         int healAmount = heal;
-        options.add(new RestOption("rest", "Rest", "Heal " + healAmount + " HP.", canRest, () -> {
+        options.add(new RestOption("rest", Msg.of("rest.opt.rest"), Msg.of("rest.opt.rest.detail", "amount", healAmount), canRest, () -> {
             state.heal(healAmount);
             state.stats().restsTaken++;
             for (Relic relic : List.copyOf(state.relics())) {
                 relic.onRest(state);
             }
         }));
-        options.add(new RestOption("smith", "Tune Up", "Upgrade a card in your deck.",
-                !state.upgradableCards().isEmpty(), () -> openDeckChoice(new DeckChoice("Choose a card to upgrade.",
+        options.add(new RestOption("smith", Msg.of("rest.opt.smith"), Msg.of("rest.opt.smith.detail"),
+                !state.upgradableCards().isEmpty(), () -> openDeckChoice(new DeckChoice(Msg.of("choice.upgrade", "count", 1),
                         state.upgradableCards(), 0, 1, DeckChoice.UPGRADE, chosen -> {
                             if (chosen.isEmpty()) {
                                 if (room instanceof RestRoom rest) {

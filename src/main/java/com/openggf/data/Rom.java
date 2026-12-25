@@ -52,15 +52,21 @@ public class Rom implements AutoCloseable {
     // a ROM releases the cache and cannot mix assets from different games.
     private RomByteReader byteReader;
 
+    // Independent handles can share a source. Two separately opened hosts remain distinct
+    // even if their readers, file paths and descriptions happen to be identical.
+    private volatile Object sourceIdentity;
+
     /** In-memory backing view; non-null only for reader-backed ROMs. */
     private RomByteReader memoryView;
     private boolean memoryOpen;
     private String description = "";
 
     public Rom() {
+        this.sourceIdentity = new Object();
     }
 
-    private Rom(RomByteReader view, String description) {
+    private Rom(RomByteReader view, String description, Object sourceIdentity) {
+        this.sourceIdentity = sourceIdentity;
         this.memoryView = view;
         this.byteReader = view;
         this.memoryOpen = true;
@@ -78,7 +84,16 @@ public class Rom implements AutoCloseable {
      */
     public static Rom fromReader(RomByteReader view, String description) {
         return new Rom(Objects.requireNonNull(view, "view"),
-                Objects.requireNonNull(description, "description"));
+                Objects.requireNonNull(description, "description"), new Object());
+    }
+
+    final synchronized Rom borrow() throws IOException {
+        if (!isOpen()) return new Rom();
+        return new Rom(byteReader(), describe(), sourceIdentity);
+    }
+
+    final boolean sharesSource(Rom other) {
+        return sourceIdentity == other.sourceIdentity;
     }
 
     /** True when this ROM serves bytes from memory rather than a file channel. */
@@ -91,6 +106,7 @@ public class Rom implements AutoCloseable {
         return description;
     }
 
+    @com.openggf.game.EngineOnly
     public synchronized boolean open(String spath) {
         if (memoryView != null) {
             throw new IllegalStateException("An in-memory ROM cannot open a file");
@@ -98,21 +114,14 @@ public class Rom implements AutoCloseable {
         byteReader = null;
         try {
             Path path = Path.of(spath);
-            // Resolve relative paths against user.dir. In GraalVM native images
-            // launched from macOS Finder, Path.toAbsolutePath() may fail because
-            // getcwd() is broken. Explicit resolution against user.dir is reliable.
-            if (!path.isAbsolute()) {
-                String userDir = System.getProperty("user.dir");
-                if (userDir != null) {
-                    path = Path.of(userDir).resolve(path);
-                }
-            }
+            path = com.openggf.platform.PlatformRuntime.storage().userPath(path);
             LOGGER.fine(path.toString());
             // Open read-only. macOS restricts write access to quarantined files
             // when launched from Finder. Write methods exist for ROM tools but
             // are not used during normal engine operation.
             fileChannel = FileChannel.open(path, StandardOpenOption.READ);
             fileSize = fileChannel.size();
+            sourceIdentity = new Object();
             description = path.toString();
             return true;
         } catch (IOException e) {
@@ -123,6 +132,9 @@ public class Rom implements AutoCloseable {
 
     /**
      * Closes the ROM file channel and releases resources.
+     *
+     * <p>Not {@code @EngineOnly}: mods own the {@link #fromReader} views they create and
+     * close them with try-with-resources.
      */
     @Override
     public synchronized void close() {
@@ -166,6 +178,7 @@ public class Rom implements AutoCloseable {
      * Use {@link #readBytes(long, int)}, {@link RomByteReader#fromRom(Rom)} or
      * {@link RomChannel#at(Rom, long)} instead.
      */
+    @com.openggf.game.EngineOnly
     public FileChannel getFileChannel() {
         return fileChannel;
     }
@@ -208,6 +221,7 @@ public class Rom implements AutoCloseable {
         return read32BitAddr(ROM_LENGTH_OFFSET);
     }
 
+    @com.openggf.game.EngineOnly
     public void writeSize(int size) throws IOException {
         write32BitAddr(size, ROM_LENGTH_OFFSET);
         fileChannel.force(true); // Ensure the changes are written to the file
@@ -259,6 +273,7 @@ public class Rom implements AutoCloseable {
         return read16BitAddr(CHECKSUM_OFFSET);
     }
 
+    @com.openggf.game.EngineOnly
     public void writeChecksum(int checksum) throws IOException {
         write16BitAddr(checksum, CHECKSUM_OFFSET);
         fileChannel.force(true); // Ensure the changes are written to the file
@@ -281,9 +296,12 @@ public class Rom implements AutoCloseable {
             return (byte) memoryView.readU8((int) offset);
         }
         synchronized (this) {
+            if (byteReader != null) {
+                // Every write clears the cached snapshot, so it holds the current file bytes.
+                return (byte) byteReader.readU8((int) offset);
+            }
             buffer1.clear();
-            fileChannel.position(offset);
-            fileChannel.read(buffer1);
+            fileChannel.read(buffer1, offset);
             buffer1.flip();
             return buffer1.get();
         }
@@ -298,9 +316,13 @@ public class Rom implements AutoCloseable {
             return memoryView.slice((int) offset, count);
         }
         synchronized (this) {
+            if (byteReader != null) {
+                // Every write clears the cached snapshot, so it holds the current file bytes;
+                // copying from it skips the channel read and its intermediate buffer.
+                return byteReader.slice((int) offset, count);
+            }
             ByteBuffer buffer = ByteBuffer.allocate(count);
-            fileChannel.position(offset);
-            int bytesRead = fileChannel.read(buffer);
+            int bytesRead = fileChannel.read(buffer, offset);
             if (bytesRead < count) {
                 throw new IOException("ROM short read at offset 0x" + Long.toHexString(offset) + ": expected " + count + " bytes, got " + bytesRead);
             }
@@ -318,8 +340,7 @@ public class Rom implements AutoCloseable {
         }
         synchronized (this) {
             buffer2.clear();
-            fileChannel.position(offset);
-            fileChannel.read(buffer2);
+            fileChannel.read(buffer2, offset);
 
             buffer2.flip();
             return (Byte.toUnsignedInt(buffer2.get()) << 8) | Byte.toUnsignedInt(buffer2.get());
@@ -336,8 +357,7 @@ public class Rom implements AutoCloseable {
         }
         synchronized (this) {
             buffer4.clear();
-            fileChannel.position(offset);
-            fileChannel.read(buffer4);
+            fileChannel.read(buffer4, offset);
 
             buffer4.flip();
 
@@ -350,6 +370,7 @@ public class Rom implements AutoCloseable {
         }
     }
 
+    @com.openggf.game.EngineOnly
     public synchronized void write16BitAddr(int addr, long offset) throws IOException {
         requireWritable();
         byteReader = null;
@@ -361,6 +382,7 @@ public class Rom implements AutoCloseable {
         fileChannel.write(buffer);
     }
 
+    @com.openggf.game.EngineOnly
     public synchronized void write32BitAddr(int addr, long offset) throws IOException {
         requireWritable();
         byteReader = null;
@@ -389,22 +411,8 @@ public class Rom implements AutoCloseable {
     /**
      * Reads a fixed-length header string.
      *
-     * <p>Uses positional reads. Every other reader here brackets
-     * {@code position()} plus {@code read()} in {@code synchronized (this)},
-     * because a {@link FileChannel}'s position is shared mutable state; this
-     * method did the same pair without the lock. The engine reads the ROM from
-     * more than one thread -- {@code level-load-preparer} runs concurrently
-     * with the caller -- so a read here could be repositioned between the two
-     * calls and return the window starting a few bytes late.
-     *
-     * <p>That is not a cosmetic misread. The only callers are
-     * {@link #readDomesticName()} and {@link #readInternationalName()}, which
-     * feed ROM detection: a header returned as "C &amp; KNUCKLES ... SONI"
-     * instead of "SONIC &amp; KNUCKLES" matches no detector, so
-     * GameModuleRegistry falls back to its Sonic 2 default and the wrong game
-     * module then reads the loaded ROM at the wrong offsets. Positional reads
-     * neither use nor mutate the channel position, so this is now immune
-     * whatever else holds the lock.
+     * <p>Like the numeric reads, this uses positional reads so a concurrent
+     * prepared level build cannot change which bytes this operation returns.
      */
     private String readString(long offset, int length) throws IOException {
         if (offset < 0 || offset + length > fileSize) {

@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.specialstage;
 
 import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Palette;
 import com.openggf.level.PatternDesc;
@@ -58,6 +59,34 @@ public class Sonic2SpecialStageRenderer {
     }
 
 
+    private com.openggf.sprites.art.SpriteArtSet characterStageArt, tailsStageArt;
+    private int characterStagePalette, tailsStagePalette;
+    private com.openggf.game.StageSpriteSet characterStageSet, tailsStageSet;
+    void loadCharacterStageArt() throws java.io.IOException {
+        var sonic = loadStageBank(com.openggf.game.presentation.StageCharacterPresentation.sonicDefinition(), 0);
+        characterStageArt = sonic == null ? null : sonic.art();
+        characterStageSet = sonic == null ? null : sonic.source();
+        characterStagePalette = sonic == null || sonic.renderer().getRenderContext() == null ? 1 : sonic.renderer().getRenderContext().getEffectivePaletteLine(0);
+        var tails = loadStageBank(com.openggf.game.presentation.StageCharacterPresentation.tailsDefinition(), 0x8000);
+        tailsStageArt = tails == null ? null : tails.art();
+        tailsStageSet = tails == null ? null : tails.source();
+        tailsStagePalette = tails == null || tails.renderer().getRenderContext() == null ? 2 : tails.renderer().getRenderContext().getEffectivePaletteLine(0);
+    }
+    private record StageBank(com.openggf.sprites.art.SpriteArtSet art, com.openggf.sprites.render.PlayerSpriteRenderer renderer, com.openggf.game.StageSpriteSet source) { }
+    private StageBank loadStageBank(
+            com.openggf.game.CharacterDefinition definition, int offset) throws java.io.IOException {
+        var set = com.openggf.game.presentation.StageCharacterPresentation.stage(
+                com.openggf.game.StageSpriteSet.Surface.S2_HALF_PIPE, definition);
+        if (set == null) return null;
+        var art = com.openggf.game.presentation.StageSpriteCompiler.compile(set, null,
+                com.openggf.graphics.PatternAtlasRange.CHARACTER_STAGE_PRESENTATION.base() + offset);
+        var renderer = new com.openggf.sprites.render.PlayerSpriteRenderer(art, graphicsManager);
+        com.openggf.game.presentation.StageCharacterPresentation.bindPalette(renderer, definition);
+        for (int i = 0; i < art.artTiles().length; i++)
+            graphicsManager.cachePatternTexture(art.artTiles()[i], art.basePatternIndex() + i);
+        return new StageBank(art, renderer, set);
+    }
+
     /** One native SAT for bodies, UI, objects and shadows; geometry comes from live owners. */
     void renderNativeSprites(List<Sonic2SpecialStageSlotPool.RenderState> states,
                              RingHudState composition) {
@@ -67,13 +96,19 @@ public class Sonic2SpecialStageRenderer {
                 bombPatternBase, starsPatternBase, explosionPatternBase, emeraldPatternBase,
                 shadowFlatPatternBase, shadowDiagPatternBase, shadowSidePatternBase);
         int origin = specialStageViewport.innerH32OriginX();
-        var assembly = new Sonic2SpecialStageSpriteAssembly(dataLoader, art, origin);
+        var assembly = new Sonic2SpecialStageSpriteAssembly(dataLoader, art, origin, tailsName);
+        assembly.setCharacterArt(characterStageArt, characterStagePalette);
+        assembly.setTailsArt(tailsStageArt, tailsStagePalette);
+        assembly.setOrientationSources(characterStageSet, tailsStageSet);
         var groups = assembly.assemble(states, composition,
                 intro == null ? List.of() : intro.getNativeCounterPayloads(),
                 intro == null ? 0 : intro.getNativeRingsToGoBcd(),
                 intro == null ? 0 : intro.getNativeRingsToGoChildCount());
         com.openggf.graphics.SpriteSatInternalAccess.beginCollection(graphicsManager,
                 com.openggf.graphics.SpriteSatMaskPostProcessor.Raster.h32(origin, 0, H32_HEIGHT));
+        // Admission keeps whole columns of pieces straddling the H32 edge (e.g. Obj5F's
+        // flying START flags); the replay is clipped to the 256-pixel display raster.
+        var raster = new Sonic2SpecialStageRasterClip(specialStageViewport);
         try {
             for (var group : groups) {
                 Runnable producer = () -> group.fragments().forEach(graphicsManager::submitSpriteSatPiece);
@@ -86,7 +121,14 @@ public class Sonic2SpecialStageRenderer {
                 }
             }
         } finally {
-            graphicsManager.endSpriteSatCollectionAndReplay();
+            // Earlier batched plane/tile work must not execute inside the sprite clip.
+            graphicsManager.flushPatternBatch();
+            graphicsManager.registerCommand(raster.begin());
+            try {
+                graphicsManager.endSpriteSatCollectionAndReplay();
+            } finally {
+                graphicsManager.registerCommand(raster.end());
+            }
         }
     }
 
@@ -196,8 +238,15 @@ public class Sonic2SpecialStageRenderer {
         new SpritePiece( 0x28, 0, 4, 4, 0x00, true,  false), // right checkered, h-flipped
     };
 
+    private final Sonic2TailsName tailsName;
+
     public Sonic2SpecialStageRenderer(GraphicsManager graphicsManager) {
+        this(graphicsManager, Sonic2TailsName.TAILS);
+    }
+
+    Sonic2SpecialStageRenderer(GraphicsManager graphicsManager, Sonic2TailsName tailsName) {
         this.graphicsManager = graphicsManager;
+        this.tailsName = tailsName;
     }
 
     public void setSpecialStageViewport(SpecialStageViewport viewport) {
@@ -1605,8 +1654,10 @@ public class Sonic2SpecialStageRenderer {
     }
 
     private void renderTailsHudFrame(int objectX) {
-        renderLabel(tailsTextPatternBase, objectX + 0x38, 0x10, 0, 4, 1, 2);
-        renderLabel(tailsTextPatternBase, objectX + 0x58, 0x10, 4, 1, 1, 2);
+        // Map_obj5E frames 1 and 2 share geometry. Only TAILS has a dedicated bank.
+        int nameBase = tailsName == Sonic2TailsName.MILES ? hudPatternBase + 5 : tailsTextPatternBase;
+        renderLabel(nameBase, objectX + 0x38, 0x10, 0, 4, 1, 2);
+        renderLabel(nameBase, objectX + 0x58, 0x10, 4, 1, 1, 2);
         renderHudLabel(objectX + 0x30, 0x18, HUD_TILE_RING, 4, 2, 2);
         renderHudLabel(objectX + 0x50, 0x18, HUD_TILE_S, 1, 2, 2);
     }

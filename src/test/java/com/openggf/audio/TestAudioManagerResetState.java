@@ -37,6 +37,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -68,7 +70,7 @@ public class TestAudioManagerResetState {
 
     @Test
     public void resetStateClearsAudioProfile() {
-        am.setAudioProfile(new StubAudioProfile());
+        installAudio(am, new StubAudioProfile());
         assertNotNull(am.getAudioProfile(), "Precondition: audioProfile should be set");
 
         am.resetState();
@@ -121,7 +123,7 @@ public class TestAudioManagerResetState {
         // Set up a sound map with a base loader so playSfx(int) would succeed
         StubSmpsLoader baseLoader = new StubSmpsLoader();
         baseLoader.sfxResults.put(0x90, new StubSmpsData("jump"));
-        am.setAudioProfile(new StubAudioProfile(baseLoader));
+        installAudio(am, new StubAudioProfile(baseLoader));
         am.setRom(new Rom());
 
         Map<GameSound, Integer> soundMap = new EnumMap<>(GameSound.class);
@@ -157,7 +159,7 @@ public class TestAudioManagerResetState {
         SwitchingAudioProfile firstProfile = new SwitchingAudioProfile(firstLoader);
         firstProfile.loaders.put(firstRom, firstLoader);
         firstProfile.loaders.put(secondRom, secondLoader);
-        am.setAudioProfile(firstProfile);
+        installAudio(am, firstProfile);
         am.setRom(firstRom);
         ObservedSource first = observeBaseSfx(0x90);
         AudioLogicalSnapshot oldSnapshot = am.captureLogicalSnapshot();
@@ -167,7 +169,7 @@ public class TestAudioManagerResetState {
         SwitchingAudioProfile replacementProfile =
                 new SwitchingAudioProfile(loader(
                         profileDac, 0x90, (byte) 0x33));
-        am.setAudioProfile(replacementProfile);
+        installAudio(am, replacementProfile);
         ObservedSource replacement = observeBaseSfx(0x90);
 
         assertTrue(second.descriptor().dependencyGeneration()
@@ -192,7 +194,7 @@ public class TestAudioManagerResetState {
         DacData dac = dac(299);
         SwitchingAudioProfile profile = new SwitchingAudioProfile(
                 loader(dac, 0x9A, (byte) 0x2A));
-        am.setAudioProfile(profile);
+        installAudio(am, profile);
         am.setRom(rom);
         ObservedSource initial = observeBaseSfx(0x9A);
 
@@ -207,7 +209,7 @@ public class TestAudioManagerResetState {
                 restored.descriptor().dependencyGeneration());
         assertSame(dac, restored.dac());
 
-        am.setAudioProfile(null);
+        installAudio(am, null);
         assertNull(am.getAudioProfile());
         assertFalse(am.playSfx(0x9A),
                 "a null profile must clear the loader/DAC pair");
@@ -233,7 +235,7 @@ public class TestAudioManagerResetState {
         profile.loaders.put(firstRom, oldLoader);
         profile.loaders.put(throwingCreateRom, createRetry);
         profile.loaders.put(throwingDacRom, dacRetry);
-        am.setAudioProfile(profile);
+        installAudio(am, profile);
         am.setRom(firstRom);
         ObservedSource initial = observeBaseSfx(0x91);
 
@@ -271,7 +273,7 @@ public class TestAudioManagerResetState {
         DacData oldDac = dac(311);
         StubSmpsLoader oldLoader = loader(oldDac, 0x92, (byte) 0x51);
         SwitchingAudioProfile oldProfile = new SwitchingAudioProfile(oldLoader);
-        am.setAudioProfile(oldProfile);
+        installAudio(am, oldProfile);
         am.setRom(currentRom);
         ObservedSource initial = observeBaseSfx(0x92);
 
@@ -279,7 +281,7 @@ public class TestAudioManagerResetState {
                 new SwitchingAudioProfile(loader(dac(312), 0x92, (byte) 0x52));
         throwingProfile.throwCreateFor = currentRom;
         assertThrows(IllegalStateException.class,
-                () -> am.setAudioProfile(throwingProfile));
+                () -> installAudio(am, throwingProfile));
         assertSame(currentRom, baseSourceComponent("rom"));
         assertSame(oldProfile, am.getAudioProfile());
         assertEquals(initial, observeBaseSfx(0x92));
@@ -290,7 +292,7 @@ public class TestAudioManagerResetState {
         SwitchingAudioProfile throwingDacProfile =
                 new SwitchingAudioProfile(throwingDacLoader);
         assertThrows(IllegalStateException.class,
-                () -> am.setAudioProfile(throwingDacProfile));
+                () -> installAudio(am, throwingDacProfile));
         assertSame(currentRom, baseSourceComponent("rom"));
         assertSame(oldProfile, am.getAudioProfile());
         assertEquals(initial, observeBaseSfx(0x92));
@@ -300,7 +302,7 @@ public class TestAudioManagerResetState {
                 loader(replacementDac, 0x92, (byte) 0x54));
         backend.failProfile = replacement;
         assertThrows(IllegalStateException.class,
-                () -> am.setAudioProfile(replacement));
+                () -> installAudio(am, replacement));
         assertEquals(java.util.List.of(replacement, oldProfile),
                 backend.lastProfileAttempts(2));
         assertSame(currentRom, baseSourceComponent("rom"));
@@ -314,13 +316,13 @@ public class TestAudioManagerResetState {
                 new AssertionError("config failed");
         int backendAttempts = backend.profileAttempts.size();
         assertThrows(AssertionError.class,
-                () -> am.setAudioProfile(throwingConfigProfile));
+                () -> installAudio(am, throwingConfigProfile));
         assertEquals(backendAttempts, backend.profileAttempts.size());
         assertSame(oldProfile, am.getAudioProfile());
         assertEquals(initial, observeBaseSfx(0x92));
 
         backend.failProfile = null;
-        am.setAudioProfile(replacement);
+        installAudio(am, replacement);
         ObservedSource retried = observeBaseSfx(0x92);
         assertEquals(initial.descriptor().dependencyGeneration() + 1,
                 retried.descriptor().dependencyGeneration());
@@ -332,7 +334,7 @@ public class TestAudioManagerResetState {
         DacData oldDac = dac(321);
         SwitchingAudioProfile oldProfile = new SwitchingAudioProfile(
                 loader(oldDac, 0x93, (byte) 0x61));
-        am.setAudioProfile(oldProfile);
+        installAudio(am, oldProfile);
         am.setRom(new Rom());
         ObservedSource initial = observeBaseSfx(0x93);
         SwitchingAudioProfile replacement = new SwitchingAudioProfile(
@@ -342,7 +344,7 @@ public class TestAudioManagerResetState {
 
         IllegalStateException failure = assertThrows(
                 IllegalStateException.class,
-                () -> am.setAudioProfile(replacement));
+                () -> installAudio(am, replacement));
 
         assertEquals(1, failure.getSuppressed().length);
         assertSame(oldProfile, am.getAudioProfile());
@@ -350,7 +352,7 @@ public class TestAudioManagerResetState {
 
         backend.failProfile = null;
         backend.failRestoreProfile = null;
-        am.setAudioProfile(replacement);
+        installAudio(am, replacement);
         ObservedSource retried = observeBaseSfx(0x93);
         assertEquals(initial.descriptor().dependencyGeneration() + 1,
                 retried.descriptor().dependencyGeneration());
@@ -373,7 +375,7 @@ public class TestAudioManagerResetState {
         SwitchingAudioProfile profile = new SwitchingAudioProfile(firstLoader);
         profile.loaders.put(firstRom, firstLoader);
         profile.loaders.put(secondRom, secondLoader);
-        am.setAudioProfile(profile);
+        installAudio(am, profile);
         am.setRom(firstRom);
         ObservedSource initial = observeBaseSfx(0x93);
         firstLoader.runOnSfxLoadNumber = firstLoader.sfxLoadCount + 1;
@@ -423,11 +425,11 @@ public class TestAudioManagerResetState {
                 "base", oldLoader, oldConfig, 0x41, true, true);
         PolicyProfile newProfile = new PolicyProfile(
                 "base", newLoader, newConfig, 0x52, false, false);
-        am.setAudioProfile(oldProfile);
+        installAudio(am, oldProfile);
         am.setRom(rom);
         ObservedSource initial = observeBaseSfx(0x94);
         oldLoader.runOnSfxLoadNumber = oldLoader.sfxLoadCount + 1;
-        oldLoader.onSfxLoad = () -> am.setAudioProfile(newProfile);
+        oldLoader.onSfxLoad = () -> installAudio(am, newProfile);
 
         assertTrue(am.playSfx(0x95));
         am.presentFrame(PresentationMode.SILENT);
@@ -477,11 +479,11 @@ public class TestAudioManagerResetState {
                 "old", oldLoader, oldConfig, 0x43, true, true);
         PolicyProfile newProfile = new PolicyProfile(
                 "new", newLoader, newConfig, 0x54, false, false);
-        am.setAudioProfile(oldProfile);
+        installAudio(am, oldProfile);
         am.setRom(rom);
         ObservedSource initial = observeBaseSfx(0x98);
         oldProfile.onPresentationGameId =
-                () -> am.setAudioProfile(newProfile);
+                () -> installAudio(am, newProfile);
 
         assertTrue(am.playSfx(0x99));
         am.presentFrame(PresentationMode.SILENT);
@@ -513,7 +515,7 @@ public class TestAudioManagerResetState {
         int backendAttempts = backend.profileAttempts.size();
 
         assertThrows(IllegalStateException.class,
-                () -> am.setAudioProfile(candidate));
+                () -> installAudio(am, candidate));
 
         assertNull(am.getAudioProfile());
         assertNull(backend.activeProfile);
@@ -524,7 +526,7 @@ public class TestAudioManagerResetState {
                         .handlerFor("candidate"));
 
         candidate.configureFailure = null;
-        am.setAudioProfile(candidate);
+        installAudio(am, candidate);
         assertSame(candidate, backend.activeProfile);
         assertTrue(am.playSfx(0x96));
         am.presentFrame(PresentationMode.SILENT);
@@ -541,7 +543,7 @@ public class TestAudioManagerResetState {
         am.setRom(new Rom());
         CoordinatedProfile oldProfile = new CoordinatedProfile(
                 "old", loader(dac(361), 0x97, (byte) 0x76));
-        am.setAudioProfile(oldProfile);
+        installAudio(am, oldProfile);
         ObservedSource initial = observeBaseSfx(0x97);
         SmpsCoordFlagHandlerOwner owner =
                 am.presentationCoordFlagHandlersForTesting();
@@ -552,7 +554,7 @@ public class TestAudioManagerResetState {
                 "handler setup error");
 
         assertThrows(AssertionError.class,
-                () -> am.setAudioProfile(candidate));
+                () -> installAudio(am, candidate));
 
         assertSame(oldProfile, am.getAudioProfile());
         assertSame(oldProfile, backend.activeProfile);
@@ -567,14 +569,14 @@ public class TestAudioManagerResetState {
         am.setRom(new Rom());
         SwitchingAudioProfile oldProfile = new SwitchingAudioProfile(
                 loader(dac(371), 0x98, (byte) 0x78));
-        am.setAudioProfile(oldProfile);
+        installAudio(am, oldProfile);
         ObservedSource initial = observeBaseSfx(0x98);
         SwitchingAudioProfile candidate = new SwitchingAudioProfile(
                 loader(dac(372), 0x98, (byte) 0x79));
         backend.failProfileError = candidate;
 
         assertThrows(AssertionError.class,
-                () -> am.setAudioProfile(candidate));
+                () -> installAudio(am, candidate));
 
         assertSame(oldProfile, backend.activeProfile);
         assertSame(oldProfile, am.getAudioProfile());
@@ -604,15 +606,15 @@ public class TestAudioManagerResetState {
         candidateProfile.loaders.put(outerRom, candidateLoader);
         CallbackProfile nestedProfile = new CallbackProfile(
                 "nested", loader(dac(383), 0x9B, (byte) 0x7E));
-        am.setAudioProfile(oldProfile);
+        installAudio(am, oldProfile);
         am.setRom(currentRom);
         ObservedSource initial = observeBaseSfx(0x9B);
         Runnable nestedAttempt = switch (nestedMutation) {
             case SET_ROM -> () -> am.setRom(nestedRom);
             case SET_AUDIO_PROFILE ->
-                    () -> am.setAudioProfile(nestedProfile);
+                    () -> installAudio(am, nestedProfile);
             case MATCHED_SOURCE -> () -> AudioManagerInternalAccess.installMatchedSource(
-                    am, nestedRom, nestedProfile);
+                    am, nestedRom, nestedProfile, rulesFor(nestedProfile));
         };
         armBaseMutationCallback(
                 outerMutation, callbackStage, oldProfile,
@@ -620,9 +622,9 @@ public class TestAudioManagerResetState {
         Runnable outerAttempt = switch (outerMutation) {
             case SET_ROM -> () -> am.setRom(outerRom);
             case SET_AUDIO_PROFILE ->
-                    () -> am.setAudioProfile(candidateProfile);
+                    () -> installAudio(am, candidateProfile);
             case MATCHED_SOURCE -> () -> AudioManagerInternalAccess.installMatchedSource(
-                    am, outerRom, candidateProfile);
+                    am, outerRom, candidateProfile, rulesFor(candidateProfile));
         };
 
         assertThrows(IllegalStateException.class, outerAttempt::run);
@@ -660,7 +662,7 @@ public class TestAudioManagerResetState {
         CallbackProfile oldProfile = new CallbackProfile(
                 "old", loader(oldDac, 0x9C, (byte) 0x41));
         oldProfile.loaders.put(currentRom, oldProfile.loader);
-        am.setAudioProfile(oldProfile);
+        installAudio(am, oldProfile);
         am.setRom(currentRom);
         ObservedSource initial = observeBaseSfx(0x9C);
         CallbackProfile candidateProfile = new CallbackProfile(
@@ -678,12 +680,12 @@ public class TestAudioManagerResetState {
         };
 
         assertThrows(AssertionError.class,
-                () -> am.setAudioProfile(candidateProfile));
+                () -> installAudio(am, candidateProfile));
 
         assertInstanceOf(IllegalStateException.class, nestedFailure[0]);
         assertEquals(initial, observeBaseSfx(0x9C));
         assertSame(oldProfile, am.getAudioProfile());
-        am.setAudioProfile(candidateProfile);
+        installAudio(am, candidateProfile);
         ObservedSource retried = observeBaseSfx(0x9C);
         assertEquals(initial.descriptor().dependencyGeneration() + 1,
                 retried.descriptor().dependencyGeneration());
@@ -698,7 +700,7 @@ public class TestAudioManagerResetState {
         CallbackProfile oldProfile = new CallbackProfile(
                 "old", loader(oldDac, 0x9D, (byte) 0x43));
         oldProfile.loaders.put(currentRom, oldProfile.loader);
-        am.setAudioProfile(oldProfile);
+        installAudio(am, oldProfile);
         am.setRom(currentRom);
         ObservedSource initial = observeBaseSfx(0x9D);
         am.registerDonorLoader(
@@ -712,7 +714,7 @@ public class TestAudioManagerResetState {
         backend.onProfileSet = am::resetState;
 
         assertThrows(IllegalStateException.class,
-                () -> am.setAudioProfile(candidateProfile));
+                () -> installAudio(am, candidateProfile));
 
         assertEquals(initial, observeBaseSfx(0x9D));
         assertSame(oldProfile, am.getAudioProfile());
@@ -722,7 +724,7 @@ public class TestAudioManagerResetState {
         assertEquals(beforeDonorPlay + 1, am.commandTimeline().entryCount(),
                 "the rejected reset must not clear donor sources");
 
-        am.setAudioProfile(candidateProfile);
+        installAudio(am, candidateProfile);
         ObservedSource retried = observeBaseSfx(0x9D);
         assertEquals(initial.descriptor().dependencyGeneration() + 1,
                 retried.descriptor().dependencyGeneration());
@@ -748,12 +750,12 @@ public class TestAudioManagerResetState {
                 "the base source publication must remain immutable");
         assertTrue(Modifier.isPrivate(sourceType.getModifiers()),
                 "the source tuple is private manager state");
-        assertEquals(List.of("rom", "profile", "loader", "dac", "config",
+        assertEquals(List.of("rom", "profile", "rules", "loader", "dac", "config",
                         "generation"),
                 Arrays.stream(sourceType.getRecordComponents())
                         .map(RecordComponent::getName)
                         .toList());
-        assertEquals(List.of(Rom.class, GameAudioProfile.class,
+        assertEquals(List.of(Rom.class, GameAudioProfile.class, AudioRules.class,
                         SmpsLoader.class, DacData.class,
                         SmpsSequencerConfig.class, long.class),
                 Arrays.stream(sourceType.getRecordComponents())
@@ -763,11 +765,12 @@ public class TestAudioManagerResetState {
 
         RecordingRom publishedRom = new RecordingRom((byte) 0x31);
         PcmSwitchingProfile profile = new PcmSwitchingProfile();
-        am.setAudioProfile(profile);
+        installAudio(am, profile);
         am.setRom(publishedRom);
 
         assertSame(publishedRom, baseSourceComponent("rom"));
         assertSame(profile, baseSourceComponent("profile"));
+        assertSame(AudioRules.DEFAULT, baseSourceComponent("rules"));
         assertSame(profile.loader, baseSourceComponent("loader"));
         assertSame(profile.loader.loadDacData(), baseSourceComponent("dac"));
         assertSame(profile.getSequencerConfig(), baseSourceComponent("config"));
@@ -780,7 +783,7 @@ public class TestAudioManagerResetState {
         RecordingRom retainedRom = new RecordingRom((byte) 0x41);
         RecordingRom rejectedRom = new RecordingRom((byte) 0x42);
         PcmSwitchingProfile retainedProfile = new PcmSwitchingProfile();
-        am.setAudioProfile(retainedProfile);
+        installAudio(am, retainedProfile);
         am.setRom(retainedRom);
         am.playSegaPcm();
         retainedRom.resetReads();
@@ -825,7 +828,7 @@ public class TestAudioManagerResetState {
 
         replaceBaseGeneration(41);
         PcmSwitchingProfile replacement = new PcmSwitchingProfile();
-        am.setAudioProfile(replacement);
+        installAudio(am, replacement);
         assertSame(retainedRom, replacement.lastRom,
                 "later setAudioProfile must rebuild from the retained tuple ROM");
         retainedRom.resetReads();
@@ -844,17 +847,17 @@ public class TestAudioManagerResetState {
         var installed = new CallbackProfile("installed-pair", loader(dac(411), 0xA2, (byte) 1));
         var selected = new CallbackProfile("replacement-pair", loader(dac(412), 0xA2, (byte) 2));
         am.setRom(installedRom);
-        am.setAudioProfile(installed);
+        installAudio(am, installed);
         Object tuple = baseSourcePublication();
         long generation = (long) baseSourceComponent("generation");
         var owner = am.presentationCoordFlagHandlersForTesting();
         var installedHandler = owner.handlerFor("installed-pair");
         var producer = AudioManagerTestDiagnostics.producerFingerprint(am);
         selected.onCreateLoader = () -> AudioManagerInternalAccess.installMatchedSource(
-                am, installedRom, installed);
+                am, installedRom, installed, rulesFor(installed));
 
         assertThrows(IllegalStateException.class, () ->
-                AudioManagerInternalAccess.installMatchedSource(am, selectedRom, selected));
+                AudioManagerInternalAccess.installMatchedSource(am, selectedRom, selected, rulesFor(selected)));
 
         assertSame(tuple, baseSourcePublication());
         assertEquals(generation, baseSourceComponent("generation"));
@@ -863,7 +866,7 @@ public class TestAudioManagerResetState {
         assertThrows(IllegalArgumentException.class, () -> owner.handlerFor("replacement-pair"));
         assertEquals(producer, AudioManagerTestDiagnostics.producerFingerprint(am));
         // The callback is one-shot; a rejected attempt must not burn a generation.
-        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, selected);
+        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, selected, rulesFor(selected));
         assertSame(selectedRom, baseSourceComponent("rom"));
         assertSame(selected, baseSourceComponent("profile"));
         assertSame(selected.loader, baseSourceComponent("loader"));
@@ -878,7 +881,7 @@ public class TestAudioManagerResetState {
         var previous = new CoordinatedProfile("previous-pair", loader(dac(401), 0xA1, (byte) 1));
         var selected = new CoordinatedProfile("selected-pair", loader(dac(402), 0xA1, (byte) 2));
         am.setRom(previousRom);
-        am.setAudioProfile(previous);
+        installAudio(am, previous);
         var owner = am.presentationCoordFlagHandlersForTesting();
         var previousHandler = owner.handlerFor("previous-pair");
         Object tuple = baseSourcePublication();
@@ -888,7 +891,7 @@ public class TestAudioManagerResetState {
         selected.configureFailure = primary;
 
         assertSame(primary, assertThrows(IllegalStateException.class, () ->
-                AudioManagerInternalAccess.installMatchedSource(am, selectedRom, selected)));
+                AudioManagerInternalAccess.installMatchedSource(am, selectedRom, selected, rulesFor(selected))));
 
         assertSame(tuple, baseSourcePublication());
         assertSame(previous, backend.activeProfile);
@@ -898,7 +901,7 @@ public class TestAudioManagerResetState {
         selected.configureFailure = null;
         backend.failProfile = selected;
         assertThrows(IllegalStateException.class, () ->
-                AudioManagerInternalAccess.installMatchedSource(am, selectedRom, selected));
+                AudioManagerInternalAccess.installMatchedSource(am, selectedRom, selected, rulesFor(selected)));
         assertSame(tuple, baseSourcePublication());
         assertSame(previous, backend.activeProfile);
         assertSame(previousHandler, owner.handlerFor("previous-pair"));
@@ -906,7 +909,7 @@ public class TestAudioManagerResetState {
         assertEquals(producer, AudioManagerTestDiagnostics.producerFingerprint(am));
 
         backend.failProfile = null;
-        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, selected);
+        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, selected, rulesFor(selected));
         assertSame(selectedRom, baseSourceComponent("rom"));
         assertSame(selected, baseSourceComponent("profile"));
         assertSame(selected.loader, baseSourceComponent("loader"));
@@ -919,11 +922,11 @@ public class TestAudioManagerResetState {
     void matchedSourceAbsenceDoesNotBorrowReaderAndReinstallIsInert() throws Exception {
         Rom rom = new Rom();
         var profile = new StubAudioProfile();
-        am.setAudioProfile(profile);
+        installAudio(am, profile);
         am.setRom(rom);
         long generation = (long) baseSourceComponent("generation");
 
-        AudioManagerInternalAccess.installMatchedSource(am, null, profile);
+        AudioManagerInternalAccess.installMatchedSource(am, null, profile, rulesFor(profile));
         assertNull(baseSourceComponent("rom"));
         assertSame(profile, baseSourceComponent("profile"));
         assertNull(baseSourceComponent("loader"));
@@ -931,10 +934,10 @@ public class TestAudioManagerResetState {
         assertSame(profile.getSequencerConfig(), baseSourceComponent("config"));
         assertEquals(generation + 1, baseSourceComponent("generation"));
         Object absentRom = baseSourcePublication();
-        AudioManagerInternalAccess.installMatchedSource(am, null, profile);
+        AudioManagerInternalAccess.installMatchedSource(am, null, profile, rulesFor(profile));
         assertSame(absentRom, baseSourcePublication());
 
-        AudioManagerInternalAccess.installMatchedSource(am, null, null);
+        AudioManagerInternalAccess.installMatchedSource(am, null, null, AudioRules.DEFAULT);
         assertNull(baseSourceComponent("rom"));
         assertNull(baseSourceComponent("profile"));
         assertNull(baseSourceComponent("loader"));
@@ -942,11 +945,11 @@ public class TestAudioManagerResetState {
         assertNull(baseSourceComponent("config"));
         assertEquals(generation + 2, baseSourceComponent("generation"));
         Object absentPair = baseSourcePublication();
-        AudioManagerInternalAccess.installMatchedSource(am, null, null);
+        AudioManagerInternalAccess.installMatchedSource(am, null, null, AudioRules.DEFAULT);
         assertSame(absentPair, baseSourcePublication());
 
         Rom selectedRom = new Rom();
-        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, null);
+        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, null, AudioRules.DEFAULT);
         assertSame(selectedRom, baseSourceComponent("rom"));
         assertNull(baseSourceComponent("profile"));
         assertNull(baseSourceComponent("loader"));
@@ -954,11 +957,11 @@ public class TestAudioManagerResetState {
         assertNull(baseSourceComponent("config"));
         assertEquals(generation + 3, baseSourceComponent("generation"));
         Object absentProfile = baseSourcePublication();
-        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, null);
+        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, null, AudioRules.DEFAULT);
         assertSame(absentProfile, baseSourcePublication());
 
         var authoredOnly = new StubAudioProfile(null);
-        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, authoredOnly);
+        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, authoredOnly, rulesFor(authoredOnly));
         assertSame(selectedRom, baseSourceComponent("rom"));
         assertSame(authoredOnly, baseSourceComponent("profile"));
         assertNull(baseSourceComponent("loader"));
@@ -966,7 +969,7 @@ public class TestAudioManagerResetState {
         assertSame(authoredOnly.getSequencerConfig(), baseSourceComponent("config"));
         assertEquals(generation + 4, baseSourceComponent("generation"));
         Object noNativeLoader = baseSourcePublication();
-        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, authoredOnly);
+        AudioManagerInternalAccess.installMatchedSource(am, selectedRom, authoredOnly, rulesFor(authoredOnly));
         assertSame(noNativeLoader, baseSourcePublication());
     }
 
@@ -1131,7 +1134,7 @@ public class TestAudioManagerResetState {
         Runnable onProfileSet;
 
         @Override
-        public void setAudioProfile(GameAudioProfile profile) {
+        public void setAudio(GameAudioProfile profile, AudioRules rules) {
             profileAttempts.add(profile);
             activeProfile = profile;
             if (profile == callbackProfile) {

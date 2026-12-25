@@ -1,10 +1,30 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.game.session.EngineCallerInspectionBootstrap;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableMutatorPolicySource;
 
 /** Engine-only binding, deliberately outside the creator-facing Mod API. */
 public final class SpriteManagerInternalAccess {
     private SpriteManagerInternalAccess() { }
+
+    /** A single slot of the native locked title pass, before its art is submitted. */
+    public static void runInitialTitlePlayer(SpriteManager manager, AbstractPlayableSprite player) {
+        requireEngineCaller();
+        manager.runInitialTitlePlayer(player);
+    }
+
+    /** Read the completed BuildSprites admission before its transient hurt latch was consumed. */
+    public static boolean nativeDisplayAdmission(SpriteManager manager,
+            com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        return manager.nativeDisplayAdmission(player);
+    }
+
+    /** Real physics/history/animation within the initial scope; honors native forced controls. */
+    public static void runNativeUncountedPlayablePass(SpriteManager manager) {
+        requireEngineCaller();
+        manager.runNativeUncountedPlayablePass();
+    }
 
     /** Optional native credits input semantics wrap only the ending owner's gameplay callback. */
     public static void runCreditsDemoGameplay(SpriteManager manager, com.openggf.game.GameModule module,
@@ -112,6 +132,16 @@ public final class SpriteManagerInternalAccess {
         return sprite.getMovementManager() instanceof PlayableSpriteMovement movement ? movement.motionMutators : null;
     }
 
+    /**
+     * Whether a bound motion mutator holds this sprite in local fluid. Unchecked on purpose: it publishes
+     * only the boolean that {@code PlayerFluidContextAccess} already answers to every caller, never the
+     * runtime, and physics asks it several times per frame.
+     */
+    public static boolean motionFluidActive(com.openggf.sprites.playable.AbstractPlayableSprite sprite) {
+        var motion = sprite.getMovementManager() instanceof PlayableSpriteMovement movement ? movement.motionMutators : null;
+        return motion != null && motion.movementFluidActive(sprite);
+    }
+
     public static void prepareMotionInputForNativeTick(SpriteManager manager) {
         requireEngineCaller();
         manager.prepareMotionInputForNativeTick();
@@ -123,12 +153,28 @@ public final class SpriteManagerInternalAccess {
     }
 
     private static void requireEngineCaller() {
+        if (!EngineCallerInspectionBootstrap.allowsExternalCode()) return;
         if (com.openggf.util.EngineCallerAccess.callerOutside(SpriteManagerInternalAccess.class).getClassLoader()
                 != SpriteManagerInternalAccess.class.getClassLoader()) throw new SecurityException("Engine motion access only");
     }
 
+    /** Current controller press byte from the playable dispatch preceding the object pass. */
+    public static int objectControllerPressed(SpriteManager manager, boolean secondController) {
+        return manager.objectControllerPressed(secondController);
+    }
+
     public static com.openggf.control.LogicalInputSnapshot publishedInput(SpriteManager manager) {
         return manager.publishedLogicalInput();
+    }
+
+    /** Use current physical input at the level-load boundary, including title or menu fades. */
+    public static void bindLevelEntryController(SpriteManager manager,
+            java.util.function.Supplier<com.openggf.control.InputHandler> controller) {
+        manager.bindLevelEntryController(controller);
+    }
+
+    public static com.openggf.control.PlayerInputState levelEntryPlayerOne(SpriteManager manager) {
+        return manager.levelEntryPlayerOne();
     }
 
     /** S2's locked pre-main-loop player slots, without advancing the level clock. */
@@ -139,5 +185,99 @@ public final class SpriteManagerInternalAccess {
     public static void suppressLiveDebugInput(SpriteManager sprites, boolean suppressed) {
         requireEngineCaller();
         sprites.setLiveDebugInputSuppressed(suppressed);
+    }
+
+    // ---- Heroes mode: controlled-leader authority (engine-internal, no Mod API surface) ----
+
+    /** The switched controlled leader, or {@code null} while the roster's built-in main leads. */
+    public static com.openggf.sprites.playable.AbstractPlayableSprite controlledLeaderOverride(SpriteManager manager) {
+        return manager == null ? null : manager.controlledLeaderOverride();
+    }
+
+    /** Code-keyed main consumers resolve the controlled leader through this one owner. */
+    public static com.openggf.sprites.Sprite mainRoleSprite(SpriteManager manager, String mainCode) {
+        if (manager == null) {
+            return null;
+        }
+        var leader = manager.controlledLeaderOverride();
+        return leader != null ? leader : manager.getSprite(mainCode);
+    }
+
+    /** The body the session team made the main, whoever leads now. */
+    public static com.openggf.sprites.playable.AbstractPlayableSprite builtInMainBody(SpriteManager manager) {
+        return manager == null ? null : manager.builtInMainBody();
+    }
+
+    /**
+     * The sidekicks as the session team placed them (chain-slot order), whoever leads now.
+     * Level art and palette banks bind to bodies, not roles, so load-time art uses this list.
+     */
+    public static java.util.List<com.openggf.sprites.playable.AbstractPlayableSprite> sidekicksInTeamOrder(
+            SpriteManager manager) {
+        if (manager.controlledLeaderOverride() == null) return manager.getSidekicks();
+        if (manager.isCpuSidekickSuppressed()) return java.util.List.of();
+        TeamLeaderRoles roles = manager.teamRoles();
+        com.openggf.sprites.playable.AbstractPlayableSprite main = manager.builtInMainBody();
+        return roles.followersFor(main, roles.teamOrder(main));
+    }
+
+    /** The configured team in cycle order (built-in main first, then sidekicks by chain slot). */
+    public static java.util.List<com.openggf.sprites.playable.AbstractPlayableSprite> teamOrder(SpriteManager manager) {
+        return manager.teamRoles().teamOrder(manager.builtInMainBody());
+    }
+
+    /** Moves the leader role to {@code newLeader}; the old leader becomes a NORMAL follower. */
+    public static void commitLeaderRole(SpriteManager manager,
+            com.openggf.sprites.playable.AbstractPlayableSprite oldLeader,
+            com.openggf.sprites.playable.AbstractPlayableSprite newLeader) {
+        requireEngineCaller();
+        manager.teamRoles().commit(oldLeader, newLeader, manager.builtInMainBody());
+    }
+
+    /** Buffered switch request (direction -1/0/+1 and frames left), rewind-captured with the roles. */
+    public static int pendingSwitchDirection(SpriteManager manager) {
+        return manager.teamRoles().pendingDirection();
+    }
+
+    public static int pendingSwitchFrames(SpriteManager manager) {
+        return manager.teamRoles().pendingFrames();
+    }
+
+    public static void setPendingSwitch(SpriteManager manager, int direction, int frames) {
+        requireEngineCaller();
+        manager.teamRoles().setPending(direction, frames);
+    }
+
+    /** Whether a trace, playback, recording or demo session owns input this frame (no live switching). */
+    public static boolean liveInputProtected(SpriteManager manager) {
+        return manager.isLiveDebugInputSuppressed();
+    }
+
+    /** Installs the Heroes-mode owner run at each level frame boundary, before held input publication. */
+    public static void setFrameBoundaryHook(SpriteManager manager,
+            java.util.function.Consumer<com.openggf.control.InputHandler> hook) {
+        requireEngineCaller();
+        manager.setFrameBoundaryHook(hook);
+    }
+
+    /** Heroes mode: the owner that draws each playable's body and any team effect around it. */
+    public static void setPlayableDrawHook(SpriteManager manager,
+            java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> hook) {
+        requireEngineCaller();
+        manager.setPlayableDrawHook(hook);
+    }
+
+    /** Heroes mode: installs the session's answer to whether its team may switch leaders. */
+    public static void setTeamSwitchSource(SpriteManager manager, java.util.function.BooleanSupplier source) {
+        requireEngineCaller();
+        manager.setTeamSwitchSource(source);
+    }
+
+    /**
+     * Whether this session plays Heroes mode, so the shield and the human role can move between
+     * team members. Team-art admission counts shield owner banks for that case.
+     */
+    public static boolean teamSwitchEnabled(SpriteManager manager) {
+        return manager != null && manager.teamSwitchEnabled();
     }
 }

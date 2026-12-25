@@ -1,53 +1,39 @@
-# Part 7: the tour
+# Part 7, the tour
 
-*[Flappy Tails tutorial](README.md), scene path. Checkpoint: the finished game.*
+*[Flappy Tails tutorial](README.md), scene path. Checkpoint is the finished game at [`examples/flappy-tails`](../../../../examples/flappy-tails/README.md).*
 
-One zone is a level. Five is a journey. This part takes Flappy Tails from Angel Island through
-the burning jungle, Hydrocity and Launch Base to Sky Sanctuary, with each zone's real title
-card, music and badniks, and spells the game's own words in the title cards' lettering.
+One zone is a mini-game. Five zones is a journey. This part shows how Flappy Tails carries you from Angel Island through the burning jungle, Hydrocity and Launch Base up to Sky Sanctuary, complete with each zone's pillars, music, badniks, real title cards and custom menus spelled in the title cards' own lettering.
 
-## Which zones?
+## Which zones can a scene picture?
 
-A scene can picture any act for which `SceneRomArt.hasZonePictures(zone, act)` is true. Today
-that is five S3K acts, each in one state chosen for presentation, and they make a tour:
+A scene can load backdrops and foreground cuts for any act where `SceneRomArt.hasZonePictures(zone, act)` returns `true`. Today five Sonic 3 & Knuckles acts support it, each shown in one presentation state, and [`Zone.tour()`](../../../../examples/flappy-tails/src/main/java/flappytails/Zone.java) lines them up in order.
 
 ```java
 static List<Zone> tour() {
     return List.of(
-            new Zone(0, 0, "ANGEL ISLAND", 0x01, 220, 0x200, 100, false, new Ground(0, 150, 400)),
-            new Zone(0, 1, "ANGEL ISLAND", 0x02, 320, 0x220, 96, false, new Ground(1, 0, 400)),
-            new Zone(1, 0, "HYDROCITY", 0x03, 64, 0x240, 92, true, new Ground(5, 0, 360)),
-            new Zone(6, 0, "LAUNCH BASE", 0x0D, 8, 0x260, 88, true, new Ground(1, 0, 400)),
-            new Zone(10, 0, "SKY SANCTUARY", 0x15, 520, 0x280, 84, true, new Ground(4, 0, 380)));
+            new Zone(0, 0, "ANGEL ISLAND", 0x01, 220, 0x200, 100, false,
+                    new Cut(128, 18, 64, 112), new Cut(128, 21, 0, 128)),
+            new Zone(0, 1, "ANGEL ISLAND", 0x02, 320, 0x220, 96, false,
+                    new Cut(128, 9, 64, 112), new Cut(400, 1, 0, 400)),
+            new Zone(1, 0, "HYDROCITY", 0x03, 64, 0x240, 92, true, null, new Cut(400, 5, 0, 360)),
+            new Zone(6, 0, "LAUNCH BASE", 0x0D, 8, 0x260, 88, true, null, new Cut(400, 1, 0, 400)),
+            new Zone(10, 0, "SKY SANCTUARY", 0x15, 520, 0x280, 84, true, null, new Cut(400, 4, 0, 380)));
 }
 ```
 
-Each stop has its zone and act, music id, backdrop window, pace (1/256 pixel a frame), gap and
-ground cut. The factory returns a new list for one scene-owned `Zone.Tour`; runtime
-lookups reuse its immutable definitions. The scene passes that tour to `Run` and
-`Course`, keeping preparation separate from mutable flight state and avoiding
-static collections that would outlive the owner. Ten gates make a zone; fifty, a
-lap; later laps run faster and tighter (`Zone.forLap`), down to a gap of 72. Their
-distinct definitions are prepared once, and later equivalent laps reuse the capped
-variant.
+Each `Zone` record holds the zone and act numbers, music ID, backdrop window (`backdropTop`), scroll pace (in 1/256 pixel per frame), gap height and floor cuts (`null` for the pillar cut means "use the act's flattest floor").
 
-Choosing `backdropTop` and the ground cuts was done by eye. Render what you are choosing
-from: a throwaway program that calls `levelStages` and draws each candidate stage's strip one
-under another settles in a minute what an hour of guessing would not. Hydrocity's stages 3, 4
-and 18 have waterfalls pouring through them; stage 5 does not.
+Because OpenGGF forbids mutable static collections in mods (so runs and reloads cannot leak state into each other), the scene creates one immutable `Zone.Tour` instance and shares it with `Run` and `Course`. Every ten gates advances to the next zone, fifty gates completes a lap, and later laps speed up and tighten (`Zone.forLap`) down to a minimum gap of 72 pixels. `Zone.Tour` prepares those distinct lap variants once up front and reuses the capped variant on later laps.
 
-## The pillars of every zone
+Choosing `backdropTop` and the ground cuts was done visually. Rather than guessing coordinates, a tiny throwaway scene that calls `levelStages` and draws each candidate strip stacked vertically lets you inspect every option in a minute. Hydrocity's stages 3, 4 and 18 had waterfalls pouring right through the ground, whereas stage 5 was clean.
 
-`ZoneArt` needs no per-zone pillar art, because it only asks where each act's floor is.
-Angel Island grows leafy columns topped with grass; the burning jungle, scorched ones;
-Hydrocity, brick piers with stone caps; Launch Base, yellow girders under purple railings; Sky
-Sanctuary, the ruins' green cylinders. Every pillar is the zone's own.
+## Pillars for every zone, with zero custom art
 
-## Changing zones mid-flight
+`ZoneArt` runs the exact same floor-cutting logic from part 5 on every stop of the tour. Angel Island Act 1 produces leafy columns topped with grass, Act 2 produces scorched columns, Hydrocity produces brick piers with stone caps, Launch Base produces yellow girders under purple railings, and Sky Sanctuary produces green ruins cylinders. Every zone gets its own look automatically.
 
-After the tenth gate of a zone comes 640 pixels of open sky with a wave of rings. The run shows
-the next zone only once the last pillar of the current one has left the screen, so the switch
-never cuts through a pillar:
+## Switching zones mid-flight
+
+After the tenth gate of a zone comes a 640-pixel stretch of open sky lined with a wave of rings. `Run` holds off switching the scenery until the last pillar of the outgoing zone has scrolled completely off the left edge of the screen, so a pillar never swaps texture under your nose.
 
 ```java
 int ahead = Zone.tourIndex(nextGateNumber());
@@ -55,74 +41,51 @@ if (ahead == tourIndex) return;
 for (Course.Gate gate : course.gates()) {
     if (gate.tourIndex == tourIndex && gate.right() >= course.scrollX()) return;
 }
-tourIndex = ahead;            // the backdrop, ground and pillars change here
+tourIndex = ahead;            // backdrop, ground and pillars switch cleanly here
 ```
 
-The scene flashes the screen white, starts the next zone's music and plays its title card,
-while Tails keeps flying over the open sky. The pace eases to the new zone's by two 256ths a
-frame rather than jumping.
+At that moment `FlappyScene` flashes the screen white, starts the new zone's music and plays its title card while Tails flies through the open sky. Scroll speed eases smoothly toward the new zone's pace by 2/256 of a pixel per frame rather than snapping abruptly.
 
-## Title cards on the ROM's timing
+## Title cards on the ROM's own timing
 
-`rom.titleCard(zone, act)` returns the four sprites the ROM's `Obj_TitleCard` moves: the red
-banner, the zone's name, "ZONE" and the act number, each with its object position as origin.
-The API documents the choreography, and
-[`TitleCard`](../../../../examples/flappy-tails/src/main/java/flappytails/TitleCard.java) plays
-it: every element slides in at 16 pixels a frame to its rest position, the card holds for 90
-frames once all have arrived, then an exit counter runs and each element leaves at 32 pixels a
-frame when the counter reaches its tick (the banner first, upwards; the rest to the right).
-Everything is a function of the ticks since the card began, so drawing it changes nothing.
-On a 400-pixel screen every x moves right by `(400 - 320) / 2`.
+Calling `rom.titleCard(zone, act)` returns the four sprites that S3K's `Obj_TitleCard` animates, the red banner, the zone name, `ZONE`, and the act number, each anchored at its native object origin. [`TitleCard`](../../../../examples/flappy-tails/src/main/java/flappytails/TitleCard.java) reproduces the ROM's choreography as a pure function of ticks since the card started. Every piece slides in at 16 pixels a frame to its resting spot, holds for 90 frames once all four have arrived, and then exits at 32 pixels a frame on its staggered tick (banner upwards first, text to the right). On a 400-pixel screen, every X coordinate shifts right by `(400 - 320) / 2` so the card stays centred.
 
-The tables live in `switch` methods, because a static array is static state too:
+Because static arrays count as mutable static state under the mod validator, the coordinate tables live in `switch` methods instead.
 
 ```java
 private static int startX(int i) { return switch (i) { case 0 -> 96; case 1 -> 480; case 2 -> 636; default -> 708; }; }
 ```
 
-## An alphabet from the title cards
+## Recovering an alphabet from the title cards
 
-The title should say FLAPPY TAILS in the title-card lettering, and the ROM has no such
-alphabet: each zone's card art holds only its own name's letters. But the API returns every
-zone's finished name picture, and the names are known.
-[`CardFont`](../../../../examples/flappy-tails/src/main/java/flappytails/CardFont.java) cuts the
-letters back out:
+Flappy Tails wants its own words (`FLAPPY TAILS`, `GET READY`, `GAME OVER`, `PAUSE`, `RECORDS` and `SUPER TAILS`) in the bold title-card font, even though the ROM stores no complete alphabet. Each zone's title card only contains the letters needed for that zone's name.
 
-1. Mark each column of the name picture that has a letter pixel (bright: the dark band behind
-   the letters is part of the same tiles).
-2. Split the columns into runs and share the name's letters among them. Usually a run is a
-   letter. But some letters touch (MARBLE's M and A are one run) and one letter is split (the
-   M has a gap). So the sharing is a small search: a run may hold several letters whose known
-   widths add up to its own, with at most one letter still unknown, its width what is left.
-3. Keep each new letter's light pixels.
+Because `rom.titleCard` hands back every zone's finished name picture and the names are known, [`CardFont`](../../../../examples/flappy-tails/src/main/java/flappytails/CardFont.java) slices the individual letters back out at startup.
 
-Thirteen names give every letter the game uses except J, Q, W, X and Z. Enough for FLAPPY
-TAILS, GET READY, GAME OVER, PAUSE, RECORDS and SUPER TAILS; a word with a missing letter falls
-back to the menu font. To draw a word, paint one dark band behind it and the letters on top,
-so the gaps between letters stay dark as they are on a real card.
+1. Scan each column of a zone's name picture for bright letter pixels (ignoring the dark backing band that sits behind the letters).
+2. Group bright columns into runs and match them against the known letters of that zone's name. Usually one run equals one letter, though a few letters touch (`MARBLE`'s `M` and `A` form one run) and `M` has an internal gap. A small search assigns runs to letters using known widths until at most one unknown letter remains in a run, whose width is whatever is left over.
+3. Keep each newly discovered letter's bright pixels.
 
-## Badniks and palettes
+Thirteen zone names yield every letter except `J`, `Q`, `W`, `X` and `Z`, which covers every title word Flappy Tails needs. Any word containing a missing letter falls back cleanly to the menu font. When drawing a word, `CardFont` paints one continuous dark band behind the string before stamping the letters on top, so the gaps between letters stay dark just like on a real title card.
 
-Badniks hover between gates in the three later zones, from `StockSceneArt` recipes: Hydrocity's
-Buggernaut (cycling its wing frames a tick apart, as `AniRaw_Buggernaut` does), Launch Base's
-Orbinaut (with four spike balls circling it) and Sky Sanctuary's Egg Robo. A sprite's colours
-come from the palette lines its art uses, so each badnik is decoded with Sonic and Tails' line
-0 and *its zone's* three lines, as the game holds them in its colour RAM:
+## Badniks and zone palettes
+
+The last three zones place bobbing badniks between gates using `StockSceneArt` recipes, Hydrocity's Buggernaut (flapping its wings a tick apart like `AniRaw_Buggernaut`), Launch Base's Orbinaut (with four orbiting spike balls) and Sky Sanctuary's Egg Robo.
+
+Mega Drive sprites store colour *slot numbers* rather than RGB values, so each badnik must be decoded with the exact four palette rows the real game loads in colour RAM, Sonic and Tails on row 0 plus that zone's three palette rows.
 
 ```java
 int[] palette = new PaletteAssembly().rom(rom, PAL_SONIC_TAILS, 0, 16).rom(rom, PAL_HCZ1, 16, 48).build();
 SceneSpriteSet buggernaut = cache.sprites(StockSceneArt.S3K_BUGGERNAUT, palette);
 ```
 
-Palette addresses come from the disassembly's listing file (`Pal_HCZ1` is `$A8D9C`), never from
-line numbers. A recipe is checked against the ROM's SHA-1; on another revision it throws, and
-the scene draws a stand-in rather than wrong colours.
+Palette ROM addresses come from the disassembly's listing file (for example, `Pal_HCZ1` is `0x0A8D9C`), never from source line numbers. `StockSceneArt` verifies the ROM's SHA-1 hash before decoding. On an unrecognised ROM revision it throws, and `FlappyScene` draws a simple stand-in rather than garbled colours.
 
-## Try it
+## Try changing it
 
-- Swap Launch Base and Hydrocity in the tour.
-- Start the title card at the GET READY screen too, for the zone you are starting in. (The
-  finished game does; find where.)
-- Spell your own name with `CardFont`. If it has a W, you know why it fails.
+- Launch the finished game and clear ten gates (or unlock later zones in **PRACTICE**) to watch the white flash, title card and smooth pace transition into Angel Island Act 2, Hydrocity, Launch Base and Sky Sanctuary. If you want to jump straight to a later zone without flying there first, part 9 shows the `play:classic:2` debug jump.
+- Swap Launch Base and Hydrocity in `Zone.tour()` and rebuild.
+- Find where `FlappyScene` triggers the starting zone's title card during `GET READY`.
+- Try spelling your own name with `CardFont`. If it contains a `W`, you will see the fallback font kick in straight away.
 
-**Next: [part 8, screens and polish](08-screens-and-polish.md).**
+Next up is **[Part 8, screens and polish](08-screens-and-polish.md)**, which wraps the flight in title, results, records, medals, screen effects and Super Tails.

@@ -35,11 +35,12 @@ class TestRenderProjection {
         assertFalse(types.contains("com.openggf.Engine"));
         assertFalse(types.contains("com.openggf.GameLoop"));
         assertFalse(types.contains("com.openggf.game.session.GameplayModeContext"));
+        assertFalse(types.contains("com.openggf.trace.TraceEvent$CnzSlotMachineState"));
+        assertFalse(types.contains("com.openggf.trace.TraceEvent$S2TornadoState"));
         for (String supported:java.util.List.of(
                 "com.openggf.graphics.GraphicsManager", "com.openggf.graphics.RenderProjection",
                 "com.openggf.game.GameModule", "com.openggf.game.mode.CourseControl",
-                "com.openggf.level.objects.ObjectManager", "com.openggf.level.objects.ObjectQuery",
-                "com.openggf.trace.TraceEvent$CnzSlotMachineState", "com.openggf.trace.TraceEvent$S2TornadoState")) {
+                "com.openggf.level.objects.ObjectManager", "com.openggf.level.objects.ObjectQuery")) {
             assertTrue(types.contains(supported),supported);
         }
     }

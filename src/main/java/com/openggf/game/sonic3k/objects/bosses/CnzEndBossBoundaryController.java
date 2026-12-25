@@ -5,14 +5,13 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
 /** ROM {@code Child6_IncLevX}/{@code Child6_DecLevY} gradual camera controller. */
 public final class CnzEndBossBoundaryController extends AbstractObjectInstance
-        implements RewindRecreatable {
+        implements SpawnRewindRecreatable {
     private enum Axis { MAX_X_UP, MIN_Y_DOWN, MIN_X_DOWN }
     private static final int ACCELERATION = 0x4000;
     private Axis axis;
@@ -23,6 +22,19 @@ public final class CnzEndBossBoundaryController extends AbstractObjectInstance
         super(new ObjectSpawn(x, y, 0, axis.ordinal(), 0, false, target), "CNZEndBossBoundaryController");
         this.axis = axis;
         this.target = target;
+        // The parent's x_pos/y_pos at allocation never change afterwards.
+        // Publish them as the tracked position so rewind restores them on a
+        // candidate the boss offers before its own centre is restored.
+        updateDynamicSpawn(x, y);
+    }
+
+    private CnzEndBossBoundaryController(ObjectSpawn spawn) {
+        this(spawn.x(), spawn.y(), rewindAxis(spawn.subtype()), spawn.rawYWord());
+    }
+
+    private static Axis rewindAxis(int subtype) {
+        Axis[] axes = Axis.values();
+        return axes[Math.max(0, Math.min(subtype, axes.length - 1))];
     }
 
     public static CnzEndBossBoundaryController increaseMaxX(int x, int y, int target) {
@@ -35,13 +47,6 @@ public final class CnzEndBossBoundaryController extends AbstractObjectInstance
 
     public static CnzEndBossBoundaryController decreaseMinX(int x, int y, int target) {
         return new CnzEndBossBoundaryController(x, y, Axis.MIN_X_DOWN, target);
-    }
-
-    @Override
-    public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        Axis restoredAxis = Axis.values()[Math.max(0, Math.min(ctx.spawn().subtype(), Axis.values().length - 1))];
-        return new CnzEndBossBoundaryController(ctx.spawn().x(), ctx.spawn().y(), restoredAxis,
-                ctx.spawn().rawYWord());
     }
 
     @Override

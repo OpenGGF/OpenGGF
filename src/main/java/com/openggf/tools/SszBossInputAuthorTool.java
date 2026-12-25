@@ -20,7 +20,8 @@ import java.util.Locale;
  * LRZ→HPZ→SSZ campaign lane (2026-10-15) added {@code --boot ZONE:ACT} (one-based act),
  * {@code mecha2}, {@code lrz1} and {@code lrz3}; moved onto the shared planner 2026-11-02. Inputs:
  * ROM, viewport width, leader/sidekick, cold movie/prefix, encounter and empty output directory.
- * No position, health, ring, clock or trace seeds.
+ * Qualified manifests may declare a measured cold-entry clock. No position, health, ring or
+ * trace seeds.
  */
 public final class SszBossInputAuthorTool {
     private SszBossInputAuthorTool() { }

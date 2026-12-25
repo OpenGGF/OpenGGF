@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
@@ -343,7 +344,9 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
 
     private void updateWaitCamera() {
         Camera camera = services().camera();
-        if (camera.getX() >= CAMERA_LOCK_X) {
+        // loc_397AC / loc_397BA (s2.asm:77665-77680) close both walls at $224.
+        NativeViewportFraming.approachArena(camera, CAMERA_LOCK_X, CAMERA_LOCK_X);
+        if (NativeViewportFraming.nativeX(camera) >= CAMERA_LOCK_X) {
             state.routine = ROUTINE_COUNTDOWN;
             actionTimer = MUSIC_COUNTDOWN;
             state.yVel = DESCENT_SPEED;
@@ -984,6 +987,8 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
     @Override
     protected void onDefeatStarted() {
         state.routine = ROUTINE_DEFEAT;
+        // loc_39BA4 (s2.asm:78063-78075) leaves Current_Boss_ID set for the corridor. Only the split ends.
+        services().gameState().setHostedBossArena(false);
         defeatTimer = DEFEAT_TIMER;
         state.xVel = 0;
         state.yVel = 0;
@@ -1445,7 +1450,7 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
             currentY = yFixed >> 16;
             updateDynamicSpawn();
             Camera camera = services().camera();
-            int screenRelX = currentX - camera.getX() - 0xA0;
+            int screenRelX = currentX - NativeViewportFraming.nativeX(camera) - 0xA0;
             if (Math.abs(screenRelX) >= SCREEN_BOUNDS_HALF_WIDTH) {
                 setDestroyed(true);
             }

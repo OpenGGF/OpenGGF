@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.runtime;
 
+import com.openggf.camera.Camera;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.events.FireCurtainRenderState;
@@ -7,6 +8,7 @@ import com.openggf.game.sonic3k.events.Sonic3kAIZEvents;
 
 import java.nio.ByteBuffer;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 public final class AizZoneRuntimeState implements S3kZoneRuntimeState {
     private final int actIndex;
@@ -34,7 +36,23 @@ public final class AizZoneRuntimeState implements S3kZoneRuntimeState {
     }
     public boolean isBackedBy(Sonic3kAIZEvents candidate) { return events == candidate; }
 
+    /** AIZMiniboss_WaitForCamera (sonic3k.asm:137321-137336). */
+    public static int minibossCameraX(PlayerCharacter character) {
+        return character == PlayerCharacter.KNUCKLES ? 0x10C0 : 0x10E0;
+    }
+
+    public OptionalInt lockedNativeHorizontalCamera(Camera camera) {
+        // The bounds outlive the machine during the explosions and signpost.
+        // Use the existing rewind-owned spawn and lock words, so the later
+        // battleship, cutscene and level-size release never inherit this inset.
+        int origin = minibossCameraX(playerCharacter);
+        return actIndex == 1 && events.isMinibossSpawned()
+                && camera.getMinX() == origin && camera.getMaxX() == origin
+                ? OptionalInt.of(origin) : OptionalInt.empty();
+    }
+
     public boolean isBossFlagActive() { return events.isBossFlag(); }
+    public boolean isMainLevelPhaseActive() { return events.isMainLevelPhaseActive(); }
     public boolean isPostFireHazeActive() { return events.isPostFireHazeActive(); }
     public boolean isBattleshipForestFrontPhaseActive() { return events.isBattleshipForestFrontPhaseActive(); }
     public boolean isFireTransitionScrollActive() { return events.isFireTransitionScrollActive(); }
@@ -49,6 +67,8 @@ public final class AizZoneRuntimeState implements S3kZoneRuntimeState {
     public int getLevelRepeatOffset() { return levelRepeatOffset(); }
     public int getBattleshipBgYOffset() { return events.getBattleshipBgYOffset(); }
     public int getBattleshipSmoothScrollX() { return events.getBattleshipSmoothScrollX(); }
+    public int getWaveOriginFrame() { return events.getWaveOriginFrame(); }
+    public void requestScreenShake(int flag) { events.triggerScreenShake(flag); }
     public int getScreenShakeOffsetY() { return events.getScreenShakeOffsetY(); }
 
     public boolean isButtonBeforeBridgeDispatch() {

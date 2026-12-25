@@ -32,6 +32,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.SessionInvocationExtension;
 import com.openggf.tests.TestSessionOutputPaths;
+import com.openggf.tests.trace.TraceFleetCoverage;
+import com.openggf.tests.trace.TraceFixtureRoot;
 import com.openggf.tests.trace.TraceReplayRomCatalogueExtension;
 import com.openggf.trace.SpecialStageRunObjectsPassBinder;
 import com.openggf.trace.ToleranceConfig;
@@ -63,6 +65,7 @@ import com.openggf.trace.replay.runs.TraceRunPlaybackCoordinator;
 import com.openggf.trace.replay.runs.TraceRunFrameDriver;
 import com.openggf.trace.replay.runs.TraceRunPresentationClosure;
 import com.openggf.trace.replay.runs.SpecialStageRecordedPassPacing;
+import com.openggf.trace.replay.runs.LiveSpecialStageComparison;
 import com.openggf.trace.replay.runs.TraceRunSpecialStageRows;
 import com.openggf.trace.replay.runs.TraceRunSpecialStageRowDriver;
 import com.openggf.trace.replay.runs.TraceStructuralRowComparator;
@@ -123,6 +126,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @ExtendWith({SessionInvocationExtension.class, TraceReplayRomCatalogueExtension.class})
 abstract class AbstractRunChainTest {
+    private List<Path> replayDirectories = List.of();
+    private boolean fullRun;
 
     /**
      * Failing axes accumulated during one {@link #assertChainReplay} walk.
@@ -190,7 +195,8 @@ abstract class AbstractRunChainTest {
     ActiveSegmentFactory activeSegmentFactory =
             TraceRunReplayWalker::openActiveSegment;
     Runnable afterInitialHeadlessPayloadOpen = () -> { };
-    Runnable afterProductionStep = () -> { };
+    private static final Runnable NO_STEP_PROBE = () -> { };
+    Runnable afterProductionStep = NO_STEP_PROBE;
     int productionMovieRow = -1;
     java.util.function.Consumer<com.openggf.trace.timing.HardwareTimingReplaySnapshot>
             sourceLoadTailTimingObserver = snapshot -> { };
@@ -218,50 +224,6 @@ abstract class AbstractRunChainTest {
      */
     private HardwareTimingCoordinator activeHardwareTiming;
     private HeadlessRunCoordinatorAdapter activeRunCoordinator;
-    /**
-     * Segment indices whose comparator was attached by
-     * {@link #attachReturnedLevelSegment} -- i.e. the level a run RETURNS to
-     * after an interior (special stage / bonus). Their physics comparator error
-     * count is asserted in {@link #maybeWriteReport}.
-     *
-     * <p><b>Why this exists.</b> Both S2 run chains carried a returned-level
-     * segment with tens of thousands of physics errors (58184 on
-     * {@code s2-sonic-tails-complete-emeralds} seg2, 39645 on
-     * {@code s2-ehz-halfpipe-roundtrip} seg2) while the chain reported the
-     * segment {@code complete} and walked straight past it: the only things
-     * asserted at that seam were the boundary observation and dynamic art, never
-     * the comparator's own {@code errorCount()} -- which the chain had already
-     * computed and written into
-     * the session-owned {@code run-chain} report directory. Thirteen rounds of
-     * candidate fixes were consequently judged by which route a broken-but-
-     * unasserted segment happened to take downstream, which measured noise.
-     *
-     * <p>{@code TestS2Ehz1Seg2CompleteEmeraldsSegmentTraceReplay} is the oracle:
-     * it replays the IDENTICAL 3377 rows of that same fixture standalone to ZERO
-     * errors. So the rows can replay clean, and the divergence is owned by the
-     * chain's return path, not by the recording.
-     *
-     * <p>Turning this assertion on makes both S2 chains fail at seg2. That is
-     * not a regression -- it is the true state of the return path becoming
-     * visible, and it replaces symptom-chasing with one measurable target.
-     *
-     * <p><b>2026-08-12 -- extended to level_advance entries.</b> The same hole
-     * existed one boundary kind over. Segment 7 (seg5_ehz2) of
-     * {@code TestS2CompleteEmeraldRunChain} is entered by a {@code level_advance}
-     * (LEVEL_LOAD) boundary rather than a special-stage return, so it was never
-     * registered here -- and its own comparator report
-     * ({@code s2-sonic-tails-complete-emeralds_seg7_report.json}) carried
-     * errorCount = 149522 over 6046 rows with {@code complete: true} while the
-     * chain walked past it and reported only the missed exit boundary. Every
-     * level-boundary attach now registers the segment it attaches, so the chain
-     * reports the segment truthfully. THE CHAIN GOES REDDER AS A RESULT: that is
-     * the deliverable, not a regression. Segments 0/2/4/6 (the EHZ1 levels) are
-     * at 0 errors and are unaffected; {@code TestS2EhzHalfpipeRoundTripChain} has
-     * no {@code level_advance} boundary at all and is untouched.
-     */
-    private final java.util.Set<Integer> assertedPhysicsSegmentIndices =
-            new java.util.HashSet<>();
-
     /**
      * Comparator summary JSON written by this walk, by segment index -- the
      * race-free source for {@link #writtenSegmentReport}.
@@ -519,25 +481,9 @@ abstract class AbstractRunChainTest {
         }
 
         /**
-         * Compares the run's terminal dynamic-art tail.
-         *
-         * <p><b>Callers must gate this on the coordinator having actually
-         * begun a terminal tail</b> ({@code terminalPlan() != null}), which is
-         * the same manifest-declared opt-in the walker and the production
-         * launcher use. {@code TraceRunReplayWalker.planTerminalMovieTail}
-         * states the contract outright -- "an unspecified endpoint
-         * deliberately leaves both tail replay and terminal assertion
-         * disabled" -- and {@code
-         * TraceSessionLauncher.compareRunTerminalDynamicArtTail} is reachable
-         * only from the {@code BeginTerminalTail} action, so a manifest with
-         * no {@code expected_movie_end_mode} never compares a tail in
-         * production. This probe used to compare unconditionally, which asked
-         * the engine for art from movie rows the harness had declined to drive
-         * at all: with an unspecified endpoint the coordinator emits {@code
-         * CompleteRun} straight after the final segment closes, zero tail rows
-         * are stepped, and no production submission can occur. Runs whose
-         * manifest does declare an endpoint (currently the two S1 runs) are
-         * unaffected and still assert their tail.
+         * Compare the final ledger only after driving the window the shared
+         * coordinator opened. A mode assertion requires a declared endpoint.
+         * Recorded gap transfers can have a shorter window of their own.
          */
         private void verifyTerminal(
                 TraceRunManifest run, int movieFrameCount) {
@@ -723,11 +669,8 @@ abstract class AbstractRunChainTest {
             }
             RunPlaybackObservation current = observation(mode, true, 0, false);
             RunPlaybackObservation production = coordinator.phase()
-                            != TraceRunPlaybackCoordinator.Phase.SOURCE_LOAD_TAIL
-                    && productionOwnerSegmentIndex == source
-                    && productionOwnerObservation != null
-                    ? withProductionOwner(current, productionOwnerObservation)
-                    : current;
+                    == TraceRunPlaybackCoordinator.Phase.SOURCE_LOAD_TAIL
+                    ? current : sourcePublicationOwner(current);
             List<TraceRunPlaybackCoordinator.Action> emitted =
                     coordinator.afterProduction(production);
             actions.addAll(emitted);
@@ -740,9 +683,24 @@ abstract class AbstractRunChainTest {
             }
         }
 
+        private void beginBonusLoadTail(GameMode mode, BoundaryObservation boundary) {
+            coordinator.observeBoundary(new RunBoundarySignal.BonusRequest(
+                    boundary.observedBk2Frame(), boundary.bonusType()));
+            actions.addAll(coordinator.beginSourceLoadTail(
+                    sourcePublicationOwner(observation(mode, true, 0, false))));
+        }
+
+        private RunPlaybackObservation sourcePublicationOwner(RunPlaybackObservation current) {
+            return productionOwnerSegmentIndex == coordinator.currentSegmentIndex()
+                    && productionOwnerObservation != null
+                    ? withProductionOwner(current, productionOwnerObservation)
+                    : current;
+        }
+
         private void beforeProduction(GameMode mode) {
             productionOwnerSegmentIndex = coordinator.currentSegmentIndex();
             productionOwnerObservation = observation(mode, false, 0, false);
+            levelLoads.reportHeldLoad(coordinator, GameServices.level(), productionOwnerObservation);
         }
 
         private void afterStep(GameMode mode) {
@@ -818,8 +776,7 @@ abstract class AbstractRunChainTest {
                 case "giant_ring", "starpost_special" ->
                         new RunBoundarySignal.SpecialStageRequest(
                                 observedBk2Frame,
-                                GameServices.module().getSpecialStageProvider()
-                                        .getCurrentStage());
+                                loop.recordedSpecialStageIdentity(mode));
                 default -> throw new AssertionError(
                         "not an interior entry boundary: " + boundary.entryKind());
             };
@@ -951,6 +908,10 @@ abstract class AbstractRunChainTest {
         private RunLevelLoadTracker.Receipt latestLoadReceipt() {
             return levelLoads.latest().orElseThrow(() -> new AssertionError(
                     "production did not publish a level-load receipt"));
+        }
+
+        private java.util.Optional<RunLevelLoadTracker.Receipt> latestLoadReceiptAfter(long sourceGeneration) {
+            return levelLoads.latest().filter(receipt -> receipt.identity().loadGeneration() > sourceGeneration);
         }
 
         private DestinationAdmissionReceipt requireAdmission(
@@ -1090,9 +1051,10 @@ abstract class AbstractRunChainTest {
      */
     protected DynamicArtGapJournalEvidence assertCompleteCampaignReplay(Path runDir)
             throws Exception {
-        TraceRunManifest run = TraceRunManifest.load(runDir.resolve("run_manifest.json"));
+        Path selected = TraceFixtureRoot.resolve(runDir);
+        TraceRunManifest run = TraceRunManifest.load(selected.resolve("run_manifest.json"));
         run.requireRecordedMovieEndMode();
-        Bk2Movie movie = new Bk2MovieLoader().load(resolveRunBk2(runDir, run.sourceBk2()));
+        Bk2Movie movie = new Bk2MovieLoader().load(resolveRunBk2(selected, run.sourceBk2()));
         TraceRunReplayWalker.planCompleteCampaignMovieTail(run, movie.getFrameCount());
         return assertChainReplay(runDir);
     }
@@ -1186,7 +1148,7 @@ abstract class AbstractRunChainTest {
                     t.specialBonusEntryFlag(), t.savedXPos(), t.savedYPos(),
                     t.lastStarPostHit(), t.ringsBefore(), t.ringsAfter(),
                     t.emeraldsBefore(), t.emeraldsAfter(),
-                    t.gapAdmissionRuns()));
+                    t.gapAdmissionRuns(), t.gapUnservicedVintRuns()));
         }
         List<DynamicArtTransfer.GapTransition> gaps =
                 run.dynamicArtGapTransitions();
@@ -1199,7 +1161,7 @@ abstract class AbstractRunChainTest {
                 List.copyOf(segments.subList(startSegmentIndex, segments.size())),
                 List.copyOf(transitions),
                 rebasedGaps,
-                run.expectedMovieEndMode());
+                run.expectedMovieEndMode(), run.terminalAdmissionRuns());
     }
 
     private DynamicArtGapJournalEvidence assertChainReplay(
@@ -1208,8 +1170,9 @@ abstract class AbstractRunChainTest {
     }
 
     private DynamicArtGapJournalEvidence assertChainReplay(
-            Path runDir, ReplayPrefixTarget prefixTarget, int startSegmentIndex,
+            Path source, ReplayPrefixTarget prefixTarget, int startSegmentIndex,
             boolean preserveProductionLoadCamera) throws Exception {
+        Path runDir = TraceFixtureRoot.resolve(source);
         chainAxisFailures.clear();
         // --- Step 1: load + validate manifest, plan segments (manifest-driven) --
         TraceRunManifest run;
@@ -1228,6 +1191,8 @@ abstract class AbstractRunChainTest {
             throw new AssertionError("Manifest validation failed for " + runDir, e);
         }
         assertFalse(descriptors.isEmpty(), "Run has no segments: " + runDir);
+        replayDirectories = descriptors.stream().map(TraceRunSegmentDescriptor::segmentDirectory).toList();
+        fullRun = startSegmentIndex == 0 && prefixTarget == null && afterProductionStep == NO_STEP_PROBE;
 
         // Run-scoped step cap for every await/mode-wait; a frozen cursor fails
         // fast instead of hanging (contract section 4).
@@ -1330,6 +1295,8 @@ abstract class AbstractRunChainTest {
                         com.openggf.trace.timing.InitializationTimingStreamLoader.loadRun(
                                 runDir, run, movie.getFrameCount()),
                         com.openggf.trace.timing.InitializationHardwareTimingStream.loadRun(
+                                runDir, run, movie.getFrameCount()),
+                        com.openggf.trace.timing.InitializationTimingStreamLoader.loadSpecialStageRun(
                                 runDir, run, movie.getFrameCount()));
         activeHardwareTiming = hardwareTiming;
         GameplayModeContext gameplayMode =
@@ -1425,6 +1392,7 @@ abstract class AbstractRunChainTest {
             activeReplaySegmentIndex = i;
             TraceRunSegmentDescriptor seg = descriptors.get(i);
             Object levelAtSegmentStart = GameServices.level().getCurrentLevel();
+            long sourceLoadGeneration = GameServices.level().getCompletedProductionLoadGeneration();
             TraceRunManifest.Transition exit = seg.exitBoundary();
             boolean last = (i == descriptors.size() - 1);
 
@@ -1554,28 +1522,11 @@ abstract class AbstractRunChainTest {
                 // This segment is an INTERIOR; its exit (stage_exit) returns to a
                 // level. Await the mode==LEVEL poll, assert carry-over, rebind.
                 //
-                // An uncompared interior (special_stage, SS-INTERIOR POLICY v1) is
-                // NOT driven by PlaybackDebugManager's forced-input bridge --
-                // GameLoop.isDriving() only forces input for LEVEL/BONUS_STAGE
-                // (syncPlaybackInputBridge), and the shared BK2 cursor itself
-                // freezes in SPECIAL_STAGE mode (onLevelFrameAdvanced is only
-                // called from the LEVEL/BONUS_STAGE tick paths). Left undriven, the
-                // special stage runs with a neutral/no-op InputHandler for its
-                // whole duration, producing an engine-organic outcome that does not
-                // match the recorded run. Feed the SAME recorded BK2 rows this
-                // segment was captured from as a logical-input override -- the
-                // identical mechanism S1SpecialStageReplayHarness/LiveRewindStepper/
-                // SpecialStageStepper/TraceSessionLauncher already use via
-                // RecordedInputSnapshots.fromBk2 -- via a segment-local row counter
-                // (independent of the frozen shared cursor) so the engine actually
-                // replays the special stage the recorded inputs drove. Still
-                // comparison-only: the trace's control input is read to drive the
-                // engine, exactly like the LEVEL/BONUS_STAGE forced-input path
-                // already does; no trace FIELD is ever hydrated into engine state,
-                // and no gameplay field comparison happens during this segment
-                // (attachInteriorComparator keeps returning null for special_stage).
-                // When the trace advertises the optional DPLC heartbeat, the
-                // structural row driver compares only that diagnostic channel.
+                // SPECIAL_LOCAL drives the BK2 through its own cursor because
+                // the level input bridge pauses during a special stage. The
+                // walker's isUncomparedInterior means no level comparator.
+                // The headless stage driver checks the live manager at each
+                // recorded sample and the structural driver checks its art.
                 boolean uncomparedInterior = TraceRunReplayWalker.isUncomparedInterior(seg.segment());
                 Runnable stepOneFrame;
                 UncomparedInteriorBoundaryDrive uncomparedDrive = null;
@@ -1602,10 +1553,10 @@ abstract class AbstractRunChainTest {
                 // The shared BK2 cursor is handled OPPOSITELY for the two interior
                 // kinds, because they advance it oppositely:
                 //
-                //  * UNCOMPARED (special_stage): the shared cursor FREEZES at the
+                //  * SPECIAL STAGE: the shared cursor FREEZES at the
                 //    interior-ENTRY offset for the whole interior -- SPECIAL_STAGE /
                 //    RESULTS / fade / title-card never call onLevelFrameAdvanced -- and
-                //    the SS itself is driven by uncomparedInteriorStep's own segment-local
+                //    the SS itself is driven by specialStageStep's own segment-local
                 //    counter. Pre-seek the frozen cursor to the RETURN level segment's
                 //    gameplay-unlock offset here so the ONE title-card-exit fall-through
                 //    LEVEL frame (updateTitleCardMode releases control and FALLS THROUGH to
@@ -1617,7 +1568,7 @@ abstract class AbstractRunChainTest {
                 //    level's frame-0 physics. framesConsumed then == 1 (the fall-through
                 //    frame advanced the seeked cursor by one).
                 //
-                //  * COMPARED (bonus_stage): the shared cursor is LIVE -- BONUS_STAGE runs
+                //  * BONUS STAGE: the shared cursor is LIVE -- BONUS_STAGE runs
                 //    on the level pipeline (GameLoop.updateBonusStageMode) and calls
                 //    onLevelFrameAdvanced every frame, so the cursor drives the bonus stage
                 //    forward from the interior offset and organically arrives at the return
@@ -1849,7 +1800,10 @@ abstract class AbstractRunChainTest {
                 i++;
             } else if (entryMode == BoundaryEntryMode.LEVEL_LOAD) {
                 TraceRunSegmentDescriptor next = descriptors.get(i + 1);
-                RunLevelLoadTracker.Receipt[] observedLoad = {null};
+                record ObservedDestination(RunLevelLoadTracker.Receipt receipt, boolean ownsTitleArt) { }
+                ObservedDestination[] observedLoad = {null};
+                record PreparedDestination(RunLevelLoadTracker.PendingStart start, boolean ownsTitleArt) { }
+                PreparedDestination[] preparedDestination = {null};
                 // The source comparison segment closes when the run movie clock
                 // LEAVES the source segment's manifest-declared recorded coverage
                 // (bk2_frame_offset + trace_frame_count) -- exactly the predicate
@@ -1919,28 +1873,57 @@ abstract class AbstractRunChainTest {
                                     GameServices.level().getObjectManager();
                             int fadeVblank = fadeObjects.getVblaCounter();
                             boolean loadOwnedRow = com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level());
+                            boolean timedGapRow = sourceArtWindowClosed[0]
+                                    && activeHardwareTiming != null && activeHardwareTiming.hasInitializationTiming();
+                            if (timedGapRow) {
+                                // The closed source no longer latches input through its comparator.
+                                // The fade return can prepare a load on this very physical row.
+                                activeHardwareTiming.beginGapFrame(rowBeingPlayed);
+                            }
                             stepEngineFrame(loop);
                             if (fadeVblankRow) {
                                 // Every one of Pal_FadeToBlack's passes is a
                                 // V-int that reaches VintRet; see
                                 // serviceSuppressedRowVint.
                                 serviceSuppressedRowVint(
-                                        fadeObjects, fadeVblank, loadOwnedRow);
-                                playback.onLevelFrameAdvanced();
+                                        fadeObjects, fadeVblank, loadOwnedRow, false);
+                            }
+                            if (fadeVblankRow || (timedGapRow && loadOwnedRow)) {
+                                PhysicalMovieRowDrive.advanceIfPending(playback, rowBeingPlayed);
                             }
                             latchSourceTailVblank(seg.segment(), rowBeingPlayed);
                             closeSourceArtWindow.run();
-                            if (isNewActiveLevelSegment(
-                                    next, levelAtSegmentStart)) {
-                                RunLevelLoadTracker.Receipt receipt =
-                                        runCoordinator.latestLoadReceipt();
-                                observedLoad[0] = receipt;
-                                probe.observeSignal(
-                                        new RunBoundarySignal.LevelLoaded(
-                                                playback.getCursorFrame(),
-                                                receipt.cause(),
-                                                receipt.identity()));
+                            if (isNewActiveLevelSegment(next, levelAtSegmentStart)) {
+                                var level = GameServices.level();
+                                Object destination = level.getCurrentLevel();
+                                if (timedGapRow && preparedDestination[0] == null
+                                        && com.openggf.level.NativeLevelLoadAccess.isPending(level)) {
+                                    preparedDestination[0] = new PreparedDestination(
+                                            new RunLevelLoadTracker.PendingStart(sourceSegmentIndex,
+                                                    sourceLoadGeneration, destination, rowBeingPlayed),
+                                            pendingLoadOwnsTitleArt());
+                                }
+                                runCoordinator.latestLoadReceiptAfter(sourceLoadGeneration).ifPresent(receipt -> {
+                                    var prepared = preparedDestination[0];
+                                    // The boundary's ROM edge begins the load. Release its observation
+                                    // only when that same destination has a completed production receipt.
+                                    boolean completedPreparedLoad = prepared != null
+                                            && prepared.start().completedBy(sourceSegmentIndex,
+                                                    receipt.identity().loadGeneration(), destination);
+                                    int boundaryFrame = completedPreparedLoad
+                                            ? prepared.start().movieRow() : playback.getCursorFrame();
+                                    observedLoad[0] = new ObservedDestination(
+                                            receipt, completedPreparedLoad && prepared.ownsTitleArt());
+                                    probe.observeSignal(new RunBoundarySignal.LevelLoaded(
+                                            boundaryFrame, receipt.cause(), receipt.identity()));
+                                });
                             }
+                        }, currentFrame -> {
+                            var prepared = preparedDestination[0];
+                            var level = GameServices.level();
+                            return prepared != null && prepared.start().level() == level.getCurrentLevel()
+                                    && currentFrame < next.segment().bk2FrameOffset()
+                                    && com.openggf.level.NativeLevelLoadAccess.isPending(level);
                         });
                 // Normally already closed inside the boundary wait, the moment
                 // recorded coverage was exhausted; this covers a source whose
@@ -1972,12 +1955,11 @@ abstract class AbstractRunChainTest {
                 anchorInterLevelVblankBeforeGapWalk(
                         seg, next, prepared, semanticSourceTailVblank,
                         playback.getCursorFrame());
+                var destination = Objects.requireNonNull(observedLoad[0],
+                        "production level-load receipt was not observed");
                 int rowsConsumed = admitLevelWhenReady(
                         gameplayMode, loop, playback, runCoordinator, exit, obs, next,
-                        prepared, stepCap,
-                        Objects.requireNonNull(observedLoad[0],
-                                "production level-load receipt was not observed"),
-                        i, runDir);
+                        prepared, stepCap, destination.receipt(), destination.ownsTitleArt(), i, runDir);
                 // The admission wait above runs engine frames the manifest
                 // budget has already accounted for. Reconcile once more, on the
                 // same source anchor and with the rows the destination really
@@ -2015,6 +1997,13 @@ abstract class AbstractRunChainTest {
                 completeSourceTailReportingOnFailure(
                         run.runId(), i, loop, activeComparator, seg, stepCap,
                         activeSegmentInitialCursor, levelAtSegmentStart);
+                if (obs.bonusType() != null) {
+                    // V5 keeps the destination's Level: load rows in the source
+                    // file until the first interior gameplay row. Declare the
+                    // tail before driving those rows; on release the live bonus
+                    // identity, rather than the last source step, closes it.
+                    runCoordinator.beginBonusLoadTail(loop.getCurrentGameMode(), obs);
+                }
                 // The source's recorded rows after its reload are the ROM's own
                 // Level: entry for the interior. Drive them as represented rows,
                 // so the recorded readiness of the work the load submits stays
@@ -2031,7 +2020,9 @@ abstract class AbstractRunChainTest {
                 // this segment's comparator will ever get if the assert throws.
                 activeComparator.finalizeTerminalDynamicArtComparison();
                 requireComparatorComplete(seg, activeComparator);
-                retainSourceBonusLoadTail(loop, playback, probe, seg, obs, fixture);
+                if (obs.bonusType() != null) {
+                    sourceLoadTailTimingObserver.accept(fixture.hardwareTimingReplayPort.capture());
+                }
                 dynamicArtSegments.enterGap();
                 // Observed after the window actually closes: the close is what
                 // records the state the gap opens on, so reading the snapshot
@@ -2519,6 +2510,7 @@ abstract class AbstractRunChainTest {
         private boolean levelEntryPlayerArtHoldArmed;
         private TraceRunSpecialStageRows specialRows;
         private TraceRunSpecialStageRowDriver rowDriver;
+        private LiveSpecialStageComparison gameplay;
         private SpecialStageRunObjectsPassBinder passBinder;
         private IntConsumer driveInterior;
         private boolean gapOpened;
@@ -2565,13 +2557,15 @@ abstract class AbstractRunChainTest {
             installHeadlessPayloadAliases(
                     probe, null, null, rowDriver, specialRows,
                     passBinder, null);
-            driveInterior = uncomparedInteriorStep(
+            gameplay = new LiveSpecialStageComparison(specialRows, passBinder);
+            driveInterior = specialStageStep(
                     loop, inputHandler, movie, segment, specialRows,
-                    passBinder);
+                    passBinder, gameplay);
             boolean[] gapLag = expandGapAdmissionCensus(segment.exitBoundary());
             physicalRows = uncomparedInteriorPhysicalRows(
                     segment.segment().bk2FrameOffset(), specialRows.rowCount(),
-                    destinationOffset, gapLag);
+                    destinationOffset, gapLag,
+                    expandGapUnservicedVintCensus(segment.exitBoundary(), gapLag));
             // The same CONTRACT 1 ordering as admitLevelWhenReady: the return's
             // Level: load creates the playables at InitPlayers
             // (docs/s2disasm/s2.asm:4946), at the end of its synchronous load.
@@ -2732,13 +2726,20 @@ abstract class AbstractRunChainTest {
                 // publishes and carries no recorded value.
                 holdPlayerArtForLevelEntryLoad(levelEntryLoadCompletionIndex >= 0);
                 levelEntryPlayerArtHoldArmed = true;
+            } else if (pendingLoadOwnsTitleArt()) {
+                // The prepared title pass owns playable DPLC publication.
+                // A census-based hold would move it from before an in-pass V-int
+                // to the row where the entire load returns.
+                releasePlayerArtForLevelEntryLoad();
             }
             int gapIndex = physicalRow.movieRow() - destinationOffset
                     + interstitialRowCount();
             stepEngineFrameInTransitionGap(
                     gameplayMode, loop, playback, physicalRow.movieRow(),
                     physicalRow.lagGapRow(),
-                    gapIndex == levelEntryLoadCompletionIndex);
+                    gapIndex == levelEntryLoadCompletionIndex,
+                    GapVint.of(gapVintCensusObserved(segment.exitBoundary()),
+                            physicalRow.unservicedVintGapRow()));
         }
 
         private int interstitialRowCount() {
@@ -2785,10 +2786,9 @@ abstract class AbstractRunChainTest {
 
         private void completeRepresentedRows() {
             rowDriver.verifyComplete();
-            if (rowDriver.comparisons().isEmpty()) {
-                return;
-            }
             try {
+                gameplay.verify(segment.segmentDirectory(), rowDriver.comparisons(), fullRun);
+                if (rowDriver.comparisons().isEmpty()) return;
                 writeDynamicArtInteriorReport(
                         runId, segmentIndex, rowDriver.comparisons());
             } catch (IOException e) {
@@ -2799,6 +2799,7 @@ abstract class AbstractRunChainTest {
 
         private void releasePayloadBackedLocals() {
             driveInterior = null;
+            gameplay = null;
             passBinder = null;
             rowDriver = null;
             specialRows = null;
@@ -2836,8 +2837,9 @@ abstract class AbstractRunChainTest {
         installHeadlessPayloadAliases(
                 probe, null, null, specialDriver, specialRows,
                 passBinder, null);
-        IntConsumer driveSpecial = uncomparedInteriorStep(
-                loop, inputHandler, movie, special, specialRows, passBinder);
+        var gameplay = new LiveSpecialStageComparison(specialRows, passBinder);
+        IntConsumer driveSpecial = specialStageStep(
+                loop, inputHandler, movie, special, specialRows, passBinder, gameplay);
         assertEquals(special.segment().bk2FrameOffset(),
                 playback.getCursorFrame(),
                 "special-stage shared clock must enter at its manifest offset");
@@ -2887,7 +2889,7 @@ abstract class AbstractRunChainTest {
                         public void runProductionLifecycle(
                                 TraceRunFrameDriver.Step step) {
                             hostStepRan[0] = specialRows.admission(localRow)
-                                    .executeGameplay();
+                                    .executeGameplay() || ownsSpecialStageStartup(loop);
                             driveSpecial.accept(localRow);
                         }
 
@@ -2928,6 +2930,7 @@ abstract class AbstractRunChainTest {
             }
         }
         specialDriver.verifyComplete();
+        gameplay.verify(special.segmentDirectory(), specialDriver.comparisons(), fullRun);
         if (!specialDriver.comparisons().isEmpty()) {
             writeDynamicArtInteriorReport(
                     run.runId(), specialIndex,
@@ -2948,7 +2951,7 @@ abstract class AbstractRunChainTest {
             HeadlessRunCoordinatorAdapter runCoordinator,
             ReplayPrefixTarget prefixTarget,
             TraceRunReplayWalker.DynamicArtSegmentController dynamicArtSegments,
-            DynamicArtGapJournalProbe dynamicArtGapJournal) {
+            DynamicArtGapJournalProbe dynamicArtGapJournal) throws IOException {
         TraceStructuralRowComparator structural =
                 new TraceStructuralRowComparator(
                         activeTrace(bridge), ToleranceConfig.DEFAULT, 0);
@@ -3076,6 +3079,13 @@ abstract class AbstractRunChainTest {
         if (terminal != null) {
             comparisons.add(terminal);
         }
+        if (fullRun) {
+            // The walker has proved that these are presentation rows. The
+            // structural comparator checks controller input, queues and art
+            // on every row, including the deferred final publication.
+            TraceFleetCoverage.record(bridge.segmentDirectory(), "presentation",
+                    structural.cursor(), structural.isComplete(), structural.errorCount());
+        }
         assertStructuralComparisonsGreen(
                 bridge.segment().dir(), comparisons);
         runCoordinator.closeCurrent(
@@ -3113,11 +3123,8 @@ abstract class AbstractRunChainTest {
         TraceRunFrameDriver physicalRows = new TraceRunFrameDriver();
         gameplayMode.installTraceRunFrameDriver(physicalRows);
         probe.setDelegate(null);
-        // An uncompared special stage has no comparator, but the walk still
-        // OWNS its rows -- it drives them itself below. Declaring entry here is
-        // what makes the interior a segment the coordinator is inside, so the
-        // bridge that follows is an ordinary next-segment entry rather than a
-        // jump over a segment nothing ever declared.
+        // The stage has its own gameplay and art comparators. Declare the
+        // segment before its first row so the bridge enters as its successor.
         declareHardwareTimingSegment(specialIndex);
         productionComparator = null;
         try {
@@ -3181,32 +3188,8 @@ abstract class AbstractRunChainTest {
             if (bridgeIndex == descriptors.size() - 1) {
                 TraceRunReplayWalker.TerminalMovieTailPlan tail =
                         runCoordinator.terminalPlan();
-                if (tail != null) {
-                    // rowsToReplay counts rows, so tailStart + rowsToReplay is
-                    // the movie's frame COUNT -- one past the last row a cursor
-                    // can ever hold. Playback pins on its last valid row and
-                    // stops, so waiting for the count itself never returns:
-                    // this loop hung the whole class rather than failing it.
-                    // Drive until the cursor stops advancing, then prove it
-                    // stopped because the movie ended.
-                    int previousCursor = -1;
-                    while (playback.getCursorFrame()
-                                    < tail.tailStart() + tail.rowsToReplay()
-                            && playback.getCursorFrame() != previousCursor) {
-                        previousCursor = playback.getCursorFrame();
-                        driveHeadlessTransitionRow(
-                                physicalRows,
-                                TraceRunFrameDriver.Disposition.TERMINAL_TAIL,
-                                loop, inputHandler, movie, playback, fixture,
-                                runCoordinator);
-                    }
-                    assertEquals(movie.getFrameCount() - 1,
-                            playback.getCursorFrame(),
-                            "terminal tail must consume the movie to its last row");
-                    assertEquals(tail.expectedMode(),
-                            loop.getCurrentGameMode(),
-                            "Complete movie must finish in the manifest-declared mode");
-                }
+                replayTerminalMovieTail(tail, loop, inputHandler, movie,
+                        playback, fixture, physicalRows, runCoordinator);
                 assertReturnBoundary(descriptors, specialIndex, runDir);
                 if (tail != null) {
                     dynamicArtGapJournal.verifyTerminal(
@@ -3312,7 +3295,10 @@ abstract class AbstractRunChainTest {
             HeadlessRunCoordinatorAdapter coordinator) {
         int movieRow = playback.getCursorFrame();
         driver.execute(
-                new TraceRunFrameDriver.Step(disposition, movieRow, false),
+                new TraceRunFrameDriver.Step(disposition, movieRow, false, false, false, true,
+                        disposition == TraceRunFrameDriver.Disposition.TERMINAL_TAIL
+                                && coordinator.run.terminalRowIsLagged(coordinator.terminalPlan().tailStart(),
+                                        movie.getFrameCount(), movieRow)),
                 new TraceRunFrameDriver.Hooks<DynamicArtDiagnosticsSnapshot>() {
                     @Override
                     public void preparePhysicalRow(
@@ -3433,7 +3419,7 @@ abstract class AbstractRunChainTest {
      */
     /**
      * The cursor a freshly attached segment comparator starts at, tolerating the
-     * detached (null) comparator an uncompared special-stage interior installs.
+     * detached level comparator during a special stage.
      */
     private static int cursorOrZero(LiveTraceComparator comparator) {
         return comparator == null ? 0 : comparator.cursor();
@@ -3526,78 +3512,6 @@ abstract class AbstractRunChainTest {
         }
     }
 
-    /**
-     * Hands off from a level segment INTO an interior (bonus/special). Detaches
-     * the comparator across the uncompared fade/title-card transition, waits for
-     * the interior's expected mode, re-seeks the BK2 cursor to the interior's
-     * offset, then attaches the interior comparator (or leaves it detached for a
-     * special stage -- see {@link #attachInteriorComparator}).
-     *
-     * <p>The comparator's initial cursor for each interior kind (compared-bonus
-     * ENTRY = 0, special = uncompared) follows the COMPARATOR FRAME BASE contract
-     * on {@link #attachReturnedLevelSegment}.
-     */
-    private void retainSourceBonusLoadTail(
-            GameLoop loop, PlaybackDebugManager playback, BoundaryProbe probe,
-            TraceRunSegmentDescriptor source, BoundaryObservation boundary,
-            LiveEngineFixture fixture) {
-        if (boundary.bonusType() == null) {
-            return;
-        }
-        var adapter = activeRunCoordinator;
-        adapter.coordinator.observeBoundary(new RunBoundarySignal.BonusRequest(
-                boundary.observedBk2Frame(), boundary.bonusType()));
-        var actions = adapter.coordinator.beginSourceLoadTail(
-                adapter.observation(loop.getCurrentGameMode(), true, 0, false));
-        adapter.actions.addAll(actions);
-        if (actions.isEmpty()) {
-            // The production adapter may already have compared the full tail.
-            // Observe the same retained source schedule before its handoff.
-            sourceLoadTailTimingObserver.accept(fixture.hardwareTimingReplayPort.capture());
-            return;
-        }
-        // Comparison has ended, but its payload, timing schedule and art
-        // window remain owned until production releases or coverage runs out.
-        probe.detachDelegate();
-        productionComparator = null;
-        int end = Math.addExact(source.segment().bk2FrameOffset(), source.rowCount());
-        var gameplay = SessionManager.getCurrentGameplayMode();
-        var driver = new TraceRunFrameDriver();
-        gameplay.installTraceRunFrameDriver(driver);
-        try {
-            while (loop.getCurrentGameMode() != GameMode.BONUS_STAGE
-                    && playback.getCursorFrame() < end) {
-                driver.execute(new TraceRunFrameDriver.Step(
-                                TraceRunFrameDriver.Disposition.SOURCE_LOAD_ROW,
-                                playback.getCursorFrame(), false),
-                        new TraceRunFrameDriver.Hooks<Void>() {
-                            public void preparePhysicalRow(TraceRunFrameDriver.Step row) {
-                                playback.prepareCurrentFrame();
-                            }
-                            public void prepareHardwareTiming(TraceRunFrameDriver.Step row) { }
-                            public Void captureBefore(TraceRunFrameDriver.Step row) { return null; }
-                            public void runProductionLifecycle(TraceRunFrameDriver.Step row) {
-                                stepEngineFrame(loop);
-                            }
-                            public void advancePhysicalRow(TraceRunFrameDriver.Step row) {
-                                playback.onLevelFrameAdvanced();
-                            }
-                            public Void captureAfter(TraceRunFrameDriver.Step row) { return null; }
-                            public void compare(TraceRunFrameDriver.Step row, Void before, Void after) { }
-                            public void afterStep(TraceRunFrameDriver.Step row) { }
-                        });
-            }
-        } finally {
-            gameplay.clearTraceRunFrameDriver(driver);
-        }
-        sourceLoadTailTimingObserver.accept(fixture.hardwareTimingReplayPort.capture());
-        if (playback.getCursorFrame() < end) {
-            System.out.println("Source load released with "
-                    + (end - playback.getCursorFrame())
-                    + " unrepresented synchronous-load source rows in " + source.segment().dir());
-        }
-    }
-
     private int prepareIntoInterior(
             GameLoop loop, PlaybackDebugManager playback, BoundaryProbe probe,
             Bk2Movie movie, TraceRunSegmentDescriptor interior, int stepCap,
@@ -3625,7 +3539,6 @@ abstract class AbstractRunChainTest {
             }
             com.openggf.level.NativeLevelLoadAccess.requireComplete(GameServices.level());
             playback.startSession(movie, offset);
-            primeInteriorEntryRngFromMetadata(interior);
             return 0;
         }
         if (!TraceRunReplayWalker.isUncomparedInterior(interior.segment())) {
@@ -3634,15 +3547,13 @@ abstract class AbstractRunChainTest {
             // gameplay tick, so neither input nor comparison may skip row zero.
             playback.startSession(movie, offset);
             waitForMode(loop, target, stepCap);
-            primeInteriorEntryRngFromMetadata(interior);
             return 0;
         }
-        // UNCOMPARED interior (special stage): the SS is driven separately by
-        // uncomparedInteriorStep; the shared cursor is not read for its physics, so
+        // The special stage uses its own recorded rows in
+        // specialStageStep. The shared cursor stays frozen, so
         // keep the simple seek-after-mode handoff.
         waitForMode(loop, target, stepCap);
         playback.startSession(movie, offset);
-        primeInteriorEntryRngFromMetadata(interior);
         return 0;
     }
 
@@ -3673,53 +3584,6 @@ abstract class AbstractRunChainTest {
     }
 
     /**
-     * Primes the interior segment's entry-time RNG state from its OWN recorded
-     * {@code metadata.rng_seed}, at the interior boundary -- the SAME
-     * comparison-bootstrap seam the standalone bonus/special fixtures already run
-     * once per replay (TraceReplaySessionBootstrap.performTraceReplayBootstrap ->
-     * applyInitialRngSeedForReplay, TraceReplaySessionBootstrap.java:375).
-     *
-     * <p>Why the chain needs this and the standalone gets it for free: the ROM's
-     * S3K bonus machines seed their RNG from the free-running hardware
-     * {@code V_int_run_count} at machine init -- the gumball does
-     * {@code move.l (V_int_run_count).w,(RNG_seed).w} (sonic3k.asm:127466), folding
-     * power-on run history (menu time, prior acts) into the ball-subtype roll
-     * (sub_612A8, sonic3k.asm:128042-128062). A standalone bonus trace boots
-     * directly into the interior and its bootstrap applies the recorded frame-0
-     * {@code rng_seed} (== that run's {@code V_int_run_count} at entry, e.g.
-     * 0x1598 for gumball #1) before the first interior frame. The chain instead
-     * reaches the interior ORGANICALLY from the preceding level replay, so the
-     * shared engine RNG carries whatever state the preceding level left it in --
-     * which is NOT the recorded run's entry seed: the engine carries a power-on
-     * {@code V_int_run_count} ({@code VIntRunCounter}), but a chain started from a
-     * segment boundary cannot rebuild the recorded pre-trace history that seeded
-     * {@code RNG_seed}. Without this
-     * prime the gumball's ball series diverges mid-interior (f442) and dispenses a
-     * different reward ball, so the on-return ring carry-over is off by one ball's
-     * award (59 vs the recorded 69). Re-establishing the recorded entry seed at
-     * the boundary reproduces the recorded ball series.
-     *
-     * <p>Comparison-only and NOT a carve-out: it reads one frame-0 bootstrap
-     * datum ({@code metadata.rng_seed}) and applies it exactly once at the segment
-     * boundary via the established {@code applyInitialRngSeedForReplay} helper --
-     * identical to loading a save-state at the interior's BK2 start. No per-frame
-     * trace field is ever hydrated into engine state, and it keys purely on
-     * manifest metadata, never on zone/route/segment identity (the helper is a
-     * no-op for any interior whose metadata lacks {@code rng_seed}). Slots needs no
-     * counterpart: it reads the live object clock, which the replay bootstrap seeds
-     * once from row zero's recorded {@code vblank_counter}.
-     */
-    private void primeInteriorEntryRngFromMetadata(
-            TraceRunSegmentDescriptor interior) {
-        // A represented native continuation has performed its real seed read.
-        // Reapplying metadata here would hide a missing load interrupt and erase
-        // any RNG use performed by the initial object pass.
-        if (activeHardwareTiming != null && activeHardwareTiming.hasInitializationTiming()) return;
-        TraceReplaySessionBootstrap.applyInitialRngSeedForReplay(
-                interior.metadata());
-    }
-
-    /**
      * Rebinds onto a level segment reached on RETURN from an interior. The mode
      * is already LEVEL (the stage_exit latched exactly when currentMode()==LEVEL),
      * so no wait is needed -- just re-seek and attach the return comparator.
@@ -3729,7 +3593,6 @@ abstract class AbstractRunChainTest {
             Bk2Movie movie, TraceRunSegmentDescriptor level,
             LiveEngineFixture fixture,
             int segmentIndex) {
-        assertedPhysicsSegmentIndices.add(segmentIndex);
         playback.startSession(movie, level.segment().bk2FrameOffset());
         LiveTraceComparator comparator = new LiveTraceComparator(
                 activeTrace(level), ToleranceConfig.DEFAULT, 0,
@@ -3747,7 +3610,7 @@ abstract class AbstractRunChainTest {
      *
      * <p>Unlike {@link #attachLevelSegment}, this method does not itself re-seek
      * the BK2 cursor. Its caller first establishes the required alignment: an
-     * uncompared special-stage return retains its organically advanced cursor,
+     * incoming special-stage return retains its advanced cursor,
      * while a setup-only compared-bonus return explicitly re-anchors to
      * {@code returnOffset}, with {@code framesConsumed == 0}. The cursor reaches
      * {@code returnOffset + framesConsumed} before this method attaches.
@@ -3778,7 +3641,7 @@ abstract class AbstractRunChainTest {
      *   <li><b>0</b> — a compared bonus interior ENTRY: title-card release
      *       completes setup only. The first gameplay tick and its input are
      *       still pending when the comparator attaches.</li>
-     *   <li><b>0 or 1</b> — a level RETURN after an uncompared special stage:
+     *   <li><b>0 or 1</b> — a level RETURN after a special stage:
      *       the organic input cursor determines whether a real destination
      *       gameplay iteration has already executed.</li>
      *   <li><b>0</b> — a level RETURN after a compared bonus interior: title
@@ -3790,7 +3653,6 @@ abstract class AbstractRunChainTest {
             BoundaryProbe probe, TraceRunSegmentDescriptor level,
             LiveEngineFixture fixture, int framesConsumed,
             int segmentIndex) {
-        assertedPhysicsSegmentIndices.add(segmentIndex);
         LiveTraceComparator comparator = new LiveTraceComparator(
                 activeTrace(level), ToleranceConfig.DEFAULT,
                 framesConsumed, fixture::sprite);
@@ -3899,6 +3761,7 @@ abstract class AbstractRunChainTest {
             int preparedRowsConsumed,
             int stepCap,
             RunLevelLoadTracker.Receipt observedLoad,
+            boolean nativeTitleOwnsArt,
             int segmentIndex,
             Path runDir) {
         int destinationOffset = next.segment().bk2FrameOffset();
@@ -3914,6 +3777,7 @@ abstract class AbstractRunChainTest {
         // the gap length and its origin is derivable without carrying any
         // recorded row index -- the destination offset minus that sum.
         boolean[] gapLag = expandGapAdmissionCensus(exit);
+        boolean[] gapUnservicedVint = expandGapUnservicedVintCensus(exit, gapLag);
         int gapOrigin = destinationOffset - gapLag.length;
         // CONTRACT 1, ordering. The ROM's level-entry load creates the
         // playables at its very END: Level: reaches InitPlayers
@@ -3929,7 +3793,10 @@ abstract class AbstractRunChainTest {
         // decision while the ROM was still loading; holding that decision
         // until this row moves only WHEN engine-created work becomes visible.
         int loadCompletionIndex = lastNonAdmittedRow(gapLag);
-        holdPlayerArtForLevelEntryLoad(loadCompletionIndex >= 0);
+        // The completed prepared load handed off to the real locked title
+        // loop. Its RunObjects work can queue new DPLC before the next title
+        // V-int drains it (Level_FromCheckpoint, s2.asm:5060-5066).
+        holdPlayerArtForLevelEntryLoad(loadCompletionIndex >= 0 && !nativeTitleOwnsArt);
         for (int step = 0; step <= stepCap; step++) {
             int cursor = playback.getCursorFrame();
             int rowsConsumed = step == 0
@@ -3958,9 +3825,12 @@ abstract class AbstractRunChainTest {
             int gapIndex = cursor - gapOrigin;
             boolean lagRow = gapIndex >= 0 && gapIndex < gapLag.length
                     && gapLag[gapIndex];
+            boolean inGap = gapIndex >= 0 && gapIndex < gapLag.length;
             stepEngineFrameInTransitionGap(
                     gameplayMode, loop, playback, playback.getCursorFrame(),
-                    lagRow, gapIndex == loadCompletionIndex);
+                    lagRow, gapIndex == loadCompletionIndex,
+                    inGap ? GapVint.of(gapVintCensusObserved(exit), gapUnservicedVint[gapIndex])
+                            : GapVint.UNOBSERVED);
         }
         releasePlayerArtForLevelEntryLoad();
         throw new AssertionError(
@@ -3977,7 +3847,6 @@ abstract class AbstractRunChainTest {
             TraceRunSegmentDescriptor nextLevel,
             LiveEngineFixture fixture, int rowsConsumed,
             int segmentIndex) {
-        assertedPhysicsSegmentIndices.add(segmentIndex);
         int expectedCursor = nextLevel.segment().bk2FrameOffset() + rowsConsumed;
         if (playback.getCursorFrame() != expectedCursor) {
             if (rowsConsumed != 0) {
@@ -4198,21 +4067,9 @@ abstract class AbstractRunChainTest {
 
 
     /**
-     * SS-INTERIOR SEAM (policy v1 = ADVANCE-UNCOMPARED). Per-frame special-stage
-     * field comparison is an explicitly LATER workflow; when it lands, build the
-     * special-stage comparator HERE instead of returning {@code null} for a
-     * {@code special_stage} segment. See "Decisions locked with the owner" item 1
-     * in docs/architecture/designs/2026-07-18-multi-stage-trace-runs-design.md.
-     *
-     * <p>v1: a {@code bonus_stage} interior returns a per-frame
-     * {@link LiveTraceComparator}; a {@code special_stage} interior returns
-     * {@code null} so the boundary probe forwards to no gameplay comparator
-     * across the whole special-stage phase. Its independent structural row
-     * driver may still compare an advertised DPLC heartbeat.
-     *
-     * <p>The bonus comparator's initial cursor is {@code 0} (compares from the
-     * interior's body frame 0); see the COMPARATOR FRAME BASE contract on
-     * {@link #attachReturnedLevelSegment}.
+     * Bonus stages use the level comparator from row zero. Special
+     * stages keep the boundary probe detached while their own row driver
+     * runs {@link LiveSpecialStageComparison} and verifies transfers.
      */
     protected LiveTraceComparator attachInteriorComparator(
             TraceRunSegmentDescriptor interior,
@@ -4263,15 +4120,8 @@ abstract class AbstractRunChainTest {
         assertNotNull(sprite,
                 "Focused sprite missing on special-stage return for " + runDir);
         TraceRunBoundaryComparator.ExpectedBoundary expected =
-                new TraceRunBoundaryComparator.ExpectedBoundary(
-                        entry,
-                        exit,
-                        preEntry.segment(),
-                        returnLevel.segment(),
-                        returnLevel.openingFrame(),
-                        resolvedReturnZone,
-                        returnLevel.metadata().startX() & 0xFFFF,
-                        returnLevel.metadata().startY() & 0xFFFF);
+                TraceRunBoundaryComparator.ExpectedBoundary.fromDescriptors(
+                        entry, exit, preEntry, returnLevel, resolvedReturnZone);
         TraceRunBoundaryComparator.ActualBoundary actual =
                 new TraceRunBoundaryComparator.ActualBoundary(
                         (int) sprite.getCentreX(),
@@ -4282,11 +4132,17 @@ abstract class AbstractRunChainTest {
                         GameServices.level().getCurrentAct(),
                         GameServices.level().getLevelGamestate().getRings(),
                         GameServices.gameState().getEmeraldCount(),
-                        emeraldCarryOverIsVerifiable(interior),
+                        true,
                         GameServices.playbackDebug().getCursorFrame()
                                 - returnLevel.segment().bk2FrameOffset());
         FrameComparison comparison = TraceRunBoundaryComparator.compare(
-                exit.modeChangeBk2Frame(), expected, actual);
+                exit.modeChangeBk2Frame(), expected, actual, interior);
+        // The manifest's emeralds_after counts Chaos Emeralds only.
+        if (expected.superEmeraldReward() != null) {
+            assertEquals(expected.superEmeraldReward().after(),
+                    GameServices.gameState().getCollectedSuperEmeraldIndices().size(),
+                    "Live Super Emerald count on return from " + interior.segmentDirectory());
+        }
         List<com.openggf.trace.FieldComparison> errors =
                 comparison.divergentFields().stream()
                         .filter(field -> field.severity()
@@ -4295,136 +4151,6 @@ abstract class AbstractRunChainTest {
         assertTrue(errors.isEmpty(),
                 "Shared return-boundary comparison failed for " + runDir
                         + ": " + errors);
-    }
-
-    /**
-     * When the live engine emerald count is NOT an organically verifiable boundary
-     * (an advance-uncompared {@code special_stage} whose win/lose outcome the chain
-     * does not reproduce — see
-     * {@link #emeraldCarryOverIsVerifiable(TraceRunSegmentDescriptor)}),
-     * this asserts the one emerald fact that IS verifiable: the RECORDED manifest's
-     * own emerald progression across the interior. It does not touch engine state.
-     *
-     * <p>An S2 special stage banks exactly one emerald when cleared, so a recorded
-     * run that entered with {@code emeralds_before} and returned with
-     * {@code emeralds_after} must satisfy {@code emeralds_after == emeralds_before + 1}
-     * (the committed {@code s2-ehz-halfpipe-roundtrip} run clears both halfpipes,
-     * banking 0->1 then 1->2). Asserting this recorded-truth invariant replaces the
-     * former silent no-op, so a manifest that fails to record the emerald award (or
-     * records an impossible delta) is caught even while the live count stays a
-     * diagnostic. Gated on both recorded fields being present and overridable for a
-     * lane whose recorded special stage was NOT a clear.
-     */
-    protected void assertRecordedEmeraldProgression(
-            TraceRunManifest.Transition entry, TraceRunManifest.Transition exit, Path runDir) {
-        if (entry.emeraldsBefore() == null || exit.emeraldsAfter() == null) {
-            return;
-        }
-        assertEquals(entry.emeraldsBefore() + 1, exit.emeraldsAfter().intValue(),
-                "Recorded emerald bank across a cleared special stage (emeralds_after == "
-                        + "emeralds_before + 1) for " + runDir);
-    }
-
-    /**
-     * Whether the emerald carry-over across this interior is an organically
-     * VERIFIABLE boundary (a comparison against engine state the replayed inputs
-     * produced), rather than only a recorded manifest datum.
-     *
-     * <p>An emerald is awarded only when the interior stage is <em>won</em>, so the
-     * post-return emerald count is a faithful comparison target only when the
-     * interior was faithfully reproduced. A {@code bonus_stage} interior IS
-     * reproduced (it is driven with a per-frame {@link LiveTraceComparator}, see
-     * {@link #attachInteriorComparator}), so its emerald delta is asserted. A
-     * {@code special_stage} interior is <b>advance-uncompared</b> under SS-INTERIOR
-     * policy v1 ({@link TraceRunReplayWalker#isUncomparedInterior}) — it is phased
-     * through without per-frame reproduction — so its win/lose outcome, and hence
-     * the emerald it would award, is NOT organically re-derivable.
-     *
-     * <p>This is compounded, and made unrecoverable in code, by a property of the
-     * committed run fixtures: the multi-segment run recorder captured each
-     * special-stage segment's {@code physics.csv} (frames + lag column) but wrote
-     * no {@code run_objects_end} pass snapshots. (The aux stream is <b>not</b>
-     * empty — the committed {@code s2-ehz-halfpipe-roundtrip/ss/aux_state.jsonl.gz}
-     * carries 6762 records, including 5733 {@code dynamic_art_transfer_state} rows,
-     * both {@code control_state} transitions, {@code checkpoint},
-     * {@code stage_finished} and {@code results_started}. Exactly one family is
-     * missing, and it is the pacing one.) The S2 half-pipe is ROM-object-pass
-     * paced: the standalone must-stay-green {@code TestS2SpecialStageTraceReplay}
-     * drives it via {@code SpecialStageRunObjectsPassBinder}, binding each
-     * recurring RunObjects pass to the exact BK2 row the ROM's V-int sampled.
-     *
-     * <p><b>The 36-vs-40 checkpoint failure was neither a recorder gap nor a pacing
-     * gap: it was a stale ring read, and it is now fixed.</b> Probing the interior
-     * row by row against the recorded {@code ss} rows showed the engine reproducing
-     * the recording exactly — {@code current_segment}, {@code speed_factor},
-     * {@code track_anim_frame} and the combined ring count all matched every row up
-     * to the eject. The engine had 42 rings by segment-local row 1588, just as the
-     * ROM did; it simply evaluated checkpoint 1 against the count captured when the
-     * checkpoint marker was passed (36, at row ~1538) rather than the count at the
-     * end of the checkpoint rainbow. The ROM reads {@code (Ring_count)} and
-     * {@code (Ring_count_2P)} live at {@code loc_35978} (docs/s2disasm/s2.asm:
-     * 71843-71853), reached only when the rainbow object's x reaches {@code $E8} and
-     * it deletes itself, so rings picked up during the rainbow still count. With
-     * {@code Sonic2SpecialStageCheckpoint} resolving against a live ring supplier,
-     * checkpoint 1 passes and the interior advances from row 2027 to row 5213 of
-     * 5733.
-     *
-     * <p><b>Remaining, and now the frontier for this lane:</b> the engine leaves
-     * {@code GameMode.SPECIAL_STAGE} 519 represented rows early. The recorded
-     * {@code check_rings_flag} rises at segment-local frame 5191 and the ROM then
-     * spends the rest of the segment (through frame 5732) still in special-stage
-     * mode running the post-flag tail of {@code SS_MainLoop} — emerald/perfect
-     * accounting, {@code Pal_FadeToWhite}, the results screen build and its
-     * {@code Obj6F} tally (s2.asm:6721-6800). The engine reaches its own finish at
-     * row 5213 (22 rows late) and then exits the mode almost immediately. Closing
-     * this needs the special-stage results phase to occupy the ROM's V-blanks; it is
-     * unrelated to ring collection.
-     *
-     * <p>The pacing pieces themselves are now in place:
-     *
-     * <ol>
-     *   <li><b>The re-record.</b> The native harness at HEAD emits run-mode
-     *       special-stage pass records. A scratch re-capture of this run's own
-     *       movie reproduces all five committed segments' {@code physics.csv}
-     *       byte-for-byte and every level segment's aux byte-for-byte, and adds
-     *       2991 {@code run_objects_end} records to {@code ss} and 3291 to
-     *       {@code ss_2} — a strict superset, the rest of each aux stream is
-     *       unchanged — plus a sixth {@code seg4_ehz2} tail segment the committed
-     *       fixture stops short of. Publishing those bytes is a fixture-publication
-     *       decision, not a code one, and the sixth segment widens what the fixture
-     *       claims to cover, so it is not folded in silently.</li>
-     *   <li><b>A pass-paced interior.</b> Landed: {@link #uncomparedInteriorStep}
-     *       now consumes {@code newRunObjectsPassBinder}/{@code passPacedFromRow}.
-     *       It is inert on a segment that recorded no passes, so every committed
-     *       fixture keeps its previous one-step-per-row behaviour.</li>
-     *   <li><b>A V-blank body that can run 0..n object passes.</b> Landed: pass
-     *       pacing cannot be one {@code GameLoop.step()} per pass, because a step
-     *       is one V-blank row and an audited segment's
-     *       {@code TraceRunSpecialStageRowDriver} requires each admitted row to
-     *       publish exactly one dynamic-art delivery ({@code publishAdmittedRow}:
-     *       "advertised special-stage row N was not published atomically"). On the
-     *       re-capture, {@code ss} rows own zero passes 3341 times, one pass 1793
-     *       times and two passes 599 times, so row-to-step and pass-to-step cannot
-     *       both hold. {@link GameLoopSpecialStagePacingTestBridge.ObservationPacing} makes the
-     *       special-stage body run the row's completed-pass count inside its single
-     *       PLC lifecycle iteration, the same split
-     *       {@code S2SpecialStageReplayHarness.stepPasses} already makes.</li>
-     * </ol>
-     *
-     * <p>The recorded
-     * {@code emeralds_after} therefore
-     * stays a diagnostic for an advance-uncompared special stage. The always-safe
-     * carry-overs — the ROM's on-return position restore and ring zero-out, which
-     * happen whether the stage was won or lost — remain asserted.
-     *
-     * <p>Overridable so a lane whose special-stage interior IS faithfully drivable
-     * from its own fixture (or a future policy that compares special stages
-     * per-frame) can re-enable the emerald assertion. Keyed purely on the manifest
-     * segment kind via {@code isUncomparedInterior} — not on zone/route/game.
-     */
-    protected boolean emeraldCarryOverIsVerifiable(
-            TraceRunSegmentDescriptor interior) {
-        return !TraceRunReplayWalker.isUncomparedInterior(interior.segment());
     }
 
     /**
@@ -4515,34 +4241,6 @@ abstract class AbstractRunChainTest {
     }
 
     /**
-     * Rings/emeralds carry-over. A recorded {@code rings_after == 0} (S2 zeroes
-     * rings on special-stage return) is ROM truth and asserted like any value.
-     * The ring carry-over is always asserted (the ROM sets it on return regardless
-     * of whether the interior stage was won or lost). The emerald carry-over is
-     * asserted only when {@code assertEmeralds} is true — see
-     * {@link #emeraldCarryOverIsVerifiable(TraceRunSegmentDescriptor)} for why an
-     * advance-uncompared special stage passes {@code false} here.
-     *
-     * @param assertEmeralds whether the emerald delta is an organically verifiable
-     *                       boundary for this interior (true for a reproduced
-     *                       {@code bonus_stage}; false for an advance-uncompared
-     *                       {@code special_stage})
-     */
-    protected void assertRingsAndEmeralds(
-            TraceRunManifest.Transition exit, Path runDir, boolean assertEmeralds) {
-        if (exit.ringsAfter() != null) {
-            int actualRings = GameServices.level().getLevelGamestate().getRings();
-            assertEquals(exit.ringsAfter().intValue(), actualRings,
-                    "Ring carry-over after stage exit for " + runDir);
-        }
-        if (assertEmeralds && exit.emeraldsAfter() != null) {
-            int actualEmeralds = GameServices.gameState().getEmeraldCount();
-            assertEquals(exit.emeraldsAfter().intValue(), actualEmeralds,
-                    "Emerald count after stage exit for " + runDir);
-        }
-    }
-
-    /**
      * Converts a manifest {@code act} (1-based, matching the recorder's
      * {@code metadata.json}/{@code run_manifest.json} convention -- e.g.
      * {@code "act": 1} means Act 1) to the engine's 0-based act index consumed
@@ -4561,15 +4259,8 @@ abstract class AbstractRunChainTest {
     // -------------------------------------------------------------------------
 
     /**
-     * Builds the step function used to drive an uncompared (special_stage)
-     * interior. Overridable so a lane with a per-game special-stage trace
-     * format (carrying a per-row lag flag, e.g. {@code SpecialStageTraceData}
-     * for S2 or {@code Sonic1SpecialStageTraceData} for S1) can skip lag rows
-     * the way the standalone SS trace-replay harnesses do. Default: feed
-     * EVERY recorded BK2 row as a full physics tick via
-     * {@link #specialStageDrivenStep} (no lag-skip) -- correct as long as the
-     * interior's actual outcome carry-over is not asserted, or a lane
-     * overrides this.
+     * Step the active stage and compare the same live manager before its
+     * provider can be retired. The row policy owns admission and lag.
      *
      * <p>When the segment recorded ROM {@code RunObjects} completions, the
      * interior is <b>pass-paced</b> from {@link
@@ -4614,13 +4305,14 @@ abstract class AbstractRunChainTest {
         return RunPlaybackObservation.insideRecordedSpecialStageMode(mode);
     }
 
-    protected IntConsumer uncomparedInteriorStep(
+    private IntConsumer specialStageStep(
             GameLoop loop,
             InputHandler inputHandler,
             Bk2Movie movie,
             TraceRunSegmentDescriptor interior,
             TraceRunSpecialStageRows rows,
-            SpecialStageRunObjectsPassBinder passBinder) {
+            SpecialStageRunObjectsPassBinder passBinder,
+            LiveSpecialStageComparison gameplay) {
         int bk2FrameOffset = interior.segment().bk2FrameOffset();
         int passPacedFromRow = passBinder == null
                 ? Integer.MAX_VALUE : rows.passPacedFromRow();
@@ -4650,10 +4342,13 @@ abstract class AbstractRunChainTest {
             // it submits, land outside the compared window entirely. Same rule
             // as S2SpecialStageReplayHarness.stepPasses / observationPhase.
             boolean ownsCompletedPass = !observationPasses.isEmpty();
-            boolean executeGameplay = admission.executeGameplay() || ownsCompletedPass;
+            boolean startupOwned = ownsSpecialStageStartup(loop);
+            boolean executeGameplay = admission.executeGameplay() || ownsCompletedPass || startupOwned;
+            Runnable compare = gameplay.prepareComparison(localRow, loop.getActiveSpecialStageProvider(),
+                    observationPasses.size());
             var beforeManager = GameServices.level().getObjectManager();
             int beforeVblank = beforeManager.getVblaCounter();
-            if (!ownsCompletedPass) {
+            if (!ownsCompletedPass && !startupOwned) {
                 admission.syntheticPlcPhase().ifPresent(
                         AbstractRunChainTest::stepUncomparedInteriorLifecycleRow);
             }
@@ -4691,12 +4386,20 @@ abstract class AbstractRunChainTest {
                     inputHandler.clearLogicalOverride();
                 }
             }
+            compare.run();
             var afterManager = GameServices.level().getObjectManager();
-            if (admission.advancePreservedVblankIfUnchanged()
+            if (!startupOwned && admission.advancePreservedVblankIfUnchanged()
                     && afterManager.getVblaCounter() == beforeVblank) {
                 afterManager.advanceVblaCounter();
             }
         };
+    }
+
+    private static boolean ownsSpecialStageStartup(GameLoop loop) {
+        return loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE
+                && loop.getActiveSpecialStageProvider()
+                instanceof com.openggf.game.internal.NativeSpecialStageStartup startup
+                && startup.startupPhase() != com.openggf.game.internal.NativeSpecialStageStartup.Phase.NONE;
     }
 
     /**
@@ -4732,57 +4435,12 @@ abstract class AbstractRunChainTest {
 
         System.out.printf("[TRACE-RUN-TAIL] rows=%d finalMode=%s%n",
                 tailPlan.rowsToReplay(), loop.getCurrentGameMode());
-        assertEquals(tailPlan.expectedMode(), loop.getCurrentGameMode(),
-                "Complete movie must finish in the manifest-declared mode");
-    }
-
-    /**
-     * Builds a step function that drives an uncompared (special_stage)
-     * interior with the SAME recorded BK2 rows the segment was captured
-     * from, using a segment-local row counter starting at
-     * {@code bk2FrameOffset} -- independent of the shared
-     * {@code PlaybackDebugManager} cursor, which never advances in
-     * SPECIAL_STAGE mode (see the call-site comment in {@link #runChain}).
-     * Sets an {@link InputHandler} logical override for the duration of one
-     * {@link GameLoop#step()} call and clears it immediately after, mirroring
-     * {@code S1SpecialStageReplayHarness.stepFrame} / {@code
-     * TraceSessionLauncher#applySpecialStageTraceInputIfActive}. The "previous"
-     * row for press-edge detection is always the immediately preceding
-     * physical BK2 row, matching the same rule those callers use.
-     *
-     * <p>Package-visible (not private) so a lane's {@link #uncomparedInteriorStep}
-     * override can build its own lag-aware variant of this same input-feed/
-     * step/clear sequence (see {@code stepEngineFrame}, also package-visible
-     * for the same reason) instead of duplicating {@link #runChain}'s
-     * plumbing.
-     */
-    IntConsumer specialStageDrivenStep(
-            GameLoop loop, InputHandler inputHandler, Bk2Movie movie,
-            int bk2FrameOffset, int recordedFrameCount) {
-        return localRow -> {
-            var beforeManager = GameServices.level().getObjectManager();
-            int beforeVblank = beforeManager.getVblaCounter();
-            int absoluteRow = bk2FrameOffset + localRow;
-            Bk2FrameInput current = movie.getFrame(absoluteRow);
-            Bk2FrameInput previous = absoluteRow > 0 ? movie.getFrame(absoluteRow - 1) : null;
-            inputHandler.setLogicalOverride(RecordedInputSnapshots.fromBk2(current, previous));
-            try {
-                stepEngineFrame(loop);
-            } finally {
-                inputHandler.clearLogicalOverride();
-            }
-            // Special-stage policy v1 deliberately advances without a field
-            // comparator. Account for at most the recorded number of interior
-            // VBlank rows. If the simplified engine choreography takes extra
-            // host steps to reach LEVEL, those steps are not extra BK2 VBlanks;
-            // if a step already advanced the preserved ObjectManager clock (for
-            // example the title-card-exit LEVEL fall-through), do not double-tick.
-            var afterManager = GameServices.level().getObjectManager();
-            if (localRow < recordedFrameCount
-                    && afterManager.getVblaCounter() == beforeVblank) {
-                afterManager.advanceVblaCounter();
-            }
-        };
+        assertEquals(Math.min(tailPlan.endExclusive(), movie.getFrameCount() - 1), playback.getCursorFrame(),
+                "the shared movie cursor must reach the end of the recorded tail");
+        if (tailPlan.shouldAssertExpectedMode()) {
+            assertEquals(tailPlan.expectedMode(), loop.getCurrentGameMode(),
+                    "Complete movie must finish in the manifest-declared mode");
+        }
     }
 
     /**
@@ -4903,14 +4561,13 @@ abstract class AbstractRunChainTest {
                         + " without admission (cursor " + cursor + ", offset "
                         + destinationOffset + ", consumed " + rowsConsumed + ")");
             }
-            if (tryAdmission.test(rowsConsumed)) {
-                return rowsConsumed;
-            }
-            // SHARED_GAP may spend only unrepresented input rows. Once row 0's
-            // input is selected, denial cannot consume it and later attach a
-            // comparator past physics that never executed. The existing 0/1
-            // preparation result remains legitimate; newly suppressed rows do not.
+            // The last gap row can still be inside the production load. Its
+            // receipt is only available after that row returns. At the first
+            // represented input, require admission before taking another step.
             if (cursor >= destinationOffset) {
+                if (tryAdmission.test(rowsConsumed)) {
+                    return rowsConsumed;
+                }
                 throw new AssertionError("plain destination denied admission at its"
                         + " advertised input row (cursor " + cursor + ", offset "
                         + destinationOffset + ")");
@@ -5091,13 +4748,64 @@ abstract class AbstractRunChainTest {
         return flags;
     }
 
+    /**
+     * Expands the transition's optional V-int census over the same gap rows
+     * as {@code gapLag}: {@code true} where the row's interrupt never reached
+     * {@code VInt_Done} (sonic3k.asm:558-561), as under the
+     * {@code move #$2700,sr} around {@code j_LevelSetup} in
+     * {@code SpecialStage_Results} (sonic3k.asm:63224-63226). Such a row is
+     * necessarily non-admitted. An absent census leaves every row serviced,
+     * which is how the walk behaved before the recorder observed it.
+     */
+    static boolean[] expandGapUnservicedVintCensus(
+            TraceRunManifest.Transition transition, boolean[] gapLag) {
+        if (transition == null || transition.gapUnservicedVintRuns().isEmpty()) {
+            return new boolean[gapLag.length];
+        }
+        List<Integer> runs = transition.gapUnservicedVintRuns();
+        boolean[] flags = new boolean[gapLag.length];
+        int cursor = 0;
+        for (int index = 0; index < runs.size(); index++) {
+            int run = runs.get(index);
+            if (run < 0 || cursor + run > flags.length) {
+                throw new AssertionError(
+                        "V-int census must cover exactly the admission census rows");
+            }
+            for (int i = 0; i < run; i++) {
+                boolean unserviced = (index & 1) == 1;
+                if (unserviced && !gapLag[cursor]) {
+                    throw new AssertionError("gap row " + cursor
+                            + " admitted the main loop without a V-int");
+                }
+                flags[cursor++] = unserviced;
+            }
+        }
+        if (cursor != flags.length) {
+            throw new AssertionError(
+                    "V-int census must cover exactly the admission census rows");
+        }
+        return flags;
+    }
+
     record UncomparedInteriorPhysicalRow(
-            int movieRow, boolean representedSpecialRow, boolean lagGapRow) {
+            int movieRow, boolean representedSpecialRow, boolean lagGapRow,
+            boolean unservicedVintGapRow) {
+        UncomparedInteriorPhysicalRow(
+                int movieRow, boolean representedSpecialRow, boolean lagGapRow) {
+            this(movieRow, representedSpecialRow, lagGapRow, false);
+        }
     }
 
     static List<UncomparedInteriorPhysicalRow> uncomparedInteriorPhysicalRows(
             int specialOffset, int representedRowCount, int destinationOffset,
             boolean[] gapLag) {
+        return uncomparedInteriorPhysicalRows(specialOffset, representedRowCount,
+                destinationOffset, gapLag, new boolean[gapLag.length]);
+    }
+
+    static List<UncomparedInteriorPhysicalRow> uncomparedInteriorPhysicalRows(
+            int specialOffset, int representedRowCount, int destinationOffset,
+            boolean[] gapLag, boolean[] gapUnservicedVint) {
         if (specialOffset < 0 || representedRowCount < 0
                 || destinationOffset < specialOffset + representedRowCount) {
             throw new IllegalArgumentException(
@@ -5109,6 +4817,10 @@ abstract class AbstractRunChainTest {
             throw new IllegalArgumentException(
                     "gap admission census must cover every interstitial row");
         }
+        if (gapUnservicedVint.length != gapLag.length) {
+            throw new IllegalArgumentException(
+                    "V-int census must cover exactly the admission census rows");
+        }
         List<UncomparedInteriorPhysicalRow> rows = new ArrayList<>(
                 representedRowCount + gapRows);
         for (int row = specialOffset; row < specialExclusiveEnd; row++) {
@@ -5117,7 +4829,8 @@ abstract class AbstractRunChainTest {
         for (int index = 0; index < gapRows; index++) {
             rows.add(new UncomparedInteriorPhysicalRow(
                     specialExclusiveEnd + index, false,
-                    gapLag.length != 0 && gapLag[index]));
+                    gapLag.length != 0 && gapLag[index],
+                    gapUnservicedVint.length != 0 && gapUnservicedVint[index]));
         }
         return List.copyOf(rows);
     }
@@ -5253,7 +4966,8 @@ abstract class AbstractRunChainTest {
      * counter on that row is intentional rather than an unserviced gap tick.
      */
     private static void serviceSuppressedRowVint(
-            Object objectManagerBefore, int counterBefore, boolean nativeLoadPendingBefore) {
+            Object objectManagerBefore, int counterBefore, boolean nativeLoadPendingBefore,
+            boolean vintObserved) {
         // A native HOLD may mask the interrupt. Its phase port owns whether this
         // row ticks, including the rows that start or complete the load.
         if (nativeLoadPendingBefore
@@ -5262,7 +4976,8 @@ abstract class AbstractRunChainTest {
         if (suppressedRowOwesVint(
                 objectManager == objectManagerBefore,
                 counterBefore,
-                objectManager.getVblaCounter())) {
+                objectManager.getVblaCounter(),
+                vintObserved)) {
             objectManager.advanceVblaCounter();
         }
     }
@@ -5283,9 +4998,24 @@ abstract class AbstractRunChainTest {
      */
     static boolean suppressedRowOwesVint(
             boolean sameObjectManager, int counterBefore, int counterAfter) {
-        // A row on which the destination level's load replaced the object
-        // manager re-seeded the counter; that V-int belongs to the load.
-        return sameObjectManager && counterAfter == counterBefore;
+        return suppressedRowOwesVint(sameObjectManager, counterBefore, counterAfter, false);
+    }
+
+    /**
+     * {@code vintObserved}: the transition's recorded census says the hardware
+     * took this row's V-int. Without it, a row on which a load replaced the
+     * object manager is assumed to have re-seeded the counter, and its V-int
+     * belongs to the load. With it, a cartridge reload that carries the
+     * counter unchanged still owes the row's tick. The S3K Super Emerald
+     * results row is such a row: {@code loc_2E0C4} takes its
+     * {@code VInt_ID_1E} wait before the drained queues let it fall through
+     * (sonic3k.asm:63143-63152), and {@code VInt_Done} counts it
+     * (sonic3k.asm:558-561). The engine rebuilds the sanctuary backdrop on
+     * that row, and the reload carries the counter through unchanged.
+     */
+    static boolean suppressedRowOwesVint(boolean sameObjectManager, int counterBefore,
+            int counterAfter, boolean vintObserved) {
+        return (sameObjectManager || vintObserved) && counterAfter == counterBefore;
     }
 
     private void stepEngineFrameInTransitionGap(
@@ -5420,6 +5150,7 @@ abstract class AbstractRunChainTest {
             LiveEngineFixture fixture, GameplayModeContext gameplayMode,
             GameLoop loop, PlaybackDebugManager playback) {
         boolean[] gap = expandGapAdmissionCensus(exit);
+        boolean[] gapUnservicedVint = expandGapUnservicedVintCensus(exit, gap);
         if (gap.length == 0
                 || playback.getCursorFrame() != destinationOffset - gap.length) {
             return;
@@ -5432,7 +5163,9 @@ abstract class AbstractRunChainTest {
         fixture.enterHardwareTimingGap();
         for (int row = 0; row < gap.length; row++) {
             stepEngineFrameInTransitionGap(
-                    gameplayMode, loop, playback, playback.getCursorFrame(), true);
+                    gameplayMode, loop, playback, playback.getCursorFrame(),
+                    true, false,
+                    GapVint.of(gapVintCensusObserved(exit), gapUnservicedVint[row]));
         }
     }
 
@@ -5449,7 +5182,8 @@ abstract class AbstractRunChainTest {
         for (RecordedTailRow row : rows) {
             stepEngineFrameInTransitionGap(
                     gameplayMode, loop, playback, playback.getCursorFrame(),
-                    true, false, row.vintServiced());
+                    true, false,
+                    row.vintServiced() ? GapVint.UNOBSERVED : GapVint.MASKED);
         }
     }
 
@@ -5488,6 +5222,13 @@ abstract class AbstractRunChainTest {
         return -1;
     }
 
+    private static boolean pendingLoadOwnsTitleArt() {
+        return com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level())
+                && GameServices.module().getLevelInitProfile()
+                        instanceof com.openggf.game.internal.NativeFreshLevelLoadProfile owner
+                && owner.nativeCompletionConsumesTitleRow();
+    }
+
     private static void holdPlayerArtForLevelEntryLoad(boolean arm) {
         var lifecycle = GameServices.dynamicArtLifecycleOrNull();
         if (!arm || lifecycle == null || !lifecycle.isRunActive()) {
@@ -5509,18 +5250,34 @@ abstract class AbstractRunChainTest {
             PlaybackDebugManager playback, int movieRow, boolean lag,
             boolean levelEntryLoadCompletes) {
         stepEngineFrameInTransitionGap(gameplayMode, loop, playback, movieRow,
-                lag, levelEntryLoadCompletes, true);
+                lag, levelEntryLoadCompletes, GapVint.UNOBSERVED);
     }
 
     /**
-     * {@code lagVint} is false only for a non-admitted row on which no V-int
-     * ran at all (interrupts masked across its whole V-blank): it services
-     * nothing and only consumes its physical movie row.
+     * What the transition's recorded V-int census says about one gap row.
+     * {@code MASKED}: no V-int reached {@code VInt_Done} on the row, so it
+     * services nothing and only consumes its physical movie row.
+     * {@code SERVICED}: the hardware took the row's V-int, so the row ends one
+     * tick ahead even when a synchronous reload swapped the object manager
+     * (see {@link #suppressedRowOwesVint}). {@code UNOBSERVED}: no census.
      */
+    enum GapVint {
+        UNOBSERVED, SERVICED, MASKED;
+
+        static GapVint of(boolean censusObserved, boolean unserviced) {
+            if (unserviced) return MASKED;
+            return censusObserved ? SERVICED : UNOBSERVED;
+        }
+    }
+
+    static boolean gapVintCensusObserved(TraceRunManifest.Transition transition) {
+        return transition != null && !transition.gapUnservicedVintRuns().isEmpty();
+    }
+
     private void stepEngineFrameInTransitionGap(
             GameplayModeContext gameplayMode, GameLoop loop,
             PlaybackDebugManager playback, int movieRow, boolean lag,
-            boolean levelEntryLoadCompletes, boolean lagVint) {
+            boolean levelEntryLoadCompletes, GapVint vint) {
         TraceRunFrameDriver gapRows = new TraceRunFrameDriver();
         gameplayMode.installTraceRunFrameDriver(gapRows);
         try {
@@ -5547,7 +5304,7 @@ abstract class AbstractRunChainTest {
                         @Override
                         public void runProductionLifecycle(TraceRunFrameDriver.Step step) {
                             if (lag && !com.openggf.level.NativeLevelLoadAccess.isPending(GameServices.level())) {
-                                if (lagVint) {
+                                if (vint != GapVint.MASKED) {
                                     serviceLagRowVint();
                                 }
                                 if (levelEntryLoadCompletes) {
@@ -5571,7 +5328,8 @@ abstract class AbstractRunChainTest {
                             // TRANSITION_GAP suppresses the source level body,
                             // so a non-lag gap row can end without the ROM's
                             // VintRet tick; see serviceSuppressedRowVint.
-                            serviceSuppressedRowVint(gapObjects, gapVblank, loadOwnedRow);
+                            serviceSuppressedRowVint(gapObjects, gapVblank, loadOwnedRow,
+                                    vint == GapVint.SERVICED);
                             if (levelEntryLoadCompletes) {
                                 releasePlayerArtForLevelEntryLoad();
                             }
@@ -5659,9 +5417,19 @@ abstract class AbstractRunChainTest {
     /** Advances one engine frame through the same outer PLC/fade lifecycle as live play. */
     void stepEngineFrame(GameLoop loop) {
         stateMovieLogicalRow();
+        HeadlessRunCoordinatorAdapter coordinator = activeRunCoordinator;
+        LiveTraceComparator preStepComparator = productionComparator;
+        boolean sourceOpen = coordinator != null && preStepComparator != null
+                && !coordinator.sourceComparatorExhausted(preStepComparator);
+        if (sourceOpen
+                && activeHardwareTiming != null && activeHardwareTiming.hasInitializationTiming()) {
+            // Match TraceSessionLauncher's GAMEPLAY_SHARED drive. A blocking
+            // fade can resume Level before input handling. Its display clear
+            // belongs to this physical row, not the preceding frame.
+            GameServices.playbackDebug().prepareCurrentFrame();
+        }
         DynamicArtDiagnosticsSnapshot before =
                 GameServices.captureDynamicArtDiagnostics();
-        HeadlessRunCoordinatorAdapter coordinator = activeRunCoordinator;
         if (coordinator != null) {
             coordinator.beforeProduction(loop.getCurrentGameMode());
         }
@@ -5672,17 +5440,23 @@ abstract class AbstractRunChainTest {
         // observes with the index of the frame just produced, and the comparator
         // may or may not have advanced its cursor inside loop.step() depending on
         // the phase. Sampling the index first is correct either way.
-        LiveTraceComparator preStepComparator = productionComparator;
         int slotProbeRowIndex = slotOccupancyProbe != null && preStepComparator != null
                 ? preStepComparator.cursor()
                 : -1;
-        if (coordinator != null && coordinator.ownsRepresentedLevelTail(preStepComparator)) {
+        boolean heldLoad = sourceOpen && coordinator.levelLoads.holdsTitleRow(GameServices.level());
+        if (coordinator != null && (heldLoad || coordinator.ownsRepresentedLevelTail(preStepComparator))) {
             // The source still owns its recorded physical load/title tail.
             // Retain comparison/timing and publish exactly one movie row;
             // this does not close the coordinator or create a VInt.
             PhysicalMovieRowDrive.run(PlaybackDebugManager.getInstance(), loop::step);
         } else {
             loop.step();
+        }
+        if (sourceOpen && !heldLoad && !coordinator.sourceComparatorExhausted(preStepComparator)
+                && coordinator.levelLoads.holdsTitleRow(GameServices.level())) {
+            // A fade can arm the load inside loop.step(), after the drive
+            // was selected. Publish only if gameplay has not already done so.
+            PhysicalMovieRowDrive.advanceIfPending(PlaybackDebugManager.getInstance(), productionMovieRow);
         }
         afterProductionStep.run();
         if (slotProbeRowIndex >= 0) {
@@ -5723,8 +5497,7 @@ abstract class AbstractRunChainTest {
 
     private void maybeWriteReport(String runId, int segmentIndex, LiveTraceComparator comparator)
             throws IOException {
-        // A special-stage interior (advance-uncompared, v1) has no comparator, so
-        // nothing to report; skip rather than emit an empty summary.
+        // Special stages publish their comparisons through the row driver.
         if (comparator == null) {
             return;
         }
@@ -5734,24 +5507,12 @@ abstract class AbstractRunChainTest {
     }
 
     /**
-     * Asserts the physics comparator error count of any segment whose comparator
-     * the chain attached over a level boundary: a level re-entered after an
-     * interior ({@link #attachReturnedLevelSegment}), and -- since 2026-08-12 --
-     * a level entered by a {@code level_advance} boundary
-     * ({@link #attachPreparedLevelSegment} / {@link #attachLevelSegment}).
-     * No new comparison logic: this asserts
-     * exactly the {@code errorCount()} the chain already computed and just wrote
-     * into {@code <runId>_seg<N>_report.json}.
-     *
-     * <p>See {@link #assertedPhysicsSegmentIndices} for why the count was going
-     * unasserted, and why turning it on is the true state becoming visible
-     * rather than a regression.
+     * Every attached comparator must pass. Restricting this to level returns
+     * and advances silently accepted opening player-history mismatches.
+     * Structural-only interiors have a separate dynamic-art assertion.
      */
     private void assertSegmentPhysics(
             String runId, int segmentIndex, LiveTraceComparator comparator) {
-        if (!assertedPhysicsSegmentIndices.contains(segmentIndex)) {
-            return;
-        }
         if (comparator.errorCount() == 0) {
             return;
         }
@@ -5826,6 +5587,10 @@ abstract class AbstractRunChainTest {
         writtenSegmentReportPaths.put(segmentIndex, jsonPath);
         TestSessionOutputPaths.publish(jsonPath, json);
         TestSessionOutputPaths.publishOwnerMetadata(allocation);
+        if (fullRun) {
+            TraceFleetCoverage.record(replayDirectories.get(segmentIndex), "chain",
+                    comparator.comparedFrameCount(), comparator.isComplete(), comparator.errorCount());
+        }
         assertTrue(Files.exists(jsonPath), "Chain segment report must be written: " + jsonPath);
     }
 
@@ -5945,6 +5710,11 @@ abstract class AbstractRunChainTest {
         Path jsonPath = allocation.physicalPath();
         TestSessionOutputPaths.publish(jsonPath, mapper.writeValueAsString(summary));
         TestSessionOutputPaths.publishOwnerMetadata(allocation);
+        if (fullRun) {
+            TraceFleetCoverage.record(replayDirectories.get(segmentIndex), "dynamic_art",
+                    (int) comparisons.stream().mapToInt(FrameComparison::frame).distinct().count(),
+                    true, mismatches.size());
+        }
         assertTrue(mismatches.isEmpty(),
                 "DPLC divergence in named-run special-stage segment "
                         + segmentIndex + "; report=" + jsonPath);
@@ -5961,6 +5731,7 @@ abstract class AbstractRunChainTest {
         summary.put("errorCount", comparator.errorCount());
         summary.put("warningCount", comparator.warningCount());
         summary.put("laggedFrames", comparator.laggedFrames());
+        summary.put("comparedFrames", comparator.comparedFrameCount());
         summary.put("complete", comparator.isComplete());
         MismatchEntry firstPhysics = comparator.firstNonCameraPhysicsMismatch();
         if (firstPhysics != null) {

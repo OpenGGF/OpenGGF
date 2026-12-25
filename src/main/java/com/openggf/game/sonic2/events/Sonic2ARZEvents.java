@@ -39,12 +39,13 @@ public class Sonic2ARZEvents extends Sonic2ZoneEvents {
         switch (eventRoutine) {
             case 0 -> {
                 // Routine 1 (s2.asm:21737-21749): Wait for camera X >= $2810
-                if (camera().getX() >= 0x2810) {
+                if (beginBossApproach(0x2810, 0x2A40, 0x2A40)) {
                     // ROM: Set minX to current camera X (prevent backtracking)
-                    camera().setMinX(camera().getX());
+                    short cameraX = bossWallX();
+                    camera().setMinX(cameraX);
                     // ROM: Set maxY TARGET to $400 (boss arena height)
                     camera().setMaxYTarget((short) 0x400);
-                    setSidekickBounds((int) camera().getX(), null, 0x400);
+                    setSidekickBounds((int) cameraX, null, 0x400);
                     eventRoutine += 2;
                     // ROM: move.b #4,(Current_Boss_ID).w
                     gameState().setCurrentBossId(4);
@@ -53,11 +54,8 @@ public class Sonic2ARZEvents extends Sonic2ZoneEvents {
                 }
             }
             case 2 -> {
-                // Routine 2 (s2.asm:21752-21767): Wait for camera X >= $2A40, spawn boss
-                if (camera().getX() >= 0x2A40) {
-                    // ROM: Lock camera X at $2A40 (both min and max)
-                    camera().setMinX((short) 0x2A40);
-                    camera().setMaxX((short) 0x2A40);
+                // LevEvents_ARZ2_Routine2 (s2.asm:21784-21801).
+                if (enterBossArena(0x2A40, 0x2A40, 0x2A40)) {
                     setSidekickBounds(0x2A40, 0x2A40, null);
                     eventRoutine += 2;
                     bossSpawnDelay = 0;
@@ -84,7 +82,7 @@ public class Sonic2ARZEvents extends Sonic2ZoneEvents {
             case 6 -> {
                 // Routine 4 (s2.asm:21786-21790): Prevent backtracking during boss fight
                 // ROM: move.w (Camera_X_pos).w,(Camera_Min_X_pos).w
-                short cameraX = camera().getX();
+                short cameraX = bossWallX();
                 if (cameraX > camera().getMinX()) {
                     camera().setMinX(cameraX);
                 }

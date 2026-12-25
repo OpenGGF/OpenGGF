@@ -206,11 +206,18 @@ public final class Controls {
     public static String deviceName(String device) {
         if (device == null) return "";
         return switch (device) {
-            case KEYS_ARROWS -> "KEYS (ARROWS)";
-            case KEYS_WASD -> "KEYS (WASD)";
+            case KEYS_ARROWS -> "ARROW KEYS";
+            case KEYS_WASD -> "WASD KEYS";
             case LOGICAL_1 -> "PAD 1";
             case LOGICAL_2 -> "PAD 2";
-            default -> "GAMEPAD " + (device.startsWith("PAD") ? (Integer.parseInt(device.substring(3)) + 1) : "");
+            default -> {
+                // Pads without a small index (such as the touch pad) get the plain name.
+                int id = -1;
+                if (device.startsWith("PAD")) {
+                    try { id = Integer.parseInt(device.substring(3)); } catch (NumberFormatException ignored) { }
+                }
+                yield id >= 0 && id < 64 ? "GAMEPAD " + (id + 1) : "GAMEPAD";
+            }
         };
     }
 }

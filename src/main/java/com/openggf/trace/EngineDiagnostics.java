@@ -71,6 +71,14 @@ public record EngineDiagnostics(
                 cameraX, cameraY, cursorIdx, leftCursorIdx, fwdCtr, bwdCtr, solidEvent,
                 xSub, ySub, ridingObject, standingSnapshot, animationId, mappingFrame, lives);
     }
+
+    /** Carry the live actor fields through a formatted playback snapshot. */
+    public EngineDiagnostics withPlayerState(int routine, int statusByte) {
+        return new EngineDiagnostics(routine, standOnSlot, standOnType, rings, statusByte,
+                cameraX, cameraY, cursorIdx, leftCursorIdx, fwdCtr, bwdCtr, solidEvent,
+                xSub, ySub, ridingObject, standingSnapshot, animationId, mappingFrame, lives);
+    }
+
     /** Backward-compatible constructor for diagnostics without animation capture. */
     public EngineDiagnostics(
             int routine, int standOnSlot, int standOnType, int rings, int statusByte,
@@ -114,9 +122,9 @@ public record EngineDiagnostics(
 
     /**
      * Variant of {@link #formattedWithCameraAndAnimation} that also retains the
-     * engine ring count so {@link TraceBinder} can compare it. Callers that hold
-     * a sprite must use this; {@code -1} stays reserved for the callers that
-     * genuinely have no ring context.
+     * engine ring count for callers without position fractions. A caller
+     * with a sprite uses {@link #formattedWithCameraAnimationSubpixelAndRings}
+     * so a drift smaller than one pixel remains observable.
      */
     public static EngineDiagnostics formattedWithCameraAnimationAndRings(
             int cameraX, int cameraY, int animationId, int mappingFrame,

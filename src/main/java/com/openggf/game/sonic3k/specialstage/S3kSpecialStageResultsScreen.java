@@ -8,6 +8,7 @@ import com.openggf.game.PlayerCharacter;
 import com.openggf.game.ResultsScreen;
 import com.openggf.game.LevelBackdropResultsScreen;
 import com.openggf.game.sonic3k.S3kEmeraldProgression;
+import com.openggf.game.sonic3k.S3kPlayerArt;
 import com.openggf.game.sonic3k.S3kSanctuaryRuntimeState;
 import com.openggf.game.sonic3k.Sonic3kObjectArt;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -138,6 +139,7 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
     private final boolean gotEmerald;
     private final int totalEmeraldCount;
     private final PlayerCharacter character;
+    private final S3kPlayerArt playerArt;
     /** ROM {@code SK_special_stage_flag}: this run awarded a Super Emerald. */
     private final boolean superEmeraldStage;
     /** ROM {@code loc_2E540}: the Big Ring's zone is FBZ or MHZ onwards. */
@@ -228,6 +230,7 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
         this.sanctuaryReveal = superEmeraldStage && gotEmerald;
         this.totalEmeraldCount = totalEmeraldCount;
         this.character = character;
+        this.playerArt = S3kPlayerArt.forPlayer(character, GameServices.configuration());
         this.superEmeraldStage = superEmeraldStage;
         this.skSideOrigin = skSideOrigin;
         // ROM sub_2ECA8: every "has the set been completed?" test on this screen reads
@@ -253,6 +256,10 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
 
         // Load art
         loadArt();
+        // sub_2E2C0 follows the Pal_Results copy; the Super Emerald model applies its own variant.
+        if (!superEmeraldStage && paletteLoaded) {
+            applyChaosStageCharacterColors(resultsPalettes[0], character);
+        }
 
         // Create initial elements
         createPhase1Elements();
@@ -623,13 +630,12 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
      * the word art loaded at $50F, HYPER once Super_emerald_count reaches 7.
      */
     private void createHyperMessageElements() {
-        int charXOffset = getCharXOffset();
-        int charFrameAdj = getCharFrameAdj();
+        int charXOffset = playerArt.specialStageOffset();
         int charNamePalAdd = charNamePaletteAdd();
         phase2Elements.add(new ResultsElement(ElemType.LABEL, // "NOW", loc_2EA10
                 0xC0 + charXOffset, 0x3C0 + charXOffset, 0x124, 0x2C, 0x38));
         phase2Elements.add(new ResultsElement(ElemType.LABEL, // name, loc_2EAF6
-                0x100 + charXOffset, 0x400 + charXOffset, 0x124, 0x13 + charFrameAdj, 0x48,
+                0x100 + charXOffset, 0x400 + charXOffset, 0x124, playerArt.nameFrame, 0x48,
                 charNamePalAdd));
         phase2Elements.add(new ResultsElement(ElemType.LABEL, // "CAN", loc_2EA3E
                 0x150 - charXOffset, 0x450 - charXOffset, 0x124, 0x2D, 0x30));
@@ -638,7 +644,7 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
         phase2Elements.add(new ResultsElement(ElemType.LABEL, // HYPER, loc_2E9F6 -> loc_2EA10
                 0xE8 + charXOffset, 0x468 + charXOffset, 0x13C, 0x12, 0x50, charNamePalAdd));
         phase2Elements.add(new ResultsElement(ElemType.LABEL, // name, loc_2EAF6
-                0x138 + charXOffset, 0x4B8 + charXOffset, 0x13C, 0x13 + charFrameAdj, 0x48,
+                0x138 + charXOffset, 0x4B8 + charXOffset, 0x13C, playerArt.nameFrame, 0x48,
                 charNamePalAdd));
     }
 
@@ -867,6 +873,10 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
         return phase1Elements.get(index).currentX;
     }
 
+    Palette resultsPaletteLineForTest(int line) {
+        return resultsPalettes == null ? null : resultsPalettes[line];
+    }
+
     int continueIconXForTest() {
         return continueIconX;
     }
@@ -901,8 +911,7 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
      * Positions in VDP coordinates (screen coords = VDP - 128).
      */
     private void createPhase1Elements() {
-        int charXOffset = getCharXOffset();
-        int charFrameAdj = getCharFrameAdj();
+        int charXOffset = playerArt.specialStageOffset();
 
         // ROM loc_2EA1E / loc_2EA7C: the +$1A (a further +5 for Knuckles) bump from the
         // palette-line-3 label frames ($17-$1A) to their palette-line-1 twins ($31-$34)
@@ -952,7 +961,7 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
         int charNameStartX = 0x394 + charXOffset + all7Shift;
         // Char name uses palette 0 (orange) — art_tile -$87 wraps palette back to 0.
         ResultsElement charName = new ResultsElement(ElemType.LABEL,
-                charNameTargetX, charNameStartX, 0x98, 0x13 + charFrameAdj, 0x48,
+                charNameTargetX, charNameStartX, 0x98, playerArt.nameFrame, 0x48,
                 charNamePaletteAdd());
         charName.visible = gotEmerald;
         phase1Elements.add(charName);
@@ -1008,14 +1017,13 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
      * S&amp;K side, where Chaos Emeralds no longer grant a Super form.
      */
     private void createPhase2Elements() {
-        int charXOffset = getCharXOffset();
-        int charFrameAdj = getCharFrameAdj();
+        int charXOffset = playerArt.specialStageOffset();
         int charNamePalAdd = charNamePaletteAdd();
 
         // Phase 2 reveal elements use the mapping palettes in the combined-cart path.
         if (revealVariant == RevealVariant.HIDDEN_PALACE) {
             phase2Elements.add(new ResultsElement(ElemType.LABEL, // char name = orange
-                    0xB8 + charXOffset, 0x3B8 + charXOffset, 0x98, 0x13 + charFrameAdj, 0x48,
+                    0xB8 + charXOffset, 0x3B8 + charXOffset, 0x98, playerArt.nameFrame, 0x48,
                     charNamePalAdd));
             phase2Elements.add(new ResultsElement(ElemType.LABEL, // "CAN GO TO"
                     0x148 - charXOffset, 0x448 - charXOffset, 0x98, 0x2E, 0x40));
@@ -1027,7 +1035,7 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
         phase2Elements.add(new ResultsElement(ElemType.LABEL,
                 0xC0 + charXOffset, 0x3C0 + charXOffset, 0x98, 0x27, 0x38));
         phase2Elements.add(new ResultsElement(ElemType.LABEL, // char name = orange
-                0x100 + charXOffset, 0x400 + charXOffset, 0x98, 0x13 + charFrameAdj, 0x48,
+                0x100 + charXOffset, 0x400 + charXOffset, 0x98, playerArt.nameFrame, 0x48,
                 charNamePalAdd));
         phase2Elements.add(new ResultsElement(ElemType.LABEL,
                 0x150 - charXOffset, 0x450 - charXOffset, 0x98, 0x3A, 0x30));
@@ -1037,7 +1045,7 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
         phase2Elements.add(new ResultsElement(ElemType.LABEL,
                 0xE8 + charXOffset, 0x468 + charXOffset, 0xB0, 0x12, 0x50, charNamePalAdd));
         phase2Elements.add(new ResultsElement(ElemType.LABEL, // char name = orange
-                0x138 + charXOffset, 0x4B8 + charXOffset, 0xB0, 0x13 + charFrameAdj, 0x48,
+                0x138 + charXOffset, 0x4B8 + charXOffset, 0xB0, playerArt.nameFrame, 0x48,
                 charNamePalAdd));
     }
 
@@ -1070,24 +1078,6 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
                 elem.slideOut();
             }
         }
-    }
-
-    /** sub_2EC80 character X offset (ROM lines 64113-64131) */
-    private int getCharXOffset() {
-        return switch (character) {
-            case KNUCKLES -> -0x18;
-            case TAILS_ALONE -> 4;
-            default -> 0;
-        };
-    }
-
-    /** sub_2EC80 character frame adjustment (ROM lines 64113-64131) */
-    private int getCharFrameAdj() {
-        return switch (character) {
-            case KNUCKLES -> 3;
-            case TAILS_ALONE -> 2;
-            default -> 0;
-        };
     }
 
     /** Continue icon mapping frame (ROM lines 64042-64048) */
@@ -1348,8 +1338,16 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
     // ================================================================
 
     private void loadArt() {
+        com.openggf.data.Rom rom;
         try {
-            var rom = GameServices.rom().getRom();
+            rom = GameServices.rom().getRom();
+        } catch (java.io.IOException e) {
+            // ROM-less unit fixtures keep the results logic and draw nothing; an
+            // unreadable configured ROM is still a failure.
+            if (com.openggf.data.RomManager.isConfiguredRomMissing(e)) return;
+            throw new java.io.UncheckedIOException("Cannot open the ROM for S3K special-stage results", e);
+        }
+        try {
             RomByteReader reader = RomByteReader.fromRom(rom);
             Sonic3kObjectArt objectArt = new Sonic3kObjectArt(null, reader);
 
@@ -1363,6 +1361,11 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
                 // Art is loaded at $4F1 base (VRAM_SS_RESULTS_BASE), adjust mapping tile indices
                 List<SpriteMappingFrame> adjustedMappings = Sonic3kObjectArt.adjustTileIndices(
                         rawMappings, -Sonic3kConstants.VRAM_SS_RESULTS_BASE);
+                var custom = com.openggf.game.sonic3k.Sonic3kCharacterPresentation.results(
+                        rom, combinedPatterns, adjustedMappings,
+                        com.openggf.game.sonic3k.Sonic3kCharacterPresentation.active(), CHAR_NAME_TILE_OFFSET);
+                combinedPatterns = custom.patterns();
+                adjustedMappings = custom.mappings();
                 spriteSheet = new ObjectSpriteSheet(combinedPatterns, adjustedMappings, 0, 1);
                 renderer = new PatternSpriteRenderer(spriteSheet);
                 artLoaded = true;
@@ -1373,7 +1376,7 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
             // Load Pal_Results (ROM line 63110-63117)
             loadPalette(rom);
         } catch (Exception e) {
-            LOG.warning("Failed to load SS results screen art: " + e.getMessage());
+            throw new IllegalStateException("Cannot prepare character presentation", e);
         }
     }
 
@@ -1405,6 +1408,23 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
             }
         } catch (Exception e) {
             LOG.warning("Failed to load SS results palette: " + e.getMessage());
+        }
+    }
+
+    /**
+     * {@code sub_2E2C0} (sonic3k.asm:63282-63311) right after {@code Pal_Results} is copied
+     * (sonic3k.asm:63155-63163): with Player_mode 3 it writes $84E,$40C,$206,$080 to line 1
+     * colours 2-5, turning the Sonic-blue ramp red for Knuckles' continue icon
+     * ({@code Map_Results} frame $2B) and other line-1 art. The $EE colour-5 variant and the
+     * non-Knuckles line-2 write only apply on a Super Emerald stage ({@code SK_special_stage_flag}).
+     */
+    static void applyChaosStageCharacterColors(Palette lineOne, PlayerCharacter character) {
+        if (character != PlayerCharacter.KNUCKLES) {
+            return;
+        }
+        int[] colors = {0x084E, 0x040C, 0x0206, 0x0080};
+        for (int i = 0; i < colors.length; i++) {
+            lineOne.getColor(2 + i).fromSegaFormat(colors[i]);
         }
     }
 

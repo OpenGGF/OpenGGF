@@ -4,6 +4,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnDefaultArgsRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
@@ -21,7 +22,6 @@ final class LbzPipePlugShardInstance extends AbstractObjectInstance
         implements SpawnDefaultArgsRewindRecreatable {
     private static final int FALL_GRAVITY = 0x18;
     private static final int PRIORITY_BUCKET = 4;
-    private static final int ON_SCREEN_HALF_SIZE = 0x20;
 
     private final SubpixelMotion.State motion;
     private boolean animatedSmallShard;
@@ -48,11 +48,14 @@ final class LbzPipePlugShardInstance extends AbstractObjectInstance
                 animFrame = 0;
             }
         }
+        boolean visible = isWithinSolidContactBounds();
         SubpixelMotion.moveSprite2(motion);
         motion.yVel += FALL_GRAVITY;
         updateDynamicSpawn(motion.x, motion.y);
-        if (!isOnScreen(0x80)) {
-            setDestroyedByOffscreen();
+        // loc_27592 and loc_275B2 use the previous draw sign. Both paths
+        // retire at loc_275AC (sonic3k.asm:53684-53709).
+        if (!visible) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
         }
     }
 
@@ -63,12 +66,18 @@ final class LbzPipePlugShardInstance extends AbstractObjectInstance
 
     @Override
     public int getOnScreenHalfWidth() {
-        return ON_SCREEN_HALF_SIZE;
+        // Both child loops copy width_pixels from Obj_LBZPipePlug
+        // (sonic3k.asm:53560-53565,53757-53761,53812-53816).
+        return 0x10;
     }
 
     @Override
     public int getOnScreenHalfHeight() {
-        return ON_SCREEN_HALF_SIZE;
+        // FixBugs = 0 omits the height copy for both newly allocated
+        // piece types. Only the reused plug keeps its $20 vertical margin.
+        // The fixed build copies both dimensions. Render_Sprites tests
+        // the actual height byte (sonic3k.asm:36397-36405).
+        return 0;
     }
 
     @Override

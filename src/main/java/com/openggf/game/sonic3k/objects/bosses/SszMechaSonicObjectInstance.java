@@ -13,6 +13,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.objects.S3kRawAnimation;
 import com.openggf.game.sonic3k.objects.SszRuntimeArtRequest;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
@@ -25,11 +26,13 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -402,19 +405,12 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
 
     @Override protected boolean usesDefeatSequencer() { return false; }
 
-    /**
-     * {@code sub_7D312} runs at the <em>tail</em> of {@code Obj_SSZEndBoss}'s own dispatch, after
-     * the routine has already run, so the frame that reaches zero hits selects {@code loc_7B81A}
-     * and writes {@code $2E = $7F} and stops — {@code loc_7B852}'s first {@code Obj_Wait} is the
-     * next frame. Without the deferral the engine's touch pass, which runs before this slot,
-     * would spend a decrement on the killing frame itself.
-     *
-     * <p>The native {@code hpz_3} segment settles it, comparison only: the slot takes
-     * {@code loc_7B81A} on frame 1310 and routine 2 on 1438. That is 128 dispatches, which is
-     * {@code $7F} decremented to negative starting at 1311 — the deferred shape. Starting at
-     * 1310 would have reached routine 2 on 1437.
-     */
-    @Override protected boolean defeatDeferralAppliesToThisBoss() { return true; }
+    @Override
+    public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+        // Touch_Enemy closes collision and decrements the hit count. The active
+        // routine still owns this pass, including its last movement before defeat.
+        hitHandler.registerHit();
+    }
 
 
     @Override protected int getBossHitSfxId() { return Sonic3kSfx.BOSS_HIT.id; }
@@ -477,6 +473,8 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         // set mapping_frame 2, and byte_7D2FC[2] is $09 where the slot table left $23.
         if (!initExecuted) {
             runInit(vIntRunCount);
+            // loc_7B2DC (sonic3k.asm:164276-164282).
+            if (services().gameState() != null) services().gameState().setHostedBossArena(services().currentAct() == 0);
             initExecuted = true;
             applyHitAndFlash();
             applyCollisionByte();
@@ -497,12 +495,10 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
 
     /** {@code loc_7B2DC} and, for act 1, {@code loc_7B308} and {@code loc_7B35A}. */
     private void runInit(int vIntRunCount) {
-        // move.l (V_int_run_count).w,(RNG_seed).w. Declared clock seed: the ROM reseeds the
-        // shared generator from the frame counter here, so the landing choice at loc_7B484 is a
-        // function of when the fight started. The clock this reads is V_int_run_count, not
-        // Level_frame_counter and not the executed-frame count.
+        // loc_7B2DC (sonic3k.asm:164276-164282) copies the full V_int_run_count
+        // longword into RNG_seed before the landing choice at loc_7B484.
         if (services().rng() != null) {
-            services().rng().seedFromFrameCounter(vIntRunCount);
+            services().rng().setSeed(Integer.toUnsignedLong(vIntRunCount));
         }
         super.state.hitCount = HIT_COUNT;
         collisionFlags = COLLISION_BY_FRAME[0];
@@ -539,10 +535,14 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
             setPosition((cameraX + SPAWN_CAMERA_X_OFFSET) & 0xFFFF,
                     (cameraY + SPAWN_CAMERA_Y_OFFSET) & 0xFFFF);
         }
-        // loc_7B35A, in its own order: Queue_Kos_Module ArtKosM_MechaSonicExtra (the engine's
-        // standalone sheet needs no queue), Load_PLC_Raw PLC_BossExplosion, and then
-        // PalLoad_Line1 Pal_SSZGHZMisc -- which matters, because ObjSlot_MechaSonic draws this
-        // object on line 1 and without the load he takes whatever the level left there.
+        // loc_7B35A (sonic3k.asm:164308-164315) submits ArtKosM_MechaSonicExtra to
+        // ArtTile_MechaSonicExtra before the palette load and proceeds without waiting.
+        try {
+            S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                    Sonic3kConstants.ART_KOSM_MECHA_SONIC_EXTRA_ADDR, 0x041C * 32);
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Unable to queue Mecha Sonic's extra art", failure);
+        }
         loadFightPalette();
         // Then the act-1 branch: AllocateObject / move.l #Obj_Song_Fade_Transition,(a1) /
         // move.b #mus_EndBoss,subtype(a1). The object's own init is move.w #90,$2E(a0) and a
@@ -583,6 +583,8 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     private void waitForCraneCamera() {
         SszZoneRuntimeState ssz = sszState();
         if (ssz == null || !ssz.cutsceneFlag(4)) return;
+        // loc_7B3AC (sonic3k.asm:164329-164342) opens combat only after the pan.
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         attackCounter = 2;
         ssz.setBossLeftX((cameraX() + 0x20) & 0xFFFF);
         ssz.setBossRightX((cameraX() + 0x120) & 0xFFFF);
@@ -883,15 +885,22 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     // --- shared mechanics ---------------------------------------------------------------------
 
     /**
-     * {@code sub_7D312}'s window. The hit itself — {@code collision_property} down one,
-     * {@code sfx_BossHit}, {@code status} bit 6 — is the shared touch pass, which is where the
-     * ROM's {@code Touch_Enemy} does it too; what belongs here is the {@code $20(a0)} countdown
-     * and the {@code bclr #6,status(a0)} that ends it, because {@code sub_7D2D8} is what would
-     * otherwise put the collision byte straight back.
+     * Both Obj_SSZEndBoss (sonic3k.asm:164240-164250) and Obj_SSZ2_Boss
+     * (sonic3k.asm:165130-165140) run sub_7D312 after the routine. On the
+     * killing pass it selects loc_7B81A, whose first wait runs next pass.
      */
     private void applyHitAndFlash() {
         if (!super.state.invulnerable) {
             return;
+        }
+        // sub_7D312 (sonic3k.asm:167127-167168) branches past the flash and
+        // sound on zero hits. The base deferral would skip the next dispatch.
+        if (super.state.hitCount == 0) {
+            hitHandler.triggerDefeat();
+            return;
+        }
+        if (super.state.invulnerabilityTimer == 0) {
+            hitHandler.startHitFeedback();
         }
         // sub_7D312/sub_7D3BE use FixBugs=0: the bright row starts eight bytes
         // after word_7D3D6, overlapping its final dark colour. The fixed branch
@@ -1076,7 +1085,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
             return;
         }
         super.state.routine = 4;
-        // st (_unkFAA8).w: Check_TailsEndPose reads it, and loc_7D078 waits for it to clear.
+        // loc_7B888 marks the defeat landing, before the handover starts the results.
         SszZoneRuntimeState ssz = sszState();
         if (ssz != null) {
             ssz.setMechaSonicBeaten(true);
@@ -1142,8 +1151,12 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
                 // loc_7BCFC: preserve the signed predecrement, independent
                 // AllocateObject calls, and delete only after both attempts.
                 if ((timer = (short) (timer - 1)) >= 0) return;
-                spawnFreeChild(com.openggf.game.sonic3k.ending.EndingKnucklesFlightObjectInstance::new);
-                spawnFreeChild(com.openggf.game.sonic3k.ending.EndingWhiteRestoreObjectInstance::new);
+                // loc_7BCFC (sonic3k.asm:165095-165109): the ending objects are Knuckles' Sky
+                // Sanctuary 2 exit; an isolated act completes here and the ending never starts.
+                com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () -> {
+                    spawnFreeChild(com.openggf.game.sonic3k.ending.EndingKnucklesFlightObjectInstance::new);
+                    spawnFreeChild(com.openggf.game.sonic3k.ending.EndingWhiteRestoreObjectInstance::new);
+                });
                 ObjectLifetimeOps.deleteNoRespawn(this);
             }
             default -> throw new IllegalStateException("Invalid SSZ final defeat stage");
@@ -1245,6 +1258,8 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         p1.clearForcedInputMask(); p1.clearLogicalInputState(); p1.setControlLocked(false);
         p1.setXSpeed((short) 0); p1.setYSpeed((short) 0); p1.setGSpeed((short) 0);
         defeated = false; superMode = true;
+        // loc_7BBE0 (sonic3k.asm:165015-165033).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         super.state.defeated = false; super.state.hitCount = HIT_COUNT;
         collisionFlags = 0x23;
         beginSuperCharge();
@@ -1885,5 +1900,10 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
             // the sheet's own registered line rather than forcing line 0.
             renderer.drawFrameIndex(anim.mappingFrame, getX(), getY(), renderFlipped, false, -1);
         }
+    }
+
+    @Override
+    public boolean playingDefeat() {
+        return defeated && (finalDefeatStage != 0 ? finalDefeatStage < 4 : (flags & (1 << FLAG_DEFEAT_LANDED)) == 0);
     }
 }

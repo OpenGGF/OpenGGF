@@ -5,6 +5,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.level.LevelEntryInitialization;
 
 /**
  * Resolves S3K bootstrap behavior for a zone/act using runtime configuration.
@@ -21,18 +22,28 @@ public final class Sonic3kBootstrapResolver {
     private Sonic3kBootstrapResolver() {
     }
 
+    /** The activation bit alone does not identify a saved start. */
+    static boolean hasSavedOrigin(int zone) {
+        var level = GameServices.levelOrNull();
+        if (level == null) return false;
+        if (level.hasBigRingReturn()) return true;
+        if (zone != Sonic3kZoneIds.ZONE_AIZ) return false;
+        var checkpoint = level.getCheckpointState();
+        return LevelEntryInitialization.isDeclaredReturnEntry(level)
+                || (checkpoint != null && checkpoint.getLastCheckpointIndex() > 0);
+    }
+
     public static Sonic3kLoadBootstrap resolve(int zone, int act) {
         int[] introPos = getIntroStartPosition(zone, act);
         if (introPos == null) {
             return Sonic3kLoadBootstrap.NORMAL; // Zone has no intro
         }
 
-        // ROM: LoadLevelLoadBlock selects the post-intro AIZ resource profile
-        // when Saved2_* state is live for a giant-ring special-stage return
-        // (sonic3k.asm:9763-9775). The return reload must not recreate the
-        // surfing intro just because the global skip-intros option is disabled.
-        var levelManager = GameServices.levelOrNull();
-        if (levelManager != null && levelManager.hasBigRingReturn()) {
+        // LoadLevelLoadBlock (sonic3k.asm:9737-9746) selects AIZ1's post-intro
+        // resources when Last_star_post_hit is set.
+        // SpawnLevelMainSprites (sonic3k.asm:8143-8158) skips installing the plane intro.
+        // A positioned return carries the same entry kind as a live reload.
+        if (hasSavedOrigin(zone)) {
             return new Sonic3kLoadBootstrap(Sonic3kLoadBootstrap.Mode.SKIP_INTRO, null);
         }
 
@@ -41,10 +52,7 @@ public final class Sonic3kBootstrapResolver {
         // A run whose policy starts acts without their intro takes the same skip-intros start.
         boolean skipIntros = config.getBoolean(SonicConfiguration.S3K_SKIP_INTROS)
                 || !com.openggf.game.session.GameplayRunRouting.currentPolicy().zoneIntros();
-        String mainCharacter = resolveActiveMainCharacter(config);
-        boolean nonSonicMain = mainCharacter != null
-                && !mainCharacter.isBlank()
-                && !"sonic".equalsIgnoreCase(mainCharacter.trim());
+        boolean nonSonicMain = !isSonicMain(config);
 
         if (skipIntros || (nonSonicMain && zone != Sonic3kZoneIds.ZONE_SOZ)) {
             return new Sonic3kLoadBootstrap(Sonic3kLoadBootstrap.Mode.SKIP_INTRO, null);
@@ -61,6 +69,22 @@ public final class Sonic3kBootstrapResolver {
         if (zone == Sonic3kZoneIds.ZONE_SOZ && act == 0) return new int[]{0xC0, 0x400};
         // Future zones: add entries here
         return null;
+    }
+
+    /** Native intro eligibility follows the registered movement archetype. */
+    static boolean isSonicMain(SonicConfigurationService config) {
+        String code = resolveActiveMainCharacter(config);
+        if (code == null || code.isBlank() || "sonic".equalsIgnoreCase(code.trim())) return true;
+        var world = SessionManager.getCurrentWorldSession();
+        if (world == null) return false;
+        try {
+            return world.getPlayableCharacterRegistry().find(com.openggf.game.CharacterKey.parsePersisted(code))
+                    .map(definition -> definition.behavesLike() == com.openggf.game.PlayerCharacter.SONIC_ALONE
+                            || definition.behavesLike() == com.openggf.game.PlayerCharacter.SONIC_AND_TAILS)
+                    .orElse(false);
+        } catch (IllegalArgumentException invalidKey) {
+            return false;
+        }
     }
 
     private static String resolveActiveMainCharacter(SonicConfigurationService config) {

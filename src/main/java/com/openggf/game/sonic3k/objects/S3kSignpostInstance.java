@@ -5,6 +5,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.GameRng;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
@@ -14,9 +15,11 @@ import com.openggf.camera.Camera;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomWorldPositionedObject;
@@ -33,7 +36,7 @@ import java.util.logging.Logger;
  * <p>ROM: Obj_Signpost (sonic3k.asm) — falling sign with spin animation,
  * bump-from-below mechanic, and hidden monitor interaction.
  *
- * <p>State machine: INIT -> FALLING -> LANDED -> RESULTS -> AFTER
+ * <p>State machine: INIT -> FALLING -> LANDED -> RESULTS -> AFTER -> DELETE
  */
 public class S3kSignpostInstance extends AbstractObjectInstance
         implements RewindRecreatable, RomWorldPositionedObject {
@@ -54,7 +57,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     private static final Logger LOG = Logger.getLogger(S3kSignpostInstance.class.getName());
 
     // ---- State machine ----
-    private enum State { INIT, FALLING, LANDED, RESULTS, AFTER }
+    private enum State { INIT, FALLING, LANDED, RESULTS, AFTER, DELETE }
 
     /**
      * Engine-only timing adjustment retained until MGZ's real missing ROM
@@ -97,6 +100,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     // ---- Animation ----
     private int animFrame;
     private int animIndex;
+    private final transient com.openggf.game.presentation.CharacterSignRenderer characterSign = new com.openggf.game.presentation.CharacterSignRenderer();
     private int animTimer;
 
     /**
@@ -130,6 +134,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     // Wall bounce margins relative to camera
     private static final int WALL_RIGHT_MARGIN = 0x128;
     private static final int WALL_LEFT_MARGIN = 0x18;
+    private static final int WALL_PROBE_OFFSET = 0x20;
 
     // Landing Y threshold relative to camera
     private static final int LAND_Y_THRESHOLD = 0x50;
@@ -152,9 +157,6 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     private boolean mainEndingPosePending;
     private boolean sidekickEndingPoseApplied;
     private boolean sidekickEndingPoseCheckArmed;
-    private boolean landingSparklePending;
-    private boolean bumpedFromBelow;
-    private boolean preservesPostLandingSparkleGate;
     private boolean preservesPostObjectResultDispatchBoundary;
     private boolean preservesGroundedResultsDispatchBoundary;
     private boolean usesShortResultsChildRetireTail;
@@ -171,14 +173,13 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     }
 
     /**
-     * Creates an end sign whose native post-object screen-event allocation
-     * leaves one final sparkle gate visible after the engine's landing pass.
+     * Creates an end sign allocated by a post-object screen event, whose
+     * results owner keeps that allocation's later dispatch boundary.
      */
     public S3kSignpostInstance(int spawnX, int apparentAct,
-            boolean preservesPostLandingSparkleGate) {
+            boolean preservesPostObjectResultDispatchBoundary) {
         this(spawnX, apparentAct);
-        this.preservesPostLandingSparkleGate = preservesPostLandingSparkleGate;
-        this.preservesPostObjectResultDispatchBoundary = preservesPostLandingSparkleGate;
+        this.preservesPostObjectResultDispatchBoundary = preservesPostObjectResultDispatchBoundary;
     }
 
     S3kSignpostInstance(int spawnX, int apparentAct, int resultsTimerCatchUpEntries,
@@ -247,19 +248,25 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         if (objectManager == null) {
             return null;
         }
+        // Obj_HiddenMonitorMain checks for Obj_EndSign itself, not merely an
+        // occupied Signpost_addr (sonic3k.asm:176137-176144).
         return objectManager.activeObjectsOfType(S3kSignpostInstance.class).stream()
-                .filter(signpost -> !signpost.isDestroyed())
+                .filter(signpost -> !signpost.isDestroyed() && !signpost.deletePending())
                 .findFirst()
                 .orElse(null);
     }
 
-    /**
-     * ROM: Offset_ObjectsDuringTransition shifts Obj_EndSign's position by the
-     * same delta as the players/camera during a seamless act reload (e.g. CNZ
-     * (-$3000, +$200)), so the signpost stays on screen and in Obj_EndSignAfter
-     * after the Act 1 -> Act 2 transition instead of being stranded at its old
-     * Act 1 world position (docs/skdisasm/sonic3k.asm:176353-176370, CNZ1BGE_DoTransition).
-     */
+    boolean deletePending() {
+        return state == State.DELETE;
+    }
+
+    @Override
+    public void onCarriedAcrossSeamlessTransition(int offsetX, int offsetY) {
+        // MGZ1BGE_Transition and CNZ1BGE_DoTransition call Offset_ObjectsDuringTransition
+        // through the carried-object path (sonic3k.asm:106374-106384,107682-107692).
+        offsetNativePositionWordsPreserveSubpixel(offsetX, offsetY);
+    }
+
     @Override
     public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
         worldX = (worldX + offsetX) & 0xFFFF;
@@ -272,17 +279,13 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         if (isDestroyed()) {
             return;
         }
-        if (landingSparklePending && isRomSparkleFrame(vIntRunCount)) {
-            spawnRomSparkle();
-            landingSparklePending = false;
-        }
-
         switch (state) {
             case INIT -> updateInit(player);
             case FALLING -> updateFalling(vIntRunCount, player);
             case LANDED -> updateLanded(player);
             case RESULTS -> updateResults(player);
             case AFTER -> updateAfter(player);
+            case DELETE -> ObjectLifetimeOps.expireDynamic(this);
         }
     }
 
@@ -307,8 +310,10 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             LOG.fine("Could not play signpost SFX: " + e.getMessage());
         }
 
-        // Spawn the stub/post child
-        spawnDynamicObject(new S3kSignpostStubChild(this));
+        // loc_83816 (sonic3k.asm:176230-176237) creates the base from
+        // Child1_EndSignStub (sonic3k.asm:176555-176558). The first free
+        // slot after the sign wins even if a lower slot is free.
+        spawnChild(() -> new S3kSignpostStubChild(this));
 
         state = State.FALLING;
         LOG.fine("S3K Signpost INIT -> FALLING at X=" + worldX + " Y=" + worldY);
@@ -332,23 +337,10 @@ public class S3kSignpostInstance extends AbstractObjectInstance
 
         yVel = romVelocityAfterGravity(yVel);
 
-        // Move (8.8 fixed-point accumulation)
-        subX += xVel;
-        worldX += subX >> 8;
-        subX &= 0xFF;
+        moveByVelocity();
 
-        subY += yVel;
-        worldY += subY >> 8;
-        subY &= 0xFF;
-
-        // Wall bounce
         var camera = services().camera();
-        int camX = camera.getX();
-        if (worldX > camX + WALL_RIGHT_MARGIN) {
-            xVel = -Math.abs(xVel);
-        } else if (worldX < camX + WALL_LEFT_MARGIN) {
-            xVel = Math.abs(xVel);
-        }
+        bounceFromWall(camera.getX());
 
         // Animate spin
         advanceAnimation();
@@ -364,10 +356,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
                 return; // No floor contact yet — keep falling
             }
             landed = true;
-            postLandTimer = initialPostLandTimer(
-                    resultsTimerCatchUpEntries,
-                    preservesPostObjectResultDispatchBoundary,
-                    bumpedFromBelow);
+            postLandTimer = initialPostLandTimer(resultsTimerCatchUpEntries);
             // ROM loc_838AA (docs/skdisasm/sonic3k.asm:176282-176285) is the whole
             // landing branch: it writes routine, $38 bit 0 and the $40 timer, and
             // touches NEITHER velocity nor either sub-pixel. The velocities are
@@ -382,15 +371,33 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             // the bounce while the ROM's drifted, and the two were ~40px apart by
             // the time the player's next bump-box test ran.
             state = State.LANDED;
-            landingSparklePending = preservesPostLandingSparkleGate
-                    && isRomSparkleFrame(vIntRunCount + 1);
             LOG.fine("S3K Signpost FALLING -> LANDED at Y=" + worldY);
         }
     }
 
+    private void bounceFromWall(int cameraX) {
+        // EndSign_CheckWall (sonic3k.asm:176507-176533) tests the camera edge
+        // in the direction of travel, then probes the wall from the new position.
+        boolean movingLeft = xVel < 0;
+        int x = worldX & 0xFFFF;
+        int cameraEdge = (cameraX + (movingLeft ? WALL_LEFT_MARGIN : WALL_RIGHT_MARGIN)) & 0xFFFF;
+        boolean hitWall = movingLeft ? x < cameraEdge : x > cameraEdge;
+        var level = services().levelManager();
+        if (!hitWall && level != null) {
+            var probe = movingLeft
+                    ? ObjectTerrainUtils.checkLeftWallDist(level, x - WALL_PROBE_OFFSET, worldY)
+                    : ObjectTerrainUtils.checkRightWallDist(level, x + WALL_PROBE_OFFSET, worldY);
+            hitWall = probe.distance() < 0;
+        }
+        if (hitWall) {
+            xVel = (short) -xVel;
+        }
+    }
+
     private void spawnRomSparkle() {
-        spawnDynamicObject(new S3kSignpostSparkleChild(
-                worldX, worldY + romSparkleYOffset(services().rng())));
+        // CreateChild6_Simple (sonic3k.asm:177210-177229) copies the
+        // pre-move words. Only an admitted child's dispatch rolls its Y.
+        spawnChild(() -> new S3kSignpostSparkleChild(worldX, worldY));
     }
 
     /**
@@ -491,7 +498,6 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         // xVel/yVel are 8.8 fixed-point
         xVel = kickX;
         yVel = -0x200;
-        bumpedFromBelow = true;
 
         try {
             services().playSfx(Sonic3kSfx.SIGNPOST.id);
@@ -499,6 +505,11 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             LOG.fine("Could not play signpost bump SFX: " + e.getMessage());
         }
 
+        // sub_83A70 (sonic3k.asm:176482-176490) requests the score
+        // before moving the sign. Child6_EndSignScore (sonic3k.asm:176562-176564)
+        // starts at the sign's centre. The award survives a full suffix.
+        spawnChild(() -> new Sonic3kPointsObjectInstance(
+                new ObjectSpawn(worldX, worldY, 0x29, 0, 0, false, 0), services(), 100));
         services().gameState().addScore(100);
         bumpCooldown = BUMP_COOLDOWN;
         LOG.fine("S3K Signpost bumped! xVel=" + xVel);
@@ -589,16 +600,12 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         return (short) timerAfterDecrement < 0;
     }
 
-    static int initialPostLandTimer(int configuredCatchUpEntries,
-            boolean postObjectAllocationBoundary, boolean bumpedFromBelow) {
-        // CNZ's post-object screen event publishes Obj_EndSign after the
-        // engine object walk, so an unbumped sign has already consumed one
-        // native falling/countdown boundary by the time the engine lands it.
-        // A real EndSign_CheckPlayerHit bounce re-phases the falling owner and
-        // retains the full $40 countdown instead (sonic3k.asm:176316-176344,
-        // 176342-176387, 107590-107601).
-        int nativeAllocationCatchUp = postObjectAllocationBoundary && !bumpedFromBelow ? 1 : 0;
-        return Math.max(0, POST_LAND_TIMER - configuredCatchUpEntries - nativeAllocationCatchUp);
+    static int initialPostLandTimer(int configuredCatchUpEntries) {
+        // loc_838AA writes the full $40 countdown on the landing frame
+        // (sonic3k.asm:176282-176285). A screen-event allocation such as
+        // CNZ1BGE_FGRefresh2 still lands on the native frame, so it needs no
+        // allocation catch-up (107593-107651).
+        return Math.max(0, POST_LAND_TIMER - configuredCatchUpEntries);
     }
 
     // =========================================================================
@@ -698,8 +705,8 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         if (sprite == null) {
             return;
         }
-        // Check_TailsEndPose clears Ctrl_2_locked immediately before tail-calling
-        // Set_PlayerEndingPose (sonic3k.asm:182067-182088).
+        // Check_TailsEndPose (sonic3k.asm:182015-182035) clears Ctrl_2_locked
+        // immediately before tail-calling Set_PlayerEndingPose.
         sprite.setControlLocked(false);
         if (sprite.getCpuController() != null) {
             sprite.getCpuController().setController2SignedLocked(false);
@@ -714,7 +721,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         // Set_PlayerEndingPose writes object_control=$81, victory animation,
         // clears spin_dash_flag / Status_Push, and zeroes velocities, but does
         // not set Ctrl_1_locked
-        // (docs/skdisasm/sonic3k.asm:182068-182079). Obj_EndSignLanded only
+        // (docs/skdisasm/sonic3k.asm:182073-182083). Obj_EndSignLanded only
         // locks Ctrl_2 (docs/skdisasm/sonic3k.asm:176289-176309), so Sonic
         // keeps copying raw Ctrl_1 into Ctrl_1_logical while object_control
         // freezes movement; Sonic_RecordPos then stores that live input for
@@ -746,21 +753,48 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     // AFTER
     // =========================================================================
 
+    private void moveByVelocity() {
+        subX += xVel;
+        worldX += subX >> 8;
+        subX &= 0xFF;
+        subY += yVel;
+        worldY += subY >> 8;
+        subY &= 0xFF;
+    }
+
     private void updateAfter(AbstractPlayableSprite player) {
+        // Obj_EndSignAfter rechecks the floor only in Death Egg. MoveSprite
+        // uses the old velocity and normal gravity, unlike Obj_EndSignFall
+        // (sonic3k.asm:176340-176357,36072-36082).
+        if (services().romZoneId() == Sonic3kZoneIds.ZONE_DEZ) {
+            int distance = ObjectTerrainUtils.checkFloorDist(worldX, worldY, Y_RADIUS).distance();
+            if (distance > 0) {
+                moveByVelocity();
+                yVel = (short) (yVel + 0x38);
+            } else {
+                worldY += distance;
+                yVel = 0;
+            }
+        }
+        Camera camera = services().camera();
+        if (camera != null && !isWithinRomAfterRange(worldX, worldY, camera.getX(), camera.getY())) {
+            // loc_83988 -> Go_Delete_Sprite sets status bit 7 and installs
+            // Delete_Current_Sprite for the next dispatch. Obj_EndSign still
+            // returns through its own DPLC and Draw_Sprite tail this pass
+            // (sonic3k.asm:176197-176204,176357-176375,179227-179230,36148-36164).
+            state = State.DELETE;
+            return;
+        }
+        // Check_TailsEndPose tests _unkFAA8 only after the range checks
+        // (sonic3k.asm:182015-182035). A cleared latch cannot reacquire P2.
+        if (!isResultsScreenActive()) {
+            return;
+        }
         if (mainEndingPosePending) {
             mainEndingPosePending = false;
             applyMainPlayerEndingPose(visualControlOwners.acquire(player));
         }
         applyNativeSidekickEndingPose(player);
-        if (isResultsScreenActive()) {
-            return;
-        }
-
-        Camera camera = services().camera();
-        if (camera != null && !isWithinRomAfterRange(worldX, worldY, camera.getX(), camera.getY())) {
-            setDestroyed(true);
-            LOG.fine("S3K Signpost destroyed (off-screen)");
-        }
     }
 
     /**
@@ -837,6 +871,10 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         if (renderer == null || !renderer.isReady()) {
             return;
         }
+        if (characterSign.draw(services(), com.openggf.game.CharacterPresentation.Host.S3K,
+                services().renderManager().getSheet(Sonic3kObjectArtKeys.END_SIGN),
+                animFrame, FACE_FRAMES[getPlayerCharacter().ordinal()], -1, 4, 5, 6,
+                worldX, worldY)) return;
         renderer.drawFrameIndex(animFrame, worldX, worldY, false, false);
     }
 

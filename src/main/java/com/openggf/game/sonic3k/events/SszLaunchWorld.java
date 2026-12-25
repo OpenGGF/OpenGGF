@@ -17,6 +17,7 @@ import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
@@ -25,7 +26,7 @@ final class SszLaunchWorld {
     private SszLaunchWorld() { }
 
     static void begin(ObjectServices services, SszZoneRuntimeState state) {
-        services.objectManager().createDynamicObject(() -> new SszLaunchControllerObjectInstance(
+        var controller = services.objectManager().createDynamicObject(() -> new SszLaunchControllerObjectInstance(
                 new ObjectSpawn(0, 0, 0, 0, 0, false, 0)));
         state.launch().initialize();
         advanceColumns(services, state);
@@ -38,6 +39,15 @@ final class SszLaunchWorld {
                 sprite.setAnimationFrameCount(0);
                 sprite.setControlLocked(true);
                 sprite.clearLogicalInputState();
+                // loc_57308 (sonic3k.asm:115994-116006) locks the two native pad
+                // copies and clears both words. The signed P2 lock also skips
+                // AI at loc_13830 (sonic3k.asm:26235-26245).
+                if (sprite.getCpuController() != null) {
+                    PlayableSpriteInternalAccess.lockController2WithScriptedLogicalInput(sprite, 0, 0);
+                }
+                if (controller != null) {
+                    controller.retainLaunchPlayer(sprite);
+                }
             }
         }
         services.camera().setScrollLocked(true);

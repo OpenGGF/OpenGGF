@@ -6,21 +6,14 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.SpawnCoordinateZeroScalarArgsRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
 
-/**
- * AIZ2 end boss debris child (ROM: loc_47880 → Obj_FlickerMove).
- *
- * <p>Spawned as 6 pieces when the boss is defeated (ROM: ChildObjDat_47BBC).
- * Each piece uses a unique mapping frame ($32-$37) from Map_AIZEndBoss,
- * flies outward at a fixed velocity, and flickers (draws every other frame).
- *
- * <p>ROM attributes: word_47B68 — priority $180 (bucket 3), size $10x$10.
- * Inherits art_tile from parent (ArtTile_AIZEndBoss, priority=1).
- */
+/** One of the six AIZEndBossDebris_Init children (sonic3k.asm:138805-138816). */
 public class AizEndBossDebrisChild extends AbstractObjectInstance
         implements SpawnCoordinateZeroScalarArgsRewindRecreatable {
 
@@ -35,7 +28,7 @@ public class AizEndBossDebrisChild extends AbstractObjectInstance
             { 0x300, -0x200},  // subtype $A: entry 5
     };
 
-    // ROM: ChildObjDat_47BBC offsets from parent position
+    // ChildObjDat_AIZEndBossDebris (sonic3k.asm:139139-139152).
     static final int[][] DEBRIS_OFFSETS = {
             {-0x10, -0x10},
             { 0x10, -0x10},
@@ -48,68 +41,54 @@ public class AizEndBossDebrisChild extends AbstractObjectInstance
     // ROM: mapping_frame = $32 + (subtype / 2) = frames $32-$37
     private static final int FRAME_BASE = 0x32;
 
-    // ROM: MoveSprite applies addi.w #$38,y_vel(a0) each frame
-    private static final int GRAVITY = 0x38;
-
-    // mappingFrame/xVel are non-final so the rewind field capturer reapplies them
-    // after spawn-coordinate recreate uses placeholder index 0.
+    // Captured on rewind after reconstruction with the placeholder child index.
     private int mappingFrame;
-    private int xVel;  // 8:8 fixed-point
-    private int yVel;        // 8:8 fixed-point, modified by gravity each frame
-    private int posX;        // 16-bit pixel
-    private int posY;
-    private int xSub;        // fractional
-    private int ySub;
-    private int flickerCounter;
+    private final SubpixelMotion.State motion;
+    private boolean initialized;
+    private boolean flicker;
+    private boolean pendingDelete;
 
     AizEndBossDebrisChild(int x, int y, int index) {
         super(new ObjectSpawn(x, y, 0, 0, 0, false, 0), "AIZEndBossDebris");
-        this.mappingFrame = FRAME_BASE + index;
-        this.xVel = DEBRIS_VELOCITIES[index][0];
-        this.yVel = DEBRIS_VELOCITIES[index][1];
-        this.posX = x;
-        this.posY = y;
-        this.xSub = 0;
-        this.ySub = 0;
-        this.flickerCounter = 0;
+        mappingFrame = FRAME_BASE + index;
+        motion = new SubpixelMotion.State(x, y, 0, 0,
+                DEBRIS_VELOCITIES[index][0], DEBRIS_VELOCITIES[index][1]);
     }
+
+    @Override public int getX() { return motion.x; }
+    @Override public int getY() { return motion.y; }
+    @Override public boolean isPersistent() { return true; }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        // ROM: MoveSprite — apply 8:8 fixed-point velocity then add gravity
-        int xPos24 = (posX << 8) | (xSub & 0xFF);
-        xPos24 += xVel;
-        posX = xPos24 >> 8;
-        xSub = xPos24 & 0xFF;
-
-        int yPos24 = (posY << 8) | (ySub & 0xFF);
-        yPos24 += yVel;
-        posY = yPos24 >> 8;
-        ySub = yPos24 & 0xFF;
-        yVel += GRAVITY;  // ROM: addi.w #$38,y_vel(a0)
-
-        flickerCounter++;
-
-        // ROM: Sprite_CheckDeleteXY — delete when off-screen
-        int viewportWidth = Math.max(320, services().camera().getWidth());
-        if (Math.abs(posX - services().camera().getX() - viewportWidth / 2) > viewportWidth
-                || Math.abs(posY - services().camera().getY() - 112) > 256) {
-            setDestroyed(true);
+        if (pendingDelete) {
+            ObjectLifetimeOps.expireDynamic(this);
+        } else if (!initialized) {
+            // The first dispatch installs Obj_FlickerMove and draws at rest.
+            initialized = true;
+        } else {
+            pendingDelete = moveOutsideWindow(motion, services().camera().getX(), services().camera().getY());
+            flicker = !flicker;
         }
+    }
+
+    // Obj_FlickerMove (sonic3k.asm:179086-179100) is shared by the
+    // fragments and both arms. Go_Delete_Sprite_3 (179245-179249) changes
+    // the routine in place. The slot remains occupied until the next pass.
+    static boolean moveOutsideWindow(SubpixelMotion.State motion, int cameraX, int cameraY) {
+        SubpixelMotion.moveSprite(motion, SubpixelMotion.S3K_GRAVITY);
+        return isCoarseXOutOfRange(motion.x, cameraX, 0x280)
+                || ((motion.y - cameraY + 0x80) & 0xFFFF) > 0x200;
     }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) return;
-        // ROM: Obj_FlickerMove toggles bit 6 of $38 each frame, draws only when
-        // the bit transitions 1→0 (every other frame). Equivalent: draw on odd frames.
-        if ((flickerCounter & 1) == 0) return;
-
+        if (!initialized || isDestroyed() || pendingDelete || flicker) return;
         ObjectRenderManager rm = services().renderManager();
         if (rm == null) return;
         PatternSpriteRenderer renderer = rm.getRenderer(Sonic3kObjectArtKeys.AIZ_END_BOSS);
         if (renderer == null || !renderer.isReady()) return;
-        renderer.drawFrameIndex(mappingFrame, posX, posY, false, false);
+        renderer.drawFrameIndex(mappingFrame, motion.x, motion.y, false, false);
     }
 
     @Override
@@ -120,7 +99,7 @@ public class AizEndBossDebrisChild extends AbstractObjectInstance
 
     @Override
     public int getPriorityBucket() {
-        // ROM: word_47B68 dc.w $180 → $180/$80 = bucket 3
+        // ObjDat_AIZEndBossDebris uses $180 (bucket 3).
         return 3;
     }
 }

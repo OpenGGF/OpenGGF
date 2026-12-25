@@ -414,6 +414,10 @@ public final class TraceEventFormatter {
     }
 
     private static String summariseStateSnapshot(TraceEvent.StateSnapshot snapshot) {
+        if ("partial_object_pass".equals(snapshot.fields().get("event"))) {
+            return String.format("finished object pass for row %d, VInt return $%06X",
+                    snapshot.fields().get("partial_frame"), snapshot.fields().get("vint_return_pc"));
+        }
         String character = String.valueOf(snapshot.fields().getOrDefault("character", ""));
         String prefix = character == null || character.isBlank()
                 ? "state"
@@ -690,8 +694,8 @@ public final class TraceEventFormatter {
     }
 
     private static String summariseWriteHits(String label,
-                                             List<? extends Record> xHits,
-                                             List<? extends Record> yHits) {
+                                             List<?> xHits,
+                                             List<?> yHits) {
         List<String> parts = new ArrayList<>();
         appendWriteHits(parts, "x", xHits);
         appendWriteHits(parts, "y", yHits);
@@ -699,10 +703,10 @@ public final class TraceEventFormatter {
     }
 
     private static void appendWriteHits(List<String> parts, String axis,
-                                        List<? extends Record> hits) {
+                                        List<?> hits) {
         int limit = Math.min(4, hits.size());
         for (int i = 0; i < limit; i++) {
-            Record record = hits.get(i);
+            Object record = hits.get(i);
             int pc;
             int value;
             if (record instanceof TraceEvent.VelocityWrite.Hit hit) {

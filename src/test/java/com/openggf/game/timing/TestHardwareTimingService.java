@@ -169,6 +169,33 @@ class TestHardwareTimingService {
     }
 
     @Test
+    void workSubmittedDuringPreparationJoinsTheNextSchedulerCall() {
+        HardwareTimingService service = new HardwareTimingService(
+                new RomWorkBudgetScheduler(Map.of(POST_OBJECTS, 3)));
+        byte[] payload = {1};
+        HardwareWorkHandle first = service.submit(submission(
+                HardwareWorkKind.KOS_MODULE_QUEUE, payload, new TestPreparation(1, payload) {
+                    @Override
+                    public boolean stepOneWorkUnit() {
+                        service.submit(submission(1, new byte[] {3}));
+                        return super.stepOneWorkUnit();
+                    }
+                }));
+        HardwareWorkHandle second = service.submit(submission(1, new byte[] {2}));
+
+        service.service(POST_OBJECTS);
+
+        List<HardwareWorkHandle> pending = service.pendingHandles();
+        assertEquals(3, pending.size());
+        assertTrue(service.isReady(first));
+        assertTrue(service.isReady(second));
+        assertFalse(service.isReady(pending.getLast()));
+
+        service.service(POST_OBJECTS);
+        assertTrue(service.isReady(pending.getLast()));
+    }
+
+    @Test
     void configuredBoundaryOwnsIntegerWorkBudget() {
         HardwareTimingService service = new HardwareTimingService(
                 RomWorkBudgetScheduler.oneWorkUnitAt(POST_OBJECTS));
@@ -283,11 +310,22 @@ class TestHardwareTimingService {
         service.service(POST_OBJECTS);
         service.service(VINT_SERVICE);
 
-        authority.admitRecordedSuppressedRowCompletion(
+        authority.admitRecordedDeferredCompletion(
                 PRE_MAIN_LOOP, handle.kind(), handle.ordinal(),
                 handle.submissionFingerprint());
 
         assertTrue(service.isReady(handle));
+    }
+
+    @Test
+    void deferredPreMainLoopAdmissionCannotSkipTheVintService() {
+        HardwareTimingService service = new HardwareTimingService();
+        RecordedCompletionAuthority authority = service.beginRecordedAdmission();
+        HardwareWorkHandle handle = service.submit(submission(1, new byte[] {46}));
+        service.service(POST_OBJECTS);
+        assertThrows(IllegalStateException.class, () -> authority.admitRecordedDeferredCompletion(
+                PRE_MAIN_LOOP, handle.kind(), handle.ordinal(), handle.submissionFingerprint()));
+        assertFalse(service.isReady(handle));
     }
 
     @Test
@@ -301,7 +339,7 @@ class TestHardwareTimingService {
 
             IllegalArgumentException error = assertThrows(
                     IllegalArgumentException.class,
-                    () -> authority.admitRecordedSuppressedRowCompletion(
+                    () -> authority.admitRecordedDeferredCompletion(
                             boundary, handle.kind(), handle.ordinal(),
                             handle.submissionFingerprint()));
 
@@ -526,6 +564,11 @@ class TestHardwareTimingService {
 
     private static HardwareWorkSubmission submission(
             HardwareWorkKind kind, int workUnits, byte[] payload) {
+        return submission(kind, payload, new TestPreparation(workUnits, payload));
+    }
+
+    private static HardwareWorkSubmission submission(
+            HardwareWorkKind kind, byte[] payload, HardwareWorkPreparation preparation) {
         return new HardwareWorkSubmission(
                 kind,
                 0x1000 + payload[0],
@@ -535,7 +578,7 @@ class TestHardwareTimingService {
                 "KosM",
                 1,
                 false,
-                new TestPreparation(workUnits, payload));
+                preparation);
     }
 
     private record PreparationSnapshot(int remainingUnits, byte[] payload)
@@ -555,7 +598,7 @@ class TestHardwareTimingService {
         }
     }
 
-    private static final class TestPreparation implements HardwareWorkPreparation {
+    private static class TestPreparation implements HardwareWorkPreparation {
         private int remainingUnits;
         private final byte[] payload;
 

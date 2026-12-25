@@ -8,12 +8,11 @@ real title card slides in and its music starts. Clear all five and he turns **Su
 golden, ringed by Flickies, to the invincibility theme, bursting every pillar he touches.
 Then the tour begins again, faster.
 
-This is an S3K **mod scene** for OpenGGF's JVM build (Mod API 0.7 candidate). Everything you
+This **mod scene** runs in both the native and Java builds of OpenGGF. Everything you
 see and hear comes from **your own locked-on Sonic 3 & Knuckles ROM** at runtime: Tails'
 frames and animation scripts, his spinning tails, the zone backdrops and their parallax, the
 pillars, the ground, the title cards and their lettering, the HUD digits, badniks, Eggman, the
-music and the sounds. The jar contains only code and a manifest. Native builds cannot load
-code mods.
+music and the sounds. The jar contains only code and a manifest.
 
 It is also the finished game of the [Flappy Tails tutorial](../../docs/modding/guides/flappy-tails/README.md),
 which builds it step by step. Its first part asks whether you want to change the native game
@@ -110,7 +109,8 @@ again.
 | Title cards | `titleCard(zone, act)`, slid in at the ROM's speeds and timings |
 | "FLAPPY TAILS", "GET READY", "GAME OVER" | letters cut back out of every zone's title-card name |
 | Score digits | `ArtUnc_HUDDigits` through `tiles(...)` |
-| Rings, explosions, badniks, Eggman, Flickies | `StockSceneArt` recipes with the zones' ROM palettes |
+| Rings, explosions, badniks, Eggman | `StockSceneArt` recipes with the zones' ROM palettes |
+| Super Tails and his Flickies | `PalCycle_SuperTails` and `PalCycle_SuperSonic` read with `palette(...)`; the birds are `ArtKosM_SuperTailsBirds` |
 | Music and sound | the running S3K sound driver, by `mus_*` and `sfx_*` id |
 
 ## How it is made
@@ -158,21 +158,18 @@ and raise `TOUR_LENGTH`. The engine pictures five acts today.
 
 ## Testing and captures
 
-The engine suite builds this mod from source and plays it:
+From an unpacked creator kit, run the [project tests](../../docs/modding/guides/flappy-tails/09-tests-and-promo.md)
+without a ROM.
 
-- `TestFlappyTailsExample` (no ROM): packages and validates the jar, then runs the mod's own
-  tests in `src/test/java`: the flight port against the routine, course fairness over many
-  seeds, the ring-loss pattern, Super Tails and the records file.
-- `TestFlappyTailsScene` (S3K ROM): every zone pictured, the lettering spells its words, a
-  real flight crashes into the results and saves records, the menus work, and the autopilot
-  flies the whole tour into Super Tails without a fault.
-- `TestFlappyTailsTutorial`: the tutorial's checkpoints build, validate, play, and share the
-  finished game's classes byte for byte.
-
-```bash
-python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestFlappyTails*" \
-  "-Ds3k.rom.path=/absolute/path/to/your/s3k.gen" test
+```sh
+python3 tools/build_project.py examples/flappy-tails --doctor --test --testkit mod-testkit.jar
+python3 tools/build_project.py examples/flappy-tails --test --testkit mod-testkit.jar
 ```
+
+These exercise flight, course generation, ring loss, Super Tails and records.
+To check the graphics and sound, play with your own Sonic 3 & Knuckles ROM.
+Watch for the zone changes and title cards, then check the results and records
+after a crash. In an engine checkout, use the capture tool for a longer run.
 
 `FlappyScene.debugJump` lists the debug commands. `ExampleModCapture` plays them for pictures,
 video and sound; with the autopilot it flies a whole tour unattended:
@@ -192,14 +189,14 @@ java --enable-native-access=ALL-UNNAMED -cp "$CP" com.openggf.mods.code.ExampleM
 - Badniks hover and bob; they do not run their ROM behaviour. Flying Tails cannot hurt them,
   as in the game, except as Super Tails.
 - The flight is the ROM's; the rest (course, scoring, medals, Super Tails' trigger) is this
-  mod's own design. Super Tails borrows the game's sound, music and Flickies but not its
-  palette cycle: his glow is a tint.
+  mod's own design. Super Tails has the game's sound, music, palette cycles and Flicky art, but
+  his Flickies circle him instead of hunting badniks.
 - `ExampleModCapture` renders as fast as it can with offline audio: it shows the game, not
   controller latency.
 
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md)
+See [setup](../../docs/modding/getting-started.md)
 for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports
 artifact-only builds and explicit ROM paths:
 
@@ -211,3 +208,10 @@ Explicit paths create isolated development configuration and saves; no ROM is co
 The creator kit exports this example with a portable POM and `tools/build_project.py`. Only
 production sources and resources enter the validated jar. Read
 [recipient installation](../../docs/modding/installing-mods.md) before sharing.
+
+## Translations
+
+Player-visible strings live in `src/main/resources/i18n/source/flappy-tails.arb` with translations
+for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. Strings outside the compact
+bitmap font fall back to `SceneCanvas.text`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

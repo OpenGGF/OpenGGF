@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.specialstage;
 
+import com.openggf.control.TouchStageControls;
+
 import com.openggf.audio.GameMusic;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
@@ -29,8 +31,25 @@ import java.util.Optional;
  * S3K special stages are accessed via giant rings hidden in levels.
  * Each stage awards one of seven Chaos Emeralds upon successful completion.
  */
-public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.openggf.game.internal.NativeSpecialStagePacing, SpecialStageResultsEntry, S3kSpecialStageWorldAccess.ContextualResults {
+public class Sonic3kSpecialStageProvider implements SpecialStageProvider, TouchStageControls, com.openggf.game.internal.NativeSpecialStagePacing, SpecialStageResultsEntry, S3kSpecialStageWorldAccess.ContextualResults,
+        com.openggf.game.internal.NativeSpecialStageStartup,
+        com.openggf.game.internal.NativeSpecialStageResultsClock,
+        com.openggf.game.nativemenu.NativeMenuSpecialStage, com.openggf.game.internal.SpecialStageEntryWhiteOut {
+    @Override public Directions touchDirections() { return Directions.FORWARD_AND_HORIZONTAL; }
+
     private final Sonic3kSpecialStageManager manager;
+
+    /** Receives a Blue Spheres stage's outcome: cleared, and {@code Special_stage_rings_left}. */
+    public interface BlueSpheresReturn {
+        com.openggf.game.GameMode finished(boolean cleared, int ringsLeft);
+    }
+
+    private record BlueSpheresEntry(com.openggf.game.sonic3k.bluespheres.S3kBlueSpheresStage stage,
+                                    com.openggf.game.PlayerCharacter character, BlueSpheresReturn onReturn) { }
+
+    // Armed by the Blue Spheres screen; consumed by the next stage start and
+    // retained until that stage hands control back.
+    private BlueSpheresEntry blueSpheres;
     private SpecialStageViewport viewport = SpecialStageViewport.nativeViewport();
 
     // Results entry clears the stage manager before constructing its screen. The
@@ -56,6 +75,16 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
     @Override
     public SpecialStageViewport getSpecialStageViewport() {
         return viewport;
+    }
+
+    @Override
+    public boolean awaitsResultsEntryVblank() {
+        // loc_84C2 (sonic3k.asm:10773-10780) and loc_853E (sonic3k.asm:10809-10813)
+        // both wait before Process_Sprites. The results loop continues this
+        // clock at loc_2E24C (sonic3k.asm:63243-63256).
+        // NativeSpecialStageStartup owns the masked setup and first wait
+        // separately. Neither goes through the ordinary stage scan.
+        return true;
     }
 
     @Override
@@ -116,7 +145,7 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
 
     @Override
     public boolean supportsRewind() {
-        return true;
+        return !manager.hasRepresentedStartup();
     }
 
     @Override
@@ -150,7 +179,45 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
         java.util.Objects.requireNonNull(policy, "policy");
         resultsRingsRemaining = -1;
         manager.reset();
+        if (blueSpheres != null) {
+            manager.initializeBlueSpheres(blueSpheres.stage(), blueSpheres.character());
+            return;
+        }
         manager.initialize(stageIndex);
+    }
+
+    /**
+     * Arms the next stage start as a Blue Spheres stage. The screen that arms it
+     * stays open and is resumed through {@code onReturn}.
+     */
+    public void armBlueSpheres(com.openggf.game.sonic3k.bluespheres.S3kBlueSpheresStage stage,
+                               com.openggf.game.PlayerCharacter character, BlueSpheresReturn onReturn) {
+        blueSpheres = new BlueSpheresEntry(java.util.Objects.requireNonNull(stage, "stage"),
+                java.util.Objects.requireNonNull(character, "character"),
+                java.util.Objects.requireNonNull(onReturn, "onReturn"));
+    }
+
+    /** Drops an armed or running Blue Spheres route (the visit closed). */
+    public void disarmBlueSpheres() {
+        blueSpheres = null;
+    }
+
+    @Override
+    public boolean returnsToNativeMenu() {
+        return blueSpheres != null;
+    }
+
+    @Override
+    public com.openggf.game.GameMode finishNativeMenuStage(boolean cleared) {
+        BlueSpheresEntry entry = java.util.Objects.requireNonNull(blueSpheres, "no native stage is running");
+        int ringsLeft = manager.getRingsLeft();
+        disarmBlueSpheres();
+        return entry.onReturn().finished(cleared, ringsLeft);
+    }
+
+    @Override
+    public void completeEntryWhiteOut() {
+        manager.completeEntryWhiteOut();
     }
 
     @Override
@@ -159,9 +226,36 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
     }
 
     @Override
+    public void installSpecialStageStartupAdmission(
+            com.openggf.game.internal.NativeLevelLoadPhaseAdmission admission) {
+        manager.installSpecialStageStartupAdmission(admission);
+    }
+
+    @Override
+    public Phase startupPhase() {
+        return manager.startupPhase();
+    }
+
+    @Override
+    public void continueMaskedSetup() {
+        manager.continueMaskedSetup();
+    }
+
+    @Override
+    public boolean completeFirstWait() {
+        return manager.completeFirstWait();
+    }
+
+    @Override
     public boolean isEntryFadeToWhiteActive() {
         return manager.isEntryFadeToWhiteActive();
     }
+
+    private boolean titleDemoPending;
+
+    public void armTitleDemo() { titleDemoPending = true; }
+
+    public boolean titleDemoMainLoopReady() { return manager.titleDemoMainLoopReady(); }
 
     @Override
     public void initializeStage(int stageIndex,
@@ -171,7 +265,14 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, com.op
         java.util.Objects.requireNonNull(rewardKind, "rewardKind");
         resultsRingsRemaining = -1;
         manager.reset();
-        manager.initialize(stageIndex, rewardKind);
+        if (blueSpheres != null) {
+            manager.initializeBlueSpheres(blueSpheres.stage(), blueSpheres.character());
+            return;
+        }
+        boolean titleDemo = titleDemoPending;
+        titleDemoPending = false;
+        manager.initialize(stageIndex, rewardKind,
+                titleDemo ? com.openggf.game.PlayerCharacter.SONIC_AND_TAILS : null);
     }
 
     @Override

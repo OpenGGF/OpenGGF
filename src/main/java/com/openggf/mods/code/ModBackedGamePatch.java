@@ -30,6 +30,7 @@ public final class ModBackedGamePatch implements GamePatch {
             com.openggf.game.sonic2.dataselect.S2SaveFinding> saveFindingSink;
     private final RomArtSheetSource romArtSource;
     private final String contentId;
+    private com.openggf.mods.ModMessageCatalog messages;
 
     /**
      * Source of materialized ROM-art sheets; injectable for tests. Engine-internal — must never
@@ -53,6 +54,35 @@ public final class ModBackedGamePatch implements GamePatch {
             }
             public Map<String, ObjectSpriteSheet> materialize(String owner, Map<String, RomArtRequest> requests,
                     PatchContext context) {
+                if (requests.values().stream().anyMatch(r -> r.programPath() != null)) {
+                    if (context == null) throw new ModRegistrationException(owner, "MOD_ROM_ART_INVALID", "Program art requires PatchContext", null, null);
+                    var stock = com.openggf.game.GameModuleRegistry.createStockModule(GameId.fromCode(baseGameId));
+                    var media = com.openggf.game.internal.HostedGameMedia.of(stock);
+                    if (media == null) throw new ModRegistrationException(owner, "MOD_ROM_ART_INVALID", "Host has no file-addressed stock media", null, null);
+                    Map<String, ObjectSpriteSheet> result = new java.util.LinkedHashMap<>();
+                    try {
+                        var opened = media.openConfiguredMedia(context.configService());
+                        try (java.io.Closeable lease = opened instanceof java.io.Closeable closeable ? closeable : () -> {}) {
+                            for (var entry : requests.entrySet()) {
+                                if (entry.getValue().programPath() == null) continue;
+                                try (var input = opened.openAsset(entry.getValue().programPath())) {
+                                    int limit = Math.toIntExact(ModInputLimits.production().maxAssetBytes());
+                                    byte[] bytes = input.readNBytes(Math.addExact(limit, 1));
+                                    if (bytes.length > limit) throw new IOException("Program art file exceeds production asset limit");
+                                    try (var view = com.openggf.data.Rom.fromReader(new com.openggf.data.RomByteReader(bytes), entry.getValue().programPath())) {
+                                        result.putAll(RomArtMaterializer.materialize(owner, Map.of(entry.getKey(), entry.getValue()), view, ModInputLimits.production()));
+                                    }
+                                }
+                            }
+                        }
+                    } catch (IOException e) {
+                        throw new ModRegistrationException(owner, "MOD_ROM_ART_INVALID", "Program art unavailable", null, e);
+                    }
+                    Map<String, RomArtRequest> cartridge = new java.util.LinkedHashMap<>();
+                    requests.forEach((key, request) -> { if (request.programPath() == null) cartridge.put(key, request); });
+                    if (!cartridge.isEmpty()) result.putAll(materialize(owner, cartridge, context));
+                    return result;
+                }
                 if (context == null) {
                     if (requests.values().stream().anyMatch(r -> !usesHostS2Rom(r.source(), baseGameId)))
                         throw new ModRegistrationException(owner, "MOD_ROM_ART_INVALID", "Named art requires PatchContext", null, null);
@@ -81,6 +111,12 @@ public final class ModBackedGamePatch implements GamePatch {
 
     private static boolean usesHostS2Rom(LogicalRom source, String baseGameId) {
         return source == LogicalRom.S2 && GameId.S2.code().equals(baseGameId);
+    }
+
+    /** Engine-internal: the owner's validated text catalog, handed to its startup scene. */
+    void installMessages(com.openggf.mods.ModMessageCatalog catalog) {
+        if (!catalog.ownerModId().equals(plan.ownerModId())) throw new IllegalArgumentException("Catalog belongs to another mod");
+        messages = catalog;
     }
 
     public ModBackedGamePatch(ModRegistrationPlan plan) {
@@ -127,6 +163,10 @@ public final class ModBackedGamePatch implements GamePatch {
                 && !plan.preparedObjectArt().keySet().equals(plan.objectArt().keySet())) {
             throw new IllegalArgumentException("Backing patch requires validated object art");
         }
+        if (!plan.playableArt().isEmpty()
+                && !plan.preparedPlayableArt().keySet().equals(plan.playableArt().keySet())) {
+            throw new IllegalArgumentException("Backing patch requires validated playable art");
+        }
         if (!plan.preparedZones().isEmpty() && plan.preparedZones().size() != plan.zones().stream().mapToInt(zone -> zone.acts().size()).sum()) {
             throw new IllegalArgumentException("Backing patch requires validated mod zones");
         }
@@ -136,6 +176,9 @@ public final class ModBackedGamePatch implements GamePatch {
         }
         if (!plan.characters().isEmpty() && faultBoundary == null) {
             throw new IllegalArgumentException("Mod characters require an installed fault boundary");
+        }
+        if (!plan.levelPlacements().isEmpty() && faultBoundary == null) {
+            throw new IllegalArgumentException("Placement plans require an installed fault boundary");
         }
         if (plan.startupScene() != null && faultBoundary == null) {
             throw new IllegalArgumentException("Mod startup scenes require an installed fault boundary");
@@ -155,7 +198,7 @@ public final class ModBackedGamePatch implements GamePatch {
         return plan.baseGameId().equals(request.gameId());
     }
     @Override public Set<LogicalRom> romPrerequisites() {
-        return plan.romObjectArt().values().stream().map(RomArtRequest::source)
+        return plan.romObjectArt().values().stream().filter(request -> request.programPath() == null).map(RomArtRequest::source)
                 .filter(source -> !usesHostS2Rom(source, plan.baseGameId()))
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
@@ -205,9 +248,17 @@ public final class ModBackedGamePatch implements GamePatch {
         Map<String, ObjectSpriteSheet> romSheets = plan.romObjectArt().isEmpty()
                 ? Map.of()
                 : romArtSource.materialize(plan.ownerModId(), plan.romObjectArt(), context);
+        com.openggf.game.PlayableArtOverlay localPlayableArt = plan.preparedPlayableArt().isEmpty()
+                ? null : com.openggf.game.PlayableArtOverlay.of(plan.preparedPlayableArt());
         GameModule decorated = new DelegatingGameModule(base, id()) {
+            private final com.openggf.level.RegisteredLevelPlacements registeredPlacements =
+                    plan.levelPlacements().isEmpty() ? null : publishLevelPlacements(
+                            super.getGameService(com.openggf.level.RegisteredLevelPlacements.class),
+                            super.getObjectPlacementEncoding());
+
             private com.openggf.game.PlayableCharacterRegistry playableCharacters;
             private com.openggf.game.ObjectArtProvider objectArtProvider;
+            private com.openggf.game.ObjectArtProvider inheritedObjectArtProvider;
             private com.openggf.game.ZoneRegistry zoneRegistry;
             private com.openggf.game.LevelEventProvider levelEvents;
             private com.openggf.game.dataselect.DataSelectHostProfile dataSelectHost;
@@ -367,7 +418,14 @@ public final class ModBackedGamePatch implements GamePatch {
                     return type.cast(catalog);
                 }
                 if (type == OwnedSceneFactory.class && plan.startupScene() != null) {
-                    return (T) new OwnedSceneFactory(plan.ownerModId(), plan.startupScene(), faultBoundary);
+                    return (T) new OwnedSceneFactory(plan.ownerModId(), plan.startupScene(), faultBoundary, messages);
+                }
+                if (type == com.openggf.level.RegisteredLevelPlacements.class && !plan.levelPlacements().isEmpty()) {
+                    return type.cast(registeredPlacements);
+                }
+                if (type == com.openggf.game.PlayableArtOverlay.class && localPlayableArt != null) {
+                    var inherited = super.getGameService(com.openggf.game.PlayableArtOverlay.class);
+                    return type.cast(inherited == null ? localPlayableArt : inherited.merge(localPlayableArt));
                 }
                 return super.getGameService(type);
             }
@@ -383,11 +441,13 @@ public final class ModBackedGamePatch implements GamePatch {
 
             @Override
             public synchronized com.openggf.game.ObjectArtProvider getObjectArtProvider() {
-                if (objectArtProvider == null) {
-                    com.openggf.game.ObjectArtProvider inherited = super.getObjectArtProvider();
-                    objectArtProvider = (plan.preparedObjectArt().isEmpty() && romSheets.isEmpty())
-                            ? inherited
-                            : ModArtOverlayProvider.decorate(inherited, plan.preparedObjectArt(), romSheets);
+                var inherited = super.getObjectArtProvider();
+                if (plan.preparedObjectArt().isEmpty() && romSheets.isEmpty()) {
+                    return inherited;
+                }
+                if (objectArtProvider == null || inheritedObjectArtProvider != inherited) {
+                    objectArtProvider = ModArtOverlayProvider.decorate(inherited, plan.preparedObjectArt(), romSheets);
+                    inheritedObjectArtProvider = inherited;
                 }
                 return objectArtProvider;
             }
@@ -502,4 +562,30 @@ public final class ModBackedGamePatch implements GamePatch {
                     "Unable to prepare additive-zone data", null, e);
         }
     }
+    /** Private-constructor lookup preserves level -> mods package direction and opaque authority. */
+    private com.openggf.level.RegisteredLevelPlacements publishLevelPlacements(
+            com.openggf.level.RegisteredLevelPlacements inherited,
+            com.openggf.level.objects.ObjectPlacementEncoding encoding) {
+        try {
+            var type = com.openggf.level.RegisteredLevelPlacements.class;
+            // API 29 lacks privateLookupIn. Grant access only to this engine-owned constructor,
+            // as for SceneMouse, without exposing a private lookup or a public placement factory.
+            var declared = type.getDeclaredConstructor(String.class, String.class, Map.class,
+                    java.util.function.Consumer.class, type, com.openggf.level.objects.ObjectPlacementEncoding.class);
+            if (type.getClassLoader() != ModBackedGamePatch.class.getClassLoader()
+                    || !java.lang.reflect.Modifier.isPrivate(declared.getModifiers())) {
+                throw new IllegalAccessException("Registered placement authority must be private and engine-owned");
+            }
+            declared.setAccessible(true);
+            var constructor = java.lang.invoke.MethodHandles.lookup().unreflectConstructor(declared);
+            java.util.function.Consumer<Runnable> ownerBoundary = callback -> faultBoundary.run(plan.ownerModId(), callback);
+            return (com.openggf.level.RegisteredLevelPlacements) constructor.invoke(
+                    plan.ownerModId(), plan.baseGameId(), plan.levelPlacements(), ownerBoundary, inherited, encoding);
+        } catch (RuntimeException | Error failure) {
+            throw failure;
+        } catch (Throwable failure) {
+            throw new IllegalStateException("Cannot publish registered level placements", failure);
+        }
+    }
+
 }

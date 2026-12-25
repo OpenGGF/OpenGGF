@@ -10,17 +10,31 @@ and report-interpretation tasks do not need a new capture. Discover fixture and
 class names from current files rather than a fixed GHZ/MZ inventory:
 
 ```bash
-rg --files src/test | rg 'TestS1.*TraceReplay|traces/s1/.*/metadata.json'
+rg --files src/test | rg 'TestS1.*(TraceReplay|RunChain|RunPrefix)|traces/s1/.*/metadata.json'
 ```
 
 ## Run an existing fixture
 
-Use JDK 25. The queue wrapper discovers the Sonic 1 REV01 ROM; confirm its ROM line
-reports `sonic1.rom.path` found:
+Use JDK 25. `tools/testing/maven_queue.py` schedules through `agent-run` and
+discovers the Sonic 1 REV01 ROM; confirm its ROM line reports `sonic1.rom.path`
+found:
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=<TestClass>" test
+# Canonical S1 clean-boot chain or dedicated S1 replay (-Ptrace-replay):
+python3 tools/testing/maven_queue.py --suite trace "-Dtest=TestS1CompleteEmeraldRunChain"
+python3 tools/testing/maven_queue.py --suite trace "-Dtest=TestS1Ghz1TraceReplay"
+
+# Localise a single S1 gameplay segment in a fresh session:
+python3 tools/testing/maven_queue.py --suite segment s1/ghz1_completerun
+
+# Only S1 standalones without dedicated replay classes (no run chains):
+python3 tools/testing/maven_queue.py --suite trace-torture --filter '^s1/' "-Dtest=TestTraceFleetTorture"
 ```
+
+Do not add new per-segment or per-zone-slice Java wrapper classes;
+`TestTraceSegmentLocalizer` (`--suite segment`) and `TestTraceFleetTorture`
+(`--suite trace-torture`) resolve S1 zone/act mappings (including SBZ3 and FZ)
+from `metadata.json` automatically.
 
 Check skips and the newly written report under the current worktree's
 `target/trace-reports/`. Inspect the first failing frame/field and error count;
@@ -47,8 +61,10 @@ column tables or infer a field's meaning from its name alone.
 
 ## Evidence boundary
 
-Physics and auxiliary trace data compare behavior; they do not hydrate gameplay
-state. Timing admission has only the dedicated contract's permitted shapes.
+Use physics and auxiliary data for comparison. The [carried-state contract](../../../docs/architecture/designs/2026-11-03-segment-carried-run-state.md)
+permits a bounded import only at standalone segment entry. Never import on
+a run continuation or synchronise gameplay mid-run. Timing admission follows
+the [hardware-timing contract](../../../docs/architecture/designs/2026-07-27-cross-game-hardware-timing-trace-contract.md).
 Consult that contract before modifying queue/lag inputs rather than extrapolating
 from another game's recorded coverage.
 

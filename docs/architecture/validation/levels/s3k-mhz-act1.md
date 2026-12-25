@@ -1,5 +1,10 @@
 # S3K Mushroom Hill Act 1 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+Check the sloped mushroom platform while the parachute still controls the
+player. An act return with a retained respawn table must preserve confirmed
+enemy defeats.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -11,6 +16,73 @@ Canonical act `S3K_MUSHROOM_HILL_1`, ROM `$700`, engine zone 7 / act index 0.
 Incoming normal level entry; outgoing seamless MHZ2 (`$701`) with coordinate
 rebase, carried objects/resources and in-level title ownership. Status: integrated
 implementation reviewed historically; current campaign act certification pending.
+
+## Post Two Ambush local prototype — 2026-10-07
+
+This separate [maintained mod](../../../../examples/hardened-s3k/README.md) uses
+the native second post, not a cold whole-act route. Its supported cell is
+locked-on World S3K, solo native Sonic, donor off, 320px and no-save. Other
+characters, teams, widths, donors, bosses and stage detours remain outside this
+prototype. It adds no certification to the stock campaign cells below.
+
+The production sensor survey found floor at `0x1BF..0x1C6` across
+`0x1D00..0x1DB0`, with clear headroom to `0x80`; the shelf drops beyond
+`0x1DC0`. The room is bounded by `(0x1D10,0x100)..(0x1DB8,0x1D0)`. Native post
+`(0x1D60,0x1A8)`, subtype 2, and the spring/mushroom platform beyond the room
+are untouched. No original ring lies on this shelf; the plan adds one native
+ring at `(0x1D70,0x1A8)` with engine-assigned identity. The fresh entrance is
+`(0x1D30,0x1A8)`, the sentry `(0x1DA0,0x1AD)`, and exit `(0x1DB0,0x1AC)`.
+This survey establishes authoring geometry; it does not itself prove combat.
+
+| Obligation | Maintained check / current evidence |
+| --- | --- |
+| Native decode, geometry and preserved protected inventory | Both ROM-backed checks passed with zero skips. Concrete native objects, ring inventory, terrain and PLC are preserved. |
+| Physical post contact and two real death reloads | Passed: real native collision activates index 2, followed by two production death reloads. No checkpoint fixture is counted as combat evidence. |
+| Safe/failure paths, ordinary ring/shield/hurt dispatch | Passed: real safe/fatal paths, native ring loss and all three elemental shields use stock hurt dispatch. |
+| Projectile recreation and two restore/forward replay cycles | Passed: native safe-ring/danger volleys, ring loss, all three elemental shields, projectile recreation and two whole-registry 60-tick restore/forward cycles. |
+| Packaged title, entry holds, pause, real checkpoint menu retry and owner abort | `TestHardenedPrototype`: eight packaged/native cases pass with zero skips after neutral entry and mandatory native-card consumption. Includes two real checkpoint menu retries, pre-contact fresh attempts, entry restore/forward cycles, owner-fault return and (2026-10-08 polish) the fatal native death arc ending before S3K's restart row with two restore/forward cycles and a post retry. |
+| Fresh entry/checkpoint/death/stage-return precedence and no-save attachment | 55 focused cases passed with zero skips; the corrected native fresh-camera/checkpoint method also passes. Stock death camera remains `0x1CC0`. |
+| Actual GPU title/tells/transitions and final ROM PCM | Final composition including 33d: safe 1316/fatal 715 GPU frames with stereo 48k PCM, plus source-attributed c732 native1376-row safe walkthrough and 337-row missing-ROM recovery inspected. First PLAY includes Sonic/foreground; both volleys, clear/fatal, post retry and separate fresh entry are observed. Native device capture uses an explicitly owned frameless workaround; caller/HID/speaker limits are in the implementation plan. Polish recaptures (2026-10-08, `d31b9c197`): safe 1316/fatal 715 GPU frames, native safe 1376/fatal 715 rows with genuine key edges, and a matched SFX-muted PCM control; safe-path player/camera/checkpoint state is byte-identical to the 33d capture. |
+
+The [implementation plan](../../plans/2026-10-07-hardened-s3k-prototype.md) and
+[blueprint](../../designs/2026-10-07-hardened-s3k-blueprint.md) preserve the
+original base, contract decisions and later-stage limits. The outside-repository ledger records exact commands and corrected fixture failures.
+The completed 3032-class combined run has 28 qualified inherited ordinary failures,
+zero errors and 62 exact matched skips. Its one owned facade-size guard failure
+was resolved by unchanged-algorithm extraction, 158 focused passes and678 fresh
+guard passes, all without skips. Actual33d composition adds 74 focused capture/
+API/SDK/prototype passes, with no errors/skips and byte-identical final CSV/PCM.
+These are source-attributed checks, not a green whole suite, trace pass or stock
+full-act certification. The 2026-10-08 Opus polish changes presentation, cues and
+the fatal-hit hold only; its focused 56 passes and 678 fresh guard passes are in
+the implementation plan. Separate promo precedes PR delivery; later campaign cells
+remain unchanged.
+
+### December integration, 16 December 2026
+
+The encounter begins on the shelf past the stock MHZ1 fly-in. A solo
+team still gets a temporary Tails at that entrance. In the first replay
+he collected the recovery ring three rows before the hit. The example
+now declines the carry trigger. Stock S3K still installs its carrier.
+The packaged entry check inspects the registered participants each
+time control returns.
+
+The original safe run pressed Right while entry art was still loading.
+I moved 30 neutral inputs from the clear panel to the run-up. The
+failure input is unchanged. I ran both from the title with Java 25,
+the packaged mod, locked-on S3K and the offscreen EGL renderer. Both
+produced 320×224 frames and 48 kHz stereo PCM at 60 Hz. Rows below are
+zero-based observations from the [walkthroughs](../../../../examples/hardened-s3k/walkthroughs/README.md).
+
+| Input | Frames | First play | Post | Aim locked | Outcome | Post reload / control | Return to title |
+| --- | ---: | ---: | ---: | ---: | --- | --- | ---: |
+| `safe` | 1316 | 285 | 342 | 396 | Volleys 408 and 432, clear 705 with one ring | 840 / 886 | 951 |
+| `failure` | 715 | 162 | 279 | 337 | Volley 349, zero-ring hit 352, retry panel 433 | 531 / 577 | 642 |
+
+Both retries restored post two at `0x1D60`. The separate fresh launch
+in the safe run started at `0x1D30` with no active checkpoint.
+The captures cover the solo encounter. The desktop and physical
+controller observations above remain tied to their earlier revisions.
 
 ## Claims
 
@@ -30,9 +102,9 @@ implementation reviewed historically; current campaign act certification pending
 | OBJECT | Mushroom, vine, swing-bar, pulley, wall, pollen and badnik families listed in the original audit. `TestS3kMhzSwingBarLiveRewind.verticalSwingBarHangStateSurvivesRewindRestore` captures a real held player, recreates the bar and resumes through jump release; horizontal case mirrors its own control path. | Per-placement/subtype inventory and act-specific breadth; other families' before/active/after replay. |
 | EVENT | `TestSonic3kMHZEvents.act1ScreenEventArmsMinibossArenaAtRomCameraThreshold`; cutscene `_unkFAA9` latch belongs to the captured runtime and resets on full reload. `TestMhz1CutsceneReferenceClosure` and `TestS3kMhzCutsceneGraphRewind` cover references. | Current production threshold/negative authority and reset matrix. |
 | CAMERA | `act1MinibossSpecialEventLoopsArenaAtRomThreshold`, explicit repeat-participation regression and the local moving-camera presentation audit. | Every required width through arena lock/repeat/release plus rendering. |
-| BOSS | `TestMhzBossObjects.mhzMinibossFatalHitQueuesRomFadeExplosionAndSignpostHandoff`; `TestMhzMinibossLifetime`, `TestMhzMinibossDefeat`, `TestMhzMinibossExplosionAllocation` address fatal update/slot order and explosions. | Current encounter rerun and representative controller fight, phase/rewind breadth. |
+| BOSS | `TestMhzBossObjects` covers the defeat wait's installation dispatch, leaf admission from retained visibility, and tree-chip setup on the birth pass followed by movement and touch on the next pass. `TestMhzMinibossDefeat` checks same-slot signpost control and independent explosion rewind. `TestS3kKosPatternPublication.mushroomHillMinibossSubmitsBodyThenLogOnItsInitialDispatch` covers the two ROM archives and their DMA publication. | Representative controller fights across supported configurations and broader phase/rewind evidence. |
 | LIFE | Full reload resets the door latch per original audit; death/checkpoint behavior cannot be inferred from object recreation alone. | Dedicated short checkpoint, death/restart and repeated-load checks. |
-| LOAD | `act1BackgroundEventRequestsRomSeamlessAct2ReloadWhenResultsSignalArrives`; `$4200` rebase and in-level title handoff. `TestS3kFixedSstTransitionRewind` executes actual MHZ act replacement and retains one pollen owner/identity. | Re-run production handoff, readiness and supported configuration cross-product. |
+| LOAD | `TestSonic3kMHZEvents.resultsSignalRebasesInScreenEventsAndRetainsCameraBoundsUntilTitleEnd` covers the same-dispatch `$4200` rebase, inherited live and target Y bounds, and the title completion gate. `TestS3kFixedSstTransitionRewind` executes actual MHZ act replacement and retains one pollen owner/identity. | Re-run production handoff, readiness and supported configuration cross-product. |
 | REWIND | Swing-bar held-state tests, flame/shard/cutscene graph tests and post-transition capture → restore → capture evidence. | All applicable spots, deterministic forward replay and width/donor/team axes. |
 | PRESENT | `SwScrlMhzTest`, `TestS3kMhzPatternAnimation` and ROM-backed boss art tests; no native AnPal cycle is missing. User manually confirmed corrected miniboss explosions in the historical record. | Current captured moving gameplay, viewport edges and audio ownership. |
 | ROUTE | Prior component sequence reaches results and MHZ2. | Current representative real entry → mandatory mechanics → boss → next playable act; component transitions are insufficient. |
@@ -209,6 +281,11 @@ inspected. This is engine presentation evidence, not native-emulator parity.
 Tails Act 2 completion and wider/donor/other-roster route breadth remain open.
 Execution and integration evidence belongs to the campaign audit.
 
+**Current status.** The committed tape is red on develop (three of seven
+checkpoints). With the solo Tails spawn Y corrected to match loc_6B42,
+BizHawk 2.11 and the engine both show Tails dying at input 1,396 at
+centre (1446, 1418). The tape needs a new native-verified suffix.
+
 
 ## 2026-09-26 — native-pair cold completion
 
@@ -237,6 +314,55 @@ bootstrap/decoding checks, with zero failures/errors/skips. The campaign audit
 owns integration and guard evidence. Full paired Act2 completion, wider/donor
 routes and remaining native presentation/interaction obligations remain open.
 
+
+## Paired route requalification
+
+The original native-320 pair inputs die on `Obj_Spikes` at input 25,848 in
+BizHawk 2.11 from the same Data Select inlet. The top-solid accuracy change
+`42821ffe33` binds new contacts to the 1–16 pixel window in `loc_1E45A`
+(sonic3k.asm:42044-42055). The subsequent MHZ parity work established the
+paired inlet and early route behavior
+([#603](https://git.openggf.com/OpenGGF/OpenGGF/pulls/603),
+[#605](https://git.openggf.com/OpenGGF/OpenGGF/pulls/605),
+[#606](https://git.openggf.com/OpenGGF/OpenGGF/pulls/606),
+[#607](https://git.openggf.com/OpenGGF/OpenGGF/pulls/607),
+[#608](https://git.openggf.com/OpenGGF/OpenGGF/pulls/608),
+[#609](https://git.openggf.com/OpenGGF/OpenGGF/pulls/609),
+[#610](https://git.openggf.com/OpenGGF/OpenGGF/pulls/610),
+[#611](https://git.openggf.com/OpenGGF/OpenGGF/pulls/611),
+[#613](https://git.openggf.com/OpenGGF/OpenGGF/pulls/613)).
+
+The replacement retains inputs 0–25,628, then freezes the shared
+`StageplayRoutePlanner` suffix into the script and BK2 for 31,375 rows.
+The native replay reaches early traversal (1,500), swing bars (10,337), pulley
+(11,672), sticky vine (26,146), upper launch (28,467), first hit (29,607),
+last-hit approach (30,137), and defeat (30,169). The final attack keeps all
+18 rings and clears the armed flame envelopes by at least four pixels
+throughout the revised attack segment. Defeat replaces the miniboss dispatch
+with `Wait_FadeToLevelMusic` at `loc_75DCC` (sonic3k.asm:156797-156806).
+
+The ROM enters Act 2 at X=449, reaches free movement past X=700 at input
+31,347, and ends at X=784 on input 31,374. A sustained rightward leg and
+22 neutral inputs give the player time to finish the movement milestone on
+both implementations. The route test retains all nine milestone and rewind
+checks, the paired roster and survival checks, and the post-handoff movement
+assertion. The paired Act 2 incoming fixture remains a separate route.
+
+The ring count remains an open parity item. At input 15,364 the engine
+has one ring and the ROM has zero while Sonic's position and velocity still
+match. At the miniboss defeat the engine has 20 rings and the ROM has 18.
+The paired route meets the same milestones in both replays.
+See the [paired route review](https://git.openggf.com/OpenGGF/OpenGGF/pulls/637).
+
+In the paired Act 2 handoff, BizHawk 2.11 shows that Sonic regains
+player control after the results tally and before the title card finishes. Held Right at input 31,170
+is already visible to Sonic. The camera's live maximum X remains 152 until
+the retained title sets the completion flag. The signpost controller runs
+`Change_Act2Sizes` at input 31,230, and the first live increase is at
+31,233. The engine now matches both dispatch inputs. On the last row,
+Sonic reaches X790 in the engine and X784 on the ROM. The remaining
+boundary-motion difference starts with X448 versus X449 while Right is
+held against the closed bound.
 
 ## 2026-09-27 widescreen admission and inherited results lock
 
@@ -492,6 +618,27 @@ route breadth remain inherited gaps. Flame graph restoration/forward replay
 is covered separately by `TestS3kMhzMinibossFlameGraphRewind`.
 The damage flash follow-up now uses the ROM four-colour table below.
 
+## First movement of a level pollen burst
+
+`TestMhzPollenParticle` exercises a burst whose initial vertical speed
+is zero. The first and fourth entries of `word_3DB50`
+(sonic3k.asm:81771-81777) can cancel the random impulse exactly.
+`loc_3DC18` (sonic3k.asm:81846-81853) moves the particle and then adds
+four times the gravity step before testing the sign. The slower drift
+starts on the next dispatch.
+
+A native 320-pixel check with the paired `mhz1-team-cold-complete-320.bk2`
+opening found a level burst at input 27,685. Slot 8 had speed 12 after
+its first dispatch and crossed the bottom edge on 27,747. The previous
+build left the speed at zero and retired it one pass late. That kept
+the population cap closed at 27,749.
+
+With only this change on `d39dffefeb`, the random state agrees for
+inputs 0 through 29,453. The miniboss then seeds from its own interrupt
+clock. The live clocks differ at that boundary. The comparison supplies
+no clock or random state to the engine. Earlier ring recovery counts,
+including input 15,363, remain a separate question.
+
 ## Mushroom parachute landing correction — 2026-11-02
 
 `loc_3F678` calls `SonicKnux_DoLevelCollision` after copying the carried
@@ -500,6 +647,23 @@ pass, where `sub_3F5C2` detects the velocity mismatch and `loc_3F660` releases
 the player with y velocity -$100. The focused parachute regression covers this
 ordering; full cold-route, viewport/donor breadth and carry/landing rewind
 remain inherited obligations rather than certification from this component check.
+
+## Sparkles on the falling sign (16 December 2026)
+
+A sparkle gets one random draw on its own first update. It moves
+immediately, orbits the saved X and keeps its last draw before the
+deletion pass. Earlier a sparkle at 14,180 in the fresh 320-wide
+recording stayed at 17,320 instead of moving to 17,332. Its slot
+disappeared at 14,195 instead of 14,213.
+
+`TestS3kDefeatChildDispatch` checks this first move, both halves of
+the orbit, a sign with no free slot above it and a bump with and
+without room for the score label. It also follows an explosion
+controller through its final wait. Four controls failed before the
+change. The [Launch Base comparison](s3k-lbz-act1.md#collapse-and-signpost-allocation-16-december-2026)
+tests the shared sign on different routes. The 49 recorded exits
+cover gameplay, with no claim about pixel accuracy or movement
+under a different loading schedule.
 
 ## Miniboss damage flash — 2026-11-02
 
@@ -678,3 +842,272 @@ pass their unchanged input controls (8 tests,5 existing failures,0 errors/skips)
 The comparison-only exporter is restored byte-for-byte; neither replay input nor
 protected bootstrap changes. This bounded pass is not broad smoke or full-suite
 qualification. The integration lead owns the remaining shared-code sweep.
+
+
+## Fresh shrine routine frontier — 2026-11-07
+
+A fresh CURRENT `8afbc8b7` five-replay control reproduces the four stopped
+routine `$00/$02` fronts and the distinct MHZ3 camera/physics front exactly;
+complete report JSONs match the archived controls. No runtime correction is
+made. These mismatches compare a native pre-player load state with the engine's
+constructed player state before its first sprite scan, rather than proving an
+incorrect `Sonic_Init` routine value.
+
+`loc_62B6` (sonic3k.asm:7762-7767) skips the title owner for `$1701`.
+`loc_6310` (sonic3k.asm:7788-7798) still calls `LoadLevelLoadBlock`, whose
+`loc_7870` (sonic3k.asm:9772-9780) waits for terrain art before
+`loc_6468` (sonic3k.asm:7880-7887) spawns players and runs the first
+`Process_Sprites`. `Sonic_Init` (sonic3k.asm:21938-21952) and
+`Tails_Init` (sonic3k.asm:26141-26155) then publish routine 2 and body radii.
+Shipped `FixBugs=0` has no alternate branch at these sites.
+
+All four native suffixes contain 61 routine-zero rows, cleared radius/collision
+state, old rings and no sidekick or sanctuary objects. Two fixtures then
+capture actual assembly: routine 2 and the position `$1640/$03A3` and animation
+`$1C` written by `sub_90A4C` (sonic3k.asm:197928-197936). The other two end earlier.
+The observed 61 rows describe the fixtures; they authorize no fitted delay.
+The recorder's main-player presence is hardcoded to 1, while
+`TraceCharacterState.routineFromSprite` defaults to 2 from engine state.
+Neither field alone proves that native player initialization ran.
+
+The approved read-only probe reproduces every full current report. All four
+`$1701` loads execute `freshLevelLoadPlan`'s **no-phase-admission** rejection;
+the later title-suppression gate is not executed. Initial sprites are requested
+with heuristic routine 2 already visible. A compiled HPZS `initialDispatch`
+observer emits no stack, while profile/request witnesses fire in the same run:
+the scene's first scan has not been observed, so it is not called early.
+
+The actual raw ERROR counts remain 13/13/13/12 for the four targets and 7,041 for
+MHZ3. Compared with the explicitly older camera witnesses, all 6,998 actual rows
+have identical fields, zero added/removed ERROR tuples and no coverage changes;
+6,619 rows are error-free and 6,314 have every observed value matching. This is
+measured row equality across named source epochs, not a runtime fix or a
+relabelled old baseline. Metadata differs by recording date and three explicit
+zero Act3 carry fields; physics, aux and hardware payloads match their hashes.
+The four last physical comparisons are their first-error rows; later records
+contain only ten hardware errors each. Missing physics suffixes are unknown,
+not parity. No grouped span is expanded into invented observations.
+
+No initialization-phase
+companion exists in these run roots. A correct continuation needs independently
+selected ROM-backed load work and native phase/service observations through
+the existing timing authority; physics/aux values and queue completions cannot
+create them. This is a named production-load/timing gap, with source ownership
+in `Sonic3kLevelInitProfile.freshLevelLoadPlan` and the shared native-load/title
+selection owners. No routine override, object removal, skipped initial scan,
+importer change or timing extension is delivered. Other MHZ fronts remain
+unattributed, and existing route/product/native-pixel limits remain open.
+
+
+Final restored-source validation selects 21 concrete classes: 125 tests,
+120 passes and the same 5 inherited trace failures, 0 errors and 0 skips.
+All five full trace reports equal the unmodified current reports. The 16
+control classes cover actual fresh shrine entry, results rebuild, checkpoint
+camera ownership, two-cycle shrine graph/initial-camera rewind, all four S3K
+keepgreens (both existing level-loading classes), hardware-timing authority,
+trace invariants, pending-load rewind and headless audio/backend isolation.
+These controls preserve existing behavior; they do not implement the missing
+load interval. All three observed source files and compiled classes are restored
+byte-for-byte, with no compiled observer marker. Java 25, surfaceless EGL,
+explicit original ROM properties, one alphabetical fork and queued Maven are
+used throughout. No shared executable source changed, so no S1-chain rerun or
+shared-code smoke is claimed. Broad profiles, native capture/publication,
+frontier-log updates and integration remain lead-owned.
+
+### Screen publication ownership — 2026-11-15
+
+The [MHZ publication audit](../../audits/2026-11-15-s3k-mhz-event-publication.md)
+records the event-owned loop, deformation/animation bands, pillar helper positions
+and shake payload. `TestS3kMhzScreenPublication` exercises a real MHZ2 rebuild
+and boss shake component; `TestMhzComposedRewindState` rejects malformed captures.
+Review coverage (2026-11-16) also checks one shake in the ordinary render camera,
+render bounds and actual sprite draw, positive/negative routine-8 dispatches,
+real loop-carry/hScroll restoration, and the boss's injected zone flag owner.
+This adds bounded publication/rewind obligations, not additional route, donor,
+team or visual certification. Existing matrix gaps above remain open.
+
+
+## Controller routes into playable Act 2 (2026-12-16)
+
+[These fixed BK2s](../../../../src/test/resources/routes/s3k) start with
+the normal Act 1 actors. Row 0 primes input. The test advances once per
+subsequent P1 row and never restores movement from a reference. It checks
+the roster, live camera width, boss defeat and ordinary movement past
+X 700 in Act 2. Each named restore check compares all registered world
+state, replays the same inputs and returns to the original run.
+
+| Movie | Inputs | Act 2 index in Java | Exact movement prefix at 320 |
+| --- | ---: | ---: | --- |
+| `mhz1-sonic-fresh-320` | 15,382 | 14,424 | Entire input, solo leader |
+| `mhz1-tails-cold-release-320` | 21,140 | 19,881 | 20,543 observations |
+| `mhz1-team-cold-complete-320` | 31,375 | 30,600 | Entire input, both players |
+| `mhz1-sonic-cold-release-800` | 12,681 | 11,606 | Engine width test only |
+
+The three 320-pixel act changes agree with the cartridge. Tails first
+moves differently at input 20,543. The engine starts walking at X speed
+12 while the cartridge is still at rest. Solo Sonic's ring reset is one
+poll early at 14,989. The new run agrees on every other ring count in the
+15,382-input solo file. Tails and team recollect different loose rings
+from 8,352 and 15,363. See the [longer runs](s3k-mhz-act2.md#both-acts-from-the-first-controller-poll-2026-12-16)
+for the phase controls and exact movement definition.
+
+The 800 route includes the lower and upper loops, vine, pulley, every
+miniboss hit, incoming camera centring and release. Its first movement
+difference from playing the same buttons at 320 is a reversed Y speed at
+2,956. The original-width cartridge remains in Act 1 after those inputs.
+The wide route establishes completion with that particular camera.
+Neither the solo entry nor the team run covers Knuckles or donor moves.
+
+## Pollen under slot pressure (2026-12-17)
+
+`TestMhzPollenParticle` checks both acts' shared spawner. It places
+the spawner near the end of the object table, leaving lower slots free.
+The running case has zero or one free slot after it. The landing case
+has zero, one, five or six. The gate always advances the generator.
+Each admitted burst particle takes one more draw. The autumn leaf
+pattern and the particle count advance on successful allocations only.
+
+These cases isolate the order of allocation. They do not exercise
+the whole level or establish why another object held a slot.
+
+## Sticky vine with donated movement
+
+`TestMhzStickyVineObjectInstance` checks the native charge delay and a sideways
+jump for a player without a spin dash. `TestCdGameDonation` drives a cancelled
+and a full timed dash on real terrain, then checks the vine reaction to each
+and the restored player release state. This covers the interaction. The
+complete Mushroom Hill route with CD or Sonic 1 donation remains open.
+
+### Falling mushroom platform contact and rewind — 2026-12-01
+
+`TestMhzMushroomPlatformObjectInstance` checks that contact arms the drop
+in the same slot pass, the delay precedes subpixel motion, and the terrain
+probe runs before the surface settles the rider, including passes without
+an integral Y change. `TestS3kMhzRiderCollectionRewind` restores the
+falling platform and its live standing state across the drop. The
+standalone Sonic/Tails MHZ3 segment matches the movement and camera on the
+platform through to its inherited Hidden Palace load mismatch. This
+covers the selected Act 1 placement and focused drop cases. Cold routes,
+other viewports and teams, native pixels and the shrine load remain open.
+
+### Mushmeanie terminal animation — 2026-12-02
+
+`TestMushmeanieBadnikInstance` and `TestS3kMushmeanieShellRewind` cover
+initial jump, relaunch, and the shell's captured state. The Knuckles MHZ3
+segment observes Mushmeanie's launch at f1471 and matches the native jump
+through the former f1483 hit. The next reported disagreement is a
+miniboss flame touch at f3246. The cold-route and other configuration
+obligations remain open.
+
+### Miniboss interrupt seed — 2026-12-03
+
+`loc_75220` (sonic3k.asm:155713-155725) copies the full interrupt count
+into the RNG before allocating flames. `TestS3kKosPatternPublication`
+checks that the first dispatch samples the full unsigned clock and later
+dispatches preserve the current seed. The ZoneSlice and MHZ6 replays
+qualify the seed with the Act 2 Switch and carrier dispatch. Standalone
+slice qualification uses L12's published clock change `d001ceef59`.
+
+### Miniboss flame shield reaction — 2026-12-01
+
+`TestMhzBossObjects#mhzMinibossSetupSpawnsAndRendersRomFlameChildren`
+checks both flame children advertise the native Flame Shield reaction while
+their visible pass still publishes the hurt collision. The Sonic/Tails MHZ6
+standalone replay exercises the shielded overlap at frame 616 and agrees
+through frame 1078. Full act, other teams and widths, native pixels and
+broader boss lifecycle coverage remain inherited obligations.
+
+## Temporary carrier on solo entry (16 December 2026)
+
+With `mhz1-sonic-fresh-320.bk2`, the player jumps out on input 20. The
+temporary partner keeps the full cooldown on that pass. In
+`Tails_FlyingSwimming` (sonic3k.asm:27610-27627), solo Sonic skips the
+second carry update. On landing, `loc_14016` (sonic3k.asm:26963-26986)
+stops Tails before the game chooses temporary fly-off or normal follow.
+
+On `d39dffefeb`, input 54 left Tails moving at (280, 424). The
+cartridge has (0, 8) after flight gravity. The corrected run keeps the
+current flight timer until the next pass. The previous render bit clears
+at 88 and the slot retires at 89, formerly 98. A native comparison at
+320 matched the active partner's movement, animation, status, routine
+and cooldown. The same opening on a second solo recording agreed.
+
+Run `TestSidekickCpuDespawnParity` to exercise the release and landing
+independently. A six-movie before/after check covered 173,317 input rows
+with unchanged lead movement, camera, rings, lives and clocks. It covered
+Sonic, Tails and the pair. This establishes the temporary flight and its
+exit, independent of the later act and the continuous-campaign entry.
+
+## 2026-12-03 — Solo Sonic 320 native requalification
+
+The solo 320 tape predates the native MHZ carry placement in #603
+(`SpawnLevelMainSprites` reaches `loc_68D8`, sonic3k.asm:8222–8229) and the
+subsequent Madmole dispatch correction in #605. On the same cold, locked-on
+solo Sonic inlet, BizHawk 2.11 replayed all 9,471 old inputs and ended at
+(6453,1451) without meeting the solo pulley assertion. The replacement keeps
+inputs 0–9470 and appends shared StageplayRoutePlanner rows. The inlet and
+gameplay and rewind assertions are the same.
+
+Headless BizHawk observes the exact pulley window at input 9,751, sticky-vine
+spindash at 11,141, first hit at 13,295, one hit remaining at 13,723, defeat at
+13,993, and the Act 2 change at 14,424. It sees free movement past X700 at
+15,286. The 15,382-input tape ends in Act 2 at X1157, with no death or
+armed-flame margin breach. The engine and ROM agree on Sonic's position and
+velocity throughout the tape. The title ring reset differs for one input at
+14,989, and at 15,272 BizHawk collects the opening Act 2 rings while the
+engine ring count remains zero. These ring differences do not affect any
+route milestone. No carried state was imported.
+### Miniboss signpost results dispatch — 2026-12-03
+
+`loc_838AA` (sonic3k.asm:176282-176285) starts the landed signpost at `$40`.
+`Obj_EndSignLanded` (sonic3k.asm:176294-176311) waits through zero, then locks
+Tails after his player slot has published its input. `Obj_EndSignResults`
+(sonic3k.asm:176326-176334) applies the grounded victory pose on the pass
+that allocates the results object. The slot scan determines when that child
+first runs. `TestMhzMinibossDefeat` checks the full countdown, allocation,
+and pose through the miniboss's retained slot. Cold-route, viewport, and
+native presentation coverage remain open.
+
+### Knuckles falling intro — 2026-12-03
+
+`loc_693E` (sonic3k.asm:8255-8261) sets the first player's falling
+animation and airborne bit for a fresh Knuckles entry. `Knuckles_Init`
+(sonic3k.asm:30389-30425) initializes the slot during the setup pass.
+The first `Knux_Stand_Freespace` dispatch (sonic3k.asm:30698-30712)
+then reaches `MoveSprite` (sonic3k.asm:36072-36082) and applies gravity.
+
+`TestSonic3kMHZEvents#act1FreshKnucklesFallsOnTheFirstGameplayPass`
+checks both passes through a fresh production load. The Knuckles Super
+Emeralds MHZ replay covers the fall through the first landing. This is a
+bounded fresh-entry check within the existing route matrix.
+
+## Riding and releasing objects (16 December 2026)
+
+The 320-pixel runs start at the ordinary level entrance. A sticky vine
+takes the next free slot above the vine for its visible part. The
+parent handles capture and motion. The child follows the link on its
+turn and can still reference a slot reused during that pass. In the
+Tails recording the first such pair at 9,913 used slots 31 and 33.
+The next two used 17 and 21, then 13 and 15. The separate comparison
+covered 21 pairs and 4,128 slot observations across the three movies.
+
+| Contact | Required behaviour | Regression |
+| --- | --- | --- |
+| Vine | No capture on initialisation, no pull until the pass after capture and no invisible grip when the child cannot be allocated. | `TestMhzStickyVine` also checks restoration, range exit and reuse of a referenced slot. |
+| Vertical bar | A timed release restarts the roll. A jump release preserves the previous animation. | `TestMhzAnimationHandoffs` exercises both exits and checks a rider at either edge of a compressed cap. |
+| Pulley | The first grip uses pose $90 even with Down held. The next pose depends on input and extension. | `TestMhzPulleyLiftObjectInstance` checks both players, limited space and wind before and after a handle. |
+| Dragonfly | A waiting body can leave immediately. An active body completes its movement. The wings and linked tail retire on their own turns. | `TestDragonflyContact` restores departing children without the body and checks the final movement of a returning link. |
+
+The results screen clears the end-of-level flag. The sign controller
+restores each player's control on its own turn. In the team movie,
+results in slot 5 clear the flag before a monitor in slot 7. The
+controller in slot 8 still holds the players during the monitor check.
+Releasing them at slot 5 let Sonic push on input 31,097. The next
+sixteen updates also applied the jump hold to the wrong state.
+`TestMushroomHillRoutes` checks this handoff during ordinary play.
+
+The [Act 2 observations](s3k-mhz-act2.md#the-press-and-the-boss-chase-16-december-2026)
+use the longer movies. Their recorded load schedule and the live
+entrance exercise different conditions. The 800-pixel route remains
+a separate engine check. Other widths, rosters and timing schedules
+still need their own coverage.

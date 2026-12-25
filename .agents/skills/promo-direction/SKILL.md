@@ -132,8 +132,9 @@ ban on a stable dialogue panel, a purposeful reaction hold or a quiet story beat
 ### 1. Choose a relevant production reference
 
 Read the edit code of
-[Slay the Robotnik](https://git.openggf.com/OpenGGF/OpenGGF-Media/src/branch/main/projects/slay-the-robotnik/sources/promo):
-its `tools/promo.py` `build()` is a whole 86 s promo in about 140 lines. For a
+[Slay the Robotnik](https://github.com/OpenGGF/OpenGGF-Media/tree/main/projects/slay-the-robotnik/sources/promo):
+the `build()` function in that project’s `promo/tools/promo.py` assembles an
+86-second promo in about 140 lines. For a
 music-led showcase it is a useful model. Choose another reference when its
 treatment serves the brief:
 
@@ -255,9 +256,13 @@ Read the Stageplay first-creator lesson before choosing the teaching sequence.
 - Prefer one take across a natural chain over cutting it up. Good chains are
   menu → title card → level, or map → node → fight → victory.
 - Preserve lossless source frames where the capture workflow supports them.
-  `GameplayCaptureTool --audio` records music and SFX as one mix, and there is
-  no SFX-only stem. Under an editorial bed, capture silently and add ROM
-  stingers rendered with `FmSfxRenderTool --sfx <id> --paced`.
+  `GameplayCaptureTool --audio` records music and SFX as one mix at full level.
+  `--audio --no-music` records the game's own SFX with the music silenced: a
+  genuine SFX-only stem, timed to the picture by the game itself. Under an
+  editorial bed, prefer that stem for clip audio; for punctuation the clip
+  never produced, add ROM stingers rendered with
+  `FmSfxRenderTool --sfx <id> --paced`. Silencing scales output only, so the
+  driver state, gameplay and state CSV match the `--audio` take.
   Stageplay exports combine authored cues with native world SFX; avoid mixing that soundtrack
   with a second unplanned bed in the compositor.
 - Gameplay start positions must be real for the act; disclose debug jumps and
@@ -284,11 +289,11 @@ Read the Stageplay first-creator lesson before choosing the teaching sequence.
   Don't turn a promo into engine work.
 
 For Stageplay blocking, give characters purposeful entrances, approaches, turns,
-gestures, reactions and exits as the scene needs. Prefer physical puppets for player
+gestures, reactions and exits as the scene needs. Prefer Live players for player
 movement: destinations/urgency and jump button holds drive native acceleration,
 terrain collision, animation and landing. Do not draw a fake jump arc with position
 keys. Inspect `simulate` JSONL for actual arrival/blocked state, then review feet,
-facing and accessories in motion. Poser mode is for deliberate nonphysical staging;
+facing and accessories in motion. Posed actors (or a Live player switched to Posed at a key) are for deliberate nonphysical staging;
 the route helper is a basic planner, not a universal pathfinder: it reports failures
 rather than finding every detour, and both editors draw its observed path for review
 before Apply. Clearing objects removes placed-object AI; rings and zone events keep
@@ -308,13 +313,19 @@ for the schema, resource bounds and commands rather than duplicating them here.
 
 ### 5. Add editorial composition where it serves the film
 
-For a `promo_kit` edit:
+For a `promo_kit` edit, set `TASK_DIR` to the absolute path of the owned
+media workspace. Check installed fonts first. Fetch missing fonts there if needed.
 
 ```bash
-python3 tools/media/promo_kit.py fonts                 # every role must say ok, not FALLBACK
-python3 tools/media/promo_kit.py fetch-fonts /task/fonts && export PROMO_FONT_DIRS=/task/fonts
-python3 tools/media/promo_kit.py template /task/promo/edit.py
-python3 tools/media/promo_kit.py demo /task/kit-demo   # shows every move on synthetic footage
+: "${TASK_DIR:?Set TASK_DIR to the absolute path of the media workspace}"
+python3 tools/media/promo_kit.py fonts
+# If a role reports FALLBACK, run the next three lines before composing.
+# python3 tools/media/promo_kit.py fetch-fonts "$TASK_DIR/fonts"
+# export PROMO_FONT_DIRS="$TASK_DIR/fonts"
+# python3 tools/media/promo_kit.py fonts
+mkdir -p "$TASK_DIR/promo"
+python3 tools/media/promo_kit.py template "$TASK_DIR/promo/edit.py"
+python3 tools/media/promo_kit.py demo "$TASK_DIR/kit-demo"   # synthetic footage
 ```
 
 `promo_kit` needs numpy and Pillow. If the system Python lacks them, use a venv
@@ -531,15 +542,16 @@ signature move is what makes it a brand.
   ring. A draft that used `$33` alone put every ring "stuck on the right channel".
   Alternate the pair as the game does, or centre a lone stinger. `check` warns about a
   one-sided stinger that is not part of an alternating run.
-- Under an editorial bed, clip audio is SFX only, with one owner for each intended
-  music/effect layer. Keep speech intelligible and avoid duplicating Stageplay's
+- Under an editorial bed, clip audio is SFX only (capture with `--audio --no-music`),
+  with one owner for each intended music/effect layer. Keep speech intelligible and avoid duplicating Stageplay's
   authored audio in the edit. Duck menu
   stretches. Keep genuine native audio when it is the subject, for example a
   speed effect or an announcer.
 - `master()` targets about −16 dBFS RMS, not measured −16 LUFS. Measure integrated
   and sectional loudness across story/tutorial boundaries and the true peak of the
   AAC-encoded file, not only the PCM. A whole-film average can hide an abrupt level
-  step; continuous music needs genuine SFX-only stems beneath it.
+  step; continuous music needs genuine SFX-only stems beneath it, which
+  `--audio --no-music` provides.
 
 ## Editorial review before delivery
 

@@ -438,6 +438,7 @@ public final class Sonic3kObjectArtKeys {
     // LBZ badniks
     public static final String SNALE_BLASTER = "lbz_snale_blaster";
     public static final String LBZ_MOVING_PLATFORM = "lbz_moving_platform";
+    public static final String LBZ_EXIT_PLATFORM = "lbz_exit_platform";
     public static final String LBZ_TUBE_ELEVATOR = "lbz_tube_elevator";
     public static final String LBZ_EXPLODING_TRIGGER = "lbz_exploding_trigger";
     public static final String LBZ_TRIGGER_BRIDGE = "lbz_trigger_bridge";
@@ -472,6 +473,7 @@ public final class Sonic3kObjectArtKeys {
     public static final String MHZ_MUSHROOM_CAP_LIGHT = "mhz_mushroom_cap_light";
     public static final String MHZ_MUSHROOM_CAP_DARK = "mhz_mushroom_cap_dark";
     public static final String MHZ_MUSHROOM_PLATFORM = "mhz_mushroom_platform";
+    public static final String MHZ_EXIT_PLATFORM = "mhz_exit_platform";
     public static final String MHZ_MUSHROOM_PARACHUTE = "mhz_mushroom_parachute";
     public static final String MHZ_MUSHROOM_CATAPULT_CAPS = "mhz_mushroom_catapult_caps";
     public static final String MHZ_MUSHROOM_CATAPULT_CENTER = "mhz_mushroom_catapult_center";
@@ -513,6 +515,7 @@ public final class Sonic3kObjectArtKeys {
 
     // SSZ badniks
     public static final String SSZ_EGG_ROBO = "ssz_egg_robo";
+    public static final String SSZ_EGG_ROBO_FLY_BY = "ssz_egg_robo_fly_by";
     /** Obj_57C1E's arrival beam and the SSZ teleporter pads: make_art_tile(ArtTile_SSZMisc+$88,3,1). */
     public static final String SSZ_TELEPORTER = "ssz_teleporter";
     /** ObjDat3_664AA: Map_SSZDeathEggSmall over ArtKosM_SSZDeathEggSmall, palette 3. */

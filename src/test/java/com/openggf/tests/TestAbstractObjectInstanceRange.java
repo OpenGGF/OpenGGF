@@ -4,6 +4,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.CameraBounds;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.render.ObjectSpriteCapture;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,6 +37,18 @@ public class TestAbstractObjectInstanceRange {
     }
 
     @Test
+    void tallOutputPreservesTheSpriteWindowButDrawsTheAdditionalRows() {
+        var bounds = new CameraBounds(0, 0, 426, 240);
+        assertTrue(bounds.contains(380, 230));
+        assertTrue(bounds.containsRenderSpriteBounds(380, 255, 24, 32));
+        assertFalse(bounds.containsRenderSpriteBounds(380, 256, 24, 32));
+        bounds.update(0, 0x780, 426, 0x780 + 240);
+        bounds.setVerticalWrapRange(0x800);
+        assertTrue(bounds.containsRenderSpriteBounds(380, 119, 24, 24));
+        assertFalse(bounds.containsRenderSpriteBounds(380, 120, 24, 24));
+    }
+
+    @Test
     public void renderSpriteBoundsUseExclusiveRightAndBottomEdges() {
         CameraBounds bounds = new CameraBounds(0, 0, 320, 224);
 
@@ -47,9 +60,21 @@ public class TestAbstractObjectInstanceRange {
         assertFalse(bounds.containsRenderSpriteBounds(320, 225, 1, 1));
     }
 
+    @Test
+    void offscreenPartsAreVisibleOnlyDuringStageplayCapture() {
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        assertFalse(RangeProbe.offscreenPartVisible());
+        ObjectSpriteCapture.observe(draw -> {}, () -> assertTrue(RangeProbe.offscreenPartVisible()));
+        assertFalse(RangeProbe.offscreenPartVisible());
+    }
+
     private static final class RangeProbe extends AbstractObjectInstance {
         private RangeProbe(int x) {
             super(new ObjectSpawn(x, 0, 0, 0, 0, false, 0), "RangeProbe");
+        }
+
+        private static boolean offscreenPartVisible() {
+            return isWithinBuildSpritesBounds(640, 96, 32, 32);
         }
 
         private boolean isInRangeForTest() {

@@ -1,0 +1,46 @@
+package com.openggf.control;
+
+/** The input affordances of the current picture, shared by touch routing and drawing. */
+public enum TouchControlContext {
+    ENGINE(false, Action.NONE, Action.NONE, false),
+    TITLE(false, Action.NONE, Action.NONE, false),
+    TRANSITION(false, Action.NONE, Action.NONE, false),
+    CINEMATIC(false, Action.NONE, Action.PAUSE, false),
+    MENU(true, Action.OK, Action.BACK, false),
+    SCENE(true, Action.ABC, Action.PAUSE, false),
+    CONFIRM(false, Action.OK, Action.NONE, false),
+    GAMEPLAY(true, Action.JUMP, Action.PAUSE, true),
+    /** Gameplay while a mod is active: mods can run Start-confirmed menus inside a level. */
+    MOD_GAMEPLAY(true, Action.JUMP, Action.PAUSE, true),
+    COMPETITION(true, Action.JUMP, Action.PAUSE, false),
+    SPECIAL(true, Action.JUMP, Action.PAUSE, true),
+    BONUS(true, Action.JUMP, Action.PAUSE, true),
+    SKIP(false, Action.NONE, Action.SKIP, false);
+
+    public enum Action { NONE, JUMP, ABC, OK, PAUSE, BACK, SKIP }
+
+    public final boolean pad;
+    public final Action primary;
+    public final Action secondary;
+    public final boolean rewind;
+
+    TouchControlContext(boolean pad, Action primary, Action secondary, boolean rewind) {
+        this.pad = pad;
+        this.primary = primary;
+        this.secondary = secondary;
+        this.rewind = rewind;
+    }
+
+    public boolean floating() {
+        return primary == Action.JUMP;
+    }
+
+    /** A small Start disc beside pause, for menus that a mod runs inside a level. */
+    public boolean startButton() {
+        return this == MOD_GAMEPLAY;
+    }
+
+    public boolean visible() {
+        return primary != Action.NONE || secondary != Action.NONE;
+    }
+}

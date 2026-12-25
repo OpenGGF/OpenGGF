@@ -192,11 +192,9 @@ public class AizEndBossPropellerChild extends AbstractBossChild implements Rewin
                 }
             }
             case ROUTINE_ANIMATE -> {
-                // ROM routine 4 (loc_697BA): shared animate state.
-                // Count down waitTimer; when expired, advance position and
-                // decrement animStepsRemaining. When that goes below 0, fire callback.
-                if (waitTimer >= 0) {
-                    waitTimer--;
+                // AIZEndBossPropeller_FireSignal decrements $2E before testing
+                // its sign (sonic3k.asm:138591-138599).
+                if (--waitTimer >= 0) {
                     return;
                 }
                 // Timer expired — advance one step
@@ -208,11 +206,9 @@ public class AizEndBossPropellerChild extends AbstractBossChild implements Rewin
                 }
             }
             case ROUTINE_WAIT -> {
-                // ROM routine 6: Obj_Wait — count down $2E, then invoke callback.
-                // Unlike ROUTINE_ANIMATE, this does NOT call advancePosition().
-                if (waitTimer >= 0) {
-                    waitTimer--;
-                } else {
+                // Obj_Wait dispatches on the decrement that underflows
+                // (sonic3k.asm:178040-178047).
+                if (--waitTimer < 0) {
                     runAnimCallback();
                 }
             }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.CharacterKey;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
@@ -9,6 +10,7 @@ import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
@@ -129,9 +131,6 @@ public class HczEndBossInstance extends AbstractBossInstance
     // Child offsets (ROM: ChildObjDat_6BD8A)
     // =========================================================================
     // Robotnik ship cockpit offset is now managed by HczEndBossRobotnikShip child
-    /** Visual child (propeller housing) offset from boss center. */
-    private static final int VISUAL_OFFSET_X = 0;
-    private static final int VISUAL_OFFSET_Y = 0x1C;
     /** Turbine offset from boss center. */
     private static final int TURBINE_OFFSET_X = 0;
     private static final int TURBINE_OFFSET_Y = 0x24;
@@ -150,9 +149,15 @@ public class HczEndBossInstance extends AbstractBossInstance
     private WaitCallback waitCallback = WaitCallback.NONE;
     /** Retains HCZEndBoss_Init after the code-pointer-only camera callback. */
     private boolean pendingMainInitialization;
-    private boolean pendingDefeatDispatch;
+    /** Status bit 7 was set by touch; StartDefeat follows this boss's routine. */
+    private boolean pendingDefeatStart;
     private boolean customFlashDirty;
-    private S3kSharedBossCameraGate cameraGate;
+    /**
+     * sub_85D6A/loc_85CA4 progress (approach side, axis locks, music wait).
+     * Captured in place so a recreated owner resumes the same gate instead of
+     * a reset one completing on its first dispatch.
+     */
+    private final S3kSharedBossCameraGate cameraGate = new S3kSharedBossCameraGate();
 
     // Movement state (Task 6)
     private boolean swingDown;
@@ -224,14 +229,12 @@ public class HczEndBossInstance extends AbstractBossInstance
         waitCallback = WaitCallback.NONE;
         pendingMainInitialization = false;
         customFlashDirty = false;
-        if (cameraGate == null) {
-            cameraGate = new S3kSharedBossCameraGate();
-        } else {
-            cameraGate.reset();
-        }
+        // The base constructor runs this before the gate field is initialized.
+        // The first admitted update starts the lock at sub_85D6A.
         propellerActive = false;
         bladeFireSignal = false;
         defeatSignal = false;
+        pendingDefeatStart = false;
         state.yVel = 0;
         swingDown = false;
         hoverCentreY = 0;
@@ -335,24 +338,38 @@ public class HczEndBossInstance extends AbstractBossInstance
         }
 
         state.hitCount--;
+        if (state.hitCount <= 0) {
+            // Touch_Enemy's boss branch (sonic3k.asm:20945-20960) only clears
+            // collision_flags, decrements the count and sets status bit 7.
+            // The bit closes touch and is what the parts observe. The current
+            // routine still runs on this object pass, and only then does
+            // HCZEndBoss_CheckHitOrDefeat reach StartDefeat
+            // (sonic3k.asm:140878-140884, 142077-142113). That fatal branch
+            // precedes sfx_BossHit and the hit flash, so neither starts here.
+            state.hitCount = 0;
+            state.defeated = true;
+            defeatSignal = true;
+            pendingDefeatStart = true;
+            return;
+        }
         state.invulnerabilityTimer = INVULN_TIME;
         state.invulnerable = true;
         paletteFlasher.startFlash();
         services().playSfx(Sonic3kSfx.BOSS_HIT.id);
         customFlashDirty = true;
         onHitTaken(state.hitCount);
+    }
 
-        if (state.hitCount <= 0) {
-            state.hitCount = 0;
-            state.defeated = true;
-            services().gameState().addScore(1000);
-            onDefeatStarted();
-            // The player touch pass precedes this boss slot. ROM loc_6BC1C
-            // installs Wait_FadeToLevelMusic/BossDefeated at the tail of the
-            // already-running loc_6AF0C dispatch, so its $3F wait cannot tick
-            // until the following object pass.
-            pendingDefeatDispatch = true;
-        }
+    /**
+     * HCZEndBoss_StartDefeat (sonic3k.asm:142110-142113) after the routine
+     * dispatch: BossDefeated_StopTimer falls into BossDefeated
+     * (sonic3k.asm:180905-180920), which arms the $3F wait and adds 100 to
+     * the score (1000 points). Wait_FadeToLevelMusic first ticks next pass.
+     */
+    private void startDefeat() {
+        pendingDefeatStart = false;
+        services().gameState().addScore(1000);
+        beginDefeat();
     }
 
     // =========================================================================
@@ -361,13 +378,8 @@ public class HczEndBossInstance extends AbstractBossInstance
 
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity playerEntity) {
-        if (pendingDefeatDispatch) {
-            pendingDefeatDispatch = false;
-            updateCustomFlash();
-            updateDynamicSpawn(state.x, state.y);
-            return;
-        }
-
+        // HCZEndBoss_Main (sonic3k.asm:140878-140884): the routine, including
+        // any Obj_Wait callback, runs before HCZEndBoss_CheckHitOrDefeat.
         switch (state.routine) {
             case ROUTINE_INIT -> updateInit();
             case ROUTINE_DESCEND -> updateMoveAndWait();
@@ -386,6 +398,9 @@ public class HczEndBossInstance extends AbstractBossInstance
             default -> { }
         }
 
+        if (pendingDefeatStart) {
+            startDefeat();
+        }
         updateCustomFlash();
         updateDynamicSpawn(state.x, state.y);
     }
@@ -410,8 +425,11 @@ public class HczEndBossInstance extends AbstractBossInstance
         // gate so the boss owns the slot the ROM load pass observes.
         services().objectManager().reallocateToFirstFreeDynamicSlot(this);
 
-        // Set Boss_flag on HCZ events
+        // HCZEndBoss_CheckCameraRange (sonic3k.asm:140854-140858) calls
+        // sub_85D6A (sonic3k.asm:180647-180660) before the wait, so start
+        // the split here even though the moving ship gets its ID later.
         setBossFlag(true);
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
 
         // Fade out current music
         services().fadeOutMusic();
@@ -424,7 +442,7 @@ public class HczEndBossInstance extends AbstractBossInstance
         state.yVel = 0;
         state.xVel = 0;
 
-        cameraGate.begin(
+        cameraGate.beginArena(
                 services().camera(),
                 new S3kSharedBossCameraGate.LockBounds(
                         targetLockYTop,
@@ -454,7 +472,7 @@ public class HczEndBossInstance extends AbstractBossInstance
         if (cameraGate.isComplete()) {
             return;
         }
-        boolean complete = cameraGate.update(services().camera(), () -> {
+        boolean complete = cameraGate.updateArena(services().camera(), () -> {
             services().playMusic(Sonic3kMusic.BOSS.id);
             services().gameState().setCurrentBossId(Sonic3kObjectIds.HCZ_END_BOSS);
         });
@@ -660,7 +678,8 @@ public class HczEndBossInstance extends AbstractBossInstance
     // =========================================================================
     // Defeat & flee constants (ROM: loc_6B0B0–loc_6B154)
     // =========================================================================
-    private static final int DEFEAT_WAIT = 0x3F;       // 63 frames of explosions
+    /** BossDefeated's $2E: Wait_FadeToLevelMusic underflows on the 64th pass. */
+    private static final int DEFEAT_WAIT = 0x3F;
     private static final int FADE_MUSIC_WAIT = 0x77;
     private static final int FLEE_X_VEL = 0x200;
     private static final int FLEE_Y_VEL = -0x200;
@@ -684,20 +703,21 @@ public class HczEndBossInstance extends AbstractBossInstance
     @Override
     protected void onDefeatStarted() {
         state.routine = ROUTINE_DEFEATED;
-        state.xVel = 0;
-        state.yVel = 0;
+        // StartDefeat leaves x_vel/y_vel intact; Wait_FadeToLevelMusic does
+        // not move, and StartDefeatEscape's Set_IndexedVelocity replaces both.
         waitTimer = -1;
         waitCallback = WaitCallback.NONE;
-        propellerActive = false;
+        // HCZEndBoss_StartDefeat (sonic3k.asm:142110-142113) leaves the
+        // fan command intact. Status bit 7 stops contact before bit 4
+        // releases the parts at the end of the fade wait.
         defeatSignal = true;
         state.invulnerable = false;
         state.invulnerabilityTimer = 0;
         loadBossPalette();
-        services().fadeOutMusic();
         services().gameState().setCurrentBossId(0);
         // HCZEndBoss_StartDefeat (sonic3k.asm:142110-142113): jmp (BossDefeated_StopTimer).l.
         stopLevelTimerOnBossDefeat();
-        // Wait DEFEAT_WAIT frames for explosions, then begin flee
+        // Actual Ship MAIN owns the explosions; this wait only gates the escape.
         setWait(DEFEAT_WAIT, WaitCallback.BEGIN_FLEE_SEQUENCE);
     }
 
@@ -714,6 +734,9 @@ public class HczEndBossInstance extends AbstractBossInstance
      * Boss flies up and to one side with a fade music wait timer.
      */
     private void beginFleeSequence() {
+        // Wait_FadeToLevelMusic (sonic3k.asm:179747-179762) tries the
+        // lowest available slot only when the wait underflows.
+        spawnFreeChild(SongFadeTransitionInstance::toCurrentLevelMusic);
         state.routine = ROUTINE_FLEE;
         // Flee away from the direction the boss is facing
         state.xVel = facingRight ? -FLEE_X_VEL : FLEE_X_VEL;
@@ -727,9 +750,10 @@ public class HczEndBossInstance extends AbstractBossInstance
      * decrement timer. When timer expires, call onFleeComplete().
      */
     private void updateFlee() {
-        // loc_6B0CC calls MoveSprite, not MoveSpriteAndFall: flee velocity is
-        // constant for the whole Obj_Wait countdown.
+        // HCZEndBoss_DefeatEscapeMove (sonic3k.asm:141015-141020)
+        // calls MoveSprite (sonic3k.asm:36072-36082), including gravity.
         state.applyVelocity();
+        state.yVel += 0x38;
         fleeTimer--;
         if (fleeTimer < 0) {
             onFleeComplete();
@@ -760,7 +784,15 @@ public class HczEndBossInstance extends AbstractBossInstance
 
         // AllocateObject scans from the beginning, independently of the camera
         // helper's after-current allocation. Failure does not retry the capsule.
-        var main = services().playerQuery().mainPlayerOrNull();
+        // cmpi.b #2,(Player_1+character_id).w (sonic3k.asm:141033-141034) reads the body,
+        // not Player_mode. Heroes mode: the body the session made Player 1, not the switched
+        // leader. The capsule must land in the arena the camera locked for Player 1's
+        // character at fight start (KN_/ST_LOCK above), and a switch never moves that arena;
+        // with no switch this is the main playable, exactly as before.
+        var sprites = services().spriteManager();
+        var main = com.openggf.sprites.managers.SpriteManagerInternalAccess.controlledLeaderOverride(sprites) != null
+                ? com.openggf.sprites.managers.SpriteManagerInternalAccess.builtInMainBody(sprites)
+                : services().playerQuery().mainPlayerOrNull();
         boolean isKnuckles = main instanceof AbstractPlayableSprite sprite
                 && CharacterKey.KNUCKLES.equals(sprite.characterKey());
         int capsuleX = isKnuckles ? K_CAPSULE_X : ST_CAPSULE_X;
@@ -774,7 +806,7 @@ public class HczEndBossInstance extends AbstractBossInstance
 
     private void updateCapsuleWait() {
         var camera = services().camera();
-        camera.setMinX((short) camera.getX());
+        camera.setMinX(NativeViewportFraming.ratchetX(camera));
         if (services().gameState().isEndOfLevelActive()) return;
 
         var players = services().playerQuery();
@@ -1004,7 +1036,7 @@ public class HczEndBossInstance extends AbstractBossInstance
      */
     private boolean isCameraInRange() {
         var camera = services().camera();
-        int cameraX = camera.getX();
+        int cameraX = NativeViewportFraming.nativeX(camera);
         int cameraY = camera.getY();
 
         boolean isKnuckles = (getPlayerCharacter() == PlayerCharacter.KNUCKLES);
@@ -1082,7 +1114,12 @@ public class HczEndBossInstance extends AbstractBossInstance
         return facingRight;
     }
 
-    /** Whether the boss is defeated (children should clean up). */
+    /** HCZEndBoss_StartDefeatEscape (sonic3k.asm:141007-141012) sets bit 4. */
+    boolean partsReleased() {
+        return state.routine >= ROUTINE_FLEE;
+    }
+
+    /** Status bit 7 on the defeat pass. */
     public boolean isDefeatSignal() {
         return defeatSignal;
     }
@@ -1151,13 +1188,12 @@ public class HczEndBossInstance extends AbstractBossInstance
         PatternSpriteRenderer bossRenderer = getRenderer(Sonic3kObjectArtKeys.HCZ_END_BOSS);
         if (bossRenderer != null) {
             bossRenderer.drawFrameIndex(0, state.x, state.y, facingRight, false);
-
-            // Visual child (propeller housing) at offset (0, 0x1C) — frame 1
-            // X offset is 0, so flipping doesn't affect the child position
-            bossRenderer.drawFrameIndex(1,
-                    state.x + VISUAL_OFFSET_X, state.y + VISUAL_OFFSET_Y,
-                    facingRight, false);
         }
         // Robotnik ship is now rendered by HczEndBossRobotnikShip child object
+    }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.routine == ROUTINE_DEFEATED || state.routine == ROUTINE_FLEE;
     }
 }

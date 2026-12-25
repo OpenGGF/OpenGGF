@@ -1,12 +1,14 @@
 package com.openggf.game.sonic3k.resources;
 
 import com.openggf.data.Rom;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.resources.QueueDiagnosticSnapshot;
 import com.openggf.game.timing.HardwareServiceBoundary;
+import com.openggf.game.timing.HardwareTimingBoundaryObserver;
 import com.openggf.game.timing.HardwareTimingService;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.level.objects.ObjectServices;
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.logging.Logger;
+import java.util.function.BooleanSupplier;
 
 /** S3K-owned facade for the direct Kosinski FIFO and KosM parent queue. */
 public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
@@ -29,6 +32,7 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
 
     private final S3kKosDecompressionQueue directQueue;
     private final S3kKosModuleQueue moduleQueue;
+    private final BooleanSupplier objectEntryArtReady;
     private final S3kPatternModuleTransfer patternTransfer = new S3kPatternModuleTransfer();
     private final S3kFrontendPatternResidency frontendPatterns = new S3kFrontendPatternResidency();
     private final com.openggf.game.sonic3k.timing.S3kVIntDmaLedger vintDmaLedger =
@@ -56,10 +60,27 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
     }
 
     public S3kRuntimeArtCoordinator(HardwareTimingService timing) {
+        this(timing, () -> true);
+    }
+
+    public S3kRuntimeArtCoordinator(HardwareTimingService timing, BooleanSupplier objectEntryArtReady) {
+        this.objectEntryArtReady = Objects.requireNonNull(objectEntryArtReady, "objectEntryArtReady");
         directQueue = new S3kKosDecompressionQueue(
                 Objects.requireNonNull(timing, "timing"));
         moduleQueue = new S3kKosModuleQueue(timing, directQueue);
         moduleQueue.bindModuleTransferObserver(patternTransfer);
+    }
+
+    @Override
+    public boolean levelEntryArtReady() {
+        // Physical FIFO capacity alone excludes prepared-but-unadmitted parents.
+        // A ready fresh-level result also needs its native consumer's handoff.
+        return deferredFreshLevelRuntimeArt == null
+                && !moduleQueue.hasPendingPhysicalModules()
+                && !moduleQueue.modulesLeft()
+                && !directQueue.decompressionsPending()
+                && !moduleQueue.hasFreshLevelHandoffs()
+                && objectEntryArtReady.getAsBoolean();
     }
 
     public static S3kRuntimeArtCoordinator from(
@@ -108,6 +129,19 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
     /** A native physical producer whose global queue has no sprite-owned claim handle. */
     public static boolean queueGlobalPatternModule(ObjectServices services, int source, int destinationVramBytes)
             throws java.io.IOException {
+        return queueGlobalPatternModule(services, source, destinationVramBytes, false);
+    }
+
+    /** Entry art submitted by the initial object pass can finish in the destination LevelLoop. */
+    public static boolean queueLevelEntryPatternModule(ObjectServices services, int source, int destinationVramBytes)
+            throws java.io.IOException {
+        return queueGlobalPatternModule(services, source, destinationVramBytes,
+                com.openggf.level.objects.ObjectManagerInternalAccess.isInitialObjectDispatchActive(
+                        services.objectManager()));
+    }
+
+    private static boolean queueGlobalPatternModule(ObjectServices services, int source, int destinationVramBytes,
+                                                    boolean exportableAcrossSegment) throws java.io.IOException {
         var physical = services.kosinskiModuleQueue();
         if (physical == null) throw new IllegalStateException("Native global module has no physical queue");
         S3kRuntimeArtCoordinator owner;
@@ -118,7 +152,7 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
                 throw unavailable;
             return physical.enqueue(services.rom(), source, destinationVramBytes);
         }
-        var handle = owner.queuePairedPatternModule(services, source, destinationVramBytes);
+        var handle = owner.queuePairedPatternModule(services, source, destinationVramBytes, exportableAcrossSegment);
         if (handle == null) return false;
         owner.patternTransfer.claimAutomatically(handle);
         return true;
@@ -131,11 +165,11 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
      */
     public static HardwareWorkHandle queueRetainedPatternModule(ObjectServices services,
             int source, int destinationVramBytes) throws java.io.IOException {
-        return from(services).queuePairedPatternModule(services, source, destinationVramBytes);
+        return from(services).queuePairedPatternModule(services, source, destinationVramBytes, false);
     }
 
     private HardwareWorkHandle queuePairedPatternModule(ObjectServices services,
-            int source, int destinationVramBytes) throws java.io.IOException {
+            int source, int destinationVramBytes, boolean exportableAcrossSegment) throws java.io.IOException {
         var physical = Objects.requireNonNull(services.kosinskiModuleQueue(),
                 "Native module has no physical queue");
         if (destinationVramBytes < 0 || destinationVramBytes > 0xFFE0
@@ -150,7 +184,7 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
         // Its I/O/shape failures must precede physical enqueue. Later physical
         // entries still retain raw source/destination until their native shift.
         var prepared = moduleQueue.prepareSubmission(
-                services.rom(), source, destinationVramBytes / 32, false);
+                services.rom(), source, destinationVramBytes / 32, exportableAcrossSegment);
         patternTransfer.attach(physical); // Reject a different session owner before enqueue.
         com.openggf.game.sonic3k.Sonic3kPlcLoader.bindRuntimePatternDmaTarget(physical, services);
         // Physical header/ROM checks precede the actual logical submission;
@@ -180,7 +214,7 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
     public void playerLoadPlc(com.openggf.sprites.playable.AbstractPlayableSprite player, int mappingFrame,
                               com.openggf.level.render.SpriteDplcFrame dplc) {
         var slot = bodySlot(player);
-        if (!nativeBodyProducer()) {
+        if (!nativeBodyProducer(player)) {
             // Donor art or the slot stage's engine player: its DPLC cues are not the ROM routine's.
             vintDmaLedger.markPlayerFrameUnobserved(slot);
             return;
@@ -205,8 +239,8 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
      * cross-game donor draws with donor DPLC tables, and the slot stage's ROM player is the dedicated
      * {@code Obj_Sonic_RotatingSlotBonus} that this engine replaces with the ordinary player.
      */
-    private static boolean nativeBodyProducer() {
-        if (com.openggf.game.CrossGameFeatureProvider.isActive()) {
+    private static boolean nativeBodyProducer(com.openggf.sprites.playable.AbstractPlayableSprite player) {
+        if (CrossGameFeatureInternalAccess.donatedArt(player)) {
             return false;
         }
         return !(GameServices.module() != null
@@ -234,6 +268,11 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
 
     public S3kKosModuleQueue moduleQueue() {
         return moduleQueue;
+    }
+
+    @Override
+    public void finishInterruptedDecompression(HardwareTimingBoundaryObserver observer) {
+        moduleQueue.finishInterruptedDecompression(observer);
     }
 
     /**

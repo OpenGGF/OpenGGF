@@ -1,0 +1,138 @@
+{
+  "method": "The indexed rows are the rebuild source. The raw drawings stay outside the repository.",
+  "palette": "../../../art/mica/sheet/palette.yaml",
+  "face_study": {
+    "generation": "Built-in GPT Image, 2026-12-20. Shared reference for both MICA faces.",
+    "raw_sha256": "5edbd2131dead79c74ceafcbf7021ef00ce4e4b612a61a833b0adcc6ef736198",
+    "prompt_summary": "Match the normal jade pangolin on the MICA model sheet in a left-facing three-quarter view. Give her a cream snout with a tiny nostril, two brown eyes, a swept upper lash and a cheerful open smile.",
+    "cleanup": "Place the iris and its single white highlight on each portrait grid. Keep a band of cream between the eyes and smile, with the far eye visible beside the jade forehead scale."
+  },
+  "images": {
+    "portrait": {
+      "prompt": "Create a single replacement character select sprite of the user's original character MICA the jade pangolin for a 16-bit console game. Input 1 is the model sheet, use ONLY the normal jade green pangolin on the upper left and the pixel sprite below as the character reference. Input 2 is a reference for retro sprite styling. Draw only one character standing in a confident, cheerful pose, in a LEFT-facing three-quarter view. Match her normal proportions in the upper left drawing. Her whole figure is visible. A rounded hood of chunky overlapping emerald scales, tiny coral inner ears, a big expressive white eye with brown pupil and black eyelash, a long warm cream snout pointing left and happy smile, a clear full-width cream segmented chest and round belly between shoulders and hips, green limbs, big white gloves, a broad tapered jade plated tail flowing behind her to the RIGHT. Give a thumbs up on the LEFT side of the picture. Other glove resting on hip. She has both legs visibly attached to her body. Feet planted comfortably apart. TWO oversized bright coral red hiking boots with jade laces and thick sand soles clearly shown. Make a strong, cute full-body silhouette. One continuous figure, clear uncluttered face and chunky body. Absolutely no chopped waist, no crop, no horizontal offset on lower body, no cut-off boots or tail. Compose tall 4:5 character, fully inside with a little transparent margin, no ground shadow.\nMake this an authentic TINY SPRITE, approximately 32 logical pixels WIDE by 40 logical pixels TALL, drawn on a coarse uniform pixel grid and blown up nearest-neighbor. Every pixel is a BIG SQUARE. Deliberately simple shapes in solid unbroken colour clusters, 1 logical pixel dark ink outline, 2-3 shades per colour, light from upper left, oversized cute features. Strict palette black, deep teal, emerald jade, mint highlights, cream, tan, white, pale grey, dark brown, coral red, dark red, pink. Use hard pixel edges. No gradients, no soft outlines, no dithering, no tiny texture. Transparent background. No other character, no gold version, no ball, no layout, no text, no UI, no checkerboard, no palette swatches.",
+      "raw_sha256": "831f00586589fd5b533dee2b5c050cec6738b7242e344cb845535ca3b881c38c",
+      "native_dimensions": [
+        32,
+        40
+      ],
+      "reduction": "Sampled the opaque bounds [48, 27, 1075, 1373) of the 1122 by 1402 drawing on a single 32 by 40 grid. Kept each row at full width through the waist and both boots.",
+      "rectangle": [
+        0,
+        0,
+        32,
+        40
+      ],
+      "cleanup": "Use dark jade on the shaded edges of the scales and gloves. Keep the light side bright and save the darkest lines for the lashes, smile and boot tread. Check the thumb against both the blue and white parts of the menu. Leave room around the crown, tail and soles for the emeralds on a saved game.",
+      "rows": [
+        "00000000000000000354000000000000",
+        "00000000000000046554300000000000",
+        "00000000000000565554300000000000",
+        "00000000044666655554300000000000",
+        "00000000566555444555430000000000",
+        "00000005665555323455430000000000",
+        "00000877555432877823554300000000",
+        "000008e35434587ee782355430000000",
+        "00000a355543777ae782555430000000",
+        "00000775557711173153553323000000",
+        "000011745471ffc11554432455200000",
+        "00011c13541fcfcc1153234554200000",
+        "00001cf241cfffcc1355555543200000",
+        "00001cf31ccfffcc7835543432000000",
+        "0008777777cffc777834532320000000",
+        "0087f777777777778322355420000000",
+        "00009877777ff7778344335520000000",
+        "002009877ffea7783432343200000000",
+        "02cd200098be77893222332000000000",
+        "02cc2000098889325665543200000000",
+        "03ccd204588878566555432000000000",
+        "3cccdd35777778544345520000000000",
+        "3cddcd278887783dcc25420000000000",
+        "2cccd3277777782dccdd200000000000",
+        "02ddd237777779cccd22355400000000",
+        "00222337777789dccc35566553000000",
+        "000004478888774dd255543566430000",
+        "00000554777788522355532555563000",
+        "00000355488895543433235554555300",
+        "00000345439992243222233442355530",
+        "0000ea34320004333ab2222223334320",
+        "0000eaaaaab00beaaaab002222223320",
+        "0000bbaaabb00baaabbb000002222220",
+        "000355235b000b355253200000000220",
+        "000452433b000b522452300000000000",
+        "00ea24a23ab00bb35a32aab000000000",
+        "0eea3aaaaab00ba3aaaaeeab00000000",
+        "eaaaaaaabbf0bbeaaaaaaaab00000000",
+        "f9ff989889f0f988998899ff00000000",
+        "000000ff9ff00ff9ff9f000000000000"
+      ],
+      "references": [
+        "../../../concept/mica.png",
+        "../../../art/mica/sheet/frames/wait-00.png"
+      ],
+      "generation": "Built-in GPT Image, 2026-12-20."
+    },
+    "team": {
+      "generation": "Gemini 4 Neon with Nano Banana, 2026-12-20. The action and tail also draw on the initial GPT Image pose study.",
+      "prompt_summary": "One transparent 6:5 team icon in chunky 16-bit pixel art. Use the approved MICA and TALON designs, bold near-black outlines, flat cel shading and large expressive faces. MICA at lower left, facing left and coiled for a sprint with white fists, chunky jade scales and planted coral-red hiking boots. TALON airborne at upper right, facing right with amber aviator goggles, a dark cheek mark, an open yellow beak, cream-tipped slate wings, a simple cream chest and red and white sneakers. Leave both outlines intact. No hand signals or other characters.",
+      "raw_sha256": "215d483c2086543bd41cc06bd3fc5b69bf00fc1c28a3734edd00afc61f03c79f",
+      "pose_study": {
+        "raw_sha256": "f8f9c3f01a392954042179ff5aa0a3ab248410e9dc87eeab65ba5f034d02dcea",
+        "prompt": "Draw ONE tightly composed 16-bit TEAM SELECT pixel sprite, transparent background. These are the user's two original game characters. Use ONLY the normal green pangolin in reference 1 and the normal dark falcon in reference 2. Preserve their iconic forms, clothing, colours and head proportions. Create a NEW dramatic, asymmetrical back-to-back action pose, like a mid-action freeze-frame for a tiny game menu. The two heroes are a choreographed team. Make their silhouettes and facial directions unmistakably DIFFERENT.\n\nVERY IMPORTANT COMPOSITION: a compact LANDSCAPE silhouette exactly 6 wide to 5 tall, designed for a tiny 48 by 40 pixel sprite. Both characters overlap a little at their backs to make one emblem and fill the space. STAGGER THE HEADS: one lower-left, one upper-right. Leave a sliver of space between faces. Fit complete heads, wingtips, gloves, boots, tail inside the canvas with narrow clear padding.\n\nAt the FRONT on the LOWER LEFT is MICA, the jade pangolin. Head turned strongly LEFT, long cream snout pointing LEFT, eager confident grin and a big eye looking to the left edge. She crouches low, leaning forward like a runner launching into a sprint, front leg bent under her, rear leg stretched wide back to the right. One big white gloved FIST punching forward to the LEFT with a bent arm, the other arm swept BEHIND her. TWO huge planted bright coral hiking boots with tan soles and jade laces. Chunky overlapping emerald green scales, mint highlights, tiny coral ear, warm cream belly, broad tapered green plated tail sweeps beneath the falcon in the bottom right. Athletic, powerful and energetic.\n\nLeaping into the air BEHIND her at UPPER RIGHT, TALON the dark slate blue falcon flies toward the RIGHT. His yellow hooked beak unmistakably sticks out to the RIGHT, his focused eye looks right, golden orange aviator goggles on his forehead, cream cheek and striped cream breast, brown cross-body satchel strap. Heroic mid-flight bank: feathered wing dramatically fanned UP and swept toward the upper LEFT over Mica's head like a crest. Other wing goes out toward the right. His body is airborne, knees tucked with red and white sneakers off the ground, banded tail feathers sweep back. His silhouette is all WINGS and flight, no hand gestures. A readable high and low silhouette, two opposite directions, a strong diagonal from Mica's ground stance to Talon's rising wings. Each face clear.\n\nDo not copy the standing poses. No thumbs up, no waving, no pointing fingers, no peace signs. No other characters. Make this look like a finished 1990s console pixel-art sprite in a very coarse uniform LOW RES pixel grid. Every pixel a large block, 1 logical pixel dark ink outline, bold readable shapes, limited 2-3 colour values per material, flat connected clusters. Tiny 48x40 logical pixel art blown up crisply. No smooth drawing, no gradients, blur, antialiasing, glow, action lines, base, shadow, background, frame, lettering, effect, swatches or sprite sheet. Only the ONE integrated duo, transparent."
+      },
+      "references": [
+        "../../../concept/mica.png",
+        "../../../concept/talon.png",
+        "../../../art/mica/sheet/frames/wait-00.png",
+        "../../../art/talon/sheet/frames/wait-00.png"
+      ],
+      "native_dimensions": [
+        48,
+        40
+      ],
+      "reduction": "Compared colour coverage at 48 by 40 from two drawings. The 1152 by 864 study uses [99, 45, 1107, 846) at alpha 128. The 1374 by 1145 study uses [14, 19, 1359, 1142). Redrew the faces, wings, gloves and boots on the native grid.",
+      "cleanup": "MICA leans into a sprint. TALON banks the other way with clear space between his beak and the far wing. Shade the contours in jade and slate. Keep the goggle highlights, cheek mark and diagonal strap readable at 1x. Leave the six- and seven-emerald positions clear, including the larger Super Emeralds. A dot is transparent. Each layer uses its own palette indices 1 through 15 as listed in portrait.yaml.",
+      "rows": [
+        "..........EG..............DDDDC.................",
+        "..........MGGDC...........CDDDEDC...............",
+        "...........HGGEDCC......DEEDDDDDDD..............",
+        "............MGGEEDDC...CBDDDONNNNOIO............",
+        "...........E..HGGDDDC..DDDCONNGLLNO.............",
+        "...........MGGGEEDDDCC.DDCONNNNGNIO.............",
+        "............HGGGEDCCDDCBDIOONNNNOINO............",
+        ".........E....HHGGDDDCDBIOBCIIIICDLNO...........",
+        "........FGGGGFEEDDDDCCCIOBCDDLLABDDNO...........",
+        "........HGGGGGEDDDDCDCBOBCDDGLLAABDDDBL........M",
+        ".........HHGFEEDDDCCCDBCDDGFFGLLALADCAAL.......G",
+        ".......4654.HGGGCDDDDCBCDGGBBGLLIAALLNNIL.....EG",
+        ".....46655554.HHGGEEDCCGGCBBGGLLLGNGNNNO....DDGH",
+        "....56655445554.HGGFDCCHGBBBGGGGGONAAANO...DCGH.",
+        "...4555433555443..HGGEDCHGGGGGGGGHNKJJAO..DDCG.M",
+        "..8755543287782353.HGGDCCGHHHHGGGHHONJO..DDDCGGH",
+        "..8e4555437ee782353..MGGCCCDGHHHGIHHHOO.CDCGGGH.",
+        "..a45554777ae715533....MHCCCDGGIIOGGHCCDDDEGGH..",
+        "...41745547711115343....DCCCGIOOGGGGHHCDGGHM....",
+        "...11c135471ffcc1142...DCBIOOHHGGGHHHCGGH.......",
+        "....1cf241cfcfcc1354..DGEDBIIHGGHHHHO.KJJJK.....",
+        "....1cf31ccfffcc7854..HGHECCHHGGH...KJJJLLLF....",
+        "..8f777777cffc7783553.MCDGGCHIKJJK..KJJLFLFM....",
+        "...877777777777783553.MGGCCHKKJJLLF.KLLLFFM.....",
+        "....9877777ff77783255..MHH.BKJJLLLFM.BFMME......",
+        ".....9877ffea77834554......BKLLLFFME.CDDC.......",
+        "......9887be778934553dd....BLFFMMEED............",
+        ".........98889355455dccd3...CMEEDCC.............",
+        "......3dd.9777855432ccccc3...BCC................",
+        ".....3cccd43287785522dcdd2...........465........",
+        ".....3cdcc2558777845432222........45654.........",
+        ".....2ccdd2448877788445543....45555543..........",
+        ".....2dcd2.45438877784445555555334543...........",
+        "......222.4543.298788454333335555432............",
+        ".........45543....992455422222222...............",
+        ".......eaaaabb......eaaaaab.....................",
+        "......3552352b......b352352.....................",
+        "....eea34a3ab.......ba3a3aaeaab.................",
+        "..eaaaaab99ff.......baaaaaaaab9f................",
+        "..f999ff............ff99f99ff..................."
+      ]
+    }
+  }
+}

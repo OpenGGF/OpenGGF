@@ -1,11 +1,19 @@
 package com.openggf.game.sonic1;
 
+import com.openggf.platform.HexBytes;
+import com.openggf.serialization.EngineMappers;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.audio.GameAudioProfile;
+import com.openggf.game.internal.TeamPreview;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
+import com.openggf.game.internal.TitleAttractDemo;
+import com.openggf.game.internal.LevelDebugPlacementProvider;
+import com.openggf.game.sonic1.debug.Sonic1LevelDebugPlacement;
+import com.openggf.game.sonic1.attract.Sonic1AttractProgram;
 import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic1.audio.Sonic1AudioProfile;
 import com.openggf.game.sonic1.events.Sonic1LevelEventManager;
@@ -19,6 +27,7 @@ import com.openggf.game.EndingProvider;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.LevelEventProvider;
+import com.openggf.game.internal.UntrackedEntriesSpawnWhileLive;
 import com.openggf.game.LevelInitProfile;
 import com.openggf.game.LevelSelectProvider;
 import com.openggf.game.LevelState;
@@ -72,7 +81,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 
@@ -81,7 +89,35 @@ import static java.security.MessageDigest.getInstance;
 /**
  * GameModule implementation for Sonic the Hedgehog 1 (Mega Drive/Genesis).
  */
-public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAware, GameModule, com.openggf.game.internal.SpriteTableBuildProfile {
+public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAware, GameModule, com.openggf.game.internal.SpriteTableBuildProfile,
+        com.openggf.level.resources.HostedEntryLinkage.Contributor {
+    @Override
+    public void linkHostedEntryTypes() {
+        Sonic1ScrollHandlerProvider.linkHostedEntryTypes();
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                Sonic1.class, Sonic1Level.class, Sonic1ZoneFeatureProvider.class,
+                Sonic1ObjectArtProvider.class, Sonic1ObjectArt.class, Sonic1PlayerArt.class,
+                Sonic1PatternAnimator.class, Sonic1PaletteCycler.class,
+                com.openggf.game.sonic1.audio.Sonic1AudioProfile.class,
+                com.openggf.game.sonic1.audio.smps.Sonic1SmpsLoader.class);
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                com.openggf.game.sonic1.objects.bosses.Sonic1GHZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1MZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1SYZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1LZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1SLZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1FZBossInstance.class,
+                com.openggf.game.sonic1.objects.bosses.Sonic1ScrapEggmanInstance.class);
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                com.openggf.game.sonic1.objects.Sonic1MonitorObjectInstance.class,
+                com.openggf.game.sonic1.objects.Sonic1PlatformObjectInstance.class,
+                com.openggf.game.sonic1.objects.Sonic1MovingBlockObjectInstance.class,
+                com.openggf.game.sonic1.objects.Sonic1LabyrinthBlockObjectInstance.class,
+                com.openggf.game.sonic1.objects.Sonic1ElevatorObjectInstance.class);
+    }
+
+    @Override public java.util.List<String> getStockRunCharacters() { return java.util.List.of("sonic"); }
+
     @Override
     public PlacedRings placedRingEmission() {
         return PlacedRings.OBJECT_SLOTS;
@@ -90,8 +126,30 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @Override public boolean lostRingHighPriority() { return false; }
 
 
+    // OPL_SpawnObj (_inc/ObjPosLoad.asm:257-275) checks the loaded bit
+    // only for flagged entries. An unflagged entry goes straight to
+    // FindFreeObj on each pass across it, even with an older copy alive.
+    private static final UntrackedEntriesSpawnWhileLive UNTRACKED_COPIES =
+            new UntrackedEntriesSpawnWhileLive() { };
     private static final Sonic1ObjectPlacementEncoding OBJECT_PLACEMENT_ENCODING =
             new Sonic1ObjectPlacementEncoding();
+    private final boolean overseasConsole;
+    private final com.openggf.game.internal.CampaignPauseControls campaignPauseControls;
+
+    public Sonic1GameModule() {
+        this(true);
+    }
+
+    /** Uses the host's console territory. Both verified ROM revisions support multiple territories. */
+    @com.openggf.game.EngineOnly
+    public Sonic1GameModule(boolean overseasConsole) {
+        this.overseasConsole = overseasConsole;
+        this.titleScreenProvider = new Sonic1TitleScreenManager(
+                overseasConsole, () -> retailRomRevision.isRev00());
+        campaignPauseControls = new com.openggf.game.internal.CampaignPauseControls(
+                titleScreenProvider::isSlowMotionUnlocked, false);
+    }
+
     private final Sonic1AudioProfile audioProfile = new Sonic1AudioProfile();
     private final SpecialStageProvider specialStageProvider = new Sonic1SpecialStageProvider();
     private final Sonic1LevelEventManager levelEventManager = new Sonic1LevelEventManager();
@@ -104,7 +162,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private final Sonic1ConveyorState conveyorState = new Sonic1ConveyorState();
     private final Sonic1FloatingBlockState floatingBlockState = new Sonic1FloatingBlockState();
     private final Sonic1TitleCardManager titleCardProvider = new Sonic1TitleCardManager();
-    private final Sonic1TitleScreenManager titleScreenProvider = new Sonic1TitleScreenManager();
+    private final Sonic1TitleScreenManager titleScreenProvider;
+    private final Sonic1LevelDebugPlacement levelDebugPlacement = new Sonic1LevelDebugPlacement();
     private final Sonic1LevelSelectManager levelSelectProvider = new Sonic1LevelSelectManager();
     private final S1DataSelectProfile dataSelectHostProfile = new S1DataSelectProfile();
     private final CrossGameDonorProvider donorProvider = new Sonic1CrossGameDonorProvider();
@@ -112,7 +171,15 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private S1DataSelectImageCacheManager dataSelectImageCacheManager;
     private final LevelInitProfile levelInitProfile =
             new Sonic1LevelInitProfile(levelEventManager, switchManager, conveyorState);
-    private PhysicsProvider physicsProvider;
+    private final PhysicsProvider physicsProvider = new Sonic1PhysicsProvider();
+    private final WaterDataProvider waterDataProvider = new Sonic1WaterDataProvider();
+    private final Sonic1ModLevelSettingsProvider modLevelSettingsProvider = new Sonic1ModLevelSettingsProvider();
+    private final com.openggf.game.preview.TitlePreviewProvider titlePreviewProvider =
+            new com.openggf.game.sonic1.titlescreen.Sonic1TitlePreviewProvider();
+    private final S1SaveSnapshotProvider saveSnapshotProvider = new S1SaveSnapshotProvider();
+    private ScrollHandlerProvider scrollHandlerProvider;
+    private ZoneFeatureProvider zoneFeatureProvider;
+    private ObjectArtProvider objectArtProvider;
     private ObjectRegistry objectRegistry;
     private Sonic1PlcService plcService;
     private Rom additiveRom;
@@ -123,7 +190,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     public com.openggf.game.modzone.ModZoneAdapter getModZoneAdapter() { return modZoneAdapter; }
 
     @Override public com.openggf.game.modzone.ModLevelSettingsProvider getModLevelSettingsProvider() {
-        return new Sonic1ModLevelSettingsProvider();
+        return modLevelSettingsProvider;
     }
 
     @Override
@@ -137,7 +204,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     Palette getAdditiveLevelCharacterPalette() throws java.io.IOException {
         if (additiveRom==null) throw new IllegalStateException("Sonic 1 game has not been created");
         String character=com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
-        if (com.openggf.game.CrossGameFeatureProvider.isActive()) {
+        if (CrossGameFeatureProvider.isActive()) {
             Palette donated=GameServices.crossGameFeatures().loadHostCompatiblePalette(character);
             if(donated!=null) return donated.deepCopy();
         }
@@ -174,6 +241,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private com.openggf.data.RetailRomRevision retailRomRevision = com.openggf.data.RetailRomRevision.UNKNOWN;
 
     private RomByteReader boundRetailReader;
+    private Sonic1AttractProgram attractProgram;
 
     @Override
     public void bindRetailRom(Rom rom) {
@@ -186,6 +254,9 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             boundRetailReader = reader;
             retailRomRevision = com.openggf.data.RetailRomRevision.detect(rom);
             audioProfile.bindRetailRom(retailRomRevision);
+            if (retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1)) {
+                attractProgram = new Sonic1AttractProgram(reader, retailRomRevision);
+            }
         } catch (java.io.IOException error) {
             throw new IllegalStateException("Cannot identify the Sonic 1 ROM", error);
         }
@@ -201,6 +272,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         additiveRom = java.util.Objects.requireNonNull(rom);
         additiveRingSheet = null;
         plcService = new Sonic1PlcService(rom);
+        // Fresh level assembly needs fresh feature and art state even on a same-zone reload.
+        // The ending also prepares art before the normal onLevelLoad callback.
+        zoneFeatureProvider = null;
+        objectArtProvider = null;
         return new Sonic1(rom);
     }
 
@@ -291,7 +366,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public com.openggf.game.preview.TitlePreviewProvider getTitlePreviewProvider() {
-        return new com.openggf.game.sonic1.titlescreen.Sonic1TitlePreviewProvider();
+        return titlePreviewProvider;
     }
 
     @Override
@@ -328,17 +403,23 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public ScrollHandlerProvider getScrollHandlerProvider() {
-        return new Sonic1ScrollHandlerProvider();
+        if (scrollHandlerProvider == null) {
+            scrollHandlerProvider = new Sonic1ScrollHandlerProvider();
+        }
+        return scrollHandlerProvider;
     }
 
     @Override
     public ZoneFeatureProvider getZoneFeatureProvider() {
-        return new Sonic1ZoneFeatureProvider();
+        if (zoneFeatureProvider == null) {
+            zoneFeatureProvider = new Sonic1ZoneFeatureProvider();
+        }
+        return zoneFeatureProvider;
     }
 
     @Override
     public WaterDataProvider getWaterDataProvider() {
-        return new Sonic1WaterDataProvider();
+        return waterDataProvider;
     }
 
     @Override
@@ -372,8 +453,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public ObjectArtProvider getObjectArtProvider() {
-        // Keep provider per-load to avoid stale same-zone state carrying across restarts.
-        return new Sonic1ObjectArtProvider();
+        if (objectArtProvider == null) {
+            objectArtProvider = new Sonic1ObjectArtProvider();
+        }
+        return objectArtProvider;
     }
 
     @Override
@@ -387,11 +470,38 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         return new Sonic1RuntimeArtCoordinator(timing, () -> plcService);
     }
 
+    @Override
+    public boolean projectsHudTimerAtPublication() {
+        // VBlank_UpdateScreen runs HUD_Update when it publishes the prepared picture
+        // (docs/s1disasm/sonic.asm:816-866).
+        return retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1);
+    }
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == UntrackedEntriesSpawnWhileLive.class) return type.cast(UNTRACKED_COPIES);
+        if (type == com.openggf.game.internal.CampaignPauseControls.class) {
+            // PauseGame (_inc/PauseGame.asm:6-40) reads f_slomocheat, independent of the placement flag.
+            return type.cast(campaignPauseControls);
+        }
+        if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
+            return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
+        if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) {
+            // ExecuteObjects (_inc/ExecuteObjects.asm:10-15,38-55) samples obRoutine
+            // before slot 0. From the pass after a fatal hit, only the first 32
+            // slots execute. A frozen solid cannot clear the player's standing bit.
+            return type.cast((com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay)
+                    com.openggf.sprites.playable.NativePlayableRoutine::isAtOrBeyondDeathForNativeRead);
+        }
+        if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);
+        if (type == TitleAttractDemo.class) return type.cast(attractProgram);
+        if (type == com.openggf.game.internal.ProfileSuperHostRules.class)
+            return type.cast(new com.openggf.game.internal.ProfileSuperHostRules(false, true, 0, com.openggf.game.GameId.S1));
         if (type == com.openggf.game.internal.StandingInputPolicy.class)
             return type.cast(com.openggf.game.internal.StandingInputPolicy.UP_FIRST);
+        if (type == com.openggf.game.internal.LostRingDisplayProfile.Spin.class)
+            return type.cast(com.openggf.game.internal.LostRingDisplayProfile.Spin.CONTINUOUS);
         if (type == com.openggf.data.RetailRomRevision.class) return (T) retailRomRevision;
         if (type == com.openggf.game.internal.DyingSolidPushPolicy.class) {
             return retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00
@@ -408,8 +518,20 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
                             index == 0x20 ? 4 : defaultOffset : null;
         }
         if (type == com.openggf.game.internal.ScoreAdditionPolicy.class) {
-            return getClass() == Sonic1GameModule.class && retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1)
-                    ? (T) com.openggf.game.internal.ScoreAdditionPolicy.RETAIL_CAPPED : null;
+            if (getClass() != Sonic1GameModule.class
+                    || !retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1)) return null;
+            // AddPoints (sub AddPoints.asm:18-58) caps both revisions. Only REV01
+            // advances v_scorelife and only the domestic console awards a life.
+            // Cont_GotoLevel (sonic.asm:3535-3545) leaves v_scorelife intact.
+            return type.cast(retailRomRevision.isRev00()
+                    ? com.openggf.game.internal.ScoreAdditionPolicy.RETAIL_CAPPED
+                    : overseasConsole
+                            ? com.openggf.game.internal.RetailScoreAdditionPolicy.THRESHOLD_ONLY
+                            : com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES_RETAINED_ON_CONTINUE);
+        }
+        if (type == com.openggf.game.PlayableSkinDomain.class) {
+            return type.cast(new com.openggf.game.PlayableSkinDomain(
+                    java.util.Map.of("sonic", Sonic1Constants.SONIC_MAPPING_FRAME_COUNT)));
         }
         if (type == com.openggf.game.resources.PlayerArtTransferPlan.class) {
             int artBase = retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00
@@ -438,7 +560,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             // Public zone 0 / act 0 is Green Hill 1; its ROM level index is $80.
             return (T) (com.openggf.level.render.ZonePictureSource.Factory) rom ->
                     new com.openggf.level.render.DetachedLevelPictures(0, 0,
-                            () -> new Sonic1(rom).buildDetachedLevel(
+                            () -> new Sonic1(rom).buildDetachedPictureLevel(
                                     com.openggf.level.LevelData.S1_GREEN_HILL_1.levelIndex()), 512, 512,
                     (zone, act) -> {
                         // Any act of the public zone registry, for SceneRomArt.levelKit.
@@ -446,7 +568,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
                         var acts = zoneRegistry.getLevelDataForZone(zone);
                         if (act < 0 || act >= acts.size()) return null;
                         int levelIndex = acts.get(act).levelIndex();
-                        return () -> new Sonic1(rom).buildDetachedLevel(levelIndex);
+                        return () -> new Sonic1(rom).buildDetachedPictureLevel(levelIndex);
                     }).withBackgrounds((zone, act, kit) -> {
                         com.openggf.level.scroll.ZoneScrollHandler scroll = switch (zone) {
                             case 2 -> new com.openggf.game.sonic1.scroll.SwScrlSyz();
@@ -496,6 +618,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @Override
     public void resetModuleScopedState() {
         plcService = null;
+        // The next ParallaxManager must start with fresh handlers and checkpoint scroll banks.
+        scrollHandlerProvider = null;
+        zoneFeatureProvider = null;
+        objectArtProvider = null;
     }
 
     @Override
@@ -507,10 +633,22 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public PhysicsProvider getPhysicsProvider() {
-        if (physicsProvider == null) {
-            physicsProvider = new Sonic1PhysicsProvider();
-        }
         return physicsProvider;
+    }
+
+    @com.openggf.game.EngineOnly
+    public static TeamPreview teamPreview() {
+        return TeamPreview.cartridge(GameId.S1, POLICIES.rules(),
+                false, new Sonic1CrossGameDonorProvider());
+    }
+
+    private static final com.openggf.game.rules.GamePolicies POLICIES =
+            new com.openggf.game.rules.GamePolicies(
+                    com.openggf.game.rules.GameRules.SONIC_1, com.openggf.game.sonic1.audio.Sonic1AudioRules.RULES);
+
+    @Override
+    public com.openggf.game.rules.GamePolicies getPolicies() {
+        return POLICIES;
     }
 
     @Override
@@ -560,7 +698,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public com.openggf.game.save.SaveSnapshotProvider getSaveSnapshotProvider() {
-        return new S1SaveSnapshotProvider();
+        return saveSnapshotProvider;
     }
 
     @Override
@@ -575,9 +713,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
     @Override
     public SuperStateController createSuperStateController(AbstractPlayableSprite player) {
-        if (CrossGameFeatureProvider.isActive()) {
-            return GameServices.crossGameFeatures().createSuperStateController(player);
-        }
+        var moves = CrossGameFeatureInternalAccess.movesFor(player);
+        if (moves != null) return moves.createSuperStateController(player);
         return null; // Vanilla S1 has no Super Sonic
     }
 
@@ -594,10 +731,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private S1DataSelectImageCacheManager getDataSelectImageCacheManager() {
         if (dataSelectImageCacheManager == null) {
             dataSelectImageCacheManager = new WarmupAwareS1DataSelectImageCacheManager(
-                    Path.of("saves", "image-cache", "s1"),
+                    com.openggf.platform.PlatformRuntime.storage().imageCache().resolve("s1"),
                     GameServices.configuration(),
                     this::romSha256,
-                    new ObjectMapper());
+                    EngineMappers.json());
         }
         return dataSelectImageCacheManager;
     }
@@ -606,7 +743,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         try {
             Rom rom = GameServices.rom().getRom();
             MessageDigest digest = getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(rom.readAllBytes()));
+            return HexBytes.format(digest.digest(rom.readAllBytes()));
         } catch (Exception e) {
             throw new IllegalStateException("Unable to hash Sonic 1 ROM for data select image generation", e);
         }
@@ -647,8 +784,19 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
         static final Sonic1DonorCapabilities INSTANCE = new Sonic1DonorCapabilities();
 
+        @Override public java.util.Map<Integer, NativeFramePose> getNativeFramePoses() {
+            return java.util.Map.of(3, new NativeFramePose("wait/fidget", CanonicalAnimation.WAIT));
+        }
+
         private static final java.util.Set<PlayerCharacter> CHARACTERS =
                 java.util.Set.of(PlayerCharacter.SONIC_ALONE);
+
+        private static final java.util.Map<Integer, com.openggf.game.AnimationFamilies.Binding> FAMILIES =
+                com.openggf.game.AnimationFamilies.load("/animation-families/s1.json");
+
+        @Override public java.util.Map<Integer, com.openggf.game.AnimationFamilies.Binding> getAnimationFamilies() {
+            return FAMILIES;
+        }
 
         private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> FALLBACKS =
                 buildFallbacks();
@@ -657,26 +805,55 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             return DonorCapabilities.buildFallbackMap(
                     Sonic1AnimationIds.values(), Sonic1AnimationIds::toCanonical,
                     java.util.Map.ofEntries(
-                            // Non-native animations -> nearest native fallback
-                            java.util.Map.entry(CanonicalAnimation.SPINDASH,        CanonicalAnimation.DUCK),
+                            // Shared-family equivalents in S1
                             java.util.Map.entry(CanonicalAnimation.SKID,            CanonicalAnimation.STOP),
-                            java.util.Map.entry(CanonicalAnimation.SLIDE,           CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.BUBBLE,          CanonicalAnimation.GET_AIR),
+                            java.util.Map.entry(CanonicalAnimation.SLIDE,           CanonicalAnimation.WATER_SLIDE),
+                            java.util.Map.entry(CanonicalAnimation.HURT_FALL,       CanonicalAnimation.WATER_SLIDE),
+                            java.util.Map.entry(CanonicalAnimation.HURT_INTRO,      CanonicalAnimation.WATER_SLIDE),
+                            java.util.Map.entry(CanonicalAnimation.HURT2,           CanonicalAnimation.HURT),
+                            java.util.Map.entry(CanonicalAnimation.BLANK,           CanonicalAnimation.NULL_ANIM),
+                            // Non-native animations -> nearest S1 native fallback
+                            java.util.Map.entry(CanonicalAnimation.SPINDASH,        CanonicalAnimation.DUCK),
                             java.util.Map.entry(CanonicalAnimation.BLINK,           CanonicalAnimation.WAIT),
                             java.util.Map.entry(CanonicalAnimation.GET_UP,          CanonicalAnimation.WAIT),
                             java.util.Map.entry(CanonicalAnimation.VICTORY,         CanonicalAnimation.WAIT),
-                            java.util.Map.entry(CanonicalAnimation.BLANK,           CanonicalAnimation.WAIT),
+                            java.util.Map.entry(CanonicalAnimation.GLIDE,           CanonicalAnimation.FLOAT2),
                             java.util.Map.entry(CanonicalAnimation.GLIDE_DROP,      CanonicalAnimation.SPRING),
                             java.util.Map.entry(CanonicalAnimation.GLIDE_LAND,      CanonicalAnimation.WAIT),
                             java.util.Map.entry(CanonicalAnimation.GLIDE_SLIDE,     CanonicalAnimation.PUSH),
                             java.util.Map.entry(CanonicalAnimation.HANG2,           CanonicalAnimation.HANG),
+                            java.util.Map.entry(CanonicalAnimation.HANG_POLE,       CanonicalAnimation.HANG),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_CARRIED,   CanonicalAnimation.HANG),
                             java.util.Map.entry(CanonicalAnimation.BALANCE2,        CanonicalAnimation.BALANCE),
                             java.util.Map.entry(CanonicalAnimation.BALANCE3,        CanonicalAnimation.BALANCE),
                             java.util.Map.entry(CanonicalAnimation.BALANCE4,        CanonicalAnimation.BALANCE),
                             java.util.Map.entry(CanonicalAnimation.FLY,             CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY,       CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_ASCEND, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_CARRY, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_CARRY_ASCEND, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_FLY_TIRED, CanonicalAnimation.SPRING),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM,      CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM_ASCEND, CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM_CARRY, CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.TAILS_SWIM_TIRED, CanonicalAnimation.FLOAT2),
                             java.util.Map.entry(CanonicalAnimation.SUPER_TRANSFORM, CanonicalAnimation.WAIT),
-                            java.util.Map.entry(CanonicalAnimation.BUBBLE,          CanonicalAnimation.GET_AIR),
-                            java.util.Map.entry(CanonicalAnimation.HURT2,           CanonicalAnimation.HURT),
-                            java.util.Map.entry(CanonicalAnimation.HURT_FALL,       CanonicalAnimation.HURT)
+                            java.util.Map.entry(CanonicalAnimation.PEELOUT,         CanonicalAnimation.RUN),
+                            java.util.Map.entry(CanonicalAnimation.GIVE_UP,         CanonicalAnimation.WAIT),
+                            java.util.Map.entry(CanonicalAnimation.STAND_ROTATE,    CanonicalAnimation.FLOAT2),
+                            java.util.Map.entry(CanonicalAnimation.RUN_3D,          CanonicalAnimation.RUN),
+                            java.util.Map.entry(CanonicalAnimation.ROLL_3D,         CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.FALL_AWAY,       CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.GROW,            CanonicalAnimation.HURT),
+                            java.util.Map.entry(CanonicalAnimation.SHRINK_MINI,     CanonicalAnimation.HURT),
+                            java.util.Map.entry(CanonicalAnimation.BOOSTER,         CanonicalAnimation.RUN),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE,     CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_UP, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_UP,  CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_FORWARD_DOWN, CanonicalAnimation.ROLL),
+                            java.util.Map.entry(CanonicalAnimation.HOMING_DIVE_DOWN, CanonicalAnimation.ROLL)
                     ));
         }
 
@@ -706,11 +883,13 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
         @Override
         public java.util.Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() {
-            return FALLBACKS;
+            return com.openggf.game.AnimationFamilies.fallbacks(FAMILIES, FALLBACKS);
         }
 
         @Override
         public int resolveNativeId(CanonicalAnimation canonical) {
+            int familyId = com.openggf.game.AnimationFamilies.resolve(FAMILIES, canonical);
+            if (familyId >= 0) return familyId;
             return Sonic1AnimationIds.fromCanonical(canonical);
         }
 
@@ -722,7 +901,11 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         }
     }
 
-    private static final class Sonic1CrossGameDonorProvider implements CrossGameDonorProvider {
+    private static final class Sonic1CrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
+        @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
+                throws java.io.IOException { return Sonic1CharacterFont.title(rom); }
+        @Override public int lifeArtAddress(String character) { return com.openggf.game.sonic1.constants.Sonic1Constants.ART_NEM_LIFE_ICON_ADDR; }
+
         @Override
         public DonorCapabilities getDonorCapabilities() {
             return Sonic1DonorCapabilities.INSTANCE;

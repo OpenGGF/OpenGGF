@@ -1,8 +1,7 @@
 # Putt Putt Paradise
 
-**Sonic 2 Mini Golf** — a source-first Java mod for the unpublished OpenGGF
-Mod API 0.7 candidate. Use the matching development checkout; released 0.6
-engines and native-image builds do not support this creator code.
+**Sonic 2 Mini Golf** is a Java mod for OpenGGF. Use a current native or
+Java build matching your SDK. The 0.6 engines cannot load this mod.
 
 The courses use the player's Sonic 2 ROM and the full Emerald Hill Act 1 and
 Act 2 terrain. No ROM, Sega art, or music is included in the jar. Bosses and
@@ -215,7 +214,7 @@ streaming are optional layers; a first mod does not need them.
 
 | Read in this order | Responsibility | Useful pattern to copy |
 | --- | --- | --- |
-| [Manifest](src/main/resources/META-INF/openggf-mod.yaml) and [entry point](src/main/java/paradise/PuttPuttParadiseMod.java) | Declare the candidate API; register the object, a per-application service/rewind bundle factory, a decoded placement patch and the game patch | Share the controller through `GameServiceBundle`; register immutable placement edits with `ModContext.decodedLevelPatch` so the engine binds ownership |
+| [Manifest](src/main/resources/META-INF/openggf-mod.yaml) and [entry point](src/main/java/paradise/PuttPuttParadiseMod.java) | Declare the supported API range and register the object, a per-application service/rewind bundle factory, a decoded placement patch and the game patch | Share the controller through `GameServiceBundle`; register immutable placement edits with `ModContext.decodedLevelPatch` so the engine binds ownership |
 | [GolfModule](src/main/java/paradise/GolfModule.java) | Wrap the S2 module, keep ROM geometry/art, replace selected object placements, supply the title and controller | Delegate stock behavior and override only what your rules need |
 | [GolfMenu](src/main/java/paradise/ui/GolfMenu.java) | Turn menu choices into one validated `Selection` before gameplay starts | Keep setup separate from frame simulation |
 | [ShotMeter](src/main/java/paradise/model/ShotMeter.java) and [GolfRules](src/main/java/paradise/model/GolfRules.java) | A-only shot state machine and deterministic power/spin math | Test rules without a ROM, renderer or socket |
@@ -338,9 +337,23 @@ and its limits. Scene parity is a presentation check; it does not certify stock
 ROM timing or every possible shot through every object.
 
 
+## Translate it
+
+Player-facing strings live in `src/main/resources/i18n/source/putt-putt-paradise.arb` (English)
+and `src/main/resources/i18n/locales/<tag>.arb` (all 19 OpenGGF languages), read through
+`ModContext.messages()`. `GolfCanvas` falls back to host-shaped `PixelCanvas.text` for scripts
+outside its compact 5x7 font. Check or stamp edits with:
+
+```sh
+python3 tools/i18n/catalogs.py --root examples/putt-putt-paradise/src/main/resources/i18n status
+python3 tools/i18n/catalogs.py --root examples/putt-putt-paradise/src/main/resources/i18n check --runtime
+```
+
+See [the translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).
+
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
+See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
 
 ```sh
 python3 examples/build_example.py putt-putt-paradise --engine /absolute/engine.jar --sdk /absolute/sdk.jar --run --s2 /absolute/own-s2.gen

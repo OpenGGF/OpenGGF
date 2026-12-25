@@ -19,6 +19,7 @@ import com.openggf.mods.objects.AizLogBridgeFactory;
 import com.openggf.mods.objects.AizHollowTreeFactory;
 import com.openggf.game.sonic3k.difficulty.GumballSpringPolicy;
 import com.openggf.level.LevelPatch;
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.code.GgfMod;
 import com.openggf.mods.code.ModContext;
 import secondstrike.boss.SecondStrikeBosses;
@@ -57,7 +58,7 @@ public final class SecondStrikeMod implements GgfMod {
                     .service(AizBombingRunRecipe.class, AizBombingRunRecipe.STAGGERED_PORTS)
                     .service(GumballSpringPolicy.class, stages).build();
         });
-        context.registerGamePatch(new Patch());
+        context.registerGamePatch(new Patch(context.messages()));
     }
 
     /** Separate inventory-gated plans make selection independent of mutable globals. */
@@ -79,8 +80,11 @@ public final class SecondStrikeMod implements GgfMod {
     }
 
     public static final class Patch implements GamePatch {
+        private final ModMessages messages;
+        public Patch() { this(null); }
+        Patch(ModMessages messages) { this.messages = messages; }
         @Override public String id() { return "second-strike:campaign"; }
-        @Override public String displayName() { return "Second Strike"; }
+        @Override public String displayName() { return messages != null ? messages.text("mod.name") : "Second Strike"; }
         @Override public String baseGameId() { return "s3k"; }
         @Override public boolean activatesFor(GameplayLaunchRequest request) {
             // Match the backing content patch: every selected S3K character sees
@@ -90,16 +94,18 @@ public final class SecondStrikeMod implements GgfMod {
         @Override public Set<LogicalRom> romPrerequisites() { return Set.of(LogicalRom.S3K); }
         @Override public List<String> providedMainCharacters() { return List.of(); }
         @Override public GameModule apply(GameModule base, PatchContext context) {
-            return new Module(base);
+            return new Module(base, messages);
         }
     }
 
     /** All campaign, save, stage, game-over and input ownership stays delegated. */
     public static final class Module extends DelegatingGameModule {
+        private final ModMessages messages;
         private TitleScreenProvider title;
-        public Module(GameModule base) { super(base, "second-strike:campaign"); }
+        public Module(GameModule base) { this(base, null); }
+        Module(GameModule base, ModMessages messages) { super(base, "second-strike:campaign"); this.messages = messages; }
         @Override public TitleScreenProvider getTitleScreenProvider() {
-            if (title == null) title = new SecondStrikeTitle(super.getTitleScreenProvider());
+            if (title == null) title = new SecondStrikeTitle(super.getTitleScreenProvider(), messages);
             return title;
         }
     }

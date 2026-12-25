@@ -37,7 +37,8 @@ final class FbzS1DonationLowerLoopAssist {
         if (rules == null || rules.playerCapability() == null) {
             return;
         }
-        boolean spindashEnabled = rules.playerCapability().spindashEnabled();
+        boolean spindashEnabled = rules.playerCapability().spindashEnabled()
+                || rules.playerCapability().timedChargeMoves();
         int currentSpeed = player.getGSpeed();
         Decision decision = resolve(
                 runtime.s1DonationLowerLoopAssistState(),

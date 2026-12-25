@@ -5,42 +5,74 @@ description: Diagnose or fix OpenGGF trace replay divergences, bootstrap mismatc
 
 # Trace replay bug fixing
 
-For ROM image comparisons, enable `DISPLAY_SPRITE_SCANLINE_LIMIT`
-(`display.spriteScanlineLimit: true`): normal play defaults to false.
-`TraceCaptureTool` enables it for its capture scope and restores the caller's
-preference on completion or failure. For other engine screenshot/probe paths,
-set it explicitly in the isolated capture configuration and restore it afterward.
-Physics/aux comparisons do not require this presentation setting.
-
-Find the earliest causal disagreement between the engine, recorder, and shipped
+Find the earliest causal disagreement between the engine, recorder and shipped
 ROM. A passing fixture proves only the fields and rows it actually compares.
+For [BizHawk pixel comparisons](../headless-rendering/SKILL.md#compare-pixels-with-bizhawk),
+use `RAW_RGB`, `LIMITED` and native scanline limits. These settings are
+unnecessary for physics and auxiliary state.
 
 ## Establish a trustworthy measurement
 
-Use JDK 25 and absolute ROM paths with the properties in root `AGENTS.md`.
-Before reporting suite numbers, read the measurement-hazard table in
-[briefing-trace-rounds.md](../../../docs/agent-workflow/briefing-trace-rounds.md).
+Use JDK 25 and check the queue’s verified media list against root `AGENTS.md`.
+Pass an absolute property when selecting a different dump.
+Before reporting suite numbers, read the
+[current measurement-hazard table](../../../docs/agent-workflow/briefing-trace-rounds.md#measurement-hazards--all-produce-plausible-output).
+Use the [condition finder](../../../docs/agent-workflow/briefing-trace-rounds.md#find-the-matching-failure-pattern)
+to open only the matching detailed rules or notes; the catalogue is not required
+linear reading. Applicable input, timing, baseline, skip, ownership and freshness
+contracts remain in force.
 Confirm the requested concrete test exists and which fixture/segments it drives.
 
-Example focused run (a real class; the wrapper discovers verified ROMs and prints which
-properties it found):
+Choose the concrete invocation through
+[diagnose one trace replay](../../../docs/guide/contributing/testing.md#diagnose-one-trace-replay),
+which starts with the first HCZ Sonic/Tails leaf and names HCZ2 as its act-spanning
+neighbour. It gives the queued fresh-output command, fixture/movie lookup and
+printed triage route.
 
-```bash
-python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dsurefire.forkCount=1 \
-  -Dsurefire.runOrder=alphabetical "-Dtest=$TRACE_TEST" test
-```
+The ordinary suite excludes replay tests. Run trace lanes through
+`tools/testing/maven_queue.py` (Linux `agent-run`, `surfaceless-egl`, automatic
+ROM/CHD discovery):
 
-The ordinary suite excludes replay tests. `trace-replay` covers the release-6
-scope; `trace-replay-r7` covers the deferred scope. Check
-[trace-scope-release-6.md](../../../docs/status/trace-scope-release-6.md)
-and `pom.xml` for the test's lane; run both separately when shared behavior
-reaches both. Do not hide an empty selection with `failIfNoTests=false`.
+- `--suite trace` (`-Ptrace-replay`): canonical release-6 accuracy gate
+  (clean-boot run chains, prefixes, round-trips, standalone canonical modes, and
+  Sonic CD traces).
+- `-Ptrace-replay-r7`: deferred R7 S&K/Knuckles/Tails full-chain frontiers.
+- `--suite segment <relative-dir>` (`-Ptrace-segment -Dtrace.segment=<dir>`):
+  use `TestTraceSegmentLocalizer` for a cartridge member that can start
+  independently. A presentation bridge needs the continuous run. Use
+  `TestSonicCdStageTraceReplay` or `TestSonicCdRunChain` for CD. Avoid new
+  per-segment wrappers. A localised replay cannot establish run continuity.
+- `--suite trace-torture --forks 2 --fill-missing` runs both R6 and R7 chains,
+  the standalone tests for all five variants and independent replays for
+  cartridge members that still need gameplay comparisons. Errors and
+  incomplete attempts survive a second replay. Check the Maven verdict
+  alongside `tools/testing/summarize_trace_torture.py --reports
+  target/trace-reports --require-complete`. For a scoped diagnostic use
+  `--suite trace-torture --filter '^s1/' -Dtest=TestTraceFleetTorture`.
+  `--filter` alone leaves other classes in the suite. The standalone class
+  excludes run members, CD and fixtures covered by dedicated classes.
+
+`TraceData` defers parsing high-volume diagnostic-only aux events on `frame > 0`
+and lazily loads `[frame - 8, frame + 8]` on divergence/diagnostic access, so
+trace forks run within `-Xmx2g` and parallelize cleanly (`--forks 2`). Check
+`pom.xml` for current profile membership; the
+[scope record](../../../docs/status/trace-scope-release-6.md) retains release policy
+and historical coverage. Run affected lanes separately when shared behavior
+reaches several. Do not rely on an exact selector overriding another lane's
+filters, or hide an empty selection with `failIfNoTests=false`.
 Use fresh reports below this worktree's `target/`; save prior evidence before
 clearing generated reports. The pom binds fork count to `surefire.forkCount`
 and reports to `openggf.surefire.reports`, not the similarly named bare flags.
 
-Read the class's Surefire result and the corresponding JSON/context files in
-`target/trace-reports/`. Check errors, skips, compared rows, and process completion;
+The standalone `AbstractTraceReplayTest` driver prints the concrete class,
+fixture and exact owner-keyed report path plus a copyable `triage:` command for
+`TraceTriageTool` after a failed comparison. `-Dtrace.print.summary=true` also
+prints that route on a successful standalone replay.
+The tool reads saved evidence, not the live invocation: check the class's fresh
+Surefire result and process completion alongside its JSON/context. Failures or
+skips before report setup may leave an older report untouched. Prefer fresh
+per-invocation report directories when retaining evidence.
+Check errors, skips, compared rows, and the prescribed completion gate;
 stale XML, a skipped ROM test, or a crashed fork is not a pass. Reproduce suspected
 order/native/config contamination in isolation and report it until resolved.
 
@@ -48,10 +80,12 @@ order/native/config contamination in isolation and report it until resolved.
 
 1. Parse error spans and cascades, including predecessor segment reports. An early
    self-healing blip may be separate from the later cascade. Record both.
-2. Inspect existing physics and aux evidence before adding probes. Trace report
-   and aux frames are row indices, not the CSV `frame` column. Numeric physics
-   columns are generally hexadecimal; boolean/enum columns are exceptions. Use
-   `TraceFrame`'s parser as the format authority.
+2. Inspect existing physics and aux evidence before adding probes. Comparison
+   spans use `TraceFrame.frame()`, parsed from the CSV `frame` column; replay
+   loops also have a separate row ordinal. Check the binder and each aux lookup
+   before assuming those keys coincide. Neither is automatically a ROM clock.
+   Numeric physics columns are generally hexadecimal; boolean/enum columns are
+   exceptions. Use `TraceFrame`'s parser as the format authority.
 3. Align sampling boundaries and name each clock: trace row, manager execution
    count, ROM `V_int_run_count`, and `Level_frame_counter` can differ. Compare a
    shared event/value before calling anything “N frames late.”
@@ -66,18 +100,19 @@ order/native/config contamination in isolation and report it until resolved.
    Follow root integration/test policy. Append command, commit/worktree context,
    error count, and before/after frame/field to
    [trace-frontier-log.md](../../../docs/status/trace-frontier-log.md) when required.
-   Preserve its historic prefix and use repository-relative paths in added entries.
+   Add entries under its recent entries, update the active-frontier row, and
+   use repository-relative paths.
 
 A fix must hold for another BK2: no fixture-fitted constants, tolerances,
 zone/route/frame exceptions, or trace-to-engine state hydration. Bootstrap
 snapshots are comparison data too. A local reseeding probe must be removed before
 committing. Do not force a green result when the causal evidence is incomplete.
-The one sanctioned entry import is a run segment's carried run state (rings,
-emerald progress, used giant rings, shield, path bits) through
-`TraceSegmentCarriedStateImport`. It runs once at segment entry, from recorder
-observations. Extend that mechanism with a recorder-observed source; never add a
-second import or write anything after entry. See the
+For standalone segment entry, only `TraceSegmentCarriedStateImport` may
+restore the state authorised by the
 [carried-state design](../../../docs/architecture/designs/2026-11-03-segment-carried-run-state.md).
+A continuous run keeps the engine's state. On cold S3K start-table entry the
+PreLevel camera long may supply only a missing inherited X fraction. Keep the
+production value when the preceding level or recorded load supplies it.
 
 ## Hardware timing boundary
 
@@ -95,6 +130,11 @@ when touching timing authority. It permits bounded scheduling inputs:
   Queue readiness outside structural segments uses a separate dedicated
   initialization companion and the existing job identity/boundary checks.
   Interstitial `bk2_frame` stays provenance, never readiness input.
+- For S3K module holds and final direct children, check the structural and
+  job-matching rules in the contract and root `AGENTS.md`. A hold alone
+  carries no queue identity.
+- On a matching fresh CD stage load, only the observed count of routine-zero
+  interrupts may replace the initial estimate before first gameplay service.
 
 None may use physics/aux comparison values, key on a route/game/frame,
 or decide what work exists. S1 PLC, S2 DPLC, and S3K Kosinski timing are in contract

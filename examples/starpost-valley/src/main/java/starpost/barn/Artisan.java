@@ -65,11 +65,15 @@ public final class Artisan {
 
     /** What a machine wants, for its prompt. */
     public static String wants(String machine) {
+        return wants(machine, null);
+    }
+
+    public static String wants(String machine, com.openggf.mods.ModMessages m) {
         return switch (machine) {
-            case JAR -> "THE MONITOR JAR TAKES A CROP OR FORAGE";
-            case KEG -> "THE KEG TAKES FRUIT OR SPRING YARD HOPS";
-            case LOOM -> "THE LOOM TAKES POCKY FLUFF";
-            default -> "THE PRESS TAKES SUNFLOWERS OR TRUFFLES";
+            case JAR -> starpost.core.Msg.text(m, "artisan.wants.jar", "THE MONITOR JAR TAKES A CROP OR FORAGE");
+            case KEG -> starpost.core.Msg.text(m, "artisan.wants.keg", "THE KEG TAKES FRUIT OR SPRING YARD HOPS");
+            case LOOM -> starpost.core.Msg.text(m, "artisan.wants.loom", "THE LOOM TAKES POCKY FLUFF");
+            default -> starpost.core.Msg.text(m, "artisan.wants.press", "THE PRESS TAKES SUNFLOWERS OR TRUFFLES");
         };
     }
 
@@ -82,34 +86,49 @@ public final class Artisan {
      * one at work, or load an input. Returns the message to show.
      */
     public static String use(Game game, int row, int column, String machine, String held) {
+        return use(game, row, column, machine, held, null);
+    }
+
+    public static String use(Game game, int row, int column, String machine, String held,
+            com.openggf.mods.ModMessages m) {
         Machine work = game.farm.machine(row, column);
         if (work != null && work.ready(game.calendar)) {
             Item out = game.item(work.output());
+            String outName = starpost.core.Msg.itemName(m, out);
             if (!game.inventory.fits(out, work.count())) {
-                return "NO ROOM FOR " + out.name();
+                return starpost.core.Msg.text(m, "farm.no_room_for", java.util.Map.of("item", outName),
+                        "NO ROOM FOR " + out.name());
             }
             game.inventory.add(out, work.count());
             game.farm.machines.remove(key(row, column));
             game.xp(starpost.core.Skills.FARMING, 3 + out.price() / 50);
-            return "GOT " + (work.count() > 1 ? work.count() + " " : "") + out.name() + "!";
+            return starpost.core.Msg.text(m, "artisan.got", java.util.Map.of("count", work.count(), "item", outName),
+                    "GOT " + (work.count() > 1 ? work.count() + " " : "") + out.name() + "!");
         }
         if (work != null) {
             if (OIL.equals(held) && work.daysLeft(game.calendar) > 1) {
                 game.inventory.remove(OIL, 1);
                 game.farm.machines.put(key(row, column),
                         new Machine(work.input(), work.output(), work.count(), work.readyDay() - 1));
-                return "OILED: A DAY SOONER";
+                return starpost.core.Msg.text(m, "artisan.oiled", "OILED: A DAY SOONER");
             }
             int days = work.daysLeft(game.calendar);
-            return game.item(work.output()).name() + ": " + (days <= 1 ? "READY TOMORROW" : "READY IN " + days + " DAYS");
+            String outName = starpost.core.Msg.itemName(m, game.item(work.output()));
+            return days <= 1
+                    ? starpost.core.Msg.text(m, "artisan.ready_tomorrow", java.util.Map.of("item", outName),
+                            game.item(work.output()).name() + ": READY TOMORROW")
+                    : starpost.core.Msg.text(m, "artisan.ready_days", java.util.Map.of("item", outName, "days", days),
+                            game.item(work.output()).name() + ": READY IN " + days + " DAYS");
         }
         Job job = job(game.catalog, machine, held);
         if (job == null) {
-            return wants(machine);
+            return wants(machine, m);
         }
         game.inventory.remove(held, 1);
         game.farm.machines.put(key(row, column),
                 new Machine(held, job.output(), job.count(), game.calendar.dayNumber() + job.days()));
-        return "LOADED: " + game.item(job.output()).name();
+        String outName = starpost.core.Msg.itemName(m, game.item(job.output()));
+        return starpost.core.Msg.text(m, "artisan.loaded", java.util.Map.of("item", outName),
+                "LOADED: " + game.item(job.output()).name());
     }
 }

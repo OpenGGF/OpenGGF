@@ -1,5 +1,7 @@
 package com.openggf.stageplay.runtime;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -12,6 +14,7 @@ import com.openggf.data.RomFingerprint;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomImageCatalogue;
 import com.openggf.stageplay.StageplayDocument;
+import com.openggf.mods.scene.host.SceneRomLibrary;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -34,7 +37,7 @@ public final class StageplayRomTransport {
     public static final int MAX_DESCRIPTOR_CHARS = 128 * 1024;
     private static final long MAX_IMAGE_BYTES = 64L * 1024 * 1024;
     private static final int MAX_PARTS = 8;
-    private static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
+    private static final ObjectMapper JSON = EngineMappers.json(JsonFactory.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .streamReadConstraints(StreamReadConstraints.builder().maxDocumentLength(MAX_DESCRIPTOR_CHARS)
                     .maxStringLength(4096).maxNameLength(32).maxNestingDepth(8)
@@ -50,6 +53,8 @@ public final class StageplayRomTransport {
         document.sceneChanges().forEach(change -> games.add(change.set().gameId()));
         document.actors().forEach(actor -> games.add(actor.gameId()));
         document.objectActors().forEach(actor -> games.add(actor.gameId()));
+        document.dialogueSkins().stream().map(skin -> skin.dialogueFont().gameId())
+                .filter(game -> !game.isEmpty()).forEach(games::add);
         document.audio().stream().filter(cue -> cue.kind() == StageplayDocument.AudioKind.ROM_MUSIC
                 || cue.kind() == StageplayDocument.AudioKind.ROM_SFX).forEach(cue -> games.add(cue.gameId()));
         return List.copyOf(games);
@@ -78,6 +83,84 @@ public final class StageplayRomTransport {
         String encoded = JSON.writeValueAsString(root);
         if (encoded.length() > MAX_DESCRIPTOR_CHARS) throw invalid("Descriptor exceeds limit");
         return encoded;
+    }
+
+    /** Captures configured media by verified content identity, alongside exact cartridge windows. */
+    public static String configured(java.util.Collection<String> required, com.openggf.data.RomManager roms) throws IOException {
+        var cartridges = new LinkedHashMap<String, RomImageCatalogue.Resolution>();
+        var media = JSON.createObjectNode();
+        for (String game : required) {
+            var path = SceneRomLibrary.configuredMediaPath(game);
+            if (path.isPresent()) {
+                media.putObject(game).put("path", path.orElseThrow().toString())
+                        .put("identity", SceneRomLibrary.verifiedMediaIdentity(game, path.orElseThrow()).orElseThrow());
+            } else cartridges.put(game, roms.resolveLogicalRom(identity(game))
+                    .orElseThrow(() -> invalid("Supply the configured " + game + " ROM")));
+        }
+        if (media.isEmpty()) return encode(cartridges);
+        var root = JSON.createObjectNode().put("version", 2);
+        root.set("cartridges", cartridges.isEmpty() ? JSON.getNodeFactory().nullNode() : JSON.readTree(encode(cartridges)));
+        root.set("media", media);
+        String encoded = JSON.writeValueAsString(root);
+        if (encoded.length() > MAX_DESCRIPTOR_CHARS) throw invalid("Descriptor exceeds limit");
+        return encoded;
+    }
+
+    /** Explicit CLI inputs use the same verified source descriptors as configured workers. */
+    public static String supplied(Map<String, Path> paths) throws IOException {
+        var cartridges = new LinkedHashMap<String, RomImageCatalogue.Resolution>();
+        var media = JSON.createObjectNode();
+        for (var entry : paths.entrySet()) {
+            String game = entry.getKey();
+            Path path = entry.getValue().toAbsolutePath().normalize();
+            var mediaIdentity = SceneRomLibrary.verifiedMediaIdentity(game, path);
+            if (mediaIdentity.isPresent()) {
+                media.putObject(game).put("path", path.toString()).put("identity", mediaIdentity.orElseThrow());
+            } else {
+                if (!Files.isRegularFile(path) || Files.size(path) > MAX_IMAGE_BYTES) throw invalid("Missing or oversized route ROM: " + path);
+                var image = PhysicalImage.probe(path);
+                var identity = identity(game);
+                cartridges.put(game, new RomImageCatalogue.Resolution(identity,
+                        List.of(new RomImageCatalogue.Part(identity, image, 0, Math.toIntExact(image.size()))), RomImageCatalogue.Source.EXPLICIT_KEY));
+            }
+        }
+        if (media.isEmpty()) return encode(cartridges);
+        var root = JSON.createObjectNode().put("version", 2);
+        root.set("cartridges", cartridges.isEmpty() ? JSON.getNodeFactory().nullNode() : JSON.readTree(encode(cartridges)));
+        root.set("media", media);
+        String encoded = JSON.writeValueAsString(root);
+        if (encoded.length() > MAX_DESCRIPTOR_CHARS) throw invalid("Descriptor exceeds limit");
+        return encoded;
+    }
+
+    /** Reopens only declared inputs; media content must still match the captured identity. */
+    public static com.openggf.mods.scene.host.SceneRomLibrary openLibrary(String encoded, String active) throws IOException {
+        if (encoded == null || encoded.length() > MAX_DESCRIPTOR_CHARS) throw invalid("Missing/big descriptor");
+        var root = JSON.readTree(encoded);
+        if (root.path("version").asInt() == 1)
+            return com.openggf.mods.scene.host.SceneRomLibrary.openReaders(open(encoded), active);
+        fields(root, Set.of("version", "cartridges", "media"));
+        if (!root.path("version").isInt() || root.path("version").intValue() != 2) throw invalid("Unknown version");
+        var media = root.path("media");
+        if (!media.isObject() || media.isEmpty() || media.size() > 4) throw invalid("Invalid media");
+        var paths = new LinkedHashMap<String, Path>();
+        var entries = media.fields();
+        while (entries.hasNext()) {
+            var entry = entries.next();
+            fields(entry.getValue(), Set.of("path", "identity"));
+            Path path = Path.of(text(entry.getValue().get("path")));
+            if (!path.isAbsolute() || path.toString().length() > 4096) throw invalid("Invalid media path");
+            paths.put(entry.getKey(), path);
+        }
+        var readers = root.path("cartridges").isNull() ? Map.<String, RomByteReader>of()
+                : open(JSON.writeValueAsString(root.get("cartridges")));
+        var library = com.openggf.mods.scene.host.SceneRomLibrary.openSources(readers, paths, active);
+        try {
+            for (String game : paths.keySet())
+                if (!library.sourceIdentity(game).equals(text(media.path(game).get("identity"))))
+                    throw invalid("Media identity changed: " + game);
+            return library;
+        } catch (IOException | RuntimeException failure) { library.close(); throw failure; }
     }
 
     /** Opens only the supplied views, without consulting configuration or rescanning directories. */
@@ -132,6 +215,15 @@ public final class StageplayRomTransport {
             readers.put(entry.getKey(), RomByteReader.concat(views.toArray(RomByteReader[]::new)));
         }
         return Map.copyOf(readers);
+    }
+
+    public static com.openggf.mods.scene.host.SceneRomLibrary openLibraryFile(Path descriptor, String active) throws IOException {
+        if (!Files.isRegularFile(descriptor)) throw invalid("Descriptor must be a regular file");
+        try (var input = Files.newInputStream(descriptor)) {
+            byte[] bytes = input.readNBytes(MAX_DESCRIPTOR_CHARS * 4 + 1);
+            if (bytes.length > MAX_DESCRIPTOR_CHARS * 4) throw invalid("Descriptor exceeds limit");
+            return openLibrary(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString(), active);
+        }
     }
 
     /** Reads a local metadata descriptor with a stream cap, including when the file grows after opening. */

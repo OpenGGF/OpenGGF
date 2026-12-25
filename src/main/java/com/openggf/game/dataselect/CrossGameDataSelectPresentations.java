@@ -2,17 +2,18 @@ package com.openggf.game.dataselect;
 
 import com.openggf.game.DataSelectProvider;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
 /**
  * Centralizes cross-game data-select presentation donation.
  *
- * <p>The shared layer never names a concrete game-specific delegate. A donor
- * game registers its {@link DataSelectProvider} factory via
- * {@link #registerDonor(String, Function)} at module-construction time; recipient
- * games request the donated presentation by donor key via
- * {@link #donated(String, DataSelectHostProfile)}.
+ * <p>Recipients request a presentation by donor key via
+ * {@link #donated(String, DataSelectHostProfile)}. The first request loads the
+ * donor, which registers its {@link DataSelectProvider} factory through
+ * {@link #registerDonor(String, Function)}.
  */
 public final class CrossGameDataSelectPresentations {
     /** Conventional donor key for the S3K data-select renderer. */
@@ -26,8 +27,8 @@ public final class CrossGameDataSelectPresentations {
      * Donor key → class names whose initialization registers a factory under that key.
      * Loaded reflectively so the shared layer does not compile against game-specific types.
      */
-    private static final java.util.Map<String, String[]> DONOR_BOOTSTRAP_CLASSES = java.util.Map.of(
-            DONOR_S3K, new String[] {"com.openggf.game.sonic3k.Sonic3kGameModule"});
+    static final Map<String, List<String>> DONOR_BOOTSTRAP_CLASSES = Map.of(
+            DONOR_S3K, List.of("com.openggf.game.sonic3k.dataselect.S3kDataSelectManager"));
 
     private CrossGameDataSelectPresentations() {
     }
@@ -36,7 +37,7 @@ public final class CrossGameDataSelectPresentations {
         if (DONOR_FACTORIES.containsKey(donorKey)) {
             return;
         }
-        String[] bootstrapClasses = DONOR_BOOTSTRAP_CLASSES.get(donorKey);
+        List<String> bootstrapClasses = DONOR_BOOTSTRAP_CLASSES.get(donorKey);
         if (bootstrapClasses == null) {
             return;
         }
@@ -51,7 +52,7 @@ public final class CrossGameDataSelectPresentations {
 
     /**
      * Registers a donor's {@link DataSelectProvider} factory under the given key.
-     * Idempotent — a donor module may safely re-register the same factory.
+     * A donor can safely re-register the same factory.
      */
     public static void registerDonor(String donorKey,
                                      Function<DataSelectSessionController, ? extends DataSelectProvider> factory) {

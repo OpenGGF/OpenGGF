@@ -28,7 +28,11 @@ final class MuralPicture extends EventPicture {
     private static final int CHANGE_FRAMES = 84;
     private static final int GROW_FRAMES = 72;
 
-    private final String[] words = {"FORGET", "CHANGE", "GROW"};
+    private final String[] wordKeys = {
+            "event.hidden_palace_mural.word.forget",
+            "event.hidden_palace_mural.word.change",
+            "event.hidden_palace_mural.word.grow"
+    };
     /** The Super Emerald (Obj_HPZSuperEmerald subtype) in each socket. */
     private final int[] subtypes = {3, 5, 0};
     private final boolean[] dimmed = new boolean[3];
@@ -106,9 +110,12 @@ final class MuralPicture extends EventPicture {
             int sx = x + w / 2 + (i - 1) * 40;
             int top = i == 1 ? ground - 30 : ground - 8;
             socket(shell, c, sx, ground, top, i, p, t);
-            int tw = shell.font.width(words[i]);
-            shell.font.draw(c, words[i], sx - tw / 2 + 1, ground + 10, p[9]);
-            shell.font.draw(c, words[i], sx - tw / 2, ground + 9, glowFor(i, p));
+            String word = shell.font.ellipsis(c, shell.tr(wordKeys[i]), 38);
+            int tw = shell.font.width(c, word);
+            if (shell.font.ownFont(word)) {
+                shell.font.draw(c, word, sx - tw / 2 + 1, ground + 10, p[9]);
+            }
+            shell.font.draw(c, word, sx - tw / 2, ground + (shell.font.ownFont(word) ? 9 : 4), glowFor(i, p));
         }
     }
 

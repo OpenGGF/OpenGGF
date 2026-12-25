@@ -77,9 +77,9 @@ public final class AudioKeyframeStore {
                 // snapshot's public count; a native cursor must not replay them.
                 if (event.publicEntryIndex() >= firstPublic) {
                     if (logicalOnly) {
-                        audio.replayTimelineCommandLogically(event.command());
+                        audio.replayTimelineCommandLogically(event.command(), event.packageTrack());
                     } else {
-                        audio.replayTimelineCommand(event.command());
+                        audio.replayTimelineCommand(event.command(), event.packageTrack());
                     }
                     replayed++;
                 }

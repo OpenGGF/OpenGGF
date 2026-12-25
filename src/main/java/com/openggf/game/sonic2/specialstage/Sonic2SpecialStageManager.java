@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.specialstage;
 
 import com.openggf.game.SpecialStageDebugProvider;
 import com.openggf.game.GameServices;
+import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.resources.DynamicArtLifecycleService;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator;
@@ -102,9 +103,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     // reaches SSSetGeometryOffsets (s2.asm:6635-6636,6679-6683,10076-10099).
     private int geometryOffsetX = 0x80;
     private int geometryOffsetY = 0x36;
-    // Vint_S2SS copies SS_New_Speed_Factor into SS_Cur_Speed_Factor. The
-    // initial request is 12; Obj59 later requests zero on failure
-    // (s2.asm:960-975, 6640, 72417-72423). Zero is a value, not a sentinel.
+    // Vint_S2SS (s2.asm:960-975) promotes the initial speed of 12 from
+    // SpecialStage (s2.asm:6640) and the zero requested by loc_36142
+    // (s2.asm:72567-72573) on emerald failure.
     private boolean speedPromotionPending;
     private int pendingSpeedFactor;
     // One-shot exposure of the already-constructed Obj09/Obj10 instances at
@@ -340,10 +341,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             { 0xE0E, 0xC0C, 0x808 } // Index 3: Magenta shades
     };
     private static final int RAINBOW_CYCLE_FRAME_INTERVAL = 8; // Cycles every 8 frames
-    // Checkpoint gate trigger uses MapSpec_Straight4..MapSpec_Drop1 range
-    // (Obj5A_Init).
-    private static final int CHECKPOINT_TRIGGER_FRAME = 0x14; // Straight4
-    private static final int CHECKPOINT_TRIGGER_OFFSET = 1; // Offset within straight animation (alignment tuned)
+    // Map_SpecialStageTrack (s2.asm:8745-8749) places Straight4 immediately before Drop1.
+    private static final int CHECKPOINT_TRIGGER_FRAME = 0x14;
 
     // Drop frame table indices
     private static final int[] VSCROLL_DROP_TABLE_INDICES = {
@@ -452,11 +451,23 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             loadData();
             setupPalettes();
             setupRenderer();
-            setupPatterns();
+            // One atlas flush per art set-up step instead of one upload per tile.
+            GraphicsManager art = graphicsManager();
+            art.beginPatternAtlasBatch();
+            try {
+                setupPatterns();
+            } finally {
+                art.endPatternAtlasBatch();
+            }
             setupTrackAnimator();
             setupPlayers();
             setupIntro();
-            setupObjectSystem();
+            art.beginPatternAtlasBatch();
+            try {
+                setupObjectSystem();
+            } finally {
+                art.endPatternAtlasBatch();
+            }
 
             initialized = true;
 
@@ -636,7 +647,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         });
 
         // The ROM's checkpoint ring check reads the ring words live at the end of
-        // the rainbow (loc_35978, s2.asm:71843-71853), so rings picked up while the
+        // the rainbow (loc_35978, s2.asm:71959-71972), so rings picked up while the
         // rainbow plays still count towards the requirement.
         checkpoint.setLiveRingCount(this::getRingsCollected);
 
@@ -862,19 +873,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             return; // Only the live marker's RunObjects turn can create its rainbow.
         }
 
-        if (trackAnimator.getCurrentSegmentType() != SEGMENT_STRAIGHT) {
-            return;
-        }
-
-        int gateIndexBase = 0;
-        for (int i = 0; i < ANIM_STRAIGHT.length; i++) {
-            if (ANIM_STRAIGHT[i] == CHECKPOINT_TRIGGER_FRAME) {
-                gateIndexBase = i;
-                break;
-            }
-        }
-        int gateIndex = Math.floorMod(gateIndexBase + CHECKPOINT_TRIGGER_OFFSET, ANIM_STRAIGHT.length);
-        if (trackAnimator.getCurrentFrameInSegment() != gateIndex) {
+        // Obj5A_Init (s2.asm:71524-71534) tests SSTrack_last_mappings_copy.
+        // The marker waits until the draw after Straight4, even across a segment boundary.
+        if (trackAnimator.getPreviousNativeMappingFrame() != CHECKPOINT_TRIGGER_FRAME) {
             return;
         }
 
@@ -971,7 +972,13 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
 
         // Load HUD and START banner art for intro sequence
         hudPatternBase = playerPatternBase + playerPatterns.length;
-        Pattern[] hudPatterns = dataLoader.getHudArtPatterns();
+        var names = Sonic2SpecialStageHudPresentation.applyBanks(dataLoader.getHudArtPatterns(),
+                dataLoader.getTailsTextArtPatterns(),
+                com.openggf.game.presentation.StageCharacterPresentation.presentation(
+                        com.openggf.game.presentation.StageCharacterPresentation.sonicDefinition(), com.openggf.game.GameId.S2),
+                com.openggf.game.presentation.StageCharacterPresentation.presentation(
+                        com.openggf.game.presentation.StageCharacterPresentation.tailsDefinition(), com.openggf.game.GameId.S2));
+        Pattern[] hudPatterns = names.hud();
         for (int i = 0; i < hudPatterns.length; i++) {
             graphicsManager.cachePatternTexture(hudPatterns[i], hudPatternBase + i);
         }
@@ -992,7 +999,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         LOGGER.fine("Cached " + messagesPatterns.length + " Messages patterns");
 
         tailsTextPatternBase = messagesPatternBase + messagesPatterns.length;
-        Pattern[] tailsTextPatterns = dataLoader.getTailsTextArtPatterns();
+        Pattern[] tailsTextPatterns = names.tails();
         for (int i = 0; i < tailsTextPatterns.length; i++) {
             graphicsManager.cachePatternTexture(tailsTextPatterns[i], tailsTextPatternBase + i);
         }
@@ -1019,8 +1026,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
 
     private void setupRenderer() throws IOException {
         GraphicsManager graphicsManager = graphicsManager();
-        renderer = new Sonic2SpecialStageRenderer(graphicsManager);
+        renderer = new Sonic2SpecialStageRenderer(graphicsManager, Sonic2TailsName.from(configuration()));
         renderer.setDataLoader(dataLoader);
+        renderer.loadCharacterStageArt();
         renderer.setSpecialStageViewport(specialStageViewport);
         renderer.beginStaticBackgroundStage(backgroundStageGeneration);
         renderer.onRenderContextGenerationChanged(graphicsManager.getPatternAtlas());
@@ -1089,15 +1097,10 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         initialPlayerSpawnPending = true;
         playerBootstrapPhase = PlayerBootstrapPhase.WAIT_FIRST_DRAWING_WRAP;
 
-        String characterCode = ActiveGameplayTeamResolver.resolveMainCharacterCode(configuration());
-        if (characterCode == null) {
-            characterCode = "sonic";
-        }
-        characterCode = characterCode.toLowerCase();
-        boolean tailsSidekick = ActiveGameplayTeamResolver.resolveSidekicks(configuration())
-                .stream().map(String::toLowerCase).anyMatch("tails"::equals);
+        var character = ActiveGameplayTeamResolver.resolvePlayerCharacter(configuration());
+        boolean tailsSidekick = character == com.openggf.game.PlayerCharacter.SONIC_AND_TAILS;
 
-        if ("tails".equals(characterCode)) {
+        if (character == com.openggf.game.PlayerCharacter.TAILS_ALONE) {
             tailsPlayer = new Sonic2SpecialStagePlayer(
                     Sonic2SpecialStagePlayer.PlayerType.TAILS, true, this);
             players.add(tailsPlayer);
@@ -1364,6 +1367,14 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         // from the deferred recurring RunObjects pass.
         if (runtimeFrozen && intro != null) {
             intro.update();
+            if (preRoll && intro.getCurrentPhase() == Sonic2SpecialStageIntro.Phase.ROM_STARTUP) {
+                // SpecialStage's shipped clearRAM overrun (s2.asm:6590-6611)
+                // reaches the DMA queue head after the last Pal_FadeToWhite wait.
+                var art = GameServices.dynamicArtLifecycleOrNull();
+                if (art != null) {
+                    art.discardPendingResidentPlayerArt();
+                }
+            }
         }
 
         boolean playerBootstrapWaitTick = !runtimeFrozen
@@ -2341,7 +2352,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         alignmentDrawingIndex = 0;
         alignmentRainbowSpeedAccumulator = 0.0;
         alignmentPendingCheckpoint = true;
-        alignmentTriggerOffsetFrames = CHECKPOINT_TRIGGER_OFFSET;
+        alignmentTriggerOffsetFrames = 1; // Start the alignment preview one draw after Straight4.
 
         alignmentTestSavedRainbowPalette = checkpointRainbowPaletteActive;
 
@@ -3693,6 +3704,17 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     }
 
     /**
+     * The cooperative/solo SpecialStage exit compares both live ring words
+     * against the count of admitted ring objects (s2.asm:6740-6746, 6951-6966).
+     */
+    public boolean hasPerfectRingCount() {
+        return objectManager != null
+                && getRingsCollected(Sonic2SpecialStagePlayer.PlayerType.SONIC)
+                + getRingsCollected(Sonic2SpecialStagePlayer.PlayerType.TAILS)
+                == objectManager.getPerfectRingsTotal();
+    }
+
+    /**
      * Ring count belonging to a single playable — the engine's equivalent of the
      * ROM's per-player {@code Ring_count} / {@code Ring_count_2P} words.
      *
@@ -3766,8 +3788,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             return null;
         }
         return new Sonic2SpecialStageComparisonState.PlayerState(
-                player.getSSXPos(),
-                player.getSSYPos(),
+                player.getSSXPos(), player.getSSXSub(),
+                player.getSSYPos(), player.getSSYSub(),
                 player.getSSZPos(),
                 player.getAngle(),
                 player.getRoutine().name(),
@@ -4344,6 +4366,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                     } else {
                         int mappingFrame = object instanceof Sonic2SpecialStageRing ring ? ring.getMappingFrame()
                                 : object instanceof Sonic2SpecialStageBomb bomb ? bomb.getMappingFrame()
+                                : object instanceof Sonic2SpecialStageEmerald emerald ? emerald.getMappingFrame()
                                 : object.getAnimIndex();
                         Sonic2SpecialStageSlotPool.ArtRole role = object instanceof Sonic2SpecialStageRing ring
                                 ? ring.isSparkle() ? Sonic2SpecialStageSlotPool.ArtRole.STARS
@@ -4352,8 +4375,12 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                                 ? bomb.isExploding() ? Sonic2SpecialStageSlotPool.ArtRole.EXPLOSION
                                     : Sonic2SpecialStageSlotPool.ArtRole.BOMB
                                 : Sonic2SpecialStageSlotPool.ArtRole.EMERALD;
+                        int y = object.getScreenY();
+                        if (object instanceof Sonic2SpecialStageEmerald emerald) {
+                            y += emerald.getBobbingOffset();
+                        }
                         states.add(new Sonic2SpecialStageSlotPool.RenderState(entry, object.getScreenX(),
-                                object.getScreenY(), mappingFrame, false, false, object.isOnScreen(), role));
+                                y, mappingFrame, false, false, object.isOnScreen(), role));
                     }
                 } else if (entry.kind() == Sonic2SpecialStageSlotPool.Kind.SPILLED_RING) {
                     SpilledRing ring = spilledRings.stream().filter(r -> r.handle.equals(entry.handle()))

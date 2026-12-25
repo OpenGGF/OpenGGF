@@ -10,8 +10,9 @@ by the separate H32 SAT renderer work. It does not establish exact renderer pari
 (including Tails alone), HUD at 2, banner at 3 and player counters at 4.
 Player initialization installs shadows at 5/6 and Tails' tails at 7.
 `SSAllocateObject` / `SSAllocateObjectAfterCurrent` (s2.asm:9450-9483)
-share slots 8..127, addresses `$B200..$CFC0`, and search from the bottom or
-strictly above the executing owner respectively. Holes, rather than allocation
+share 119 slots (8..126, addresses `$B200..$CF80`). The first search starts
+at the bottom, and the second starts above the executing owner. Both end
+before `SS_Dynamic_Object_RAM_End` at `$CFC0`. Holes, rather than allocation
 chronology, determine execution and same-bucket sprite order.
 
 `SSObjectsManager` (s2.asm:6935-7001) checks free capacity before reading even a
@@ -152,3 +153,45 @@ skill mirror comparison pass. Intro's citation check still reports the unchanged
 648e8c958 comment that names `RunObjects` beside its caller's lines 6660–6663;
 this follow-up introduces no stale citation. No broad smoke or trace sweep ran;
 the parent retains combined seven-stage/chain and renderer validation.
+
+## Stage one at the final ring check (2026-12-16)
+
+The last check belongs to the Emerald. On failure, `loc_36142`
+(s2.asm:72567-72573) calls `loc_35D6E` (s2.asm:72314-72336) to allocate
+17 letters. No checkpoint wings, hand or result callback runs. Later
+slots execute immediately and the letters already have timer `$45`
+after their first pass. Rewind at this boundary must preserve the
+parent, message slots and remaining hold.
+
+`loc_3603C` (s2.asm:72465-72484) skips the ordinary depth limit before
+reading the perspective table. In the straight section the Emerald starts
+at depth 53. Applying the ordinary limit of 32 hid its first 26 updates.
+The first visible centre is (128, 113) with the shadow at (128, 118).
+The shipping branch of `loc_3539E` (s2.asm:71303-71341) holds the drawing
+frame between timer expiries. The logical animation reaches 6 or 9,
+while the drawing frame reaches 3 or 7 respectively.
+
+Two power-on runs used the same [level-select movie](../../../src/test/resources/traces/s2/special_stage/s2-lvl-select-special-stage.bk2)
+and Sonic 2 World REV01. The failure control held only Left on P1 from
+zero-based movie input 6,300. The success control kept the original inputs.
+Both left P2 neutral. The observer read RAM on return from RunObjects
+at `$52B2`. The comparison joined completed passes in order from input
+6,150. Movie indices include interrupts without an object pass.
+
+| Inputs | Decision | P1 + P2 / required | Drawing frame | Stage clear flag |
+| --- | --- | --- | --- | --- |
+| Original | 7,783 | 152 + 24 / 140 | 7 | 7,934 |
+| Left from 6,300 | 7,791 | 102 + 19 / 140 | 3 | 7,876 |
+
+In the failure run the speed request became zero on the decision pass.
+Speed changed from 12 to zero by input 7,793. The letters began leaving
+at 7,865. All 2,217 observations of ring totals, speed and release flags
+matched, as did the 2,215 live player pairs on integer X, Y and angle.
+The comparisons also matched 301 visible Emerald and shadow observations
+and 1,360 letter records across 80 updates. These measurements cover
+stage one and these inputs. They give no wall-clock or other-stage verdict.
+
+`Sonic2SpecialStageBootstrapCadenceTest` keeps independent controller
+routes through both decisions. `TestSonic2HalfPipeSteering` checks the
+signed traction shift, coasting, jumping and recovery on each side.
+The cartridge itself can move one side an angle step ahead on release.

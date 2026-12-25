@@ -20,7 +20,10 @@ failed.
 
 ## Reference setup
 
-- Build and run OpenGGF on JDK 21.
+- Build and run OpenGGF on JDK 25. For the automated FM switching check,
+  run `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestSwitchableFmChip test`
+  from the repository root. This checks synthetic audio and rewind.
+  Use the release audio backend on the listening device for the rows below.
 - Use the exact supported ROM revisions and verify their SHA-1 values:
   - S1 World REV01: `69e102855d4389c3fd1a8f3dc7d193f8eee5fe5b`
   - S2 World REV01: `8bca5dcef1af3e00098666fd892dc1c2a76333f9`
@@ -33,6 +36,9 @@ failed.
   other non-authentic audio options.
 - Level-match the two outputs before judging balance. Listen on the same output
   device, without normalization, spatial effects, or EQ.
+- Switch live in Settings with `audio.fmCore`. For a mid-phrase shortcut,
+  enable `debug.flags.debugView` and bind `debug.keys.fmCoreToggle` before
+  starting an unprotected session. The shortcut is unbound by default.
 - For each row record listener, date, **PASS** / **KNOWN DIFFERENCE**, and one
   sentence of notes. A difference must name the first audible event, not merely
   say that the outputs “sound different.”
@@ -47,6 +53,7 @@ failed.
 | [ ] | Fade start through terminal cleanup | Immediate channel silencing, fade length/steps, absence of an extra final step, and silence after completion | |
 | [ ] | Speed-up enable and disable | Tempo transition phase, effect/envelope cadence, and restoration of normal tempo | |
 | [ ] | First and repeated 1-up over active music | Jingle takeover, SFX blocking, saved-song identity, restore timing/fade, and repeated-jingle stability | |
+| [ ] | Live FM core A/B switch (`fast` ↔ `accurate`) mid-track | Try both directions during a sustained chord, percussion, DAC/SFX and a fade. Listen from the request through warmup (up to 500 ms), the 20 ms crossfade and the next phrase. Record any delay, level dip, click, re-attack, underrun or change in timbre. Rewind across the switch and check which core resumes. | |
 
 ## Sonic 1 REV01
 

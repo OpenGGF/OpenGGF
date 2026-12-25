@@ -1,8 +1,17 @@
 package com.openggf;
 
 /** Framebuffer-pixel viewport; both axes use the same scale so game pixels stay square. */
-final class DisplayViewport {
-    record Bounds(int x, int y, int width, int height) { }
+public final class DisplayViewport {
+    private DisplayViewport() { }
+
+    public record Bounds(int x, int y, int width, int height) { }
+
+    public static Bounds fitEdgeToEdge(int width, int height, int nativeWidth, int nativeHeight, boolean integer) {
+        if (integer) return fit(width, height, nativeWidth, nativeHeight, true);
+        int w = Math.min(width, (int) ((long) height * nativeWidth / nativeHeight));
+        int h = Math.min(height, (int) ((long) width * nativeHeight / nativeWidth));
+        return new Bounds((width - w) / 2, (height - h) / 2, w, h);
+    }
 
     static Bounds fit(int width, int height, int nativeWidth, int nativeHeight, boolean integer) {
         if (width <= 0 || height <= 0) return new Bounds(0, 0, 0, 0);

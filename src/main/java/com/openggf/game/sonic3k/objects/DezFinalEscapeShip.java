@@ -19,7 +19,15 @@ import java.util.List;
 
 /** loc_80160 through loc_80424: eight-hit escape ship and the final DEZ exit. */
 final class DezFinalEscapeShip extends DezFinalBossSprite
-        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable {
+        implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable, FlickyAttackTarget,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_80382 (sonic3k.asm:171575-171607) sweeps the explosions across the camera before whiteout.
+    @Override
+    public boolean playingDefeat() {
+        return codePointer == 0x8565E || codePointer == 0x802C0
+                || codePointer == 0x8030E || codePointer == 0x80382;
+    }
+
     private int routine;
     private int collision;
     private int savedCollision;
@@ -74,6 +82,8 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
         switch(routine) {
             case 0 -> {
                 routine=2; frame=5; priority=4; halfWidth=halfHeight=0x20; highPriority=false; flipX=true;
+                // loc_80184 (sonic3k.asm:171413-171422) starts a new eight-hit fight.
+                if (services().gameState() != null) services().gameState().setHostedBossArena(true);
                 collision=0xF; collisionProperty=8;
                 writeX(DezFinalCamera.nativeCopyX(services().camera())+0x60);
                 writeY((services().camera().getYCopy()&0xFFFF)+0x140);
@@ -144,6 +154,8 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
     private void damage() {
         if(collision!=0) return;
         if(collisionProperty==0) {
+            // loc_80EA4 (sonic3k.asm:172630-172639) confirms the escape ship defeat.
+            if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
             codePointer=0x8565E; timer=0x2F; callback=0x8029C; explosion(4);
             services().gameState().addScore(1000); return;
         }
@@ -184,19 +196,29 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
     private void finishLevel() {
         S3kFullSaveGame.complete(services()); pendingDelete=true; status|=0x80; exitFade=null;
         var character=state().playerCharacter();
-        if((character==PlayerCharacter.SONIC_ALONE || character==PlayerCharacter.SONIC_AND_TAILS)
-                && services().gameState().getEmeraldCount()==7) services().requestZoneAndAct(0xC,0,true);
-        else if(character!=PlayerCharacter.KNUCKLES) services().requestZoneAndAct(0xD,1,true);
-        else {
-            // Native Game_mode=0 selects Sega. Use the existing engine Sega/title
-            // exit request; there is no separate rendered Sega mode in this flow.
-            services().levelManager().requestGameOverExit(GameOverExit.TITLE_SCREEN);
-        }
+        // loc_803D6 (sonic3k.asm:171607-171632): every branch leaves the Death Egg boss act;
+        // an isolated act completes here instead.
+        com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),()->{
+            if((character==PlayerCharacter.SONIC_ALONE || character==PlayerCharacter.SONIC_AND_TAILS)
+                    && services().gameState().getEmeraldCount()==7) services().requestZoneAndAct(0xC,0,true);
+            else if(character!=PlayerCharacter.KNUCKLES) services().requestZoneAndAct(0xD,1,true);
+            else {
+                // Native Game_mode=0 selects Sega. Use the existing engine Sega/title
+                // exit request; there is no separate rendered Sega mode in this flow.
+                services().levelManager().requestGameOverExit(GameOverExit.TITLE_SCREEN);
+            }
+        });
     }
     @Override public void onPlayerAttack(PlayableEntity player,TouchResponseResult result) {
+        registerDamage(player != null && player == services().playerQuery().nativeP2OrNull());
+    }
+    @Override public void onFlickyAttack() {
+        registerDamage(true);
+    }
+    private void registerDamage(boolean fromP2) {
         if(!touchPublished || collision==0 || collisionProperty==0) return;
         savedCollision=collision; collision=0; collisionProperty--;
-        hitByP2=player!=null && player==services().playerQuery().nativeP2OrNull();
+        hitByP2=fromP2;
     }
     @Override public int getCollisionFlags() { return touchPublished?collision:0; }
     @Override public boolean publishesTouchResponseListEntryThisFrame() { return touchPublished; }

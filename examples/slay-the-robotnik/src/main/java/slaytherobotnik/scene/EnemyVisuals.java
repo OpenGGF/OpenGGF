@@ -33,16 +33,35 @@ final class EnemyVisuals {
     private record Part(SceneSprite sprite, float dx, float dy, boolean flipX) {
     }
 
+    /**
+     * A palm trunk drawn behind an enemy that clings to one: centred on {@code centreX}, from
+     * {@code bottomY} up to the top of the screen.
+     */
+    record Trunk(float centreX, float bottomY, float scale) {
+    }
+
     record Pose(List<Part> parts, float scale, float originX, float originY, Box box,
-                int flashColor, float alpha, Enemy placeholder, SpriteComposition.Placement prepared) {
+                int flashColor, float alpha, Enemy placeholder, SpriteComposition.Placement prepared, Trunk trunk) {
         Pose { parts = List.copyOf(parts); }
         Pose(List<Part> parts, float scale, float originX, float originY, Box box,
-             int flashColor, float alpha, Enemy placeholder) {
+             int flashColor, float alpha, Enemy placeholder, Trunk trunk) {
             this(parts, scale, originX, originY, box, flashColor, alpha, placeholder,
                     placeholder == null ? composition(parts).place(originX, originY,
-                            SceneDraw.plain().withScale(scale).withFlash(flashColor).withAlpha(alpha)) : null);
+                            SceneDraw.plain().withScale(scale).withFlash(flashColor).withAlpha(alpha)) : null, trunk);
         }
     }
+
+    /**
+     * Angel Island Act 1's palm trunk beside the first Monkey Dude (Obj_MonkeyDude, object $8E at
+     * x $1838, y $410 in Levels/AIZ/Object Pos/1.bin): the act's foreground at x $1840-$184F, whose
+     * trunk repeats every 8 rows. An unflipped Monkey Dude clings 16 pixels left of the trunk's
+     * centre (its flipped placements sit 16 pixels right of theirs).
+     */
+    private static final int TRUNK_X = 0x1840;
+    private static final int TRUNK_Y = 0x410;
+    private static final int TRUNK_W = 16;
+    private static final int TRUNK_SEGMENT = 8;
+    private static final int MONKEY_TO_TRUNK = 16;
 
     private EnemyVisuals() {
     }
@@ -56,23 +75,38 @@ final class EnemyVisuals {
     }
 
     static Pose prepare(Shell shell, Enemy enemy, int x, int groundY, long ticks, float flash, float alpha) {
-        List<Part> parts = compose(shell, enemy, enemy.art(), ticks);
+        return prepare(shell, enemy, x, groundY, ticks, flash, alpha, 0, -1);
+    }
+
+    /**
+     * As above, with the body raised {@code climb} pixels above its usual place (a rooted enemy
+     * climbing down its trunk keeps the trunk on the ground) and {@code throwTick} ticks into a
+     * throw, or -1.
+     */
+    static Pose prepare(Shell shell, Enemy enemy, int x, int groundY, long ticks, float flash, float alpha,
+            float climb, int throwTick) {
+        List<Part> parts = compose(shell, enemy, enemy.art(), ticks, throwTick);
         if (parts.isEmpty()) {
             return new Pose(parts, 1f, x, groundY, placeholderBounds(enemy, x, groundY),
-                    flash > 0 ? Colors.alpha(Colors.WHITE, Math.min(1f, flash)) : 0, alpha, enemy);
+                    flash > 0 ? Colors.alpha(Colors.WHITE, Math.min(1f, flash)) : 0, alpha, enemy, null);
         }
         float scale = scale(enemy);
-        float[] b = bounds(parts);
+        float[] b = anchor(shell, enemy, enemy.art(), parts);
         // Place the composition so its base sits on the ground (or hovers above it) centred on x.
         float originX = x - (b[0] + b[2]) / 2f * scale;
-        float originY = groundY - b[3] * scale - lift(enemy.art(), ticks);
+        float originY = groundY - b[3] * scale - lift(enemy.art(), ticks) - climb;
         int flashColor = flash > 0 ? Colors.alpha(Colors.WHITE, Math.min(1f, flash)) : 0;
         if (enemy.halfDead() && !enemy.art().startsWith("ssz:mecha")) {
             alpha *= 0.6f; // reviving: faded until it rises again
         }
         Box box = new Box(Math.round(originX + b[0] * scale), Math.round(originY + b[1] * scale),
                 Math.round((b[2] - b[0]) * scale), Math.round((b[3] - b[1]) * scale));
-        return new Pose(parts, scale, originX, originY, box, flashColor, alpha, null);
+        return new Pose(parts, scale, originX, originY, box, flashColor, alpha, null, trunk(enemy.art(), originX, groundY, scale));
+    }
+
+    /** The trunk an enemy drawn from {@code originX} clings to, or null when it clings to none. */
+    static Trunk trunk(String art, float originX, float groundY, float scale) {
+        return art.equals("aiz:monkey_dude") ? new Trunk(originX + MONKEY_TO_TRUNK * scale, groundY, scale) : null;
     }
 
     static Box draw(Shell shell, SceneCanvas c, Pose pose) {
@@ -80,14 +114,42 @@ final class EnemyVisuals {
             return placeholder(shell, c, pose.placeholder(), Math.round(pose.originX()), Math.round(pose.originY()),
                     ((pose.flashColor() >>> 24) & 255) / 255f, pose.alpha());
         }
+        if (pose.trunk() != null) {
+            drawTrunk(shell, c, pose.trunk(), pose.alpha());
+        }
         pose.prepared().draw(c);
         return pose.box();
+    }
+
+    /** The palm trunk, stacked segment by segment from the ground to the top of the screen. */
+    static void drawTrunk(Shell shell, SceneCanvas c, Trunk trunk, float alpha) {
+        var segment = shell.art.levelForeground(0, 0, TRUNK_X, TRUNK_Y, TRUNK_W, TRUNK_SEGMENT);
+        if (segment == null) {
+            return;
+        }
+        float step = TRUNK_SEGMENT * trunk.scale();
+        float left = trunk.centreX() - TRUNK_W / 2f * trunk.scale();
+        SceneDraw style = SceneDraw.plain().withScale(trunk.scale()).withAlpha(alpha);
+        for (float y = trunk.bottomY() - step; y > -step; y -= step) {
+            c.draw(segment, left, y, style);
+        }
     }
 
     /** {minX, minY, maxX, maxY} of a composition relative to its origin. */
     private static SpriteComposition composition(List<Part> parts) {
         return new SpriteComposition(parts.stream().map(p -> new SpriteComposition.Part(
                 p.sprite(), p.dx(), p.dy(), p.flipX())).toList());
+    }
+
+    /**
+     * The box a composition is placed by: its tick-0 pose, not this frame's. Flames and exhausts
+     * blink every other frame (the Big Shaker's rocket flames, the Egg Robo's backpack) and the
+     * rockets orbit, so this frame's box changes size each tick; centring on it would shake the
+     * whole enemy. The ROM keeps the body still and moves only the children.
+     */
+    private static float[] anchor(Shell shell, Enemy enemy, String art, List<Part> fallback) {
+        List<Part> rest = compose(shell, enemy, art, 0);
+        return bounds(rest.isEmpty() ? fallback : rest);
     }
 
     private static float[] bounds(List<Part> parts) {
@@ -112,6 +174,7 @@ final class EnemyVisuals {
             case "hcz:jawz", "hcz:mega_chopper" -> 10 + bob;
             case "hcz:buggernaut", "hcz:baby_buggernaut", "lbz:flybot" -> 26 + bob;
             case "hcz:pointdexter" -> 8;
+            case "aiz:monkey_dude" -> 14; // up its palm trunk
             case "lbz:corkey" -> 40;
             case "ssz:egg_robo" -> 8;
             case "ssz:super_mecha_sonic" -> 10 + bob;
@@ -125,6 +188,50 @@ final class EnemyVisuals {
     }
 
     private static List<Part> compose(Shell shell, Enemy enemy, String art, long ticks) {
+        return compose(shell, enemy, art, ticks, -1);
+    }
+
+    /** Ticks into a Monkey Dude's throw (MonkeyDudeArm_ThrowPose) when the coconut leaves its hand. */
+    static final int MONKEY_RELEASE = 6;
+    /** Ticks into the throw when the arm is back down and holding the next coconut. */
+    static final int MONKEY_REGRIP = 22;
+    /** Ticks a whole Monkey Dude throw takes, wind-up to rest. */
+    static final int MONKEY_THROW = 28;
+
+    /** Rooted enemies cling to scenery, so they never lunge or slide: they climb and throw. */
+    static boolean rooted(String art) {
+        return art.equals("aiz:monkey_dude");
+    }
+
+    /**
+     * The four arm links' offsets from a Monkey Dude's centre. At rest the arm hangs and swings
+     * slowly; a throw ({@code throwTick} 0 .. {@link #MONKEY_THROW}) whips it up over the head
+     * towards the player, then lets it fall back, as MonkeyDudeArm_ThrowPose then ReturnPose step
+     * its angle out and back.
+     */
+    static float[][] monkeyArm(long ticks, int throwTick) {
+        double swing = Math.sin(ticks * 0.05) * 0.4;
+        double lift = 0;
+        if (throwTick >= 0 && throwTick < MONKEY_THROW) {
+            lift = throwTick < MONKEY_RELEASE ? throwTick / (double) MONKEY_RELEASE
+                    : throwTick < 10 ? 1
+                    : 1 - (throwTick - 10) / (double) (MONKEY_THROW - 10);
+            lift = Math.sin(lift * Math.PI / 2);
+        }
+        float ax = -14;
+        float ay = -2;
+        float[][] links = new float[4][];
+        for (int i = 0; i < 4; i++) {
+            double rest = Math.PI * 0.6 + swing * (i + 1) / 4.0;
+            double angle = rest + lift * Math.PI * 0.65 * (i + 1) / 4.0 + lift * Math.PI * 0.2;
+            ax += (float) Math.cos(angle) * 5;
+            ay += (float) Math.sin(angle) * 5;
+            links[i] = new float[] {ax, ay};
+        }
+        return links;
+    }
+
+    private static List<Part> compose(Shell shell, Enemy enemy, String art, long ticks, int throwTick) {
         List<Part> parts = new ArrayList<>();
         String id = enemy == null ? art : enemy.id();
         switch (art) {
@@ -142,15 +249,12 @@ final class EnemyVisuals {
             case "aiz:monkey_dude" -> {
                 add(parts, frame(shell, "monkey_dude", (ticks / 8) % 2 == 0 ? 0 : 1), 0, 0, false);
                 // Arm chain: root at (-14,-2) (MonkeyDudeArm_SetAnchor), three ball links, then the
-                // hand holding a coconut (frame 6), swinging slowly.
-                double swing = Math.sin(ticks * 0.05) * 0.4;
-                float ax = -14;
-                float ay = -2;
+                // hand holding a coconut (frame 6). The hand is empty (a plain link, frame 3) while
+                // its coconut is in the air.
+                float[][] arm = monkeyArm(ticks, throwTick);
+                boolean empty = throwTick >= MONKEY_RELEASE && throwTick < MONKEY_REGRIP;
                 for (int i = 0; i < 4; i++) {
-                    double angle = Math.PI * 0.6 + swing * (i + 1) / 4.0;
-                    ax += (float) Math.cos(angle) * 5;
-                    ay += (float) Math.sin(angle) * 5;
-                    add(parts, frame(shell, "monkey_dude", i == 3 ? 6 : 3), ax, ay, false);
+                    add(parts, frame(shell, "monkey_dude", i == 3 && !empty ? 6 : 3), arm[i][0], arm[i][1], false);
                 }
             }
             case "aiz:caterkiller_jr", "aiz:big_caterkiller", "aiz:caterkiller_sr" -> {
@@ -484,12 +588,9 @@ final class EnemyVisuals {
         int top = groundY - h;
         c.fill(left, top, w, h, Colors.alpha(Colors.BLACK, alpha));
         c.fill(left + 1, top + 1, w - 2, h - 2, Colors.alpha(Colors.mix(body, Colors.WHITE, flash), alpha));
-        String label = enemy.name().toUpperCase();
-        if (shell.font.width(label) > w - 4) {
-            label = label.split(" ")[0];
-        }
-        shell.font.drawOutlined(c, label, x - shell.font.width(label) / 2, top + h / 2 - 2,
-                Colors.alpha(Colors.WHITE, alpha), 1);
+        String label = shell.font.ellipsis(c, shell.tr(slaytherobotnik.core.TextKeys.enemyName(enemy.id())), w - 4);
+        shell.font.drawOutlined(c, label, x - shell.font.width(c, label) / 2,
+                top + (h - shell.font.height(c, label)) / 2, Colors.alpha(Colors.WHITE, alpha), 1);
         return new Box(left, top, w, h);
     }
 
@@ -514,7 +615,7 @@ final class EnemyVisuals {
         if (parts.isEmpty()) {
             return false;
         }
-        float[] b = bounds(parts);
+        float[] b = anchor(shell, null, art, parts);
         float scale = Math.min(0.75f, Math.min(48f / (b[2] - b[0]), 34f / (b[3] - b[1])));
         float ox = x - (b[0] + b[2]) / 2f * scale;
         float oy = bottomY + 2 - b[3] * scale;
@@ -535,7 +636,7 @@ final class EnemyVisuals {
         if (parts.isEmpty()) {
             return false;
         }
-        float[] b = bounds(parts);
+        float[] b = anchor(shell, null, art, parts);
         float scale = Math.min(maxScale, Math.min(maxW / (b[2] - b[0]), maxH / (b[3] - b[1])));
         float ox = x - (b[0] + b[2]) / 2f * scale;
         float oy = bottomY - b[3] * scale;

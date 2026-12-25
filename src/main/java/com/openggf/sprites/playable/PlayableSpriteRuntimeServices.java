@@ -2,6 +2,7 @@ package com.openggf.sprites.playable;
 
 import com.openggf.audio.AudioManager;
 import com.openggf.camera.Camera;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameModule;
@@ -36,7 +37,9 @@ final class PlayableSpriteRuntimeServices {
         static LevelManager level(AbstractPlayableSprite sprite) { return sprite.runtimeServices != null ? sprite.runtimeServices.level : GameServices.level(); }
         static LevelManager levelOrNull(AbstractPlayableSprite sprite) { return sprite.runtimeServices != null ? sprite.runtimeServices.level : GameServices.levelOrNull(); }
         static GameModule currentOrBootstrapGameModule(AbstractPlayableSprite sprite) { return sprite.runtimeServices != null ? sprite.runtimeServices.module : GameServices.currentOrBootstrapGameModule(); }
-        static CrossGameFeatureProvider crossGameFeatures(AbstractPlayableSprite sprite) { return GameServices.crossGameFeatures(); }
+        static CrossGameFeatureProvider crossGameFeatures(AbstractPlayableSprite sprite) {
+                return CrossGameFeatureInternalAccess.artFor(GameServices.crossGameFeatures(), sprite);
+        }
         /**
          * Level events belong to the active world session — nothing outside one
          * can have a boss fight running — so this deliberately does not fall
@@ -72,6 +75,85 @@ final class PlayableSpriteRuntimeServices {
         }
         static int resolveAnimationId(GameModule module, CanonicalAnimation animation) {
                 return module != null ? module.resolveAnimationId(animation) : -1;
+        }
+        static int translateAnimationId(AbstractPlayableSprite sprite, com.openggf.game.AnimationId animationId) {
+                var donation = sprite.currentCrossGameFeatures();
+                if (!wearsDonorArt(sprite, donation) || animationId.toCanonical() == null) {
+                        return animationId.id();
+                }
+                int resolved = resolveAnimationId(sprite, animationId.toCanonical());
+                return resolved >= 0 ? resolved : animationId.id();
+        }
+        /** Whether this player currently wears art supplied by the active cross-game donor. */
+        private static boolean wearsDonorArt(AbstractPlayableSprite sprite,
+                                             CrossGameFeatureProvider donation) {
+                if (donation == null || !donation.isActive() || hostScriptOwnsArt(sprite)) {
+                        return false;
+                }
+                var character = sprite.characterKey();
+                // Mod/custom character sheets are bound to the host's numbering, never the donor's.
+                return character != null && character.isBuiltin()
+                        && CrossGameFeatureInternalAccess.suppliesCharacter(donation, character);
+        }
+        /** A named pose in the numbering of the art this player wears: a donor's while one dresses him. */
+        static int resolveAnimationId(AbstractPlayableSprite sprite, CanonicalAnimation animation) {
+                var donation = sprite.currentCrossGameFeatures();
+                if (wearsDonorArt(sprite, donation)) {
+                        var character = sprite.characterKey();
+                        boolean sonic = com.openggf.game.CharacterKey.SONIC.equals(character);
+                        int donated = sonic ? donation.resolveDonatedAnimation(animation)
+                                        : CrossGameFeatureInternalAccess
+                                                .resolveDonorAnimation(donation, character, animation);
+                        var scripts = sprite.getAnimationSet();
+                        // Sonic's rebuilt host scripts exist only once bound. The donor's own numbering for
+                        // Tails and Knuckles also holds before binding, when a CPU controller caches its poses.
+                        if (donated >= 0 && (scripts != null ? scripts.getScript(donated) != null : !sonic)) {
+                                return donated;
+                        }
+                        // Never leak a host slot ID into donor art: fall back to the donor's own WAIT
+                        // when the donor's bound animation set lacks the requested script.
+                        if (scripts != null) {
+                                int waitId = sonic ? donation.resolveDonatedAnimation(CanonicalAnimation.WAIT)
+                                                : CrossGameFeatureInternalAccess
+                                                        .resolveDonorAnimation(donation, character, CanonicalAnimation.WAIT);
+                                if (waitId >= 0 && scripts.getScript(waitId) != null) {
+                                        return waitId;
+                                }
+                                return -1;
+                        }
+                }
+                return resolveCharacterAnimationId(sprite.currentGameModule(), sprite.characterKey(), animation);
+        }
+
+        private static int resolveCharacterAnimationId(GameModule module, com.openggf.game.CharacterKey character,
+                                                       CanonicalAnimation animation) {
+                if (module == null) return -1;
+                if (character != null && character.isBuiltin()
+                        && !com.openggf.game.CharacterKey.SONIC.equals(character)) {
+                        var caps = module.getDonorCapabilities();
+                        if (caps != null) {
+                                var archetype = com.openggf.game.CharacterKey.TAILS.equals(character)
+                                        ? com.openggf.game.PlayerCharacter.TAILS_ALONE
+                                        : com.openggf.game.PlayerCharacter.KNUCKLES;
+                                if (caps.getPlayableCharacters().contains(archetype)) {
+                                        var vocab = caps.forPlayableCharacter(archetype);
+                                        int id = vocab.resolveNativeId(animation);
+                                        if (id >= 0) return id;
+                                        var fallback = vocab.getAnimationFallbacks().get(animation);
+                                        if (fallback != null && fallback != animation) {
+                                                return vocab.resolveNativeId(fallback);
+                                        }
+                                        return -1;
+                                }
+                        }
+                }
+                return resolveAnimationId(module, animation);
+        }
+        /** A host script's temporary actor wears the host ROM's art even while a donor dresses the team. */
+        private static boolean hostScriptOwnsArt(AbstractPlayableSprite sprite) {
+                var sprites = sprite.currentSpriteManagerOrNull();
+                return sprites != null
+                                && com.openggf.sprites.managers.SpriteManagerInternalAccess.usesNativeScriptedArt(sprites, sprite);
         }
         static TimerManager timers(AbstractPlayableSprite sprite) { return sprite.runtimeServices != null ? sprite.runtimeServices.timers : GameServices.timers(); }
         static GameStateManager gameState(AbstractPlayableSprite sprite) {

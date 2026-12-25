@@ -16,11 +16,13 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceExecutionPhase;
+import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceFrame;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceReplayBootstrap;
@@ -33,7 +35,9 @@ import java.nio.file.Path;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Command-line trace-capture driver. Boots a headless gameplay session against
@@ -64,6 +68,16 @@ import java.util.List;
  * <p>{@code --verify} runs the same bootstrap + drive headlessly with NO GL
  * capture and prints the player rings + camera_x at requested trace frames, so
  * trace-faithfulness can be confirmed before a full capture.
+ *
+ * <p>The capture records music and sound effects at full level whatever volumes
+ * the player saved. {@code --no-music} silences the music and keeps the sound
+ * effects: a sound-effects stem of the recorded run, for a film that lays its
+ * own music over the footage. The picture is the same either way.
+ *
+ * <p>A {@code --clip frames:START:END} window films every row the original
+ * displayed, its lag frames included, so the picture repeats where the original
+ * could not keep up. {@code --skip-lag-frames} leaves those rows out of the
+ * picture and the sound; see {@link TraceCaptureLagFrames}.
  */
 public final class TraceCaptureTool {
 
@@ -73,7 +87,7 @@ public final class TraceCaptureTool {
     private static final DateTimeFormatter UTC_STAMP =
             DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'");
 
-    private TraceCaptureTool() {
+    TraceCaptureTool() {
     }
 
     /**
@@ -83,7 +97,62 @@ public final class TraceCaptureTool {
      */
     public record Args(String trace, Path outDir, int width, int scale, int fps, String codec,
                        boolean showGhosts, int[] verifyFrames,
-                       String clip, int tailFrames) {
+                       String clip, int tailFrames, boolean nativeSpriteLimits, Path movie, boolean showGameHud,
+                       boolean noMusic, boolean skipLagFrames) {
+
+        /** Without a lag-frame choice: the original's lag frames are filmed. */
+        public Args(String trace, Path outDir, int width, int scale, int fps, String codec,
+                    boolean showGhosts, int[] verifyFrames, String clip, int tailFrames,
+                    boolean nativeSpriteLimits, Path movie, boolean showGameHud, boolean noMusic) {
+            this(trace, outDir, width, scale, fps, codec, showGhosts, verifyFrames, clip, tailFrames,
+                    nativeSpriteLimits, movie, showGameHud, noMusic, false);
+        }
+
+        /** Without a movie or HUD choice: a catalogue trace with the HUD drawn. */
+        public Args(String trace, Path outDir, int width, int scale, int fps, String codec,
+                    boolean showGhosts, int[] verifyFrames, String clip, int tailFrames,
+                    boolean nativeSpriteLimits, boolean noMusic, boolean skipLagFrames) {
+            this(trace, outDir, width, scale, fps, codec, showGhosts, verifyFrames, clip, tailFrames,
+                    nativeSpriteLimits, null, true, noMusic, skipLagFrames);
+        }
+
+        /** Without a music choice: music and sound effects both at full level. */
+        public Args(String trace, Path outDir, int width, int scale, int fps, String codec,
+                    boolean showGhosts, int[] verifyFrames, String clip, int tailFrames,
+                    boolean nativeSpriteLimits, Path movie, boolean showGameHud) {
+            this(trace, outDir, width, scale, fps, codec, showGhosts, verifyFrames, clip, tailFrames,
+                    nativeSpriteLimits, movie, showGameHud, false);
+        }
+
+        /** Without a movie or HUD choice: a catalogue trace with the HUD drawn. */
+        public Args(String trace, Path outDir, int width, int scale, int fps, String codec,
+                    boolean showGhosts, int[] verifyFrames, String clip, int tailFrames,
+                    boolean nativeSpriteLimits, boolean noMusic) {
+            this(trace, outDir, width, scale, fps, codec, showGhosts, verifyFrames, clip, tailFrames,
+                    nativeSpriteLimits, null, true, noMusic);
+        }
+
+        /** Without a sprite-limit choice: native dropout stays on for ROM image comparison. */
+        public Args(String trace, Path outDir, int width, int scale, int fps, String codec,
+                    boolean showGhosts, int[] verifyFrames, String clip, int tailFrames) {
+            this(trace, outDir, width, scale, fps, codec, showGhosts, verifyFrames, clip, tailFrames, true, null, true);
+        }
+
+        /** Without a HUD choice: the game HUD is drawn. */
+        public Args(String trace, Path outDir, int width, int scale, int fps, String codec,
+                    boolean showGhosts, int[] verifyFrames, String clip, int tailFrames,
+                    boolean nativeSpriteLimits, Path movie) {
+            this(trace, outDir, width, scale, fps, codec, showGhosts, verifyFrames, clip, tailFrames,
+                    nativeSpriteLimits, movie, true);
+        }
+
+        /** Without a music choice: the capture records music and sound effects together. */
+        public Args(String trace, Path outDir, int width, int scale, int fps, String codec,
+                    boolean showGhosts, int[] verifyFrames, String clip, int tailFrames,
+                    boolean nativeSpriteLimits) {
+            this(trace, outDir, width, scale, fps, codec, showGhosts, verifyFrames, clip, tailFrames,
+                    nativeSpriteLimits, false);
+        }
 
         public static Args parse(String[] argv) {
             SonicConfigurationService config = GameServices.configuration();
@@ -102,6 +171,11 @@ public final class TraceCaptureTool {
             int[] verifyFrames = null;
             String clip = null;
             int tailFrames = 150;
+            boolean nativeSpriteLimits = true;
+            Path movie = null;
+            boolean showGameHud = config.getBoolean(SonicConfiguration.TRACE_SHOW_GAME_HUD);
+            boolean noMusic = false;
+            boolean skipLagFrames = false;
 
             for (int i = 0; i < argv.length; i++) {
                 String arg = argv[i];
@@ -115,18 +189,29 @@ public final class TraceCaptureTool {
                     case "--codec" -> codec = CliArguments.requireValue(argv, ++i, arg);
                     case "--no-ghosts" -> showGhosts = false;
                     case "--ghosts" -> showGhosts = true;
+                    case "--no-sprite-limits" -> nativeSpriteLimits = false;
+                    case "--no-hud" -> showGameHud = false;
+                    case "--no-music" -> noMusic = true;
                     case "--verify" -> verifyFrames = parseFrameList(CliArguments.requireValue(argv, ++i, arg));
                     case "--clip" -> clip = CliArguments.requireValue(argv, ++i, arg);
+                    case "--skip-lag-frames" -> skipLagFrames = true;
                     case "--tail-frames" -> tailFrames = CliArguments.parseInt(CliArguments.requireValue(argv, ++i, arg));
+                    case "--movie" -> movie = Path.of(CliArguments.requireValue(argv, ++i, arg));
                     default -> throw new IllegalArgumentException("Unknown argument: " + arg);
                 }
             }
             if (trace == null || trace.isBlank()) {
                 throw new IllegalArgumentException("--trace <id|name|dir> is required");
             }
+            if (skipLagFrames && (clip == null || !clip.startsWith("frames:"))) {
+                throw new IllegalArgumentException(
+                        "--skip-lag-frames needs --clip frames:START:END: only a frame window"
+                                + " films the original's lag frames");
+            }
             TraceCaptureDimensions.validateLogicalWidth(width);
             return new Args(trace, Path.of(outDir), width, scale, fps, codec, showGhosts,
-                    verifyFrames, clip, tailFrames);
+                    verifyFrames, clip, tailFrames, nativeSpriteLimits, movie, showGameHud, noMusic,
+                    skipLagFrames);
         }
 
         private static int[] parseFrameList(String spec) {
@@ -155,7 +240,18 @@ public final class TraceCaptureTool {
                 + " trace=" + entry.dir()
                 + " clip=" + (args.clip() == null ? "none" : args.clip())
                 + " comparison=native_320x224"
+                + (args.noMusic() ? " audio=sfx-only" : "")
+                + (args.skipLagFrames() ? " lag-frames=skipped" : "")
                 + (verifyOnly ? " (no video output)" : "");
+    }
+
+    /**
+     * The music volume a capture runs at: full, or silent for {@code --no-music}. Never the
+     * player's saved volume, and the sound-effect volume stays full either way, so
+     * {@code --no-music} leaves the run's sound effects alone on the audio track.
+     */
+    static int capturedMusicVolume(Args args) {
+        return args.noMusic() ? 0 : 100;
     }
 
     private static void printCaptureSetup(TraceEntry entry, Args args,
@@ -208,11 +304,20 @@ public final class TraceCaptureTool {
     static Path publishCaptureManifest(Path output, TraceEntry entry,
             TraceMetadata trace, TraceCaptureDimensions dimensions,
             String clip, int tailFrames) throws java.io.IOException {
+        return publishCaptureManifest(output, entry, trace, dimensions, clip, tailFrames,
+                TraceCaptureLagFrames.KEEP);
+    }
+
+    static Path publishCaptureManifest(Path output, TraceEntry entry,
+            TraceMetadata trace, TraceCaptureDimensions dimensions,
+            String clip, int tailFrames, TraceCaptureLagFrames lagFrames)
+            throws java.io.IOException {
         if (!Files.isRegularFile(output) || Files.size(output) <= 0) {
             throw new java.io.IOException("capture output is missing or empty: " + output);
         }
         return TraceCaptureManifest.write(output, entry, trace,
-                dimensions, clip, clip != null && clip.startsWith("frames:") ? 0 : tailFrames);
+                dimensions, clip, clip != null && clip.startsWith("frames:") ? 0 : tailFrames,
+                lagFrames);
     }
 
     public static void main(String[] argv) {
@@ -240,7 +345,7 @@ public final class TraceCaptureTool {
      * frame, and finalizes the MKV. Returns the boot so {@code main} can tear
      * it down in {@code finally}.
      */
-    private HeadlessGameBoot run(Args args) throws Exception {
+    HeadlessGameBoot run(Args args) throws Exception {
         TraceCaptureDimensions dimensions = captureDimensions(args);
         disableExternalContentForDeterminism();
         // Apply the desync-ghost toggle so the shared LevelRenderer gate
@@ -248,9 +353,31 @@ public final class TraceCaptureTool {
         // capture has no desync, so ghosts are off by default.
         GameServices.configuration().setConfigValue(
                 SonicConfiguration.TRACE_SHOW_DESYNC_GHOSTS, args.showGhosts());
+        // Evidence records at full level whatever volumes the player saved.
+        GameServices.configuration().setSessionOverride(
+                SonicConfiguration.AUDIO_MUSIC_VOLUME, capturedMusicVolume(args));
+        GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_SFX_VOLUME, 100);
+        // --no-hud: the same frames without the game HUD (the shared HUD and object-drawn HUDs obey this
+        // switch), so an editor can lift the HUD as the pixels that differ from a pass with it.
+        GameServices.configuration().setConfigValue(
+                SonicConfiguration.TRACE_SHOW_GAME_HUD, args.showGameHud());
 
         // --- resolve trace -------------------------------------------------
-        TraceEntry entry = resolveTrace(args.trace());
+        TraceEntry entry;
+        try {
+            entry = resolveTrace(args.trace());
+        } catch (UnmatchedTrace unmatched) {
+            HostedTraceCapture hosted = resolveHostedStage(args, unmatched.catalog, unmatched.entries);
+            if (hosted == null) {
+                throw unmatched;
+            }
+            hosted.run(args, dimensions);
+            return null;
+        }
+        if (GameId.SCD.code().equals(entry.gameId())) {
+            HostedTraceCapture.resolve(entry.dir(), entry.bk2Path(), args.movie()).run(args, dimensions);
+            return null;
+        }
         printCaptureSetup(entry, args, dimensions, args.verifyFrames() != null);
         System.out.println("Capturing trace: " + entry.dir()
                 + " (" + entry.gameId() + " zone=" + entry.zone() + " act=" + entry.act() + ")");
@@ -272,6 +399,9 @@ public final class TraceCaptureTool {
                 entry.gameId(), GameServices.configuration(), Path.of(""));
         TraceCapturePresentationSetup presentation = TraceCapturePresentationSetup.open(
                 GameServices.configuration(), dimensions, callerPresentation, GameServices.audio(), args.fps());
+        if (!args.nativeSpriteLimits()) {
+            presentation.disableNativeSpriteLimits();
+        }
         // --- boot headless gameplay session -------------------------------
         try (CaptureBootScope<HeadlessGameBoot> scope = CaptureBootScope.open(
                 presentation,
@@ -299,7 +429,7 @@ public final class TraceCaptureTool {
         // frame-0 state, replay cursor). Build the recording driver over the
         // already-spawned player sprite and wire the BK2 movie + start frame.
         RecordingFrameDriver frameDriver =
-                new RecordingFrameDriver(GameServices.camera().getFocusedSprite());
+                new RecordingFrameDriver(GameServices.camera().getFocusedSprite(), () -> loop);
         TraceReplayDrive.DriverFixture fixture = new TraceReplayDrive.DriverFixture(frameDriver);
         frameDriver.setBk2Movie(movie,
                 TraceReplayBootstrap.recordingStartFrameForTraceReplay(trace));
@@ -313,15 +443,18 @@ public final class TraceCaptureTool {
         // the first collision (e.g. AIZ x diverges ~400px by trace 2800). For
         // pre-level-intro-prefix traces applyStartPositionAndGroundSnap below
         // is a no-op, so this is the only place these run.
-        TraceReplaySessionBootstrap.applyPostLoadLevelInit(trace);
-
-        TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
-        // Bonus-stage segments enter their provider/runtime after the load and
-        // camera reset, exactly as AbstractS3kBonusStageTraceReplayTest does;
-        // without it a Slot/Gumball/Pachinko capture is a plain level load.
-        TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
-        TraceReplaySessionBootstrap.BootstrapResult bootResult =
-                TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+        boolean preparedNativeEntry =
+                TraceReplaySessionBootstrap.prepareNativeS2TitleEntry(trace, fixture) != null;
+        TraceReplaySessionBootstrap.BootstrapResult bootResult;
+        if (preparedNativeEntry) {
+            bootResult = TraceReplaySessionBootstrap.applyPreparedLevelBootstrap(trace, fixture, false);
+        } else {
+            TraceReplaySessionBootstrap.applyPostLoadLevelInit(trace);
+            TraceReplaySessionBootstrap.applyStartPositionAndGroundSnap(trace, fixture);
+            // Bonus-stage entry uses the loaded level and its reset camera.
+            TraceReplaySessionBootstrap.applyBonusStageEntry(trace);
+            bootResult = TraceReplaySessionBootstrap.applyBootstrap(trace, fixture, -1);
+        }
         TraceReplayBootstrap.ReplayStartState replayStart = bootResult.replayStart();
 
         int startIndex = replayStart.startingTraceIndex();
@@ -391,14 +524,18 @@ public final class TraceCaptureTool {
         HeadlessOuterAudioFrames audioFrames =
                 new HeadlessOuterAudioFrames(audioTap);
 
+        TraceCaptureLagFrames lagFrames = args.skipLagFrames()
+                ? TraceCaptureLagFrames.skipLagFrames()
+                : TraceCaptureLagFrames.KEEP;
         long captured = 0;
         boolean captureSucceeded = false;
-        try {
+        try (TraceCaptureStateWriter state = new TraceCaptureStateWriter(args.outDir())) {
             captured = args.clip() != null
                     ? driveClip(trace, frameDriver, replayStart, grabber, audioFrames,
-                            recorder, args.clip(), args.tailFrames(), dimensions, fixture)
+                            recorder, args.clip(), args.tailFrames(), dimensions, fixture, state,
+                            lagFrames)
                     : driveAndCapture(trace, meta, frameDriver, replayStart,
-                            loop, grabber, audioFrames, recorder, dimensions);
+                            loop, grabber, audioFrames, recorder, dimensions, state);
             requireCapturedFrames(captured);
             if (args.clip() == null) {
                 fixture.closeHardwareTimingReplayRun();
@@ -416,7 +553,8 @@ public final class TraceCaptureTool {
                     Path out = recorder.stop();
                     System.out.println("Captured " + captured + " frames -> " + out.toAbsolutePath());
                     Path manifest = publishCaptureManifest(
-                            out, entry, meta, dimensions, args.clip(), args.tailFrames());
+                            out, entry, meta, dimensions, args.clip(), args.tailFrames(),
+                            lagFrames);
                     System.out.println("Output size: " + Files.size(out) + " bytes");
                     System.out.println("Capture manifest: " + manifest.toAbsolutePath());
                 } else {
@@ -630,7 +768,8 @@ public final class TraceCaptureTool {
                                  GlReadPixelsGrabber grabber,
                                  HeadlessOuterAudioFrames audioFrames,
                                  CaptureRecorder recorder,
-                                 TraceCaptureDimensions dimensions) throws Exception {
+                                 TraceCaptureDimensions dimensions,
+                                 TraceCaptureStateWriter state) throws Exception {
         short[] pcmBuffer = new short[16384];
         long frameIndex = 0;
 
@@ -655,6 +794,7 @@ public final class TraceCaptureTool {
                 TraceReplayDrive.renderFrame(dimensions.logicalWidth());
                 byte[] rgba = grabber.grab();
                 int sampleCount = audioFrames.drainCaptured(pcmBuffer);
+                state.row(frameIndex, driveTraceIndex);
                 recorder.submit(new CapturedFrame(rgba, dimensions.physicalWidth(),
                         dimensions.physicalHeight(),
                         pcmBuffer, sampleCount, frameIndex++));
@@ -683,7 +823,9 @@ public final class TraceCaptureTool {
                            HeadlessOuterAudioFrames audioFrames,
                            CaptureRecorder recorder, String clipName, int tailFrames,
                            TraceCaptureDimensions dimensions,
-                           TraceReplayDrive.DriverFixture fixture)
+                           TraceReplayDrive.DriverFixture fixture,
+                           TraceCaptureStateWriter state,
+                           TraceCaptureLagFrames lagFrames)
             throws Exception {
         int[] frameWindow = parseFrameWindow(clipName);
         if (frameWindow != null && frameWindow[1] >= trace.frameCount()) {
@@ -741,6 +883,16 @@ public final class TraceCaptureTool {
             boolean presentRow = frameWindow == null
                     ? shouldPresentOuterFrame(outcome, phase)
                     : shouldPresentFrameWindowRow(outcome, phase, previousDriveFrame, driveFrame);
+            if (presentRow && frameWindow != null
+                    && lagFrames.skips(phase, trace, driveTraceIndex)) {
+                // The row is driven like any other; it only goes unfilmed. No
+                // picture and no audio packet belong to it, before the window
+                // as inside it, so the sound stays on the pictures it is cut to.
+                presentRow = false;
+                if (driveTraceIndex >= frameWindow[0]) {
+                    lagFrames.skipped(driveTraceIndex);
+                }
+            }
             if (presentRow) {
                 if (!capturing) {
                     Sonic3kAIZEvents live = resolveAizEvents();
@@ -763,9 +915,11 @@ public final class TraceCaptureTool {
                     TraceReplayDrive.renderFrame(dimensions.logicalWidth());
                     byte[] rgba = grabber.grab();
                     int sampleCount = audioFrames.drainCaptured(pcmBuffer);
+                    state.row(frameIndex, driveTraceIndex);
                     recorder.submit(new CapturedFrame(rgba, dimensions.physicalWidth(),
                             dimensions.physicalHeight(),
                             pcmBuffer, sampleCount, frameIndex++));
+                    lagFrames.filmed(driveTraceIndex);
                     boolean stop = frameWindow != null ? driveTraceIndex >= frameWindow[1]
                             : fireTransitionClip
                             ? isFireTransitionClipStop(resolveAizEvents())
@@ -796,6 +950,12 @@ public final class TraceCaptureTool {
         } else if (frameWindow == null && stopAtFrame < 0) {
             System.out.println("clip: WARNING semantic stop never detected; captured to end of "
                     + "trace (" + frameIndex + " frames)");
+        }
+        if (lagFrames.skipping()) {
+            System.out.println("clip: left out " + lagFrames.skippedRows().size()
+                    + " lag frame(s) at trace rows " + lagFrames.skippedRows());
+            System.out.println("clip: output frame -> trace row: "
+                    + lagFrames.describeFrameRows());
         }
         return frameIndex;
     }
@@ -872,51 +1032,94 @@ public final class TraceCaptureTool {
         System.out.println("=== VERIFY complete ===");
     }
 
-    /**
-     * Resolves {@code --trace} against the catalog by directory name, or by
-     * 0-based catalog index, or as a direct filesystem path to a trace dir.
-     *
-     * <p>Multi-segment trace <em>runs</em> ({@link TraceEntry#isRun()}) share
-     * the catalog with ordinary single-segment traces but are not capturable:
-     * a run drives the engine through mode changes (level to special/bonus stage
-     * and back), which this single-scene capture pipeline does not follow. When
-     * a spec resolves to a run, {@link #requireCapturable} rejects it up front
-     * with a clear message instead of failing opaquely mid-capture — capture the
-     * run's individual segments (each an ordinary trace) instead.
-     */
+    /** Resolves the shared catalog for capture and for the cartridge benchmark. */
     static TraceEntry resolveTrace(String spec) {
-        Path catalogDir = Path.of(GameServices.configuration()
-                .getString(SonicConfiguration.TRACE_CATALOG_DIR));
-        List<TraceEntry> entries = TraceCatalog.scan(catalogDir);
+        Path catalog = Path.of(GameServices.configuration().getString(SonicConfiguration.TRACE_CATALOG_DIR));
+        List<TraceEntry> entries = TraceCatalog.scan(catalog);
+        TraceEntry entry = findTrace(spec, entries);
+        if (entry == null) {
+            throw new UnmatchedTrace(spec, catalog, entries);
+        }
+        // Run capture can dispatch here once shared continuous replay is available.
+        return requireCapturable(entry);
+    }
 
-        // by 0-based catalog index
-        try {
-            int index = Integer.parseInt(spec.trim());
-            if (index >= 0 && index < entries.size()) {
-                return requireCapturable(entries.get(index));
+    private static final class UnmatchedTrace extends IllegalArgumentException {
+        private final Path catalog;
+        private final List<TraceEntry> entries;
+
+        private UnmatchedTrace(String spec, Path catalog, List<TraceEntry> entries) {
+            super("No trace matched '" + spec + "' (catalog " + catalog + " has " + entries.size() + " entries)");
+            this.catalog = catalog;
+            this.entries = entries;
+        }
+    }
+
+    /** Resolve the shared catalog first so cartridge names and indices retain their meaning. */
+    private static TraceEntry findTrace(String spec, List<TraceEntry> entries) {
+        int index = catalogIndex(spec);
+        if (index >= 0 && index < entries.size()) {
+            return entries.get(index);
+        }
+        for (TraceEntry entry : entries) {
+            if (entry.dir().getFileName().toString().equalsIgnoreCase(spec)) {
+                return entry;
             }
-        } catch (NumberFormatException ignored) {
-            // not an index
         }
 
-        // by trace directory name
-        for (TraceEntry e : entries) {
-            if (e.dir().getFileName().toString().equalsIgnoreCase(spec)) {
-                return requireCapturable(e);
-            }
-        }
-
-        // as a direct filesystem path to a trace dir
         Path asPath = Path.of(spec);
-        for (TraceEntry e : TraceCatalog.scan(asPath.getParent() != null
-                ? asPath.getParent() : asPath)) {
-            if (e.dir().equals(asPath) || e.dir().toAbsolutePath().equals(asPath.toAbsolutePath())) {
-                return requireCapturable(e);
+        Path absolute = asPath.toAbsolutePath().normalize();
+        for (TraceEntry entry : TraceCatalog.scan(asPath.getParent() == null ? asPath : asPath.getParent())) {
+            if (entry.dir().toAbsolutePath().normalize().equals(absolute)) {
+                return entry;
             }
         }
+        return null;
+    }
 
-        throw new IllegalArgumentException("No trace matched '" + spec
-                + "' (catalog " + catalogDir + " has " + entries.size() + " entries)");
+    private static HostedTraceCapture resolveHostedStage(Args args, Path catalog, List<TraceEntry> entries)
+            throws java.io.IOException {
+        Path literal = Path.of(args.trace()).toAbsolutePath().normalize();
+        HostedTraceCapture direct = HostedTraceCapture.resolve(literal, null, args.movie());
+        if (direct != null) {
+            return direct;
+        }
+
+        // CD stage discovery is also being added to the shared catalog. Until
+        // then, append these directories to preserve existing cartridge indices.
+        Path cdCatalog = catalog.resolve(GameId.SCD.code());
+        if (!Files.isDirectory(cdCatalog)) {
+            return null;
+        }
+        var known = entries.stream().map(e -> e.dir().toAbsolutePath().normalize())
+                .collect(Collectors.toSet());
+        List<Path> stages;
+        try (var children = Files.list(cdCatalog)) {
+            stages = children.filter(Files::isDirectory)
+                    .filter(dir -> !known.contains(dir.toAbsolutePath().normalize()))
+                    .filter(dir -> Files.isRegularFile(dir.resolve("metadata.json")))
+                    .filter(dir -> TraceFiles.resolve(dir, "physics.csv") != null)
+                    .sorted(Comparator.comparing(dir -> dir.getFileName().toString()))
+                    .toList();
+        }
+        int index = catalogIndex(args.trace());
+        if (index >= entries.size() && index - entries.size() < stages.size()) {
+            return HostedTraceCapture.resolve(stages.get(index - entries.size()), null, args.movie());
+        }
+        for (Path stage : stages) {
+            if (stage.getFileName().toString().equalsIgnoreCase(args.trace())) {
+                return HostedTraceCapture.resolve(stage, null, args.movie());
+            }
+        }
+        return null;
+    }
+
+    private static int catalogIndex(String spec) {
+        try {
+            return Integer.parseInt(spec.trim());
+        } catch (NumberFormatException ignored) {
+            return -1;
+        }
     }
 
     /**

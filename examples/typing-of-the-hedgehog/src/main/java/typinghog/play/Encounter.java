@@ -1,6 +1,5 @@
 package typinghog.play;
 
-import com.openggf.game.GameServices;
 import java.util.ArrayList;
 import java.util.List;
 import typinghog.core.Prompt;
@@ -45,12 +44,12 @@ public final class Encounter {
     private final List<Pickup> pickups = new ArrayList<>();
     private int nextPickup;
     private final Effects effects = new Effects();
-    private final Boss bossFight;
+    private final BossFight bossFight;
     private int row;
     private int nextArrival;
     private int lastKillRow = -9999;
 
-    private Encounter(boolean boss, Boss bossFight) {
+    private Encounter(boolean boss, BossFight bossFight) {
         this.boss = boss;
         this.bossFight = bossFight;
     }
@@ -125,19 +124,22 @@ public final class Encounter {
                     species.archetype() == Species.Archetype.DIVER));
             at += gap + random.nextInt(gap);
         }
-        course.hud().banner("WAVE " + (wave + 1), 0xFFFFD000);
+        course.hud().banner(course.msg("hud.banner.wave", java.util.Map.of("number", wave + 1)), 0xFFFFD000);
     }
 
     int wave() { return wave; }
 
     static Encounter boss(Course course) {
-        return new Encounter(true, Boss.forAct(course));
+        return new Encounter(true, course.genuineBoss() ? new GenuineBoss(course) : Boss.forAct(course));
     }
 
     boolean isBoss() { return boss; }
 
     /** The target a demo typist should prefer (the boss quiz's right answer), or -1. */
     int preferredTarget() { return bossFight == null ? -1 : bossFight.correctTarget(); }
+
+    /** The boss's open dodge word, or -1. */
+    int dodgeTarget() { return bossFight == null ? -1 : bossFight.dodgeTarget(); }
 
     boolean finished() {
         if (boss) return bossFight != null && bossFight.defeated() && effects.idle();
@@ -157,11 +159,11 @@ public final class Encounter {
 
     List<Enemy> enemies() { return enemies; }
     Effects effects() { return effects; }
-    Boss bossFight() { return bossFight; }
+    BossFight bossFight() { return bossFight; }
 
     /** True when {@code target} belongs to something inside the camera view (or to the boss). */
-    boolean onScreen(int target) {
-        var camera = com.openggf.game.GameServices.camera();
+    boolean onScreen(Course course, int target) {
+        var camera = course.camera();
         int left = camera.getX() + 8, right = camera.getX() + camera.getWidth() - 8;
         if (bossFight != null && bossFight.owns(target)) return true;
         for (Enemy enemy : enemies) {
@@ -208,7 +210,7 @@ public final class Encounter {
     }
 
     private void spawn(Course course, Arrival arrival, int px, int py) {
-        var camera = GameServices.camera();
+        var camera = course.camera();
         int width = camera.getWidth();
         int x = arrival.fromLeft() ? camera.getX() - SPAWN_MARGIN : camera.getX() + width + SPAWN_MARGIN;
         Species species = arrival.species();
@@ -234,10 +236,10 @@ public final class Encounter {
      * slopes, so a fixed height would float or sink it. A read-only terrain query on a mod-drawn
      * badnik; the stock world is untouched.
      */
-    private static void followFloor(Enemy enemy, Species species) {
+    private static void followFloor(Course course, Enemy enemy, Species species) {
         int feet = enemy.y() + species.halfHeight();
-        var floor = com.openggf.physics.ObjectTerrainUtils.checkFloorDist(enemy.x(), feet);
-        if (!floor.foundSurface() || Math.abs(floor.distance()) > FLOOR_SEARCH) return;
+        var floor = course.activeCourse().checkFloorDistance(enemy.x(), feet);
+        if (!floor.found() || Math.abs(floor.distance()) > FLOOR_SEARCH) return;
         int step = Math.max(-FLOOR_STEP, Math.min(FLOOR_STEP, floor.distance()));
         enemy.y += step << 8;
     }
@@ -265,7 +267,7 @@ public final class Encounter {
     }
 
     private void spawnPickup(Course course, PickupArrival arrival, int px, int py) {
-        var camera = GameServices.camera();
+        var camera = course.camera();
         var intent = course.intent();
         var art = course.assets().props(intent.game()).get(arrival.kind().prop);
         String word = arrival.kind().word;
@@ -287,7 +289,7 @@ public final class Encounter {
         }
         var visual = course.stagehand().add(art == null ? "animal" : art.artKey(), x, y);
         visual.frame = art == null ? 0 : art.frame();
-        if (arrival.kind() == Pickup.Kind.RESCUE) AnimalFrames.select(visual, course.random().nextInt(2));
+        if (arrival.kind() == Pickup.Kind.RESCUE) AnimalFrames.select(course.renderManager(), visual, course.random().nextInt(2));
         visual.visible = art != null || arrival.kind() == Pickup.Kind.RESCUE;
         int id = course.field().add(prompt, arrival.kind().monitor() ? Pickup.MONITOR_ROWS : 90);
         if (arrival.kind() == Pickup.Kind.DECOY) course.say(typinghog.audio.VoiceLine.ANNOUNCER_TRAP);
@@ -304,7 +306,7 @@ public final class Encounter {
             pickup.visual.y = pickup.y - (hop < 12 ? hop : 24 - hop);
             pickup.visual.flipX = pickup.vx > 0;
             AnimalFrames.animate(pickup.visual, hop < 12 ? 1 : 0);
-            var camera = GameServices.camera();
+            var camera = course.camera();
             if (pickup.px() < camera.getX() - 16 || pickup.px() > camera.getX() + camera.getWidth() + 16) removePickup(course, pickup);
         } else if (pickup.rows > Pickup.MONITOR_ROWS) {
             removePickup(course, pickup);
@@ -327,7 +329,7 @@ public final class Encounter {
             switch (pickup.kind) {
                 case DECOY -> course.homing().strike(() -> x, () -> y, () -> {
                     course.stagehand().remove(pickup.visual);
-                    course.hud().banner("IT'S A TRAP!", 0xFFFF4040);
+                    course.hud().banner(course.msg("hud.banner.trap"), 0xFFFF4040);
                     course.say(typinghog.audio.VoiceLine.ROBOTNIK_TRAP_TYPED);
                     course.hitSonic();
                 });
@@ -399,7 +401,7 @@ public final class Encounter {
             case DYING, GONE -> { }
         }
         if (!enemy.airborne && species.archetype() != Species.Archetype.SURFACER
-                && enemy.state != Enemy.State.DYING) followFloor(enemy, species);
+                && enemy.state != Enemy.State.DYING) followFloor(course, enemy, species);
         body.visual.x = enemy.x();
         body.visual.y = enemy.y();
         body.visual.frame = species.frameAt(enemy.tick);
@@ -421,6 +423,7 @@ public final class Encounter {
             case COMPLETE -> {
                 card.keystroke();
                 course.keyStats().hit(codePoint);
+                if (event.perfect()) course.recordPerfectWord();
                 if (bossFight != null && bossFight.owns(event.target())) {
                     bossFight.onComplete(course, this, event.target());
                     return;
@@ -493,6 +496,7 @@ public final class Encounter {
     /** The plate style a part's target should draw with. */
     typinghog.art.Plates.Style styleFor(Course course, Enemy enemy, Enemy.Part part) {
         if (course.field().locked() == part.targetId) return typinghog.art.Plates.Style.LOCKED;
+        if (course.field().parked() == part.targetId) return typinghog.art.Plates.Style.PARKED;
         return enemy.elite ? typinghog.art.Plates.Style.ELITE : typinghog.art.Plates.Style.NORMAL;
     }
 

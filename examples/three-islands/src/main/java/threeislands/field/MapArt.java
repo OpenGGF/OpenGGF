@@ -235,7 +235,8 @@ final class MapArt {
                 }
             }
             case '#' -> {
-                roof(c, col, row, sx, sy, above == '#' ? 0.7f : 0.8f);
+                // Solid roofs: the night sky no longer shows through the buildings.
+                roof(c, col, row, sx, sy, 1f);
                 if (above != '#') c.fill(x, y, 32, 2, 0xFF98B898);
             }
             case 'b' -> catwalk(c, map, col, row, sx, sy);

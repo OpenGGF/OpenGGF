@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.mods.ui.MenuTheme;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.graphics.MenuPixelFont;
@@ -22,33 +23,37 @@ public final class MenuChrome {
     private MenuChrome() { }
 
     public static final int SCREEN_H = 224;
-    public static final int HEADER_H = 29;
-    public static final int FOOTER_Y = 205;
+    public static final int HEADER_H = MenuTheme.HEADER_H;
+    public static final int FOOTER_Y = MenuTheme.FOOTER_Y;
     public static final int FOOTER_H = SCREEN_H - FOOTER_Y;
     /** Light and bold cell widths; proportional text measures with {@link #compactWidth}/{@link #labelWidth}. */
     public static final int COMPACT_ADVANCE = 6;
     public static final int LABEL_ADVANCE = 9;
 
     // Palette, matching the existing hub navy/gold so the new screens sit beside old pages.
-    public static final float[] INK = {.008f, .031f, .11f};
+    public static final float[] INK = themeRgb(MenuTheme.INK);
     public static final float[] NAVY = {.02f, .07f, .23f};
-    public static final float[] HEAD = {.04f, .14f, .36f};
+    public static final float[] HEAD = themeRgb(MenuTheme.HEAD);
     public static final float[] BUTTON = {.05f, .16f, .38f};
     public static final float[] EDGE = {.17f, .31f, .62f};
-    public static final float[] FOCUS_FILL = {.11f, .29f, .66f};
-    public static final float[] GOLD = {1f, .84f, .3f};
+    public static final float[] FOCUS_FILL = themeRgb(MenuTheme.FOCUS_FILL);
+    public static final float[] GOLD = themeRgb(MenuTheme.GOLD);
     /** Deep navy text keeps plain menu lettering legible on gold buttons. */
     public static final float[] GOLD_INK = {.06f, .14f, .45f};
-    public static final float[] CYAN = {.5f, .91f, 1f};
-    public static final float[] AMBER = {1f, .72f, .25f};
-    public static final float[] TEXT = {.91f, .93f, 1f};
+    public static final float[] CYAN = themeRgb(MenuTheme.CYAN);
+    public static final float[] AMBER = themeRgb(MenuTheme.AMBER);
+    public static final float[] TEXT = themeRgb(MenuTheme.TEXT);
     public static final float[] WHITE = {1f, 1f, 1f};
-    public static final float[] DIM = {.53f, .58f, .74f};
-    public static final float[] MUTED = {.72f, .77f, .9f};
-    public static final float[] RED = {1f, .42f, .42f};
+    public static final float[] DIM = themeRgb(MenuTheme.DIM);
+    public static final float[] MUTED = themeRgb(MenuTheme.MUTED);
+    public static final float[] RED = themeRgb(MenuTheme.RED);
     /** Enabled/healthy state, kept clear of the amber that marks changed values. */
-    public static final float[] GREEN = {.45f, .92f, .58f};
+    public static final float[] GREEN = themeRgb(MenuTheme.GREEN);
     public static final float[] GREEN_TRACK = {.08f, .36f, .22f};
+
+    private static float[] themeRgb(int argb) {
+        return new float[] {(argb >>> 16 & 255) / 255f, (argb >>> 8 & 255) / 255f, (argb & 255) / 255f};
+    }
 
     /** Key-cap glyph names for direction pairs. */
     public static final String ARROWS_LR = "←→";
@@ -144,8 +149,9 @@ public final class MenuChrome {
 
     /** Line pitch for the active language; the native proportional face keeps its 8 px cell. */
     public static int compactLineHeight() { return compactMetrics().lineHeight(); }
-    public static int labelLineHeight() {
-        return HostText.shared().lineMetrics(TextFace.LABEL, HostTextContext.current()).lineHeight();
+    public static int labelLineHeight() { return labelMetrics().lineHeight(); }
+    static LineMetrics labelMetrics() {
+        return HostText.shared().lineMetrics(TextFace.LABEL, HostTextContext.current());
     }
     public static LineMetrics compactMetrics() {
         return HostText.shared().lineMetrics(TextFace.COMPACT, HostTextContext.current());
@@ -315,6 +321,12 @@ public final class MenuChrome {
         PLAY("20", "30", "38", "3C", "38", "30", "20"),
         /** Two solid bars, the partner of {@link #PLAY}: a game held where it was left. */
         PAUSE("36", "36", "36", "36", "36", "36", "36"),
+        VIBRATION("1C", "14", "55", "55", "55", "14", "1C"),
+        UP("08", "1C", "3E", "7F", "1C", "1C", "1C"),
+        DOWN("1C", "1C", "1C", "7F", "3E", "1C", "08"),
+        LEFT("08", "18", "3F", "7F", "3F", "18", "08"),
+        RIGHT("08", "0C", "7E", "7F", "7E", "0C", "08"),
+        REWIND("00", "12", "36", "7E", "36", "12", "00"),
         PUZZLE("0C", "0C", "7F", "61", "3F", "21", "3F"),
         INFO("1C", "08", "00", "18", "08", "08", "1C"),
         DOWNLOAD("08", "08", "2A", "1C", "08", "41", "7F"),
@@ -322,7 +334,19 @@ public final class MenuChrome {
         /** A speech bubble: a community chat link. */
         CHAT("3E", "41", "55", "41", "3E", "20", "40"),
         /** A beetle: a bug-report link. */
-        BUG("22", "1C", "5D", "3E", "5D", "1C", "22");
+        BUG("22", "1C", "5D", "3E", "5D", "1C", "22"),
+        /** A lit bomb: the crash screen's row of Atari ST style exception bombs. */
+        BOMB("02", "04", "1C", "2E", "3E", "3E", "1C"),
+        /** A cartridge with its label and contacts: the setup guide's Stock style. */
+        CARTRIDGE("7F", "41", "5D", "41", "7F", "3E", "2A"),
+        /** A level scale: the setup guide's Balanced style. */
+        BALANCE("08", "7F", "49", "49", "63", "08", "3E"),
+        /** A wide frame with a picture: the setup guide's Enhanced style. */
+        WIDE("00", "7F", "41", "5D", "41", "7F", "00"),
+        /** Two players side by side: multiplayer and local two-player. */
+        PLAYERS("22", "22", "00", "77", "77", "77", "00"),
+        /** A globe: online rooms. */
+        GLOBE("1C", "2A", "7F", "49", "7F", "2A", "1C");
 
         private final int[] rows;
 
@@ -360,6 +384,10 @@ public final class MenuChrome {
 
     /** Draws {@code icon} with its top-left at (x, y), one fill per horizontal run. */
     public static void icon(PixelFont font, Icon icon, int x, int y, float[] c) {
+        icon(font, icon, x, y, c, 1f, 1);
+    }
+
+    public static void icon(PixelFont font, Icon icon, int x, int y, float[] c, float alpha, int scale) {
         for (int row = 0; row < icon.rows.length; row++) {
             int bits = icon.rows[row];
             int col = 0;
@@ -367,7 +395,59 @@ public final class MenuChrome {
                 if ((bits & (1 << (ICON_SIZE - 1 - col))) == 0) { col++; continue; }
                 int start = col;
                 while (col < ICON_SIZE && (bits & (1 << (ICON_SIZE - 1 - col))) != 0) col++;
-                fill(font, x + start, y + row, col - start, 1, c);
+                fill(font, x + start * scale, y + row * scale, (col - start) * scale, scale, c, alpha);
+            }
+        }
+    }
+
+    /** A one-pixel keyline outside the authored icon, leaving its interior untouched. */
+    static void outlinedIcon(PixelFont font, Icon icon, int x, int y, float[] colour, float alpha, int scale) {
+        int size = ICON_SIZE * scale;
+        for (int row = -1; row <= size; row++) {
+            for (int col = -1; col <= size; col++) {
+                if (!iconPixel(icon, col, row, scale)
+                        && (iconPixel(icon, col - 1, row, scale) || iconPixel(icon, col + 1, row, scale)
+                        || iconPixel(icon, col, row - 1, scale) || iconPixel(icon, col, row + 1, scale))) {
+                    fill(font, x + col, y + row, 1, 1, INK, alpha);
+                }
+            }
+        }
+        icon(font, icon, x, y, colour, alpha, scale);
+    }
+
+    private static boolean iconPixel(Icon icon, int x, int y, int scale) {
+        return x >= 0 && y >= 0 && x < ICON_SIZE * scale && y < ICON_SIZE * scale
+                && (icon.rows[y / scale] & (1 << (ICON_SIZE - 1 - x / scale))) != 0;
+    }
+
+    /** Menu actions keep a solid plate on both sides of the viewport edge. */
+    static void touchMenuDisc(PixelFont font, int x, int y, int radius, boolean primary, boolean pressed) {
+        disc(font, x, y, radius, primary ? GOLD : MUTED, 1f, pressed ? BUTTON : NAVY, 1f);
+    }
+
+    /** Translucent touch plate with a one-pixel ring. */
+    public static void disc(PixelFont font, int x, int y, int radius, boolean pressed, float opacity) {
+        disc(font, x, y, radius, pressed ? GOLD : TEXT, opacity * (pressed ? 1f : .68f),
+                NAVY, opacity * (pressed ? .82f : .48f));
+    }
+
+    static void disc(PixelFont font, int x, int y, int radius, float[] rim, float rimAlpha,
+                     float[] center, float centerAlpha) {
+        if (radius <= 0) return;
+        for (int dy = 1 - radius; dy < radius; dy++) {
+            int outer = (int) Math.sqrt(radius * radius - dy * dy);
+            int innerRadius = radius - 1;
+            int inner = Math.abs(dy) < innerRadius
+                    ? (int) Math.sqrt(innerRadius * innerRadius - dy * dy) : -1;
+            if (inner < 0) {
+                fill(font, x - outer, y + dy, 2 * outer + 1, 1, rim, rimAlpha);
+            } else {
+                int edge = outer - inner;
+                if (edge > 0) {
+                    fill(font, x - outer, y + dy, edge, 1, rim, rimAlpha);
+                    fill(font, x + inner + 1, y + dy, edge, 1, rim, rimAlpha);
+                }
+                fill(font, x - inner, y + dy, 2 * inner + 1, 1, center, centerAlpha);
             }
         }
     }
@@ -447,7 +527,7 @@ public final class MenuChrome {
     }
 
     /** One visible footer control: its source index survives fitted or paged labels. Engine-internal. */
-    public record FooterTarget(int index, Hint hint, int x, int y, int width, int height) {
+    public record FooterTarget(int index, Hint hint, int x, int y, int width, int height, int directionSplit) {
         public boolean contains(MasterTitlePointer pointer) {
             return pointer != null && pointer.over(x, y, width, height);
         }
@@ -460,6 +540,7 @@ public final class MenuChrome {
     }
 
     public static FooterLayout footerLayout(int width, String status, List<Hint> hints, int ticks) {
+        if (TouchMenuFooter.labelsOnly()) return touchFooterLayout(width, status, hints, ticks);
         int left = 6;
         int statusWidth = 0;
         int statusTop = compactLineHeight() > 10 ? FOOTER_Y : FOOTER_Y + 4;
@@ -492,10 +573,58 @@ public final class MenuChrome {
         for (int i = 0; i < shown.size(); i++) {
             Hint hint = shown.get(i);
             int hintWidth = keyCapWidth(hint.key()) + (hint.label().isEmpty() ? 0 : 4 + compactWidth(hint.label()));
-            targets.add(new FooterTarget(indices.get(i), hint, x, hitY, hintWidth, SCREEN_H - hitY));
+            targets.add(new FooterTarget(indices.get(i), hint, x, hitY, hintWidth, SCREEN_H - hitY,
+                    x + keyCapWidth(hint.key()) / 2));
             x += hintWidth + 12;
         }
         return new FooterLayout(statusWidth, statusTop, statusHeight, hintY, targets);
+    }
+
+    static FooterLayout touchFooterLayout(int width, String status, List<Hint> hints, int ticks) {
+        int statusHeight = Math.max(11, compactLineHeight() + 2);
+        int statusWidth = status == null || status.isEmpty() ? 0
+                : Math.min(compactWidth(status), Math.max(24, (width - 20) / 3)) + 8;
+        int left = statusWidth == 0 ? 8 : 16 + statusWidth;
+        int room = width - left - 8;
+        int gap = 5;
+        var shown = new java.util.ArrayList<Integer>();
+        for (int i = 0; i < hints.size(); i++) {
+            if (hints.get(i).label().isEmpty()) continue;
+            shown.add(i);
+        }
+        // A touch target must keep the same action between press and release.
+        // Share spare width from short labels before paging text within each button.
+        int available = room - gap * (shown.size() - 1);
+        int[] widths = shown.stream().mapToInt(i -> touchHintWidth(hints.get(i))).sorted().toArray();
+        int limit = available;
+        for (int i = 0; i < widths.length; i++) {
+            limit = available / (widths.length - i);
+            if (widths[i] >= limit) break;
+            available -= widths[i];
+        }
+        var targets = new java.util.ArrayList<FooterTarget>();
+        int x = width - 8;
+        for (int i = shown.size() - 1; i >= 0; i--) {
+            int index = shown.get(i);
+            Hint hint = hints.get(index);
+            int targetWidth = Math.min(limit, touchHintWidth(hint));
+            int padding = touchDirectional(hint) ? 22 : 12;
+            String label = MenuStyle.pageText(hint.label(), Math.max(1, targetWidth - padding), MenuStyle.COMPACT, ticks);
+            x -= targetWidth;
+            targets.addFirst(new FooterTarget(index, new Hint(hint.key(), label), x, FOOTER_Y + 1,
+                    targetWidth, FOOTER_H - 1, x + targetWidth / 2));
+            x -= gap;
+        }
+        return new FooterLayout(statusWidth, FOOTER_Y + (FOOTER_H - statusHeight) / 2, statusHeight,
+                FOOTER_Y + (FOOTER_H - compactLineHeight()) / 2 + compactMetrics().above(), targets);
+    }
+
+    static int touchHintWidth(Hint hint) {
+        return Math.max(26, compactWidth(hint.label()) + (touchDirectional(hint) ? 24 : 16));
+    }
+
+    private static boolean touchDirectional(Hint hint) {
+        return ARROWS_LR.equals(hint.key()) || ARROWS_UD.equals(hint.key());
     }
 
     public static void footer(PixelFont font, int width, String status, List<Hint> hints, boolean controller, int ticks) {
@@ -509,8 +638,23 @@ public final class MenuChrome {
             outline(font, 6, layout.statusTop(), layout.statusWidth(), layout.statusHeight(), new float[] {.48f, .35f, .06f}, 1f, 1);
             compact(font, visible, 10, layout.statusTop() + 2 + compactMetrics().above(), GOLD);
         }
-        for (FooterTarget target : layout.targets())
-            hints(font, target.x(), layout.hintY(), List.of(target.hint()), controller, TEXT);
+        TouchMenuFooter.record(width, layout.targets());
+        for (FooterTarget target : layout.targets()) {
+            if (TouchMenuFooter.labelsOnly()) {
+                int top = target.y() + 1;
+                int height = target.height() - 2;
+                fill(font, target.x(), top, target.width(), height, BUTTON);
+                outline(font, target.x(), top, target.width(), height, EDGE, 1f, 1);
+                if (touchDirectional(target.hint())) {
+                    boolean horizontal = ARROWS_LR.equals(target.hint().key());
+                    int y = top + (height - (horizontal ? 5 : 3)) / 2;
+                    triangle(font, target.x() + 4, y, 3, horizontal ? 'L' : 'U', CYAN, 1f);
+                    triangle(font, target.x() + target.width() - (horizontal ? 7 : 9), y, 3, horizontal ? 'R' : 'D', CYAN, 1f);
+                }
+                String label = target.hint().label();
+                compact(font, label, target.x() + (target.width() - compactWidth(label)) / 2, layout.hintY(), TEXT);
+            } else hints(font, target.x(), layout.hintY(), List.of(target.hint()), controller, TEXT);
+        }
     }
 
     private static Hint fittedHint(Hint hint, int width, int ticks) {
@@ -521,10 +665,13 @@ public final class MenuChrome {
     /** Chip height: the light capitals' seven ink rows with two rows above and below. */
     public static final int CHIP_H = 11;
 
+    /** The drawn chip height, deeper in tall scripts. */
+    static int chipHeight() { return Math.max(CHIP_H, compactLineHeight() + 3); }
+
     /** A status pill that never takes focus; amber marks a value set for this game only. Returns its width. */
     public static int chip(PixelFont font, int x, int y, String text, boolean amber) {
         int w = compactWidth(text) + 10;
-        fill(font, x, y, w, Math.max(CHIP_H, compactLineHeight() + 3), NAVY, .94f);
+        fill(font, x, y, w, chipHeight(), NAVY, .94f);
         // Status only: no control-like outline or focus treatment.
         compact(font, text, x + 5, y + 2 + compactMetrics().above(), amber ? AMBER : TEXT);
         return w;

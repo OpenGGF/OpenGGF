@@ -1,13 +1,17 @@
 package slaytherobotnik.scene;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
+import java.util.Map;
 import slaytherobotnik.art.Art;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.Catalog;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.run.Run;
 import slaytherobotnik.run.SaveCodec;
 import slaytherobotnik.ui.Colors;
+import slaytherobotnik.ui.Lettering;
 import slaytherobotnik.ui.Controls;
 import slaytherobotnik.ui.SmallFont;
 
@@ -52,7 +56,29 @@ public final class Shell {
         this.catalog = catalog;
         this.profile = Profile.load(ctx.storage());
         readRun();
-        if (!profile.writable()) persistenceNotice = "PROFILE PRESERVED; RECORDS ARE IN MEMORY ONLY";
+        if (!profile.writable()) persistenceNotice = "save.profile_preserved";
+    }
+
+    /** The mod's live message catalog (follows OpenGGF language changes immediately). */
+    public ModMessages messages() {
+        return ctx == null ? null : ctx.messages();
+    }
+
+    /** Resolves an argument-free message ID in the active language. */
+    public String tr(String id) {
+        ModMessages m = messages();
+        return m == null ? id : m.text(id);
+    }
+
+    /** Resolves a message ID with named arguments in the active language. */
+    public String tr(String id, Map<String, ?> args) {
+        ModMessages m = messages();
+        return m == null ? id : m.text(id, args);
+    }
+
+    /** Resolves a structured {@link Msg} in the active language. */
+    public String tr(Msg msg) {
+        return msg == null ? "" : msg.resolve(messages());
     }
 
     public int width() {
@@ -173,16 +199,16 @@ public final class Shell {
             var text = ctx.storage().read(SAVE_FILE);
             if (text.isEmpty()) {
                 runWritable = replacementAuthorized || !ctx.storage().list().contains(SAVE_FILE);
-                if (!runWritable) persistenceNotice = "RUN SAVE PRESERVED; NEW RUN CAN REPLACE IT";
+                if (!runWritable) persistenceNotice = "save.run_preserved";
                 return null;
             }
             Run candidate = SaveCodec.decode(catalog, text.get());
             runWritable = replacementAuthorized || candidate != null;
-            if (!runWritable) persistenceNotice = "RUN SAVE PRESERVED; NEW RUN CAN REPLACE IT";
+            if (!runWritable) persistenceNotice = "save.run_preserved";
             return candidate;
         } catch (RuntimeException unavailable) {
             runWritable = replacementAuthorized;
-            persistenceNotice = "RUN SAVE UNAVAILABLE; PROGRESS KEPT IN MEMORY";
+            persistenceNotice = "save.run_unavailable";
             return null;
         }
     }
@@ -197,7 +223,7 @@ public final class Shell {
                 return true;
             }
         } catch (RuntimeException unavailable) { /* Keep the checkpoint for a bounded retry. */ }
-        persistenceNotice = "COULD NOT SAVE RUN; RETRYING";
+        persistenceNotice = "save.run_retrying";
         return false;
     }
 
@@ -206,8 +232,7 @@ public final class Shell {
             clearPersistenceNotice();
             return true;
         }
-        persistenceNotice = profile.writable() ? "COULD NOT SAVE RECORDS; RETRYING"
-                : "PROFILE PRESERVED; RECORDS ARE IN MEMORY ONLY";
+        persistenceNotice = profile.writable() ? "save.records_retrying" : "save.profile_preserved";
         return false;
     }
 
@@ -221,7 +246,7 @@ public final class Shell {
                 return true;
             }
         } catch (RuntimeException unavailable) { /* Retry without recounting the result. */ }
-        persistenceNotice = "COULD NOT REMOVE FINISHED RUN; RETRYING";
+        persistenceNotice = "save.delete_retrying";
         return false;
     }
 
@@ -240,8 +265,20 @@ public final class Shell {
 
     // ----- loop -----
 
+    /**
+     * Sonic 3 &amp; Knuckles' own lettering (title-card letters, HUD, level-select font), decoded
+     * once the ROM is open; until then null, and every caller falls back to the small font.
+     */
+    public Lettering text() {
+        if (font.lettering() == null && art.hasRom()) {
+            font.useLettering(new Lettering(art.rom()));
+        }
+        return font.lettering();
+    }
+
     void update() {
         ticks++;
+        text();
         if (ticks % 120 == 0) flushPersistence();
         in.read(ctx);
         if (shake > 0) {
@@ -268,13 +305,34 @@ public final class Shell {
         }
     }
 
+    /** What this frame has drawn that a tip should not cover: {x, y, w, h, weight} per rectangle. */
+    private final java.util.List<int[]> keepClear = new java.util.ArrayList<>();
+
+    /**
+     * Notes a rectangle drawn this frame that tips should avoid covering; {@code weight} says how
+     * much covering it costs per pixel (card titles and headings 10, card bodies 1).
+     */
+    public void keepClear(int x, int y, int w, int h, int weight) {
+        keepClear.add(new int[] {x, y, w, h, weight});
+    }
+
+    java.util.List<int[]> keepClearRects() {
+        return keepClear;
+    }
+
     void draw(SceneCanvas canvas) {
+        if (font != null && messages() != null) {
+            font.setLanguage(messages().languageTag());
+        }
+        keepClear.clear();
         if (screen != null) {
             screen.draw(this, canvas);
         }
         cardTips.draw(this, canvas);
-        if (persistenceNotice != null) font.drawCentered(canvas, persistenceNotice, width() / 2, height() - 8,
-                Colors.TEXT_BAD);
+        if (persistenceNotice != null) {
+            String notice = tr(persistenceNotice);
+            font.drawCentered(canvas, notice, width() / 2, height() - font.height(canvas, notice) - 2, Colors.TEXT_BAD);
+        }
         float dark = 0f;
         if (fadeOut > 0) {
             dark = 1f - fadeOut / (float) FADE_TICKS;

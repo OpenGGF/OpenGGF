@@ -77,6 +77,13 @@ final class SceneRunLauncher implements SceneGameplay {
         if (!games.contains(spec.gameId())) {
             throw new IllegalArgumentException("Game is not available: " + spec.gameId());
         }
+        if (spec.kind() == com.openggf.mods.run.TrackKind.ARENA) {
+            var module = com.openggf.game.GameModuleRegistry.createStockModule(
+                    com.openggf.game.GameId.fromCode(spec.gameId()));
+            var provider = module.getGameService(com.openggf.game.arena.HostedArenaProvider.class);
+            if (provider == null || !provider.characters().contains(spec.character()))
+                throw new IllegalArgumentException("Game has no hosted arena for this character");
+        }
         if (!stockCharacters(spec.gameId()).contains(spec.character())) {
             throw new IllegalArgumentException(spec.character() + " is not a stock character of " + spec.gameId());
         }
@@ -90,6 +97,7 @@ final class SceneRunLauncher implements SceneGameplay {
                 gameLoop.fadeOutTo(() -> returnToScene.accept(reason));
             }
         });
+        gameLoop.hostedRuns.keepClockForSceneExit();
         if (behindScene) {
             gameLoop.hostedRuns.setSceneOverlay(new HostedRunController.SceneOverlay() {
                 @Override public void update(com.openggf.control.InputHandler input) {
@@ -106,11 +114,7 @@ final class SceneRunLauncher implements SceneGameplay {
     }
 
     static List<String> stockCharacters(String gameId) {
-        return switch (gameId) {
-            case "s1" -> List.of("sonic");
-            case "s2" -> List.of("sonic", "tails");
-            case "s3k" -> List.of("sonic", "tails", "knuckles");
-            default -> List.of();
-        };
+        return com.openggf.game.GameModuleRegistry.createStockModule(
+                com.openggf.game.GameId.fromCode(gameId)).getStockRunCharacters();
     }
 }

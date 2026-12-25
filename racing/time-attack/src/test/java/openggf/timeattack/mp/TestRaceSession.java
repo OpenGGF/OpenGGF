@@ -406,7 +406,7 @@ class TestRaceSession {
                 List.of("s2:0:1", "s2:7:2", "s2:9:0")), FP);
         assertEquals(RaceSession.State.IDLE, session.state());
         assertNull(session.hostServer(), "no room is started for a refused pool");
-        assertEquals("Cannot host: Vote track s2:9:0 is not an act Time Attack can finish",
+        assertEquals("Cannot host: WING FORTRESS races solo only",
                 session.consumeNotice());
     }
 
@@ -576,6 +576,37 @@ class TestRaceSession {
         assertTrue(guest.masterClient().isOpen());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"RELAY", "DIRECT"})
+    void aNewIdentitysRefusedCreateSaysNewPlayersCanJoinButNotHost(String routing) throws Exception {
+        // A fresh trust store leaves this identity NEW; the real broker refuses its create.
+        masterServer = MasterServer.start(TestMasterServer.testConfig(), dir.resolve("master"));
+        TimeAttackSettings settings = settings(freePort());
+        settings.setMasterSelection(new openggf.timeattack.MasterSelection.Custom(
+                "ws://127.0.0.1:" + masterServer.port() + "/master"));
+        RaceSession newcomer = session("newcomer", settings, new MemoryModStorage(), new Launches());
+        newcomer.browse(SETUP, FP);
+        pollUntil("the browser", () -> newcomer.state() == RaceSession.State.BROWSING, newcomer);
+        newcomer.createMasterRoom(routing);
+        assertTrue(newcomer.connectingFromBrowser());
+        pollUntil("the create to be refused", () -> newcomer.state() == RaceSession.State.BROWSING, newcomer);
+        assertEquals(RaceSession.NEW_PLAYER_CANNOT_HOST, newcomer.consumeNotice());
+        assertTrue(newcomer.masterClient().isOpen(), "the refused player keeps browsing to join a room");
+        assertNull(newcomer.hostServer());
+    }
+
+    @Test
+    void anUnreachableMasterKeepsAConnectionMessage() throws Exception {
+        int closed = freePort();
+        TimeAttackSettings settings = settings(freePort());
+        settings.setMasterSelection(new openggf.timeattack.MasterSelection.Custom(
+                "ws://127.0.0.1:" + closed + "/master"));
+        RaceSession player = session("unreachable", settings, new MemoryModStorage(), new Launches());
+        player.browse(SETUP, FP);
+        pollUntil("the browse to fail", () -> player.state() == RaceSession.State.IDLE, player);
+        assertEquals(RaceSession.MASTER_UNREACHABLE, player.consumeNotice());
+    }
+
     // ── Fake-transport lobby behaviour ───────────────────────────────────
 
     /** A room connection whose inbound events the test feeds. */
@@ -694,6 +725,20 @@ class TestRaceSession {
     }
 
     @Test
+    void aGuestNeverLaunchesASoloOnlyExitAct() {
+        Launches launches = new Launches();
+        RaceSession session = session("guest", settings(27888), new MemoryModStorage(), launches, () -> 0);
+        FakeConnection connection = new FakeConnection();
+        session.enterLobbyForTest(connection, false, ROUND, "sonic");
+        // A direct host sends a Doomsday round: no room mode races it, so the guest stays put.
+        connection.control(start(new ControlMessage.RoundConfig("s3k", 12, 0, 60, "OPEN", null), 1, "sonic",
+                1_000, 100_000));
+        session.poll();
+        assertTrue(launches.specs.isEmpty());
+        assertEquals("This round could not be started here", session.consumeNotice());
+    }
+
+    @Test
     void aFailedLaunchStaysInTheLobbyWithTheReason() {
         Launches launches = new Launches();
         launches.failure = new IllegalStateException("a run is already active");
@@ -725,6 +770,35 @@ class TestRaceSession {
         assertEquals(RaceSession.State.IDLE, session.state());
         assertFalse(kicked.open);
         assertEquals("Kicked from the room: spam", session.consumeNotice());
+    }
+
+    @Test
+    void aRoomThatClosesOnPurposeSaysWhyInWordsThatFitTheBrowser() {
+        RaceSession session = session("guest", settings(27888), new MemoryModStorage(), new Launches(), () -> 0);
+        // The reasons relay rooms close with: an operator's close and the host leaving. Anything
+        // else (a raw or local reason) still reads as a lost connection.
+        String[][] cases = {
+                {RoomCloseNotice.OPERATOR_CLOSED_REASON, "The server closed this room", "ROOM CLOSED"},
+                {RoomCloseNotice.RELAY_HOST_LEFT_REASON, "The host left and the room closed", "ROOM CLOSED"},
+                {"connection closed", "Connection to the room was lost", "CONNECTION LOST"},
+                {"official room restarting", "Connection to the room was lost", "CONNECTION LOST"}};
+        for (String[] closing : cases) {
+            FakeConnection connection = new FakeConnection();
+            session.enterLobbyForTest(connection, false, ROUND, "sonic");
+            connection.inbound.add(new RaceClient.Disconnected(closing[0]));
+            session.coordinator().pump();
+            String plate = MultiplayerHudRenderer.layout(320, 224, session.coordinator().hudState(), 160, false)
+                    .lines().getFirst().text();
+            assertEquals(closing[2], plate, closing[0]);
+            session.poll();
+            assertEquals(RaceSession.State.IDLE, session.state());
+            assertFalse(connection.open);
+            String notice = session.consumeNotice();
+            assertEquals(closing[1], notice, closing[0]);
+            // The browser's one-line status at 320 px (the menu's wrapped paragraph is wider).
+            int browserLine = 320 - 2 * openggf.timeattack.ui.MenuPage.MARGIN - 18;
+            assertTrue(com.openggf.mods.ui.NameFont.width(notice) <= browserLine, notice);
+        }
     }
 
     @Test

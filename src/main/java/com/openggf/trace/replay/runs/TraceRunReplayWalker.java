@@ -23,7 +23,9 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 
 /**
  * Chained-driver core for multi-stage trace runs (spec: docs/architecture/designs/2026-07-18-multi-stage-trace-runs-design.md).
@@ -177,6 +179,7 @@ public final class TraceRunReplayWalker {
         private final List<HardwareTimingSegment> segments;
         private final HardwareTimingInterstitialSpans interstitialSpans;
         private final com.openggf.trace.timing.InitializationTimingReplayPort initializationTiming;
+        private final com.openggf.trace.timing.InitializationTimingReplayPort specialStageInitializationTiming;
         private final com.openggf.trace.timing.InitializationHardwareTimingStream initializationReadiness;
         private Map<com.openggf.game.timing.HardwareWorkKind, com.openggf.game.timing.RecordedOrdinalSpan> remainingGapSpans;
         private Long gapReadinessLoad;
@@ -230,6 +233,17 @@ public final class TraceRunReplayWalker {
                 HardwareTimingInterstitialSpans interstitialSpans,
                 com.openggf.trace.timing.InitializationTimingSchedule initializationSchedule,
                 com.openggf.trace.timing.InitializationHardwareTimingStream initializationReadiness) {
+            this(fixture, segments, interstitialSpans, initializationSchedule, initializationReadiness,
+                    com.openggf.trace.timing.InitializationTimingSchedule.empty());
+        }
+
+        public HardwareTimingCoordinator(
+                TraceReplayFixture fixture,
+                List<HardwareTimingSegment> segments,
+                HardwareTimingInterstitialSpans interstitialSpans,
+                com.openggf.trace.timing.InitializationTimingSchedule initializationSchedule,
+                com.openggf.trace.timing.InitializationHardwareTimingStream initializationReadiness,
+                com.openggf.trace.timing.InitializationTimingSchedule specialStageSchedule) {
             this.interstitialSpans = Objects.requireNonNull(
                     interstitialSpans, "interstitialSpans");
             this.initializationReadiness = Objects.requireNonNull(initializationReadiness);
@@ -253,6 +267,11 @@ public final class TraceRunReplayWalker {
             initializationTiming = initializationSchedule.hasRecordedInput()
                     ? new com.openggf.trace.timing.InitializationTimingReplayPort(initializationSchedule, this::activateInitializationReadiness) : null;
             if (initializationTiming != null) fixture.installInitializationTimingReplay(initializationTiming);
+            specialStageInitializationTiming = specialStageSchedule.hasRecordedInput()
+                    ? new com.openggf.trace.timing.InitializationTimingReplayPort(specialStageSchedule) : null;
+            if (specialStageInitializationTiming != null) {
+                fixture.installSpecialStageInitializationTimingReplay(specialStageInitializationTiming);
+            }
         }
 
         public boolean hasInitializationTiming() { return initializationTiming != null; }
@@ -272,6 +291,9 @@ public final class TraceRunReplayWalker {
             if (movieRow < 0) throw new IllegalArgumentException("negative physical movie row");
             physicalGapRow = !closed;
             if (!closed && initializationTiming != null) initializationTiming.beginRawFrame(movieRow);
+            if (!closed && specialStageInitializationTiming != null) {
+                specialStageInitializationTiming.beginRawFrame(movieRow);
+            }
             if (!closed && gapReadinessLoad != null) {
                 var completed = initializationTiming.completedLoadRow(gapReadinessLoad);
                 if (completed != null) {
@@ -351,7 +373,7 @@ public final class TraceRunReplayWalker {
 
         /**
          * Latches a row driven outside the ordinary playback observer, such as
-         * an advance-uncompared special-stage segment.
+         * a special stage with its own row driver.
          */
         public void beginSegmentRow(int segmentIndex, int traceIndex) {
             if (closed) {
@@ -378,6 +400,10 @@ public final class TraceRunReplayWalker {
             physicalGapRow = false;
             if (initializationTiming != null) initializationTiming.beginRawFrame(
                     Math.addExact(segment.bk2FrameOffset(), traceIndex));
+            if (specialStageInitializationTiming != null) {
+                specialStageInitializationTiming.beginRawFrame(
+                        Math.addExact(segment.bk2FrameOffset(), traceIndex));
+            }
             physicalGapRow = false;
             fixture.beginTraceRow(
                     traceIndex, segment.rawFrames().get(traceIndex));
@@ -419,6 +445,7 @@ public final class TraceRunReplayWalker {
             closed = true;
             try {
                 if (initializationTiming != null) initializationTiming.verifyRunComplete();
+                if (specialStageInitializationTiming != null) specialStageInitializationTiming.verifyRunComplete();
                 initializationReadiness.verifyObservedLoads(observedReadinessLoads);
             } finally {
                 try { fixture.closeHardwareTimingReplayRun(); }
@@ -440,6 +467,11 @@ public final class TraceRunReplayWalker {
             if (initializationTiming != null) {
                 initializationTiming.abort();
                 fixture.clearInitializationTimingReplay();
+            }
+            if (specialStageInitializationTiming != null) {
+                specialStageInitializationTiming.abort();
+                fixture.installSpecialStageInitializationTimingReplay(
+                        com.openggf.game.internal.NativeLevelLoadPhaseAdmission.IMMEDIATE);
             }
         }
     }
@@ -514,14 +546,18 @@ public final class TraceRunReplayWalker {
 
     /**
      * Pure terminal-tail policy derived from recorder-owned manifest data. A
-     * null expected mode means the run did not declare a movie endpoint, so no
-     * remaining rows are replayed and no mode is asserted.
+     * null expected mode permits only observed gap coverage. The recorder
+     * makes no claim about the final mode or inputs beyond this window.
      */
     public record TerminalMovieTailPlan(
         int tailStart,
         int rowsToReplay,
         GameMode expectedMode
     ) {
+        public int endExclusive() {
+            return Math.addExact(tailStart, rowsToReplay);
+        }
+
         public boolean shouldReplay() {
             return rowsToReplay > 0;
         }
@@ -664,23 +700,17 @@ public final class TraceRunReplayWalker {
     }
 
     /**
-     * SS-INTERIOR POLICY v1 = ADVANCE-GAMEPLAY-UNCOMPARED. True iff the segment
-     * is a {@code special_stage}: it is phased through without gameplay-field
-     * comparison (the boundary probe's delegate stays detached across the
-     * phase). An independently advertised DPLC heartbeat remains eligible for
-     * structural comparison. {@code bonus_stage} interiors are compared
-     * per-frame. Full per-frame special-stage comparison is a later workflow — see the
-     * SS-interior seam documented on {@link #interSegmentStepCap} callers and
-     * "Decisions locked with the owner" item 1 in
-     * docs/architecture/designs/2026-07-18-multi-stage-trace-runs-design.md.
+     * Whether the level comparator detaches for the segment. A special
+     * stage has its own physics schema and row driver. The chain checks
+     * its live state there, alongside any advertised art transfers.
+     * Bonus stages continue through the level comparator.
      */
     public static boolean isUncomparedInterior(TraceRunManifest.Segment segment) {
         return "special_stage".equals(segment.kind());
     }
 
     /**
-     * Compares only the advertised DPLC heartbeat for an otherwise
-     * gameplay-uncompared run segment row.
+     * Compares the advertised DPLC heartbeat independently of stage state.
      */
     public static FrameComparison compareDynamicArtRow(
             TraceData trace,
@@ -843,6 +873,35 @@ public final class TraceRunReplayWalker {
     }
 
     /**
+     * A recorded terminal gap can extend past the last physics row even when
+     * the recorder stopped at a mode change, before the BK2 ran out. Use the
+     * extent of the observed window only. No transfer data enters production.
+     * An explicit end mode still requires every remaining movie input.
+     */
+    public static TerminalMovieTailPlan planRecordedTerminalTail(
+            TraceRunManifest run, int movieFrameCount) {
+        TraceRunManifest.Segment last = run.segments().getLast();
+        int start = Math.addExact(last.bk2FrameOffset(), last.traceFrameCount());
+        TerminalMovieTailPlan plan = planTerminalMovieTail(
+                run.expectedMovieEndMode(), start, movieFrameCount);
+        if (plan.shouldAssertExpectedMode()) {
+            return plan;
+        }
+        int end = start;
+        for (var transition : run.dynamicArtGapTransitions()) {
+            int row = transition.dynamicArtGapEdge().movieLogicalFrame();
+            if (row >= start) {
+                if (row >= movieFrameCount) {
+                    throw new IllegalArgumentException(
+                            "Recorded terminal gap outside movie at " + row);
+                }
+                end = Math.max(end, row + 1);
+            }
+        }
+        return new TerminalMovieTailPlan(start, end - start, null);
+    }
+
+    /**
      * Preflights a complete campaign's terminal comparison. This stricter
      * entry point requires captured endpoint evidence and derives the tail
      * from the final represented segment. It is a prerequisite for replay,
@@ -862,9 +921,8 @@ public final class TraceRunReplayWalker {
     }
 
     /**
-     * Plans the unrecorded tail after a run's final comparison segment. Only a
-     * recorder-declared endpoint opts in; an unspecified endpoint deliberately
-     * leaves both tail replay and terminal assertion disabled.
+     * Plans the unrecorded movie suffix for an explicit endpoint. The separate
+     * recorded gap window is resolved by {@link #planRecordedTerminalTail}.
      *
      * @throws IllegalStateException when a declared terminal contract starts
      *         after the shared movie ends
@@ -1247,7 +1305,8 @@ public final class TraceRunReplayWalker {
                     segmentExecutionPolicy(
                             segment,
                             pairing.entryBoundaries()[segmentIndex],
-                            trace)));
+                            trace),
+                    specialStageRows == null ? OptionalInt.empty() : specialStageRows.recordedEmeraldDelta()));
         }
         dynamicArtValidator.finish();
         return List.copyOf(descriptors);
@@ -1272,12 +1331,8 @@ public final class TraceRunReplayWalker {
             TraceRunManifest.Segment segment,
             Path segmentDirectory,
             int segmentIndex) throws IOException {
-        // A special_stage interior is gameplay-uncompared under SS-interior
-        // policy v1 (see isUncomparedInterior): attachInteriorComparator never
-        // builds a gameplay comparator from its frames, so its physics.csv --
-        // which uses a per-game special-stage schema structurally distinct
-        // from TraceFrame's primary-level columns -- need not parse there.
-        // Metadata loading still exposes its optional DPLC heartbeat.
+        // The stage-specific reader owns the physics rows. The metadata
+        // view exposes the separate DPLC heartbeat to the art comparator.
         try {
             if (isUncomparedInterior(segment)) {
                 TraceRunSpecialStageRows specialStageRows =
@@ -1603,7 +1658,8 @@ public final class TraceRunReplayWalker {
                 return;
             }
             latchedObservation = new BoundaryObservation(
-                    true, signal.physicalBk2Frame());
+                    true, signal.physicalBk2Frame(),
+                    signal instanceof RunBoundarySignal.BonusRequest bonus ? bonus.type() : null);
         }
 
         private boolean matchesArmedSignal(RunBoundarySignal signal) {
@@ -1644,7 +1700,19 @@ public final class TraceRunReplayWalker {
     public static BoundaryObservation awaitBoundary(
             BoundaryProbe probe, TraceRunManifest.Transition boundary,
             int maxSteps, Runnable stepOneFrame) {
+        return awaitBoundary(probe, boundary, maxSteps, stepOneFrame, frame -> false);
+    }
+
+    /**
+     * A caller that already observed a real level load within the observation
+     * window may keep driving that same continuation up to destination admission.
+     * The ordinary window and step cap still apply to the boundary signal itself.
+     */
+    public static BoundaryObservation awaitBoundary(
+            BoundaryProbe probe, TraceRunManifest.Transition boundary,
+            int maxSteps, Runnable stepOneFrame, IntPredicate retainsPreparedLoad) {
         probe.arm(boundary);
+        boolean levelLoad = boundaryEntryMode(boundary.entryKind()) == BoundaryEntryMode.LEVEL_LOAD;
         int steps = 0;
         while (true) {
             stepOneFrame.run();
@@ -1652,8 +1720,9 @@ public final class TraceRunReplayWalker {
             if (probe.latched()) {
                 return probe.observation();
             }
-            if (probe.currentBk2Frame()
-                    > boundary.modeChangeBk2Frame() + LATE_BOUNDARY_GRACE_FRAMES) {
+            int currentFrame = probe.currentBk2Frame();
+            if (currentFrame > boundary.modeChangeBk2Frame() + LATE_BOUNDARY_GRACE_FRAMES
+                    && !(levelLoad && retainsPreparedLoad.test(currentFrame))) {
                 return BoundaryObservation.NOT_OBSERVED;
             }
             if (steps >= maxSteps) {

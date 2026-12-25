@@ -1,5 +1,11 @@
 # S3K Lava Reef boss act coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The legacy movie carries 144 rings and 4 minutes, 19 seconds, 36 frames in
+the PreLevel bank. The one-time timer restore on the destination event
+removes 39 extra tally frames. Check Tails’ platform edge against the native
+sprite width, separately from the solid width.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -40,6 +46,19 @@ Placement baseline (`TestS3kLrzPlacementCensus`): 35 placed objects, of which **
 `PlaceholderObjectInstance`** (8 before the September 22 platform work); 52 live rings (53 records minus the
 leading `(0,0)` sentinel). The end boss, capsule, `StartNewLevel`, dome platform and Death Egg sprite are
 event-spawned and are not in the placement list.
+
+## Boss Rush departure (2026-12-14)
+
+TestBossRushIsland holds the next load on every departure from the
+pool, including Tails, retries and combined routes. Compare the
+background and sprite-free terrain to the wrapped pre-fight plane
+at both widths. The capsule test keeps the palette child alive outside
+the runway and checks that only its own line changes after the exit.
+The registry-free test takes the fire line directly from the ROM. The 426-wide preset on
+`f77ffc8510` first differed at (75, 0), where the boss palette made
+a dark grey tile black. See the [palette ownership and wait samples](../../designs/2026-12-12-boss-rush-cartridges.md#lava-reef-2-departure-on-14-december).
+This test covers the hosted exit. The campaign route below still owns
+the ordinary capsule and map transition.
 
 ## Current route qualification (2026-10-13)
 
@@ -666,3 +685,61 @@ records corrected native request IDs and/or level-restore selection affecting
 this route. Restoration selects the apparent playlist and P1 invincibility at
 the native boundary. These local checks do not requalify this matrix’s inherited
 route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+## Autoscroll controller and lava placement (2026-12-01)
+
+The autoscroll flash sets the signed controller locks and clears both logical
+controller words at `loc_78F82` (sonic3k.asm:160993-160998). The flash completion
+releases both locks at `loc_78FAE` (sonic3k.asm:161009-161014).
+`TestLrzAutoscrollGraphHeadless` checks Tails' held and pressed latches and both
+the gameplay and visual-direction release paths.
+
+`LRZ3_BackgroundInit` (sonic3k.asm:119492-119498) allocates the lava surface
+before sprite placement.
+`TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
+checks that cold standalone replay retains the same lava object from level load
+through the initial dispatch.
+
+Both standalone Sonic+Tails segments reach their comparison gates. The
+`hpz22` replay needs a live predecessor for its opening ring bank, and
+its first movement difference is frame 769. The `hpz22_2` checkpoint
+return first differs at frame 935. Other teams and the continuous route
+remain open.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--s3k-standalone-startup-retains-the-level-load).
+
+## Missile contact and lava recovery (2026-12-02)
+
+`TestLrzAutoscrollGraphHeadless` checks the first missile collision-list
+publication after impact. `TestSidekickCpuDespawnParity` checks the lava
+surface's code word through a normal Tails CPU update. The Sonic+Tails
+checkpoint return reaches f1633 before the next movement mismatch. The
+fresh approach still requires the predecessor's ring bank and reaches
+f810 before the first other mismatch. Wider roster and route coverage
+remain open.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-02--lava-reef-collision-registration-and-mecha-sonic-art).
+
+## Stream platform standing ownership (2026-12-03)
+
+`TestS3kLrzBossPlatformsHeadless` allocates two stream platforms with the
+same spawn record and seats the player on the later slot. When the first
+platform hits the boss and breaks, the later slot keeps the standing bit
+and the player keeps that support. The existing same-slot control verifies
+that the platform still dismounts its own rider when it breaks.
+
+The Sonic+Tails checkpoint return now matches the native carry at f2043.
+Its next strict mismatch is f2764. Other roster and continuous-route
+obligations remain open.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-03--lava-reef-stream-platform-standing-ownership).
+
+## Hurt recovery at the arena wall (2026-12-03)
+
+The lava can catch Tails during the hurt routine. On the next dispatch,
+the player checks the level bounds after recovery clears the recoil speeds.
+The lava object then samples its slope at the clamped X and applies its
+fractional current. `TestPlayableHurtObjectControlMovement` covers this
+order with a standing player whose stopped recoil leaves him inside the
+wall's clamp range.
+
+The Sonic+Tails checkpoint return now matches the native wall and lava
+writes at f2764. Its next strict mismatch is Tails' animation at f4032.
+[Trace measurements](../../../status/trace-frontier-log.md#2026-12-03--hurt-recovery-still-checks-the-arena-wall).

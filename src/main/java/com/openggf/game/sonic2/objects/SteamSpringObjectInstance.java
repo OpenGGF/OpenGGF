@@ -239,6 +239,14 @@ public class SteamSpringObjectInstance extends AbstractObjectInstance
         return true;
     }
 
+    @Override
+    public boolean usesInstanceSolidStateLatchKey() {
+        // loc_26688 (s2.asm:52508-52527) tests the piston's live status byte
+        // around the solid calls. loc_26708 (s2.asm:52550-52554) and
+        // loc_2673C (s2.asm:52573-52577) move the same slot without rewriting it.
+        return true;
+    }
+
     /**
      * ROM: loc_26798 - Apply spring force to standing player.
      */

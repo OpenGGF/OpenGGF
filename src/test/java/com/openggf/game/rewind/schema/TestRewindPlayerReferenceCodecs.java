@@ -229,8 +229,9 @@ class TestRewindPlayerReferenceCodecs {
         var spawn = new com.openggf.level.objects.ObjectSpawn(100, 200, 0x13, 0, 0, false, 0);
         var contact = new com.openggf.level.objects.SolidContact(true, false, false, true, false);
         var original = new com.openggf.game.sonic3k.objects.MhzMushroomCatapultObjectInstance(spawn);
-        original.onPieceContact(1, player("sonic"), contact, 0);
-        original.onPieceContact(1, player("sonic"), contact, 0);
+        var originalCap = new com.openggf.game.sonic3k.objects.MhzMushroomCatapultObjectInstance.SideCap(original);
+        originalCap.onSolidContact(player("sonic"), contact, 0);
+        originalCap.onSolidContact(player("sonic"), contact, 0);
         var field = original.getClass().getDeclaredField("childRiders");
         field.setAccessible(true);
         @SuppressWarnings("unchecked")
@@ -240,8 +241,9 @@ class TestRewindPlayerReferenceCodecs {
                 original, context(oldOrder.get(0), oldOrder.get(1)));
 
         var recreated = new com.openggf.game.sonic3k.objects.MhzMushroomCatapultObjectInstance(spawn);
-        recreated.onPieceContact(1, player("sonic"), contact, 0);
-        recreated.onPieceContact(1, player("sonic"), contact, 0);
+        var recreatedCap = new com.openggf.game.sonic3k.objects.MhzMushroomCatapultObjectInstance.SideCap(recreated);
+        recreatedCap.onSolidContact(player("sonic"), contact, 0);
+        recreatedCap.onSolidContact(player("sonic"), contact, 0);
         @SuppressWarnings("unchecked")
         var newRiders = (Set<AbstractPlayableSprite>) field.get(recreated);
         var newOrder = new ArrayList<>(newRiders);

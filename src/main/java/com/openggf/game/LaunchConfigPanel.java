@@ -1,20 +1,25 @@
 package com.openggf.game;
 
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.i18n.UiMessages;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
+import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.launch.LaunchProfile;
 import com.openggf.game.launch.LaunchProfileStore;
 import com.openggf.game.launch.LaunchToggle;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
+import com.openggf.platform.PlatformRuntime;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 import static com.openggf.game.MenuFeedback.Cue.*;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE;
@@ -30,25 +35,22 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_TAB;
  */
 public final class LaunchConfigPanel {
 
+    static final List<GameId> STOCK_GAMES = StockGameCatalog.stockCodes().stream().map(GameId::fromCode).toList();
+
     private static final int SCREEN_H = 224;
     private static final int DESC_Y = 163;
     private static final int DESC_H = 41;
 
     public enum Result { NONE, CLOSED, CANCELLED, OPEN_MODS }
 
-    /**
-     * One visible row of the panel, in reading order. Borrow from leads Players because the donor
-     * decides who can play; Team replaces Character/Sidekick under the S3K save screen, directly
-     * below the donor that causes it.
-     */
+    /** A single Team action edits the whole roster. Borrow from remains a one-step preset. */
     enum Item {
         BORROW(LaunchProfile.Row.CROSS_GAME, "launch.item.borrow", 44),
-        CHARACTER(LaunchProfile.Row.MAIN_CHARACTER, "launch.item.character", 57),
-        SIDEKICK(LaunchProfile.Row.SIDEKICK, "launch.item.sidekick", 70),
-        TEAM(null, "launch.item.team", 57),
+        TEAM(LaunchProfile.Row.MAIN_CHARACTER, "launch.item.team", 57),
         ASPECT(LaunchProfile.Row.WIDESCREEN, "launch.item.aspect", 96),
         REWIND(LaunchProfile.Row.REWIND, "launch.item.rewind", 122),
         DEBUG(LaunchProfile.Row.DEBUG_TOOLS, "launch.item.debug", 135),
+        SOUNDTRACK(LaunchProfile.Row.SOUNDTRACK, "settings.key.launch_s3k_soundtrack.label", 135),
         MODS(null, "launch.item.mods", 148),
         SAVE(null, "launch.item.save", 209);
 
@@ -63,8 +65,6 @@ public final class LaunchConfigPanel {
         }
 
         String label() { return UiMessages.text(messageId); }
-
-        boolean focusable() { return this != TEAM; }
     }
 
     record RowView(String label, String value, boolean stock, boolean nonStandard, boolean experimental) {
@@ -74,6 +74,7 @@ public final class LaunchConfigPanel {
     private final LaunchProfileStore store;
     private final SonicConfigurationService configService;
     private final PixelFont font;
+    private final boolean touchLayout = PlatformRuntime.capabilities().touch();
 
     private LaunchProfile profile;
     private final LaunchProfile originalProfile;
@@ -103,12 +104,27 @@ public final class LaunchConfigPanel {
         this.profile = this.store.sanitize(
                 Objects.requireNonNull(currentProfile, "currentProfile"), entry);
         this.originalProfile = this.profile;
+        if (profile.donations() != null) customDraft = profile;
         this.configService = Objects.requireNonNull(configService, "configService");
         this.font = font;
     }
 
     /** Non-null while this game is suspended: true when it was paused in a level. */
     private Boolean pausedInLevel;
+    private DonationTeamEditor teamEditor;
+    private TeamPortraits portraits;
+    private Set<GameId> available = Set.copyOf(STOCK_GAMES);
+    private LaunchProfile customDraft;
+
+    void setTeamMedia(com.openggf.data.RomImageCatalogue catalogue, Set<GameId> found) {
+        portraits = new TeamPortraits(configService, catalogue);
+        available = Set.copyOf(found);
+    }
+
+    private TeamPortraits portraits() {
+        if (portraits == null) portraits = new TeamPortraits(configService, null);
+        return portraits;
+    }
 
     /**
      * This game is suspended behind the master title. Rewind, debug tools and (in a level) aspect
@@ -125,6 +141,7 @@ public final class LaunchConfigPanel {
 
     /** Opens with the focus on a profile row, for the hub's setup chips. */
     public void focus(LaunchProfile.Row row) {
+        if (row == LaunchProfile.Row.SIDEKICK) row = LaunchProfile.Row.MAIN_CHARACTER;
         List<Item> items = focusableItems();
         for (int i = 0; i < items.size(); i++) {
             if (items.get(i).row == row) { focusIndex = i; return; }
@@ -146,11 +163,19 @@ public final class LaunchConfigPanel {
         if (closed || inputHandler == null) {
             return;
         }
+        update(inputHandler, MenuInput.pointer(inputHandler, viewportWidth, SCREEN_H));
+    }
+
+    void update(InputHandler inputHandler, MenuInput.Pointer pointer) {
         ticks++;
         focusTicks++;
         changeTicks++;
         lastInput = inputHandler;
-        MenuInput.Pointer pointer = MenuInput.pointer(inputHandler, viewportWidth, SCREEN_H);
+        boolean quickSave = inputHandler.isKeyPressed(GLFW_KEY_TAB) || inputHandler.isGamepadBackButtonPressed();
+        if (teamEditor != null) {
+            if (teamEditor.update(inputHandler, pointer, quickSave)) teamEditor = null;
+            return;
+        }
         if (prompt) {
             updatePrompt(inputHandler, pointer);
             return;
@@ -163,7 +188,7 @@ public final class LaunchConfigPanel {
             requestLeave();
             return;
         }
-        if (inputHandler.isKeyPressed(GLFW_KEY_TAB) || inputHandler.isGamepadBackButtonPressed()) {
+        if (quickSave) {
             // Quick save-and-close, kept from Launch Options for keyboard regulars.
             close(Result.CLOSED);
             MenuFeedback.emit(CONFIRM);
@@ -177,18 +202,28 @@ public final class LaunchConfigPanel {
         refreshRowScroll();
         Item item = items.get(focusIndex);
 
-        // Mouse: hovering a row focuses it; clicking the left or right half steps the value.
+        // A finger can focus a label without changing it, then choose the reset action.
+        boolean touch = InputHandlerInternalAccess.touchPresentation(inputHandler);
+        if (pointer.leftPressed() && previewVisible(item) && pointer.over(8, DESC_Y, viewportWidth - 16, DESC_H)) {
+            focus(LaunchProfile.Row.MAIN_CHARACTER);
+            openTeamEditor();
+            return;
+        }
         for (int i = 0; i < items.size(); i++) {
             Item candidate = items.get(i);
             if (candidate != Item.SAVE && !rowVisible(candidate)) continue;
             int[] hit = hitBox(candidate);
             if (!pointer.over(hit[0], hit[1], hit[2], hit[3])) continue;
-            if (focusIndex != i && (pointer.leftPressed() || movedOver(pointer))) focusIndex = i;
+            if (focusIndex != i && (pointer.leftPressed() || !touch && movedOver(pointer))) focusIndex = i;
             if (pointer.leftPressed()) {
                 item = candidate;
                 if (item == Item.SAVE) { close(Result.CLOSED); MenuFeedback.emit(CONFIRM); return; }
                 if (item == Item.MODS) { openMods(); return; }
-                profile = step(item, pointer.x() >= viewportWidth / 2);
+                if (item == Item.TEAM) { openTeamEditor(); return; }
+                if (!touch || pointer.x() >= valueLeft()) {
+                    profile = step(item, pointer.x() >= (touch ? valueCenter() : viewportWidth / 2));
+                }
+                break;
             }
         }
 
@@ -196,18 +231,20 @@ public final class LaunchConfigPanel {
             if (MenuInput.accept(inputHandler)) { close(Result.CLOSED); MenuFeedback.emit(CONFIRM); return; }
         } else if (item == Item.MODS) {
             if (MenuInput.accept(inputHandler)) { openMods(); return; }
+        } else if (item == Item.TEAM && MenuInput.accept(inputHandler)) {
+            openTeamEditor();
+            return;
         } else if (item.row != null) {
-            if (MenuInput.left(inputHandler)) profile = step(item, false);
-            if (MenuInput.right(inputHandler) || MenuInput.accept(inputHandler)) profile = step(item, true);
+            if (item != Item.TEAM && MenuInput.left(inputHandler)) profile = step(item, false);
+            if (item != Item.TEAM && (MenuInput.right(inputHandler) || MenuInput.accept(inputHandler))) profile = step(item, true);
             if (inputHandler.isKeyPressed(GLFW_KEY_BACKSPACE) || MenuInput.details(inputHandler)) {
                 profile = resetRow(item);
+                if (profile.donations() != null) customDraft = profile;
+                else if (item == Item.TEAM) customDraft = null;
                 confirmCue = true;
             }
         }
-        // Borrow from can swap Character/Sidekick for Team, which shifts the rows below it;
-        // keep the focus on the row that was changed rather than on its old index.
-        int kept = focusableItems().indexOf(items.get(focusIndex));
-        focusIndex = kept >= 0 ? kept : Math.clamp(focusIndex, 0, focusableItems().size() - 1);
+        focusIndex = Math.min(focusIndex, focusableItems().size() - 1);
         if (beforeFocus != focusIndex) focusTicks = 0;
         if (!beforeProfile.equals(profile)) changeTicks = 0;
         if (beforeFocus != focusIndex || !beforeProfile.equals(profile)) {
@@ -219,11 +256,7 @@ public final class LaunchConfigPanel {
     private int lastPointerX = Integer.MIN_VALUE;
     private int lastPointerY = Integer.MIN_VALUE;
 
-    /**
-     * Where a row draws: rows step 13 px, and each group caption sits 14 px below the group above
-     * it, so the one-row Team (under the Sonic 3&K donor) closes the gap Character and Sidekick
-     * leave instead of a blank row. With Character and Sidekick these are the enum's fixed rows.
-     */
+    /** Share a caption on the soundtrack page to leave room for the bottom strip. */
     int rowY(Item item) {
         if (item == Item.SAVE) return Item.SAVE.y;
         if (tallRows()) return 44 + (items().indexOf(item) - rowScroll) * rowPitch();
@@ -231,14 +264,14 @@ public final class LaunchConfigPanel {
         Item previous = null;
         for (Item row : items()) {
             if (row == Item.SAVE) continue;
-            if (previous != null) y += (row == Item.ASPECT || row == Item.REWIND) ? 26 : 13;
+            if (previous != null) y += (row == Item.ASPECT || row == Item.REWIND && !hasSoundtrack()) ? 26 : 13;
             if (row == item) return y;
             previous = row;
         }
         return item.y;
     }
 
-    /** A row's pointer target {x, y, width, height}: the 13 px band its label sits in, or the Save button. */
+    /** A row's pointer target {x, y, width, height}, or the separate Save button. */
     int[] hitBox(Item item) {
         return item == Item.SAVE ? new int[] {6, 209, saveButtonWidth(), 11}
                 : new int[] {8, rowY(item) - 2, viewportWidth - 16, rowPitch()};
@@ -260,20 +293,57 @@ public final class LaunchConfigPanel {
         pendingResult = Result.OPEN_MODS;
     }
 
+    private void openTeamEditor() {
+        teamEditor = new DonationTeamEditor(entry, profile, store, available, portraits(), this::characterRowLabel,
+                updated -> {
+                    profile = store.sanitize(updated, entry);
+                    if (profile.donations() != null) customDraft = profile;
+                    focusTicks = 0;
+                    saveError = null;
+                });
+        MenuFeedback.emit(CONFIRM);
+    }
+
     private LaunchProfile step(Item item, boolean forward) {
-        return forward ? store.withNext(profile, item.row, entry) : store.withPrevious(profile, item.row, entry);
+        if (item != Item.BORROW) {
+            return forward ? store.withNext(profile, item.row, entry) : store.withPrevious(profile, item.row, entry);
+        }
+        // An accidental left/right must be reversible, including edits to repeated characters.
+        var presets = new ArrayList<String>();
+        presets.add("off");
+        for (var game : STOCK_GAMES) {
+            if (!game.code().equals(entry.gameId) && available.contains(game)) presets.add(game.code());
+        }
+        if (customDraft != null) presets.add(DonationPlan.CUSTOM);
+        int current = presets.indexOf(profile.crossGameSource());
+        String next = presets.get(current < 0 ? 0 : Math.floorMod(current + (forward ? 1 : -1), presets.size()));
+        if (DonationPlan.CUSTOM.equals(next)) return profile.withDonations(customDraft.donations());
+        return store.sanitize(new LaunchProfile(profile.rewind(), next, profile.debugTools(), profile.aspect(),
+                profile.mainCharacter(), profile.sidekick(), profile.sonic3Music()), entry);
     }
 
     private LaunchProfile resetRow(Item item) {
         LaunchProfile stock = LaunchProfile.stockFor(entry);
         LaunchProfile p = profile;
         LaunchProfile reset = switch (item) {
-            case REWIND -> new LaunchProfile(stock.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(), p.mainCharacter(), p.sidekick());
-            case DEBUG -> new LaunchProfile(p.rewind(), p.crossGameSource(), stock.debugTools(), p.aspect(), p.mainCharacter(), p.sidekick());
-            case ASPECT -> new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), stock.aspect(), p.mainCharacter(), p.sidekick());
-            case BORROW -> new LaunchProfile(p.rewind(), stock.crossGameSource(), p.debugTools(), p.aspect(), p.mainCharacter(), p.sidekick());
-            case CHARACTER, SIDEKICK -> new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(),
-                    stock.mainCharacter(), stock.sidekick());
+            case REWIND -> new LaunchProfile(stock.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(),
+                    p.mainCharacter(), p.sidekick(), p.sonic3Music(), p.donations());
+            case DEBUG -> new LaunchProfile(p.rewind(), p.crossGameSource(), stock.debugTools(), p.aspect(),
+                    p.mainCharacter(), p.sidekick(), p.sonic3Music(), p.donations());
+            case ASPECT -> new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), stock.aspect(),
+                    p.mainCharacter(), p.sidekick(), p.sonic3Music(), p.donations());
+            case BORROW -> p.withDonations(null);
+            case TEAM -> {
+                if (p.donations() != null) {
+                    // Gameplay has its own reset. Only replace the cards here.
+                    var nativeTeam = DonationPlan.expand(p.donations().host(), stock);
+                    var resetTeam = p.donations().withMembers(nativeTeam.members());
+                    if (!resetTeam.equals(nativeTeam)) yield p.withDonations(resetTeam);
+                }
+                yield new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(),
+                        stock.mainCharacter(), stock.sidekick(), p.sonic3Music());
+            }
+            case SOUNDTRACK -> p.withSonic3Music(stock.sonic3Music());
             default -> p;
         };
         return store.sanitize(reset, entry);
@@ -353,6 +423,10 @@ public final class LaunchConfigPanel {
         }
         this.viewportWidth = Math.max(320, viewportWidth);
         int w = this.viewportWidth;
+        if (teamEditor != null) {
+            teamEditor.render(font, w);
+            return;
+        }
         font.beginMegaBatch();
         try {
             MenuChrome.background(font, w);
@@ -362,17 +436,23 @@ public final class LaunchConfigPanel {
             MenuChrome.header(font, w, heading, scope);
             if (!tallRows()) {
                 MenuChrome.section(font, UiMessages.text("launch.ui.players_caps"), 12, 32, w - 24);
-                MenuChrome.section(font, UiMessages.text("launch.ui.screen_caps"), 12, rowY(Item.ASPECT) - 12, w - 24);
-                MenuChrome.section(font, UiMessages.text("launch.ui.extras_caps"), 12, rowY(Item.REWIND) - 12, w - 24);
+                if (hasSoundtrack()) {
+                    MenuChrome.section(font, UiMessages.text("launch.ui.options_caps"), 12, rowY(Item.ASPECT) - 12, w - 24);
+                } else {
+                    MenuChrome.section(font, UiMessages.text("launch.ui.screen_caps"), 12, rowY(Item.ASPECT) - 12, w - 24);
+                    MenuChrome.section(font, UiMessages.text("launch.ui.extras_caps"), 12, rowY(Item.REWIND) - 12, w - 24);
+                }
             }
             Item focused = focusedItem();
             for (Item item : items()) {
                 if (item != Item.SAVE && rowVisible(item)) drawRow(item, item == focused && !prompt, w);
             }
             drawDescription(focused, w);
-            MenuChrome.footer(font, w, unsavedCount() == 0 ? saveError : UiMessages.text("launch.ui.save_changes_caps"),
-                    footerHints(focused), MenuChrome.controller(lastInput), ticks);
-            if (unsavedCount() != 0) {
+            boolean touch = TouchMenuFooter.labelsOnly();
+            String status = unsavedCount() == 0 ? saveError : UiMessages.text("launch.ui.save_changes_caps");
+            MenuChrome.footer(font, w, touch ? null : status,
+                    touch && prompt ? List.of() : footerHints(focused), MenuChrome.controller(lastInput), ticks);
+            if (!touch && unsavedCount() != 0) {
                 if (focused == Item.SAVE && !prompt) MenuChrome.focus(font, 6, 209, saveButtonWidth(), 11, focusTicks);
                 else MenuChrome.panel(font, 6, 209, saveButtonWidth(), 11);
                 MenuChrome.compact(font, UiMessages.text("launch.ui.save_changes_caps"), 10, 211, MenuChrome.GOLD);
@@ -389,15 +469,26 @@ public final class LaunchConfigPanel {
 
     private List<MenuChrome.Hint> footerHints(Item focused) {
         List<MenuChrome.Hint> hints = new ArrayList<>();
-        // The Mods row's own key (Enter) is shown in its description box.
+        if (TouchMenuFooter.labelsOnly()) {
+            if (focused.row != null && isResettable(focused)) {
+                hints.add(MenuChrome.hint(MenuChrome.detailsKey(lastInput), resetLabel(focused)));
+            }
+            if (unsavedCount() != 0) hints.add(MenuChrome.hint("Tab", UiMessages.text("launch.ui.save_changes_caps")));
+            hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), UiMessages.text("launch.ui.back_caps")));
+            return hints;
+        }
         if (focused == Item.SAVE) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("launch.ui.save_caps")));
-        else if (focused != Item.MODS) hints.add(MenuChrome.leftRight(lastInput, UiMessages.text("launch.ui.change_caps")));
+        else if (focused == Item.TEAM || focused == Item.MODS) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput),
+                UiMessages.text("settings.screen.edit_caps")));
+        else hints.add(MenuChrome.leftRight(lastInput, UiMessages.text("launch.ui.change_caps")));
         hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), unsavedCount() == 0 || focused == Item.SAVE ? UiMessages.text("launch.ui.back_caps") : UiMessages.text("launch.ui.save_or_discard_caps")));
         return hints;
     }
 
-    private boolean tallRows() { return MenuChrome.compactLineHeight() > 11; }
-    private int rowPitch() { return Math.max(13, MenuChrome.compactLineHeight() + 4); }
+    private boolean tallRows() { return touchLayout || MenuChrome.compactLineHeight() > 11; }
+    private int rowPitch() { return Math.max(touchLayout ? 19 : 13, MenuChrome.compactLineHeight() + 4); }
+    private int valueLeft() { return viewportWidth / 2 + 6; }
+    private int valueCenter() { return (valueLeft() + viewportWidth - 16) / 2; }
     private int rowCapacity() { return Math.max(1, (DESC_Y - 47) / rowPitch()); }
     private void refreshRowScroll() {
         if (!tallRows()) { rowScroll = 0; return; }
@@ -423,6 +514,9 @@ public final class LaunchConfigPanel {
     private void drawRow(Item item, boolean focused, int w) {
         int y = rowY(item);
         if (focused) MenuChrome.focus(font, 8, y - 1, w - 16, rowPitch() - 1, focusTicks);
+        if (touchLayout) y += (rowPitch() - Math.max(13, MenuChrome.compactLineHeight() + 4)) / 2;
+        // Taller scripts rise above their nominal cell, so their text starts lower inside the row's frame.
+        y += MenuChrome.compactMetrics().above();
         if (item == Item.MODS) {
             String caption = MenuChrome.fitCompact(item.label(), (w - 48) / 2);
             MenuChrome.compact(font, caption, 18, y + 1, focused ? MenuChrome.WHITE : MenuChrome.TEXT);
@@ -434,15 +528,7 @@ public final class LaunchConfigPanel {
             MenuChrome.triangle(font, w - 19, y + 2, 3, 'R', focused ? MenuChrome.GOLD : MenuChrome.CYAN, 1f);
             return;
         }
-        if (item == Item.TEAM) {
-            String caption = MenuChrome.fitCompact(item.label(), (w - 48) / 2);
-            MenuChrome.compact(font, caption, 18, y + 1, MenuChrome.DIM);
-            String v = UiMessages.text("launch.ui.chosen_on_the_save_screen");
-            v = pageCompact(v, w - 44 - MenuChrome.compactWidth(caption));
-            MenuChrome.compact(font, v, w - 16 - MenuChrome.compactWidth(v), y + 1, MenuChrome.DIM);
-            return;
-        }
-        String caption = MenuChrome.fitCompact(item.label(), (w - 48) / 2);
+        String caption = setupControlText(item.label(), (w - 48) / 2, focused);
         RowView view = view(item);
         boolean inherit = isInheriting(item);
         boolean changed = !view.stock() && !inherit;
@@ -452,18 +538,28 @@ public final class LaunchConfigPanel {
                 : inherit ? MenuChrome.DIM : changed ? MenuChrome.AMBER : MenuChrome.WHITE;
         String value = view.value();
         int labelEnd = 18 + MenuChrome.compactWidth(caption) + 8;
-        int right = w - 16 - (focused ? 8 : 0);
-        value = setupControlText(value, right - labelEnd - (focused ? 8 : 0), focused);
+        boolean stepper = TouchMenuFooter.labelsOnly() && item != Item.TEAM;
+        int right = w - 16 - (focused || stepper || item == Item.TEAM ? 8 : 0);
+        int valueRoom = stepper ? right - valueLeft() - 8 : right - labelEnd - (focused ? 8 : 0);
+        value = setupControlText(value, valueRoom, focused);
         int valueWidth = MenuChrome.compactWidth(value);
-        int valueX = right - valueWidth;
+        int valueX = stepper ? valueCenter() - valueWidth / 2 : right - valueWidth;
         MenuChrome.compact(font, value, valueX, y + 1, color);
+        if (stepper) {
+            float[] arrow = focused ? MenuChrome.GOLD : MenuChrome.CYAN;
+            MenuChrome.triangle(font, valueLeft() + 2, y + 2, 3, 'L', arrow, 1f);
+            MenuChrome.triangle(font, w - 19, y + 2, 3, 'R', arrow, 1f);
+            return;
+        }
         if (!focused) {
             // The same quiet dotted leader as Settings rows, from label to value.
             int from = 18 + MenuChrome.compactWidth(item.label()) + 4;
             for (int x = from + Math.floorMod(-from, 3); x < valueX - 4; x += 3)
                 MenuChrome.fill(font, x, y + 7, 1, 1, MenuChrome.EDGE, .9f);
         }
-        if (focused) {
+        if (item == Item.TEAM) {
+            MenuChrome.triangle(font, w - 19, y + 2, 3, 'R', MenuChrome.GOLD, 1f);
+        } else if (focused) {
             // The arrows hop outward for a few frames after each change.
             int nudge = changeTicks < 6 ? 1 : 0;
             MenuChrome.triangle(font, valueX - 7 - nudge, y + 2, 3, 'L', MenuChrome.GOLD, 1f);
@@ -471,16 +567,65 @@ public final class LaunchConfigPanel {
         }
     }
 
+    private boolean unavailable() {
+        if (profile.donations() != null) return !available.containsAll(profile.donations().donors());
+        return !"off".equals(profile.crossGameSource()) && !available.contains(GameId.fromCode(profile.crossGameSource()));
+    }
+
+    private boolean previewVisible(Item item) {
+        return (item == Item.TEAM || item == Item.BORROW) && saveError == null && pausedInLevel == null
+                && !unavailable() && !profile.teamChosenOnSaveScreen(entry)
+                && profile.teamCodes().stream().noneMatch(code -> code.contains(":"));
+    }
+
+    private void drawTeamPreview(int w) {
+        MenuChrome.panel(font, 8, DESC_Y, w - 16, DESC_H);
+        int x = 16;
+        var members = DonationPlan.expand(GameId.fromCode(entry.gameId), profile).members();
+        int shown = Math.min(4, members.size());
+        for (int i = 0; i < shown; i++) {
+            var member = members.get(i);
+            portraits().draw(font, member.sprites(), member.character(), x, DESC_Y + 4);
+            x += 37;
+        }
+        if (members.size() > shown) {
+            String more = "+" + (members.size() - shown);
+            MenuChrome.compact(font, more, x, DESC_Y + 16, MenuChrome.DIM);
+            x += MenuChrome.compactWidth(more) + 6;
+        }
+        String edit = pageCompact(UiMessages.text("settings.teams.edit"), w - x - 32);
+        MenuChrome.compact(font, edit, w - 28 - MenuChrome.compactWidth(edit), DESC_Y + 16, MenuChrome.CYAN);
+        MenuChrome.triangle(font, w - 22, DESC_Y + 17, 3, 'R', MenuChrome.CYAN, 1);
+    }
+
     private void drawDescription(Item item, int w) {
+        if (previewVisible(item)) {
+            drawTeamPreview(w);
+            return;
+        }
         List<String> lines = new ArrayList<>();
         List<float[]> colors = new ArrayList<>();
-        if (item != null) describe(item, lines, colors);
+        if (item == Item.TEAM || item == Item.BORROW) {
+            if (unavailable()) {
+                lines.add(UiMessages.text("settings.value.unavailable"));
+                colors.add(MenuChrome.RED);
+            }
+            profile.teamCodes().forEach(code -> describeCharacterId(code, lines));
+        } else if (item == Item.ASPECT && view(item).experimental()) {
+            lines.add(UiMessages.text("launch.ui.21_9_and_32_9_are_experimental"));
+            colors.add(MenuChrome.RED);
+        } else if (item == Item.SAVE) {
+            lines.add(UiMessages.text("launch.save_count", java.util.Map.of("count", unsavedCount())));
+        } else if (item == Item.MODS) {
+            lines.add(UiMessages.text("launch.mods_global"));
+        }
         if (item != null && item.row != null && pausedInLevel != null) describePaused(item, lines, colors);
         if (saveError != null) {
             lines.add(saveError);
             while (colors.size() < lines.size() - 1) colors.add(null);
             colors.add(MenuChrome.RED);
         }
+        if (lines.isEmpty() && (item == null || item.row == null || !isResettable(item) || TouchMenuFooter.labelsOnly())) return;
         List<String> wrapped = new ArrayList<>();
         List<float[]> wrappedColors = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
@@ -493,22 +638,10 @@ public final class LaunchConfigPanel {
         int first = Math.floorMod(focusTicks / 120, Math.max(1, (wrapped.size() + capacity - 1) / capacity)) * capacity;
         int end = Math.min(wrapped.size(), first + capacity);
         MenuChrome.descriptionBox(font, 8, DESC_Y, w - 16, DESC_H, wrapped.subList(first, end), wrappedColors.subList(first, end));
-        if (item == Item.MODS) {
-            MenuChrome.hints(font, 14, keyLineY(Math.min(capacity, wrapped.size())), List.of(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("launch.ui.manage_mods_caps"))),
+        if (item != null && item.row != null && isResettable(item) && !TouchMenuFooter.labelsOnly()) {
+            String key = MenuChrome.controller(lastInput) ? MenuChrome.detailsKey(lastInput) : "Bksp";
+            MenuChrome.hints(font, 14, keyLineY(Math.min(capacity, wrapped.size())), List.of(MenuChrome.hint(key, resetLabel(item))),
                     MenuChrome.controller(lastInput), MenuChrome.MUTED);
-        }
-        if (item != null && item.row != null) {
-            if (isResettable(item)) {
-                String key = MenuChrome.controller(lastInput) ? MenuChrome.detailsKey(lastInput) : "Bksp";
-                MenuChrome.hints(font, 14, keyLineY(Math.min(capacity, wrapped.size())), List.of(MenuChrome.hint(key,
-                        item == Item.REWIND || item == Item.DEBUG || item == Item.ASPECT ? UiMessages.text("launch.ui.use_global_caps") : UiMessages.text("launch.ui.use_stock_caps"))),
-                        MenuChrome.controller(lastInput), MenuChrome.MUTED);
-            } else if (lines.size() < 3) {
-                // Nothing to reset: a plain status, not a key cap that would do nothing. A full
-                // description box (paused-game timing, save errors) drops it rather than crowd them.
-                MenuChrome.compact(font, isInheriting(item) ? UiMessages.text("launch.ui.using_the_global_setting") : UiMessages.text("launch.ui.already_the_stock_setting"),
-                        14, keyLineY(Math.min(capacity, wrapped.size())) + 2, MenuChrome.DIM);
-            }
         }
     }
 
@@ -525,55 +658,9 @@ public final class LaunchConfigPanel {
         return !resetRow(item).equals(profile);
     }
 
-    private void describe(Item item, List<String> lines, List<float[]> colors) {
-        String game = entry.menuLabel;
-        switch (item) {
-            case CHARACTER -> {
-                lines.add(UiMessages.text("launch.ui.who_you_play_as_borrow_from_above_sets_the_choices"));
-                lines.add(UiMessages.text("launch.ui.tails_needs_sonic_2_or_3_k_knuckles_needs_3_k"));
-            }
-            case SIDEKICK -> {
-                lines.add(UiMessages.text("launch.ui.the_partner_who_follows_you_none_plays_solo"));
-                lines.add(UiMessages.text("launch.stock_sidekick", java.util.Map.of("game", game, "sidekick", characterLabel(LaunchProfile.stockFor(entry).sidekick()))));
-            }
-            case TEAM -> {
-                lines.add(UiMessages.text("launch.ui.the_sonic_3_k_save_screen_picks_your_team"));
-            }
-            case ASPECT -> {
-                lines.add(UiMessages.text("launch.ui.wider_screens_show_more_of_each_level"));
-                if (view(item).experimental()) {
-                    lines.add(UiMessages.text("launch.ui.21_9_and_32_9_are_experimental"));
-                    colors.add(null);
-                    colors.add(MenuChrome.RED);
-                } else {
-                    lines.add(UiMessages.text("launch.global_aspect_help", java.util.Map.of("aspect", globalAspectLabel())));
-                }
-            }
-            case REWIND -> {
-                lines.add(UiMessages.text("launch.ui.hold_the_rewind_key_to_step_back_in_time"));
-                lines.add(UiMessages.text("launch.rewind_effective", java.util.Map.of("global", onOff(configService.getBoolean(SonicConfiguration.LIVE_REWIND_ENABLED)), "game", game, "effective", effective(profile.rewind(), SonicConfiguration.LIVE_REWIND_ENABLED))));
-                colors.add(null);
-                colors.add(profile.rewind().isDefault() ? null : MenuChrome.AMBER);
-            }
-            case BORROW -> {
-                lines.add(UiMessages.text("launch.ui.use_another_game_s_sprites_spindash_and_sounds"));
-                lines.add(UiMessages.text("launch.ui.sonic_3_k_also_brings_its_save_screen"));
-            }
-            case DEBUG -> {
-                lines.add(UiMessages.text("launch.ui.debug_view_and_developer_tools_while_playing"));
-                lines.add(UiMessages.text("launch.debug_effective", java.util.Map.of("global", onOff(configService.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED)), "game", game, "effective", effective(profile.debugTools(), SonicConfiguration.DEBUG_VIEW_ENABLED))));
-                colors.add(null);
-                colors.add(profile.debugTools().isDefault() ? null : MenuChrome.AMBER);
-            }
-            case SAVE -> {
-                lines.add(UiMessages.text("launch.save_count", java.util.Map.of("count", unsavedCount())));
-            }
-            case MODS -> {
-                lines.add(enabledMods.isEmpty() ? UiMessages.text("launch.no_mods_change_game", java.util.Map.of("game", game))
-                        : UiMessages.text("launch.mods_change_game", java.util.Map.of("count", enabledMods.size(), "game", game)));
-                lines.add(UiMessages.text("launch.mods_global"));
-            }
-        }
+    private static String resetLabel(Item item) {
+        return item == Item.REWIND || item == Item.DEBUG || item == Item.ASPECT
+                ? UiMessages.text("launch.ui.use_global_caps") : UiMessages.text("launch.ui.use_stock_caps");
     }
 
     /** Whether the suspended game takes this row on resume (see LiveSettings). */
@@ -585,17 +672,34 @@ public final class LaunchConfigPanel {
         colors.add(live ? MenuChrome.CYAN : MenuChrome.DIM);
     }
 
-    private String effective(LaunchToggle toggle, SonicConfiguration allGames) {
-        return onOff(toggle.resolve(configService.getBoolean(allGames)));
-    }
-
     private static String onOff(boolean value) {
         return value ? UiMessages.text("launch.ui.on") : UiMessages.text("launch.ui.off");
     }
 
+    private String characterRowLabel(String value) {
+        int separator = value.indexOf(':');
+        if (separator < 0) return characterLabel(value);
+
+        String name = store.characterName(value, entry);
+        if (name.equals(value)) name = value.substring(separator + 1);
+        return UiMessages.text("launch.mod_character", java.util.Map.of(
+                "name", name, "mod", value.substring(0, separator)));
+    }
+
+    private static void describeCharacterId(String value, List<String> lines) {
+        if (value.indexOf(':') >= 0) {
+            lines.add(UiMessages.text("launch.mod_character_id", java.util.Map.of("id", value)));
+        }
+    }
+
     private static String characterLabel(String value) {
         if (value.equals("none")) return UiMessages.text("launch.character.none");
-        return switch (value) { case "sonic" -> "Sonic"; case "tails" -> "Tails"; case "knuckles" -> "Knuckles"; default -> value; };
+        return switch (value) {
+            case "sonic" -> UiMessages.text("settings.value.sonic");
+            case "tails" -> UiMessages.text("settings.value.tails");
+            case "knuckles" -> UiMessages.text("settings.value.knuckles");
+            default -> value;
+        };
     }
 
     record PromptButton(int x, int y, int width, int height) { }
@@ -680,25 +784,25 @@ public final class LaunchConfigPanel {
     // Model views
     // -------------------------------------------------------------------------
 
+    private boolean hasSoundtrack() {
+        return profile.isVisibleInLaunchPanel(LaunchProfile.Row.SOUNDTRACK, entry);
+    }
+
     private List<Item> items() {
         List<Item> items = new ArrayList<>();
         items.add(Item.BORROW);
-        if (profile.usesS3kDataSelectCharacters()) {
-            items.add(Item.TEAM);
-        } else {
-            items.add(Item.CHARACTER);
-            items.add(Item.SIDEKICK);
-        }
+        items.add(Item.TEAM);
         items.add(Item.ASPECT);
         items.add(Item.REWIND);
         items.add(Item.DEBUG);
-        items.add(Item.MODS);
-        if (unsavedCount() != 0) items.add(Item.SAVE);
+        if (hasSoundtrack()) items.add(Item.SOUNDTRACK);
+        if (PlatformRuntime.capabilities().modManager()) items.add(Item.MODS);
+        if (!InputHandlerInternalAccess.touchPresentation(lastInput) && unsavedCount() != 0) items.add(Item.SAVE);
         return items;
     }
 
     private List<Item> focusableItems() {
-        return items().stream().filter(Item::focusable).toList();
+        return items();
     }
 
     private Item focusedItem() {
@@ -723,11 +827,11 @@ public final class LaunchConfigPanel {
             case ASPECT -> "global".equals(profile.aspect()) ? UiMessages.text("launch.use_global_aspect", java.util.Map.of("aspect", globalAspectLabel()))
                     : store.displayValue(profile, row, entry);
             case BORROW -> borrowLabel(profile.crossGameSource());
-            case CHARACTER -> characterLabel(profile.mainCharacter());
-            case SIDEKICK -> characterLabel(profile.sidekick());
+            case TEAM -> teamLabel(profile);
             default -> store.displayValue(profile, row, entry);
         };
-        return new RowView(item.label(), value, profile.isStock(row, entry),
+        boolean stock = profile.isStock(row, entry) && (item != Item.TEAM || profile.isStock(LaunchProfile.Row.SIDEKICK, entry));
+        return new RowView(item.label(), value, stock,
                 store.isNonStandard(profile, row, entry), profile.isExperimental(row));
     }
 
@@ -744,8 +848,19 @@ public final class LaunchConfigPanel {
             case "s1" -> UiMessages.text("launch.value.sonic_1");
             case "s2" -> UiMessages.text("launch.value.sonic_2");
             case "s3k" -> UiMessages.text("launch.value.sonic_3_k");
+            case "scd" -> UiMessages.text("menu.onboarding.sonic_cd");
+            case DonationPlan.CUSTOM -> UiMessages.text("settings.value.custom");
             default -> UiMessages.text("launch.ui.off");
         };
+    }
+
+    private String teamLabel(LaunchProfile value) {
+        if (value.teamChosenOnSaveScreen(entry)) return UiMessages.text("launch.ui.chosen_on_the_save_screen");
+        if (value.donations() != null) return value.donations().members().stream()
+                .map(m -> characterRowLabel(m.character().persisted()) + " " + MenuChrome.gameBadgeText(m.source().code()))
+                .collect(java.util.stream.Collectors.joining(" + "));
+        return value.teamCodes().stream().map(this::characterRowLabel)
+                .collect(java.util.stream.Collectors.joining(" + "));
     }
 
     private String globalAspectLabel() {
@@ -762,8 +877,13 @@ public final class LaunchConfigPanel {
         List<String> changes = new ArrayList<>();
         for (Item item : Item.values()) {
             if (item.row == null) continue;
-            String before = store.displayValue(originalProfile, item.row, entry);
-            String after = store.displayValue(profile, item.row, entry);
+            String before = item == Item.TEAM ? teamLabel(originalProfile) : store.displayValue(originalProfile, item.row, entry);
+            String after = item == Item.TEAM ? teamLabel(profile) : store.displayValue(profile, item.row, entry);
+            if (item == Item.TEAM && (originalProfile.donations() != null || profile.donations() != null)) {
+                GameId host = GameId.fromCode(entry.gameId);
+                DonationTeamEditor.describeChanges(DonationPlan.expand(host, originalProfile),
+                        DonationPlan.expand(host, profile), changes);
+            }
             if (before.equals(after)) continue;
             changes.add(item.label());
             changes.addAll(com.openggf.graphics.text.HostText.shared().wrap(before + " -> " + after,
@@ -782,8 +902,10 @@ public final class LaunchConfigPanel {
                 case CROSS_GAME -> profile.crossGameSource().equals(originalProfile.crossGameSource());
                 case DEBUG_TOOLS -> profile.debugTools() == originalProfile.debugTools();
                 case WIDESCREEN -> profile.aspect().equals(originalProfile.aspect());
-                case MAIN_CHARACTER -> profile.mainCharacter().equals(originalProfile.mainCharacter());
-                case SIDEKICK -> profile.sidekick().equals(originalProfile.sidekick());
+                case MAIN_CHARACTER -> profile.teamCodes().equals(originalProfile.teamCodes())
+                        && Objects.equals(profile.donations(), originalProfile.donations());
+                case SIDEKICK -> true; // included in the Team row
+                case SOUNDTRACK -> profile.sonic3Music() == originalProfile.sonic3Music();
             };
             if (!same) count++;
         }

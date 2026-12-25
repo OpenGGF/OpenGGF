@@ -25,9 +25,11 @@ final class LevelLoadAttempt {
     private final java.util.function.Consumer<LevelLoadCause> afterAdmission;
     private ObjectCallbackAbortException deferredStepAbort;
     private com.openggf.game.internal.NativeLevelLoadPlan continuation;
-    private com.openggf.game.internal.NativeFreshLevelLoadProfile nativeProfile;
+    private Runnable serviceZeroRoutineVInt;
     private com.openggf.game.internal.NativeLevelLoadPhaseAdmission.PreparedPhase preparedPhase;
-    private int sectionIndex, phaseOrdinal;
+    private java.util.Iterator<com.openggf.game.internal.NativeLevelLoadPlan.Section> operations;
+    private com.openggf.game.internal.NativeLevelLoadPlan.Section section;
+    private int phaseOrdinal;
     private boolean sectionPrepared, complete, failed;
     private long loadOrdinal;
 
@@ -69,7 +71,7 @@ final class LevelLoadAttempt {
             context.setLoadMode(mode);
             if (profile instanceof com.openggf.game.internal.NativeFreshLevelLoadProfile nativeLoad) {
                 continuation = nativeLoad.freshLevelLoadPlan(context);
-                if (continuation != null) nativeProfile = nativeLoad;
+                if (continuation != null) serviceZeroRoutineVInt = nativeLoad::serviceLoadZeroRoutineVInt;
             }
             if (continuation != null) {
                 loadOrdinal = nextLoadOrdinal.getAsLong();
@@ -93,6 +95,17 @@ final class LevelLoadAttempt {
         }
     }
 
+    /** A production screen initializer uses the same prepared-phase executor. */
+    void executeInitializationPlan(com.openggf.game.internal.NativeLevelLoadPlan plan,
+            Runnable zeroRoutineVInt, long ordinal,
+            com.openggf.game.internal.NativeLevelLoadPhaseAdmission admission) {
+        if (continuation != null || complete || failed) throw new IllegalStateException("load attempt already used");
+        continuation = java.util.Objects.requireNonNull(plan);
+        serviceZeroRoutineVInt = java.util.Objects.requireNonNull(zeroRoutineVInt);
+        loadOrdinal = ordinal;
+        resume(admission);
+    }
+
     void resume(com.openggf.game.internal.NativeLevelLoadPhaseAdmission admission) {
         if (failed) throw new IllegalStateException("Failed native level load cannot resume");
         if (complete) return;
@@ -107,8 +120,9 @@ final class LevelLoadAttempt {
     }
 
     private void advance(com.openggf.game.internal.NativeLevelLoadPhaseAdmission admission) {
-        while (sectionIndex < continuation.sections().size()) {
-            var section = continuation.sections().get(sectionIndex);
+        if (operations == null) operations = continuation.operations();
+        while (section != null || operations.hasNext()) {
+            if (section == null) section = operations.next();
             if (!section.ready().getAsBoolean()) return;
             if (!sectionPrepared) {
                 for (InitStep step : section.prepare()) executeStep(step);
@@ -123,13 +137,13 @@ final class LevelLoadAttempt {
                     var decision = java.util.Objects.requireNonNull(admission.next(preparedPhase), "phase admission");
                     if (decision == com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Decision.HOLD) return;
                     if (decision == com.openggf.game.internal.NativeLevelLoadPhaseAdmission.Decision.RESUME) break;
-                    nativeProfile.serviceLoadZeroRoutineVInt();
+                    serviceZeroRoutineVInt.run();
                 }
             }
             for (InitStep step : section.commit()) executeStep(step);
             preparedPhase = null;
             sectionPrepared = false;
-            sectionIndex++;
+            section = null;
         }
         complete = true;
     }
@@ -150,6 +164,10 @@ final class LevelLoadAttempt {
     boolean isComplete() { return complete; }
     com.openggf.game.internal.NativeLevelLoadPhaseAdmission.PreparedPhase preparedPhase() { return preparedPhase; }
 
+    Runnable titlelessTerrainWaitServiced() {
+        return continuation == null ? null : continuation.titlelessTerrainWaitServiced();
+    }
+
     IOException failure(Exception failure, Supplier<GameModule> moduleSource, Runnable discardSetup, int levelIndex) {
         failed = true;
         preparedPhase = null;
@@ -165,6 +183,10 @@ final class LevelLoadAttempt {
             // keep loadLevel's checked contract, with the exact abort retained for recovery.
             if (aborted != deferredStepAbort) throw aborted;
             return new DeferredLevelLoadException(aborted);
+        }
+        if (failure instanceof TeamArtCapacityRejection rejected) {
+            LevelManager.LOGGER.warning(rejected.getMessage());
+            throw rejected;
         }
         Throwable cause = failure.getCause();
         if (cause instanceof IOException ioe) {

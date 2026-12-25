@@ -67,10 +67,12 @@ final class EncounterRouteAuthor {
             if (existing.findAny().isPresent()) throw new IllegalArgumentException("Output is not empty: " + output);
         }
         InputTape prefixRows = manifest ? source.slice(0, prefix) : RouteFiles.tapeFromMovie(input, prefix);
+        int vIntStart = settings.vIntRunCount() != null ? settings.vIntRunCount()
+                : manifest ? route.launch().initial().vIntStart() : 0;
         var launch = new LaunchContract(RomIdentity.ofFile(game, rom),
                 new Inlet.ColdLevel(new LevelId(game, bootZone, bootAct), false),
                 new Roster(settings.mainCharacter(), settings.sidekickCharacter()), settings.width(), "off",
-                new InitialState(0, Seeds.NONE));
+                new InitialState(vIntStart, Seeds.NONE));
         if (manifest && !route.launch().equals(launch)) {
             throw new IllegalArgumentException("the route's launch " + route.launch() + " is not this encounter's " + launch);
         }

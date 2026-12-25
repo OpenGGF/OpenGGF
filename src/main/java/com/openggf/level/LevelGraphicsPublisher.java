@@ -2,12 +2,12 @@ package com.openggf.level;
 
 import com.openggf.graphics.GraphicsManager;
 
-/** Publishes an additive act's decoded CPU graphics before its tilemaps are built. */
-final class LevelGraphicsPublisher {
+/** Publishes decoded level graphics to the owning atlas before building tilemaps. */
+public final class LevelGraphicsPublisher {
     private LevelGraphicsPublisher() {
     }
 
-    static void publish(Level level, GraphicsManager graphicsManager) {
+    public static void publish(Level level, GraphicsManager graphicsManager) {
         if (!graphicsManager.isGlInitialized()) return;
         for (int line = 0; line < level.getPaletteCount(); line++) {
             graphicsManager.cachePaletteTexture(level.getPalette(line), line);

@@ -19,7 +19,7 @@ public interface SceneRomArt {
      */
     default SceneBackground levelBackground(int zone, int act) { return null; }
 
-    /** "s1", "s2" or "s3k". */
+    /** "s1", "s2", "s3k" or "scd". */
     String gameId();
 
     /** SHA-1 of the exact supplied ROM bytes, lowercase; empty when identity is unavailable. */
@@ -79,7 +79,7 @@ public interface SceneRomArt {
 
     /**
      * A playable character's frames in their own palette, with the ROM's animation scripts;
-     * cached per character. Sonic 1 has {@code "sonic"}; Sonic 2 {@code "sonic"} and
+     * cached per character. Sonic 1 and Sonic CD have {@code "sonic"}; Sonic 2 {@code "sonic"} and
      * {@code "tails"}; Sonic 3 &amp; Knuckles {@code "sonic"}, {@code "tails"} and
      * {@code "knuckles"}.
      *

@@ -6,6 +6,7 @@ import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.audio.smps.SmpsSequencerConfig;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
+import com.openggf.game.sonic3k.audio.Sonic3kAudioRules;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.Map;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -22,13 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The 1-up jingle is the only music that interrupts the current song and
  * restores it, and the sound driver saves exactly one song for it.
  *
- * <p>The ROM owns a single save slot: S1's {@code Sound_PlayBGM} backs up
- * {@code v_1up_ram} and sets {@code f_1up_playing}; S3K's {@code zPlayMusic}
- * copies {@code zTracksStart} to {@code zTracksSaveStart} and sets
- * {@code zFadeToPrevFlag}. Any other music request abandons that save — S1 by
- * {@code clr.b f_1up_playing}, S3K by {@code zStopAllSound} zeroing the whole
- * backup area. Invincibility and Super are ordinary music that restore the
- * level music by re-issuing it, not by unwinding a saved song.
+ * <p>The default rules allow a new song to interrupt the jingle. S3K
+ * holds the latest song request until after it restores the saved music.
+ * Invincibility and Super are ordinary songs in both cases.
  *
  * <p>The claims are made against the presentation registry the mixer actually
  * renders: {@code activeMusic} is the voice being heard and the override stack
@@ -51,7 +49,11 @@ class TestMusicOverrideRestore {
         audio.resetState();
         SonicConfigurationService.getInstance().resetToDefaults();
         audio.setBackend(new NullAudioBackend());
-        audio.setAudioProfile(new OverrideProfile());
+        installOverrideProfile(AudioRules.DEFAULT);
+    }
+
+    private void installOverrideProfile(AudioRules rules) {
+        audio.setAudio(new OverrideProfile(), rules);
         // Fallback-WAV music: a durable looping sample voice, so a restored
         // song is still a live voice rather than one swept as complete.
         for (int musicId : new int[] {LEVEL_MUSIC, SUPER_MUSIC,
@@ -107,16 +109,7 @@ class TestMusicOverrideRestore {
         assertNothingSaved();
     }
 
-    /**
-     * Any other music arriving while the jingle plays abandons the save.
-     *
-     * <p>ROM: a non-1-up request reaches {@code zPlayMusic_DoFade ->
-     * zStopAllSound}, which zeroes {@code zFadeToPrevFlag} and the whole
-     * {@code zTracksSaveStart} backup (S1 clears {@code f_1up_playing} the same
-     * way). A later E4 must therefore leave the new song alone rather than
-     * reinstating a jingle that no longer exists — the frozen, exhausted voice
-     * that used to be reinstated here is what fell silent.
-     */
+    /** Immediate replacement abandons the saved song, even if a late restore arrives. */
     @Test
     void musicStartedDuringTheJingleDiscardsTheSavedSong() {
         play(LEVEL_MUSIC);
@@ -133,13 +126,32 @@ class TestMusicOverrideRestore {
         assertEquals(SUPER_MUSIC, activeMusicId());
     }
 
-    /**
-     * Re-collecting a 1-up while the jingle plays reloads it without saving a
-     * second time, so the zone music underneath survives.
-     *
-     * <p>ROM: {@code zPlayMusic} jumps straight to {@code zBGMLoad} when
-     * {@code zFadeToPrevFlag} already holds the 1-up id.
-     */
+    @Test
+    void waitingSongSurvivesRewindAndOnlyTheLatestRequestPlaysAfterRestore() {
+        installOverrideProfile(Sonic3kAudioRules.RULES);
+        play(LEVEL_MUSIC);
+        play(EXTRA_LIFE_MUSIC);
+        audio.fadeOutMusic();
+        play(INVINCIBILITY_MUSIC);
+        var waiting = audio.captureLogicalSnapshot();
+        audio.stopMusic();
+        play(SUPER_MUSIC);
+        assertEquals(EXTRA_LIFE_MUSIC, activeMusicId());
+        assertSaved(LEVEL_MUSIC);
+
+        restore();
+        assertEquals(LEVEL_MUSIC, activeMusicId());
+        audio.presentFrame(PresentationMode.FORWARD);
+        assertEquals(SUPER_MUSIC, activeMusicId());
+
+        audio.restoreLogicalSnapshot(waiting);
+        restore();
+        assertEquals(LEVEL_MUSIC, activeMusicId());
+        audio.presentFrame(PresentationMode.FORWARD);
+        assertEquals(INVINCIBILITY_MUSIC, activeMusicId());
+    }
+
+    /** A second 1-up must preserve the original save slot. */
     @Test
     void retriggeredJingleKeepsTheOriginalSavedSong() {
         play(LEVEL_MUSIC);
@@ -246,7 +258,7 @@ class TestMusicOverrideRestore {
 
     private void installMixedProfile(
             AudioTestFixtures.StubSmpsLoader loader) {
-        audio.setAudioProfile(new AudioTestFixtures.StubAudioProfile(loader) {
+        installAudio(audio, new AudioTestFixtures.StubAudioProfile(loader) {
             @Override
             public SmpsSequencerConfig getSequencerConfig() {
                 return new SmpsSequencerConfig.Builder().build();

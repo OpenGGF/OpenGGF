@@ -26,6 +26,10 @@ RATE=24000
 FINAL_RATE=48000
 VORBIS_QUALITY=4
 SEED=20261008
+# Playback gain written to the mod's audio manifest. At 1.0 the announcements sat 5-8 dB above
+# the ROM music and effects; 0.35 (-9.1 dB) keeps the system voice at or below that bed.
+# The engine mixes creator one-shots as ordinary SFX voices without ducking the music.
+VOICE_GAIN=0.35
 APPROVED_PROCESSING_SHA256='f3ac35e8719b484fde4174c826446f81ef3f31d3ec3e0c5033484cf16e98a7d5'
 
 def rms(x):
@@ -162,7 +166,7 @@ def publish(bank, cache, output, enum_path):
             (Path(staging)/(ident+'.ogg')).replace(output/(ident+'.ogg'))
             (output/(ident+'.wav')).unlink(missing_ok=True)
     for entry in metadata['entries']:
-        manifest += f'  - id: {entry["asset"]}\n    assetPath: audio/voice/{entry["id"]}.ogg\n    gain: 1.0\n'
+        manifest += f'  - id: {entry["asset"]}\n    assetPath: audio/voice/{entry["id"]}.ogg\n    gain: {VOICE_GAIN}\n'
     write_json(output/'provenance.json', metadata)
     (output.parent/'audio-manifest.yaml').write_text(manifest)
     enum_path.write_text('''package eggsky.core;

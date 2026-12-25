@@ -1,0 +1,1322 @@
+{
+  "formatVersion": 1,
+  "profile": "soniccd",
+  "serviceModel": "soniccd-load-v1",
+  "fixtures": [
+    "rehost-fixtures/R11A",
+    "rehost-long/R11A",
+    "rehost-player3/idle/R11A",
+    "rehost-timetravel/present-to-future",
+    "rehost-timetravel/present-to-past",
+    "rehost-fixtures/R11B",
+    "rehost-long/R11B",
+    "rehost-loop/R11B-loop",
+    "rehost-fixtures/R11C",
+    "rehost-long/R11C",
+    "rehost-fixtures/R11D",
+    "rehost-fixtures-ppz/ext/R12A",
+    "rehost-fixtures-ppz/ext3600/R12A",
+    "rehost-fixtures/R12A",
+    "rehost-long/R12A",
+    "rehost-fixtures-ppz/ext/R12B",
+    "rehost-fixtures/R12B",
+    "rehost-fixtures-ppz/ext/R12C",
+    "rehost-fixtures/R12C",
+    "rehost-fixtures-ppz/ext/R12D",
+    "rehost-fixtures/R12D",
+    "rehost-boss-ppz/R13C-actend",
+    "rehost-boss-ppz/R13C-bumper",
+    "rehost-boss-ppz/R13C-death",
+    "rehost-boss-ppz/R13C-fight",
+    "rehost-boss-ppz/R13C-hit",
+    "rehost-fixtures/R13C",
+    "rehost-boss-ppz/R13D-fight",
+    "rehost-fixtures/R13D",
+    "rehost-fixtures/R31A",
+    "rehost-long/R31A",
+    "rehost-fixtures/R31B",
+    "rehost-long/R31B",
+    "rehost-fixtures/R31C",
+    "rehost-long/R31C",
+    "rehost-fixtures/R31D",
+    "rehost-fixtures/R32A",
+    "rehost-long/R32A",
+    "rehost-fixtures/R32B",
+    "rehost-fixtures/R32C",
+    "rehost-fixtures/R32D",
+    "rehost-boss-ccz/R33C-fight",
+    "rehost-boss-ccz/R33C-top",
+    "rehost-fixtures/R33C",
+    "rehost-boss-ccz/R33D-fight",
+    "rehost-boss-ccz/R33D-top",
+    "rehost-fixtures/R33D",
+    "rehost-fixtures/R41A",
+    "rehost-long/R41A",
+    "rehost-fixtures/R41B",
+    "rehost-long/R41B",
+    "rehost-fixtures/R41C",
+    "rehost-long/R41C",
+    "rehost-zph/current-R41C",
+    "rehost-zph/drown-R41C",
+    "rehost-zph/drown-R41C-left",
+    "rehost-fixtures/R41D",
+    "rehost-fixtures/R42A",
+    "rehost-long/R42A",
+    "rehost-fixtures/R42B",
+    "rehost-fixtures/R42C",
+    "rehost-fixtures/R42D",
+    "rehost-boss-ttz/R43C-chase",
+    "rehost-boss-ttz/R43C-fight",
+    "rehost-boss-ttz/R43C-hit",
+    "rehost-boss-ttz/R43C-idle",
+    "rehost-boss-ttz/R43C-wrap",
+    "rehost-fixtures/R43C",
+    "rehost-boss-ttz/R43D-chase",
+    "rehost-boss-ttz/R43D-fight",
+    "rehost-boss-ttz/R43D-idle",
+    "rehost-fixtures/R43D",
+    "rehost-fixtures/R51A",
+    "rehost-long/R51A",
+    "rehost-fixtures/R51B",
+    "rehost-long/R51B",
+    "rehost-fixtures/R51C",
+    "rehost-long/R51C",
+    "rehost-fixtures/R51D",
+    "rehost-fixtures/R52A",
+    "rehost-long/R52A",
+    "rehost-fixtures/R52B",
+    "rehost-fixtures/R52C",
+    "rehost-fixtures/R52D",
+    "rehost-boss-qqz/R53C-death",
+    "rehost-boss-qqz/R53C-fight",
+    "rehost-fixtures/R53C",
+    "rehost-boss-qqz/R53D-fight",
+    "rehost-fixtures/R53D",
+    "rehost-fixtures/R61A",
+    "rehost-long/R61A",
+    "rehost-wwzp/charge-R61A",
+    "rehost-fixtures/R61B",
+    "rehost-long/R61B",
+    "rehost-fixtures/R61C",
+    "rehost-long/R61C",
+    "rehost-fixtures/R61D",
+    "rehost-fixtures/R62A",
+    "rehost-long/R62A",
+    "rehost-fixtures/R62B",
+    "rehost-fixtures/R62C",
+    "rehost-fixtures/R62D",
+    "rehost-wwzp/pole-left-R62D",
+    "rehost-boss-wwz/R63C-climb",
+    "rehost-boss-wwz/R63C-death",
+    "rehost-boss-wwz/R63C-defeat",
+    "rehost-boss-wwz/R63C-hit",
+    "rehost-fixtures/R63C",
+    "rehost-boss-wwz/R63D-death",
+    "rehost-boss-wwz/R63D-defeat",
+    "rehost-fixtures/R63D",
+    "rehost-fixtures/R71A",
+    "rehost-long/R71A",
+    "rehost-zph/long-R71A",
+    "rehost-fixtures/R71B",
+    "rehost-long/R71B",
+    "rehost-fixtures/R71C",
+    "rehost-long/R71C",
+    "rehost-fixtures/R71D",
+    "rehost-fixtures/R72A",
+    "rehost-long/R72A",
+    "rehost-fixtures/R72B",
+    "rehost-fixtures/R72C",
+    "rehost-fixtures/R72D",
+    "rehost-boss-ssz/R73C-amyjump",
+    "rehost-boss-ssz/R73C-hit",
+    "rehost-boss-ssz/R73C-hug",
+    "rehost-boss-ssz/R73C-laser",
+    "rehost-boss-ssz/R73C-lose",
+    "rehost-boss-ssz/R73C-neck",
+    "rehost-boss-ssz/R73C-shield",
+    "rehost-boss-ssz/R73C-win",
+    "rehost-fixtures/R73C",
+    "rehost-boss-ssz/R73D-laser",
+    "rehost-boss-ssz/R73D-lose",
+    "rehost-boss-ssz/R73D-win",
+    "rehost-fixtures/R73D",
+    "rehost-fixtures/R81A",
+    "rehost-long/R81A",
+    "rehost-fixtures-mmz2/m-scarab/R81B",
+    "rehost-fixtures/R81B",
+    "rehost-long/R81B",
+    "rehost-fixtures/R81C",
+    "rehost-long/R81C",
+    "rehost-fixtures/R81D",
+    "rehost-fixtures/R82A",
+    "rehost-long/R82A",
+    "rehost-player3/mini/R82A",
+    "rehost-zph4/disc/R82A",
+    "rehost-zph4/layer/R82A",
+    "rehost-zph4/layer2/R82A",
+    "rehost-fixtures/R82B",
+    "rehost-fixtures/R82C",
+    "rehost-fixtures/R82D",
+    "rehost-boss-mmz/R83C-approach",
+    "rehost-boss-mmz/R83C-fight",
+    "rehost-fixtures/R83C",
+    "rehost-boss-mmz/R83D-fight",
+    "rehost-fixtures/R83D",
+    "rehost-flow/act-clear@3941",
+    "rehost-flow/death-checkpoint@2935",
+    "rehost-flow/death-start@2769",
+    "rehost-flow/special-stage@10067",
+    "rehost-flow/warp-future@4844",
+    "rehost-programs/opening-attract",
+    "rehost-programs/vm-badend",
+    "rehost-programs/vm-badend-discover",
+    "rehost-programs/vm-goodend",
+    "rehost-programs/vm-goodend-discover"
+  ],
+  "entries": [
+    {
+      "kind": "cd_read_ready",
+      "submissionFingerprint": "sha256:1e9d2fe74b46ff4c0dcd3479dae67abd08c89473a80f9d207c63acc9430cb630",
+      "serviceFrames": 16,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 16,
+      "maxFrames": 16,
+      "fixtureIndexes": [
+        164
+      ]
+    },
+    {
+      "kind": "cd_read_ready",
+      "submissionFingerprint": "sha256:7f3d694b2c7801ad8712770aba52e622327f5face630e8bf1098626f59267c23",
+      "serviceFrames": 16,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 16,
+      "maxFrames": 16,
+      "fixtureIndexes": [
+        167,
+        168
+      ]
+    },
+    {
+      "kind": "cd_read_ready",
+      "submissionFingerprint": "sha256:d85ed18076172d5a0349347201160181f6aaf7269b086fcdee77c4b7ca966a76",
+      "serviceFrames": 16,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 16,
+      "maxFrames": 16,
+      "fixtureIndexes": [
+        165,
+        166
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:bafb061c11b304b2ca58dedf279cbd2395789a401f3c9bfda459bfb6f6db9052",
+      "serviceFrames": 45,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 45,
+      "maxFrames": 45,
+      "fixtureIndexes": [
+        19,
+        20
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:e9edaae76c89561f4b3dd21f118f1898bbc9fea48cc1a4f3431ca41b67484f52",
+      "serviceFrames": 49,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 49,
+      "maxFrames": 49,
+      "fixtureIndexes": [
+        81
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:b5220d7a6e53e1bfefabb90a13440ec39885985e81e99eef637b9373f649dd1e",
+      "serviceFrames": 42,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 42,
+      "maxFrames": 42,
+      "fixtureIndexes": [
+        33,
+        34
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:703d66f6e23562bc8296de83284ea7254826bab47915ba72e4a586a5d2415ba8",
+      "serviceFrames": 42,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 42,
+      "maxFrames": 42,
+      "fixtureIndexes": [
+        29,
+        30
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:cbcdc383bd7b634dcd06170f6187f960c23bd637a4f0540526b3be1bded129cd",
+      "serviceFrames": 39,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 39,
+      "maxFrames": 39,
+      "fixtureIndexes": [
+        151
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:e7e50b6298adb1b6aeceb1a525dd352069ab5118149f2354a0c01930d456be7e",
+      "serviceFrames": 45,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 45,
+      "maxFrames": 45,
+      "fixtureIndexes": [
+        27,
+        28
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:7db8fdf22c9080285d0bf55a54893c0e543fa016489c54604fe4c424859da618",
+      "serviceFrames": 48,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 6,
+      "minFrames": 48,
+      "maxFrames": 48,
+      "fixtureIndexes": [
+        62,
+        63,
+        64,
+        65,
+        66,
+        67
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:c617c53f4319352b67ffd4799520280f2ee36a643183f48e0b5df1c055a569df",
+      "serviceFrames": 44,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 44,
+      "maxFrames": 44,
+      "fixtureIndexes": [
+        15,
+        16
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:afcead3667f82ca2d4b868dc36cf3c7175eb1774de67c56d691d4d99f74d3f58",
+      "serviceFrames": 73,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 73,
+      "maxFrames": 73,
+      "fixtureIndexes": [
+        160
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:17608e8fc86c52442f584ec28e58633f79a0650a81506abe8984a2d9475abd48",
+      "serviceFrames": 47,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 47,
+      "maxFrames": 47,
+      "fixtureIndexes": [
+        72,
+        73
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:15a2ca95e5d4186a9c056ac85d78efbf6acdeb6480252f7746de87e0d8d22246",
+      "serviceFrames": 44,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 6,
+      "minFrames": 44,
+      "maxFrames": 45,
+      "fixtureIndexes": [
+        11,
+        12,
+        13,
+        14,
+        159,
+        162
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:67be69d92aa8a5b89c7d76aba26e4d0403bf7760e5cad957fecfdc5136dbabdd",
+      "serviceFrames": 45,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 45,
+      "maxFrames": 45,
+      "fixtureIndexes": [
+        17,
+        18
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:51310320b520dc07bfd1c2ac51831910718725555e1f9e99071cc7703d07c0c0",
+      "serviceFrames": 47,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 47,
+      "maxFrames": 47,
+      "fixtureIndexes": [
+        78
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:35e3ddd9da51455622536db18f9795aa9ee54c84febcac8200368ae4bd2b1695",
+      "serviceFrames": 41,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 3,
+      "minFrames": 41,
+      "maxFrames": 41,
+      "fixtureIndexes": [
+        41,
+        42,
+        43
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:101617fb7dd05d4bcd395c726efe0a864eac827ebe6c12d00b442a37814bd454",
+      "serviceFrames": 45,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 45,
+      "maxFrames": 45,
+      "fixtureIndexes": [
+        96
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:ff86a2e81f8dc1df3ced284c01df8e2ad6d490b3d8cec6c92c32b5a2630cd3a7",
+      "serviceFrames": 48,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 48,
+      "maxFrames": 48,
+      "fixtureIndexes": [
+        74,
+        75
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:6fe4eeaa130b1180cbc7b81d2c8d0af371b6dcc38b45e0f561568e94fb7e6269",
+      "serviceFrames": 38,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 38,
+      "maxFrames": 38,
+      "fixtureIndexes": [
+        57,
+        58
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:71011b77a03f9863b8958bd9bca39861bd7d4aa263b64d57a72fcd899bf6783e",
+      "serviceFrames": 37,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 3,
+      "minFrames": 37,
+      "maxFrames": 37,
+      "fixtureIndexes": [
+        154,
+        155,
+        156
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:5826d870245cb431af26f955e3a2c7adec1fac4f35399dfe27d21bc20c008417",
+      "serviceFrames": 48,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 48,
+      "maxFrames": 48,
+      "fixtureIndexes": [
+        60
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:a7eb7fb76ef7a5c05269176dba06bea12b5277d40c0a5914575ace87ad8af061",
+      "serviceFrames": 40,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 40,
+      "maxFrames": 40,
+      "fixtureIndexes": [
+        142,
+        143
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:77c3b6561eda34c5373206b8d0b02089b4a3a4033c9088a530412124781d6809",
+      "serviceFrames": 38,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 38,
+      "maxFrames": 38,
+      "fixtureIndexes": [
+        137,
+        138
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:2f8306954b3e6a596edb70b004b0b3d5cd262a960807f4dd9df08442c63c0c0b",
+      "serviceFrames": 50,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 4,
+      "minFrames": 50,
+      "maxFrames": 50,
+      "fixtureIndexes": [
+        133,
+        134,
+        135,
+        136
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:e0f1b582a452e617e5e83e09e5578ad54ff9eff847731938a7ab71face0b3c91",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        100
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:7722d45e2458412baed545bf4e24088d97f3c60bab7cb21d50b841aea8f9b0e2",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 9,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:56222266db25bc2a8d23f5423871e2d0e3fe855cf61d1090ff2e420016a3971d",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        116,
+        117
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:3ce4079d368696ae83ae7871080c6a2b35103dd41d9cdd538f09201cc650f873",
+      "serviceFrames": 80,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 80,
+      "maxFrames": 80,
+      "fixtureIndexes": [
+        163
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:2283340bd571f08fa11de411ef806d4b5c3a1e4787e8efd3b17b254cf124e71a",
+      "serviceFrames": 45,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 3,
+      "minFrames": 45,
+      "maxFrames": 45,
+      "fixtureIndexes": [
+        108,
+        109,
+        110
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:473ab3747ffa3166e2e6505ad74f4a165adc55fb67f6e3b145d42448e5e79929",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        35
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:00e67873bd45802211393d4ef58908550898eaad98de628d3a63e6bb925df9af",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        36,
+        37
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:34dd2b0d23b77dec8801419e61ee4b57f042e391a618320aa6761bb989bdd729",
+      "serviceFrames": 39,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 39,
+      "maxFrames": 39,
+      "fixtureIndexes": [
+        153
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:4454a23a831b350e9993895a44bd1cc7050681d34a9d928a328ee80c1084a2d3",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        99
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:b8ffdbdbb9d699a9fa0a921e378da75afefbdab3a4e33e82ca836b648dbf5a5a",
+      "serviceFrames": 41,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 41,
+      "maxFrames": 41,
+      "fixtureIndexes": [
+        61
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:9617d5ea62b2ce118ec34a3b1ce2731de15e784296fde2619d3c4df1e3b38ad1",
+      "serviceFrames": 44,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 3,
+      "minFrames": 44,
+      "maxFrames": 44,
+      "fixtureIndexes": [
+        84,
+        85,
+        86
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:6252acefb2fb468e967e04a4b168403d41cbd886a6678933e9cc84dccdaa4661",
+      "serviceFrames": 38,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 38,
+      "maxFrames": 38,
+      "fixtureIndexes": [
+        144
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:33f0755e6cabc65d6e6a45435b9bfcf7d9efea73950f7c328284e368a90db458",
+      "serviceFrames": 47,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 6,
+      "minFrames": 47,
+      "maxFrames": 47,
+      "fixtureIndexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        161
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:fdc1647b04edefbe27428936eead5a0192888c298459744719c7a21e0ef1451c",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        31,
+        32
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:1d0a8c8b2a006b6ac299ad689c8efd24d76a894e6eedbe407ebf150a68b36cc2",
+      "serviceFrames": 46,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 46,
+      "maxFrames": 46,
+      "fixtureIndexes": [
+        101,
+        102
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:f4bc3c639695ade32a43c501eb6129a404786ea79c78eb7ea7b49c88f321749a",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        122
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:efa32354368c495578e1524cf311f2f5a15652fb40c6f34f850b51c2ffbdd8d8",
+      "serviceFrames": 47,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 47,
+      "maxFrames": 47,
+      "fixtureIndexes": [
+        79,
+        80
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:187e8d3633499b99cf4fa02236f4250a1feb46284c0b5317d6ce43f1546d6677",
+      "serviceFrames": 46,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 46,
+      "maxFrames": 46,
+      "fixtureIndexes": [
+        87,
+        88
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:0db7312b4e0855128b0b1011b82f41011d12416447722eec1f886153053611b0",
+      "serviceFrames": 42,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 42,
+      "maxFrames": 42,
+      "fixtureIndexes": [
+        39
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:f78cc210984d21cc3dd4abf8dff93f93a33fcca4552c0cba07230f3067b65ddd",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        92,
+        93
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:a73c2487841f47161be8aa05d22f8908d2f0e2fb0604b9760ad52399a54fb13e",
+      "serviceFrames": 46,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 46,
+      "maxFrames": 46,
+      "fixtureIndexes": [
+        76,
+        77
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:4584b3242e28bed7338358f4f64f16275cf65434f5d552b38f0b2d6269474272",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        40
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:adb7d1cb4f74d86dfe96b131e0d6f6038402857e8ca672badff2b8a8e81410b5",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        47,
+        48
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:f468c2d1fcf048a63b1e321016e18dc829c1920fa21a80f104660277cf640c68",
+      "serviceFrames": 49,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 49,
+      "maxFrames": 49,
+      "fixtureIndexes": [
+        118
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:56bfa23e3deee084e3e26b19bbca1b0f97b74eec64f37b5118791ebb43db53ac",
+      "serviceFrames": 44,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 44,
+      "maxFrames": 44,
+      "fixtureIndexes": [
+        114,
+        115
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:10fac64a395774d355c707b3b5177c93b7643275166d0d486b985c405ef7aeab",
+      "serviceFrames": 45,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 6,
+      "minFrames": 45,
+      "maxFrames": 45,
+      "fixtureIndexes": [
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:39d684f03ef1a00c68b95dbaa0b63c8c6628f4dac29f6455bc5b2c2be3430314",
+      "serviceFrames": 41,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 41,
+      "maxFrames": 41,
+      "fixtureIndexes": [
+        59
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:9b2424bb163c556909a5eb2340a8c35a7886e4a68ecc83236739d30e6a1b66d8",
+      "serviceFrames": 45,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 45,
+      "maxFrames": 45,
+      "fixtureIndexes": [
+        10
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:be7378daa0d87f60067b53244992561c0023d345b222435b0943cbe4576552e4",
+      "serviceFrames": 48,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 3,
+      "minFrames": 48,
+      "maxFrames": 48,
+      "fixtureIndexes": [
+        111,
+        112,
+        113
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:c5a0131590433719852997235a1ea721eaa3f7c6cfd6b8e94553cfafe7a3312d",
+      "serviceFrames": 40,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 6,
+      "minFrames": 40,
+      "maxFrames": 40,
+      "fixtureIndexes": [
+        145,
+        146,
+        147,
+        148,
+        149,
+        150
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:d4e028b0483df83cd14b17c275065f8a5ede0fca2c8daead4160ad8a5a64a492",
+      "serviceFrames": 50,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 50,
+      "maxFrames": 50,
+      "fixtureIndexes": [
+        123
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:f02d13d2cd1a502e17f69d62a1bb6b522fe8894f57a5781bad80259fa0ef3730",
+      "serviceFrames": 41,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 41,
+      "maxFrames": 41,
+      "fixtureIndexes": [
+        152
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:2d5b523940cda521a9ccf734060ce5e9b73fec1d8d8a66a349b2a44b0d0271ca",
+      "serviceFrames": 48,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 48,
+      "maxFrames": 48,
+      "fixtureIndexes": [
+        119,
+        120
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:6f58e3643285585baeb2fc564429fc1d986cd23696197947e158a641f473733a",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 4,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        68,
+        69,
+        70,
+        71
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:cb6685a71a45e37996721d85a71bd670d2eb209cdd0bd879aae651f55d55e201",
+      "serviceFrames": 38,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 3,
+      "minFrames": 38,
+      "maxFrames": 38,
+      "fixtureIndexes": [
+        139,
+        140,
+        141
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:e5382152f6d0a95ba56791333448c3568aa440f6d4f82a1c574699d682adb168",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 5,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        103,
+        104,
+        105,
+        106,
+        107
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:4defec1fd127afacec6c9d2a1ab619b4d094bca3d4a992764353d6e62c498f1a",
+      "serviceFrames": 42,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 42,
+      "maxFrames": 42,
+      "fixtureIndexes": [
+        94,
+        95
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:4c05753d6d7daa6e872ce7887d1458acf5aa6d1ddc9933124413e20136c84806",
+      "serviceFrames": 44,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 44,
+      "maxFrames": 44,
+      "fixtureIndexes": [
+        97,
+        98
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:88cab3f7066352b4701e25fd3a4d8695b4784fdcc3679d978b6ea5d170c84a51",
+      "serviceFrames": 37,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 37,
+      "maxFrames": 37,
+      "fixtureIndexes": [
+        157,
+        158
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:e8eb15325ec2f57075049ffc3964408db92a2e6ce1f39bdcb0635de377acead9",
+      "serviceFrames": 41,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 3,
+      "minFrames": 41,
+      "maxFrames": 41,
+      "fixtureIndexes": [
+        44,
+        45,
+        46
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:b3b0662ae01ee66fb2b9a417f0e1ed8fb7d41d908a1aba1c33055e98fc7b028a",
+      "serviceFrames": 44,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 44,
+      "maxFrames": 44,
+      "fixtureIndexes": [
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:5da0743ba494fcab704be41dd8afd40b7c6e4bef57400edb56ba4029041721c8",
+      "serviceFrames": 41,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 2,
+      "minFrames": 41,
+      "maxFrames": 41,
+      "fixtureIndexes": [
+        49,
+        50
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:b7d69a108fb4303197463ba49e84a85555779497d4add29707d8c54c54c01f38",
+      "serviceFrames": 47,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 47,
+      "maxFrames": 47,
+      "fixtureIndexes": [
+        83
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:c35c08e77054ded3802bc658f02d869fe078895a04bd0c42c3308d17e3183d8e",
+      "serviceFrames": 46,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 46,
+      "maxFrames": 46,
+      "fixtureIndexes": [
+        82
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:1f0bec34e88918b7097885aa187c3e5da44419bc200b0df6ed849ebdc4be06c0",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 3,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:76f7d2b4b5992decd3a742e857097ac030db123062766790c4cbb92a9999553d",
+      "serviceFrames": 43,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 43,
+      "maxFrames": 43,
+      "fixtureIndexes": [
+        38
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:f0eb858759f300411a99c12be176a6831ebe9f4a8244180c94079c8a4fab328d",
+      "serviceFrames": 48,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 5,
+      "minFrames": 48,
+      "maxFrames": 48,
+      "fixtureIndexes": [
+        51,
+        52,
+        53,
+        54,
+        55
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:5fa8f10002e7b7105fd674f581ea796ca6ef0533eef40c012d6d86eaf1e6ee44",
+      "serviceFrames": 42,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 3,
+      "minFrames": 42,
+      "maxFrames": 42,
+      "fixtureIndexes": [
+        89,
+        90,
+        91
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:659b572f320210bdd1915dc082b70412c5f145b1a36cec38630d76aded7740c4",
+      "serviceFrames": 41,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 41,
+      "maxFrames": 41,
+      "fixtureIndexes": [
+        56
+      ]
+    },
+    {
+      "kind": "cd_level_init",
+      "submissionFingerprint": "sha256:b5600bfd32d38185e61ef8060dbe4b733cc0dc4f89b6d22243916a1e59ed83ef",
+      "serviceFrames": 44,
+      "eligibleBoundaries": [
+        "vint_service"
+      ],
+      "sampleCount": 1,
+      "minFrames": 44,
+      "maxFrames": 44,
+      "fixtureIndexes": [
+        121
+      ]
+    }
+  ]
+}

@@ -8,7 +8,7 @@ notes you hit.
 
 The mod ships only code, chart choices and a few original pixel props (the instruments,
 a drum riser, stage lights). Every song, stage, character and sound effect is read from
-the ROMs you supply, at runtime. It uses the unpublished Mod API 0.7 candidate.
+the ROMs you supply, at runtime.
 
 **On this page:** [Play it](#play-it) · [How to play](#how-to-play) ·
 [How it is made](#how-it-is-made) · [Recipes](#recipes) · [Testing and captures](#testing-and-captures) ·
@@ -48,8 +48,8 @@ Both build `target/examples/sitar-hero/sitar-hero.jar` and run it as a developme
 Code mods use the JVM engine's normal trust prompt.
 
 The library combines every ROM you supply: 11 Sonic 1, 22 Sonic 2 and 46 Sonic 3 &
-Knuckles songs. Any performer can play any game's songs. Sonic and Robotnik come from
-any ROM; Sonic 2 adds Tails and Silver Sonic; Sonic 3 & Knuckles adds Tails, Knuckles,
+Knuckles songs. The song list opens on the running game's songs, and any performer can
+play any game's songs. Sonic and Robotnik come from any ROM; Sonic 2 adds Tails and Silver Sonic; Sonic 3 & Knuckles adds Tails, Knuckles,
 Mecha Sonic and an Egg Robo.
 
 The game the mod launches with is the **running game**: `default` in `config.yaml` when
@@ -90,8 +90,17 @@ F (gamepad X) replays the finale. Winning a concert as Robotnik is still a win, 
 his offstage scheme fails.
 
 Only completed career performances advance the story. Quick play records never skip
-worlds. Captures and tools may run an autoplay performance; it is labelled **DEMO** and
-saves nothing.
+worlds. Captures and tools may run an autoplay performance; it is labelled **AUTOPLAY**
+(**DEMO** on the results) and saves nothing.
+
+### Looks like the game it runs on
+
+With Sonic 2 as the running game, the mod speaks Sonic 2's screen language, all of it read
+from the ROM: the level-select font for menus, title-card letters on the card's blue band
+for the wordmark, song cards and callouts, and the stock HUD's yellow SCORE and TIME with
+its counter digits during a song (TIME is the song's clock). Struck notes burst with a
+collected ring's sparkle, and Star Power circles the performer with the invincibility
+stars. Reduced flashes turns the sparkles and stars off.
 
 ### Instruments and difficulty
 
@@ -113,7 +122,8 @@ act from the same ROM.
 ### Controls
 
 Menus take arrows/Enter/Escape, a gamepad's D-pad/A/B/Start, or the mouse (wheel scrolls,
-left-click chooses, right-click goes back). Tab opens settings from the selection screens.
+left-click chooses, right-click goes back). Tab or the controller's View / Back button opens
+Settings from the selection screens.
 On a career setlist, I (gamepad X) or the **Part & level** button changes instrument and
 difficulty for that gig.
 
@@ -126,7 +136,9 @@ difficulty for that gig.
 | Star Power | Left Shift | Right Alt | Back / View |
 | Pause | Escape | Escape | Start / Menu |
 
-Gamepad profiles default to device 0 for player 1 and device 1 for player 2.
+Player 1 starts on the first pad and player 2 on the second. The table uses
+Xbox button names. You can set up either player with one pad. The pad that
+supplies a binding is the one that plays that action.
 
 Hold the matching frets and strum as a gem reaches the line, and hold sustain tails.
 White-centred gems can be hammered on after a successful chain. Lower frets may stay held
@@ -149,14 +161,34 @@ duel your own success controls your mix; peer fumbles are quieter. Peer feedback
 is presentation data only: it never judges your notes or changes your score. Old,
 duplicate and delayed cue packets cannot replay a fumble into another round.
 
-**Settings** remaps keyboard and pad controls per player and per instrument (Enter/A
-captures a binding, Tab switches device, Delete clears it). It also has input and display
-offsets, lefty flip, reduced flashes (stage lights hold still, hit bursts stay dim and the
-highway never flashes) and highway speed. Tap calibration plays the ROM's
-own drums: tap the selected player's configured drum kick binding on the beat at least eight times.
-Keyboard, pad buttons and signed axes use the same rising-edge reducer as play, preserving the
-original event timestamps. Held and repeated input does not add taps. Enter applies the median as
-your input offset.
+From the OpenGGF hub, open **Settings → Mods → Sitar Hero**. Choose a player
+and **Frets**, **Bongos** or **Options**. All five frets have their own row.
+Strings share the fret profile. Bongos have four pads and a kick pedal.
+Back offers to save or discard the current group. Restore defaults affects
+only that group.
+
+You can also use **Settings** on Sitar Hero's title screen. **Edit player**
+and **Switch instrument profile** select the controls to edit. Both menus use
+the same files and listen to either device.
+
+| To | On a controller | On a keyboard |
+|---|---|---|
+| Choose an action | D-pad, then A | Arrows, then Enter |
+| Assign the next input | Press a button, pull a trigger or move a stick | Press a key |
+| Cancel while listening | Hold B. A quick tap assigns B. | Escape |
+| Clear one binding while browsing | LB clears the pad | Delete clears the key |
+| Finish editing | B | Escape |
+
+Changing the pad keeps the keyboard shortcut and vice versa. Each player
+has separate input and display offsets, lefty flip, reduced flashes and
+highway speed. Player 1's crowd sound setting applies to both.
+
+**Tap calibration** lives inside Sitar Hero so you can hear the ROM's drums.
+Tap the selected player's kick on the beat at least eight times. Press Start
+or Enter to apply the median as your input offset. If you use Start as your
+kick, press X to save. If B is your kick, press Y to cancel. The prompts show
+the current buttons. The measurement uses the original input timestamps,
+so holding a button adds no extra taps.
 
 Pausing freezes the song and score. If audio or input is interrupted, the game pauses
 with a notice. If the speaker output fails, the attempt stays frozen: restore output and
@@ -231,6 +263,7 @@ Read these in order; each builds on the one before.
 | 6 | [stage/PerformerArt](src/main/java/sitarhero/stage/PerformerArt.java) | Native ROM sprites cut into body, arms and hands around a pixel-art prop |
 | 7 | [audio/HouseAudio](src/main/java/sitarhero/audio/HouseAudio.java) | Menu music and cues from the running game's driver, and when not to play them |
 | 8 | [ui/Motion](src/main/java/sitarhero/ui/Motion.java) | Draw-only easing: transitions that never delay input |
+| 8a | [ui/NativeType](src/main/java/sitarhero/ui/NativeType.java) and [stage/StageEffects](src/main/java/sitarhero/stage/StageEffects.java) | The running game's own lettering and effect sprites, read from its ROM |
 | 9 | [model/RhythmSession](src/main/java/sitarhero/model/RhythmSession.java) | Judging inputs in audio-sample time, independent of drawing |
 | 10 | [chart/ChartCurator](src/main/java/sitarhero/chart/ChartCurator.java) | Turning the ROM's note events into a playable chart |
 | 11 | [model/CareerTours](src/main/java/sitarhero/model/CareerTours.java) and [story/CareerStory](src/main/java/sitarhero/story/CareerStory.java) | The career route and its scenes |
@@ -250,6 +283,7 @@ which channels each instrument plays, with evidence in the
 | Judgment windows, scoring, Star Power, rock meter | `ctx.physicalInput()`: timestamped key, button and axis events |
 | Which ROM sprites form each performer, and how arms move | `SceneRomArt`: sprites, palettes, characters, zone pictures, title cards |
 | Instrument, riser and light props (original pixel art) | `SceneCanvas`: fills, images, sprites, backdrops, text |
+| Which words use which face, and their colours | `NativeLettering.load(SceneRomArt, Face)`: the game's menu, title-card and HUD fonts |
 | Fumble presets, cooldowns and multiplayer mix policy | `ctx.music()`: bounded, pitch-gliding ROM-part cues without exposing PCM |
 | Menu music and cue choices | `ctx.audio()`: the running game's music and SFX by driver ID |
 | Save file contents | `ctx.storage()`: small owner-scoped text files |
@@ -316,15 +350,33 @@ for staging, the loop form in frames and beats, and the FM/PSG channel sections 
 instrument plays. Derive these from the ROM, not by ear. The catalogue design records
 describe the probes used. Then place it in a world.
 
+### The crowd
+
+About every eight bars, on a bar line, the crowd rates the stretch you just played: note
+heads hit out of heads judged since its last rating, on the results screen's bands (50, 70,
+85 and 95 percent for two to five stars; anything from a quarter up is one). Fewer than
+eight heads carry into the next stretch, and nothing is rated in the last bars before the
+results. Below a quarter the crowd is silent and shows no stars. Each rating pops five stars
+into the top-right corner, holds them, then shrinks them to a small row; with reduced
+flashes they arrive together. Each rank has its own cheer, slightly louder each star and
+well under the song, and switching on Star Power cheers at the current rank (three stars
+before the first rating). Cheers never start within three seconds of each other. Co-op
+players' heads count together, a local duel uses the better player's stretch, and online
+each machine rates its own player. **Crowd** in Settings turns the cheers off and keeps the
+stars. The rating is presentation only: final stars, grades, scores and records do not use
+it.
+
+`CrowdRating` judges the checkpoints from song position, `CrowdAudio.CLIPS_BY_RANK` picks the
+clip for each rank (re-order that one line; `audio/audio-manifest.yaml` declares every clip
+at every rank's level), and `CrowdView` draws the stars.
+
 ## Testing and captures
 
-The engine's test suite builds this mod from source and exercises it: `TestSitarHero*`
-in `src/test/java/com/openggf/mods/code/`, plus the mod's own `*Checks` classes under
-`src/test/java/`. For example, with your absolute ROM paths:
+The engine test `TestSitarHeroSettings` packages the mod and drives both
+settings menus with simulated controller input. It runs without ROMs.
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestSitarHero*" \
-  "-Dsonic1.rom.path=/abs/s1.gen" "-Dsonic2.rom.path=/abs/s2.gen" "-Ds3k.rom.path=/abs/s3k.gen" test
+python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestSitarHeroSettings test
 ```
 
 For pictures, compile the engine's test classes and write their classpath once:
@@ -350,6 +402,14 @@ WAV of the scene's music and sound. `SitarScene.debugJump` documents the command
 java --enable-native-access=ALL-UNNAMED -cp "$CP" com.openggf.mods.code.ExampleModCapture --rom s3k.gen --mod examples/sitar-hero \
   --out /abs/out --script "120:down 150:enter" --audio /abs/out/menu.wav --video /abs/out/menu.mp4
 ```
+
+Besides `perform:...` and `autoplay`, the capture command `rest:FROM:TO` makes the autoplay
+demo leave the notes between those song seconds unplayed, so a capture can show the part
+drop out of the mix while the band plays on. More `:FROM:TO` pairs add more windows in one
+command, which stages the crowd's ranks: rest through part of a stretch to lower its rating.
+`nohelp` drops the footers' key-help line (keyboard and pad prompts) for footage. The
+status line stays, including the loader's progress and the results' "DEMO / RECORD NOT
+SAVED".
 
 `ExampleModCapture` runs ticks as fast as it can rather than in real time, while ROM
 music renders on a worker thread at its own pace. A capture without `--video` or frequent
@@ -382,14 +442,20 @@ copying this pattern; the engine only owns bounded text transport and PCM mixing
   attack can therefore be heard before the fumble; muting never predicts a miss.
   Queued audio adds output-buffer delay to muting, fumbles and whammy.
   Calibration corrects judgment, not that feedback.
-- Stages are still pictures of a real act (animated tiles show their first frame).
-  Supported acts are those `hasZonePictures` lists; others use another act from the same
-  ROM.
+- Stages are pictures of a real act (animated tiles show their first frame). Acts with zone
+  pictures use them; other Sonic 1 and Sonic 2 acts are assembled from the act's level kit,
+  with the zone's own scrolling background, so Emerald Hill plays in Emerald Hill. Acts with
+  neither (Sonic 2's Hill Top and Wing Fortress) use another act from the same ROM.
 - Menu cues and music come from the running game only, and are silent while a song plays.
   The driver is stopped (music and sound effects) just before a song starts, so when a
   song is already prepared and starts at once, the giant-ring start cue is cut short.
-- Title cards appear for Sonic 3 & Knuckles zone themes only; the other games' cards are
-  not yet in the API.
+- Sonic 3 & Knuckles zone themes show the ROM's own title card. When Sonic 2 is the running
+  game, every song gets a card in Sonic 2's title-card style (the card's colours and its
+  ROM letters); Sonic 1's cards are not yet in the API.
+- The game's own screen language (ROM lettering, HUD, ring sparkle, invincibility stars)
+  needs Sonic 2 as the running game. With Sonic 1 or Sonic 3 & Knuckles running, the mod
+  keeps its own 5x7 font and drawn effects: Sonic 1 has no lettering in the API, and Sonic 3
+  & Knuckles' title-card letters lack J, Q, W and X (STAR POWER needs W).
 - Direct-connect is unencrypted, has no discovery and needs a reachable port.
 
 The [full-version design and verification record](../../docs/architecture/designs/2026-10-07-sitar-hero-full-version.md)
@@ -397,9 +463,41 @@ and the [presentation polish record](../../docs/architecture/designs/2026-10-08-
 hold the engineering evidence. Pad polling has an observation timestamp; captures
 do not certify physical speaker or controller timing.
 
+## Sound credits
+
+The crowd cheers in `src/main/resources/audio/crowd/`:
+
+- `dpcm-s1-kick.ogg` and `dpcm-s2-clap.ogg`: an excerpt of FoolBoyMedia,
+  [Crowd Cheer](https://freesound.org/people/FoolBoyMedia/sounds/397434/) (CC0 1.0), re-encoded
+  through an offline 4-bit DPCM rendering at Sonic 1's kick and Sonic 2's clap sample rates.
+- `native-victory.ogg`: pumodi, [Victory 1](https://freesound.org/people/pumodi/sounds/150224/)
+  and [Victory 2](https://freesound.org/people/pumodi/sounds/150223/) (CC0 1.0).
+- `generated-arcade.ogg` and `generated-grandstand.ogg`: original procedural synthesis made for
+  this mod, offered under CC0 1.0.
+
+No game audio or sound-driver samples are used.
+
+## Translate it
+
+Player-facing UI, HUD, settings, career and story strings live in
+`src/main/resources/i18n/source/sitar-hero.arb` (English) and
+`src/main/resources/i18n/locales/<tag>.arb` (all 19 OpenGGF languages), read through
+`SceneContext.messages()`. `NativeType` and `SitarUi` fall back to `SceneCanvas.text` whenever a
+translated string falls outside ROM lettering or the 5x7 bitmap font. A line too wide for its
+place takes `NameFont`'s narrow letters before it is cut; Arabic, Urdu, Hindi, Bengali and Thai
+have none, so keep those short and look at the results page in a 320-pixel window. Check or
+stamp edits with:
+
+```bash
+python3 tools/i18n/catalogs.py --root examples/sitar-hero/src/main/resources/i18n status
+python3 tools/i18n/catalogs.py --root examples/sitar-hero/src/main/resources/i18n check --runtime
+```
+
+See [the translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).
+
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
+See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
 
 ```sh
 python3 examples/build_example.py sitar-hero --engine /absolute/engine.jar --sdk /absolute/sdk.jar --run --s3k /absolute/own-s3k.gen

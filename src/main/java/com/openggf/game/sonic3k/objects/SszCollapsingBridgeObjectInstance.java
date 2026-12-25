@@ -8,6 +8,7 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -87,14 +88,39 @@ public final class SszCollapsingBridgeObjectInstance extends AbstractObjectInsta
     }
 
     @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if (!collapsed) {
-            if (!neverCollapses() && isPlayerRiding()) {
-                collapse(player);
-            }
+        if (collapsed) {
+            // loc_44D48 (sonic3k.asm:90259-90265) loads d4 after moving the edge.
+            shrink();
+            checkpointAll(x);
             return;
         }
-        // loc_44D22.
+
+        // loc_44C76 (sonic3k.asm:90176-90186) checks both players before
+        // testing the standing bits. Debris in later slots can run this turn.
+        checkpointAll(x);
+        if (neverCollapses()) {
+            return;
+        }
+        // loc_44C9C (sonic3k.asm:90192-90208) gives P1 priority if both land.
+        var manager = services().objectManager();
+        if (manager.hasObjectStandingBit(player, this)) {
+            collapse(player);
+        } else {
+            var partner = services().playerQuery().nativeP2OrNull();
+            if (manager.hasObjectStandingBit(partner, this)) {
+                collapse(partner);
+            }
+        }
+    }
+
+    private void shrink() {
+        // loc_44D22 (sonic3k.asm:90242-90257).
         if (--shrinkTimer > 0) {
             return;
         }
@@ -111,7 +137,7 @@ public final class SszCollapsingBridgeObjectInstance extends AbstractObjectInsta
     private void collapse(PlayableEntity player) {
         collapsed = true;
         shrinkTimer = SHRINK_PERIOD;
-        int playerX = player == null ? x : player.getCentreX() & 0xFFFF;
+        int playerX = player.getCentreX() & 0xFFFF;
         // cmp.w x_pos(a1),d4 / scc $2E(a0): set when the bridge is not left of the player.
         playerOnTheLeft = x >= playerX;
         int offset = playerOnTheLeft ? -FIRST_PIECE_OFFSET : FIRST_PIECE_OFFSET;

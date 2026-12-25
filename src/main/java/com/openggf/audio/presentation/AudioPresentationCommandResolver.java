@@ -1,9 +1,11 @@
 package com.openggf.audio.presentation;
 
+import com.openggf.platform.HexBytes;
 import com.openggf.audio.AudioDiagnosticObserverException;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.GameAudioProfile;
 import com.openggf.audio.SmpsSfxPlaybackPolicy;
+import com.openggf.audio.StreamedMusicPort.TrackRef;
 import com.openggf.audio.presentation.AudioPresentationCommand.AddSmpsSfx;
 import com.openggf.audio.presentation.AudioPresentationCommand.ChangeMusicTempo;
 import com.openggf.audio.presentation.AudioPresentationCommand.EndMusicOverride;
@@ -27,7 +29,6 @@ import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.audio.smps.SmpsSequencerConfig;
 
 import java.io.IOException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -206,6 +207,7 @@ public final class AudioPresentationCommandResolver {
     private ResolutionBatch activeResolutionBatch;
 
     final class ResolutionBatch {
+        private final int sfxHeaderTranspose;
         private final long voiceCursorBefore = nextVoiceId;
         private final long batchOrdinalBefore = nextBatchOrdinal;
         private final AudioPresentationSourceFactory.ResolutionMutation
@@ -222,17 +224,22 @@ public final class AudioPresentationCommandResolver {
         private boolean prepared;
         private boolean closed;
 
-        private ResolutionBatch() {
+        private ResolutionBatch(int sfxHeaderTranspose) {
+            this.sfxHeaderTranspose = sfxHeaderTranspose;
         }
 
         ResolutionResult resolve(AudioCommand command) {
+            return resolve(command, null);
+        }
+
+        ResolutionResult resolve(AudioCommand command, TrackRef packageTrack) {
             requireOpen();
             if (request != null) {
                 throw new IllegalStateException(
                         "a request batch resolves exactly one consequence");
             }
             request = Objects.requireNonNull(command, "command");
-            submit(command);
+            submit(command, packageTrack);
             List<AudioPresentationCommand> prepared =
                     privateCommands.snapshotCommands();
             List<AudioPresentationCommand> complete = completeCommands(
@@ -362,11 +369,15 @@ public final class AudioPresentationCommandResolver {
     }
 
     ResolutionBatch beginResolutionBatch() {
+        return beginResolutionBatch(0);
+    }
+
+    ResolutionBatch beginResolutionBatch(int sfxHeaderTranspose) {
         if (activeResolutionBatch != null) {
             throw new IllegalStateException(
                     "a resolution batch is already active");
         }
-        ResolutionBatch batch = new ResolutionBatch();
+        ResolutionBatch batch = new ResolutionBatch(sfxHeaderTranspose);
         activeResolutionBatch = batch;
         return batch;
     }
@@ -429,9 +440,13 @@ public final class AudioPresentationCommandResolver {
     }
 
     public void submit(AudioCommand command) {
+        submit(command, null);
+    }
+
+    public void submit(AudioCommand command, TrackRef packageTrack) {
         Objects.requireNonNull(command, "command");
         switch (command) {
-            case AudioCommand.PlayMusic music -> submitMusic(music);
+            case AudioCommand.PlayMusic music -> submitMusic(music, packageTrack);
             case AudioCommand.PlayNamespacedMusic namespaced ->
                     submitStreamedTrack(namespaced.track());
             case AudioCommand.PlayNamespacedSfx namespaced ->
@@ -516,7 +531,7 @@ public final class AudioPresentationCommandResolver {
             GameAudioProfile.SegaPcmPlaybackPolicy policy) {
         byte[] source = Objects.requireNonNull(pcm, "pcm").clone();
         String assetId = "sega-pcm:" + sourceRate + ":"
-                + source.length + ":" + HexFormat.of().formatHex(source);
+                + source.length + ":" + HexBytes.format(source);
         DecodedPcm registered = factory.registerUnsigned8Mono(
                 assetId, source, sourceRate);
         enqueue(AudioPresentationCommand.ReplaceRawPcm.fromVoice(
@@ -561,7 +576,7 @@ public final class AudioPresentationCommandResolver {
         enqueue(AudioPresentationCommand.StartSampleSfx.fromVoice(voice));
     }
 
-    private void submitMusic(AudioCommand.PlayMusic command) {
+    private void submitMusic(AudioCommand.PlayMusic command, TrackRef packageTrack) {
         if (command.route() == AudioCommand.MusicRoute.SYSTEM_COMMAND) {
             warn("Rejected system music command " + command.musicId()
                     + ": presentation system-command semantics are unsupported");
@@ -578,7 +593,7 @@ public final class AudioPresentationCommandResolver {
                             selectedSource[0] = source;
                             yield resolveSmpsMusic(
                                     SmpsAssetKey.Route.BASE_MUSIC,
-                                    source, command.musicId(),
+                                    source, command.musicId(), packageTrack,
                                     AudioSourceDescriptor.baseMusic(
                                             command.musicId()));
                         }
@@ -590,7 +605,7 @@ public final class AudioPresentationCommandResolver {
                             selectedSource[0] = source;
                             yield resolveSmpsMusic(
                                     SmpsAssetKey.Route.DONOR_MUSIC,
-                                    source, command.musicId(),
+                                    source, command.musicId(), null,
                                     AudioSourceDescriptor.donorMusic(
                                             command.donorGameId(),
                                             command.musicId()));
@@ -610,7 +625,7 @@ public final class AudioPresentationCommandResolver {
                             ? selectedSource[0].ordinaryMusicSfxPolicy()
                             : GameAudioProfile.OrdinaryMusicSfxPolicy.STOP_ALL,
                             command.musicDuringOverridePolicy());
-        } catch (IOException | RuntimeException failure) {
+        } catch (IOException failure) {
             AudioDiagnosticObserverException.rethrowIfPresent(failure);
             warn("Rejected music " + command.musicId()
                     + " via " + command.route() + ": "
@@ -624,16 +639,18 @@ public final class AudioPresentationCommandResolver {
             SmpsAssetKey.Route route,
             SourceAccess source,
             int musicId,
-            AudioSourceDescriptor descriptor) {
-        SmpsAssetKey key = new SmpsAssetKey(
-                source.gameId(), route, musicId, null);
+            TrackRef packageTrack,
+            AudioSourceDescriptor descriptor) throws IOException {
+        SmpsAssetKey key = route == SmpsAssetKey.Route.BASE_MUSIC
+                ? factory.registerPackageMusic(source.gameId(), musicId, source.dependencyGeneration(),
+                        source.config(), packageTrack)
+                : null;
+        if (key == null) key = new SmpsAssetKey(source.gameId(), route, musicId, null);
         SmpsAssetCatalog.ProgramEntry entry =
                 factory.findRegisteredSmpsMusicAsset(
                         key, source.dependencyGeneration());
         if (entry == null) {
-            LoadedSmpsMusic loaded = Objects.requireNonNull(
-                    loadMusic(route, source, musicId),
-                    "loader returned no SMPS data");
+            LoadedSmpsMusic loaded = loadMusic(route, source, musicId);
             entry = factory.registerSmpsMusicAsset(
                     key, source.dependencyGeneration(), loaded,
                     requireDac(route, source),
@@ -758,7 +775,9 @@ public final class AudioPresentationCommandResolver {
                 priority,
                 continuousId,
                 entry.trackCount(),
-                sources.maxStereoFrames()));
+                sources.maxStereoFrames(),
+                activeResolutionBatch != null && key.route() == SmpsAssetKey.Route.BASE_ID
+                        ? activeResolutionBatch.sfxHeaderTranspose : 0));
     }
 
     @FunctionalInterface
@@ -767,13 +786,20 @@ public final class AudioPresentationCommandResolver {
     }
 
     private static LoadedSmpsMusic loadMusic(
-            SmpsAssetKey.Route route, SourceAccess source, int musicId) {
-        if (source.loader() == null) {
-            return null;
+            SmpsAssetKey.Route route, SourceAccess source, int musicId) throws IOException {
+        if (source.loader() == null) throw new IOException("No music loader for " + source.gameId());
+        // Reject a missing or unreadable song at the asset boundary. A failure
+        // in registration or playback is an engine error and must propagate.
+        LoadedSmpsMusic loaded;
+        try {
+            loaded = route == SmpsAssetKey.Route.BASE_MUSIC
+                    ? source.loader().loadMusicWithReadiness(musicId)
+                    : LoadedSmpsMusic.immediate(source.loader().loadMusic(musicId));
+        } catch (IllegalStateException | IllegalArgumentException failure) {
+            throw new IOException("Cannot read music for " + source.gameId() + ": " + failure.getMessage(), failure);
         }
-        return route == SmpsAssetKey.Route.BASE_MUSIC
-                ? source.loader().loadMusicWithReadiness(musicId)
-                : LoadedSmpsMusic.immediate(source.loader().loadMusic(musicId));
+        if (loaded == null) throw new IOException("loader returned no SMPS data");
+        return loaded;
     }
 
     private static AbstractSmpsData loadSfx(

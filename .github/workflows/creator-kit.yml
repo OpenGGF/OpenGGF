@@ -3,46 +3,145 @@ name: Candidate creator kit
 # Build downloadable unpublished artifacts; publishing remains master-only in release.yml.
 on:
   workflow_dispatch:
+  # A PR cache only helps that PR. Seed the complete kit on the integration
+  # branch when the inputs below change so later PRs can restore it.
+  push:
+    branches: [develop, next]
+    paths:
+      - '**/pom.xml'
+      - '**/.mvn/extensions.xml'
+      - '**/.mvn/wrapper/maven-wrapper.properties'
+      - 'src/main/resources/META-INF/openggf-mod-sdk/templates/*pom.xml.template'
+      - 'tools/modding/build_creator_kit.py'
+      - '.github/workflows/creator-kit.yml'
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
     paths:
       - 'src/main/**'
       - 'src/test/resources/mods/**'
       - 'examples/**'
       - 'docs/modding/**'
       - 'tools/modding/**'
-      - 'pom.xml'
+      - '**/pom.xml'
+      - '**/.mvn/extensions.xml'
+      - '**/.mvn/wrapper/maven-wrapper.properties'
       - '.github/workflows/creator-kit.yml'
+
+concurrency:
+  group: creator-kit-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   creator-kit:
-    if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
+    if: github.event_name != 'pull_request' || (!github.event.pull_request.draft && github.event.action != 'closed')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Skip if pull request is closed or merged
+        id: pr_state
+        if: github.event_name == 'pull_request'
+        env:
+          API_URL: ${{ github.api_url }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+          url = f"{os.environ['API_URL']}/repos/{os.environ['REPO']}/pulls/{os.environ['PR_NUMBER']}"
+          token = os.environ.get("TOKEN", "")
+          def fetch(use_auth):
+              headers = {"Accept": "application/json", "User-Agent": "OpenGGF-CI/1.0"}
+              if use_auth and token:
+                  headers["Authorization"] = f"Bearer {token}"
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as resp:
+                  return json.load(resp)
+          skip = False
+          try:
+              try:
+                  pr = fetch(True)
+              except urllib.error.HTTPError as err:
+                  if err.code in (401, 403) and token:
+                      pr = fetch(False)
+                  else:
+                      raise
+              state = pr.get("state")
+              merged = bool(pr.get("merged"))
+              if merged or (state is not None and state != "open"):
+                  print(f"PR #{os.environ['PR_NUMBER']} is {state} (merged={merged}); skipping job.")
+                  skip = True
+          except Exception as exc:
+              print(f"PR state check failed ({exc}); continuing with CI.", file=sys.stderr)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"skip={'true' if skip else 'false'}\n")
+          PY
+      - name: Checkout code
+        if: steps.pr_state.outputs.skip != 'true'
+        uses: actions/checkout@v7
+      # test-compile can fill setup-java's shared key without the packaging
+      # plugins, cross-platform natives or starter dependencies. Keep its
+      # cache as a read-only starting point when the kit key is cold.
+      - name: Cache creator kit Maven dependencies
+        if: steps.pr_state.outputs.skip != 'true'
+        id: kit-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: creator-kit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml', '**/.mvn/extensions.xml', '**/.mvn/wrapper/maven-wrapper.properties', 'src/main/resources/META-INF/openggf-mod-sdk/templates/*pom.xml.template', 'tools/modding/build_creator_kit.py', '.github/workflows/creator-kit.yml') }}
+          restore-keys: |
+            creator-kit-${{ runner.os }}-${{ runner.arch }}-
+      - name: Set up Java 25
+        if: steps.pr_state.outputs.skip != 'true'
+        uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: temurin
-          cache: maven
+          cache-jdk: true
+          cache: ${{ steps.kit-cache.outputs.cache-hit != 'true' && 'maven' || '' }}
+          cache-read-only: true
+      - name: Create Maven temp directory
+        if: steps.pr_state.outputs.skip != 'true'
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
+      - name: Set up Python 3.12
+        if: steps.pr_state.outputs.skip != 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install bundled character art tooling
+        if: steps.pr_state.outputs.skip != 'true'
+        run: python -m pip install Pillow==13.0.0
       - name: Verify portable kit tooling
+        if: steps.pr_state.outputs.skip != 'true'
         run: python3 -m unittest discover -s tools/modding -p 'test_*.py'
       - name: Build matching candidate artifacts
+        if: steps.pr_state.outputs.skip != 'true'
         run: mvn -B -Dmse=off -DskipTests -Puniversal-jar verify
       - name: Assemble reproducible creator kit
+        if: steps.pr_state.outputs.skip != 'true'
         run: |
           python3 tools/modding/build_creator_kit.py --out "$RUNNER_TEMP/OpenGGF-creator-kit.zip"
           python3 tools/modding/build_creator_kit.py --out "$RUNNER_TEMP/OpenGGF-creator-kit-repeat.zip"
           cmp "$RUNNER_TEMP/OpenGGF-creator-kit.zip" "$RUNNER_TEMP/OpenGGF-creator-kit-repeat.zip"
           rm "$RUNNER_TEMP/OpenGGF-creator-kit-repeat.zip"
       - name: Compile and rebuild using only exported artifacts
+        if: steps.pr_state.outputs.skip != 'true'
         shell: bash
         run: |
           unzip -q "$RUNNER_TEMP/OpenGGF-creator-kit.zip" -d "$RUNNER_TEMP/creator-kit"
           cd "$RUNNER_TEMP/creator-kit"
+          # The first lesson goes straight from source data to a shareable pack.
+          sh ggfmod init island-song --id island-song --kind music --game s3k
+          grep -Fxq "sh ./ggfmod preview audio --project 'island-song'" island-song/README.md
+          grep -Fxq "sh ./ggfmod package --input 'island-song/src/main/resources' --out island-song.jar --warnings error" island-song/README.md
+          sh ggfmod preview audio --project island-song --once
+          sh ggfmod package --input island-song/src/main/resources --out island-song.jar --warnings error
+          sh ggfmod validate island-song.jar --warnings error
           for kind in music reskin object character zone scene standalone; do
             sh ggfmod init "$RUNNER_TEMP/creator-project-$kind" --id "creator-$kind" --kind "$kind" --package "example.$kind"
             mvn -B -q -f "$RUNNER_TEMP/creator-project-$kind/pom.xml" package -Dopenggf.engine.jar="$PWD/engine.jar" -Dopenggf.sdk.jar="$PWD/sdk.jar"
@@ -52,12 +151,30 @@ jobs:
             # Unpublished expert candidates may use internal APIs; retain their reported warnings.
             sh ggfmod validate "$RUNNER_TEMP/creator-project-$kind/target/creator-$kind-mod.jar" --format json --warnings allow
           done
+          sh ggfmod preview sprite --project "$RUNNER_TEMP/creator-project-reskin" --out "$RUNNER_TEMP/sign.png" --once
+          test -s "$RUNNER_TEMP/sign.png"
+          sh ggfmod skin poses --game s2
+          # Follow the Discover lesson on a fresh project, keeping the exported source pristine.
+          variant="$RUNNER_TEMP/my-scene"
+          python3 tools/copy_example.py hello-scene "$variant"
+          cmp examples/hello-scene/LICENSE "$variant/LICENSE"
+          sed -i 's/MUSIC_AIZ1 = 0x01/MUSIC_AIZ1 = 0x02/' "$variant/src/main/java/hello/HelloScene.java"
+          grep -q 'MUSIC_AIZ1 = 0x02' "$variant/src/main/java/hello/HelloScene.java"
+          sed -i 's/^id: hello-scene$/id: my-scene/' "$variant/src/main/resources/META-INF/openggf-mod.yaml"
+          python3 tools/build_project.py "$variant"
+          sh ggfmod validate "$variant/target/my-scene-mod.jar" --warnings error
           # Examples awaiting supported facades keep the expert lane until their
           # names leave the shrink-only list; every other example builds strictly.
           pending="$GITHUB_WORKSPACE/tools/modding/supported-consumption-pending.txt"
           for project in examples/*; do
-            if grep -qxF "$(basename "$project")" "$pending"; then
+            name=$(basename "$project")
+            if grep -qxF "$name" "$pending"; then
               python3 tools/build_project.py "$project" --expert-legacy
+            elif [[ "$name" == example-mutators || "$name" == sonic3k-chaos-mode || "$name" == slay-the-robotnik ]]; then
+              # These tests read source files. They must also work away from the checkout.
+              copy="$RUNNER_TEMP/copied-$name"
+              python3 tools/copy_example.py "$name" "$copy"
+              python3 tools/build_project.py "$copy" --test --testkit "$PWD/mod-testkit.jar"
             else
               python3 tools/build_project.py "$project"
             fi
@@ -69,7 +186,9 @@ jobs:
           mvn -B -q -f examples/hello-scene/pom.xml package -Pcreator-tests -Dopenggf.testkit.version="$version" -Dopenggf.engine.jar="$PWD/engine.jar" -Dopenggf.sdk.jar="$PWD/sdk.jar"
           # A later ordinary build must not execute stale compiled integration tests.
           mvn -B -q -f examples/hello-scene/pom.xml package -Dopenggf.engine.jar="$PWD/engine.jar" -Dopenggf.sdk.jar="$PWD/sdk.jar"
-      - uses: actions/upload-artifact@v4
+      - name: Upload candidate creator kit
+        if: github.event_name != 'push' && steps.pr_state.outputs.skip != 'true'
+        uses: actions/upload-artifact@v7
         with:
           name: OpenGGF-unpublished-creator-kit
           path: ${{ runner.temp }}/OpenGGF-creator-kit.zip

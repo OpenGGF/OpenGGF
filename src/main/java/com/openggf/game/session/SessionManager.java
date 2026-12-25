@@ -7,11 +7,19 @@ import com.openggf.game.StockGameDataSources;
 import com.openggf.game.save.SaveSessionContext;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 
+import java.io.Closeable;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Objects;
 
 @CompositionRoot
 public final class SessionManager {
+    // Constructors in a prepared stock entry resolve its own team and module.
+    // The binding is lexical and private to the level worker. It never changes
+    // the running world's globally published session or its clock.
+    private static final ScopedValue<PreparedGameplay> PREPARING = ScopedValue.newInstance();
     private static volatile WorldSession currentWorldSession;
+    private static Closeable currentOwnedMedia;
     private static volatile GameplayModeContext currentGameplayMode;
     private static volatile EditorModeContext currentEditorMode;
     private static HardwareReadinessAdmissionPolicy nextGameplayAdmissionPolicy =
@@ -56,9 +64,10 @@ public final class SessionManager {
         Objects.requireNonNull(rootModule, "rootModule");
         Objects.requireNonNull(resolvedModule, "resolvedModule");
         Objects.requireNonNull(admissionPolicy, "admissionPolicy");
+        saveSessionContext = admitSaveContext(resolvedModule, saveSessionContext);
         try {
             if (EngineServices.current().roms().isRomAvailable()) {
-                return openGameplaySession(rootModule, resolvedModule,
+                return openAdmittedGameplaySession(rootModule, resolvedModule,
                         StockGameDataSources.pinned(
                                 EngineServices.current().roms().getRom(), rootModule),
                         saveSessionContext, admissionPolicy);
@@ -66,12 +75,7 @@ public final class SessionManager {
         } catch (java.io.IOException sourceFailure) {
             throw new IllegalStateException("Failed to pin active ROM data source", sourceFailure);
         }
-        nextGameplayAdmissionPolicy = HardwareReadinessAdmissionPolicy.LIVE;
-        destroyCurrentMode();
-        retireCurrentWorld();
-        currentWorldSession = new WorldSession(rootModule, resolvedModule, saveSessionContext);
-        currentGameplayMode = new GameplayModeContext(currentWorldSession, admissionPolicy);
-        return currentGameplayMode;
+        return openAdmittedGameplaySession(rootModule, resolvedModule, null, saveSessionContext, admissionPolicy);
     }
 
     public static synchronized GameplayModeContext openGameplaySession(GameModule rootModule,
@@ -89,19 +93,131 @@ public final class SessionManager {
         Objects.requireNonNull(resolvedModule, "resolvedModule");
         Objects.requireNonNull(dataSource, "dataSource");
         Objects.requireNonNull(admissionPolicy, "admissionPolicy");
+        return openAdmittedGameplaySession(rootModule, resolvedModule, dataSource,
+                admitSaveContext(resolvedModule, saveSessionContext), admissionPolicy);
+    }
+
+    private static GameplayModeContext openAdmittedGameplaySession(GameModule rootModule,
+            GameModule resolvedModule, GameDataSource dataSource,
+            SaveSessionContext saveSessionContext, HardwareReadinessAdmissionPolicy admissionPolicy) {
         nextGameplayAdmissionPolicy = HardwareReadinessAdmissionPolicy.LIVE;
         destroyCurrentMode();
         retireCurrentWorld();
-        currentWorldSession =
-                new WorldSession(rootModule, resolvedModule, dataSource, saveSessionContext);
+        currentWorldSession = dataSource == null
+                ? new WorldSession(rootModule, resolvedModule, saveSessionContext)
+                : new WorldSession(rootModule, resolvedModule, dataSource, saveSessionContext);
         currentGameplayMode = new GameplayModeContext(currentWorldSession, admissionPolicy);
         return currentGameplayMode;
+    }
+
+    /**
+     * Unpublished stock world, team and coordinators. Global bindings, media
+     * leases and gameplay callbacks stay with the live world until publication.
+     */
+    public static final class PreparedGameplay implements AutoCloseable {
+        private GameplayModeContext ready;
+        private final com.openggf.data.RomManager roms;
+
+        public PreparedGameplay(GameModule root, GameModule module, GameDataSource source, SaveSessionContext save,
+                                com.openggf.game.timing.LoadTimeSimulationMode timing) {
+            save = admitSaveContext(module, save);
+            roms = EngineServices.current().roms().forPreparedLoad(source.rom().orElseThrow());
+            ready = new GameplayModeContext(new WorldSession(root, module, source, save, timing));
+        }
+
+        @FunctionalInterface
+        public interface Assembly<T> {
+            T assemble(GameplayModeContext mode) throws Exception;
+        }
+
+        /** Resolve constructors against the private roster. Failure discards this world only. */
+        public <T> T assemble(GameplayRunPolicy policy, Assembly<T> assembly) throws Exception {
+            try {
+                return ScopedValue.where(PREPARING, this).call(() -> {
+                    var services = EngineServices.current();
+                    var world = ready.getWorldSession();
+                    var save = world.getSaveSessionContext();
+                    ready.beginGameplayRun(policy, save.startZone(), save.startAct());
+                    GameplaySessionFactory.attachManagers(ready, services);
+                    var team = GameplayTeamBootstrap.registerActiveTeam(world.getGameModule(),
+                            ready.getSpriteManager(), services.configuration());
+                    ready.getCamera().setFocusedSprite(team.mainSprite());
+                    return assembly.assemble(ready);
+                });
+            } catch (Exception | Error failure) {
+                close();
+                throw failure;
+            }
+        }
+
+        /** Render-thread preparation still resolves against the unpublished team and world. */
+        public void preparePresentation(java.util.function.Consumer<GameplayModeContext> prepare) {
+            if (ready == null) throw new IllegalStateException("Retired gameplay reservation");
+            ScopedValue.where(PREPARING, this).run(() -> prepare.accept(ready));
+        }
+
+        /** Only the host that still owns the outgoing level may consume this reservation. */
+        public GameplayModeContext install(WorldSession outgoing) {
+            synchronized (SessionManager.class) {
+                if (ready == null || outgoing == null || outgoing != currentWorldSession || currentGameplayMode == null) {
+                    throw new IllegalStateException("Stale gameplay reservation");
+                }
+                var next = ready;
+                roms.close(); // Drop the scoped view. The engine retains its cartridge reader.
+                ready = null;
+                destroyCurrentMode();
+                retireCurrentWorld();
+                currentWorldSession = next.getWorldSession();
+                currentGameplayMode = next;
+                next.bindObjectClock();
+                return next;
+            }
+        }
+
+        @Override public void close() {
+            // Never destroy an unbound mode. Manager teardown unwires live frame owners.
+            synchronized (SessionManager.class) {
+                if (ready != null) {
+                    roms.close();
+                    WorldSessionPolicyAccess.retire(ready.getWorldSession());
+                    ready = null;
+                }
+            }
+        }
+    }
+
+    /** Transfers an opened source to the world on success. The caller closes it if opening fails. */
+    public static synchronized <T extends GameDataSource & Closeable> GameplayModeContext openOwnedGameplaySession(
+            GameModule rootModule, GameModule resolvedModule, T source) {
+        var gameplay = openGameplaySession(rootModule, resolvedModule, source, null);
+        currentOwnedMedia = source;
+        return gameplay;
     }
 
     public static synchronized void armNextGameplayAdmissionPolicy(
             HardwareReadinessAdmissionPolicy admissionPolicy) {
         nextGameplayAdmissionPolicy =
                 Objects.requireNonNull(admissionPolicy, "admissionPolicy");
+    }
+
+    /** Validate launch isolation while the existing world is still intact. */
+    private static SaveSessionContext admitSaveContext(GameModule module, SaveSessionContext supplied) {
+        if (!module.requiresNoSaveSession()) return supplied;
+        if (supplied != null) {
+            if (supplied.activeSlot().isPresent()) {
+                throw new IllegalArgumentException("This gameplay module requires a no-save session");
+            }
+            return supplied;
+        }
+        var config = EngineServices.current().configuration();
+        String main = config.getString(com.openggf.configuration.SonicConfiguration.MAIN_CHARACTER_CODE);
+        if (main == null || main.isBlank()) main = "sonic";
+        // Read the new launch's preferences directly: ActiveGameplayTeamResolver still
+        // describes the previous world until this admission succeeds.
+        var sidekicks = ActiveGameplayTeamResolver.parseConfiguredSidekicks(
+                config.getString(com.openggf.configuration.SonicConfiguration.SIDEKICK_CHARACTER_CODE));
+        return SaveSessionContext.noSave(module.getGameCode(),
+                new com.openggf.game.save.SelectedTeam(main, sidekicks), 0, 0);
     }
 
     public static synchronized void clearNextGameplayAdmissionPolicy() {
@@ -170,7 +286,7 @@ public final class SessionManager {
         } catch (RuntimeException | Error teardownFailure) {
             failure = teardownFailure;
         }
-        throwIfFailed(retireCurrentWorld(failure));
+        retireCurrentWorld(failure);
     }
 
     public static synchronized void closeGameplaySession() {
@@ -178,10 +294,10 @@ public final class SessionManager {
     }
 
     public static synchronized GameModule requireCurrentGameModule() {
-        if (currentWorldSession == null) {
+        if (getCurrentWorldSession() == null) {
             throw new IllegalStateException("No active WorldSession");
         }
-        return currentWorldSession.getGameModule();
+        return getCurrentWorldSession().getGameModule();
     }
 
     private static void destroyCurrentMode() {
@@ -213,24 +329,30 @@ public final class SessionManager {
             failure = retainTeardownFailure(failure, teardownFailure);
         }
         if (failure != null) {
-            throwIfFailed(retireCurrentWorld(failure));
+            retireCurrentWorld(failure);
         }
     }
 
     private static void retireCurrentWorld() {
-        throwIfFailed(retireCurrentWorld(null));
+        retireCurrentWorld(null);
     }
 
-    private static Throwable retireCurrentWorld(Throwable failure) {
+    private static void retireCurrentWorld(Throwable failure) {
         WorldSession retiring = currentWorldSession;
         currentWorldSession = null;
+        Closeable media = currentOwnedMedia;
+        currentOwnedMedia = null;
         clearNextGameplayAdmissionPolicy();
         try {
             WorldSessionPolicyAccess.retire(retiring);
         } catch (RuntimeException | Error retirementFailure) {
             failure = retainTeardownFailure(failure, retirementFailure);
         }
-        return failure;
+        try (media) {
+            throwIfFailed(failure);
+        } catch (IOException mediaFailure) {
+            throw new UncheckedIOException(mediaFailure);
+        }
     }
 
     private static void throwIfFailed(Throwable failure) {
@@ -252,12 +374,20 @@ public final class SessionManager {
         return first;
     }
 
+    static boolean preparing(GameplayModeContext context) {
+        return PREPARING.isBound() && PREPARING.get().ready == context;
+    }
+
+    public static com.openggf.data.RomManager currentRoms() {
+        return PREPARING.isBound() ? PREPARING.get().roms : EngineServices.current().roms();
+    }
+
     public static WorldSession getCurrentWorldSession() {
-        return currentWorldSession;
+        return PREPARING.isBound() ? PREPARING.get().ready.getWorldSession() : currentWorldSession;
     }
 
     public static GameplayModeContext getCurrentGameplayMode() {
-        return currentGameplayMode;
+        return PREPARING.isBound() ? PREPARING.get().ready : currentGameplayMode;
     }
 
     public static EditorModeContext getCurrentEditorMode() {

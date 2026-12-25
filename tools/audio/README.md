@@ -76,6 +76,54 @@ one-line change; it is out of scope here. The S1 gameplay driver oracle
 (`run_s1_audio_parity.sh --mode gameplay`) is the separate, working path for
 gameplay-sourced S1 audio capture.
 
+## Sonic 2 extra life and effect requests
+
+Use the [request probe](probes/s2-one-up/run.py) to repeat the
+[December 2026 driver check](../../docs/status/audio-frontier-log.md#driver-entry-and-the-original-effect-requests).
+It compares the live driver with the REV01 register groups in the external
+`w20107-23600` archive. It also runs a music-only control and a third
+run that adds the original effect requests from the restore onwards.
+
+Run from the repository root with Java 25, Python 3.10 or newer and
+the Linux test queue. Set `ROM` to the absolute path of Sonic 2 World
+REV01 and `BIZHAWK_HOME` to BizHawk 2.11. The [transfer observer](probes/s2-one-up/stock/Transfers.cs)
+uses the TraceChaser revision from the archived observation. Set
+`TRACECHASER_REPO` when the submodule containing that revision lives
+in another checkout. The script builds from a Git archive and writes
+only to new output paths.
+
+```bash
+set -euo pipefail
+: "${ROM:?}" "${BIZHAWK_HOME:?}"
+p="$PWD/tools/audio/probes/s2-one-up"
+movie="$PWD/src/test/resources/traces/s2/runs/s2-sonic-tails-complete-emeralds/sonic-2-sonic-tails-complete-emeralds.bk2"
+o=$(mktemp -d "${AGENT_SCRATCH_ROOT:-$HOME/scratch/agent-tmp/runtime}/task-XXXXXXXX")
+export TMPDIR="$o" JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Djava.io.tmpdir=$o"
+git show '718c3311f2^:src/test/resources/audio/parity/s2/s2-driver-state-w20107-23600.reference-v2.jsonl.gz' > "$o/reference.gz"
+agent-run --cores 4 --mem 640M --est 2m --label s2-stock \
+    -- bash "$p/stock/capture.sh" "${TRACECHASER_REPO:-$PWD/tools/tracechaser}" \
+    "$BIZHAWK_HOME" "$ROM" "$movie" "$o/stock"
+python3 -B tools/testing/maven_queue.py -B -Dmse=off -Pfull-suite \
+    -Dtest=TestSonic2OneUpService "-Dsonic2.rom.path=$ROM" "-Dopenggf.test.tmpdir=$o" test
+python3 -B "$p/test_check.py" -v
+args=(--reference "$o/reference.gz" --transfers "$o/stock/stock.csv" --out "$o/observed")
+python3 -B "$p/run.py" "${args[@]}"
+python3 -B "$p/check.py" "${args[@]}"
+```
+
+An existing reference and verified transfer CSV can replace the two
+capture steps. The [comparison](probes/s2-one-up/check.py) checks both
+identities. Keep the just-built Surefire report for the Java classpath.
+Only the 127 request triples go to the [driver](probes/s2-one-up/TestSongTailEffectsProbe.java).
+The archived register values and RAM stay in the offline comparison.
+
+Require three executed Java cases. The full comparison checks every
+completed service from the first load, including silent groups. The
+restore interval also checks the nine represented tracks. Omitting
+effects must reproduce the later differences. The reference omits 117
+writes counted outside completed groups. The check excludes YM $2A,
+device output and command-only playback.
+
 ## Original creator voice assets
 
 `eggmans_sky_voice.py` is the offline OpenRouter generator for Eggman's Sky's original

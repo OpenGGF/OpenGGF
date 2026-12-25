@@ -53,6 +53,7 @@ public final class PeopleSystem implements Actor {
     // The farmer's emote during events.
     String farmerEmote;
     long farmerEmoteUntil;
+    int farmerEmoteAbove = 40;
 
     private PeopleSystem(Shell shell, PlayScreen play, People people, PeopleArt art) {
         this.shell = shell;
@@ -157,6 +158,25 @@ public final class PeopleSystem implements Actor {
                 && Math.abs(actor.feet - farmerFeet()) < (actor.view == FARM ? 14 : 40);
     }
 
+    /** Whether the action button would reach this neighbour now (PlayScreen's interact rule). */
+    boolean inReach(VillagerActor actor) {
+        if (play.onFarm() && play.farm().atSignpost()) {
+            return false;            // the farm's action button ships first (FarmView.act)
+        }
+        return actor.view == farmerView() && actor.reach() >= 0 && Math.abs(actor.x - farmerX()) <= actor.reach()
+                && Math.abs(actor.feet - farmerFeet()) <= (actor.view == FARM ? 10 : 32);
+    }
+
+    /**
+     * Shows a one-glyph bubble {@code above} pixels over the farmer's feet for {@code ticks} (the
+     * overnight faint's "zzz", lowered once he lies down).
+     */
+    public void farmerEmote(String token, int ticks, int above) {
+        farmerEmote = token;
+        farmerEmoteUntil = shell.ticks + ticks;
+        farmerEmoteAbove = above;
+    }
+
     // ------------------------------------------------------------------ the director
 
     @Override
@@ -188,8 +208,15 @@ public final class PeopleSystem implements Actor {
             morningDone = true;
             notices.addAll(people.morning(game));
         }
-        if (!notices.isEmpty() && shell.ticks - noticeAt > 130 && !shell.transitioning() && !play.clockStopped) {
-            shell.toast(notices.poll());
+        if (!notices.isEmpty() && shell.ticks - noticeAt > 130 && !shell.transitioning() && !play.clockStopped
+                && !play.awaitingAct()) {
+            String notice = notices.poll();
+            if ("TAILS TUNED YOUR WATER SHIELD: +10 WATER".equals(notice)) {
+                notice = shell.t("people.perk_notice.tails");
+            } else if ("CLEMENTINE LEFT A CHILI DOG IN YOUR MONITOR".equals(notice)) {
+                notice = shell.t("people.perk_notice.clementine");
+            }
+            shell.toast(notice);
             noticeAt = shell.ticks;
         }
         String next = people.nextLetter();
@@ -282,8 +309,13 @@ public final class PeopleSystem implements Actor {
             canvas.fill(Math.round(fx) - 4, Math.round(fy) + 6, 9, 6, 0xFFFFFFFF);
             canvas.fill(Math.round(fx) - 4, Math.round(fy) + 6, 9, 1, 0xFFB6B6B6);
         }
+    }
+
+    /** The farmer's bubble (an event's emote, the pass-out zzz) is an overlay: over the night shade. */
+    @Override
+    public void drawOver(Shell shell, SceneCanvas canvas, int cx, int cy) {
         if (farmerEmote != null && shell.ticks < farmerEmoteUntil) {
-            drawEmote(canvas, farmerEmote, farmerX() - cx, farmerFeet() - cy - 40);
+            drawEmote(canvas, farmerEmote, farmerX() - cx, farmerFeet() - cy - farmerEmoteAbove);
         }
     }
 

@@ -1,5 +1,7 @@
 package openggf.timeattack.mp;
 
+import com.openggf.audio.GameSound;
+import com.openggf.mods.run.RunHandle;
 import com.openggf.net.ghost.GhostFrame;
 import openggf.timeattack.AttemptInputRecording;
 import openggf.timeattack.GhostStore;
@@ -19,6 +21,7 @@ import com.openggf.net.protocol.QuickChatPhrase;
 import com.openggf.mods.run.PlayerPose;
 import com.openggf.mods.run.GhostPose;
 import com.openggf.mods.run.RunLevelStart;
+import com.openggf.net.protocol.GhostPackets;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 
@@ -62,11 +65,17 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     private final GhostStore ghostStore;
 
     private TimeAttackRuntime runtime;
+    private final RemoteGhostVisibility ghostVisibility = new RemoteGhostVisibility();
+    private boolean viewportSupported;
+    private GhostPackets.Viewport lastViewport;
+    private int viewportCooldown;
     private GhostStreamPublisher publisher;
     private boolean publisherActive;
     private int pendingAttemptOrdinal = -1;
     private List<GhostPose> remoteGhosts = List.of();
     private boolean connectionLost;
+    /** The reason the room's connection closed with (a room that closed on purpose), or null. */
+    private String closeReason;
     private boolean terminal;
     private long lastPingAtMillis = Long.MIN_VALUE;
     private long lastStandingsPageRequestAt = Long.MIN_VALUE;
@@ -81,25 +90,41 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
      * Unlike {@link ClientRaceSession#phase()}, this never comes from the estimated hub clock.
      */
     private boolean latestRoundClosed;
+    private long cutoffEndsAtHubMillis;
+    private boolean levelLoaded;
+    private int competitionFieldSize;
+    private final java.util.Map<Integer, GhostFrame> latestGhostFrames = new java.util.HashMap<>();
+    private List<ControlMessage.StandingsRow> finalPlacements = List.of();
     private boolean leaveRequested;
+    /**
+     * The last admitted frame has not executed a step yet. A finished arena keeps its final native
+     * frame and takes no more steps, while the rest of the room is still racing.
+     */
+    private boolean stepPending;
     private boolean showMinimap = true;
     private final QuickChatChooser quickChat = new QuickChatChooser();
     private boolean chatKeyConsumed;
     private java.util.function.BooleanSupplier censorChat = () -> true;
     private java.util.function.BooleanSupplier disableChat = () -> false;
+    private com.openggf.mods.ModMessages messages;
+
+    public void setMessages(com.openggf.mods.ModMessages messages) {
+        this.messages = messages;
+        session.setQuickChatFormatter(msg -> TimeAttackQuickChat.format(msg, this.messages));
+    }
     private Consumer<RunLevelStart> levelReadyHook;
     /** Spectator pan speed in pixels per held frame after the local attempt has finished. */
     static final int SPECTATE_PAN_SPEED_PX = 8;
 
     public MultiplayerRaceCoordinator(RaceTransport transport, ClientRaceSession session) {
         this(transport, session, System::currentTimeMillis, null, false,
-                new GhostStore(Path.of("ghosts")));
+                new GhostStore(openggf.timeattack.TimeAttackScene.dataPath("ghosts")));
     }
 
     public MultiplayerRaceCoordinator(RaceTransport transport, ClientRaceSession session,
                                       LongSupplier clockMillis) {
         this(transport, session, clockMillis, null, false,
-                new GhostStore(Path.of("ghosts")));
+                new GhostStore(openggf.timeattack.TimeAttackScene.dataPath("ghosts")));
     }
 
     public MultiplayerRaceCoordinator(RaceTransport transport, ClientRaceSession session,
@@ -107,7 +132,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                                       boolean trustInsecure, GhostStore ghostStore) {
         this.transport = Objects.requireNonNull(transport, "transport");
         this.session = Objects.requireNonNull(session, "session");
-        session.setQuickChatFormatter(TimeAttackQuickChat::format);
+        session.setQuickChatFormatter(msg -> TimeAttackQuickChat.format(msg, this.messages));
         this.clockMillis = Objects.requireNonNull(clockMillis, "clockMillis");
         this.recordingVault = new AttemptRecordingVault(clockMillis);
         this.masterEndpoint = masterEndpoint;
@@ -123,6 +148,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         this.runtime = runtime;
         this.publisher = new GhostStreamPublisher(transport::sendBinary);
         attachedRound = roundsStarted;
+        competitionFieldSize = session.players().size();
         leaveRequested = false;
         runtime.setAttemptListener(this);
         runtime.setExtraGhostSupplier(this::remoteActiveGhosts);
@@ -147,7 +173,11 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         publisherActive = false;
         pendingAttemptOrdinal = -1;
         leaveRequested = false;
+        stepPending = false;
         publisher = null;
+        ghostVisibility.clear();
+        lastViewport = null;
+        viewportCooldown = 0;
         remoteGhosts = List.of();
     }
 
@@ -200,6 +230,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                         accessListener.accept(control.message());
                     }
                     if (control.message() instanceof ControlMessage.RoomState state) {
+                        ghostVisibility.clear();
                         registry.onRoomState(state.players());
                         lobbyRegistry.onRoomState(state.players());
                     } else if (control.message() instanceof ControlMessage.PlayerUpsert upsert) {
@@ -207,6 +238,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                         lobbyRegistry.onPlayerUpsert(upsert.player());
                     } else if (control.message() instanceof ControlMessage.PlayerLeft left) {
                         registry.onPlayerLeft(left.slot());
+                        latestGhostFrames.remove(left.slot());
                         lobbyRegistry.onPlayerLeft(left.slot());
                     } else if (control.message() instanceof ControlMessage.RoundStart
                             && session.launch() != null
@@ -214,6 +246,14 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                         quickChat.close();
                         roundsStarted++;
                         latestRoundClosed = false;
+                        cutoffEndsAtHubMillis = 0;
+                        finalPlacements = List.of();
+                        latestGhostFrames.clear();
+                        levelLoaded = false;
+                        competitionFieldSize = session.players().size();
+                        ghostVisibility.clear();
+                        lastViewport = null;
+                        viewportCooldown = 0;
                         registry.reset();
                         lobbyRegistry.reset();
                         lobbyGhosts = List.of();
@@ -241,7 +281,37 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                         maybeRequestAroundYouPage();
                     } else if (control.message() instanceof ControlMessage.StandingsPage page) {
                         applyAroundYouPage(page.rows());
-                    } else if (control.message() instanceof ControlMessage.RoundEnd) {
+                    } else if (control.message() instanceof ControlMessage.TeleportSwap swap) {
+                        if (runtime != null && session.launch() != null && swap.roundId() == session.launch().roundId()) {
+                            int local = session.localSlot();
+                            if (local == swap.slotA() || local == swap.slotB()) {
+                                int sentAt = local == swap.slotA() ? swap.sentAtFrameA() : swap.sentAtFrameB();
+                                if (runtime.nextStepIndex() > sentAt + 180) {
+                                    runtime.queueExpiredSwap(swap.swapId());
+                                    continue;
+                                }
+                                int other = local == swap.slotA() ? swap.slotB() : swap.slotA();
+                                String name = session.players().stream().filter(p -> p.slot() == other)
+                                        .map(ControlMessage.PlayerInfo::displayName).findFirst().orElse("?");
+                                var target = local == swap.slotA() ? swap.targetB() : swap.targetA();
+                                runtime.queueSwap(new com.openggf.game.arena.RaceEvent.SwapApply(swap.swapId(),
+                                        new com.openggf.game.arena.SwapTarget(target.centreX(), target.centreY(),
+                                                target.xVel(), target.yVel(), target.facingLeft(), target.secondaryPath(),
+                                                target.priorityBucket(), target.highPriority(), target.shoeKind(),
+                                                target.shoeTimer(), target.progress())), name);
+                            }
+                        }
+                    } else if (control.message() instanceof ControlMessage.TeleportNoPartner none) {
+                        if (runtime != null && publisherActive && none.attemptId() == publisher.currentAttemptId()) {
+                            if (runtime.nextStepIndex() > none.requestFrame() + 180) runtime.queueExpiredSwap(none.swapId());
+                            else if (!"NO_PARTNER".equals(none.reason())) runtime.queueRefusedSwap(none.swapId());
+                            else runtime.queueSwap(new com.openggf.game.arena.RaceEvent.SwapFallback(none.swapId()), "");
+                        }
+                    } else if (control.message() instanceof ControlMessage.RaceCutoff cutoff) {
+                        if (session.launch() != null && cutoff.roundId() == session.launch().roundId())
+                            cutoffEndsAtHubMillis = cutoff.endsAtHubMillis();
+                    } else if (control.message() instanceof ControlMessage.RoundEnd end) {
+                        finalPlacements = List.copyOf(end.finalStandings());
                         latestRoundClosed = true;
                         recordingVault.onRoundEnd();
                     } else if (control.message() instanceof ControlMessage.TrackVoteOffer
@@ -251,11 +321,24 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                         uploadRequestedRecording(request);
                     }
                 }
-                case RaceClient.GhostData ghost -> registry.onAggregate(ghost.aggregate());
+                case RaceClient.GhostData ghost -> {
+                    if (ghost.aggregate().hubTick() == GhostPackets.VIEWPORT_CAPABILITY_TICK
+                            && ghost.aggregate().entries().isEmpty()) {
+                        viewportSupported = true;
+                        break;
+                    }
+                    registry.onAggregate(ghost.aggregate());
+                    for (var entry : ghost.aggregate().entries()) {
+                        if (entry.frameCount() > 0) latestGhostFrames.put(entry.playerSlot(),
+                                com.openggf.net.ghost.GhostFrameCodec.decode(entry.frameData(),
+                                        (entry.frameCount() - 1) * com.openggf.net.ghost.GhostFrameCodec.BYTES));
+                    }
+                }
                 case RaceClient.LobbyGhostData lobby -> lobbyRegistry.onAggregate(lobby.aggregate());
                 case RaceClient.Roster roster -> registry.onRoster(roster.entries());
-                case RaceClient.Disconnected ignored -> {
+                case RaceClient.Disconnected disconnected -> {
                     connectionLost = true;
+                    closeReason = disconnected.reason();
                     retireConnection();
                 }
             }
@@ -286,18 +369,34 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
      * Holds the attached run during its own round's countdown and once it has asked to leave. A
      * newer round's countdown never freezes an older run, such as its finished results tally.
      */
+    private boolean competition() {
+        return session.launch() != null && "COMPETITION".equals(session.launch().config().mode());
+    }
+
     public boolean holdGameplay() {
         return runtime != null && (leaveRequested || (roundsStarted == attachedRound
-                && session.phase() == ClientRaceSession.Phase.COUNTDOWN));
+                && session.phase() == ClientRaceSession.Phase.COUNTDOWN
+                && (!competition() || !openggf.timeattack.MassStartRelease.released(clockMillis.getAsLong(),
+                        session.clockOffsetMillis(), session.launch().countdownEndsAtHubMillis(),
+                        "ARENA".equals(session.launch().config().trackKind())))));
     }
 
     @Override
     public boolean admit(com.openggf.mods.run.RunInput input) {
         pump();
         if (terminal) return false;
+        // The previous admitted frame took no step: other racers' presentation still advances.
+        boolean advanced = stepPending;
+        if (advanced) advancePresentation();
         leaveIfRoundOver();
         pollLocalInput(input);
-        return !holdGameplay();
+        boolean released = !holdGameplay();
+        if (released && competition() && !publisherActive && pendingAttemptOrdinal >= 0) {
+            startPublisher(pendingAttemptOrdinal);
+        }
+        if (!released && !advanced) advancePresentation();
+        stepPending = released;
+        return released;
     }
 
     /** The round-start digit the HUD draws over the attached run, or 0 outside its countdown. */
@@ -311,13 +410,13 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     /** An open window turns a completed act into the next attempt; a closed one ends the run. */
     @Override
     public boolean continueAfterActCompletion() {
-        return runtime != null && isAttachedRoundCurrent() && session.isWindowOpen();
+        return !competition() && runtime != null && isAttachedRoundCurrent() && session.isWindowOpen();
     }
 
     /** Retries restart the act only while the attached round can still take an attempt. */
     @Override
     public boolean mayRetry() {
-        return runtime != null && isAttachedRoundCurrent()
+        return !competition() && runtime != null && isAttachedRoundCurrent()
                 && (session.phase() == ClientRaceSession.Phase.COUNTDOWN || session.isWindowOpen());
     }
 
@@ -334,7 +433,11 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
      * the window is closed.
      */
     private void leaveIfRoundOver() {
-        if (runtime == null || leaveRequested || runtime.isAttemptFinished()) {
+        if (runtime == null || leaveRequested) return;
+        // An act's finished attempt ends with its results tally. An arena has no tally, so its
+        // finisher leaves when the host closes the round.
+        boolean arena = runtime.launch() != null && runtime.launch().kind() == com.openggf.mods.run.TrackKind.ARENA;
+        if (runtime.isAttemptFinished() && !(arena && latestRoundClosed)) {
             return;
         }
         if (roundsStarted != attachedRound || latestRoundClosed) {
@@ -345,30 +448,102 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
 
     @Override
     public void afterStep() {
+        reportViewport();
         afterLevelFrame();
     }
 
     @Override
     public void levelReady(RunLevelStart start) {
+        levelLoaded = true;
+        registry.configureGeometry(start.geometry().wrapWidthPx(), start.geometry().wrapHeightPx());
         quickChat.resetRaceInput();
         if (levelReadyHook != null) {
             levelReadyHook.accept(start);
         }
     }
 
+    private void reportViewport() {
+        if (!viewportSupported || runtime == null || competition() || !isAttachedRoundCurrent()
+                || session.phase() != ClientRaceSession.Phase.RUNNING || !transport.isOpen()) {
+            return;
+        }
+        if (viewportCooldown > 0) {
+            viewportCooldown--;
+            return;
+        }
+        var camera = runtime.viewport();
+        if (camera == null) {
+            return;
+        }
+        var viewport = new GhostPackets.Viewport(camera.left(), camera.top(), camera.width(), camera.height());
+        if (!viewport.equals(lastViewport)) {
+            transport.sendBinary(GhostPackets.encodeViewport(viewport));
+            lastViewport = viewport;
+            // Match the cadence of the three-frame upstream pose batches.
+            viewportCooldown = GhostPackets.MAX_UPSTREAM_FRAMES_PER_PACKET - 1;
+        }
+    }
+
     /** Draws the multiplayer HUD (countdown, window, standings, votes, minimap) over the run. */
     @Override
     public void drawOverlay(LevelOverlayCanvas canvas, int levelWidth, int localCentreX) {
+        ArenaStartCard.Card card = arenaStartCard();
+        if (card != null) {
+            ArenaStartCard.draw(canvas, card, messages);
+            if (quickChat.isOpen() && session.chatMode().allowsQuickChat()) {
+                quickChat.drawRace(canvas, openggf.timeattack.ui.MenuPage.words(card.track()), quickChatKeyLabel(), messages);
+            }
+            return;
+        }
         MultiplayerHudRenderer.render(canvas, hudState(), levelWidth, localCentreX, showMinimap,
-                runtime != null && runtime.isAttemptFinished());
+                runtime != null && runtime.isAttemptFinished(), messages);
         if (quickChat.isOpen() && session.chatMode().allowsQuickChat()) {
             ControlMessage.RoundConfig round = session.roundConfig();
-            quickChat.drawRace(canvas, round == null ? "the zone"
-                    : TimeAttackQuickChat.zoneName(round.gameId(), round.zone(), round.act()), quickChatKeyLabel());
+            quickChat.drawRace(canvas, round == null
+                    ? (messages == null ? "the zone" : messages.text("quick_chat.fallback_zone"))
+                    : TimeAttackQuickChat.zoneName(round.gameId(), round.zone(), round.act(), messages),
+                    quickChatKeyLabel(), messages);
         } else if (session.chatMode().allowsQuickChat()) {
-            com.openggf.mods.ui.CompactFont.shadowed(canvas, quickChat.raceHint(quickChatKeyLabel()), 6,
-                    Math.max(4, canvas.height() - 56), 1, HudTextLayout.MUTED, 0xC0000000);
+            String hint = quickChat.raceHint(quickChatKeyLabel(), messages);
+            // Accents and tall scripts reach up from the capitals: keep them clear of the chat above.
+            int hintY = Math.max(4, canvas.height() - 56) + openggf.timeattack.ui.LocalizedText.compactRows(hint, false)[0];
+            HudTextLayout.shadowed(canvas, hint, 6, hintY, HudTextLayout.MUTED);
         }
+    }
+
+    /**
+     * The pre-race page while this round's arena is held for the mass start, else null. The held
+     * native arena has not run a frame, so the page stands in for it until release.
+     */
+    ArenaStartCard.Card arenaStartCard() {
+        if (runtime == null || leaveRequested || latestRoundClosed || roundsStarted != attachedRound
+                || !competition() || !"ARENA".equals(session.launch().config().trackKind())
+                || session.phase() != ClientRaceSession.Phase.COUNTDOWN) {
+            return null;
+        }
+        long goAt = session.launch().countdownEndsAtHubMillis();
+        long hubNow = clockMillis.getAsLong() + session.clockOffsetMillis();
+        long toRelease = openggf.timeattack.MassStartRelease.releaseAt(goAt, true) - hubNow;
+        if (toRelease <= 0) return null;
+        ControlMessage.RoundConfig config = session.roundConfig();
+        var track = config == null ? java.util.Optional.<openggf.timeattack.TimeAttackTrackCatalog.Track>empty()
+                : openggf.timeattack.TimeAttackTrackCatalog.arenas().stream()
+                        .filter(t -> t.zone() == config.zone()).findFirst();
+        var colours = nameColours();
+        List<ArenaStartCard.Racer> racers = new ArrayList<>();
+        List<ControlMessage.PlayerInfo> players = new ArrayList<>(session.players());
+        players.sort(java.util.Comparator.comparingInt((ControlMessage.PlayerInfo p) ->
+                p.slot() == session.localSlot() ? 0 : 1).thenComparingInt(ControlMessage.PlayerInfo::slot));
+        for (ControlMessage.PlayerInfo player : players) {
+            racers.add(new ArenaStartCard.Racer(player.displayName(),
+                    colours.getOrDefault(player.slot(), openggf.timeattack.ui.MenuPage.TEXT),
+                    player.slot() == session.localSlot()));
+        }
+        String fallbackTrack = messages == null ? "ARENA" : messages.text("arena_card.fallback_track");
+        return new ArenaStartCard.Card(track.map(openggf.timeattack.TimeAttackTrackCatalog.Track::label).orElse(fallbackTrack),
+                session.launch().config().laps(),
+                competitionFieldSize, Math.max(0, goAt - hubNow), toRelease, racers,
+                session.chatMode().allowsQuickChat() && !session.chatDisabled() ? quickChatKeyLabel() : "");
     }
 
     /** Called on the engine thread when an attached run's level is ready (launch and retry). */
@@ -390,11 +565,22 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     }
 
     public void afterLevelFrame() {
-        if (runtime != null && !session.isWindowOpen() && runtime.isAttemptActive()) {
+        if (runtime != null && !session.isWindowOpen() && runtime.isAttemptActive()
+                && !(competition() && session.phase() == ClientRaceSession.Phase.COUNTDOWN)) {
             runtime.voidCurrentAttempt();
         }
-        remoteGhosts = presentRemoteGhosts("net:",
-                registry.advanceAll(session.localSlot()), session::appearance);
+        advancePresentation();
+    }
+
+    /** One display frame of the remote ghosts and hurt flashes. */
+    private void advancePresentation() {
+        stepPending = false;
+        if (competition()) {
+            remoteGhosts = presentRemoteGhosts(registry.advanceAll(session.localSlot()), session::appearance);
+        } else {
+            remoteGhosts = ghostVisibility.advance(presentRemoteGhosts(
+                    registry.advanceStreaming(session.localSlot()), session::appearance));
+        }
         trackHurt();
     }
 
@@ -407,7 +593,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         hurtFlash.replaceAll((slot, frames) -> frames - 1);
         hurtFlash.values().removeIf(frames -> frames <= 0);
         for (GhostPose ghost : remoteGhosts) {
-            if (!ghost.pose().hurt()) continue;
+            if (ghost.retiring() || !ghost.pose().hurt()) continue;
             try {
                 hurtFlash.put(Integer.parseInt(ghost.slotId().substring("net:".length())), HURT_FLASH_FRAMES);
             } catch (RuntimeException ignored) {
@@ -429,6 +615,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         List<RemoteGhostRegistry.FarPlayer> minimapPlayers = new ArrayList<>(
                 registry.farPlayers(session.localSlot()));
         for (GhostPose ghost : remoteGhosts) {
+            if (ghost.retiring()) continue;
             int slot;
             try {
                 slot = Integer.parseInt(ghost.slotId().substring("net:".length()));
@@ -450,10 +637,77 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
                 session.voteOptions(), session.voteCounts(), session.voteRemainingMillis(),
                 session.lastVoteResultTrackKey(), session.podiumTop(3),
                 local == null ? localRank : local.rank(), nameColours(), session.localSlot(), hudTick,
-                hurtFlash);
+                hurtFlash, runtime == null ? idleCompetitionHud() : runtime.competitionHudState(),
+                closeReason);
     }
 
-    /** Name colours of the players whose look is not stock, by slot. */
+    private openggf.timeattack.CompetitionHudState idleCompetitionHud() {
+        var config = session.roundConfig();
+        if (config == null || !"COMPETITION".equals(config.mode()))
+            return openggf.timeattack.CompetitionHudState.inactive();
+        var kind = com.openggf.mods.run.TrackKind.valueOf(config.trackKind());
+        return competitionHud(new openggf.timeattack.CompetitionHudState(
+                openggf.timeattack.CompetitionRoomSettings.Mode.COMPETITION, kind, 0,
+                kind == com.openggf.mods.run.TrackKind.ARENA ? config.laps() : 0, 0, List.of(), -1, 0, 0, false, 0,
+                openggf.timeattack.CompetitionHudState.MassStartPhase.LOADING, 0,
+                openggf.timeattack.CompetitionHudState.SwapNotice.none(), List.of(), false));
+    }
+
+    @Override
+    public void openRaceChat() {
+        if (session.chatMode().allowsQuickChat() && !session.chatDisabled()) quickChat.open();
+    }
+
+    public openggf.timeattack.CompetitionHudState competitionHudState() {
+        return runtime != null && runtime.isActive() ? runtime.competitionHudState()
+                : competitionHud(openggf.timeattack.CompetitionHudState.inactive());
+    }
+
+    @Override
+    public openggf.timeattack.CompetitionHudState competitionHud(openggf.timeattack.CompetitionHudState local) {
+        var rows = (latestRoundClosed ? finalPlacements : combinedStandings()).stream().map(row ->
+                new openggf.timeattack.CompetitionHudState.PlacementRow(row.rank(), row.displayName(),
+                        row.character(), row.bestTimeFrames(), row.bestLapFrames(), row.lapFrames(),
+                        openggf.timeattack.CompetitionHudState.Outcome.valueOf(row.outcome()),
+                        "FINISHED".equals(row.outcome()) ? "" : row.outcome(),
+                        openggf.timeattack.CompetitionHudState.VerifyState.valueOf(row.verifyState()), row.taintedSwap(), row.slot())).toList();
+        var phase = latestRoundClosed ? openggf.timeattack.CompetitionHudState.MassStartPhase.RELEASED
+                : !levelLoaded ? openggf.timeattack.CompetitionHudState.MassStartPhase.LOADING
+                : holdGameplay() ? openggf.timeattack.CompetitionHudState.MassStartPhase.HELD
+                : session.remainingCountdownMillis() > 0 ? openggf.timeattack.CompetitionHudState.MassStartPhase.COUNTDOWN
+                : openggf.timeattack.CompetitionHudState.MassStartPhase.RELEASED;
+        int estimate = 0;
+        if (runtime != null) {
+            var localResult = (latestRoundClosed ? finalPlacements : combinedStandings()).stream()
+                    .filter(r -> r.slot() == session.localSlot()).findFirst();
+            if (runtime.isAttemptFinished() && localResult.isPresent()) estimate = localResult.get().rank();
+            else {
+                estimate = 1;
+                java.util.Set<Integer> seen = new java.util.HashSet<>();
+                for (var entry : latestGhostFrames.entrySet()) {
+                    if (entry.getKey() == session.localSlot()) continue;
+                    seen.add(entry.getKey());
+                    GhostFrame f = entry.getValue();
+                    if (f.finished() || runtime.progressEstimate(f.progress(), f.x()) > runtime.progressEstimate()) estimate++;
+                }
+                for (var far : registry.farPlayers(session.localSlot())) {
+                    if (!seen.add(far.slot()) || (far.status() & 15) == com.openggf.net.protocol.GhostPackets.ROSTER_STATUS_IDLE) continue;
+                    if ((far.status() & 15) == com.openggf.net.protocol.GhostPackets.ROSTER_STATUS_FINISHED
+                            || runtime.progressEstimate(far.status() >>> 4, far.cellX() * 64) > runtime.progressEstimate()) estimate++;
+                }
+            }
+        }
+        var config = session.roundConfig();
+        var mode = config == null ? local.mode() : openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(config.mode());
+        var kind = config == null ? local.trackKind() : com.openggf.mods.run.TrackKind.valueOf(config.trackKind());
+        return new openggf.timeattack.CompetitionHudState(mode, kind, local.currentLap(),
+                local.lapCount(), local.currentLapFrames(), local.completedLapFrames(), local.bestLapFrames(),
+                estimate, competitionFieldSize, cutoffEndsAtHubMillis > 0,
+                Math.max(0, cutoffEndsAtHubMillis - session.hubNowEstimateMillis()), phase,
+                session.remainingCountdownMillis(), local.swapNotice(), rows,
+                session.room() != null && !session.room().verified());
+    }
+
     private java.util.Map<Integer, Integer> nameColours() {
         java.util.Map<Integer, Integer> colours = new java.util.HashMap<>();
         for (ControlMessage.PlayerInfo player : session.players()) {
@@ -523,11 +777,11 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     }
 
     /** One executed lobby frame's pose; sent only between rounds, where the host relays it. */
-    public void publishLobbyPose(PlayerPose pose) {
+    public void publishLobbyPose(PlayerPose pose, GameSound sound) {
         if (lobbyPublisher == null || !betweenRounds() || !transport.isOpen()) {
             return;
         }
-        lobbyPublisher.onFrame(pose.toGhostFrame(false));
+        lobbyPublisher.onFrame(pose.toGhostFrame(false, LobbyMovement.encode(sound)));
     }
 
     /** The lobby level ended. */
@@ -539,9 +793,14 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
     }
 
     /** Advances the other players' lobby playback by one frame. */
-    public void advanceLobbyGhosts() {
-        lobbyGhosts = presentRemoteGhosts("lobby:", lobbyRegistry.advanceAll(session.localSlot()),
-                session::appearance);
+    public void advanceLobbyGhosts(RunHandle handle) {
+        // Drain buffered poses through countdown, with movement cues confined to the lobby.
+        var ghosts = lobbyRegistry.advanceLobby(session.localSlot(), betweenRounds() && handle != null
+                ? (player, frame) -> {
+                    GameSound sound = LobbyMovement.decode(frame.progress());
+                    if (sound != null) handle.playGhostMovementSound(player, sound);
+                } : null);
+        lobbyGhosts = presentRemoteGhosts("lobby:", ghosts, session::appearance);
     }
 
     /** The other players near this one in the lobby level, named and in their looks. */
@@ -671,12 +930,34 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         }
         transport.sendControl(new ControlMessage.AttemptFinish(
                 attemptOrdinal, timeFrames, firstInputFrame, finishFrame,
+                runtime == null ? List.of() : java.util.Arrays.stream(runtime.lapFrames()).boxed().toList(),
+                runtime == null ? List.of() : java.util.Arrays.stream(runtime.splitFrames()).boxed().toList(),
                 recordingHash,
                 HexFormat.of().formatHex(publisher.streamHashSha256()), null));
     }
 
     @Override
+    public void onCheckpoint(int attempt, int frame, int progress, int x, int y) {
+        if (!terminal && competition()) transport.sendControl(new ControlMessage.CheckpointReached(attempt,frame,progress,x,y));
+    }
+
+    @Override
+    public void onTeleportRequest(int attemptOrdinal, int frame) {
+        if (!terminal && competition()) transport.sendControl(new ControlMessage.TeleportRequest(attemptOrdinal, frame));
+    }
+
+    @Override
+    public void onTeleportOutcome(long swapId, int frame, String outcome) {
+        if (!terminal && competition()) transport.sendControl(new ControlMessage.TeleportOutcome(swapId, frame, outcome));
+    }
+
+    @Override
     public void onAttemptVoided(int attemptOrdinal) {
+        onAttemptVoided(attemptOrdinal, "RETRY");
+    }
+
+    @Override
+    public void onAttemptVoided(int attemptOrdinal, String reason) {
         if (terminal) return;
         requirePublisher();
         if (!publisherActive && pendingAttemptOrdinal == attemptOrdinal) {
@@ -685,7 +966,7 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         }
         publisher.abandonAttempt();
         publisherActive = false;
-        transport.sendControl(new ControlMessage.AttemptReset(attemptOrdinal));
+        transport.sendControl(new ControlMessage.AttemptReset(attemptOrdinal, reason));
     }
 
     private GhostStreamPublisher requirePublisher() {

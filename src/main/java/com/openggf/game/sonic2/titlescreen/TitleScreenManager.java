@@ -1,9 +1,17 @@
 package com.openggf.game.sonic2.titlescreen;
 
+import com.openggf.game.presentation.TitleCharacterPresentation;
+import com.openggf.game.CharacterPresentation.Host;
+import com.openggf.game.CharacterPresentation.TitlePart;
+
 import com.openggf.control.InputHandler;
+import com.openggf.control.PlayerInputState;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
+import com.openggf.game.sonic2.scroll.Sonic2Ripple;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.audio.Sonic2SmpsConstants;
 import com.openggf.game.TitleScreenProvider;
@@ -25,7 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.resources.Sonic2PlcService;
 
@@ -51,7 +59,26 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  *   <li>Lines 192-207 (rows 24-25): Scroll + ripple effect</li>
  * </ul>
  */
-public class TitleScreenManager implements TitleScreenProvider {
+public class TitleScreenManager implements TitleScreenProvider, com.openggf.control.NativeTouchMenu,
+        com.openggf.game.internal.TitleAttractDemo.TitleClock {
+    @Override public boolean showsChoices() { return state == State.ACTIVE && introComplete; }
+
+    private TitleCharacterPresentation titleLead;
+    private TitleCharacterPresentation titleSidekick;
+    private boolean titleCharactersResolved;
+    private void resolveTitleCharacters() {
+        if (titleCharactersResolved) return;
+        titleCharactersResolved = true;
+        titleLead = TitleCharacterPresentation.configured(Host.S2, false);
+        titleSidekick = TitleCharacterPresentation.configured(Host.S2, true);
+        // Exchange presentation owners, never object state or native drawing passes.
+        if (titleLead != null && titleSidekick != null && titleLead.swapsS2Slots()) {
+            var originalLead = titleLead;
+            titleLead = titleSidekick;
+            titleSidekick = originalLead;
+        }
+    }
+
     private static final Logger LOGGER = Logger.getLogger(TitleScreenManager.class.getName());
 
     private static TitleScreenManager instance;
@@ -65,9 +92,11 @@ public class TitleScreenManager implements TitleScreenProvider {
     // Scrolling - camera starts at -0x280 per disassembly line 4447
     private int cameraX = -0x280;
     private int frameCounter = 0;
+    private int attractTitleTicks;
 
     // Fade timing
     private int fadeTimer = 0;
+    private int competitionExitFadePass;
     private static final int FADE_DURATION = 22;
     private static final Palette CLEARED_PALETTE = new Palette();
 
@@ -130,7 +159,31 @@ public class TitleScreenManager implements TitleScreenProvider {
     private boolean spritesInitialized = false;
     private boolean titlePlcPending;
     private boolean competitionMenuReady;
+    private static final int CHOICES_X = 168;
+    private static final int CHOICES_Y = 204;
+    private final RowTap rowTap = new RowTap();
+    private boolean japaneseGraphics;
     private int titleSelection;
+
+    @Override
+    public Tap tapChoice(int x, int y) {
+        if (!showsChoices()) return Tap.IGNORED;
+        for (SpriteMappingPiece piece : nativeMenuPieces()) {
+            int left = xOffset() + CHOICES_X + piece.xOffset();
+            int top = CHOICES_Y + piece.yOffset();
+            if (x < left || x >= left + piece.widthTiles() * 8
+                    || y < top || y >= top + piece.heightTiles() * 8) continue;
+            int row;
+            if (competitionMenuReady && titleSelection == 2) row = 2;
+            else if (piece.yOffset() < 0) row = 0;
+            else row = competitionMenuReady ? 1 : 2;
+            if (rowTap.confirms(row, titleSelection)) return Tap.CONFIRM_WITH_START;
+            titleSelection = row;
+            return Tap.SELECTED;
+        }
+        return Tap.IGNORED;
+    }
+
     private TitleScreenAction exitAction = TitleScreenAction.OTHER;
 
     /** Parent activates the retail three-selection menu only after competition is playable. */
@@ -163,11 +216,16 @@ public class TitleScreenManager implements TitleScreenProvider {
     private final AnimatedSprite logoTopSprite = new AnimatedSprite();
 
     public TitleScreenManager() {
-        this(null);
+        this(null, new Sonic2Ripple());
     }
 
     TitleScreenManager(SonicConfigurationService configService) {
+        this(configService, new Sonic2Ripple());
+    }
+
+    public TitleScreenManager(SonicConfigurationService configService, Sonic2Ripple ripple) {
         this.configService = configService;
+        this.ripple = ripple;
     }
 
     private SonicConfigurationService configuration() {
@@ -281,15 +339,7 @@ public class TitleScreenManager implements TitleScreenProvider {
             {128 + 141, 128 + 81},
     };
 
-    // Ripple scroll data (from SwScrl_RippleData in disassembly)
-    private static final byte[] RIPPLE_DATA = {
-            1, 2, 1, 3, 1, 2, 2, 1, 2, 3, 1, 2, 1, 2, 0, 0,
-            2, 0, 3, 2, 2, 3, 2, 2, 1, 3, 0, 0, 1, 0, 1, 3,
-            1, 2, 1, 3, 1, 2, 2, 1, 2, 3, 1, 2, 1, 2, 0, 0,
-            2, 0, 3, 2, 2, 3, 2, 2, 1, 3, 0, 0, 1, 0, 1, 3,
-            1, 2,
-    };
-    private int rippleIndex = 0;
+    private final Sonic2Ripple ripple;
 
     // CyclingPal_TitleStar palette data (6 colors from "Title Star Cycle.bin")
     // Sega format: 0x0BBB where B = blue, G = green, R = red (each 0-E in steps of 2)
@@ -338,7 +388,14 @@ public class TitleScreenManager implements TitleScreenProvider {
 
     @Override
     public void initialize() {
+        rowTap.clear();
+        japaneseGraphics = configuration().getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS);
+        titleCharactersResolved = false; titleLead = null; titleSidekick = null;
+        clearCompetitionExitPalette();
         LOGGER.info("Initializing title screen");
+
+        // SegaScreen (s2.asm:4095-4099) submits MusID_Stop through PlayMusic.
+        GameServices.audio().playMusicMailboxNativeRequest(Sonic2SmpsConstants.CMD_STOP_ALL);
 
         // Load data if not already loaded
         if (!dataLoader.isDataLoaded()) {
@@ -362,10 +419,10 @@ public class TitleScreenManager implements TitleScreenProvider {
         creditTextCached = false;
         cameraX = -0x280;  // From disassembly: move.w #-$280,(Camera_X_pos).w
         frameCounter = 0;
+        attractTitleTicks = 0;
         introComplete = false;
         musicPlaying = false;
         sonicPaletteLoaded = false;
-        rippleIndex = 0;
         starCycleIndex = 0;
         spritesInitialized = false;
         // Obj0F_Init (s2.asm:27194-27202) discards a retained OPTIONS selection.
@@ -421,9 +478,9 @@ public class TitleScreenManager implements TitleScreenProvider {
         flashingStarSubState = 0; // animate first
         flashingStarWaitCounter = 4; // from disasm: Init sets counter=4 (first wait is shorter)
 
-        // Initialize logo top (non-Japanese = frame $A)
+        // Obj0E_LogoTop_Init (s2.asm:26658-26665) adds the TM piece overseas.
         logoTopSprite.active = true;
-        logoTopSprite.mappingFrame = 0x0A;
+        logoTopSprite.mappingFrame = japaneseGraphics ? 0x0A : 0x0B;
         logoTopSprite.x = 128 + 160;  // 128 + 320/2
         logoTopSprite.y = 128 + 104;
 
@@ -456,7 +513,10 @@ public class TitleScreenManager implements TitleScreenProvider {
             case INTRO_TEXT_FADE_OUT -> updateIntroTextFadeOut(input);
             case FADE_IN -> updateFadeIn(input);
             case ACTIVE -> updateActive(input);
-            case INACTIVE, EXITING -> { }
+            case EXITING -> {
+                if (competitionExitPalette() && competitionExitFadePass < FADE_DURATION) competitionExitFadePass++;
+            }
+            case INACTIVE -> { }
         }
     }
 
@@ -516,9 +576,20 @@ public class TitleScreenManager implements TitleScreenProvider {
         if (segaLogoFadePhase == SegaLogoFadePhase.FADING_OUT) {
             return;
         }
-        GameServices.audio().stopSegaPcm();
+        // TitleScreen (s2.asm:4238-4247) submits MusID_Stop before fading.
+        // zPlaySegaSound (s2.sounddriver.asm:1603-1638) exits when QueueToPlay changes.
+        GameServices.audio().playMusicMailboxNativeRequest(Sonic2SmpsConstants.CMD_STOP_ALL);
         segaLogoFadePhase = SegaLogoFadePhase.FADING_OUT;
         segaLogoFadeTimer = 0;
+    }
+
+    @Override public int attractTitleTicks() { return attractTitleTicks; }
+
+    @Override
+    public void initializeDirectTitle() {
+        rowTap.clear();
+        initialize();
+        beginIntroTextScreen();
     }
 
     private void beginIntroTextScreen() {
@@ -628,31 +699,53 @@ public class TitleScreenManager implements TitleScreenProvider {
     }
 
     private void updateActive(InputHandler input) {
+        // Vint_Title (s2.asm:679-685) debits Demo_Time_left before TitleScreen_Loop.
+        attractTitleTicks++;
         // Auto-scroll background
         cameraX++;
         frameCounter++;
 
         boolean skippedIntro = !introComplete && nativeStartPressed(input);
         updateIntroAnimation(nativeStartPressed(input));
+        // TitleScreen_Loop (s2.asm:4462-4468) scrolls after RunObjects,
+        // including both the intro skip and the Start that exits the menu.
+        ripple.deform(frameCounter);
 
         // Obj0F is spawned only once the intro completes. The Start edge that skips the
         // intro cannot also launch a game in this host iteration.
         if (introComplete) {
             updateMenuSelection(input.logical());
             if (!skippedIntro && nativeStartPressed(input)) {
+                // TitleScreen_Loop (s2.asm:4513-4525) clears Continue_count before branching.
+                var gameState = GameServices.gameStateOrNull();
+                if (gameState != null) {
+                    NativeGameStateOps.restoreContinues(gameState, 0);
+                }
                 exitAction = switch (titleSelection) {
-                    case 0 -> TitleScreenAction.ONE_PLAYER;
+                    case 0 -> requestsNativeLevelSelect(input.logical().player1())
+                            ? TitleScreenAction.LEVEL_SELECT : TitleScreenAction.ONE_PLAYER;
                     case 1 -> TitleScreenAction.TWO_PLAYER;
                     default -> TitleScreenAction.OPTIONS;
                 };
+                competitionExitFadePass = 0;
                 state = State.EXITING;
                 LOGGER.info("Title screen exiting");
             }
         }
     }
 
+    /** TitleScreen_Loop (s2.asm:4533-4550) checks the options unlock and P1's held A. */
+    private static boolean requestsNativeLevelSelect(PlayerInputState player) {
+        if ((player.actionHeldMask() & com.openggf.control.InputActionMasks.ACTION_A) == 0) {
+            return false;
+        }
+        var nativeModes = GameServices.module().getGameService(Sonic2NativeModeProvider.class);
+        return nativeModes != null && nativeModes.optionsState().isLevelSelectUnlocked();
+    }
+
     /** Obj0F_Main (s2.asm:27205-27235), both pad press bytes ORed before ordered tests. */
     private void updateMenuSelection(LogicalInputSnapshot input) {
+        int previousSelection = titleSelection;
         int pressed = input.player1().pressedMask() | input.player2().pressedMask();
         if ((pressed & AbstractPlayableSprite.INPUT_UP) != 0) {
             titleSelection = Math.floorMod(titleSelection - 1, 3);
@@ -669,6 +762,7 @@ public class TitleScreenManager implements TitleScreenProvider {
         if ((pressed & (AbstractPlayableSprite.INPUT_UP | AbstractPlayableSprite.INPUT_DOWN)) != 0) {
             GameServices.audio().playSfx(Sonic2Sfx.BLIP.id);
         }
+        if (titleSelection != previousSelection) rowTap.clear();
     }
 
     /**
@@ -711,11 +805,6 @@ public class TitleScreenManager implements TitleScreenProvider {
             updateFallingStar();
         }
 
-        // Update ripple animation (every 8 frames)
-        if ((frameCounter & 7) == 0) {
-            rippleIndex--;
-        }
-
         // Star sparkle palette cycling (after intro complete, every 8 frames)
         if (introComplete && (frameCounter & 7) == 0) {
             starCycleIndex += 2;
@@ -723,6 +812,14 @@ public class TitleScreenManager implements TitleScreenProvider {
                 starCycleIndex = 0;
             }
         }
+    }
+
+    private void playTitleMusic() {
+        resolveTitleCharacters();
+        // The two resting poses also cover the skip-intro path.
+        TitleCharacterPresentation.playMusic(Sonic2Music.TITLE.id, false,
+                titleLead != null && titleLead.owns(TitlePart.BODY, 0x12) ? titleLead : null,
+                titleSidekick != null && titleSidekick.owns(TitlePart.BODY, 4) ? titleSidekick : null);
     }
 
     private void updateSonic() {
@@ -733,7 +830,7 @@ public class TitleScreenManager implements TitleScreenProvider {
                     // Play title music
                     if (!musicPlaying) {
                         musicPlaying = true;
-                        GameServices.audio().playMusic(Sonic2Music.TITLE.id);
+                        playTitleMusic();
                     }
                 }
             }
@@ -1022,7 +1119,7 @@ public class TitleScreenManager implements TitleScreenProvider {
         // Play title music if not already playing
         if (!musicPlaying) {
             musicPlaying = true;
-            GameServices.audio().playMusic(Sonic2Music.TITLE.id);
+            playTitleMusic();
         }
 
         // Force palette re-upload to apply Sonic palette
@@ -1041,6 +1138,13 @@ public class TitleScreenManager implements TitleScreenProvider {
             return;
         }
 
+        if (competitionExitPalette()) {
+            // MenuScreen (s2.asm:11717-11724) calls
+            // Pal_FadeToBlack (s2.asm:3370-3383):
+            // each colour removes its own first nonzero channel, not a global RGB overlay.
+            gm.setPaletteFadePresentation(com.openggf.graphics.PaletteFadePresentation.Mode.TO_BLACK,
+                    competitionExitFadePass, com.openggf.graphics.PaletteFadePresentation.ALL_LINES);
+        }
         if (state == State.SEGA_LOGO) {
             drawSegaLogo(gm);
             return;
@@ -1245,7 +1349,7 @@ public class TitleScreenManager implements TitleScreenProvider {
         // Native SAT ownership is first-piece-first; reverse for painter submission.
         for (int i = pieces.size() - 1; i >= 0; i--) {
             SpriteMappingPiece piece = pieces.get(i);
-            SpritePieceRenderer.renderPiece(piece, xOffset() + 168, 204, 0, -1, false, false,
+            SpritePieceRenderer.renderPiece(piece, xOffset() + CHOICES_X, CHOICES_Y, 0, -1, false, false,
                     (tile, hFlip, vFlip, palette, x, y) -> {
                         reusableDesc.set(tile | (palette << 13) | (hFlip ? 0x800 : 0)
                                 | (vFlip ? 0x1000 : 0) | (piece.priority() ? 0x8000 : 0));
@@ -1277,6 +1381,20 @@ public class TitleScreenManager implements TitleScreenProvider {
                         reusableDesc,
                         xOffset() + tx * 8,
                         ty * 8);
+            }
+        }
+        // SegaScreen (s2.asm:4149-4155), ObjB1_Init (s2.asm:78638-78643) and
+        // ObjB1_SubObjData (s2.asm:78751-78752) cover the SEGA trademark in Japan.
+        if (japaneseGraphics) {
+            SpriteMappingFrame cover = dataLoader.getSegaGiantSonicMappingFrame(4);
+            if (cover != null) {
+                SpritePieceRenderer.renderPieces(cover.pieces(), xOffset() + SCREEN_WIDTH / 2 + 84,
+                        SCREEN_HEIGHT / 2 - 24, TitleScreenDataLoader.ART_TILE_SEGA_LOGO + 2,
+                        0, false, false, (tile, hFlip, vFlip, palette, x, y) -> {
+                            reusableDesc.set(tile);
+                            gm.renderPatternWithId(TitleScreenDataLoader.SEGA_LOGO_PATTERN_BASE + tile,
+                                    reusableDesc, x, y);
+                        });
             }
         }
         gm.flushPatternBatch();
@@ -1536,7 +1654,31 @@ public class TitleScreenManager implements TitleScreenProvider {
     private void drawSprite(AnimatedSprite sprite) {
         int screenX = sprite.x - 128 + xOffset(); // centre with the logo (0 at native)
         int screenY = sprite.y - 128;
-        spriteRenderer.drawFrameIndex(sprite.mappingFrame, screenX, screenY);
+        resolveTitleCharacters();
+        var owner = sprite == sonicSprite || sprite == sonicHandSprite ? titleLead
+                : sprite == tailsSprite || sprite == tailsHandSprite ? titleSidekick : null;
+        var part = sprite == sonicHandSprite || sprite == tailsHandSprite ? TitlePart.HAND : TitlePart.BODY;
+        if (sprite == sonicSprite || sprite == tailsSprite) {
+            // Obj0E_MaskingSprite_Init (s2.asm:26688-26702), TitleScreen_Loop
+            // (s2.asm:4462-4490): the emblem's mask suppresses body rows 112..175.
+            // Translate that output into clipping, including transparent emblem gaps;
+            // repainting Plane A alone cannot mask a creator's different silhouette.
+            var gm = GameServices.graphics();
+            gm.flushPatternBatch();
+            gm.flushScreenSpace();
+            for (int[] band : new int[][] {{0, 112}, {176, SCREEN_HEIGHT - 176}}) {
+                if (!enableMdScissorRect(gm, 0, band[0], viewportWidth(), band[1])) continue;
+                gm.beginPatternBatch();
+                if (owner == null || !owner.draw(part, sprite.mappingFrame, screenX, screenY))
+                    spriteRenderer.drawFrameIndex(sprite.mappingFrame, screenX, screenY);
+                gm.flushPatternBatch();
+                gm.flushScreenSpace();
+                gm.disableScissor();
+            }
+            gm.beginPatternBatch();
+        } else if (owner == null || !owner.draw(part, sprite.mappingFrame, screenX, screenY)) {
+            spriteRenderer.drawFrameIndex(sprite.mappingFrame, screenX, screenY);
+        }
     }
 
     /**
@@ -1672,7 +1814,7 @@ public class TitleScreenManager implements TitleScreenProvider {
         int screenCols = (viewportWidth() + 7) / 8;
 
         // Ripple index, wrapped
-        int currentRippleIndex = rippleIndex & 0x1F;
+        int currentRippleIndex = ripple.phase() & 0x1F;
 
         // Viewport info for scissor coordinate mapping
         int vpX = gm.getViewportX();
@@ -1690,13 +1832,7 @@ public class TitleScreenManager implements TitleScreenProvider {
             }
 
             // Per-line ripple offset from SwScrl_RippleData
-            int rippleIdx = (currentRippleIndex + line) & 0x3F;
-            int rippleValue = 0;
-            if (rippleIdx < RIPPLE_DATA.length) {
-                rippleValue = RIPPLE_DATA[rippleIdx];
-            }
-
-            int linePixelScroll = pixelScroll + rippleValue;
+            int linePixelScroll = pixelScroll + dataLoader.rippleOffset(currentRippleIndex + line);
             int lineTileScroll = linePixelScroll >> 3;
             int lineSubTile = linePixelScroll & 7;
 
@@ -1802,24 +1938,34 @@ public class TitleScreenManager implements TitleScreenProvider {
         int height = dataLoader.getPlaneAHeight();  // 28
         int ox = xOffset(); // logo is centred, so shift the occlusion with it
 
-        // mdX iterates the logo's own 320-wide space; the curve centre stays at
-        // the logo centre. Scissor/draw are shifted into projection space by ox.
-        for (int mdX = 0; mdX < SCREEN_WIDTH; mdX += LOGO_OCCLUSION_COLUMN_WIDTH) {
-            int mdW = Math.min(LOGO_OCCLUSION_COLUMN_WIDTH, SCREEN_WIDTH - mdX);
-            int startY = getLogoOcclusionStartPixel(mdX + (mdW >> 1));
-            if (startY >= SCREEN_HEIGHT) {
-                continue;
-            }
-
+        int projection = viewportWidth();
+        int vpX = gm.getViewportX();
+        int vpWidth = gm.getViewportWidth();
+        float scaleY = (float) gm.getViewportHeight() / SCREEN_HEIGHT;
+        int step = LOGO_OCCLUSION_COLUMN_WIDTH;
+        int limit = Math.min(SCREEN_WIDTH, width * 8);
+        for (int mdX = 0; mdX < limit; mdX += step) {
             int tx = mdX >> 3;
-            if (tx < 0 || tx >= width) {
-                continue;
-            }
+            int startY = getLogoOcclusionStartPixel(mdX + step / 2);
+            int[] clip = scissorXSpan(mdX + ox, step, projection, vpX, vpWidth);
+            if (clip == null || startY >= SCREEN_HEIGHT) continue;
 
-            if (!enableMdScissorRect(gm, mdX + ox, startY, mdW, SCREEN_HEIGHT - startY)) {
-                continue;
+            // Only strips of the same tile column redraw identical commands.
+            // Sharing a scissor across columns can expose pixels on a scaled
+            // Android surface. Join the projected clips so the rounded right
+            // edge stays where it was at fractional viewport scales.
+            int right = clip[0] + clip[1];
+            int tileEnd = (tx + 1) * 8;
+            while (mdX + step < tileEnd) {
+                int nextX = mdX + step;
+                if (getLogoOcclusionStartPixel(nextX + step / 2) != startY) break;
+                int[] next = scissorXSpan(nextX + ox, step, projection, vpX, vpWidth);
+                if (next == null || next[0] > right) break;
+                right = Math.max(right, next[0] + next[1]);
+                mdX = nextX;
             }
-
+            int clipHeight = Math.max(1, (int) Math.ceil((SCREEN_HEIGHT - startY) * scaleY));
+            gm.enableScissor(clip[0], gm.getViewportY(), right - clip[0], clipHeight);
             gm.beginPatternBatch();
             int startTileRow = Math.max(0, startY >> 3);
             renderPlaneAColumn(gm, map, width, height, tx, startTileRow);
@@ -1906,10 +2052,32 @@ public class TitleScreenManager implements TitleScreenProvider {
         Palette bgPal = dataLoader.getBackgroundPalette();
         if (bgPal != null) {
             Palette.Color backdrop = bgPal.getColor(0);
-            com.openggf.level.PaletteDisplayColor.glClear(backdrop, com.openggf.game.GameServices.graphics());
+            var graphics = com.openggf.game.GameServices.graphics();
+            // MenuScreen (s2.asm:11717-11724) fades the outgoing 2P title's
+            // backdrop along with its CRAM. Keep the campaign title path intact.
+            if (state == State.EXITING && titleSelection == 1) {
+                int rgb = com.openggf.graphics.PaletteFadePresentation.fadeRgb(
+                        backdrop.r & 255, backdrop.g & 255, backdrop.b & 255,
+                        com.openggf.graphics.PaletteFadePresentation.Mode.TO_BLACK, competitionExitFadePass);
+                int displayed = com.openggf.graphics.color.DisplayColorConverter.toPackedRgb(
+                        (rgb >>> 16) & 255, (rgb >>> 8) & 255, rgb & 255,
+                        graphics.getDisplayColorProfile(), graphics.getDisplayColorExpansion());
+                glClearColor(com.openggf.level.PaletteDisplayColor.red(displayed),
+                        com.openggf.level.PaletteDisplayColor.green(displayed),
+                        com.openggf.level.PaletteDisplayColor.blue(displayed), 1);
+            } else com.openggf.level.PaletteDisplayColor.glClear(backdrop, graphics);
         } else {
             glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         }
+    }
+
+    private boolean competitionExitPalette() {
+        return state == State.EXITING && titleSelection == 1;
+    }
+
+    private void clearCompetitionExitPalette() {
+        if (competitionExitPalette()) GameServices.graphics().clearPaletteFadePresentation();
+        competitionExitFadePass = 0;
     }
 
     private boolean finalPalettesWereCleared() {
@@ -1941,11 +2109,14 @@ public class TitleScreenManager implements TitleScreenProvider {
 
     @Override
     public void reset() {
+        titleCharactersResolved = false; titleLead = null; titleSidekick = null;
+        clearCompetitionExitPalette();
         GameServices.audio().stopSegaPcm();
         state = State.INACTIVE;
         flashingStarVisible = false;
         cameraX = -0x280;
         frameCounter = 0;
+        attractTitleTicks = 0;
         fadeTimer = 0;
         introTextTimer = 0;
         segaLogoTimer = 0;
@@ -1970,7 +2141,7 @@ public class TitleScreenManager implements TitleScreenProvider {
 
     @Override
     public boolean isExiting() {
-        return state == State.EXITING;
+        return state == State.EXITING && (titleSelection != 1 || competitionExitFadePass >= FADE_DURATION);
     }
 
     @Override

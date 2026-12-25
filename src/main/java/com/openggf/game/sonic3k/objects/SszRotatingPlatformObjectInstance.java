@@ -221,7 +221,13 @@ public final class SszRotatingPlatformObjectInstance extends AbstractObjectInsta
         sprite.setYSpeed((short) RELEASE_Y_VEL);
         ObjectControlState.none().applyTo(sprite);
         sprite.setObjectMappingFrameControl(false);
+        // loc_45E90 and loc_45FE4 set the roll bit and radii without writing x_pos/y_pos
+        // (sonic3k.asm:91865-91873, 91999-92007).
+        int centreX = sprite.getCentreX();
+        int centreY = sprite.getCentreY();
         sprite.setRolling(true);
+        NativePositionOps.writeXPosPreserveSubpixel(sprite, centreX);
+        NativePositionOps.writeYPosPreserveSubpixel(sprite, centreY);
         sprite.setAir(true);
         sprite.setJumping(true);
         sprite.setAnimationId(Sonic3kAnimationIds.ROLL);

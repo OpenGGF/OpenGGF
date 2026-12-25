@@ -1,14 +1,16 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.stageplay.StageplayObjectCatalog;
 import com.openggf.stageplay.StageplayObjectCatalog.Catalog;
 import com.openggf.stageplay.StageplayObjectCatalog.Context;
@@ -34,8 +36,8 @@ import java.util.Map;
  * Origin: Stageplay complete-cast task, 2026-10-22.
  */
 public final class StageplayObjectCoverageTool {
-    private static final ObjectMapper JSON = new ObjectMapper().addMixIn(Entry.class, EntryJson.class);
-    private static final ObjectMapper OBSERVATIONS_JSON = JsonMapper.builder(JsonFactory.builder()
+    private static final ObjectMapper JSON = EngineMappers.json().addMixIn(Entry.class, EntryJson.class);
+    private static final ObjectMapper OBSERVATIONS_JSON = EngineMappers.jsonBuilder(JsonFactory.builder()
                     .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
@@ -59,7 +61,7 @@ public final class StageplayObjectCoverageTool {
                                     String sceneSha256, int frame, String sourceRevision, String romSha1,
                                     List<String> evidencePaths, SampleResult result, List<String> limitations) {
         public SampleObservation {
-            if (!List.of("s1", "s2", "s3k").contains(gameId)) throw new IllegalArgumentException("Sample gameId must be s1, s2 or s3k");
+            if (!StockGameCatalog.isStockCode(gameId)) throw new IllegalArgumentException("Sample gameId must be one of " + String.join(", ", StockGameCatalog.stockCodes()));
             if (zone < 0 || act < 0 || frame < 0) throw new IllegalArgumentException("Sample zone, act and frame must be non-negative");
             if (objectId < 0 || objectId > 255 || subtype < 0 || subtype > 255)
                 throw new IllegalArgumentException("Sample objectId and subtype must be bytes");
@@ -154,7 +156,7 @@ public final class StageplayObjectCoverageTool {
                         : "REGISTRATION_ONLY",
                 catalogs.size(), Math.multiplyExact((long) catalogs.size(), 256), reasons, List.of(
                         "NEEDS_PREFLIGHT and UNAVAILABLE report registration metadata; actual captures require sample evidence.",
-                        "Registered factories with unobserved visual graphs need preflight, not exclusion: capture a constructor-ready visual, or initialize Free in its native set before capturing the complete appearance. Puppet/Pose never execute those routines.",
+                        "Registered factories with unobserved visual graphs need preflight, not exclusion: capture a constructor-ready visual, or initialize Live in its native set before capturing the complete appearance. Held/Posed never execute those routines.",
                         "All byte IDs 0..255 are included per source context. Dynamic/event-only routines are not falsely declared absent from the ROM.",
                         "Native released-animal factories are separate auxiliary entries, never invented layout IDs. Their native-zone/art-variant tables list provider choices, not proof that all variants are loaded in the selected source.",
                         "Logical source zones/acts follow each native module's existing zone registry. This does not certify that every source context loads.",
@@ -204,14 +206,14 @@ public final class StageplayObjectCoverageTool {
                     .append(context.act()).append(": ").append(escape(context.name())).append('\n');
             for (var auxiliary : group.auxiliaryEntries()) {
                 text.append("\nAuxiliary native routine `").append(auxiliary.key()).append("` (no layout ID): ")
-                        .append(capability(auxiliary.free())).append(" Free; ").append(capability(auxiliary.puppet()))
-                        .append(" Puppet; ").append(capability(auxiliary.pose())).append(" Pose. ")
+                        .append(capability(auxiliary.free())).append(" Live; ").append(capability(auxiliary.puppet()))
+                        .append(" Held; ").append(capability(auxiliary.pose())).append(" Posed. ")
                         .append(escape(String.join("; ", auxiliary.routineCitations()))).append(".\n\n")
                         .append("| Native zone | Art variant | Provider animal type |\n| --- | --- | --- |\n");
                 for (var variant : auxiliary.animalVariants()) text.append('|').append(variant.nativeZone()).append('|')
                         .append(variant.artVariant()).append('|').append(variant.type()).append("|\n");
             }
-            text.append("\n| ID | Native name | Pointer table / factory | Free | Puppet | Pose | Art / animation / citations |\n")
+            text.append("\n| ID | Native name | Pointer table / factory | Live | Held | Posed | Art / animation / citations |\n")
                     .append("| --- | --- | --- | --- | --- | --- | --- |\n");
             for (var entry : group.entries()) {
                 text.append('|').append(String.format("%02X", entry.objectId())).append('|').append(escape(entry.name()))
@@ -257,7 +259,9 @@ public final class StageplayObjectCoverageTool {
             }
             if (!flags.containsKey("out")) throw new IOException("Supply --out PATH");
             String selected = flags.getOrDefault("game", "all");
-            var games = selected.equals("all") ? List.of(GameId.S1, GameId.S2, GameId.S3K) : List.of(GameId.fromCode(selected));
+            var games = selected.equals("all")
+                    ? StockGameCatalog.stockCodes().stream().map(GameId::fromCode).toList()
+                    : List.of(GameId.fromCode(selected));
             String format = flags.getOrDefault("format", "json");
             if (!format.equals("json") && !format.equals("markdown")) throw new IOException("Format must be json or markdown");
             var observations = flags.containsKey("observations") ? readObservations(Path.of(flags.get("observations"))) : List.<SampleObservation>of();
@@ -267,7 +271,7 @@ public final class StageplayObjectCoverageTool {
             output.println(JSON.writeValueAsString(Map.of("ok", true, "report", destination.toAbsolutePath().toString(),
                     "evidence", report.evidence(), "contexts", report.sourceContexts(), "rows", report.objectIdContextRows())));
             return 0;
-        } catch (Exception failure) {
+        } catch (IOException | IllegalArgumentException failure) {
             try { output.println(JSON.writeValueAsString(Map.of("ok", false, "error",
                     failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()))); }
             catch (IOException impossible) { throw new IllegalStateException(impossible); }

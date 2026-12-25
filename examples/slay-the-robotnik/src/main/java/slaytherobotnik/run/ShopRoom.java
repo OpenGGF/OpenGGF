@@ -45,7 +45,7 @@ public final class ShopRoom implements Room {
         Rng rng = state.rngs().stream(RunRngs.MERCHANT);
         RewardGenerator gen = new RewardGenerator(state);
         List<String> used = new ArrayList<>();
-        String[] types = {CardType.ATTACK, CardType.ATTACK, CardType.SKILL, CardType.SKILL, CardType.POWER};
+        CardType[] types = {CardType.ATTACK, CardType.ATTACK, CardType.SKILL, CardType.SKILL, CardType.POWER};
         int saleSlot = rng.nextInt(types.length);
         for (int i = 0; i < types.length; i++) {
             String rarity = shopRarity(rng);
@@ -179,7 +179,7 @@ public final class ShopRoom implements Room {
         if (removalUsed || state.rings() < removalPrice() || state.removableCards().isEmpty()) {
             return false;
         }
-        run.openDeckChoice(new DeckChoice("Choose a card to remove.", state.removableCards(), 0, 1,
+        run.openDeckChoice(new DeckChoice(slaytherobotnik.core.Msg.of("choice.remove", "count", 1), state.removableCards(), 0, 1,
                 DeckChoice.REMOVE, chosen -> {
                     if (chosen.isEmpty()) {
                         return;

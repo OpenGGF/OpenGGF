@@ -7,6 +7,7 @@ import com.openggf.net.protocol.GhostPackets;
 import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 
 /** Adaptive jitter-buffered playback for one remote cosmetic ghost. */
 @com.openggf.game.ModApi
@@ -35,6 +36,12 @@ public final class RemoteGhostPlayback {
     private int velocityY;
     private int cleanStreak;
     private boolean stalled;
+    private int wrapWidth, wrapHeight;
+    void geometry(int width, int height) { wrapWidth = width; wrapHeight = height; }
+    private static int delta(int value, int wrap) {
+        return wrap > 0 ? Math.floorMod(value + wrap / 2, wrap) - wrap / 2 : value;
+    }
+    private static int position(int value, int wrap) { return wrap > 0 ? Math.floorMod(value, wrap) : clampU16(value); }
 
     public void onEntry(GhostPackets.AggregateEntry entry) {
         if (entry.startFrameIndex() < 0 || entry.frameCount() < 1
@@ -70,22 +77,36 @@ public final class RemoteGhostPlayback {
     }
 
     public Optional<RenderState> advance() {
+        return advance(null);
+    }
+
+    Optional<RenderState> advance(Consumer<GhostFrame> onSample) {
         if (cursor < 0) {
             if (newestIndex + 1 < delay) {
                 return Optional.empty();
             }
             cursor = frames.containsKey(0) ? 0 : frames.firstKey();
-            return clean(cursor, false);
+            return clean(cursor, false, onSample);
+        }
+        if (stalled && newestIndex > cursor && !frames.containsKey(cursor + 1)) {
+            // Relevance can skip a span of the stream. Resume from the first
+            // available sample instead of projecting across the missing span.
+            cursor = frames.higherKey(cursor);
+            return clean(cursor, true, null);
         }
         int backlog = newestIndex - cursor;
         if (backlog > SNAP_BACKLOG_FRAMES) {
             cursor = newestIndex - delay;
-            return clean(cursor, true);
+            return clean(cursor, true, null);
         }
         int step = backlog > delay + CATCHUP_SLACK_FRAMES ? 2 : 1;
         if (cursor + step <= newestIndex) {
+            // A two-frame catch-up still crosses both samples. A snap skips stale events.
+            if (step == 2 && onSample != null && frames.containsKey(cursor + 1)) {
+                onSample.accept(frames.get(cursor + 1));
+            }
             cursor += step;
-            return clean(cursor, false);
+            return clean(cursor, false, onSample);
         }
         return dry();
     }
@@ -107,15 +128,16 @@ public final class RemoteGhostPlayback {
         return newestIndex > cursor;
     }
 
-    private Optional<RenderState> clean(int index, boolean snapped) {
+    private Optional<RenderState> clean(int index, boolean snapped, Consumer<GhostFrame> onSample) {
         GhostFrame frame = frames.get(index);
         if (frame == null) {
             return dry();
         }
+        if (onSample != null) onSample.accept(frame);
         GhostFrame previous = frames.get(index - 1);
         if (previous != null) {
-            velocityX = frame.x() - previous.x();
-            velocityY = frame.y() - previous.y();
+            velocityX = delta(frame.x() - previous.x(), wrapWidth);
+            velocityY = delta(frame.y() - previous.y(), wrapHeight);
         }
         extrapolated = 0;
         stalled = false;
@@ -137,10 +159,10 @@ public final class RemoteGhostPlayback {
         if (extrapolated < EXTRAPOLATE_MAX_FRAMES) {
             extrapolated++;
             GhostFrame projected = new GhostFrame(
-                    clampU16(last.x() + velocityX * extrapolated),
-                    clampU16(last.y() + velocityY * extrapolated),
+                    position(last.x() + velocityX * extrapolated, wrapWidth),
+                    position(last.y() + velocityY * extrapolated, wrapHeight),
                     last.mappingFrame(), last.hFlip(), last.vFlip(), last.finished(),
-                    last.priorityBucket(), last.highPriority(), last.hurt());
+                    last.priorityBucket(), last.highPriority(), last.hurt(), last.progress(), last.secondaryPath(), last.shoeKind());
             return Optional.of(new RenderState(projected, 1.0f, false));
         }
         stalled = true;

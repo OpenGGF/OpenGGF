@@ -1,7 +1,7 @@
 package com.openggf.game.sonic2.render;
 
-import static org.lwjgl.opengl.GL11.GL_VIEWPORT;
-import static org.lwjgl.opengl.GL11.glGetIntegerv;
+import static com.openggf.platform.gl.GL.GL_VIEWPORT;
+import static com.openggf.platform.gl.GL.glGetIntegerv;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;

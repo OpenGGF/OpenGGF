@@ -52,7 +52,7 @@ class TestArchitecturalSourceGuard {
                 WorldSession publishedWorld(); boolean editorPlaytestActive(); AudioLogicalSnapshot captureAudioIfEnabled();
                 void fadeMusic(); RgbaImage captureViewportThumbnail(); int thumbnailWidth(); int thumbnailHeight();
                 SuspendedSettings suspendSettings(); SuspendedGame.CameraPosition captureCameraPosition();
-                void resumeSettings(SuspendedSettings settings, MasterTitleScreen.GameEntry entry, boolean inLevel);
+                void resumeSettings(SuspendedSettings settings, MasterTitleEntry entry, boolean inLevel);
                 void restoreCamera(SuspendedGame.CameraPosition position); void restoreAudio(AudioLogicalSnapshot snapshot);
                 """,
             "HubEffects", """
@@ -150,6 +150,7 @@ class TestArchitecturalSourceGuard {
     }
 
     private static final String TITLE_CARD_LIFECYCLE_PATH = "com/openggf/GameLoopTitleCardLifecycle.java";
+    private static final String NATIVE_TITLE_CARD_ITERATION_PATH = "com/openggf/NativeTitleCardIteration.java";
     private static final String TITLE_CARD_HOST_CONTRACT = """
         LevelManager level(); SpriteManager sprites(); Camera camera(); InputHandler input();
         GameModule module(); GameMode currentMode(); boolean endOfLevelActive();
@@ -316,7 +317,8 @@ class TestArchitecturalSourceGuard {
         String root = "class GameLoop { private final GameLoopSpecialStageLifecycle specialStageLifecycle = null; "
                 + "private boolean specialStageRewindBoundaryThisFrame; private final GameLoopSpecialStageInput specialStagePacingInput = null; }";
         String owner = "final class GameLoopSpecialStageLifecycle { " + String.join(" ", SPECIAL_STAGE_FIELDS)
-                + " GameLoopSpecialStageLifecycle(Host host, AudioManager audioManager) { this.host = host; this.audioManager = audioManager; } "
+                + " GameLoopSpecialStageLifecycle(Host host, AudioManager audioManager, Supplier<AttractDemoPlayback> attractPlayback) { "
+                + "this.host = host; this.audioManager = audioManager; this.attractPlayback = attractPlayback; } "
                 + "interface Host { " + SPECIAL_STAGE_HOST_CONTRACT + " } "
                 + SPECIAL_STAGE_METHODS.stream().sorted().map(name -> "void " + name + "() {}")
                         .collect(java.util.stream.Collectors.joining(" ")) + " }";
@@ -340,6 +342,9 @@ class TestArchitecturalSourceGuard {
         assertFalse(specialStageOwnershipViolations(root, owner.replace("void notifyModeChanged(GameMode oldMode);",
                 "void runWholeFrame(Runnable frame);")).isEmpty(), "no concealed whole-frame callback");
         assertFalse(specialStageOwnershipViolations(root, owner.replace("this.host = host;", "this.host = host; host.module();")).isEmpty(), "constructor has no eager Host reads");
+        assertFalse(specialStageOwnershipViolations(root, owner.replace("this.attractPlayback = attractPlayback;",
+                "this.attractPlayback = attractPlayback; attractPlayback.get();")).isEmpty(),
+                "constructor has no eager attract playback reads");
         assertFalse(specialStageOwnershipViolations(root.replace("class GameLoop {", "class GameLoop { private ResultsScreen mirror;"), owner).isEmpty());
     }
 
@@ -374,8 +379,8 @@ class TestArchitecturalSourceGuard {
         Matcher host = Pattern.compile("interface\\s+Host\\s*\\{([^}]*)}").matcher(ownerCode);
         if (!host.find() || !host.group(1).replaceAll("\\s+", "").equals(SPECIAL_STAGE_HOST_CONTRACT.replaceAll("\\s+", "")))
             violations.add("host retains narrow typed live capabilities");
-        Matcher constructor = Pattern.compile("GameLoopSpecialStageLifecycle\\(Host host, AudioManager audioManager\\)\\s*\\{([^}]*)}").matcher(ownerCode);
-        if (!constructor.find() || !constructor.group(1).replaceAll("\\s+", "").equals("this.host=host;this.audioManager=audioManager;"))
+        Matcher constructor = Pattern.compile("GameLoopSpecialStageLifecycle\\(Host host, AudioManager audioManager, Supplier<AttractDemoPlayback> attractPlayback\\)\\s*\\{([^}]*)}").matcher(ownerCode);
+        if (!constructor.find() || !constructor.group(1).replaceAll("\\s+", "").equals("this.host=host;this.audioManager=audioManager;this.attractPlayback=attractPlayback;"))
             violations.add("constructor only retains collaborators");
         return violations;
     }
@@ -572,12 +577,13 @@ class TestArchitecturalSourceGuard {
                 "liveCapturePresentation.present(");
         assertOrdered(source, "handleLiveCaptureShortcut();",
                 "updateDisplayShaderInput()");
-        assertTrue(source.contains("createLiveFrameRuntime(new LiveEndpoints(this::renderScheduledFrame, () -> glfwSwapBuffers(window),"));
+        assertTrue(source.contains("createLiveFrameRuntime(new LiveEndpoints(this::renderScheduledFrame, window::swapBuffers,"));
         // Engine.loop polls, iterates and waits; the runtime owns its clock and the swap interval.
-        assertTrue(source.contains("org.lwjgl.glfw.GLFW::glfwSwapInterval, displayWindowController::output,"));
+        assertTrue(source.contains("window::swapInterval, () -> {"));
+        assertTrue(source.contains("var output = window.output();"));
         assertTrue(source.contains("() -> com.openggf.audio.AudioManagerInternalAccess.speakerRateRegulated(audioManager), System::nanoTime));"));
         assertTrue(source.contains("waitForFrameDeadline(liveFrames.iterate().wakeAtNanos());"));
-        assertEquals(1, source.split("glfwSwapInterval", -1).length - 1,
+        assertEquals(1, Pattern.compile("window\\s*(?:::|\\.)\\s*swapInterval").matcher(source).results().count(),
                 "LiveFrameRuntime is the sole live swap-interval writer");
         assertTrue(source.contains("sceneFocusPresentation.swapPrepared(swap, liveSceneSubmissionsBefore, gameLoop.modSceneHost.renderedSubmissions())"));
         String coordinator = Files.readString(SRC_MAIN.resolve("com/openggf/LiveFrameRuntime.java"));
@@ -685,10 +691,10 @@ class TestArchitecturalSourceGuard {
             BONUS_SESSION_PATH, 357,
             SPECIAL_STAGE_LIFECYCLE_PATH, 571,
             TITLE_CARD_LIFECYCLE_PATH, 253,
-            GAME_LOOP_PATH, 2367
+            GAME_LOOP_PATH, 2360
     );
     private static final List<String> ENGINE_LARGE_METHOD_OWNERS = List.of(
-            "Engine#init()", "Engine#renderAdvancedFrame(FrameAdvance,boolean,boolean)");
+            "Engine#renderAdvancedFrame(FrameAdvance,boolean,boolean)");
     private static final int ENGINE_LARGE_METHOD_THRESHOLD = 100;
     private static final Map<String, Integer> ROOT_CONCRETE_SONIC_REFERENCE_BUDGETS = Map.of(
             ENGINE_PATH, 0,
@@ -696,41 +702,32 @@ class TestArchitecturalSourceGuard {
     );
     private static final int OBJECT_MANAGER_CONCRETE_SONIC_REFERENCE_BUDGET = 0;
     private static final int LOW_LEVEL_GAMEPLAY_SERVICE_LOOKUP_BUDGET = 0;
+    /**
+     * Line ceilings for root mode/render dispatchers. Growth past a ceiling fails;
+     * shrinking passes until the slack exceeds {@link #rootDispatchStaleSlackLimit},
+     * at which point the ceiling must be lowered to the extracted size.
+     */
     private static final List<MethodBudget> ROOT_DISPATCH_METHOD_BUDGETS = List.of(
             new MethodBudget(ENGINE_PATH, "draw", 3),
-            new MethodBudget(ENGINE_PATH, "init", 156),
-            // 2026-07-02: display 206 -> 217 for the live-rewind VHS picture-search
-            // pass (RewindVhsEffectPass.apply between the fade pass and the
-            // PRESENTATION display-shader phase; the pass itself is a collaborator).
-            // 2026-07-02: display 217 -> 220 for the final-review fix hoisting the
-            // zero-intensity check above the RewindVhsEffectPass.apply call so the
-            // config lookups and gameLoop accessors are skipped when intensity==0.
-            // 2026-07-03: display 220 -> 221 for the rewind.vhsTearBands config
-            // argument threaded into the RewindVhsEffectPass.apply call.
-            // 2026-07-04: display 221 -> 228 for the time-attack HUD render call
-            // (gameLoop.renderTimeAttackHud) added by the solo-ghost-racing
-            // phase-1 HUD-overlay task; not re-ratcheted at the time.
+            new MethodBudget(ENGINE_PATH, "init", 43),
             // The profiling wrappers must not conceal growth in the actual dispatchers.
             new MethodBudget(ENGINE_PATH, "display", 4),
             // The live advance/presentation extraction keeps each new owner ratcheted.
             new MethodBudget(ENGINE_PATH, "displayFrame", 5),
-            new MethodBudget(ENGINE_PATH, "renderScheduledFrame", 32),
+            new MethodBudget(ENGINE_PATH, "renderScheduledFrame", 27),
             new MethodBudget(ENGINE_PATH, "advanceFrame", 32),
             new MethodBudget(ENGINE_PATH, "renderAdvancedFrame", 153),
-            // 2026-07-07: stepInternal 213 -> 235 in the develop->next merge (develop's
-            // bonus-stage rewind capture/engage hooks stack onto next's time-attack hooks).
-            new MethodBudget(TITLE_CARD_LIFECYCLE_PATH, "update", 86),
+            // Ordinary and controlled hosts share the locked-title iteration.
+            new MethodBudget(TITLE_CARD_LIFECYCLE_PATH, "update", 23),
+            new MethodBudget(NATIVE_TITLE_CARD_ITERATION_PATH, "run", 76),
             new MethodBudget(TITLE_CARD_LIFECYCLE_PATH, "enterTitleCard", 47),
             new MethodBudget(TITLE_CARD_LIFECYCLE_PATH, "exitTitleCard", 65),
             new MethodBudget(TITLE_CARD_LIFECYCLE_PATH, "runInputNeutralTitleCardPlayerPrelude", 19),
-            new MethodBudget(GAME_LOOP_PATH, "stepInternal", 52),
-            // 2026-10-27: native code mods remove the obsolete boot-notice dispatch.
-            new MethodBudget(GAME_LOOP_PATH, "stepInternalBody", 256),
-            new MethodBudget(BONUS_SESSION_PATH, "doExitBonusStage", 90),
+            new MethodBudget(GAME_LOOP_PATH, "stepInternal", 42),
+            new MethodBudget(GAME_LOOP_PATH, "stepInternalBody", 239),
+            new MethodBudget(BONUS_SESSION_PATH, "doExitBonusStage", 74),
             new MethodBudget(SPECIAL_STAGE_LIFECYCLE_PATH, "updateSpecialStageInput", 9),
-            new MethodBudget(ENDING_SESSION_PATH, "loadEndingDemoZone", 84),
-            // 2026-08-26: exact merged spans after title-card destination/return
-            // synthesis and bonus-stage rewind-adapter handoff.
+            new MethodBudget(ENDING_SESSION_PATH, "loadEndingDemoZone", 29),
             new MethodBudget(SPECIAL_STAGE_LIFECYCLE_PATH, "enterTitleCardFromResults", 8),
             new MethodBudget(BONUS_SESSION_PATH, "enterBonusStage", 22)
     );
@@ -1255,15 +1252,75 @@ class TestArchitecturalSourceGuard {
                         + " moved to " + method.identity() + "; review and retarget the owner explicitly");
                 continue;
             }
-            if (method.lineCount() != budget.maxLines()) {
-                violations.add(budget.relativePath() + "#" + budget.methodName()
-                        + " is " + method.lineCount() + " lines; budget is "
-                        + budget.maxLines()
-                        + ". Extract mode/render work before growth; lower stale budgets after extraction.");
+            String violation = rootDispatchBudgetViolation(
+                    budget.relativePath() + "#" + budget.methodName(), method.lineCount(), budget.maxLines());
+            if (violation != null) {
+                violations.add(violation);
             }
         }
 
         assertNoViolations("Root mode/render dispatcher size ratchet failed", violations);
+    }
+
+    /** Largest shrink below a ceiling that passes without re-pinning: more than 20 lines and 20%. */
+    static int rootDispatchStaleSlackLimit(int maxLines) {
+        return Math.max(20, maxLines / 5);
+    }
+
+    /**
+     * Returns the ratchet violation for a dispatcher of {@code lineCount} lines under a
+     * {@code maxLines} ceiling, or {@code null} when it is within the ceiling and its
+     * slack does not exceed {@link #rootDispatchStaleSlackLimit}.
+     */
+    static String rootDispatchBudgetViolation(String owner, int lineCount, int maxLines) {
+        if (lineCount > maxLines) {
+            return owner + " is " + lineCount + " lines; ceiling is " + maxLines
+                    + ". Extract mode/render work into a collaborator before growing the dispatcher.";
+        }
+        int slack = maxLines - lineCount;
+        if (slack > rootDispatchStaleSlackLimit(maxLines)) {
+            return owner + " is " + lineCount + " lines; ceiling is " + maxLines
+                    + " (" + slack + " lines of stale slack). Lower the stale ceiling to "
+                    + lineCount + " after extraction.";
+        }
+        return null;
+    }
+
+    @Test
+    void rootDispatchBudgetAcceptsExactMatch() {
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 156, 156));
+    }
+
+    @Test
+    void rootDispatchBudgetAcceptsModestShrink() {
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 150, 156));
+        // 31 lines of slack is within 20% of a 156-line ceiling.
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 125, 156));
+    }
+
+    @Test
+    void rootDispatchBudgetRejectsGrowthByOneLine() {
+        String violation = rootDispatchBudgetViolation("Owner#m", 157, 156);
+        assertTrue(violation != null && violation.contains("Extract mode/render work"), violation);
+    }
+
+    @Test
+    void rootDispatchBudgetRejectsStaleSlackBeyondBothThresholds() {
+        // 32 lines of slack exceeds both 20 lines and 20% (31) of a 156-line ceiling.
+        String violation = rootDispatchBudgetViolation("Owner#m", 124, 156);
+        assertTrue(violation != null && violation.contains("Lower the stale ceiling to 124"), violation);
+        // 21 lines of slack on a 100-line ceiling exceeds 20 lines and 20%.
+        assertTrue(rootDispatchBudgetViolation("Owner#m", 79, 100) != null);
+    }
+
+    @Test
+    void rootDispatchBudgetAcceptsSmallCeilingWhenSlackIsTwentyLinesOrFewer() {
+        // 20% of a 42-line ceiling is 8 lines; the 20-line floor still applies.
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 22, 42));
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 0, 20));
+        assertTrue(rootDispatchBudgetViolation("Owner#m", 21, 42) != null);
+        // Exactly 20% (and more than 20 lines) is still within the limit.
+        assertEquals(null, rootDispatchBudgetViolation("Owner#m", 80, 100));
     }
 
     @Test
@@ -1284,6 +1341,20 @@ class TestArchitecturalSourceGuard {
 
         assertTrue(!source.contains("GameServices."),
                 "LevelFrameStep must receive frame dependencies through LevelFrameContext, not GameServices");
+    }
+
+    @Test
+    void bossesEnterDefeatThroughTheSharedConfirmation() throws IOException {
+        Pattern bypass = Pattern.compile("\\bonDefeatStarted\\s*\\(\\s*\\)(?!\\s*(?:\\{|throws\\b))"
+                + "|::\\s*onDefeatStarted\\b");
+        List<String> violations = new ArrayList<>();
+        for (Path file : productionFiles()) {
+            String relative = relative(file);
+            if (!relative.equals("com/openggf/level/objects/boss/AbstractBossInstance.java")) {
+                violations.addAll(scanPattern(relative, Files.readString(file), bypass));
+            }
+        }
+        assertNoViolations("Bosses must enter defeat through AbstractBossInstance.beginDefeat()", violations);
     }
 
     @Test
@@ -1406,18 +1477,19 @@ class TestArchitecturalSourceGuard {
     void levelManagerDelegatesTransientOscillationAndRespawnHandoffs() throws IOException {
         String levelManager = stripCommentsAndStrings(Files.readString(
                 SRC_MAIN.resolve("com/openggf/level/LevelManager.java")));
-        String gameLoop = stripCommentsAndStrings(Files.readString(
-                SRC_MAIN.resolve("com/openggf/GameLoop.java")));
         String checkpointCoordinator = stripCommentsAndStrings(Files.readString(
                 SRC_MAIN.resolve("com/openggf/level/LevelCheckpointCoordinator.java")));
 
         assertTrue(!levelManager.contains("suppressGlobalOscillationForTitleCardPass"),
                 "Title-card oscillator suppression belongs to OscillationManager");
         String titleCardLifecycle = stripCommentsAndStrings(Files.readString(
-                SRC_MAIN.resolve("com/openggf/GameLoopTitleCardLifecycle.java")));
-        assertTrue(gameLoop.contains("OscillationManager.suppressNextFrames(1)")
-                        || titleCardLifecycle.contains("OscillationManager.suppressNextFrames(1)"),
-                "The GameLoop title-card path should arm the oscillator-owned one-shot suppression directly");
+                SRC_MAIN.resolve(TITLE_CARD_LIFECYCLE_PATH)));
+        String nativeTitleCardIteration = stripCommentsAndStrings(Files.readString(
+                SRC_MAIN.resolve(NATIVE_TITLE_CARD_ITERATION_PATH)));
+        assertTrue(titleCardLifecycle.contains("NativeTitleCardIteration.run("),
+                "The GameLoop title-card path should use the shared native title iteration");
+        assertTrue(nativeTitleCardIteration.contains("OscillationManager.suppressNextFrames(1)"),
+                "The shared native title iteration should arm oscillator-owned one-shot suppression directly");
         String frameUpdater = stripCommentsAndStrings(Files.readString(
                 SRC_MAIN.resolve("com/openggf/level/LevelFrameRuntimeUpdater.java")));
         assertTrue(frameUpdater.indexOf("consumeSuppressedUpdate(")
@@ -2314,11 +2386,14 @@ class TestArchitecturalSourceGuard {
     }
 
     @Test
-    void sampleSourceBudgetIgnoresCommentsAndBlankLines() {
+    void sampleSourceBudgetIgnoresCommentsBlankLinesAndModApiMarkers() {
         SourceFile source = SourceFile.fromText("""
+                @com.openggf.game.ModApi
                 class Budgeted {
                     // This comment documents a non-obvious invariant.
 
+                    @EngineOnly
+                    @Deprecated
                     void work() {
                         run();
                     }
@@ -2326,13 +2401,14 @@ class TestArchitecturalSourceGuard {
                     /*
                      * Multi-line explanations should not consume architecture budget.
                      */
+                    @com.openggf.game.EngineOnly
                     void moreWork() {
                         runAgain();
                     }
                 }
                 """);
 
-        assertEquals(8, source.effectiveSourceLineCount());
+        assertEquals(9, source.effectiveSourceLineCount());
     }
 
     @Test
@@ -2402,6 +2478,53 @@ class TestArchitecturalSourceGuard {
 
         assertEquals(List.of(new MethodSpan("work", "Example#work()", 2, 10),
                 new MethodSpan("following", "Example#following()", 11, 11)), source.methods());
+    }
+
+    /**
+     * Genesis Plus GX is licensed non-commercial, which GPL-3.0-only cannot carry, so Sonic CD
+     * production code may name it only as the measured reference (BizHawk's core), never cite its
+     * source files, lines or commit as the origin of behaviour. Scoped to the Sonic CD packages: the
+     * S3K timing owners still cite it and are outside this rule (see the LICENCE lane report).
+     */
+    @Test
+    void sonicCdProductionSourcesDoNotCiteGenesisPlusGxSource() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (String root : List.of("com/openggf/game/soniccd", "com/openggf/data/cd")) {
+            for (Path file : productionFilesUnder(root)) {
+                String relative = SRC_MAIN.relativize(file).toString().replace('\\', '/');
+                violations.addAll(genesisPlusGxSourceCitations(relative, Files.readString(file)));
+            }
+        }
+        assertNoViolations("Sonic CD sources must not cite Genesis Plus GX source as the origin of behaviour", violations);
+    }
+
+    @Test
+    void genesisPlusGxCitationSamplesFailWhileMeasuredReferencesPass() {
+        for (String cited : List.of("// pcm_run, core/cd_hw/pcm.c", " * Semantics: GPGX 051d430d3d1b, gfx_start",
+                " * one timer clock = 384 cycles, gpgx scd.c:1453-1454", "// derived from gfx.c (gfx_render)",
+                " * Genesis Plus GX 051d430d, cdd.c")) {
+            assertFalse(genesisPlusGxSourceCitations("Sample.java", cited).isEmpty(), cited);
+        }
+        for (String measured : List.of(" * Under BizHawk 2.11 (gpgx, BIOS US 1.10) the fade takes 19 frames",
+                "// Native (Genesis Plus GX) runs the drive at 59.937 frames a second",
+                " * measured under BizHawk 2.11 by tools/soniccd/pcm_native_run.py", "// see CdPcmDevice.java")) {
+            assertTrue(genesisPlusGxSourceCitations("Sample.java", measured).isEmpty(), measured);
+        }
+    }
+
+    private static final Pattern GENESIS_PLUS_GX_SOURCE_CITATION = Pattern.compile(
+            "(?i)core/cd_hw/|\\b(?:gfx|pcm|scd|cdd|cdc|mem68k|m68kcpu)\\.[ch]\\b"
+                    + "|\\b(?:gpgx|genesis plus gx)\\s+[0-9a-f]{7,40}\\b");
+
+    private static List<String> genesisPlusGxSourceCitations(String relative, String source) {
+        List<String> violations = new ArrayList<>();
+        String[] lines = source.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            if (GENESIS_PLUS_GX_SOURCE_CITATION.matcher(lines[i]).find()) {
+                violations.add(relative + ":" + (i + 1) + " - " + lines[i].strip());
+            }
+        }
+        return violations;
     }
 
     private static List<Path> productionFiles() throws IOException {
@@ -2684,7 +2807,7 @@ class TestArchitecturalSourceGuard {
             return (int) stripComments(text).lines()
                     .filter(line -> !line.isBlank())
                     // Compatibility metadata does not grow runtime implementation complexity.
-                    .filter(line -> !line.trim().matches("@(?:com\\.openggf\\.game\\.)?ModApi"))
+                    .filter(line -> !line.trim().matches("@(?:com\\.openggf\\.game\\.)?(?:ModApi|EngineOnly)"))
                     .count();
         }
 

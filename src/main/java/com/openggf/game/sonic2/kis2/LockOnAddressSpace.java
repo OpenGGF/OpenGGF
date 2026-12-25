@@ -81,6 +81,23 @@ public final class LockOnAddressSpace {
                 + " is outside the lock-on address space");
     }
 
+    /** Maps a cartridge-local offset to the corresponding address on the lock-on bus. */
+    public static int busAddress(Window window, int localAddress) {
+        int address = Math.addExact(windowStart(window), localAddress);
+        if (localAddress < 0 || windowOf(address) != window) {
+            throw new IllegalArgumentException("Local address is outside the " + window + " window");
+        }
+        return address;
+    }
+
+    private static int windowStart(Window window) {
+        return switch (window) {
+            case SK -> Kis2Constants.SK_WINDOW_START;
+            case S2 -> Kis2Constants.S2_WINDOW_START;
+            case CHIP -> Kis2Constants.CHIP_WINDOW_START;
+        };
+    }
+
     public Optional<Read> resolve(long address) {
         Window window = windowOf(address);
         RomByteReader reader = switch (window) {
@@ -91,11 +108,7 @@ public final class LockOnAddressSpace {
         if (reader == null) {
             return Optional.empty();
         }
-        int local = (int) (address - switch (window) {
-            case SK -> Kis2Constants.SK_WINDOW_START;
-            case S2 -> Kis2Constants.S2_WINDOW_START;
-            case CHIP -> Kis2Constants.CHIP_WINDOW_START;
-        });
+        int local = (int) (address - windowStart(window));
         if (local >= reader.size()) {
             return Optional.empty();
         }

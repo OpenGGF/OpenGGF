@@ -55,7 +55,8 @@ class TestSceneVisitEffectAdmission {
 
         assertFalse(result.donorMusic());
         assertTrue(result.localSfx());
-        verify(library).sourceRom("s1");
+        verify(library, org.mockito.Mockito.times(2)).sourceRom("s1");
+        verify(audio).setSceneMusicVolumePercent(40);
         verify(audio).playMusic(11);
         verify(audio).setMusicTempoPercent(75);
         verify(audio).playSfx(12);
@@ -97,6 +98,12 @@ class TestSceneVisitEffectAdmission {
                 () -> retired.context.audio().playMusic("unknown", 1));
         assertThrows(IllegalArgumentException.class,
                 () -> retired.context.audio().setMusicTempoPercent(101));
+        assertThrows(IllegalArgumentException.class,
+                () -> retired.context.audio().setMusicVolumePercent(101));
+        assertThrows(IllegalArgumentException.class,
+                () -> retired.context.audio().playSfx("unknown", 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> retired.context.audio().playSfx("s1", -1));
         assertThrows(IllegalArgumentException.class,
                 () -> retired.context.audio().playSfx("../foreign"));
     }
@@ -209,10 +216,24 @@ class TestSceneVisitEffectAdmission {
         verify(audio).setScenePcmSource(null);
     }
 
+    @Test
+    void theScenesMusicVolumeEndsWithTheScene() {
+        AudioManager audio = mock(AudioManager.class);
+        var scene = new CapturingScene();
+        host.open(owned(scene), services(audio, null, () -> { }, () -> { }), 320, 224);
+        scene.context.audio().setMusicVolumePercent(0);
+        host.close();
+        var order = org.mockito.Mockito.inOrder(audio);
+        order.verify(audio).setSceneMusicVolumePercent(0);
+        order.verify(audio).setSceneMusicVolumePercent(100);
+    }
+
     private EffectsResult useEveryEffect(SceneContext context) {
         context.audio().playMusic(11);
         boolean donorMusic = context.audio().playMusic("s1", 2);
         context.audio().setMusicTempoPercent(75);
+        context.audio().setMusicVolumePercent(40);
+        assertFalse(context.audio().playSfx("s1", 3));
         context.audio().playSfx(12);
         boolean localSfx = context.audio().playSfx("local");
         context.audio().fadeOutMusic();

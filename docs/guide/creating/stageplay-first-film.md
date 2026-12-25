@@ -59,7 +59,7 @@ explains every field.
 ### 3. Cast Sonic
 
 1. On the **Cast** page, choose **Add actor**.
-2. Leave **Name** and **Character** as Sonic and **Mode** as **Puppet**.
+2. Leave **Name** and **Character** as Sonic and **Mode** as **LIVE**.
 3. Select **Position** and press **Enter**. The form steps aside and a yellow
    crosshair appears over the level.
 4. Move the crosshair with the arrow keys to the left edge of the picture,
@@ -67,13 +67,15 @@ explains every field.
    floor Sonic will stand on. Floor snap starts on; **S** turns it off and on.
 5. Press **Enter** to use the point, then choose **Apply actor**.
 
-![The Add actor form with Name Sonic, Character Sonic, Mode Puppet and a Position.](images/stageplay/add-actor.png)
+![The Add actor form with Name Sonic, Character Sonic, the Live mode (labelled Puppet in this screenshot) and a Position.](images/stageplay/add-actor.png)
 
 ![The position picker: a yellow crosshair over the level with a coordinate tag and a yellow floor line.](images/stageplay/position-picker.png)
 
-A **Puppet** moves with the game's physics: you tell it what to do and the game
-decides how it looks doing it. A **Poser** is placed by hand at every key. Most
-of the time you want Puppets.
+A **Live** actor moves with the game's physics: you tell it what to do and the
+game decides how it looks doing it. A **Posed** actor is placed by hand at every
+key. Most of the time you want Live players, and a Live player can still be
+posed by hand for a moment (see
+[switching between Live and Posed](stageplay-directing.md#switch-between-live-and-posed)).
 
 ### 4. Cast Tails
 
@@ -196,7 +198,7 @@ whole film from Part 1. It is also in the repository as
 
 ```json
 {
-  "version": 7,
+  "version": 8,
   "name": "First take",
   "width": 400,
   "height": 224,
@@ -241,7 +243,7 @@ Reading it from the top:
 
 - **`cast`** lists the players. `gameId` is the game each one comes from, so
   Tails is Sonic 2's Tails even though the set is Sonic 1. Cast members are
-  Puppets unless you add `"puppet": false`.
+  Live unless you add `"puppet": false`, which makes them Posed throughout.
 - **`shots`** holds one shot of 600 frames in Sonic 1 (`s1`), zone 0, act 0:
   Green Hill Act 1. Zone and act numbers start at zero.
 - **`camera`** keys give the top-left corner of the view in level pixels.
@@ -264,17 +266,24 @@ Every field and its default is in the [reference](stageplay-reference.md#screenp
 The terminal tools need Java 25 and a build of the engine. From the
 repository:
 
+Set your ROM paths and an output folder once, then run the steps in order:
+
 ```bash
+S1_ROM=/path/to/sonic1.gen
+S2_ROM=/path/to/sonic2.gen
+FILMS=/your/films
+mkdir -p "$FILMS"
+
 python3 tools/stageplay/stageplay.py --build help
 python3 tools/stageplay/stageplay.py compile \
   --script examples/stageplay-demo/first-take.screenplay.json \
-  --out /your/films/first-take.stageplay
+  --out "$FILMS/first-take.stageplay"
 python3 tools/stageplay/stageplay.py simulate \
-  --scene /your/films/first-take.stageplay --out /your/films/first-take.jsonl \
-  --s1-rom /path/to/sonic1.gen --s2-rom /path/to/sonic2.gen
+  --scene "$FILMS/first-take.stageplay" --out "$FILMS/first-take.jsonl" \
+  --s1-rom "$S1_ROM" --s2-rom "$S2_ROM"
 python3 tools/stageplay/stageplay.py render \
-  --scene /your/films/first-take.stageplay --out /your/films/first-take.mkv \
-  --s1-rom /path/to/sonic1.gen --s2-rom /path/to/sonic2.gen --scale 3
+  --scene "$FILMS/first-take.stageplay" --out "$FILMS/first-take.mkv" \
+  --s1-rom "$S1_ROM" --s2-rom "$S2_ROM" --scale 3
 ```
 
 - `--build` packages the engine once; leave it out afterwards until the engine
@@ -291,14 +300,14 @@ text, use **Export screenplay** in the editor, or:
 
 ```bash
 python3 tools/stageplay/stageplay.py decompile \
-  --scene /your/films/first-take.stageplay --out /your/films/first-take-v2.screenplay.json
+  --scene "$FILMS/first-take.stageplay" --out "$FILMS/first-take-v2.screenplay.json"
 ```
 
 ### Find positions and floors without an editor
 
 ```bash
-python3 tools/stageplay/stageplay.py catalog --game s1 --rom /path/to/sonic1.gen --zone 0 --act 0
-python3 tools/stageplay/stageplay.py ground --set s1/0/0 --queries floors.json --s1-rom /path/to/sonic1.gen
+python3 tools/stageplay/stageplay.py catalog --game s1 --rom "$S1_ROM" --zone 0 --act 0
+python3 tools/stageplay/stageplay.py ground --set s1/0/0 --queries floors.json --s1-rom "$S1_ROM"
 ```
 
 `catalog` lists the zones, their start positions and music, every song's name and

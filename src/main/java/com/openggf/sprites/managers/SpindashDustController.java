@@ -1,14 +1,14 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.sprites.playable.PlayableArchetype;
+
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.sprites.playable.Tails;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 /**
  * Handles spindash dust animation and drawing.
  */
-@com.openggf.game.ModApi
 public class SpindashDustController {
     private static final int[] DASH_FRAMES = { 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10 };
     private static final int FRAME_DELAY = 1;
@@ -36,7 +36,8 @@ public class SpindashDustController {
 
     private final AbstractPlayableSprite sprite;
     private final PlayerSpriteRenderer renderer;
-    private final int fixedSlotIndex;
+    /** Role-keyed (leader primary, first follower secondary); Heroes mode rebinds it on a switch. */
+    private int fixedSlotIndex;
     private int frameIndex;
     private int frameTick;
     private int currentFrame;
@@ -137,7 +138,8 @@ public class SpindashDustController {
         updateSplash();
         boolean active = isActive();
         if (!active) {
-            reset();
+            if (!NativeDustDisplayInternalAccess.holdsAnimation(sprite)) reset();
+            NativeDustDisplayInternalAccess.completed(sprite, frameIndex, frameTick, false);
             return;
         }
         if (!activeLastTick) {
@@ -155,6 +157,7 @@ public class SpindashDustController {
         if (advance) {
             frameIndex = (frameIndex + 1) % DASH_FRAMES.length;
         }
+        NativeDustDisplayInternalAccess.completed(sprite, frameIndex, frameTick, true);
     }
 
     public void draw() {
@@ -175,7 +178,7 @@ public class SpindashDustController {
         boolean reverseGravity = gameState != null && gameState.isReverseGravityActive();
         // S3K loc_18C20 mirrors the dust and negates d1 before Tails's
         // centre adjustment. Compose at draw time, without accumulating flips.
-        if (sprite instanceof Tails) {
+        if (PlayableArchetype.isTails(sprite)) {
             originY += reverseGravity ? -TAILS_Y_OFFSET : TAILS_Y_OFFSET;
         }
         boolean hFlip = Direction.LEFT.equals(sprite.getDirection());
@@ -194,6 +197,10 @@ public class SpindashDustController {
      */
     public int fixedSlotIndex() {
         return fixedSlotIndex;
+    }
+
+    void rebindFixedSlotIndex(int fixedSlotIndex) {
+        this.fixedSlotIndex = fixedSlotIndex;
     }
 
     private void updateSurfaceSplash() {
@@ -246,10 +253,11 @@ public class SpindashDustController {
     }
 
     private boolean isActive() {
-        return sprite != null
+        boolean ordinary = sprite != null
                 && sprite.getSpindash()
                 && !sprite.getAir()
                 && !(sprite.getPinballMode() && sprite.getRolling());
+        return NativeDustDisplayInternalAccess.active(sprite,ordinary);
     }
 
     private void reset() {

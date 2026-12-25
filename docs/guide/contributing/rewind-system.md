@@ -84,19 +84,61 @@ rewind key is held only takes effect on release.
 
 ### Live Play
 
-Live gameplay rewind is disabled by default. To enable it:
+Supported live gameplay enables rewind by default with a ten-second allowance
+per act. The default configuration is:
 
 ```yaml
 rewind:
   liveEnabled: true
+  budgetScope: act
+  budgetSeconds: "10"
   liveKey: R
 ```
 
 While playing a level, hold `rewind.liveKey` to step backward through the live
 gameplay buffer. Releasing the key resumes normal gameplay from the restored frame.
-The small live HUD is hidden during ordinary play and appears only while the key is
-held, showing a one-row `REW F:<frame>` plate above the lives counter. Its translucent
-navy backing keeps scenery visible; status icons have the same dark outline as the text.
+`budgetScope: off` disables the live key; `budgetScope: never` keeps it armed but never
+refills the main allowance (it starts full for a new run or session, and checkpoints, acts,
+zones and life loss restore nothing; each bonus/special-stage visit still gets its own fresh
+pool); `budgetSeconds: "unlimited"` removes the
+allowance limit. The allowance is separate from the retained history buffer and
+is not restored by seeking backward.
+
+The small live HUD sits above the lives counter, with a translucent navy plate
+and outlined status glyph. Its content follows the allowance:
+
+| Live state | Plate |
+| --- | --- |
+| Finite allowance while rewinding | `REW <seconds>s` and a two-pixel meter; amber at one quarter or less |
+| Allowance exhausted, including a fresh denied press | Red skip-to-start glyph and label with `0.0s` over a solid empty track; a one-pixel outline round the track pulses red twice during the one-second notice (full red easing to a half mix) while the plate edge stays the shared edge; shown even without an active frame counter |
+| Unlimited allowance while rewinding | `REW` with the authored infinity mark and a full meter; the edge line breathes toward cyan once a second while the key is held |
+| Refill restored spent time (new checkpoint, act or zone boundary, or life lost with refill on) | Normal cyan plate whose meter and seconds fill from the pre-refill amount to the maximum in half a second, hold full for one, then hide |
+| Ordinary idle play or module-scripted rewind | Hidden |
+
+Seconds round upward to a tenth, so a remaining frame never reads as `0.0s`.
+The regional simulation cadence supplies the conversion: 60 frames per second
+for NTSC, 50 for PAL. Automatic exhaustion stops live rewind and starts empty
+feedback; a fresh press with nothing left also shows it for one regional second.
+Keeping the key held does not keep extending that feedback. The refill and pulse
+timings are OpenGGF UI constants in `LiveRewindHudOverlay`, not ROM timing. Like
+the allowance, the refill presentation sits outside the rewind registry: history
+replay cannot restore or re-trigger it, pressing rewind cancels it, and a new run,
+a pool change (entering or leaving a stage visit) or a level load ends one already
+on screen. A life-loss refill waits, hidden, through the respawn's blocked frames
+and title card and plays once the player can move. A module's
+`ScriptedRewind` controls its own presentation and suppresses both live counter
+and budget plates.
+
+For a HUD change, start at `LiveRewindHudOverlay.message`: it owns finite/empty
+precedence, the quarter threshold and seconds formatting. `LiveRewindManager`
+owns allowance and eligibility and supplies a nullable frame plus its existing
+budget snapshot. `TransportHud` owns shared plate geometry, glyphs and drawing;
+`MenuChrome` remains the shared visual authority. A budget-to-plate policy edit usually
+stays in the adapter and `TestLiveRewindHudOverlay`; use
+`TestLiveRewindOwnerLifetime` for manager admission/exhaustion. Layout changes
+also need `TestTransportHud`, `TestLiveRewindHudOverlayWidescreen` and
+`TestTransportHudPresentation` with surfaceless EGL. Follow the
+[testing guide](testing.md) for queued commands, ROM prerequisites and skips.
 
 By default live rewind steps backward one frame per visual frame while the key is
 held, with no movement after release. The experimental tape-coast layer remains
@@ -191,6 +233,12 @@ only while reverse presentation is active. On release, the consumed reverse
 cursor is committed so successive rewinds continue from the audio position where
 the previous rewind ended.
 
+`VirtualSynthesizer` saves which FM and PSG channels were last written by a
+sound effect. A restored note can sustain for several frames without another
+write. Restoring the channel owners with the notes lets the mixer use the
+current music and effects volumes immediately, even when one is muted. The
+volume settings themselves stay at the player's latest values.
+
 `LiveRewindManager` owns this lifecycle for ordinary live play. Visual Trace Test
 Mode has its own path in `TraceSessionLauncher`, so it must explicitly enter
 reverse audio presentation, call `GameServices.audio().update()` for each
@@ -283,8 +331,8 @@ python3 tools/testing/maven_queue.py -Dmse=off -DskipTests test-compile exec:jav
 The command exits non-zero while unsupported fields remain, so redirect its
 output when generating a migration worklist.
 
-To list concrete object classes currently covered by default subclass scalar
-capture:
+To list legacy scalar-rollout candidates for default object subclasses (the
+full inventory above also covers ordinary badniks):
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off -DskipTests test-compile exec:java \
@@ -353,6 +401,136 @@ The audio gate properties can be overridden with
 `openggf.rewind.benchmark.audio.maxReplayMeanNs`, and
 `openggf.rewind.benchmark.audio.maxAllocatedBytes`.
 
+## Ordinary dynamic objects and constructor children
+
+Start at `level.objects.ObjectRewindLifecycle`: capture → reconstruct/adopt and
+publish identities → restore fields/references → settle. `ObjectPopulation` owns
+membership and identity publication, not the reconstruction recipe. Generic
+`RewindRecreatable.recreateForRewind` calls run inside the construction-services
+context. Use `SpawnRewindRecreatable` for an exact `ObjectSpawn` constructor;
+`SpawnConstructionContextRewindRecreatable` is the compatible old name, not a
+second recipe. Parent-linked hooks still supply their actual construction logic.
+
+Captured placed and dynamic actors restore the saved population; they do not
+request fresh scene admission. Factory and creator-provenance checks still run.
+Stageplay restores the target's authored names and graph after the population
+exists, so future claims cannot decide which captured actors return.
+[TestCapturedPlacedPopulationRestore](../../../src/test/java/com/openggf/level/objects/TestCapturedPlacedPopulationRestore.java)
+checks real routine and constructor families, recapture and confirmed warm reuse.
+
+For a routine-spawned child, first check `ctx.hasKnownConstructionFamily()`.
+When true, `ctx.capturedParent(ExpectedParent.class)` resolves only that captured
+identity in the admitted population. A reconstruction-table identity alone does
+not establish live membership. Do not
+replace a null result with a nearby object or filter a parent's destroyed flag
+before its captured fields restore. Only legacy or explicitly
+unknown families retain the concrete hook's compatibility lookup. This rule
+concerns the captured owner, not a sibling relink.
+
+The child owns the absence policy. A parent-required Clamer spring or Orbinaut
+satellite returns `null` when its captured parent is unavailable or the wrong
+type; existing retries/drop handle that result. A Shellcracker claw can instead
+construct with a null parent: phase 2 restores its independent FALLING state, and
+an active claw treats absence as ordinary parent loss. Never inspect compact
+reference fields in the recreate hook to decide its future state.
+
+Owned `spawnChild`, `spawnFreeChild`, `spawnChildAfterSlot` and direct child wrappers
+record the actual parent without running external child notifications during
+restore/probes. `DynamicObjectEntry.constructionFamily` captures its stable id
+only if the parent is in the captured population. Restore waits for that parent
+before adopting a constructor child, then matches class/creator/subtype and FIFO
+within that family. Fixed-point retries handle nested generations. Moving XY is
+not family evidence. Known missing/excluded owners cannot borrow another family's
+candidate. Fresh uninstrumented admissions are explicitly unknown; only candidates
+without a known parent are eligible. Old 4–9 argument entry constructors retain
+legacy FIFO behavior and stay explicitly legacy on recapture. They cannot provide
+the family guarantee of current owned-helper captures.
+
+Adoption preserves constructor-established links in both directions. For mutable
+identity links, start with the [field-local capture rule](#ordinary-field-capture)
+and check the concrete class's selected projection. Unmarked fields retain the
+compatibility rules in `DefaultObjectRewindPolicies`; general/manual schemas
+consult `schema.RewindPolicyRegistry`. Captured reference fields resolve in phase 2;
+excluded structural/final links need construction or an explicit class contract.
+Children without constructor candidates need their own recreate path. After
+family retries stop making progress, independent recreation may proceed even when
+a captured parent failed or defers to later player refresh; adoption remains blocked
+for that missing parent. Family metadata distinguishes parents, not construction
+from routine births. A same-class/subtype routine child can still consume a
+constructor candidate within its own family according to capture order; an explicit
+class contract is needed when those roles must be distinguished.
+
+A child can retire while its ordinary dynamic parent survives. Clear captured
+owner links during ordinary `onUnload`/removal: a captured link to an already
+unregistered retired child fails strict identity capture. Also implement
+`onDroppedAsUnmatchedRewindReconstructionChild()` when reconstruction creates a
+child that was absent from the snapshot. That notification must detach the
+candidate from any owner-held active inventory and retire it as its lifetime
+requires. The default callback does nothing. An uncaptured inventory is not
+cleared by phase-2 field restore, so restoring a separate captured link to `null`
+does not prevent an untracked live child from remaining in the owner's update list.
+
+[TestConstructorChildFamilyRewind](../../../src/test/java/com/openggf/level/objects/TestConstructorChildFamilyRewind.java)
+checks the ordinary surviving-parent/retired-child contract, including the
+uncaptured inventory after the captured link restores to null.
+`TestRewindCoverageAnalyzer` and `TestParentDependentGraphCoverageGuard` enforce
+the same contract across concrete production object graphs.
+
+Runtime adoption does not itself give a new production child a coverage route.
+The current analyzer and round-trip harness require a recognized recreate path:
+`RewindRecreatable` or an exact registered dynamic codec. The hook-less children
+in the constructor-family unit fixture demonstrate adoption, not production
+coverage. The committed `src/test/resources/rewind/coverage-baseline.txt` is empty;
+a placeholder hook or exemption does not establish graph coverage.
+
+Give each concrete production class one honest round-trip disposition:
+
+- Add its binary name to `src/test/resources/rewind/isolated-round-trip-classes.txt`
+  when the real isolated round-trip can execute and prove it.
+- For a graph-dependent class, name its focused graph test in
+  `RewindRoundTripHarness.GRAPH_COVERED_ISOLATED_PROBE_CLASSES`, and actually run
+  that test. `probeClass` returns `GraphCovered` for the row without executing the
+  named graph test; the row alone is not proof. The recreate-path gate still
+  precedes that graph lookup.
+
+`TestRemainingRewindTailInventory` compares discovered class identities with those
+two declarations; `TestRewindHarnessCoverageRatchet` checks each declared outcome.
+These are ordinary-suite checks, not aggregate totals to adjust. A graph outcome
+still requires the separately executed named test. The four related guards are
+[TestRewindCoverageGuard](../../../src/test/java/com/openggf/game/rewind/coverage/TestRewindCoverageGuard.java)
+for recreate/state gaps,
+[TestParentDependentGraphCoverageGuard](../../../src/test/java/com/openggf/game/rewind/TestParentDependentGraphCoverageGuard.java)
+for the unexpected parent-dependent tail and named evidence,
+[TestRewindFieldDispositionGuard](../../../src/test/java/com/openggf/game/rewind/schema/TestRewindFieldDispositionGuard.java)
+for actual field capture/exclusion, and
+[TestCapturedPolicyCompactReachabilityGuard](../../../src/test/java/com/openggf/game/rewind/schema/TestCapturedPolicyCompactReachabilityGuard.java)
+for explicit identity collections that would be lost to scalar fallback. Select
+the affected checks; a passing guard or a declaration is not a substitute for the
+retirement/graph witness.
+
+Run the ordinary family witnesses and neighbors through the queue:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off '-Dtest=TestConstructorChildFamilyRewind,TestObjectManagerDynamicChainRewindRestore,TestTwoPhaseRestoreOrdering,TestObjectManagerRewindSnapshot,TestModOwnedDynamicObjectRewind,TestS3kClamerGraphRewind,TestS1BadnikChildGraphRewind' test -B
+```
+
+For exact parent lookup, scene admission and detached claws, also select:
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off '-Dtest=TestRewindRecreateContext,TestCapturedPlacedPopulationRestore,TestCourseRestoreCreatorOwnerScope,TestS2BadnikChildGraphRewind,TestShellcrackerClawInstance' test -B
+```
+
+For retirement changes, also select the real boss and TurboSpiker neighbors:
+
+```bash
+python3 tools/testing/maven_queue.py --normal -Dmse=off '-Dtest=TestEHZBossWheelOrphanAfterSiblingDestroy,TestS3kBadnikChildGraphRewind#turboSpikerCaptureIgnoresShellAfterDynamicChildRemoval+turboSpikerTrailRetiresWhenLaunchedShellUnloads' test -B
+```
+
+`TestObjectRewindExactAdoption` covers the separate FBZ exact-SST adoption surface;
+it does not establish ordinary constructor-family adoption. Recreate probes must
+remain side-effect-free; unmatched constructed children receive the drop
+notification above before being discarded.
+
 ## Technical Architecture
 
 The main classes live under `com.openggf.game.rewind`:
@@ -388,30 +566,67 @@ Automatic field capture currently has two side-by-side implementations:
 | `RewindScanSupport` | Source scanner shared by tests and tools for runtime-owner field audits. |
 | `GenericRewindEligibility` | Central eligibility helper for audit classes and default object subclass capture decisions. |
 | `com.openggf.game.rewind.identity` | Stable value ids and a per-capture `RewindIdentityTable` for player, object, and spawn references. |
-| `com.openggf.game.rewind.schema` | Compact schema foundation: cached per-class field plans, little-endian scalar buffers, value/reference codecs, policy registry, context-aware capture, and `CompactFieldCapturer`. Default non-badnik object subclass scalar state uses this path when every default field has codec support; unsupported shapes fall back to the legacy generic snapshot. |
+| `com.openggf.game.rewind.schema` | Compact schema foundation: cached per-class field plans, little-endian scalar buffers, value/reference codecs, policy registry, context-aware capture, and `CompactFieldCapturer`. Ordinary object and badnik subclass fields use the compact projection when it is nonempty and fully supported; otherwise the whole subclass projection falls back to legacy scalar capture. The badnik base owns its separate hand-written state. |
 
 Compact capture supports primitives/wrappers, `String`, enums, primitive/enum
 arrays, `BitSet`, simple immutable records, value-only `List` / `Set` / `Map`
 fields, selected helper state (`SubpixelMotion.State`, `ObjectAnimationState`,
 `PlatformBobHelper`, `AnimationTimer`), and player/object references when a
 `RewindCaptureContext` with a populated `RewindIdentityTable` is supplied.
-Final fields are structural by default unless their codec explicitly restores
-in place. Final collections/maps whose element, key, or value type is a
-player/object identity reference are also treated as structural for default
-object subclass capture; the owning object manager restores those links by
-stable identity rather than by compact scalar sidecar state. `RewindPolicyRegistry`
-centralizes repeated decisions for runtime and rendering service types so shared
-base classes do not need redundant `@RewindTransient` annotations.
+These are codec capabilities, not admission guarantees for ordinary actor fields.
+Final values need an in-place restore contract; object/player links and their
+collections additionally need the owning field policy and identity context.
+Check the concrete selection before relying on a codec or structural default.
 
-For concrete `AbstractObjectInstance` subclasses, default subclass scalar capture
-is enabled centrally by
-`GenericRewindEligibility.usesDefaultObjectSubclassCapture(...)` when the class
-does not declare a concrete `captureRewindState` or `restoreRewindState`
-override. `GenericFieldCapturer.defaultObjectSubclassCapturedFieldsForAudit(...)`
-backs the rollout audit exposed by
-`RewindFieldInventoryTool --object-rollout-candidates`. Fields annotated
-`@RewindDeferred` are excluded from generic capture until a stable identity/value
-codec or manual snapshot path exists.
+`RewindSchemaRegistry` owns ordinary subclass hierarchy traversal and compact
+schema planning. `GenericFieldCapturer` owns the legacy scalar cache, value
+admission and cloning. The registry's scalar derivation returns independent
+reflection metadata; it does not expose the runtime cache. `GenericRewindEligibility.usesDefaultSubclassCapture(...)` selects the
+ordinary object or badnik route; concrete capture/restore overrides own their bespoke
+state.
+
+<a id="ordinary-field-capture"></a>
+
+For a field change, start with
+`RewindSchemaRegistry.defaultObjectFieldSelectionForAudit(...)`: it reports the
+concrete class's selected projection and captured field keys. Registering a codec
+alone does not admit a field to ordinary capture. General/manual schemas consult
+`RewindPolicyRegistry`; ordinary fields use `DefaultObjectRewindPolicies` and their
+actual projection. The shared built-in catalogue identifies replaceable renderer
+caches and final engine handles as structural, without claiming they are captured.
+A replaceable tile descriptor needs captured state or an explicit exclusion.
+
+For an ordinary actor's mutable `ObjectInstance` link that must retain its exact
+managed identity, declare `@RewindCapturedReference(reason = "...")` on the field.
+Mantis declares both its `child` and the child's `parent` this way, replacing their
+two central string-keyed exceptions. `DefaultObjectRewindPolicies` interprets the
+declaration before its legacy catalogue and field-name defaults; those defaults
+remain compatibility rules for unmarked fields. The declaration uses the existing
+strict object-reference codec and does not supply a constructor or parent lookup.
+
+Static, Java-transient, synthetic, `@RewindTransient` and `@RewindDeferred` fields
+remain excluded before invalid-marker validation. Other marked final references
+and non-`ObjectInstance` fields are invalid when the default policy is resolved.
+The exact-policy guard rejects a field with both a local declaration and a central
+disposition or exceptional codec contract; remove the stale central rule during migration.
+General/manual schemas retain their existing higher-priority registry policies.
+The marker is engine-internal and is not a creator Mod API annotation.
+
+The declaration requests capture in the compact projection. It does not add a
+reference to legacy scalar fallback: an unsupported field elsewhere in a concrete
+subclass can still make that class omit the link. Check the concrete selection
+API above, and keep the coverage, inventory and disposition checks reporting that
+omission. Constructor-established links and recreation remain separate contracts.
+
+The inventory and coverage checks use this selection. Coverage also inspects the
+badnik base under its separate manual rules. Queries can initialize cached runtime
+schemas and allocate schema IDs; planning errors fail the inventory. The selection
+API exposes captured membership as immutable keys, not runtime reflection handles.
+The older `GenericFieldCapturer` scalar-audit API retains its cached-handle contract;
+use the selection API for current ordinary capture decisions. Annotation
+density still counts actor annotations, but does not recommend removing them:
+current membership cannot prove the selection after an annotation edit.
+`@RewindDeferred` excludes state until its identity/value capture is implemented.
 
 `PerObjectRewindSnapshot.compactGenericState` stores the compact sidecar for
 default object subclass fields. Restore prefers that blob when present and uses
@@ -448,8 +663,9 @@ store stable identities such as object slots, spawn records, player role, or exp
 value records.
 
 Prefer extending the central capture stack before editing many leaf object classes:
-add a codec, policy-registry rule, or shared base-class snapshot when the same field
-shape repeats. Add per-object annotations or rewind overrides only for genuinely
+extend the owning field-admission rule, codec, or shared base-class snapshot when
+the same field shape repeats. Confirm actual selected membership afterward;
+a general policy or codec registration alone does not establish ordinary capture. Add per-object annotations or rewind overrides only for genuinely
 bespoke state, identity links, or child lifecycle that cannot be represented by the
 generic scalar path.
 

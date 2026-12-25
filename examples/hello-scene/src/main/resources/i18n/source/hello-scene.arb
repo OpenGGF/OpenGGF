@@ -1,0 +1,45 @@
+{
+  "@@locale": "en",
+  "mod.name": "Hello Scene",
+  "@mod.name": {
+    "description": "The mod's name in the Mod Manager and on mod lists. OpenGGF reads this reserved ID; it takes no arguments."
+  },
+  "mod.description": "The smallest useful mod scene. Sonic runs and jumps over Angel Island's background collecting rings, drawn and played from your Sonic 3 & Knuckles ROM. A starting point for your own scene mod.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager. OpenGGF reads this reserved ID; it takes no arguments."
+  },
+  "hud.rings": "RINGS {count}",
+  "@hud.rings": {
+    "description": "Top-left counter of rings collected this visit. Upper case is the scene's style.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.best": "BEST {score}",
+  "@hud.best": {
+    "description": "Top-right saved high score: the most rings collected.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "help.controls": "ARROWS OR CLICK: RUN   A: JUMP",
+  "@help.controls": {
+    "description": "Bottom control hint. The arrow keys or a mouse click make Sonic run; the A button jumps. Keep the wide gap between the two hints."
+  },
+  "help.exit": "START: THE STOCK TITLE SCREEN",
+  "@help.exit": {
+    "description": "Bottom control hint: Start leaves for the base game's own (unmodded) title screen."
+  },
+  "save.preserved": "EXISTING BEST PRESERVED",
+  "@save.preserved": {
+    "description": "Notice when the saved high score could not be read, so the scene will not overwrite it."
+  },
+  "save.retrying": "BEST NOT SAVED - RETRYING",
+  "@save.retrying": {
+    "description": "Notice when writing the high score failed; it is tried again later."
+  }
+}

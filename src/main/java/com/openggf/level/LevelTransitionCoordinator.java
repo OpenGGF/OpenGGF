@@ -16,7 +16,6 @@ import java.util.OptionalInt;
  * This is a pure state holder — it never calls back into LevelManager or
  * any other singleton.
  */
-@com.openggf.game.ModApi
 public class LevelTransitionCoordinator {
     // Recorded entry kind for a standalone positioned boot (trace replay/capture).
     // Pending until the next load is admitted; that load then owns it. Production
@@ -57,6 +56,7 @@ public class LevelTransitionCoordinator {
             boolean sanctuaryReturnContextExplicit,
             boolean sanctuaryOriginRestorePending,
             boolean specificZoneActRequested,
+            boolean requestedLevelAdvance,
             int requestedZone,
             int requestedAct,
             int requestedMusicId,
@@ -73,6 +73,8 @@ public class LevelTransitionCoordinator {
     private boolean titleCardRequested;
     private int titleCardZone = -1;
     private int titleCardAct = -1;
+    private boolean initialPresentationPlcsCompleted;
+    private boolean initialPresentationOmitted;
     private boolean inLevelTitleCardRequested;
     private int inLevelTitleCardZone = -1;
     private int inLevelTitleCardAct = -1;
@@ -88,6 +90,7 @@ public class LevelTransitionCoordinator {
     private boolean nextActRequested;
     private boolean nextZoneRequested;
     private boolean specificZoneActRequested;
+    private boolean requestedLevelAdvance;
     private int requestedZone = -1;
     private int requestedAct = -1;
     private int requestedMusicId = -1;
@@ -407,7 +410,7 @@ public class LevelTransitionCoordinator {
                 bigRingReturn, bigRingReturnRespawnState, lastStarPostHitSet,
                 sanctuaryReturnContext, sanctuaryReturnContextExplicit,
                 sanctuaryOriginRestorePending,
-                specificZoneActRequested, requestedZone, requestedAct, requestedMusicId,
+                specificZoneActRequested, requestedLevelAdvance, requestedZone, requestedAct, requestedMusicId,
                 levelInactiveForTransition, suppressNextMusicChange, continuationCarry);
     }
 
@@ -420,6 +423,7 @@ public class LevelTransitionCoordinator {
         sanctuaryReturnContextExplicit = state.sanctuaryReturnContextExplicit();
         sanctuaryOriginRestorePending = state.sanctuaryOriginRestorePending();
         specificZoneActRequested = state.specificZoneActRequested();
+        requestedLevelAdvance = state.requestedLevelAdvance();
         requestedZone = state.requestedZone();
         requestedAct = state.requestedAct();
         requestedMusicId = state.requestedMusicId();
@@ -481,6 +485,15 @@ public class LevelTransitionCoordinator {
         pendingDeclaredEntry = null;
     }
 
+    boolean isDeclaredNativeStart() {
+        return loadedDeclaredEntry == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
+                || isDeclaredTitlelessContinuation();
+    }
+
+    boolean isDeclaredTitlelessContinuation() {
+        return loadedDeclaredEntry == com.openggf.game.session.LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION;
+    }
+
     /** Whether the loaded level was declared a star-post, bonus or special-stage return. */
     boolean isDeclaredReturnEntry() {
         return loadedDeclaredEntry != null && loadedDeclaredEntry.isReturn();
@@ -515,6 +528,46 @@ public class LevelTransitionCoordinator {
         this.titleCardRequested = true;
         this.titleCardZone = zone;
         this.titleCardAct = act;
+    }
+
+    void beginInitialPresentation() {
+        initialPresentationPlcsCompleted = false;
+        initialPresentationOmitted = false;
+    }
+
+    void markInitialPresentationOmitted() {
+        initialPresentationOmitted = true;
+    }
+
+    boolean isInitialPresentationOmitted() {
+        return initialPresentationOmitted;
+    }
+
+    void markInitialPresentationPlcsCompleted() {
+        initialPresentationPlcsCompleted = true;
+    }
+
+    boolean initialPresentationPlcsCompleted() {
+        return initialPresentationPlcsCompleted;
+    }
+
+    // A menu load can publish the destination before the first gameplay step
+    // consumes its title request. Restoring the request lets that step bind
+    // the original pending art lease and run the omitted owner's teardown.
+    record InitialTitleRewindState(boolean requested, int zone, int act,
+                                   boolean plcsCompleted, boolean omitted) {}
+
+    InitialTitleRewindState captureInitialTitleRewindState() {
+        return new InitialTitleRewindState(titleCardRequested, titleCardZone, titleCardAct,
+                initialPresentationPlcsCompleted, initialPresentationOmitted);
+    }
+
+    void restoreInitialTitleRewindState(InitialTitleRewindState state) {
+        titleCardRequested = state.requested();
+        titleCardZone = state.zone();
+        titleCardAct = state.act();
+        initialPresentationPlcsCompleted = state.plcsCompleted();
+        initialPresentationOmitted = state.omitted();
     }
 
     /**
@@ -785,6 +838,7 @@ public class LevelTransitionCoordinator {
      */
     public void requestZoneAndAct(int zone, int act, boolean deactivateLevelNow, int musicId) {
         continuationCarry = null;
+        this.requestedLevelAdvance = false;
         this.requestedZone = zone;
         this.requestedAct = act;
         this.requestedMusicId = musicId;
@@ -792,11 +846,23 @@ public class LevelTransitionCoordinator {
         this.levelInactiveForTransition = deactivateLevelNow;
     }
 
+    /** Requests a native end-of-act advance with an explicitly selected destination. */
+    void requestNamedLevelAdvance(int zone, int act) {
+        requestZoneAndAct(zone, act, true);
+        requestedLevelAdvance = true;
+    }
+
+    boolean isRequestedLevelAdvance() {
+        return requestedLevelAdvance;
+    }
+
     /**
      * Check and consume specific zone/act request.
      *
      * @return true if a specific zone/act was requested
      */
+    boolean hasZoneActRequest() { return specificZoneActRequested; }
+
     public boolean consumeZoneActRequest() {
         boolean requested = specificZoneActRequested;
         specificZoneActRequested = false;
@@ -876,6 +942,8 @@ public class LevelTransitionCoordinator {
      *
      * @return true if credits were requested
      */
+    boolean hasCreditsRequest() { return creditsRequested; }
+
     public boolean consumeCreditsRequest() {
         boolean requested = creditsRequested;
         creditsRequested = false;
@@ -1077,6 +1145,7 @@ public class LevelTransitionCoordinator {
         titleCardRequested = false;
         titleCardZone = -1;
         titleCardAct = -1;
+        beginInitialPresentation();
         inLevelTitleCardRequested = false;
         inLevelTitleCardZone = -1;
         inLevelTitleCardAct = -1;
@@ -1091,6 +1160,7 @@ public class LevelTransitionCoordinator {
         nextZoneRequested = false;
         specificZoneActRequested = false;
         seamlessTransitionRequested = false;
+        requestedLevelAdvance = false;
         creditsRequested = false;
         hostReturnRequested = false;
         forceHudSuppressed = false;

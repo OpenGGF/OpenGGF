@@ -9,8 +9,11 @@ public record SpritePictureTransform(double xx,double xy,double yx,double yy,dou
     public static final SpritePictureTransform IDENTITY=new SpritePictureTransform(1,0,0,1,0,0,0);
     public static SpritePictureTransform forTile(SpritePresentation.Tile tile,int cameraX,int cameraY,
                                                 List<TransientMutatorPolicySource.Entry> entries) {
-        var body=tile.subject().body();
-        if(body==null||tile.subject().suppressed()) return IDENTITY;
+        return tile.subject().suppressed() ? IDENTITY : forBody(tile.subject().body(), cameraX, cameraY, entries);
+    }
+    public static SpritePictureTransform forBody(SpritePresentation.Body body, int cameraX, int cameraY,
+                                                List<TransientMutatorPolicySource.Entry> entries) {
+        if (body == null) return IDENTITY;
         double sx=1,sy=1,angle=0; float hue=0;
         for(var entry:entries) if(entry.remainingPresentations()>0&&entry.policy() instanceof SpritePresentationPolicy policy
                 && LivePresentationRuntime.targets(policy.target(),body.role())) {
@@ -32,8 +35,12 @@ public record SpritePictureTransform(double xx,double xy,double yx,double yy,dou
     public float y(double x,double y) { return (float)(yx*x+yy*y+ty); }
     /** Visible source rows only, in top-left/top-right/bottom-right/bottom-left order. */
     public float[] quad(SpritePresentation.Tile tile,int cameraX,int cameraY) {
-        double left=tile.x(),right=left+tile.width();
-        double top=tile.y()+tile.height()*tile.rowStart()/8.0,bottom=tile.y()+tile.height()*tile.rowEnd()/8.0;
+        return quad(tile.x(), tile.y(), tile.width(), tile.height(), tile.rowStart(), tile.rowEnd(), cameraX, cameraY);
+    }
+    public float[] quad(float tileX, float tileY, float width, float height, int rowStart, int rowEnd,
+                        int cameraX, int cameraY) {
+        double left=tileX,right=left+width;
+        double top=tileY+height*rowStart/8.0,bottom=tileY+height*rowEnd/8.0;
         return new float[]{x(left,top)+cameraX,y(left,top)+cameraY,x(right,top)+cameraX,y(right,top)+cameraY,
                 x(right,bottom)+cameraX,y(right,bottom)+cameraY,x(left,bottom)+cameraX,y(left,bottom)+cameraY};
     }

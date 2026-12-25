@@ -5,6 +5,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -18,9 +19,8 @@ import java.util.List;
  * Alternating spike child for S3K {@code Obj_MHZEndBoss}.
  *
  * <p>ROM reference: {@code ChildObjDat_76982 -> loc_7665E}. The two children
- * refresh from parent-relative offsets, expose {@code collision_flags=$8B}
- * only while parent {@code $38} bit 6 is set, and alternate active frames via
- * {@code V_int_run_count} parity with nonzero subtype inverted.
+ * refresh from parent-relative offsets and disarm while the boss flashes.
+ * During a dash they take turns drawing and publishing to the touch list.
  */
 public final class MhzEndBossSpikeChild extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable {
@@ -39,6 +39,8 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
     private int x;
     private int y;
     private int collisionFlags;
+    private boolean submitted;
+    private boolean pendingDelete;
 
     private MhzEndBossSpikeChild() {
         this(new ObjectSpawn(0, 0, Sonic3kObjectIds.MHZ_END_BOSS, 0, 0, false, 0));
@@ -75,18 +77,30 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if (parent == null) {
-            return; // An unhydrated recreation shell cannot consume owner state.
-        }
-        // loc_76674 consumes the same native parent status bit7 as the hit
-        // proxy; loc_76164 retires these children while the body stays live.
-        if (parent.hasRetiredTouchChildren() || parent.isDestroyed()) {
-            setDestroyed(true);
+        submitted = false;
+        if (pendingDelete || (parent != null && parent.isDestroyed())) {
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
+        if (parent == null) {
+            return; // An unhydrated recreation shell has no native authority yet.
+        }
         refreshFromParent();
-        collisionFlags = resolveCollisionFlags(vIntRunCount);
         updateDynamicSpawn(x, y);
+        // loc_76674 (sonic3k.asm:157511-157515) branches to loc_766C4
+        // after the position refresh, before listing or drawing this spike.
+        if (parent.hasRetiredTouchChildren()) {
+            pendingDelete = true;
+            return;
+        }
+        // loc_76674 (sonic3k.asm:157511-157519) checks the parent's status
+        // bit 6, set and cleared by the hit flash, on BOTH spike slots.
+        collisionFlags = parent.getState().invulnerable ? 0 : ACTIVE_COLLISION_FLAGS;
+        // loc_76698 (sonic3k.asm:157521-157534) independently selects the
+        // slot to list and draw, even while its collision byte is zero.
+        boolean oddFrame = (vIntRunCount & 1) != 0;
+        submitted = (parent.getCustomFlag(DASH_PHASE_FLAG_OFFSET) & DASH_PHASE_FLAG) != 0
+                && (subtype == 0 ? !oddFrame : oddFrame);
     }
 
     private void refreshFromParent() {
@@ -94,13 +108,9 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
         y = parent.getY() + yOffset;
     }
 
-    private int resolveCollisionFlags(int vIntRunCount) {
-        if ((parent.getCustomFlag(DASH_PHASE_FLAG_OFFSET) & DASH_PHASE_FLAG) == 0) {
-            return 0;
-        }
-        boolean oddFrame = (vIntRunCount & 1) != 0;
-        boolean subtypeActive = subtype == 0 ? !oddFrame : oddFrame;
-        return subtypeActive ? ACTIVE_COLLISION_FLAGS : 0;
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return submitted;
     }
 
     @Override
@@ -125,7 +135,7 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        return parent == null ? 0 : collisionFlags;
+        return parent == null || pendingDelete || isDestroyed() ? 0 : collisionFlags;
     }
 
     @Override
@@ -150,7 +160,7 @@ public final class MhzEndBossSpikeChild extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (collisionFlags == 0) {
+        if (!submitted) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_END_BOSS);

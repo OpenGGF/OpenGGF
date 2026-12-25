@@ -1,6 +1,8 @@
 package com.openggf.game.rewind;
 
 import com.openggf.debug.SectionProfiler;
+import com.openggf.game.timing.HardwareTimingService;
+import com.openggf.game.timing.HardwareTimingSnapshot;
 
 import java.util.LinkedHashMap;
 import java.util.ArrayList;
@@ -170,6 +172,19 @@ public final class RewindRegistry {
         }
     }
 
+    void retireHardwareClaimsAtFloor(CompositeSnapshot floor) {
+        if (entries.get(HardwareTimingService.REWIND_KEY) instanceof HardwareTimingService timing
+                && floor.get(HardwareTimingService.REWIND_KEY) instanceof HardwareTimingSnapshot snapshot) {
+            timing.retireClaimsAtRewindFloor(snapshot);
+        }
+    }
+
+    void retireHardwareClaimsWithoutHistory() {
+        if (entries.get(HardwareTimingService.REWIND_KEY) instanceof HardwareTimingService timing) {
+            timing.retireClaimsWithoutHistory();
+        }
+    }
+
     /** Captures one registered entry without capturing unrelated subsystems. */
     Object captureEntry(String key) {
         RewindSnapshottable<?> entry = entries.get(key);
@@ -202,6 +217,29 @@ public final class RewindRegistry {
         }
     }
 
+    private boolean presentationProbeRestore;
+
+    /**
+     * Restores a snapshot taken immediately before a presentation-only probe (the NATIVE
+     * widescreen dormant-object bake). Derived-state callbacks run as for any restore;
+     * host callbacks that treat a restore as a user rewind can consult
+     * {@link #isPresentationProbeRestore()} and skip their scheduling side effects.
+     */
+    void restoreAfterPresentationProbe(CompositeSnapshot cs) {
+        boolean previous = presentationProbeRestore;
+        presentationProbeRestore = true;
+        try {
+            restore(cs);
+        } finally {
+            presentationProbeRestore = previous;
+        }
+    }
+
+    /** True while {@link #restoreAfterPresentationProbe(CompositeSnapshot)} runs its restore. */
+    boolean isPresentationProbeRestore() {
+        return presentationProbeRestore;
+    }
+
     public void restore(CompositeSnapshot cs) {
         Objects.requireNonNull(cs, "cs");
         requireSnapshotBoundary();
@@ -222,6 +260,23 @@ public final class RewindRegistry {
             if (profiler != null) {
                 profiler.endSection("rewind.restore");
             }
+        }
+    }
+
+    /**
+     * Runs registered post-restore callbacks after a cold segment expansion has
+     * already left the live engine at the target frame via replay from a
+     * restored keyframe. Package-private so {@link RewindController} can skip
+     * the redundant capture-and-re-restore of the exact live target state while
+     * still firing post-restore reconciliation and motion invalidation hooks.
+     *
+     * <p>Callers invoke this only at a settled frame boundary immediately after
+     * keyframe restore + deterministic replay, where {@link #requireSnapshotBoundary()}
+     * already holds.
+     */
+    void runPostRestoreCallbacks() {
+        for (Runnable callback : postRestoreCallbacks.values()) {
+            callback.run();
         }
     }
 

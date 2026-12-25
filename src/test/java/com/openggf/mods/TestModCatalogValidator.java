@@ -5,6 +5,13 @@ import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
+import com.openggf.mods.settings.GroupedSettingsDraft;
+import com.openggf.mods.settings.GroupedSettingsSchema;
+import com.openggf.mods.settings.ModSettingsCatalog;
+import com.openggf.mods.settings.ModSettingsDraft;
+import com.openggf.mods.settings.ModSettingsSchema;
+import com.openggf.mods.settings.ModSettingsSchemaParser;
+import com.openggf.mods.settings.ModSettingsStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,6 +37,114 @@ class TestModCatalogValidator {
     };
 
     @TempDir Path temp;
+
+    @Test
+    void bothFormatsKeepIndependentSavesAndHideAbsentOrAmbiguousDeclarations() throws Exception {
+        String json = GroupedSettingsSchema.PATH;
+        String yaml = ModSettingsSchemaParser.SETTINGS_PATH;
+        byte[] grouped = bytes("""
+                {"formatVersion":1,"files":[{"name":"settings.txt","groups":[{"label":"Lamp","rows":[
+                    {"type":"toggle","key":"lit","label":"Light up","default":true}
+                ]}]}]}
+                """);
+        byte[] options = bytes("""
+                formatVersion: 1
+                settings:
+                  - id: lit
+                    type: switch
+                    label: Light up
+                    help: Turn on the lamp.
+                    applies: load
+                    default: false
+                """);
+        var checked = validator().validate(List.of(
+                descriptor("first", "s2", Map.of(), Map.of(json, grouped)),
+                descriptor("quiet", "s2", Map.of(), Map.of()),
+                descriptor("both", "s2", Map.of(), Map.of(yaml, options, json, grouped)),
+                descriptor("second", "s2", Map.of(), Map.of(yaml, options))));
+        assertTrue(codes(checked, "both").isEmpty());
+        assertTrue(warningCodes(checked, "both").contains("MOD_SETTINGS_CONFLICT"));
+        assertNull(descriptor(checked, "both").settings());
+        assertNull(descriptor(checked, "quiet").settings());
+        var mods = new EffectiveModCatalog(checked.entries().stream().map(ModDescriptor.class::cast).toList());
+        var loaders = new com.openggf.mods.code.ModClassLoaderFactory(getClass().getClassLoader());
+        try (var runtime = loaders.create(mods)) {
+            runtime.installStorageRoot(temp);
+            runtime.newRegistrationPlan();
+            var pages = runtime.settingsPages();
+            assertEquals(List.of("first", "second"), pages.stream().map(p -> p.id()).toList());
+            var first = pages.getFirst();
+            var second = pages.getLast();
+            String file = "settings.txt";
+            String old = "formatVersion=1\nlit=false\nfuture=preserved\n";
+            assertTrue(first.storage().write(file, old));
+            assertTrue(second.storage().write(file, "formatVersion=1\nlit=true\n"));
+            var menu = ModSettingsCatalog.fromRegistered(pages);
+            assertEquals(2, menu.owners().size());
+            for (var summary : menu.owners()) {
+                assertTrue(summary.hasChangesFromDefault(), summary::ownerId);
+                assertEquals(1, summary.optionCount());
+            }
+            assertThrows(IllegalArgumentException.class, () -> menu.open("both", null, false));
+            var schema = assertInstanceOf(ModSettingsSchema.class, second.schema());
+            var store = new ModSettingsStore(second.storage());
+            var draft = new ModSettingsDraft(schema, store.load(schema));
+            assertEquals(true, draft.value("lit"));
+            draft.resetToDefaults();
+            assertTrue(draft.apply(store).successful());
+            assertEquals(old, first.storage().read(file).orElseThrow());
+            var groupFile = assertInstanceOf(GroupedSettingsSchema.class, first.schema()).files().getFirst();
+            var row = groupFile.groups().getFirst().rows().getFirst();
+            var groupDraft = new GroupedSettingsDraft(first.storage(), groupFile);
+            assertEquals("false", groupDraft.value(row));
+            groupDraft.reset(groupFile.groups().getFirst());
+            assertTrue(groupDraft.save());
+            var fresh = runtime.settingsPages();
+            assertTrue(fresh.getFirst().storage().read(file).orElseThrow().contains("future=preserved"));
+            assertEquals("true", new GroupedSettingsDraft(fresh.getFirst().storage(), groupFile).value(row));
+            assertEquals(false, new ModSettingsDraft(schema,
+                    new ModSettingsStore(fresh.getLast().storage()).load(schema)).value("lit"));
+            for (var summary : ModSettingsCatalog.fromRegistered(fresh).owners()) {
+                assertFalse(summary.hasChangesFromDefault(), summary::ownerId);
+            }
+            runtime.disableOwnersForProcess(java.util.Set.of("first"));
+            assertEquals(List.of("second"), runtime.settingsPages().stream().map(p -> p.id()).toList());
+        }
+    }
+
+    @Test
+    void settingsUseTheVerifiedPackageEvenWithoutAJavaEntrypoint() throws Exception {
+        var mod = descriptor("lamp", "s2", Map.of(), Map.of(
+                GroupedSettingsSchema.PATH, bytes("""
+                {"formatVersion":1,"files":[{"name":"settings.txt","groups":[{"label":"Lamp","rows":[
+                    {"type":"toggle","key":"lit","label":"Light up","default":true}
+                ]}]}]}
+                """)));
+        var checked = descriptor(validator().validate(List.of(mod)), "lamp");
+        var catalog = new EffectiveModCatalog(List.of(checked));
+        var loaders = new com.openggf.mods.code.ModClassLoaderFactory(getClass().getClassLoader());
+        try (var runtime = loaders.create(catalog)) {
+            runtime.installStorageRoot(temp);
+            runtime.newRegistrationPlan();
+            assertEquals("lamp", runtime.settingsPages().getFirst().name());
+        }
+        writeJar(checked.jarPath(), Map.of("other.txt", bytes("replacement")));
+        try (var runtime = loaders.create(catalog)) {
+            runtime.newRegistrationPlan();
+            assertTrue(runtime.settingsPages().isEmpty());
+            assertTrue(runtime.rejectedOwners().containsKey("lamp"));
+        }
+    }
+
+    @Test
+    void invalidOptionalSettingsAreReportedWithoutDisablingTheMod() throws Exception {
+        var mod = descriptor("broken-page", "s1", Map.of(), Map.of(
+                GroupedSettingsSchema.PATH, bytes("{\"formatVersion\":42}")));
+        var checked = validator().validate(List.of(mod));
+        assertTrue(codes(checked, "broken-page").isEmpty());
+        assertTrue(warningCodes(checked, "broken-page").contains("MOD_SETTINGS_INVALID"));
+        assertNull(descriptor(checked, "broken-page").settings());
+    }
 
     @Test
     void validPackedAudioRegistersTracksAndMissingManifestIsOptionalWithoutOverrides() throws Exception {

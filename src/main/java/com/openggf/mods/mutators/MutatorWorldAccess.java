@@ -1,5 +1,6 @@
 package com.openggf.mods.mutators;
 
+import com.openggf.game.LevelInputOverlay;
 import com.openggf.game.LevelLoadCause;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.session.WorldSessionPolicyAccess;
@@ -37,5 +38,9 @@ public final class MutatorWorldAccess {
         var owner = owner(world); return owner != null && owner.supportedCell();
     }
     public static void ownScreen(WorldSession world, MutatorConfigurationScreen screen) { owner(world).ownScreen(screen); }
+    static MutatorConfigurationScreen screenForOverlay(WorldSession world, LevelInputOverlay overlay) {
+        var owner = owner(world);
+        return owner == null ? null : owner.screenForOverlay(overlay);
+    }
     public static void closeScreens(WorldSession world) { WorldSessionPolicyAccess.closeScreens(world); }
 }

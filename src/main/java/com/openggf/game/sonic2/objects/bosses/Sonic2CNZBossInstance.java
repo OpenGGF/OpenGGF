@@ -15,7 +15,9 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.SupplementalHurtTouchRegions;
 import com.openggf.level.objects.TouchResponseProvider;
+import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -41,7 +43,8 @@ import java.util.List;
  * - 8: Bounce/settle after defeat
  * - A: Flee off-screen
  */
-public class Sonic2CNZBossInstance extends AbstractBossInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
+public class Sonic2CNZBossInstance extends AbstractBossInstance
+        implements SpawnRewindRecreatable, ObjectVisualFacing.Source, SupplementalHurtTouchRegions {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // This routine owns bit 0: its target/turn and escape code set it for logical right.
         return (state.renderFlags & 1) != 0 ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
@@ -70,6 +73,7 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance implements Spawn
     private static final int VELOCITY_FLEE_Y = -0x40;
 
     // Timing constants
+    private static final int FIRST_HIT_TIMER = 0x80;
     private static final int CNZ_INVULNERABLE_DURATION = 48;    // ROM: 48 frames (not default 32)
     private static final int COOLDOWN_DURATION = 0x40;          // 64 frames
     private static final int TRIGGER_COUNTDOWN = 0x50;          // 80 frames
@@ -210,7 +214,9 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance implements Spawn
         state.xVel = -VELOCITY_HORIZONTAL;
         state.yVel = 0;
 
-        // Initialize state
+        // Obj51_Init (s2.asm:66594-66619), shipped fixBugs=0: mainspr_height
+        // aliases boss_invulnerable_time. The fixed branch leaves it zero.
+        state.invulnerabilityTimer = FIRST_HIT_TIMER;
         state.routine = ROUTINE_PATROL;
         dirToggle = 0;  // Moving left initially
         cooldownTimer = 0;
@@ -259,6 +265,19 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance implements Spawn
     @Override
     protected int getInvulnerabilityDuration() {
         return CNZ_INVULNERABLE_DURATION;
+    }
+
+    @Override
+    public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+        // loc_31CDC / loc_31D24 (s2.asm:66896-66933) keep the first timer
+        // and skip the normal hit sound when its byte is already nonzero.
+        if (state.invulnerabilityTimer == FIRST_HIT_TIMER) {
+            if (hitHandler.registerHit()) {
+                paletteFlasher.startFlash();
+            }
+            return;
+        }
+        super.onPlayerAttack(player, result);
     }
 
     @Override
@@ -853,8 +872,8 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance implements Spawn
         if (bossCollisionRoutine == COLLISION_LOWER) {
             // ROM: player-slot Touch_Boss runs before Obj51 updates this frame;
             // use the previous object-slot x/y, not the post-update diagnostic position.
-            // BossCollision_CNZ checks y_pos+$28 with d1=$80010,
-            // then falls through to the Obj51 collision_flags byte.
+            // BossCollision_CNZ (s2.asm:85954-85972) checks y_pos+$28 with
+            // d1=$80010, then reads the Obj51 body collision_flags byte.
             electricRegion = new TouchResponseProvider.TouchRegion(
                     touchCollisionX,
                     touchCollisionY + 0x28,

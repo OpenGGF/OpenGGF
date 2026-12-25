@@ -124,7 +124,7 @@ public final class CommonCards {
 
     // ------------------------------------------------------------------ colorless
 
-    private static CardDef.Builder colorless(String id, String name, String type, String rarity) {
+    private static CardDef.Builder colorless(String id, String name, CardType type, String rarity) {
         return CardDef.builder(id, name, CardColor.COLORLESS, type, rarity);
     }
 
@@ -232,6 +232,11 @@ public final class CommonCards {
             @Override
             public String description() {
                 return "Regains " + amount() + " Strength at the end of the round.";
+            }
+
+            @Override
+            public slaytherobotnik.core.Msg descriptionMsg() {
+                return slaytherobotnik.core.Msg.of(slaytherobotnik.core.TextKeys.powerDesc(id()), "amount", amount());
             }
         };
     }

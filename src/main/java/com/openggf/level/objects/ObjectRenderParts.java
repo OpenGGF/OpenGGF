@@ -38,6 +38,7 @@ final class ObjectRenderParts {
     static void populateBuckets(Collection<ObjectInstance> active, List<ObjectInstance> dynamic,
             NativeSpriteSubmissionQueue queue, IntFunction<AbstractObjectInstance> currentOwner,
             Supplier<IntFunction<SpriteSlotEmission>> externalResolver, StageplayObjectDirection direction,
+            java.util.function.Predicate<ObjectInstance> ownsDisplayOnlySlot,
             List<RenderEntry>[] unified, List<RenderEntry>[] low, List<RenderEntry>[] high) {
         // Clear all buckets
         for (int i = 0; i < unified.length; i++) {
@@ -55,13 +56,13 @@ final class ObjectRenderParts {
         // native producers still require their actual DisplaySprite calls.
         for (ObjectInstance instance : active) {
             if (direction != null && direction.addRenderEntries(instance, nativeSlots, unified, low, high)) continue;
-            if (!NativeSpriteSubmissionAccess.authoritative(instance)) {
+            if (!ownsDisplayOnlySlot.test(instance) && !NativeSpriteSubmissionAccess.authoritative(instance)) {
                 ObjectRenderParts.addToRenderBuckets(instance, unified, low, high);
             }
         }
         for (ObjectInstance instance : dynamic) {
             if (direction != null && direction.addRenderEntries(instance, nativeSlots, unified, low, high)) continue;
-            if (!NativeSpriteSubmissionAccess.authoritative(instance)) {
+            if (!ownsDisplayOnlySlot.test(instance) && !NativeSpriteSubmissionAccess.authoritative(instance)) {
                 ObjectRenderParts.addToRenderBuckets(instance, unified, low, high);
             }
         }
@@ -211,6 +212,16 @@ final class ObjectRenderParts {
             ObjectMotionPresentation.draw(entry.instance(), services,
                     () -> ObjectHeadPresentation.draw(entry.instance(), services,
                             () -> appendRenderCommands(entry, commands, bucket)));
-        } else ObjectHeadPresentation.draw(entry.instance(), services, () -> appendRenderCommands(entry, commands, bucket));
+            return;
+        }
+        // An object without head scale or body presentation draws directly:
+        // binding the draw as a lambda cost an allocation per object per frame.
+        long presentation = ObjectHeadPresentation.presentation(entry.instance(), services);
+        if (presentation == ObjectHeadPresentation.NATIVE) {
+            appendRenderCommands(entry, commands, bucket);
+        } else {
+            ObjectHeadPresentation.drawPresented(entry.instance(), services, presentation,
+                    () -> appendRenderCommands(entry, commands, bucket));
+        }
     }
 }

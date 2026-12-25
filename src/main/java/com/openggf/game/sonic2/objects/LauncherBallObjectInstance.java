@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
@@ -158,14 +159,14 @@ public class LauncherBallObjectInstance extends AbstractObjectInstance implement
         participants = Sonic2PlayerParticipants.prependIfAbsent(participants, player);
 
         for (PlayableEntity participant : participants) {
-            processPlayer((AbstractPlayableSprite) participant, vIntRunCount);
+            processPlayer((AbstractPlayableSprite) participant);
         }
     }
 
-    private void processPlayer(AbstractPlayableSprite player, int vIntRunCount) {
+    private void processPlayer(AbstractPlayableSprite player) {
         int state = playerStates.getOrDefault(player, STATE_DETECTION);
         switch (state) {
-            case STATE_DETECTION -> processDetection(player, vIntRunCount);
+            case STATE_DETECTION -> processDetection(player);
             case STATE_ANIMATION -> processAnimation(player);
             case STATE_MOVEMENT -> processMovement(player);
             case STATE_COOLDOWN -> processCooldown(player);
@@ -176,9 +177,9 @@ public class LauncherBallObjectInstance extends AbstractObjectInstance implement
      * State 0: Detection (ROM: loc_252F0).
      * Check 32x32 bounding box for player entry.
      */
-    private void processDetection(AbstractPlayableSprite player, int vIntRunCount) {
-        // Skip if debug mode
-        if (player.isDebugMode()) {
+    private void processDetection(AbstractPlayableSprite player) {
+        // loc_252F0 (s2.asm:51328-51330) bypasses new capture while placing.
+        if (player.isDebugMode() || LevelDebugPlacement.blocksObjectInteractions(tryServices())) {
             return;
         }
 
@@ -195,30 +196,29 @@ public class LauncherBallObjectInstance extends AbstractObjectInstance implement
             return;
         }
 
-        // Check 32x32 detection box centered on launcher
-        // ROM: sub.w x_pos(a0),d0; addi.w #$10,d0; cmpi.w #$20,d0
+        // loc_252F0 (s2.asm:51309-51321) checks live coordinates in the Obj48
+        // slot. An earlier Obj3D move is visible here; a later one is seen
+        // when the ball runs again.
         int dx = player.getCentreX() - spawn.x() + DETECTION_HALF_SIZE;
         int dy = player.getCentreY() - spawn.y() + DETECTION_HALF_SIZE;
         if (dx < 0 || dx >= DETECTION_FULL_SIZE || dy < 0 || dy >= DETECTION_FULL_SIZE) {
             return;
         }
-        if (OOZLauncherObjectInstance.crossedIntoLauncherBallThisFrame(
-                player, vIntRunCount, spawn.x(), spawn.y())) {
-            return;
-        }
 
-        // Preserve the OOZ entry-launcher's existing transfer bridge.
-        OOZLauncherObjectInstance.clearActiveLauncherFor(player);
-        // loc_252F0 clears the previous ball's participant routine through
-        // interact only while on_object is set. The player's captured contact
-        // identity is relinked after rewind; a separate static registry would
-        // instead retain an instance from the discarded timeline. Arbitrary
-        // writes into non-launcher object slots are deliberately not emulated.
+        // loc_252F0 (s2.asm:51331-51342) clears the previous launcher's
+        // participant routine through interact only while on_object is set:
+        // a previous ball, or Obj3D's routine-6 launcher after loc_25002. The
+        // player's captured contact identity is relinked after rewind; a
+        // separate static registry would instead retain an instance from the
+        // discarded timeline. Arbitrary writes into non-launcher object slots
+        // are deliberately not emulated.
         if (player.isOnObject()) {
-            if (player.getLatchedSolidObjectInstance() instanceof LauncherBallObjectInstance previousLauncher
-                    && previousLauncher != this) {
+            var previous = player.getLatchedSolidObjectInstance();
+            if (previous instanceof LauncherBallObjectInstance previousLauncher && previousLauncher != this) {
                 previousLauncher.playerStates.remove(player);
                 previousLauncher.playerCooldowns.remove(player);
+            } else if (previous instanceof OOZLauncherObjectInstance oozLauncher) {
+                oozLauncher.clearRoutineForInteractingPlayer(player);
             }
             player.setOnObject(false);
         }
@@ -494,13 +494,5 @@ public class LauncherBallObjectInstance extends AbstractObjectInstance implement
         PatternSpriteRenderer renderer = getRenderer(Sonic2ObjectArtKeys.LAUNCH_BALL);
         if (renderer == null) return;
         renderer.drawFrameIndex(mappingFrame, spawn.x(), spawn.y(), renderXFlip, renderYFlip);
-    }
-
-    /**
-     * Reset the related OOZ entry-launcher bridge on level load. Transport balls
-     * use the player's rewind-owned interact binding and retain no static players.
-     */
-    public static void clearActiveCaptures() {
-        OOZLauncherObjectInstance.clearActiveLaunchers();
     }
 }

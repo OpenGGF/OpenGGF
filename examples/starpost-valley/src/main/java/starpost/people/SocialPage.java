@@ -4,8 +4,9 @@ import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
 import java.util.List;
-import starpost.core.Calendar;
+import java.util.Map;
 import starpost.core.Game;
+import starpost.core.Msg;
 import starpost.scene.Screen;
 import starpost.scene.Sfx;
 import starpost.scene.Shell;
@@ -79,12 +80,16 @@ public final class SocialPage implements Screen {
         Game game = shell.game;
         int w = 340, h = 34 + ROWS * ROW_H + 46, x = (canvas.width() - w) / 2, y = 8;
         Text.panel(canvas, x, y, w, h);
-        Text.shadow(canvas, "NEIGHBOURS", x + 10, y + 8, Text.YELLOW);
+        String title = Text.hosted(shell.t("social.title"));
+        Text.shadow(canvas, title, x + 10, y + 8, Text.YELLOW);
         boolean translator = people != null && people.translator(game);
-        Text.right(canvas, translator ? "TRANSLATOR ON" : "TRANSLATOR OFF", x + w - 10, y + 8,
-                translator ? Text.GREEN : Text.GREY);
+        String chirps = Text.hosted(shell.t(translator ? "social.translator_on" : "social.translator_off"));
+        Text.right(canvas, chirps, x + w - 10, y + 8, translator ? Text.GREEN : Text.GREY);
         if (people == null || people.met().isEmpty()) {
-            Text.centred(canvas, "SAY HELLO TO SOMEONE IN TOWN!", y + 70, Text.GREY);
+            java.util.List<String> lines = Text.wrap(canvas, shell.t("social.empty"), w - 4, shell.langTag());
+            for (int i = 0; i < lines.size(); i++) {
+                Text.centred(canvas, lines.get(i), y + 70 + i * Text.lineHeight(canvas, lines), Text.GREY);
+            }
             return;
         }
         List<VillagerDef> met = people.met();
@@ -101,12 +106,21 @@ public final class SocialPage implements Screen {
                 canvas.drawRegion(face, 0, 0, Math.min(face.width(), 32), fh, x + 10 + (32 - Math.min(32, face.width())) / 2f,
                         ry - 1 + (ROW_H - 2 - fh), Math.min(face.width(), 32), fh, SceneDraw.plain());
             }
-            Text.shadow(canvas, v.name, x + 46, ry + 1, i == cursor ? Text.YELLOW : Text.WHITE);
+            String vName = Msg.text(shell.messages(), "people." + v.id + ".name", v.name);
+            String under = bond.partner ? shell.t("social.partner") : v.isPet() ? shell.t("social.pet")
+                    : shell.t("cal.short_date", Map.of(
+                            "season", Msg.seasonShort(shell.messages(), v.birthdaySeason()),
+                            "day", v.birthdayDay()));
+            // Tall letters leave no room for a second line: both share the first when they fit.
+            boolean taller = Text.lift(canvas, vName) > 0;
+            boolean oneLine = taller && canvas.textWidth(vName) + canvas.textWidth(under) + 8 <= 122;
+            Text.shadow(canvas, Text.fit(canvas, vName, 122), x + 46, oneLine ? ry + 5 : taller ? ry - 1 : ry + 1,
+                    i == cursor ? Text.YELLOW : Text.WHITE);
+            int ux = oneLine ? x + 168 - canvas.textWidth(under) : x + 46, uy = oneLine ? ry + 5 : ry + 10;
             if (bond.partner) {
-                Text.shadow(canvas, "PARTNER", x + 46, ry + 10, Text.GREEN);
+                Text.shadow(canvas, under, ux, uy, Text.GREEN);
             } else {
-                String bd = Calendar.seasonName(v.birthdaySeason()).substring(0, 3) + " " + v.birthdayDay();
-                canvas.text(v.isPet() ? "PET" : bd, x + 46, ry + 10, Text.GREY);
+                canvas.text(under, ux, uy - Text.lift(canvas, under), Text.GREY);
             }
             drawHearts(canvas, x + 172, ry + 2, bond.hearts(), v.maxHearts(), bond.points % People.POINTS_PER_HEART);
             // Gifts this week (two boxes) and today's talk (a speech dot).
@@ -121,32 +135,40 @@ public final class SocialPage implements Screen {
             canvas.fill(x + w - 20, ry + 5, 6, 5, bond.talkedToday ? 0xFFFFFFFF : 0xFF203060);
         }
         if (met.size() > ROWS) {
-            Text.shadow(canvas, (cursor + 1) + "/" + met.size(), x + 116, y + 8, Text.GREY);
+            String at = Text.hosted((cursor + 1) + "/" + met.size());
+            int ax = x + 24 + canvas.textWidth(title);
+            if (ax + canvas.textWidth(at) <= x + w - 18 - canvas.textWidth(chirps)) {
+                Text.shadow(canvas, at, ax, y + 8, Text.GREY);
+            }
         }
         VillagerDef sel = met.get(Math.min(cursor, met.size() - 1));
         Bond bond = people.bond(sel.id);
         int dy = y + h - 46;
         canvas.fill(x + 6, dy - 4, w - 12, 1, Text.EDGE);
-        java.util.List<String> about = Speech.wrap(sel.about(), 32);
-        for (int i = 0; i < Math.min(2, about.size()); i++) {
-            Text.shadow(canvas, about.get(i), x + 10, dy + i * 11, Text.GREY);
-        }
-        dy += 12;
+        String aboutText = Msg.text(shell.messages(), "people." + sel.id + ".about", sel.about());
+        java.util.List<String> about = Text.wrap(canvas, aboutText, w - 20, shell.langTag());
         StringBuilder loves = new StringBuilder();
         for (String id : bond.knownLoves) {
             if (shell.catalog.hasItem(id)) {
-                loves.append(loves.isEmpty() ? "" : ", ").append(shell.catalog.item(id).name());
+                loves.append(loves.isEmpty() ? "" : ", ").append(Msg.itemName(shell.messages(), shell.catalog.item(id)));
             }
         }
-        String lovesText = loves.isEmpty() ? "LOVES: ???" : "LOVES: " + loves;
-        if (lovesText.length() > 32) {
-            lovesText = lovesText.substring(0, 31) + ".";
+        String lovesText = Text.hosted(loves.isEmpty() ? shell.t("social.loves_unknown")
+                : shell.t("social.loves", Map.of("items", loves.toString())));
+        String ask = sel.canPartner() && !bond.partner ? Text.hosted(shell.t("social.can_partner")) : "";
+        // What they love and the question share a line when both fit, else the four lines stand closer.
+        boolean stacked = !ask.isEmpty() && canvas.textWidth(lovesText) + canvas.textWidth(ask) > w - 32;
+        int alh = stacked ? 11 : Math.min(13, Text.lineHeight(canvas, about));
+        for (int i = 0; i < Math.min(2, about.size()); i++) {
+            Text.shadow(canvas, about.get(i), x + 10, dy + i * alh, Text.GREY);
         }
-        Text.shadow(canvas, lovesText, x + 10, dy + 12, Text.BLUE);
-        if (sel.canPartner() && !bond.partner) {
-            Text.right(canvas, "CAN BECOME A PARTNER", x + w - 10, dy + 12, Text.GREEN);
+        dy += stacked ? 22 : 26;
+        Text.shadow(canvas, Text.fit(canvas, lovesText, w - 20), x + 10, dy, Text.BLUE);
+        if (!ask.isEmpty()) {
+            Text.right(canvas, Text.fit(canvas, ask, w - 20), x + w - 10, stacked ? dy + 11 : dy, Text.GREEN);
         }
-        Text.centred(canvas, "UP/Q: MONITORS   BACK: CLOSE", y + h + 4, Text.GREY);
+        String footer = shell.t("social.footer");
+        Text.centred(canvas, footer, y + h + (Text.tall(canvas, footer) ? 1 : 4), Text.GREY);
     }
 
     private static SceneImage headOf(Shell shell, VillagerDef v) {

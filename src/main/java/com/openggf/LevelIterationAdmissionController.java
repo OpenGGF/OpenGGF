@@ -1,6 +1,13 @@
 package com.openggf;
 
+import com.openggf.audio.AudioNativePauseAccess;
+import com.openggf.control.InputHandler;
+import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.debug.playback.PlaybackDebugManager;
+import com.openggf.game.NativeGameStateOps;
+import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
+import com.openggf.game.resources.PlcLifecyclePhase;
+import com.openggf.game.rewind.LiveRewindManager;
 import com.openggf.game.GameMode;
 import com.openggf.game.SpecialStageStartupPolicy;
 import com.openggf.game.recording.UserRecordingRuntimeControls;
@@ -22,27 +29,53 @@ import java.util.function.Supplier;
 /** Owns level/title admission and deferred seamless-boundary completion. */
 final class LevelIterationAdmissionController {
     private final Consumer<GameplayModeContext> initialAssemblyCompleted;
+    private final AudioNativePauseAccess.Port campaignPauseAudio;
     private boolean seamlessBoundaryCompletionPending;
     private boolean freshLoadThisIteration;
-    private boolean freshTitleCompleted;
-    private boolean freshOrdinaryBoundaryObserved;
+    private boolean campaignPauseWait;
+    // LevelManager owns whether a fresh boundary is pending. While it is,
+    // admission progresses from title completion to one unpaused ordinary
+    // boundary, then assembly. The load-iteration hold is independent: even a
+    // completed title cannot admit LEVEL again in the iteration that loaded it.
+    private FreshAdmissionPhase freshAdmissionPhase = FreshAdmissionPhase.AWAITING_TITLE;
+
+    private enum FreshAdmissionPhase {
+        AWAITING_TITLE,
+        AWAITING_ORDINARY_BOUNDARY,
+        AWAITING_ASSEMBLY
+    }
 
     LevelIterationAdmissionController() {
         this(context -> { });
     }
 
     LevelIterationAdmissionController(Consumer<GameplayModeContext> initialAssemblyCompleted) {
+        this(initialAssemblyCompleted, null);
+    }
+
+    LevelIterationAdmissionController(Consumer<GameplayModeContext> initialAssemblyCompleted,
+                                      AudioNativePauseAccess.Port campaignPauseAudio) {
         this.initialAssemblyCompleted = Objects.requireNonNull(initialAssemblyCompleted);
+        this.campaignPauseAudio = campaignPauseAudio;
     }
 
     void beginIteration() {
         freshLoadThisIteration = false;
+        campaignPauseWait = false;
+        // A first-iteration mark left by a load outside this iteration (a harness or headless boot) is not ours.
+        var loadRunsFirst = loadRunsFirstIteration();
+        if (loadRunsFirst != null) loadRunsFirst.forgetIterationRunByLoad();
     }
 
     void loadedFreshBoundary(boolean pending) {
         freshLoadThisIteration = pending;
-        freshTitleCompleted = false;
-        freshOrdinaryBoundaryObserved = false;
+        freshAdmissionPhase = FreshAdmissionPhase.AWAITING_TITLE;
+    }
+
+    private static com.openggf.game.internal.LevelLoadRunsFirstIteration loadRunsFirstIteration() {
+        var world = com.openggf.game.session.SessionManager.getCurrentWorldSession();
+        return world == null ? null
+                : com.openggf.game.internal.LevelLoadRunsFirstIteration.forHost(world.getGameModule());
     }
 
     private int lastAppliedPlaybackFrame = -1;
@@ -76,6 +109,24 @@ final class LevelIterationAdmissionController {
             Runnable startPendingTitleCard,
             Runnable activateRepresentedHardwareTiming,
             Runnable deactivateHardwareTimingGap) {
+        return admit(mode, updateTitleCard, titleReleaseResult, levelManager, gameplayMode, startEdge,
+                recordingControls, routeSeamlessBeforeApply, startPendingTitleCard,
+                activateRepresentedHardwareTiming, deactivateHardwareTimingGap, null);
+    }
+
+    LevelFrameResult admit(
+            GameMode mode,
+            BooleanSupplier updateTitleCard,
+            Supplier<LevelFrameResult> titleReleaseResult,
+            LevelManager levelManager,
+            GameplayModeContext gameplayMode,
+            boolean startEdge,
+            UserRecordingRuntimeControls recordingControls,
+            Predicate<SeamlessLevelTransitionRequest> routeSeamlessBeforeApply,
+            Runnable startPendingTitleCard,
+            Runnable activateRepresentedHardwareTiming,
+            Runnable deactivateHardwareTimingGap,
+            LogicalInputSnapshot campaignInput) {
         if (mode == GameMode.TITLE_CARD) {
             // Level's locked title loop already belongs to the destination
             // load (S2 Level_TtlCard / Level_StartGame). It cannot leave a
@@ -88,8 +139,7 @@ final class LevelIterationAdmissionController {
                 return LevelFrameResult.SETUP_ONLY;
             }
             if (levelManager.hasPendingFreshLevelTransitionBoundary()) {
-                freshTitleCompleted = true;
-                freshOrdinaryBoundaryObserved = false;
+                freshAdmissionPhase = FreshAdmissionPhase.AWAITING_ORDINARY_BOUNDARY;
             }
             LevelFrameResult releaseResult = titleReleaseResult.get();
             if (TraceSessionLauncher.claimTitleCardControlReleaseBarrierIfActive()) {
@@ -104,6 +154,12 @@ final class LevelIterationAdmissionController {
             activateRepresentedHardwareTiming.run();
             return LevelFrameResult.GAMEPLAY_FRAME;
         }
+        var loadRunsFirst = loadRunsFirstIteration();
+        if (loadRunsFirst != null && loadRunsFirst.consumeIterationRunByLoad()) {
+            // The load in this iteration's fade callback already ran the level's first iteration
+            // (LoadedLevelFrameCounter): this row is that iteration's, as the destination row is the fade's below.
+            return LevelFrameResult.SETUP_ONLY;
+        }
         boolean pauseAlreadyChecked = false;
         if (levelManager.hasPendingFreshLevelTransitionBoundary()) {
             if (freshLoadThisIteration) {
@@ -111,20 +167,20 @@ final class LevelIterationAdmissionController {
                 // remains owned by PaletteFade. Title init belongs to the next.
                 return LevelFrameResult.SETUP_ONLY;
             }
-            if (!freshTitleCompleted) {
+            if (freshAdmissionPhase == FreshAdmissionPhase.AWAITING_TITLE) {
                 // Let the level dispatcher consume its pending title request;
                 // never consume initial Process_Sprites against held players.
                 return LevelFrameResult.GAMEPLAY_FRAME;
             }
             // Native Pause_Game belongs to LevelLoop, after the fresh
             // palette/title loops have completed (loc_64DC -> LevelLoop).
-            var gameState = LevelFrameContext.from(gameplayMode).gameStateManager();
-            if (gameState != null && gameState.applyPauseToggle(startEdge)) {
+            if (holdsPause(LevelFrameContext.from(gameplayMode), startEdge, campaignInput, recordingControls)) {
                 return LevelFrameResult.PAUSED;
             }
             pauseAlreadyChecked = true;
-            if (!freshOrdinaryBoundaryObserved) {
-                freshOrdinaryBoundaryObserved = true;
+            if (freshAdmissionPhase == FreshAdmissionPhase.AWAITING_ORDINARY_BOUNDARY) {
+                // Observation precedes publication, including if publication throws.
+                freshAdmissionPhase = FreshAdmissionPhase.AWAITING_ASSEMBLY;
                 levelManager.publishFreshLevelTransitionInitialBoundary();
                 return LevelFrameResult.SETUP_ONLY;
             }
@@ -132,8 +188,15 @@ final class LevelIterationAdmissionController {
             // Fresh title loads retain player assembly past the release row;
             // capture frame zero after that assembly and before its first tick.
             initialAssemblyCompleted.accept(gameplayMode);
-            freshTitleCompleted = false;
-            freshOrdinaryBoundaryObserved = false;
+            // Retire this progression only after assembly and its observer return.
+            freshAdmissionPhase = FreshAdmissionPhase.AWAITING_TITLE;
+        } else if (levelManager.hasPendingInitialProcessSpritesPass() && levelManager.isTitleCardRequested()) {
+            // A cold load can have both requests ready. Obj_TitleCardInit uses all
+            // four KosM slots (sonic3k.asm:62148-62204). loc_62CC drains them
+            // before LevelSetup and loc_6468's first Process_Sprites can queue
+            // stage art (sonic3k.asm:7762-7796,7880-7885). Dispatch the title
+            // now and let PostTitleCardDestination run that pass at release.
+            return LevelFrameResult.GAMEPLAY_FRAME;
         }
         SeamlessLevelTransitionRequest request =
                 levelManager.consumeSeamlessTransitionRequest();
@@ -151,9 +214,35 @@ final class LevelIterationAdmissionController {
         } else {
             activateRepresentedHardwareTiming.run();
         }
-        return LevelFrameStep.admit(
-                LevelFrameContext.from(gameplayMode), levelManager,
-                pauseAlreadyChecked ? false : startEdge).result();
+        var frameContext = LevelFrameContext.from(gameplayMode);
+        boolean checkPause = !pauseAlreadyChecked;
+        return LevelFrameStep.admit(levelManager,
+                () -> checkPause ? holdsPause(frameContext, startEdge, campaignInput, recordingControls)
+                        : campaignInput == null && holdsPause(frameContext, false, null, recordingControls), frameContext).result();
+    }
+
+    private boolean holdsPause(LevelFrameContext context, boolean startEdge, LogicalInputSnapshot campaignInput,
+                               UserRecordingRuntimeControls recordingControls) {
+        boolean held = GameLoopCampaignPause.holds(context, startEdge, campaignInput, campaignPauseAudio);
+        var state = context.gameStateManager();
+        boolean campaignPause = campaignInput != null && state != null && NativeGameStateOps.hasCampaignPauseContinuation(state);
+        if (campaignPause) {
+            // A user recording starts from a clean launch and stores gameplay
+            // rows. Keep the Start edge and unrepresented native waits out of it.
+            recordingControls.stopActiveRecording(UserRecordingStopReason.NATIVE_PAUSE);
+        }
+        campaignPauseWait = held && campaignPause;
+        return held;
+    }
+
+    boolean campaignPauseWait() { return campaignPauseWait; }
+
+    void servicePauseWait(GameplayModeContext context, PlcLifecycleFrame frame, InputHandler input,
+                          HostedRunController hostedRuns, LiveRewindManager rewind, Runnable pollCompleted) {
+        hostedRuns.suspendInput();
+        LevelFrameStep.serviceLevelPauseWait(LevelFrameContext.from(context), frame, pollCompleted);
+        if (campaignPauseWait) rewind.recordExternalPauseWait(context, input);
+        input.update();
     }
 
     boolean completePendingBoundary(
@@ -182,8 +271,7 @@ final class LevelIterationAdmissionController {
     void reset() {
         seamlessBoundaryCompletionPending = false;
         freshLoadThisIteration = false;
-        freshTitleCompleted = false;
-        freshOrdinaryBoundaryObserved = false;
+        freshAdmissionPhase = FreshAdmissionPhase.AWAITING_TITLE;
     }
 
     void finishPlaybackBoundary(
@@ -242,7 +330,11 @@ final class LevelIterationAdmissionController {
             ObjectManager objects,
             LevelFrameContext context,
             com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame frame) {
-        boolean ownsRecordedRow = playback.observerHasUnconsumedRecordedRows();
+        // A run's physical driver advances even an observed source fade.
+        // Its comparator may still have rows, but this VBlank is the same
+        // one the driver will commit on return.
+        boolean ownsRecordedRow = !TraceSessionLauncher.isRunFrameDriverActive()
+                && playback.observerHasUnconsumedRecordedRows();
         if (objects != null) {
             LevelFrameStep.serviceHeldVBlank(context, frame, objects::advanceVblaCounter);
         }

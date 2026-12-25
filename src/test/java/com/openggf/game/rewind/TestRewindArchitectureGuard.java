@@ -1,6 +1,11 @@
 package com.openggf.game.rewind;
 
+import com.sun.source.tree.ClassTree;
+import com.sun.source.util.JavacTask;
 import org.junit.jupiter.api.Test;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectManager;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,8 +18,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import javax.tools.Diagnostic;
+import javax.tools.DiagnosticCollector;
+import javax.tools.JavaFileObject;
+import javax.tools.ToolProvider;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestRewindArchitectureGuard {
     private static final Path MAIN_ROOT = Path.of("src/main/java");
@@ -33,6 +45,12 @@ class TestRewindArchitectureGuard {
             "\\bpublic\\s+void\\s+restoreRewindState\\s*\\(");
 
     private static final Map<String, Integer> OBJECT_REWIND_OVERRIDE_BASELINE = Map.ofEntries(
+            // Results checkpoints share the immutable claimed ROM art. The scalar
+            // schema remains in use for gameplay fields, but copying the art
+            // through it would duplicate payload bytes at every checkpoint.
+            // TestS3kResultsKosQueueRewind covers reconstruction after job eviction.
+            Map.entry("src/main/java/com/openggf/game/sonic3k/objects/S3kResultsScreenObjectInstance.java#captureRewindState", 1),
+            Map.entry("src/main/java/com/openggf/game/sonic3k/objects/S3kResultsScreenObjectInstance.java#restoreRewindState", 1),
             // Stageplay complete-cast control release: the AIZ boss embeds its post-defeat
             // controller outside the SST graph, so its acquired-player sets travel with the
             // owning boss. Sanctuary already has a bespoke runtime snapshot; its added context
@@ -131,6 +149,13 @@ class TestRewindArchitectureGuard {
             // The typed extra preserves their exact configuration and all explosion scalars;
             // context-aware overrides retain generic capture for subtype state. Focused
             // recreation tests cover custom child order, once-only effects and S1 subtype state.
+            // Lead-authorized 2026-11-08 triage: a caller-supplied ModApi PointsFactory
+            // is executable construction policy, not reconstructible from score alone.
+            // Like ExplosionObjectInstance, retain the exact configured callback while
+            // generic scalar/RNG capture stays intact. TestAnimalObjectRngOwnership's
+            // destructive restore/birth regression pins child and subsequent IDs.
+            Map.entry("src/main/java/com/openggf/level/objects/AnimalObjectInstance.java#captureRewindState", 1),
+            Map.entry("src/main/java/com/openggf/level/objects/AnimalObjectInstance.java#restoreRewindState", 1),
             Map.entry("src/main/java/com/openggf/level/objects/ExplosionObjectInstance.java#captureRewindState", 1),
             Map.entry("src/main/java/com/openggf/level/objects/ExplosionObjectInstance.java#restoreRewindState", 1),
             // Shared badnik base keeps the no-arg compatibility overrides and
@@ -265,6 +290,9 @@ class TestRewindArchitectureGuard {
     );
 
     private static final Map<String, Integer> OBJECT_REWIND_ANNOTATION_BASELINE = Map.ofEntries(
+            // The display group's immutable bridge link comes from the captured
+            // construction family. TestS3kTensionBridgeObject recreates both slots.
+            Map.entry("src/main/java/com/openggf/game/sonic3k/objects/TensionBridgeObjectInstance.java#@RewindTransient", 1),
             // 2026-07-28 develop merge. Each is a structural or derived reference —
             // hardware work handles, cutscene/render scratch, and the queued
             // results-art handle — rebuilt from its owner or the timing ledger on
@@ -291,10 +319,6 @@ class TestRewindArchitectureGuard {
             Map.entry("src/main/java/com/openggf/game/sonic3k/objects/IczTensionPlatformObjectInstance.java#@RewindTransient", 1),
             Map.entry("src/main/java/com/openggf/game/sonic3k/objects/Mhz1CutsceneKnucklesInstance.java#@RewindTransient", 1),
             Map.entry("src/main/java/com/openggf/game/sonic3k/objects/badniks/CluckoidBadnikInstance.java#@RewindTransient", 1),
-            // BuggernautBaby's parent pointer is live object-graph structure relinked
-            // to the nearest live parent on recreate, not rewindable scalar state.
-            // Same structural-parent triage precedent as the entries above.
-            Map.entry("src/main/java/com/openggf/game/sonic3k/objects/badniks/BuggernautBabyInstance.java#@RewindTransient", 1),
             // 2026-09-18 Lava Reef: the four links triaged with the override entries above, each
             // restored by its own ObjectRefId sidecar rather than left to be rebuilt.
             Map.entry("src/main/java/com/openggf/game/sonic3k/objects/LrzRockCrusherPieceInstance.java#@RewindTransient", 1),
@@ -393,6 +417,76 @@ class TestRewindArchitectureGuard {
     }
 
     @Test
+    void objectOverrideClassificationUsesActorTypesIncludingNestedActors() throws ReflectiveOperationException {
+        assertTrue(containsObjectType(AbstractObjectInstance.class));
+        assertTrue(containsObjectType(ActorContainer.class));
+        assertFalse(containsObjectType(Class.forName("com.openggf.level.objects.SolidContactMemory", false,
+                TestRewindArchitectureGuard.class.getClassLoader())));
+        assertFalse(containsObjectType(ObjectManager.class));
+        assertFalse(containsObjectType(NonActorFactory.class));
+    }
+
+    @Test
+    void objectOverrideClassificationIncludesLocalActors() {
+        assertTrue(containsObjectType(LocalActorFactory.class));
+    }
+
+    @Test
+    void objectOverrideClassificationIncludesAnonymousActors() {
+        assertTrue(containsObjectType(AnonymousActorFactory.class));
+    }
+
+    @Test
+    void objectOverrideClassificationIncludesSecondaryTopLevelActors() throws IOException {
+        Path actorSource = Path.of(
+                "src/test/java/com/openggf/game/rewind/RewindActorSourceFixture.java");
+        Path helperSource = Path.of(
+                "src/test/java/com/openggf/game/rewind/RewindNonActorSourceFixture.java");
+        assertTrue(containsObjectType(actorSource));
+        assertFalse(containsObjectType(helperSource));
+        assertFalse(containsObjectType(Path.of(
+                "src/main/java/com/openggf/level/objects/SolidContactMemory.java")));
+        assertEquals(Map.of(
+                        "src/test/java/com/openggf/game/rewind/RewindActorSourceFixture.java#restoreRewindState", 1),
+                objectRewindOverrideCounts(List.of(actorSource, helperSource)),
+                "count actor overrides while excluding restore-shaped non-actor helpers");
+    }
+
+    private static final class ActorContainer {
+        private abstract static class Actor extends AbstractObjectInstance {
+            Actor() { super(null, "rewind-guard-actor"); }
+        }
+    }
+
+    private static final class LocalActorFactory {
+        Class<?> actorType() {
+            abstract class LocalActor extends AbstractObjectInstance {
+                LocalActor() { super(null, "local-rewind-guard-actor"); }
+            }
+            return LocalActor.class;
+        }
+    }
+
+    private static final class AnonymousActorFactory {
+        ObjectInstance create() {
+            return new AbstractObjectInstance(null, "anonymous-rewind-guard-actor") {
+                @Override
+                public void update(int vIntRunCount, com.openggf.game.PlayableEntity player) { }
+
+                @Override
+                public void appendRenderCommands(List<com.openggf.graphics.GLCommand> commands) { }
+            };
+        }
+    }
+
+    private static final class NonActorFactory {
+        Class<?> helperType() {
+            class LocalHelper { }
+            return LocalHelper.class;
+        }
+    }
+
+    @Test
     void objectRewindAnnotationsDoNotGrowWithoutExplicitBaselineTriage() throws IOException {
         Map<String, Integer> actual = objectRewindAnnotationCounts();
 
@@ -455,15 +549,78 @@ class TestRewindArchitectureGuard {
     }
 
     private static Map<String, Integer> objectRewindOverrideCounts() throws IOException {
+        return objectRewindOverrideCounts(objectSources());
+    }
+
+    private static Map<String, Integer> objectRewindOverrideCounts(List<Path> sources) throws IOException {
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (Path source : objectSources()) {
+        for (Path source : sources) {
             String text = Files.readString(source);
-            addCount(counts, normalize(source) + "#captureRewindState",
-                    CAPTURE_OVERRIDE.matcher(text).results().count());
-            addCount(counts, normalize(source) + "#restoreRewindState",
-                    RESTORE_OVERRIDE.matcher(text).results().count());
+            long captureCount = CAPTURE_OVERRIDE.matcher(text).results().count();
+            long restoreCount = RESTORE_OVERRIDE.matcher(text).results().count();
+            if (captureCount == 0 && restoreCount == 0) {
+                continue;
+            }
+            // Package placement also includes state owners. Only actors (including
+            // actors nested in a support class) incur per-object override debt.
+            if (!containsObjectType(source)) {
+                continue;
+            }
+            addCount(counts, normalize(source) + "#captureRewindState", captureCount);
+            addCount(counts, normalize(source) + "#restoreRewindState", restoreCount);
         }
         return counts;
+    }
+
+    private static boolean containsObjectType(Path source) throws IOException {
+        var compiler = ToolProvider.getSystemJavaCompiler();
+        if (compiler == null) {
+            throw new IOException("Object override classification requires the JDK compiler");
+        }
+        var diagnostics = new DiagnosticCollector<JavaFileObject>();
+        try (var files = compiler.getStandardFileManager(diagnostics, null, null)) {
+            var task = (JavacTask) compiler.getTask(null, files, diagnostics,
+                    List.of("-proc:none"), null, files.getJavaFileObjectsFromPaths(List.of(source)));
+            boolean containsActor = false;
+            // A source file can also declare secondary top-level actors. Parse
+            // declaration names, then inspect compiled types without initializing them.
+            for (var unit : task.parse()) {
+                String prefix = unit.getPackageName() == null ? "" : unit.getPackageName() + ".";
+                for (var declaration : unit.getTypeDecls()) {
+                    if (declaration instanceof ClassTree type) {
+                        String name = prefix + type.getSimpleName();
+                        try {
+                            containsActor |= containsObjectType(Class.forName(name, false,
+                                    TestRewindArchitectureGuard.class.getClassLoader()));
+                        } catch (ClassNotFoundException error) {
+                            throw new IOException("Missing compiled type in object override scan: " + name, error);
+                        }
+                    }
+                }
+            }
+            for (var diagnostic : diagnostics.getDiagnostics()) {
+                if (diagnostic.getKind() == Diagnostic.Kind.ERROR) {
+                    throw new IOException("Cannot parse object override source " + source + ": " + diagnostic);
+                }
+            }
+            return containsActor;
+        }
+    }
+
+    private static boolean containsObjectType(Class<?> type) {
+        if (ObjectInstance.class.isAssignableFrom(type)) {
+            return true;
+        }
+        String nestedPrefix = type.getName() + "$";
+        // Nest members include local and anonymous classes. Restrict to this
+        // lexical owner so an unrelated actor in the same nest cannot classify it.
+        for (Class<?> nested : type.getNestMembers()) {
+            if (nested.getName().startsWith(nestedPrefix)
+                    && ObjectInstance.class.isAssignableFrom(nested)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Map<String, Integer> objectRewindAnnotationCounts() throws IOException {

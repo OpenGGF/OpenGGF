@@ -15,7 +15,15 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 
 /** Obj_DEZEndBoss $7F06C: the released enemies, never player attacks, own damage publication. */
-public final class DezEndBossInstance extends DezEndBossSprite implements SpawnRewindRecreatable,DezEndBossEnemy.Owner, ObjectVisualFacing.Container {
+public final class DezEndBossInstance extends DezEndBossSprite implements SpawnRewindRecreatable,DezEndBossEnemy.Owner, ObjectVisualFacing.Container,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // loc_7F2B4 (sonic3k.asm:169837-169852) releases the camera before the act change.
+    @Override
+    public boolean playingDefeat() {
+        return codePointer == 0x85694 || codePointer == 0x7F220
+                || codePointer == 0x7F266 || codePointer == 0x7F29A;
+    }
+
 
     private final S3kSharedBossCameraGate cameraGate=new S3kSharedBossCameraGate();
     private final DezEndBossArtState art=new DezEndBossArtState();
@@ -96,8 +104,11 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
                 var player=services().playerQuery().mainPlayerOrNull();
                 if(player!=null && (player.getCentreX()&0xFFFF)>=((nativeFramedCameraX()+0x160)&0xFFFF)) {
                     ShieldType shield=player.hasShield()&&player.getShieldType()!=ShieldType.BASIC?player.getShieldType():null;
-                    LevelContinuationCarry.request(services().levelManager(),0x17,0,player.getRingCount(),
-                            services().levelGamestate().getTimerFrames(),shield);
+                    // loc_7F310 (sonic3k.asm:169871-169877): Act3_flag and StartNewLevel $1700
+                    // are DEZ2's exit; an isolated act completes here instead.
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () ->
+                            LevelContinuationCarry.request(services().levelManager(),0x17,0,player.getRingCount(),
+                                    services().levelGamestate().getTimerFrames(),shield));
                     ObjectLifetimeOps.deleteNoRespawn(this);
                 }
             }
@@ -123,6 +134,8 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
         state.setCenterNativeArenaCamera(true);
         state.lockWidescreenHorizontalArena(0x3400,0x34E0);
         state.setBossFlag(true); state.setBossSignals(0);
+        // Obj_DEZEndBoss (sonic3k.asm:169639-169658).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         state.setCameraStoredMinX(camera.getMinX()); state.setCameraStoredMaxX(camera.getMaxX());
         state.setCameraStoredMinY(camera.getMinY()); state.setCameraStoredMaxY(camera.getMaxYTarget());
         services().fadeOutMusic();
@@ -195,9 +208,15 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
         if(xVelocity>=0?getX()>=0x3598:getX()<=0x3488) xVelocity=(short)-xVelocity;
     }
     private void defeat() {
-        // Wait_NewDelay inherits $2E from the active attack routine, including negative values.
+        // loc_7FBD6 (sonic3k.asm:170802-170814).
+        if (services().gameState() != null) services().gameState().setBossDefeatConfirmedThisStep(true);
+        // loc_7FC0A (sonic3k.asm:170813-170814) jumps to BossDefeated_StopTimer,
+        // which falls through to BossDefeated (180905-180918) and resets $2E.
+        timer=0x3F;
         codePointer=0x85694; status|=0x80; runtime().setBossSignals(runtime().bossSignals()|1);
         spawnChild(()->new DezMinibossExplosionController(getX(),getY(),0));
+        // loc_7FBD6 (sonic3k.asm:170802-170814) uses AllocateObject. The
+        // lowest free slot may already have passed in the current sprite walk.
         spawnFreeChild(DezEndBossEscape.GravityClearer::new);
         services().levelGamestate().pauseTimer(); services().gameState().addScore(1000);
     }

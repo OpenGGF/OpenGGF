@@ -18,12 +18,18 @@ public final class FbzEndEggCapsuleExplosionController extends AbstractObjectIns
     }
 
     @Override public void update(int vIntRunCount, PlayableEntity player) {
+        // Obj_NormalExpControl (sonic3k.asm:176872-176885) tail-calls
+        // Go_Delete_Sprite (sonic3k.asm:179227-179230) at zero. The slot
+        // survives until Delete_Current_Sprite runs on the following pass.
+        if (remaining == 0) { ObjectLifetimeOps.expireDynamic(this); return; }
         if (waitCounter-- > 0) return;
-        if (--remaining == 0) { ObjectLifetimeOps.expireDynamic(this); return; }
+        if (--remaining == 0) return;
         waitCounter = 2;
         ObjectManager manager = services().objectManager();
         int slot = ObjectLifetimeOps.reserveFindNextFreeChildSlot(manager, getSlotIndex());
         if (slot < 0) return;
+        // loc_83E90 (sonic3k.asm:176846-176864) draws once per admitted
+        // explosion, including the controller's first dispatch.
         int random = services().rng().nextRaw();
         int x = getX() + S3kExplosionOffsets.xOffset(random, 0x20);
         int y = getY() + S3kExplosionOffsets.yOffset(random, 0x20);

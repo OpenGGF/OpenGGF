@@ -1,6 +1,6 @@
 # Starpost Valley — a farming life in Green Hill, after the credits
 
-A code mod for OpenGGF's JVM build: a complete *Stardew Valley*–style farming and life game played
+A code mod for OpenGGF: a complete *Stardew Valley*–style farming and life game played
 through a belt-view farm **mod scene** and real Sonic 3 & Knuckles **acts** for the valley,
 Marble Ruins, running festivals and Waterfall Lake. Every Sonic game ends with Sonic running away
 from the wreckage of his victory. This is the part the credits skip: Green Hill churned up by
@@ -25,7 +25,7 @@ icons, and tilling stays the farmer's spin dash.
 
 ## Requirements
 
-- The OpenGGF JVM build from this line (Mod API 0.7 candidate). Native builds cannot load code mods.
+- A native or Java build of OpenGGF matching the SDK.
 - **Sonic 3 & Knuckles** (locked-on) **and Sonic 1**, both set up as for the stock games. Without
   Sonic 1 the mod explains what is missing. **Sonic 2** is optional: when supplied, more tracks join
   the jukebox.
@@ -112,6 +112,13 @@ frosts Green Hill, and the Emerald Aurora lights its night sky.
 
 **A day** runs from 6:00 to 2:00 (14 real minutes; 20 or 28 in Options). Sleep at the farmhouse door
 to ship, grow, and see the night's tally; stay out past 2:00 and you pass out, losing some rings.
+On the farm Sonic yawns, dozes off under a "zzz" and keels over on his back before the fade.
+The light follows the day and the season on the farm and in the valley, changing gradually:
+a dawn glow (peaking at 6:00 in summer, 6:30 in spring, 7:00 in autumn and 7:30 in winter)
+gives way to neutral midday, the afternoon warms into sunset (from 16:00 in winter, 17:00 in
+autumn, 18:00 in spring and 19:00 in summer), night follows an hour later and then deepens;
+a short summer night never reaches the darkest step. A small yellow arrow marks the neighbour, sign or doorway
+that the action button (or Up) would use, and a card shows each harvest's item and count.
 
 **Choose your farmer.** The other two become your neighbours, and each farms differently:
 
@@ -189,3 +196,14 @@ constructors for pure art callers retain a fixed clock unless the caller supplie
 Local art close retires caches and rejects further facade requests; the host retains
 ownership of ROM views, uploaded images and audio resources. This does not claim a
 blanket revocation contract for every retained scene-art handle.
+
+## Localisation
+
+Player-visible text is loaded through `ModMessages` from
+`src/main/resources/i18n/source/starpost-valley.arb` and `locales/<tag>.arb` across all 19 OpenGGF
+locales. When the active locale contains glyphs outside the Sonic 3 & Knuckles title-card/credits
+lettering or ASCII pixel fonts, `CardFont`, `CreditsFont`, `Speech`, and `LevelPictureCanvas` fall
+back to whole-block `SceneCanvas.text` / `PixelCanvas.text` rendering with `BreakIterator` line
+wrapping and `textHeight` line pitch. The `"STARPOST"` / `"VALLEY"` title wordmark, Sonic 1 ROM
+HUD art (`TIME` / `RINGS`), ROM zone names, and default ASCII pet names in saved farms remain
+unlocalised.

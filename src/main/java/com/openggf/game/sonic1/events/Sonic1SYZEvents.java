@@ -99,7 +99,8 @@ class Sonic1SYZEvents extends Sonic1ZoneEvents {
      * ROM: DLE_SYZ3boss
      */
     private void updateAct3Boss() {
-        int camX = camera().getX() & 0xFFFF;
+        // DLE_SYZ3_Boss (_inc/DynamicLevelEvents.asm:616-640).
+        int camX = bossApproachX(BOSS_SYZ_X);
 
         if (camX < BOSS_SYZ_X) {
             return; // locret_7200
@@ -133,6 +134,6 @@ class Sonic1SYZEvents extends Sonic1ZoneEvents {
      */
     private void updateAct3End() {
         // v_limitleft2 = v_screenposx
-        camera().setMinX(camera().getX());
+        camera().setMinX(bossWallX());
     }
 }

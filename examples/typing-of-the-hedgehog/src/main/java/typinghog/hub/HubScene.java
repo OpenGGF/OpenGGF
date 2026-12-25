@@ -31,7 +31,7 @@ import typinghog.save.LaunchIntent;
  *
  * <p>Debug commands ({@link #debugJump}): {@code title}, {@code menu}, {@code story[:game]},
  * {@code arcade}, {@code endless}, {@code rush}, {@code school}, {@code drill:NAME},
- * {@code options}, {@code records[:tab]}, {@code results:sample|fail|emerald}, {@code type:TEXT}
+ * {@code options}, {@code keyboard} (the first-launch layout question), {@code records[:tab]}, {@code results:sample|fail|emerald}, {@code type:TEXT}
  * (typed on the player's behalf next tick), {@code enter}, {@code demo} (a sample profile, all
  * rails treated as built, for screenshots) and {@code save}.
  */
@@ -66,6 +66,8 @@ public final class HubScene implements ModScene, DebuggableScene {
     private String toast = "";
     private int toastColour;
     private long toastTick = -1000;
+    /** Live perfect-word combo carried across acts, relaunches and school drills in this session. */
+    int sessionPerfectCombo;
 
     final TitleScreen title = new TitleScreen();
     final MenuScreen menu = new MenuScreen();
@@ -76,6 +78,12 @@ public final class HubScene implements ModScene, DebuggableScene {
     final ResultsScreen results = new ResultsScreen();
     final SchoolScreen school = new SchoolScreen();
     final OptionsScreen options = new OptionsScreen();
+    final KeyboardScreen keyboardConfirm = new KeyboardScreen();
+    /** The guide's layout: the setting, the operating system's reading and the host language. */
+    private typinghog.core.KeyboardChoice.Active keyboard =
+            typinghog.core.KeyboardChoice.resolve(typinghog.core.KeyboardText.AUTO, null, "en");
+    private Character.UnicodeScript typedForeign;
+    private long typedForeignTick = -1000;
     final RecordsScreen records = new RecordsScreen();
     Screen screen = title;
 
@@ -89,6 +97,7 @@ public final class HubScene implements ModScene, DebuggableScene {
     @Override public void enter(SceneContext ctx) {
         this.ctx = ctx;
         profile = Profile.decode(ctx.storage().read(Profile.FILE).orElse(null));
+        readKeyboard();
         try {
             story = StoryBook.parse(files.story());
         } catch (RuntimeException damaged) {
@@ -112,6 +121,7 @@ public final class HubScene implements ModScene, DebuggableScene {
         if (result != null) {
             LaunchIntent launched = ctx.storage().read(Handoff.LAUNCHED).map(HubScene::decodeIntent).orElse(null);
             ctx.storage().delete(Handoff.LAUNCHED);
+            sessionPerfectCombo = result.perfectCombo();
             ResultMerge.Outcome outcome = ResultMerge.merge(profile, result, launched);
             Handoff.Rush rushState = ctx.storage().read(Handoff.RUSH).map(Handoff.Rush::decode).orElse(null);
             save();
@@ -119,19 +129,27 @@ public final class HubScene implements ModScene, DebuggableScene {
             go(results);
         } else if (pending != null && pending.game().equals(game)) {
             // We relaunched for this act: open straight into it after a short card.
+            if (!pending.demo()) sessionPerfectCombo = pending.perfectCombo();
             pendingStart = pending;
             pendingAt = 50;
             title.skipIntro();
             go(title);
         } else {
-            go(title);
+            sessionPerfectCombo = 0;
+            go(typinghog.core.KeyboardChoice.needsConfirmation(profile.keyboardConfirmed(), profile.keyboard(),
+                    profile.keyboardReading(), languageTag()) ? keyboardConfirm : title);
         }
     }
 
     @Override public void update(SceneContext ctx) {
         this.ctx = ctx;
         ticks++;
+        if (ticks % KEYBOARD_READ_TICKS == 0) readKeyboard();
         controls.begin(ctx, injected, injectedAccept);
+        if (controls.foreign() != null) {
+            typedForeign = controls.foreign();
+            typedForeignTick = ticks;
+        }
         injected = "";
         injectedAccept = false;
         if (pendingStart != null) {
@@ -150,10 +168,11 @@ public final class HubScene implements ModScene, DebuggableScene {
 
     @Override public void draw(SceneContext ctx, SceneCanvas c) {
         screen.draw(this, c);
-        if (pendingStart != null) drawCard(c, pendingStart.demo() ? "DEMO" : "NOW ENTERING",
+        if (pendingStart != null) drawCard(c, msg(pendingStart.demo() ? "card.demo" : "card.now_entering"),
                 stopTitle(pendingStart.game(), pendingStart.zone(), pendingStart.act()));
         long since = ticks - screenTick;
         if (since < 10) Gfx.fade(c, 1 - since / 10f);
+        drawLayoutNotice(c);
         if (leaving) Gfx.fade(c, Math.min(1, (ticks - leaveTick) / 30f));
         drawToast(c);
     }
@@ -177,9 +196,15 @@ public final class HubScene implements ModScene, DebuggableScene {
 
     void save() {
         if (ctx != null && !ctx.storage().write(Profile.FILE, profile.encode())) {
-            toast("COULD NOT SAVE YOUR PROFILE", Gfx.RED);
+            toast(msg("toast.save_failed"), Gfx.RED);
         }
     }
+
+    com.openggf.mods.ModMessages messages() { return ctx.messages(); }
+
+    String msg(String id) { return ctx.messages().text(id); }
+
+    String msg(String id, java.util.Map<String, ?> args) { return ctx.messages().text(id, args); }
 
     /** Queues a voice line (announcer or Tails); silent when VOICE is OFF. */
     void say(VoiceLine line) {
@@ -204,6 +229,55 @@ public final class HubScene implements ModScene, DebuggableScene {
         toast = text;
         toastColour = colour;
         toastTick = ticks;
+    }
+
+    // ---- keyboard layout ----------------------------------------------------------------------
+
+    /** How often the hub rereads the operating system's layout (the engine throttles too). */
+    static final int KEYBOARD_READ_TICKS = 15;
+
+    /**
+     * Reads the operating system's layout, keeps it in the profile for the course (which cannot
+     * read it), and re-resolves the guide. A host that cannot read layouts clears the reading.
+     */
+    void readKeyboard() {
+        int[] reading = ctx.keyboardLayoutAvailable() ? typinghog.core.KeyLayout.read(ctx::keyCharacter) : null;
+        if (profile.keyboardReading(reading)) save();
+        refreshKeyboard();
+    }
+
+    /** Re-resolves the guide after the setting changed. */
+    void refreshKeyboard() {
+        keyboard = profile.keyboardLayout(languageTag());
+    }
+
+    /** The guide's resolved layout and options label. */
+    typinghog.core.KeyboardChoice.Active keyboard() { return keyboard; }
+
+    /** The layout Tails' keyboard and the Typing School's rows follow. */
+    typinghog.core.KeyLayout layout() { return keyboard.layout(); }
+
+    /** The host's language (BCP 47), which picks the default layout when the OS layout is unknown. */
+    String languageTag() {
+        String tag = ctx == null ? null : ctx.messages().languageTag();
+        return tag == null ? "en" : tag;
+    }
+
+    /** The script the keyboard types when it is not Latin, from the OS reading or recent typing; or null. */
+    Character.UnicodeScript foreignScript() {
+        if (keyboard.foreign() != null) return keyboard.foreign();
+        return ticks - typedForeignTick < 240 ? typedForeign : null;
+    }
+
+    /** A strip above the footer while the keyboard types another script. */
+    private void drawLayoutNotice(SceneCanvas c) {
+        Character.UnicodeScript script = foreignScript();
+        if (script == null) return;
+        String text = typinghog.ModText.foreignScript(messages(), script);
+        HubFont.Block block = font.layout(c, text, c.width() - 16, 1, languageTag(), false, 10);
+        int h = block.height() + 6, y = c.height() - 17 - h;
+        Gfx.panel(c, 0, y, c.width(), h, 0xF0101830, Gfx.RED);
+        font.drawBlockCentred(c, block, c.width() / 2, y + 3, Gfx.WHITE, 1);
     }
 
     // ---- facts the screens share --------------------------------------------------------------
@@ -232,7 +306,7 @@ public final class HubScene implements ModScene, DebuggableScene {
 
     String stopTitle(String g, int zone, int act) {
         StoryBook.Stop stop = story.find(g, zone, act);
-        return stop != null ? stop.title() : "ZONE " + zone;
+        return stop != null ? stop.title() : msg("common.zone_fallback", java.util.Map.of("zone", zone));
     }
 
     static String gameName(String g) {
@@ -290,26 +364,27 @@ public final class HubScene implements ModScene, DebuggableScene {
     private boolean start(LaunchIntent.Mode mode, String g, int zone, int act, int bossStars, boolean mayRelaunch,
                           boolean demo) {
         if (!available(g)) {
-            refuse("SUPPLY THE " + gameName(g) + " ROM FIRST");
+            refuse(msg("toast.need_rom", java.util.Map.of("game", gameName(g))));
             return false;
         }
         if (!assets.supports(mode, g, zone, act)) {
-            refuse("THIS STAGE DOES NOT SUPPORT " + mode.name().replace('_', ' '));
+            refuse(msg("toast.unsupported_mode", java.util.Map.of("mode", typinghog.ModText.mode(messages(), mode))));
             return false;
         }
         if (!g.equals(game) || !teamFits(g)) {
             if (!mayRelaunch) {
-                refuse("COULD NOT SWITCH TO " + gameName(g) + " WITH THE RIGHT TEAM");
+                refuse(msg("toast.switch_team_failed", java.util.Map.of("game", gameName(g))));
                 return false;
             }
-            ctx.storage().write(Handoff.PENDING, new Handoff.Pending(mode, g, zone, act, demo).encode());
+            ctx.storage().write(Handoff.PENDING,
+                    new Handoff.Pending(mode, g, zone, act, demo, demo ? 0 : sessionPerfectCombo).encode());
             save();
             if (ctx.relaunch(new SceneLaunch(g, Handoff.MAIN_CHARACTER, Handoff.sidekicks(g)))) {
                 leave();
                 return true;
             }
             ctx.storage().delete(Handoff.PENDING);
-            refuse("COULD NOT SWITCH TO " + gameName(g));
+            refuse(msg("toast.switch_game_failed", java.util.Map.of("game", gameName(g))));
             return false;
         }
         LaunchIntent intent;
@@ -317,7 +392,8 @@ public final class HubScene implements ModScene, DebuggableScene {
             intent = Handoff.demoIntent(mode, g, zone, act, profile, Handoff.seed(profile.demos() * 104729, ticks));
             ctx.storage().delete(Handoff.LAUNCHED);
         } else {
-            intent = Handoff.intent(mode, g, zone, act, profile, bossStars, Handoff.seed(profile.nextLaunch(), ticks));
+            intent = Handoff.intent(mode, g, zone, act, profile, bossStars, Handoff.seed(profile.nextLaunch(), ticks),
+                    sessionPerfectCombo);
             ctx.storage().write(Handoff.LAUNCHED, intent.encode());
         }
         ctx.storage().write(LaunchIntent.FILE, intent.encode());
@@ -328,7 +404,7 @@ public final class HubScene implements ModScene, DebuggableScene {
         }
         ctx.storage().delete(LaunchIntent.FILE);
         ctx.storage().delete(Handoff.LAUNCHED);
-        refuse("THIS ACT CANNOT START HERE");
+        refuse(msg("toast.act_cannot_start"));
         return false;
     }
 
@@ -382,18 +458,50 @@ public final class HubScene implements ModScene, DebuggableScene {
         Gfx.gradient(c, 0, 0, c.width(), 22, 0xF0183C9C, 0xF00C1E5C);
         c.fill(0, 22, c.width(), 1, Gfx.GOLD);
         c.fill(0, 23, c.width(), 1, 0x80000000);
-        font.outline(c, title, 8, 3, Gfx.WHITE, 0xFF0A1440, 2);
-        if (right != null && !right.isEmpty()) font.right(c, right, c.width() - 8, 7, Gfx.GOLD, 1);
+        boolean hasRight = right != null && !right.isEmpty();
+        boolean rightOwn = hasRight && font.covers(right);
+        int rightW = hasRight ? font.measure(c, right, 1, rightOwn) : 0;
+        boolean titleOwn = font.covers(title);
+        int titleScale = titleOwn && (!hasRight || 8 + font.width(title, 2) + 10 + rightW + 8 <= c.width()) ? 2 : 1;
+        int titleH = font.height(c, title, titleScale, titleOwn);
+        int titleY = titleOwn ? (titleScale == 2 ? 3 : 7) : Math.max(0, (22 - titleH) / 2);
+        font.drawOutline(c, title, 8, titleY, Gfx.WHITE, 0xFF0A1440, titleScale, titleOwn);
+        if (hasRight) {
+            int titleW = font.measure(c, title, titleScale, titleOwn);
+            int avail = c.width() - 8 - (8 + titleW + 8);
+            String shownRight = avail > 20 && rightW > avail
+                    ? font.fitSingleLine(c, right, avail, 1, rightOwn, languageTag()) : right;
+            int rightH = font.height(c, shownRight, 1, rightOwn);
+            int rightY = rightOwn ? 7 : Math.max(0, (22 - rightH) / 2);
+            font.drawRight(c, shownRight, c.width() - 8, rightY, Gfx.GOLD, 1, rightOwn);
+        }
+    }
+
+    /** The bottom strip's top Y, accommodating taller scripts without clipping the bottom edge. */
+    int footerTop(SceneCanvas c, String hint) {
+        if (hint == null || hint.isEmpty() || font.covers(hint)) return c.height() - 16;
+        int hh = font.height(c, hint, 1, false);
+        return c.height() - Math.max(16, Math.min(20, hh - 1));
     }
 
     /** The bottom strip: what the player has typed, and a hint. */
     void footer(SceneCanvas c, String typed, String hint) {
-        int y = c.height() - 16;
-        Gfx.gradient(c, 0, y, c.width(), 16, 0xE00C1E5C, 0xF0060C24);
+        int y = footerTop(c, hint);
+        int barH = c.height() - y;
+        Gfx.gradient(c, 0, y, c.width(), barH, 0xE00C1E5C, 0xF0060C24);
         c.fill(0, y, c.width(), 1, 0xFF5A8CF0);
         String shown = "> " + typed + ((ticks / 16) % 2 == 0 ? "_" : " ");
-        font.shadow(c, shown, 6, y + 4, Gfx.TYPED, 1);
-        if (hint != null) font.right(c, hint, c.width() - 6, y + 4, Gfx.DIM, 1);
+        font.shadow(c, shown, 6, y + Math.max(3, (barH - HubFont.H) / 2), Gfx.TYPED, 1);
+        if (hint != null && !hint.isEmpty()) {
+            boolean own = font.covers(hint);
+            int leftBound = 6 + font.width(shown, 1) + 8;
+            int avail = c.width() - 6 - leftBound;
+            String fitted = avail > 20 && font.measure(c, hint, 1, own) > avail
+                    ? font.fitSingleLine(c, hint, avail, 1, own, languageTag()) : hint;
+            int hh = font.height(c, fitted, 1, own);
+            int hy = own ? y + Math.max(3, (barH - HubFont.H) / 2) : Math.min(c.height() - hh, y + Math.max(0, (barH - hh) / 2));
+            font.drawRight(c, fitted, c.width() - 6, Math.max(y, hy), own ? Gfx.DIM : 0xFFC0D0EA, 1, own);
+        }
     }
 
     void emeralds(SceneCanvas c, int x, int y, int count) {
@@ -426,18 +534,24 @@ public final class HubScene implements ModScene, DebuggableScene {
         Gfx.gradient(c, 0, y, c.width(), 48, 0xF02050D0, 0xF0102870);
         c.fill(0, y, c.width(), 2, Gfx.GOLD);
         c.fill(0, y + 46, c.width(), 2, Gfx.GOLD);
-        font.centred(c, top, c.width() / 2, y + 8, Gfx.GOLD, 1);
-        font.centred(c, name.toUpperCase(), c.width() / 2, y + 22, Gfx.WHITE, 2);
+        boolean topOwn = font.covers(top);
+        font.drawCentred(c, top, c.width() / 2, topOwn ? y + 8 : y + 4, Gfx.GOLD, 1, topOwn);
+        font.drawCentred(c, name.toUpperCase(java.util.Locale.ROOT), c.width() / 2, y + 22, Gfx.WHITE, 2,
+                font.covers(name.toUpperCase(java.util.Locale.ROOT)));
     }
 
     private void drawToast(SceneCanvas c) {
         long age = ticks - toastTick;
         if (toast.isEmpty() || age > 150) return;
         float a = age < 120 ? 1 : 1 - (age - 120) / 30f;
-        int w = font.width(toast, 1) + 16;
+        HubFont.Block block = font.layout(c, toast, c.width() - 32, 1, languageTag(), false, 10);
+        int maxW = 0;
+        for (String line : block.lines()) maxW = Math.max(maxW, font.measure(c, line, 1, block.ownFont()));
+        int w = maxW + 16;
+        int h = block.height() + 7;
         int x = (c.width() - w) / 2, y = 30;
-        Gfx.panel(c, x, y, w, 17, Gfx.alpha(0xF0101830, a), Gfx.alpha(toastColour, a));
-        font.draw(c, toast, x + 8, y + 4, Gfx.alpha(Gfx.WHITE, a), 1);
+        Gfx.panel(c, x, y, w, h, Gfx.alpha(0xF0101830, a), Gfx.alpha(toastColour, a));
+        font.drawBlockCentred(c, block, c.width() / 2, y + 4, Gfx.alpha(Gfx.WHITE, a), 1);
     }
 
     // ---- storage helpers ----------------------------------------------------------------------
@@ -486,6 +600,7 @@ public final class HubScene implements ModScene, DebuggableScene {
                 }
             }
             case "options" -> go(options);
+            case "keyboard" -> go(keyboardConfirm);
             case "records" -> {
                 if (!arg.isEmpty()) records.tab(arg);
                 go(records);

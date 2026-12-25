@@ -5,8 +5,24 @@ public final class HudPaletteBridgeAccess {
     private HudPaletteBridgeAccess() {
     }
 
-    public static void setLivesNumberPaletteLine(HudRenderManager hud, int paletteLine) {
-        hud.setLivesNumberPaletteLine(paletteLine);
+    public static void setCharacterLifeIcon(HudRenderManager hud, boolean enabled) {
+        hud.setCharacterLifeIcon(enabled);
+    }
+
+    public static void installLivesNumbers(HudRenderManager hud,
+                                           com.openggf.game.internal.HudLivesNumberProvider provider) {
+        if (provider != null) hud.installLivesNumbers(provider);
+    }
+
+    /** Heroes mode: shows another character's life icon; see {@link HudRenderManager#replaceStaticHudArt}. */
+    public static boolean replaceStaticHudArt(HudRenderManager hud, HudStaticArt art,
+                                              java.util.function.IntUnaryOperator iconLine) {
+        return hud.replaceStaticHudArt(art, iconLine);
+    }
+
+    /** The static art the HUD currently draws. */
+    public static HudStaticArt staticHudArt(HudRenderManager hud) {
+        return hud.staticHudArt();
     }
 
     public static void routeLivesPaletteOverrideThroughOwnership(HudRenderManager hud,

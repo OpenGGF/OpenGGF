@@ -1,6 +1,7 @@
 package com.openggf.graphics.shaderlib;
 
 import com.openggf.control.InputHandler;
+import com.openggf.graphics.DisplayHotkeyNotice;
 
 import java.util.HashSet;
 import java.util.Objects;
@@ -18,7 +19,7 @@ public final class DisplayShaderController {
     private final Predicate<DisplayShaderPresetRef> activate;
     private final Set<String> failedShaderPaths = new HashSet<>();
     private int currentIndex;
-    private String notificationText;
+    private DisplayHotkeyNotice notice;
     private int notificationFramesRemaining;
 
     public DisplayShaderController(DisplayShaderLibrary library,
@@ -48,7 +49,7 @@ public final class DisplayShaderController {
         if (notificationFramesRemaining > 0) {
             notificationFramesRemaining--;
             if (notificationFramesRemaining == 0) {
-                notificationText = null;
+                notice = null;
             }
         }
     }
@@ -77,8 +78,9 @@ public final class DisplayShaderController {
         this.failedShaderPaths.clear();
     }
 
-    public String notificationText() {
-        return notificationFramesRemaining > 0 ? notificationText : null;
+    /** The selection or failure to announce while its toast lasts, else null; the host formats the text. */
+    public DisplayHotkeyNotice notice() {
+        return notificationFramesRemaining > 0 ? notice : null;
     }
 
     public boolean select(DisplayShaderPresetRef ref) {
@@ -107,12 +109,12 @@ public final class DisplayShaderController {
         if (activate.test(ref)) {
             currentIndex = nextIndex;
             persistSelection.accept(persistedValue(ref));
-            showNotification("Shader: " + ref.shortLabel());
+            showNotification(new DisplayHotkeyNotice.Shader(ref, false));
             return true;
         }
 
         markFailed(ref);
-        showNotification("Shader failed: " + ref.shortLabel());
+        showNotification(new DisplayHotkeyNotice.Shader(ref, true));
         return false;
     }
 
@@ -139,8 +141,8 @@ public final class DisplayShaderController {
         return ref.kind() == DisplayShaderPresetRef.Kind.OFF ? "OFF" : ref.relativePath();
     }
 
-    private void showNotification(String text) {
-        notificationText = text;
+    private void showNotification(DisplayHotkeyNotice next) {
+        notice = next;
         notificationFramesRemaining = NOTIFICATION_FRAMES;
     }
 }

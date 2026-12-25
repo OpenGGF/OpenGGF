@@ -12,6 +12,9 @@ import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.dataselect.S3kCustomTeamPortraitComposer.PortraitKey;
+import com.openggf.level.render.SpriteMappingFrame;
+import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -36,6 +39,53 @@ class TestS3kDataSelectProfile {
     @AfterEach
     void clearSession() {
         SessionManager.clear();
+    }
+
+    @Test
+    void soloCharacterKeepsItsPortraitAnchorInBothWindows() {
+        var portrait = new SpriteMappingFrame(List.of(
+                new SpriteMappingPiece(-16, -32, 4, 4, 0, false, false, 0, false)));
+        var composer = new S3kCustomTeamPortraitComposer(List.of(), key -> key.frame() == 5 ? portrait : null);
+        var solo = new SelectedTeam("duo:bird", List.of());
+        for (var window : S3kCustomTeamPortraitComposer.Window.values()) {
+            assertEquals(portrait, composer.compose(solo, window));
+        }
+    }
+
+    @Test
+    void wideLeaderClearsTheSaveSlotRailWithoutMovingItsPartner() {
+        var portrait = new SpriteMappingFrame(List.of(
+                new SpriteMappingPiece(-16, -32, 4, 4, 0, false, false, 0, false)));
+        var composer = new S3kCustomTeamPortraitComposer(List.of(), key -> key.frame() == 5 ? portrait : null);
+        var pair = new SelectedTeam("duo:bird", List.of("duo:partner"));
+        var wide = composer.compose(pair, S3kCustomTeamPortraitComposer.Window.NO_SAVE);
+        var slot = composer.compose(pair, S3kCustomTeamPortraitComposer.Window.SAVE_SLOT);
+        assertEquals(-30, wide.pieces().getFirst().xOffset());
+        assertEquals(-22, slot.pieces().getFirst().xOffset());
+        assertEquals(wide.pieces().getLast(), slot.pieces().getLast());
+    }
+
+    @Test
+    void pairedPortraitKeepsBothLayerOriginsAndFallsBackAsAUnit() {
+        var pair = new SelectedTeam("duo:runner", List.of("duo:bird"));
+        var swapped = new SelectedTeam("duo:bird", List.of("duo:runner"));
+        var solo = new SpriteMappingPiece(-8, -24, 2, 3, 1, false, false, 0, false);
+        var runner = new SpriteMappingPiece(-23, -28, 3, 3, 8, false, false, 0, false);
+        var bird = new SpriteMappingPiece(-6, -40, 4, 3, 20, false, false, 1, false);
+        var frames = new LinkedHashMap<PortraitKey, SpriteMappingFrame>();
+        String bank = "portrait/duo:runner+duo:bird";
+        frames.put(new PortraitKey("duo:runner", bank, 4), new SpriteMappingFrame(List.of(runner)));
+        frames.put(PortraitKey.solo("duo:runner"), new SpriteMappingFrame(List.of(solo)));
+        frames.put(PortraitKey.solo("duo:bird"), new SpriteMappingFrame(List.of(solo)));
+        var composer = new S3kCustomTeamPortraitComposer(List.of(), frames::get);
+        var fallback = composer.compose(pair);
+        assertEquals(List.of(1, 1), fallback.pieces().stream().map(SpriteMappingPiece::tileIndex).toList());
+        assertTrue(fallback.pieces().getLast().hFlip());
+        frames.put(new PortraitKey("duo:bird", bank, 4), new SpriteMappingFrame(List.of(bird)));
+        for (var window : S3kCustomTeamPortraitComposer.Window.values()) {
+            assertEquals(List.of(runner, bird), composer.compose(pair, window).pieces());
+            assertEquals(fallback, composer.compose(swapped, window));
+        }
     }
 
     @Test

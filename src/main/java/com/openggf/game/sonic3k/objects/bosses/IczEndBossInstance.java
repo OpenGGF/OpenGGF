@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
@@ -8,12 +9,14 @@ import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.objects.IczFreezerObjectInstance;
 import com.openggf.game.sonic3k.objects.IczSnowPileObjectInstance;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
-import com.openggf.game.sonic3k.objects.S3kBossExplosionController;
+import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.Level;
@@ -25,11 +28,10 @@ import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.NativeChildSlotReservations;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
-import com.openggf.level.objects.SolidObjectListener;
-import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SpawnCoordinateZeroScalarArgsRewindRecreatable;
-import com.openggf.level.objects.SpawnCoordinateRewindRecreatable;
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider.TouchRegion;
@@ -39,6 +41,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.SwingMotion;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableArchetype;
 import com.openggf.physics.Direction;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -54,7 +57,7 @@ import java.util.Map;
  * egg-capsule handoff after defeat.
  */
 public final class IczEndBossInstance extends AbstractBossInstance
-        implements MultiPieceSolidProvider, SolidObjectListener, SpawnRewindRecreatable,
+        implements MultiPieceSolidProvider, SpawnRewindRecreatable,
         MultiBucketRenderable, ObjectVisualFacing.Source {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // The native pilot/escape-ship owner includes robotnikShipFlyingRight as well as the parent render bit.
@@ -92,6 +95,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private static final int ARENA_LOCK_Y = 0x05F8;
     private static final int ARENA_LOCK_X = 0x4390;
     private static final int CAPSULE_CAMERA_MAX_X = ARENA_LOCK_X + 0x130;
+    private static final int FINAL_CAMERA_MAX_X = 0x47C0;
     private static final int BOSS_GATE_FADE_TIME = 2 * 60;
 
     private static final int DESCEND_TIME = 0xCF;
@@ -119,7 +123,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private static final int ROBOTNIK_HEAD_Y_OFFSET = -0x1C;
     private static final int ROBOTNIK_SHIP_ESCAPE_VELOCITY = 0x0300;
     private static final int ROBOTNIK_SHIP_ESCAPE_TIME = 0x0100;
-    private static final int ROBOTNIK_SHIP_EXPLOSION_SUBTYPE = 0x04;
+    private static final int FOLDED_SHIP_CHILD_INDEX = 0;
     private static final int BOTTOM_CHILD_DY = 0x2D;
     private static final int BOTTOM_HURT_CHILD_DY = 0x08;
     private static final int BOTTOM_HURT_FLAGS = 0x9B;
@@ -157,7 +161,9 @@ public final class IczEndBossInstance extends AbstractBossInstance
     // children in slots 2, 3, and 5 of the folded six-slot group. They delete
     // themselves when the parent enters its damaged rise; the ship, top body,
     // and head slots remain live for the rest of the arena.
+    private static final int FOLDED_TOP_CHILD_INDEX = 1;
     private static final int FOLDED_MIDDLE_CHILD_INDEX = 2;
+    private static final int FOLDED_HEAD_CHILD_INDEX = 4;
     private static final int BOTTOM_STRUCTURAL_CHILD_RESERVED_INDEX = 3;
     private static final int FOLDED_BOTTOM_HURT_CHILD_INDEX = 5;
     private static final int EXTENDED_CAPTURE_PENDING = 1;
@@ -204,6 +210,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
 
     private int routineTimer;
     private int swingTimer;
+    private int platformToggleTimer;
     private int frostPatternIndex;
     private int parentFlags;
     private int mappingFrame;
@@ -213,7 +220,11 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private boolean hitFlashBright;
     private boolean arenaGateInitialized;
     private boolean arenaGateComplete;
-    private S3kSharedBossCameraGate arenaCameraGate;
+    /**
+     * sub_85D6A/loc_85CA4 progress, captured in place so a recreated owner
+     * resumes a partially closed arena instead of completing a reset gate.
+     */
+    private final S3kSharedBossCameraGate arenaCameraGate = new S3kSharedBossCameraGate();
     private WaitCallback waitCallback;
     private StructuralChildElement[] structuralChildren;
     private int structuralBottomChildSlot;
@@ -229,11 +240,11 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private int damagedTopSteamEmissionCount;
     private boolean damagedTopSteamTimerJustArmed;
     private boolean damagedFinalPhase;
+    private boolean damagedFinalPhasePending;
     private boolean defeatStarted;
     private boolean defeatShellReleased;
     private boolean defeatHandoffComplete;
     private boolean lastSideToggle;
-    private int bottomChildWholePixelDelta;
     private int[] structuralChildSlots;
     private int pendingFrostCaptureMask;
     private int readyFrostCaptureMask;
@@ -270,7 +281,9 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private boolean robotnikShipDeleted;
     private boolean robotnikShipFlameVisible;
     private int robotnikShipEscapeTimer;
-    private S3kBossExplosionController robotnikExplosionController;
+    private int shipExplosionSlot = -1;
+    private int shipFlameSlot = -1;
+    private int shipExplosionWait;
 
     private enum WaitCallback {
         NONE,
@@ -306,6 +319,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         state.hitCount = HIT_COUNT;
         routineTimer = DESCEND_TIME;
         swingTimer = 0;
+        platformToggleTimer = 0;
         frostPatternIndex = 0;
         parentFlags = 0;
         mappingFrame = 0;
@@ -315,11 +329,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
         hitFlashBright = false;
         arenaGateInitialized = false;
         arenaGateComplete = false;
-        if (arenaCameraGate == null) {
-            arenaCameraGate = new S3kSharedBossCameraGate();
-        } else {
-            arenaCameraGate.reset();
-        }
+        // The base constructor runs this before the gate field is initialized.
+        // The first arena update starts the lock.
         waitCallback = WaitCallback.NONE;
         structuralChildren = createStructuralChildren();
         structuralBottomChildSlot = -1;
@@ -331,11 +342,11 @@ public final class IczEndBossInstance extends AbstractBossInstance
         damagedTopSteamEmissionCount = 0;
         damagedTopSteamTimerJustArmed = false;
         damagedFinalPhase = false;
+        damagedFinalPhasePending = false;
         defeatStarted = false;
         defeatShellReleased = false;
         defeatHandoffComplete = false;
         lastSideToggle = false;
-        bottomChildWholePixelDelta = 0;
         pendingFrostCaptureMask = 0;
         readyFrostCaptureMask = 0;
         pendingBeforeSolidFrostCaptureMask = 0;
@@ -375,7 +386,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
         robotnikShipDeleted = false;
         robotnikShipFlameVisible = false;
         robotnikShipEscapeTimer = 0;
-        robotnikExplosionController = null;
+        shipExplosionSlot = shipFlameSlot = -1;
+        shipExplosionWait = 0;
     }
 
     @Override
@@ -394,19 +406,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
             readyFrostCaptureP2SourceSlot = pendingFrostCaptureP2SourceSlot;
         }
         pendingFrostCaptureMask = 0;
-        int promotedBeforeSolidMask = pendingBeforeSolidFrostCaptureMask;
-        readyBeforeSolidFrostCaptureMask |= promotedBeforeSolidMask;
-        if ((promotedBeforeSolidMask & 1) != 0) {
-            readyBeforeSolidFrostCaptureP1SourceX = pendingBeforeSolidFrostCaptureP1SourceX;
-            readyBeforeSolidFrostCaptureP1SourceSlot = pendingBeforeSolidFrostCaptureP1SourceSlot;
-        }
-        if ((promotedBeforeSolidMask & 2) != 0) {
-            readyBeforeSolidFrostCaptureP2SourceX = pendingBeforeSolidFrostCaptureP2SourceX;
-            readyBeforeSolidFrostCaptureP2SourceSlot = pendingBeforeSolidFrostCaptureP2SourceSlot;
-        }
-        pendingBeforeSolidFrostCaptureMask = 0;
         promoteExtendedFrostCaptures();
-        applyReadyBeforeSolidFrostCaptures(player);
+        applyPendingBeforeSolidFrostCaptures(player);
         updateHitFlash();
         if (!arenaGateComplete) {
             updateArenaGate();
@@ -432,14 +433,46 @@ public final class IczEndBossInstance extends AbstractBossInstance
                 moveWithVelocity();
                 tickWait();
             }
-            case ROUTINE_SWING -> updateSwingLoop();
+            case ROUTINE_SWING -> updateSwingLoop(player);
             case ROUTINE_DEFEAT_RISE -> updateDamagedRise();
             default -> {
             }
         }
+        if (state.hitCount == 0) {
+            // loc_71C16 (sonic3k.asm:150671-150676) finishes movement before
+            // sub_7225C (sonic3k.asm:151275-151279) installs the fade at
+            // loc_722C6 (sonic3k.asm:151311-151322). Its timer starts next pass.
+            startDefeat();
+        } else if (damagedFinalPhasePending) {
+            // loc_71C16 runs the routine dispatch first and only then sub_7225C,
+            // which writes routine 6, $3C=$7F and $3B for the hit taken in this
+            // frame's earlier Touch_Response; the hit frame's swing therefore
+            // still moves the craft (sonic3k.asm:150672-150676,151275-151285).
+            damagedFinalPhasePending = false;
+            startDamagedFinalPhase();
+        }
+        int bottomX = structuralChildren == null ? state.x : structuralChildren[BOTTOM_CHILD_INDEX].x;
         updateStructuralChildren();
         updateEffectChildren(player);
         updateRobotnikShip();
+        // loc_71F30 saves the bottom's X, refreshes, and runs SolidObjectFull
+        // even on the pass which will detach it (sonic3k.asm:150943-150963).
+        if (structuralChildren != null && !defeatStarted && !structuralChildren[BOTTOM_CHILD_INDEX].detached) {
+            checkpointAll(bottomX);
+            if (damagedFinalPhase) {
+                detachDamagedPlatforms();
+            }
+        }
+        // The manual solid call does not invoke SolidObjectListener. Later
+        // loc_7205E / loc_72092 puffs still run after the bottom slot, even
+        // if the platform has broken away (sonic3k.asm:151054-151086).
+        if (readyFrostCaptureMask != 0 || !extendedFrostCaptures.isEmpty()) {
+            var participants = frostCaptureParticipants(player);
+            discardReadyNativeCapturesWithChangedOwners(participants);
+            for (var participant : participants) {
+                applyReadyFrostCapture(participant, participants);
+            }
+        }
     }
 
     private void updateArenaGate() {
@@ -448,9 +481,12 @@ public final class IczEndBossInstance extends AbstractBossInstance
                 return;
             }
             initializeArenaGate();
+            // Obj_ICZEndBoss (sonic3k.asm:150646-150661) stores loc_71C08
+            // and returns. loc_85CA4 first runs on the following dispatch.
+            return;
         }
 
-        arenaGateComplete = arenaCameraGate.update(
+        arenaGateComplete = arenaCameraGate.updateArena(
                 services().camera(),
                 () -> services().playMusic(Sonic3kMusic.BOSS.id));
     }
@@ -459,7 +495,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (services().camera() == null) {
             return true;
         }
-        int cameraX = services().camera().getX() & 0xFFFF;
+        int cameraX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
         int cameraY = services().camera().getY() & 0xFFFF;
         return cameraX >= CAMERA_RANGE_MIN_X && cameraX <= CAMERA_RANGE_MAX_X
                 && cameraY >= CAMERA_RANGE_MIN_Y && cameraY <= CAMERA_RANGE_MAX_Y;
@@ -472,7 +508,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         }
         services().fadeOutMusic();
         installBossPalette();
-        arenaCameraGate.begin(
+        arenaCameraGate.beginArena(
                 services().camera(),
                 new S3kSharedBossCameraGate.LockBounds(
                         ARENA_LOCK_Y,
@@ -527,9 +563,10 @@ public final class IczEndBossInstance extends AbstractBossInstance
         routineTimer = SWING_WAIT_TIME;
         waitCallback = WaitCallback.SET_SIDE_TOGGLE;
         swingTimer = 0x7FFF;
+        platformToggleTimer = 0xBF;
     }
 
-    private void updateSwingLoop() {
+    private void updateSwingLoop(PlayableEntity player) {
         applySwingMotion();
         if (--swingTimer < 0) {
             state.xVel = -state.xVel;
@@ -537,6 +574,13 @@ public final class IczEndBossInstance extends AbstractBossInstance
             swingTimer = HORIZONTAL_TRAVEL_TIME;
         }
         moveWithVelocity();
+        // loc_71C84 seeds $46. In loc_71CC6 only a Knuckles lead cycles the
+        // platform height, after motion but before Obj_Wait. The child slots
+        // see this edge in the same walk (sonic3k.asm:150707-150740).
+        if (PlayableArchetype.isKnuckles(player) && --platformToggleTimer < 0) {
+            platformToggleTimer = 0x7F;
+            parentFlags ^= PARENT_FLAG_SIDE_TOGGLE;
+        }
         tickWait();
     }
 
@@ -624,6 +668,22 @@ public final class IczEndBossInstance extends AbstractBossInstance
         int[] childSlots = tryServices().objectManager().allocateChildSlotsAfter(
                 spawn, FOLDED_NATIVE_CHILD_SST_COUNT, getSlotIndex());
         structuralChildSlots = childSlots;
+        // The ship creates Obj_RobotnikHead after the three body slots.
+        // Its first dispatch falls through to sub_67B14 for a Knuckles lead,
+        // submitting one global job with no readiness wait (sonic3k.asm:
+        // 150684-150700,136114-136132).
+        if (childSlots.length > FOLDED_HEAD_CHILD_INDEX && childSlots[FOLDED_HEAD_CHILD_INDEX] >= 0
+                && PlayableArchetype.isKnuckles(services().playerQuery().mainPlayerOrNull())) {
+            try {
+                if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                        Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR,
+                        Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP * 32)) {
+                    throw new IllegalStateException("ICZ EggRobo head module FIFO is full");
+                }
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException("Unable to submit ICZ EggRobo head art", failure);
+            }
+        }
         structuralBottomChildSlot = childSlots.length > BOTTOM_STRUCTURAL_CHILD_RESERVED_INDEX
                 ? childSlots[BOTTOM_STRUCTURAL_CHILD_RESERVED_INDEX]
                 : -1;
@@ -642,12 +702,18 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (offsets.length == 0) {
             return;
         }
-        // Parent loc_71D1E uses AllocateObjectAfterCurrent from the boss SST.
-        // Damaged top steam is emitted by the folded top-body child at slot
-        // 26, so it must retain that child's after-current allocation anchor.
-        int predecessorSlot = anchor == EffectAnchor.TOP_CHILD && structuralChildSlots != null
-                && structuralChildSlots.length > 1 && structuralChildSlots[1] >= 0
-                        ? structuralChildSlots[1] : getSlotIndex();
+        // CreateChild6_Simple searches after the emitter (sonic3k.asm:177210-177225).
+        // loc_71D1E runs on the boss, but the bottom jets run on the bottom
+        // body (sonic3k.asm:150754-150762,150980-150984,151008-151012,151025-151031).
+        int predecessorSlot = switch (anchor) {
+            case BOTTOM_CHILD -> structuralBottomChildSlot;
+            case TOP_CHILD -> structuralChildSlots != null && structuralChildSlots.length > FOLDED_TOP_CHILD_INDEX
+                    ? structuralChildSlots[FOLDED_TOP_CHILD_INDEX] : -1;
+            case PARENT -> getSlotIndex();
+        };
+        if (predecessorSlot < 0) {
+            predecessorSlot = getSlotIndex();
+        }
         for (int i = 0; i < offsets.length; i++) {
             int[][] script = frostScriptForSubtype(selector, i);
             boolean[] ledger = new boolean[1];
@@ -701,7 +767,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (structuralChildren == null) {
             return;
         }
-        int previousBottomY = structuralChildren[BOTTOM_CHILD_INDEX].y;
         boolean flipped = (state.renderFlags & 1) != 0;
         boolean sideToggle = (parentFlags & PARENT_FLAG_SIDE_TOGGLE) != 0;
         for (StructuralChildElement child : structuralChildren) {
@@ -724,9 +789,14 @@ public final class IczEndBossInstance extends AbstractBossInstance
             structuralChildren[BOTTOM_CHILD_INDEX].startShift(velocity);
             lastSideToggle = sideToggle;
         }
-        int currentBottomY = structuralChildren[BOTTOM_CHILD_INDEX].y;
-        bottomChildWholePixelDelta = previousBottomY == 0 ? 0 : currentBottomY - previousBottomY;
         updateDamagedTopSteam();
+        if (defeatStarted && !structuralChildren[0].detached) {
+            // loc_71E28 refreshes the top first. Child_Draw_Sprite_FlickerMove
+            // uses index $0C and mirrors the horizontal component (sonic3k.asm:
+            // 150833-150841,178205-178218,179254-179275).
+            var top = structuralChildren[0];
+            top.detach(top.flipX ? -0x200 : 0x200, -0x200);
+        }
         releaseDetachedStructuralChildSlots();
     }
 
@@ -767,12 +837,25 @@ public final class IczEndBossInstance extends AbstractBossInstance
                 if (!effectUpdateMembers.contains(child)) {
                     continue;
                 }
-                AnchorPoint anchor = resolveEffectAnchor(child.anchor);
-                child.update(anchor);
-                capturePlayersInFrostPuff(child, player);
                 if (child.isFinished()) {
+                    // loc_84600 (sonic3k.asm:177705-177710) calls the puff's
+                    // Go_Delete_Sprite callback. That installs Delete_Current_Sprite
+                    // for the next slot dispatch (sonic3k.asm:179227-179231).
                     releaseEffectSlot(child);
                     effectUpdateMembers.remove(child);
+                    continue;
+                }
+                AnchorPoint anchor = resolveEffectAnchor(child.anchor);
+                boolean inWaitRoutine = child.waitingToStart;
+                child.update(anchor);
+                capturePlayersInFrostPuff(child, player);
+                // loc_7205E/loc_72092 check contact before Child_Draw_Sprite
+                // reads the emitter's defeated bit. Obj_Wait can install the
+                // animation routine, but reaches the draw only on its next
+                // dispatch (sonic3k.asm:151037-151086,178137-178142).
+                if (!inWaitRoutine && frostEmitterDefeated(child.anchor)) {
+                    child.visible = false;
+                    child.finished = true;
                 }
             }
         } finally {
@@ -782,6 +865,14 @@ public final class IczEndBossInstance extends AbstractBossInstance
             updateOrder.clear();
             effectUpdateMembers.clear();
         }
+    }
+
+    private boolean frostEmitterDefeated(EffectAnchor anchor) {
+        return switch (anchor) {
+            case PARENT -> defeatStarted;
+            case TOP_CHILD -> structuralChildren != null && structuralChildren[0].detached;
+            case BOTTOM_CHILD -> structuralChildren != null && structuralChildren[BOTTOM_CHILD_INDEX].detached;
+        };
     }
 
     private int nativeEffectExecutionSlot(EffectChild child) {
@@ -810,23 +901,18 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (!child.isCaptureActive()) {
             return;
         }
+        int bottomSlot = bottomStructuralChildSlot();
+        boolean beforeBottomSolid = child.nativeSlot >= 0 && child.nativeSlot < bottomSlot;
+        // loc_7205E / loc_72092 (sonic3k.asm:151054-151086) animate first
+        // and immediately run the capture check for the new raw offset.
+        boolean currentSolidCheckpoint = !beforeBottomSolid
+                && (bottomSlot < 0 || child.nativeSlot > bottomSlot || child.captureWasActiveBeforeUpdate);
         List<PlayableEntity> participants = frostCaptureParticipants(fallbackPlayer);
+        boolean foundCapture = false;
         for (int index = 0; index < participants.size(); index++) {
             PlayableEntity candidate = participants.get(index);
             if (candidate instanceof AbstractPlayableSprite sprite && canFrostCapture(sprite, child)) {
-                boolean beforeBottomSolid = child.nativeSlot >= 0
-                        && child.nativeSlot < bottomStructuralChildSlot();
-                // Native children at/after the bottom structural child run
-                // after its SolidObjectFull call, so their sub_8A9C6 capture
-                // belongs to this pass. The folded boss updates these children
-                // before the manager reaches their native slots, so a
-                // transition into the active animation range is still observed
-                // during the same native pass once the solid child has been
-                // culled. While that checkpoint is live, retain the native
-                // pre/post-solid promotion used by the earlier arena phase.
-                boolean currentSolidCheckpoint = bottomStructuralChildSlot() < 0
-                        ? !beforeBottomSolid
-                        : child.captureWasActiveBeforeUpdate && !beforeBottomSolid;
+                foundCapture = true;
                 if (index < 2) {
                     queueFrostCapture(index, sprite, child.x, child.nativeSlot,
                             beforeBottomSolid, currentSolidCheckpoint);
@@ -836,14 +922,18 @@ public final class IczEndBossInstance extends AbstractBossInstance
                 }
             }
         }
+        if (beforeBottomSolid && foundCapture) {
+            // sub_8A9E0 (sonic3k.asm:188636-188656) writes object_control and
+            // allocates the block in the puff's slot pass. The later bottom
+            // loc_71F30 (sonic3k.asm:150943-150954) then sees the frozen rider.
+            applyPendingBeforeSolidFrostCaptures(fallbackPlayer);
+        }
     }
 
     private void promoteExtendedFrostCaptures() {
         for (int[] capture : extendedFrostCaptures.values()) {
             if (capture[EXTENDED_CAPTURE_PHASE] == EXTENDED_CAPTURE_PENDING) {
                 capture[EXTENDED_CAPTURE_PHASE] = EXTENDED_CAPTURE_READY;
-            } else if (capture[EXTENDED_CAPTURE_PHASE] == EXTENDED_CAPTURE_PENDING_BEFORE_SOLID) {
-                capture[EXTENDED_CAPTURE_PHASE] = EXTENDED_CAPTURE_READY_BEFORE_SOLID;
             }
         }
     }
@@ -905,6 +995,26 @@ public final class IczEndBossInstance extends AbstractBossInstance
         }
     }
 
+    private void applyPendingBeforeSolidFrostCaptures(PlayableEntity fallbackPlayer) {
+        int promotedBeforeSolidMask = pendingBeforeSolidFrostCaptureMask;
+        readyBeforeSolidFrostCaptureMask |= promotedBeforeSolidMask;
+        if ((promotedBeforeSolidMask & 1) != 0) {
+            readyBeforeSolidFrostCaptureP1SourceX = pendingBeforeSolidFrostCaptureP1SourceX;
+            readyBeforeSolidFrostCaptureP1SourceSlot = pendingBeforeSolidFrostCaptureP1SourceSlot;
+        }
+        if ((promotedBeforeSolidMask & 2) != 0) {
+            readyBeforeSolidFrostCaptureP2SourceX = pendingBeforeSolidFrostCaptureP2SourceX;
+            readyBeforeSolidFrostCaptureP2SourceSlot = pendingBeforeSolidFrostCaptureP2SourceSlot;
+        }
+        pendingBeforeSolidFrostCaptureMask = 0;
+        for (int[] capture : extendedFrostCaptures.values()) {
+            if (capture[EXTENDED_CAPTURE_PHASE] == EXTENDED_CAPTURE_PENDING_BEFORE_SOLID) {
+                capture[EXTENDED_CAPTURE_PHASE] = EXTENDED_CAPTURE_READY_BEFORE_SOLID;
+            }
+        }
+        applyReadyBeforeSolidFrostCaptures(fallbackPlayer);
+    }
+
     private void applyReadyBeforeSolidFrostCaptures(PlayableEntity fallbackPlayer) {
         List<PlayableEntity> participants = frostCaptureParticipants(fallbackPlayer);
         Map<AbstractPlayableSprite, Boolean> nativeCaptures = new IdentityHashMap<>();
@@ -962,12 +1072,10 @@ public final class IczEndBossInstance extends AbstractBossInstance
         }
     }
 
-    private void applyReadyFrostCapture(PlayableEntity player) {
+    private void applyReadyFrostCapture(PlayableEntity player, List<PlayableEntity> participants) {
         if (!(player instanceof AbstractPlayableSprite sprite)) {
             return;
         }
-        List<PlayableEntity> participants = frostCaptureParticipants(player);
-        discardReadyNativeCapturesWithChangedOwners(participants);
         int[] extendedCapture = extendedFrostCaptures.get(sprite);
         if (extendedCapture != null && extendedCapture[EXTENDED_CAPTURE_PHASE] == EXTENDED_CAPTURE_READY) {
             for (int index = 0; index < participants.size() && index < 2; index++) {
@@ -1032,16 +1140,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         setNativeFrostCaptureOwner(participantIndex, null);
     }
 
-    @Override
-    public void onSolidContact(PlayableEntity player, SolidContact contact, int frameCounter) {
-        applyReadyFrostCapture(player);
-    }
-
-    @Override
-    public void onSolidContactCleared(PlayableEntity player, int frameCounter) {
-        applyReadyFrostCapture(player);
-    }
-
     private List<PlayableEntity> frostCaptureParticipants(PlayableEntity fallbackPlayer) {
         try {
             return services().playerQuery().playersFor(
@@ -1098,7 +1196,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     /**
-     * Reserves one frost child's native SST after its predecessor (the same raw FindNextFreeObj
+     * Reserves one folded effect's native SST after its predecessor (the same raw FindNextFreeObj
      * chain as before). For the genuine placed boss the slot is recorded in the parent's
      * reserved-child ledger beyond the six folded structural SSTs, so a restore keeps it held;
      * a placed record whose owner is stale/unmanaged/ambiguous fails closed (-1, no allocator
@@ -1143,9 +1241,13 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     private void updateRobotnikShip() {
+        if (robotnikShipDeleted) {
+            return;
+        }
         robotnikShipVisible = arenaGateInitialized && !robotnikShipDeleted;
         if (robotnikShipEscaping) {
             updateRobotnikEscape();
+            tickRobotnikExplosions();
             robotnikHeadFrame = 3;
             return;
         }
@@ -1210,22 +1312,20 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     private void takeHit(boolean ignoreInvulnerability) {
-        if (!arenaGateComplete || defeatStarted || state.defeated) {
+        if (!arenaGateComplete || defeatStarted || state.defeated || state.hitCount == 0) {
             return;
         }
         if (state.invulnerable && !ignoreInvulnerability) {
             return;
         }
-        state.hitCount--;
+        if (--state.hitCount == 0) return;
         state.invulnerable = true;
         state.invulnerabilityTimer = INVULNERABILITY_TIME;
         hitFlashTimer = INVULNERABILITY_TIME;
         services().playSfx(getBossHitSfxId());
         onHitTaken(state.hitCount);
-        if (state.hitCount <= 0) {
-            startDefeat();
-        } else if (state.hitCount == DAMAGED_PHASE_HIT_COUNT && !damagedFinalPhase) {
-            startDamagedFinalPhase();
+        if (state.hitCount == DAMAGED_PHASE_HIT_COUNT && !damagedFinalPhase) {
+            damagedFinalPhasePending = true;
         }
     }
 
@@ -1239,12 +1339,34 @@ public final class IczEndBossInstance extends AbstractBossInstance
         structuralChildren[0].frame = DAMAGED_TOP_FRAME;
         damagedTopSteamTimer = DAMAGED_TOP_STEAM_INITIAL_TIME;
         damagedTopSteamTimerJustArmed = true;
-        // loc_849D8 calls Set_IndexedVelocity with d0=0. The native child
-        // subtypes select rows 1 and 2 of Obj_VelocityIndex: middle is
-        // (+$100,-$100), bottom-solid is (-$200,-$200), before the parent's
-        // render-direction X flip is applied.
-        structuralChildren[MIDDLE_CHILD_INDEX].detach(0x100, -0x100);
-        structuralChildren[BOTTOM_CHILD_INDEX].detach(-0x200, -0x200);
+    }
+
+    private void detachDamagedPlatforms() {
+        // loc_71EBE enters loc_849D8 with d0=0. loc_71F68 instead leaves
+        // the two native standing bits from Displace_PlayerOffObject in d0
+        // (sonic3k.asm:150880-150896,150960-150963,180142-180159). They
+        // select additional rows of Obj_VelocityIndex for the bottom piece.
+        var manager = services().objectManager();
+        var query = services().playerQuery();
+        int index = 2;
+        for (var rider : query.playersFor(ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
+            if (!manager.hasObjectStandingBit(rider, this)) continue;
+            if (rider == query.mainPlayerOrNull()) index += 2;
+            if (rider == query.nativeP2OrNull()) index += 4;
+            manager.releaseRidingObject(rider, this);
+            rider.setOnObject(false);
+            rider.setAir(true);
+        }
+        var middle = structuralChildren[MIDDLE_CHILD_INDEX];
+        var bottom = structuralChildren[BOTTOM_CHILD_INDEX];
+        middle.detach(0x100, -0x100);
+        // Set_IndexedVelocity (sonic3k.asm:179254-179281). Refresh_ChildPosition
+        // leaves both of these children's independent render directions clear.
+        switch (index) {
+            case 4 -> bottom.detach(-0x300, -0x200);
+            case 8 -> bottom.detach(-0x400, -0x300);
+            default -> bottom.detach(-0x200, -0x200);
+        }
     }
 
     private void releaseDetachedStructuralChildSlots() {
@@ -1262,8 +1384,10 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (structuralChildren == null || services().camera() == null) {
             return;
         }
-        int cameraX = Short.toUnsignedInt(services().camera().getX());
+        int cameraX = Short.toUnsignedInt(NativeViewportFraming.nativeX(services().camera()));
         int cameraY = Short.toUnsignedInt(services().camera().getY());
+        releaseStructuralChildIfGone(
+                FOLDED_TOP_CHILD_INDEX, structuralChildren[0], cameraX, cameraY);
         releaseStructuralChildIfGone(
                 FOLDED_MIDDLE_CHILD_INDEX, structuralChildren[MIDDLE_CHILD_INDEX], cameraX, cameraY);
         releaseStructuralChildIfGone(
@@ -1303,18 +1427,36 @@ public final class IczEndBossInstance extends AbstractBossInstance
         stopBossSnowdustEmitter();
         startRobotnikDefeatExplosions();
         if (services().gameState() != null) {
+            // loc_722E6 (sonic3k.asm:151321-151322) stops the clock on the final hit.
+            services().gameState().setBossDefeatConfirmedThisStep(true);
             services().gameState().addScore(1000);
         }
-        // ROM loc_722E6: jmp (BossDefeated_StopTimer).l (sonic3k.asm:151375).
         stopLevelTimerOnBossDefeat();
     }
 
     private void startRobotnikDefeatExplosions() {
-        if (robotnikExplosionController != null) {
+        // Obj_RobotnikShipMain creates the subtype-4 controller after the
+        // ship, not after the arena boss (sonic3k.asm:136484-136501).
+        shipExplosionSlot = reserveShipEffect();
+    }
+
+    private int reserveShipEffect() {
+        if (structuralChildSlots == null || structuralChildSlots[FOLDED_SHIP_CHILD_INDEX] < 0) {
+            return -1;
+        }
+        return reserveEffectSlot(structuralChildSlots[FOLDED_SHIP_CHILD_INDEX], new boolean[1]);
+    }
+
+    private void releaseShipEffect(int slot) {
+        if (slot < 0) {
             return;
         }
-        robotnikExplosionController = new S3kBossExplosionController(
-                robotnikShipX, robotnikShipY, ROBOTNIK_SHIP_EXPLOSION_SUBTYPE, services().rng());
+        var manager = services().objectManager();
+        if (spawn.layoutIndex() >= 0) {
+            NativeChildSlotReservations.release(manager, this, slot, STRUCTURAL_PREFIX);
+        } else {
+            manager.releaseDynamicSlot(slot);
+        }
     }
 
     private void startRobotnikEscape() {
@@ -1330,7 +1472,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     private void updateRobotnikEscape() {
-        tickRobotnikExplosions();
         robotnikShipFrame = ROBOTNIK_SHIP_ESCAPE_FRAME;
         if (!robotnikShipFlyingRight) {
             int targetY = services().camera() != null
@@ -1338,17 +1479,27 @@ public final class IczEndBossInstance extends AbstractBossInstance
                     : robotnikShipY;
             if (targetY >= robotnikShipY) {
                 robotnikShipFlyingRight = true;
-                robotnikShipFlameVisible = true;
+                // loc_67F1E installs speed and attempts the flame. Movement
+                // starts on the next dispatch (sonic3k.asm:136514-136542).
+                shipFlameSlot = reserveShipEffect();
+                robotnikShipFlameVisible = shipFlameSlot >= 0;
+                return;
             } else {
                 robotnikShipY--;
                 robotnikShipFlameVisible = false;
                 return;
             }
         }
-        robotnikShipFlameVisible = true;
         robotnikShipXFixed += ROBOTNIK_SHIP_ESCAPE_VELOCITY;
         robotnikShipX = robotnikShipXFixed >> 8;
-        if (robotnikShipEscapeTimer-- < 0) {
+        if (--robotnikShipEscapeTimer < 0) {
+            releaseShipEffect(shipExplosionSlot);
+            releaseShipEffect(shipFlameSlot);
+            shipExplosionSlot = shipFlameSlot = -1;
+            if (structuralChildSlots != null) {
+                freeStructuralReservation(FOLDED_SHIP_CHILD_INDEX);
+                freeStructuralReservation(FOLDED_HEAD_CHILD_INDEX);
+            }
             robotnikShipEscaping = false;
             robotnikShipDeleted = true;
             robotnikShipVisible = false;
@@ -1357,24 +1508,36 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     private void tickRobotnikExplosions() {
-        if (robotnikExplosionController != null && !robotnikExplosionController.isFinished()) {
-            robotnikExplosionController.tick();
-            spawnPendingRobotnikExplosions();
+        // Obj_WaitForParent follows the ship until it retires. The creation
+        // tail call already sees an expired wait. Each subsequent $2 wait
+        // expires after three entries (sonic3k.asm:176750-176766,176817-176853).
+        if (shipExplosionSlot < 0 || --shipExplosionWait >= 0) {
+            return;
         }
-    }
-
-    private void spawnPendingRobotnikExplosions() {
-        var pending = robotnikExplosionController.drainPendingExplosions();
-        for (var entry : pending) {
-            if (entry.playSfx()) {
-                services().playSfx(Sonic3kSfx.EXPLODE.id);
-            }
-            spawnChild(() -> new S3kBossExplosionChild(entry.x(), entry.y()));
+        shipExplosionWait = 2;
+        var manager = services().objectManager();
+        int slot = ObjectLifetimeOps.reserveFindNextFreeChildSlot(manager, shipExplosionSlot);
+        if (slot < 0) {
+            return;
         }
+        int random = services().rng().nextRaw();
+        int x = robotnikShipX + (random & 0x3F) - 0x20;
+        int y = robotnikShipY + ((random >>> 16) & 0x3F) - 0x20;
+        S3kBossExplosionChild child;
+        try {
+            child = ObjectConstructionContext.with(services(), slot,
+                    () -> S3kBossExplosionChild.createWithNativeInitSfx(x, y));
+        } catch (RuntimeException | Error failure) {
+            manager.releaseDynamicSlot(slot);
+            throw failure;
+        }
+        ObjectLifetimeOps.addDynamicAtReservedSlot(manager, child, slot);
     }
 
     private void updateDamagedRise() {
-        if (damagedRiseTimer-- >= 0) {
+        // loc_71D64: subq.w #1,$3C / bmi.s, so $7F yields 127 descent steps
+        // and the 128th dispatch returns to routine 4 (sonic3k.asm:150776-150786).
+        if (--damagedRiseTimer >= 0) {
             state.yFixed += 0x8000;
             state.updatePositionFromFixed();
             tickWait();
@@ -1386,20 +1549,12 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private void updateDefeat() {
         if (defeatHandoffComplete) {
             updateRobotnikShip();
-            if (robotnikShipDeleted) {
-                setDestroyed(true);
-            }
+            awaitCapsuleResults();
             return;
         }
-        // Wait_FadeToLevelMusic first decrements the retained $3F word on the
-        // pass after defeat. loc_71D80 then tail-enters child creation/Obj_Wait,
-        // which consumes the freshly seeded 119 word during that same dispatch;
-        // the folded engine phase returns after creating the debris, so its
-        // second counter must preserve that already-consumed native entry.
-        boolean waiting = defeatShellReleased
-                ? defeatTimer-- >= 0
-                : --defeatTimer >= 0;
-        if (waiting) {
+        // Both Wait_FadeToLevelMusic and Obj_Wait branch after the signed
+        // decrement. loc_71D80 installs Obj_Wait without running it here.
+        if (--defeatTimer >= 0) {
             updateStructuralChildren();
             updateEffectChildren(null);
             updateRobotnikShip();
@@ -1407,20 +1562,29 @@ public final class IczEndBossInstance extends AbstractBossInstance
         }
         if (!defeatShellReleased) {
             defeatShellReleased = true;
+            // Wait_FadeToLevelMusic (sonic3k.asm:179747-179762) allocates
+            // a global worker before loc_71D80 (sonic3k.asm:150787-150796) releases the ship.
+            spawnFreeChild(() -> SongFadeTransitionInstance.toLevelMusic(Sonic3kMusic.ICZ2.id));
             spawnDefeatDebrisChildren();
+            startRobotnikEscape();
+            tickRobotnikExplosions();
             defeatTimer = DEFEAT_CAPSULE_HANDOFF_WAIT;
             return;
         }
         completeDefeatHandoff();
+        updateRobotnikShip();
     }
 
     private void completeDefeatHandoff() {
         defeatHandoffComplete = true;
         if (services().gameState() != null) {
+            // loc_71D9E arms _unkFAA8 before allocating the capsule. The
+            // retained boss still owns loc_71DE2 (sonic3k.asm:150796-150829).
+            services().gameState().setEndOfLevelActive(true);
             services().gameState().setCurrentBossId(0);
         }
         if (services().camera() != null) {
-            services().camera().setMinX((short) (services().camera().getX() & 0xFFFF));
+            services().camera().setMinX(NativeViewportFraming.ratchetX(services().camera()));
             services().camera().setMaxYTarget(services().camera().getMaxY());
         }
         spawnFreeChild(() -> new IczEndBossEggCapsuleInstance(0x4560, 0x06A3));
@@ -1430,13 +1594,51 @@ public final class IczEndBossInstance extends AbstractBossInstance
         // with the shared $4000 accumulator.
         spawnFreeChild(() -> new HczEndBossGradualMaxXExtender(
                 state.x, state.y, CAPSULE_CAMERA_MAX_X));
-        int escapeShipX = robotnikShipX;
-        int escapeShipY = robotnikShipY;
-        spawnChild(() -> new IczEndBossRobotnikEscapeShip(escapeShipX, escapeShipY));
-        robotnikShipVisible = false;
-        robotnikShipDeleted = true;
-        services().playMusic(Sonic3kMusic.ICZ2.id);
-        setDestroyed(true);
+        // The folded ship, pilot and effects retain their original slots.
+        // They continue to run while the capsule owns the results sequence.
+    }
+
+    @Override
+    public boolean isPersistent() {
+        return defeatHandoffComplete;
+    }
+
+    private void awaitCapsuleResults() {
+        var camera = services().camera();
+        if (camera != null) camera.setMinX(NativeViewportFraming.ratchetX(camera));
+        // Obj_LevelResultsWait2 clears _unkFAA8 on its own turn. If the boss
+        // already ran, it will see the change on the next Process_Sprites walk.
+        if (services().gameState() == null || services().gameState().isEndOfLevelActive()) return;
+
+        // Restore_PlayerControl2 (sonic3k.asm:180455-180461) preserves the
+        // current mapping and standing ownership for both native players.
+        for (var player : services().playerQuery().playersFor(ObjectPlayerParticipationPolicy.NATIVE_P1_P2)) {
+            if (player instanceof AbstractPlayableSprite sprite) {
+                ObjectControlState.none().applyTo(sprite);
+                sprite.setControlLocked(false);
+                sprite.setForcedAnimationId(-1);
+                sprite.clearAirForNativeControlRestore();
+                sprite.setAnimationId(Sonic3kAnimationIds.WAIT);
+                sprite.getAnimationManager().publishPreviousAnimationId(Sonic3kAnimationIds.WAIT.id());
+                sprite.setAnimationFrameIndex(0);
+                sprite.setAnimationTick(0);
+            }
+        }
+        int music = services().levelManager() != null
+                ? services().levelManager().getApparentLevelMusicId()
+                : services().getCurrentLevelMusicId();
+        if (services().playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite main
+                && (main.getInvincibleFrames() > 0 || main.isSuperSonic())) {
+            music = Sonic3kMusic.INVINCIBILITY.id;
+        }
+        if (music >= 0) services().playMusic(music);
+        if (camera != null) {
+            var level = services().currentLevel();
+            if (level != null) camera.setMaxYTarget((short) level.getMaxY());
+            spawnChild(() -> new HczEndBossGradualMaxXExtender(
+                    NativeViewportFraming.nativeX(camera) & 0xFFFF, camera.getY() & 0xFFFF, FINAL_CAMERA_MAX_X));
+        }
+        ObjectLifetimeOps.deleteNoRespawn(this);
     }
 
     private void spawnDefeatDebrisChildren() {
@@ -1511,8 +1713,14 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
+    }
+
+    @Override
     public boolean isSolidFor(PlayableEntity player) {
-        return arenaGateComplete && !state.defeated && !defeatStarted && !damagedFinalPhase;
+        return arenaGateComplete && !state.defeated && !defeatStarted
+                && structuralChildren != null && !structuralChildren[BOTTOM_CHILD_INDEX].detached;
     }
 
     @Override
@@ -1520,6 +1728,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
         return 1;
     }
 
+    // loc_71F30 (sonic3k.asm:150943-150954) refreshes the child's X and Y
+    // before SolidObjectFull. The saved X supplies the d4 carry operand.
     @Override
     public int getPieceX(int pieceIndex) {
         return getSolidPlatformXForTesting();
@@ -1528,46 +1738,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
     @Override
     public int getPieceY(int pieceIndex) {
         return getSolidPlatformYForTesting();
-    }
-
-    @Override
-    public int getPieceFreshContactX(int pieceIndex, PlayableEntity player) {
-        // Parent slot 5 has already published its next X when the engine's
-        // folded solid pass runs. Native child slot 28 still uses the X saved
-        // at its own loc_71F30 entry for this contact window.
-        return getPreUpdateX();
-    }
-
-    @Override
-    public int getPieceFreshContactY(int pieceIndex, PlayableEntity player) {
-        StructuralChildElement bottom = structuralChildren[BOTTOM_CHILD_INDEX];
-        return getPreUpdateY() + bottom.baseDy + bottom.localYOffset;
-    }
-
-    @Override
-    public int getTopLandingSnapAdjustment(PlayableEntity player, int solidTopYRadius) {
-        // The engine folds loc_71F30's solid child into the parent. On a fresh
-        // contact the shared pre-object pass therefore sees the child's $43
-        // shift one pixel later than the ROM child SST does. Both the fresh
-        // Sonic's first contact reaches loc_71F30 curled; the later
-        // ResetOnFloor radius restoration exposes the folded child's one-pixel
-        // entry phase. Standing Tails lands directly on the ordinary surface.
-        StructuralChildElement bottom = structuralChildren == null
-                ? null
-                : structuralChildren[BOTTOM_CHILD_INDEX];
-        boolean childShiftRoutineActive = bottom != null
-                && bottom.shiftVelocity != 0
-                && bottom.shiftTimer >= 0;
-        return childShiftRoutineActive && solidTopYRadius - player.getYRadius() > 1 ? 1 : 0;
-    }
-
-    @Override
-    public int getContinuedRideSnapAdjustment(PlayableEntity player, int solidTopYRadius) {
-        // The engine publishes the folded child's new whole-pixel position
-        // before its shared rider pass. Native loc_71F30 instead consumes the
-        // prior child position and then publishes this displacement, so the
-        // exact signed child delta is the ride-phase correction.
-        return bottomChildWholePixelDelta;
     }
 
     @Override
@@ -1995,10 +2165,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         return structuralChildren[BOTTOM_CHILD_INDEX].shiftTimer;
     }
 
-    public int getBottomChildWholePixelDeltaForTesting() {
-        return bottomChildWholePixelDelta;
-    }
-
     public int getBottomChildXForTesting() {
         if (structuralChildren == null || structuralChildren.length <= BOTTOM_CHILD_INDEX) {
             return state.x;
@@ -2070,92 +2236,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         }
     }
 
-    private static final class IczEndBossRobotnikEscapeShip extends AbstractObjectInstance
-            implements SpawnCoordinateRewindRecreatable {
-        private static final int ESCAPE_FRAME = 0x0A;
-        private static final int HEAD_FRAME_ANGRY = 3;
-        private static final int HEAD_Y_OFFSET = -0x1C;
-        private static final int FLAME_FRAME = 0x06;
-        private static final int FLAME_DX = 0x1E;
-        private static final int ESCAPE_X_VELOCITY = 0x0300;
-        private static final int ESCAPE_TIME = 0x0100;
-
-        private int x;
-        private int xFixed;
-        private int y;
-        private int timer = ESCAPE_TIME;
-        private boolean flyingRight;
-
-        private IczEndBossRobotnikEscapeShip() {
-            this(0, 0);
-        }
-
-        private IczEndBossRobotnikEscapeShip(int x, int y) {
-            super(new ObjectSpawn(x, y, Sonic3kObjectIds.ICZ_END_BOSS, 0, 0, false, y),
-                    "ICZEndBossRobotnikEscapeShip");
-            this.x = x;
-            this.xFixed = x << 8;
-            this.y = y;
-        }
-
-        @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
-            if (!flyingRight) {
-                int targetY = services().camera() != null
-                        ? (services().camera().getY() & 0xFFFF) + 0x40
-                        : y;
-                if (targetY < y) {
-                    y--;
-                    return;
-                }
-                flyingRight = true;
-            }
-
-            xFixed += ESCAPE_X_VELOCITY;
-            x = xFixed >> 8;
-            if (timer-- < 0) {
-                setDestroyed(true);
-            }
-        }
-
-        @Override
-        public int getX() {
-            return x;
-        }
-
-        @Override
-        public int getY() {
-            return y;
-        }
-
-        @Override
-        public boolean isPersistent() {
-            return true;
-        }
-
-        @Override
-        public int getPriorityBucket() {
-            return RenderPriority.clamp(5);
-        }
-
-        @Override
-        public void appendRenderCommands(List<GLCommand> commands) {
-            PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
-            if (renderer == null || !renderer.isReady()) {
-                return;
-            }
-            // Same slot order as renderRobotnikShip(): the escaping ship keeps its
-            // head (slot ship+1) and flame (allocated after the head) children,
-            // so paint flame, head, ship.
-            if (flyingRight) {
-                renderer.drawFrameIndex(FLAME_FRAME, x - FLAME_DX, y, true, false, ROBOTNIK_SHIP_PALETTE_LINE);
-            }
-            renderer.drawFrameIndex(HEAD_FRAME_ANGRY, x, y + HEAD_Y_OFFSET, true, false,
-                    ROBOTNIK_SHIP_PALETTE_LINE);
-            renderer.drawFrameIndex(ESCAPE_FRAME, x, y, true, false, ROBOTNIK_SHIP_PALETTE_LINE);
-        }
-    }
-
     private static final class StructuralChildElement {
         private static final int DETACHED_GRAVITY = 0x38;
 
@@ -2167,7 +2247,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         private int y;
         private boolean flipX;
         private boolean detached;
-        private boolean detachedMovePending;
         private int xFixed;
         private int yFixed;
         private int xVel;
@@ -2198,7 +2277,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
             // loc_849D8 only changes the routine pointer during the damaged
             // phase's current child pass. Obj_FlickerMove first integrates on
             // the following pass.
-            detachedMovePending = true;
             xFixed = x << 16;
             yFixed = y << 16;
             xVel = nativeXVelocity;
@@ -2206,10 +2284,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         }
 
         private void updateDetached() {
-            if (detachedMovePending) {
-                detachedMovePending = false;
-                return;
-            }
             xFixed += xVel << 8;
             yFixed += yVel << 8;
             x = xFixed >> 16;
@@ -2458,5 +2532,12 @@ public final class IczEndBossInstance extends AbstractBossInstance
         private boolean isCaptureActive() {
             return visible && !finished && rawAnimationOffset >= 4 && rawAnimationOffset <= 8;
         }
+    }
+
+    @Override
+    public boolean playingDefeat() {
+        // The retained ship now owns the escaping cockpit through the
+        // capsule handoff. Boss Rush waits for the last escape dispatch.
+        return (defeatStarted && !defeatHandoffComplete) || robotnikShipEscaping;
     }
 }

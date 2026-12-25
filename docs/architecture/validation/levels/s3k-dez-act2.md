@@ -1,5 +1,9 @@
 # S3K Death Egg Zone act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+An inverted Spikebonker mirrors its mace pivot around its body. The gravity
+room's next vertical probe follows the current gravity direction.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -78,10 +82,11 @@ does not withdraw the independent authored cold completion evidence below.
 | PRESENT: `AnPal_DEZ2` channels B and C | Act 2 enters at the `AnPal_DEZ2` label, so channel A (line 4) does **not** run: B `AnPal_PalDEZ12_1` ($3444) → line 3 colours 13-14, C `AnPal_PalDEZ12_2` ($3474) → line 3 colours 8-12 | 320 | `TestS3kDezPaletteCycling`, including a 200-pass check that line 4 never moves | implemented | pass, `4e7655bf9` | Native comparison open |
 | PRESENT: `AniPLC_DEZ` 8 scripts | Same table as act 1 ($28AEE) | 320 | `TestS3kDezAnimatedTiles` | implemented | pass, `4e7655bf9` | Native comparison open |
 | EVENT: `DEZ2_ScreenEvent` stage 0 chunks | `movea.w $38(a3),a1; addq.w #1,a1` = FG layout row 14, columns 1-3 = `$D7,$DC,$D7`; reachable only after the seamless change | 320 | `TestS3kDezScreenEvents` | implemented | pass, `4e7655bf9`, with the routine driven back to 0 | Not cold-reachable until the seamless change lands (slice 7) |
+| EVENT: transport camera bottom bound before Tails moves | `Do_ResizeEvents` (sonic3k.asm:38806-38835) eases the camera word. `loc_14F30` (sonic3k.asm:28463-28473) reads it for the next Tails dispatch. | 320 | `TestDezMinibossTransport` | implemented | The focused witness sees the eased word, and the Sonic + Tails segment reaches the native death bounce at f19519 and the subsequent despawn. | Later strict differences remain. |
 | EVENT: `DEZ2_ScreenEvent` stage 1 chunk | `movea.w $18(a3),a1; move.b #$BC,$6B(a1)` = FG layout row 6, column `$6B` | 320 | `TestS3kDezScreenEvents` | implemented | pass, `4e7655bf9` | Production trigger is the end boss (slice 8) |
 | EVENT: `DEZ2_BackgroundEvent` bottom-up redraw | stages 0-1 `Draw_PlaneVertBottomUp` (`loc_59532`/`loc_59556`) | — | — | missing | unrun | Slice 7 |
 | PLACEMENT: 494 act 2 objects | [inventory](../../research/s3k-zones/dez-object-inventory.md) | — | `TestS3kDezPlacementCensus` | 494 concrete / 0 placeholders | pass | Slices 3-5 |
-| BADNIK: `$A4` `Obj_Spikebonker`, 11 act 2 and 7 act 1 placements | `Obj_Spikebonker`, sonic3k.asm:199000-199231 | — | `TestSpikebonkerBadnikInstance` | implemented (`SpikebonkerBadnikInstance`) | pass 10/10 | Ten mechanisms, seventeen deliberate breaks. Landing it moved the seeded act 2 route frontier from 390 to 472 frames, which is the strongest evidence any object in this campaign has: the divergence it closed was the badnik's own destruction rebound. Filmed: `037-spikebonker-320` (patrol and hover only; the slam and the kill want a route-driven capture) |
+| BADNIK: `$A4` `Obj_Spikebonker`, 11 act 2 and 7 act 1 placements | `Obj_Spikebonker`, sonic3k.asm:199000-199231 | — | `TestSpikebonkerBadnikInstance`, `TestDeathEggAlertGuard` | implemented (`SpikebonkerBadnikInstance`) | pass 10/10 | Ten mechanisms, seventeen deliberate breaks. Landing it moved the seeded act 2 route frontier from 390 to 472 frames, which is the strongest evidence any object in this campaign has: the divergence it closed was the badnik's own destruction rebound. Filmed: `037-spikebonker-320` (patrol and hover only; the slam and the kill want a route-driven capture) The shared slot and rewind checks also cover the Act 2 implementation. |
 | BADNIK: `$A5` `Obj_Chainspike`, 6 act 1 and 12 act 2 placements | `Obj_Chainspike`, sonic3k.asm:199239-199527 | 320 | `TestChainspikeBadnikInstance` | implemented (`ChainspikeBadnikInstance`) | pass 9/9 | Nine assertions, twelve deliberate breaks. Landing it took the seeded act 2 route past the end of its 1200-frame window: the frontier is now 1256 frames and the first divergence is a shared `$08` platform ride, not a Death Egg object. Filmed: `040-chainspike-800` |
 | TRAVERSAL: `$55` `Obj_DEZEnergyBridge`, 13 act 1 and 12 act 2 placements in six subtypes | `Obj_DEZEnergyBridge`, sonic3k.asm:93955-94036, subtype decoder `sub_47DDE` :93925-93948 | 320 | `TestS3kDezEnergyBridgeHeadless` | implemented (`S3kDezEnergyBridgeObjectInstance`) | pass 11/11 | Eleven assertions, twelve deliberate breaks. Landing it, together with the route carrying the ROM's `Level_frame_counter`, moved the seeded act 2 frontier from 527 to 616 frames. One coverage limit is stated in the suite: a headless fixture has no pattern renderer, so the off-state draw gate is not observable there. Filmed: `039-energy-bridge-320` |
 | TRAVERSAL: `$5D` `Obj_DEZRetractingSpring`, 13 act 2 placements, all subtype `$02` | `Obj_DEZRetractingSpring`, sonic3k.asm:94144-94231, launch `sub_22F98` :47759-47789 | 320 | `TestS3kDezRetractingSpringHeadless` | implemented (`S3kDezRetractingSpringObjectInstance`) | pass 13/13 | Thirteen assertions, eleven deliberate breaks across four groups. Landing it moved the seeded act 2 route frontier from 472 to 527 frames: the `-$A00` launch at native row 20245 and the 55 frames of ballistic arc after it are now exact. Filmed: `038-retracting-spring-320` |
@@ -107,6 +112,10 @@ does not withdraw the independent authored cold completion evidence below.
 | ORACLE: Tails act 2 restart | `runs/s3k-tails-full-chain-all-emeralds/ssz_3` (3,877 rows; act 2 restart, i.e. lifecycle evidence) | — | `TestS3kTailsFullChainSsz3SegmentTraceReplay` (expected red) | — | blocked: 200 errors, first error frame 0 `camera_y` expected `0x044E` actual `0x0450` (`035e48a58`) | Whole campaign |
 
 ## Conveyor-pad follow-up (2026-09-23)
+
+`TestS3kDezConveyorPadSolidOwnership` covers the grounded underside
+escape. It checks the sideways correction, retained horizontal
+speed, live push bits and their later release.
 
 SKL `$53` now implements `loc_479F0`–`sub_47B58`: delayed rider activation,
 native-slot conveyor carry with gravity reversal, finite vertical travel,
@@ -151,6 +160,7 @@ both sine directions and preserved fraction-word curve centres are implemented.
 first circle's exact position/fraction/velocity writes, allocation exhaustion,
 P2 versus extra followers, ring-animation termination and actual Act-1 entry
 at 320/800 with countdown, transport graph recreation, release and exit replay.
+`TestCdGameDonation` checks CD donor pose selection in the shared capture routine.
 The S3KL MGZ trigger-platform alias retains its own implementation and checks.
 At that checkpoint placement counts were 364/365 and 493/494. Both bosses are now registered: 365/365 and 494/494; this census does not certify either act.
 Native per-mode cadence, all seven cold entries, Act-2 positioned traversal,
@@ -1688,3 +1698,201 @@ adds the existing CPU contract's routine-word provider to both tube bodies. Its
 native320 component lifecycle/rewind checks and original-input observation are
 DEZ1 evidence; this leaf does not remeasure an Act2 route or close Act2 breadth,
 entry/respawn or native-parity obligations.
+
+### Grounded transfer onto an inverted energy bridge (2026-12-03)
+
+`TestS3kDezEnergyBridgeHeadless` resolves a new grounded contact through
+the active bridge's object pass. Under reverse gravity, `loc_1E4D6`
+(sonic3k.asm:42093-42114) seats the player at the bridge's lower face
+plus the live Y radius and preserves the position fraction.
+The Sonic and Tails SSZ segment, which runs in Death Egg at this point,
+compares the same transfer from the invisible block at f21124.
+
+
+## Gravity hub launch animation (2026-12-03)
+
+`TestS3kDezGravityHubHeadless#theLaunchedStateOnlyResetsOnceThePlayerHasLeftTheWindow`
+checks the ordinary player animation permission at launch and the hub's
+mapping write during the last pass inside the window. The first pass
+outside keeps the mapping written in the player slot. The solo Tails SSZ
+replay exercises the original input through the DEZ2 hub and tube mount.
+
+
+## Reverse-gravity unroll on object landings (2026-12-04)
+
+`TestSolidObjectManager#s3kReverseGravityRollingObjectLandingMirrorsTheRadiusDelta`
+lands a rolling and a standing body on the same object under reverse
+gravity and requires the same final centre. The solo Tails SSZ replay
+covers the original rolling spring landing at f17841.
+
+
+## Reverse-gravity Tails catch-up (2026-12-04)
+
+`TestSidekickCpuControllerCatchUpFlight#reverseGravityCatchUpTeleportsTailsBelowSonic`
+requires the catch-up teleport to place Tails $C0 below the player while
+reverse gravity is active. The Sonic and Tails SSZ replay covers the
+original re-entry at f21187.
+
+
+## Teleporter pose flip (2026-12-04)
+
+`TestS3kDezTeleporterHeadless#theSpinPoseFlipsTheRenderFlagsButNotTheFacing`
+spins a left-facing rider through the whole ramp and requires its facing
+to stay left while the pose table's flip reaches the render flags. The
+solo Tails SSZ replay now passes through every DEZ2 teleporter ride in
+its route.
+
+
+## Vertical gravity tube dirty Player 2 registers (2026-12-04)
+
+`TestS3kDezGravityTubeHeadless#playerOnesDplcLoadHandsThePlayerTwoPassItsDirtyRegisters`
+mounts Sonic on a vertical tube while Tails is airborne $153 pixels above
+it. It requires Tails to be caught on status bit 1 with `x_vel` cleared,
+and requires the next pass, where Sonic's frame does not change, to leave
+Tails alone. The Sonic and Tails SSZ replay covers the original catch at
+f21476.
+
+`TestS3kDezGravityTubeHeadless#aCleanPassInsideTheBandCatchesTheDirtyBitRiderAgain`
+moves that rider into the $C0 band, right of the tube, before a clean
+pass. The catch tests only `object_control` bit 7, so it requires bit 4
+to join bit 1 and the swing to restart at angle 0 (`x_pos` = tube + $10,
+frame $6D). The replay covers this re-catch at f21529.
+
+`TestS3kDezGravityTubeHeadless#stackedTubesShareTheRiderAngleAndALowerDirtyCatchKeepsTheUpperBit`
+stacks a $C0 tube above a $90 tube. Tails is caught by the upper tube on
+bit 4, and the lower tube's catch, on Sonic's dirty bit 1, must leave
+that bit set. Both tubes must then read the same `_unkF7B0+1` angle
+($88), and the upper tube's next clean pass must advance it to $90 with
+Tails at frame $73. The replay covers the handoff at f21548-f21614.
+
+
+## Upper Chainspike return (2026-12-16)
+
+The real flipped Chainspike at `($0980,$03C0)` uses the upper tip.
+`loc_91D6C` (sonic3k.asm:199364-199370) sets its vertical flip.
+`loc_91DE2` (sonic3k.asm:199407-199430) combines that flip with the sign
+of the velocity before testing the floor or rearming. Moving at −8
+is extension and +2 is return on this tip.
+
+`TestChainspikeContact` places solo Sonic at `($0980,$0343)` on the
+conveyor. Hold Right for 42 updates, then Down. The first 80 pixels of
+travel exercise all four frame bands. At 60–62 the tip reaches Y 860,
+852 and 854. Sonic rebounds twice and the property falls to `$FD`.
+Reverting the direction test breaks this upper case while both lower
+cases still pass. This is a positioned engine test. The
+[cartridge observations](s3k-dez-act1.md#chainspike-rebound-on-extension-and-return-2026-12-16)
+cover the Act 1 lower tip.
+
+## Energy bridge CPU interact word (2026-12-04)
+
+`TestS3kDezGravityTubeInteractWord#theEnergyBridgeRefreshesTheCpuWordThatAnOffscreenTubeCatchCompares`
+stands Tails on an energy bridge during a visible CPU pass and requires
+`Tails_CPU_interact` to become 4. A gravity tube then catches Tails off
+screen, and the test requires Tails to stay in play. The Sonic and Tails
+SSZ replay covers the original catch at f21477.
+
+
+## Rideable DEZ object CPU interact words (2026-12-04)
+
+`TestS3kDezGravityTubeInteractWord#everyRideableDeathEggSolidPublishesWordFour`
+stands Tails on each of the staircase, gravity switch, gravity puzzle and
+bumper wall during a visible CPU pass and requires `Tails_CPU_interact`
+to become 4. `TestDezMinibossArm#theArmPublishesItsRoutineWordAndThenFlickerMovesWord`
+requires the miniboss arm to report 7, then 8 once it becomes
+`Obj_FlickerMove` debris.
+
+## Gravity hub object_control bit 7 (2026-12-05)
+
+`TestS3kDezGravityHubHeadless#theCaptureStopsThePlayerAndTakesControl`
+requires the hub's capture (`move.b #$83,object_control(a1)`) to leave the
+player object-controlled with the CPU disallowed, so the Tails CPU's
+`tst.b object_control(a0)` / `bmi` skips its input replay. The Sonic and
+Tails SSZ replay covers a held Tails at f21600-f21615.
+
+## Invulnerability flash ending in the teleporter (2026-12-05)
+
+`TestInvulnerabilityDisplayDecision#aZeroWriteAfterTheTickKeepsTheTicksSkip`
+requires a timer of 1, ticked by `Tails_Display` and then rewritten to 0
+(as `loc_48DF6` does when the teleporter's window closes), to keep the
+tick's skipped draw. `aZeroWriteAfterTheTickKeepsTheTicksDraw` is the
+control: a tick that saw bit 2 set still draws. The Sonic and Tails SSZ
+replay covers the teleporter ride ending at f22813.
+
+## Gravity switch press frame and Player 2 release (2026-12-05)
+
+`TestS3kDezGravityObjectsHeadless#theGravitySwitchPressesOnTheFrameThePlayerLands`
+requires the pad's own `SolidObjectFull` call (`loc_48AD6`) to press it
+and run `sub_48B40` in the same routine call as the landing.
+`theGravitySwitchReleasesTheRiderThatPressedIt` adds the `anim` and
+`jumping` wipe and the 8 px `add.w d0,y_pos(a1)` nudge for a player whose
+contact bits are in its mask. `theGravitySwitchReleasesPlayerTwoWithoutNudgingIt`
+requires the Player_2 call to wipe Tails' speeds without the nudge. The
+tests answer the inline solid call through the solid execution registry;
+the old pending-contact restore test was removed with the latches it
+covered. The Sonic and Tails SSZ replay covers a press at f23566.
+
+## Tilting bridge contact state (2026-12-05)
+
+`TestS3kDezTiltingBridgeHeadless#fallingSectionsKeepTheirSolidBitsOnTheSlotNotTheMovingSpawn`
+requires every section to key its solid bits on the instance, because a
+falling section moves its dynamic spawn each frame and `loc_1E0A2` must
+still find a pusher's bit to write `move.w #1,anim(a1)`.
+`walkingOffASectionClearsItsStandingBitInTheSameSolidCall` requires
+`loc_1DC98` to clear the section's standing bit in the call that unseats
+the rider, because `loc_46E4C` reads that bit for the next tilt pass. The
+Sonic and Tails SSZ replay covers the push at f24241 and the walk-off at
+f29992.
+
+## Incoming Doomsday and ending loads (16 December 2026)
+
+The [Doomsday capture regression](s3k-ddz.md#releasing-the-incoming-hold-for-capture-16-december-2026)
+drives the final approach, fight and flight from a declared solo Sonic
+position at 320 and 800. The native-width team run enters from Act 1,
+continues through the full act and reaches the same ending load. The
+other rosters and a wide incoming route remain separate obligations.
+
+## Team jump past Chainspike (17 December 2026)
+
+The 320-pixel team recording reached the ending on `771a05af3e`.
+On `eb33eb8e30` the same inputs led to a death at 34,503. The first
+change in Sonic's movement came at 24,915. The flipped Chainspike at
+`($0F70,$0798)` had returned to its starting position. Its right spike
+was at (3972, 1944) when Sonic jumped into it. Previously the upper
+tip had stopped on its way back and held the body 108 pixels farther
+left. The [upper tip check](#upper-chainspike-return-2026-12-16)
+explains why the return must finish.
+
+To reproduce `dez1-team-chainspike-ending-320.bk2`, start with
+`dez1-team-through-ending-320.bk2` and release B on zero-based P1
+rows 24,906–24,908. This shortens the jump from seven held inputs
+to four. No rows move and P2 stays neutral. The team enters Act 2
+at 17,929, the final arena at 48,123 and Doomsday at 60,872, as in
+the original run. The route checks the ending load in the engine.
+Cartridge motion, other teams and wider views need separate checks.
+
+## Chainspike at the range boundary (2026-12-17)
+
+In Tails' `ssz_2` recording, the body in slot 16 and the children in
+slots 22–25 hold `Delete_Current_Sprite` at 4,405 and are gone at 4,406.
+`Sprite_CheckDeleteTouch` (sonic3k.asm:179103-179110) checks the body's
+position after movement. The body releases its placement for respawn
+before the slots are freed.
+
+`TestChainspikeRetirement` crosses that boundary, rewinds from an empty
+list and returns the camera within range. Both timelines must free all
+five slots on the next pass. A waiting placeholder can still leave
+immediately. A separate check reads the collision list during the wait,
+active and retirement passes of Chainspike and Spikebonker. Waiting bodies
+and the retiring mace head must stay out of that list, even if their
+collision bytes are zero. The list controls which target a Flicky can
+consider. These checks alone do not establish its flight path.
+
+A second check followed the four birds in Tails’ `ssz_2` recording.
+The waiting guard used to enter the search list at 4323. That moved
+the search cursor, so bird 103 chose the guard at 4337. The cartridge
+sends bird 104. Keeping the waiting guard out of the list gives bird
+104 the target. It reaches (11120, 667) at 4406 and hits the guard in
+slot 11 at 4407. The comparison used only rows with a recorded bird
+position. Of 7,618 paired positions, 1,085 differed before the change
+and none differed after it. The missing animal draw at 4409 had left
+656 different random states. All 5,067 paired states now agree.

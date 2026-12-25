@@ -1,6 +1,9 @@
 package com.openggf.trace;
 
+import com.openggf.platform.HexBytes;
+
 import com.fasterxml.jackson.databind.JsonNode;
+import com.openggf.game.sonic2.kis2.Kis2GamePatch;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -161,11 +164,9 @@ public final class DynamicArtTransfer {
             requireNonnegative(logicalFrame, "logical_frame");
             requireNonnegative(logicalEdgeIndex, "logical_edge_index");
             requireNonnegative(publicationFrame, "publication_frame");
-            if (!"segment".equals(submissionOrigin)
-                    && !("completed".equals(phase)
-                    && "run_gap".equals(submissionOrigin))) {
+            if ("run_gap".equals(submissionOrigin) && "submitted".equals(phase)) {
                 throw new IllegalArgumentException(
-                        "segment edge must be segment-owned or complete inherited run-gap work");
+                        "segment edge must be segment-owned or retire inherited run-gap work");
             }
             requests = validateRequests(requests, "submitted".equals(phase));
         }
@@ -323,6 +324,17 @@ public final class DynamicArtTransfer {
             String game,
             LifecycleIdentity identity,
             List<Descriptor> openingLedger) {
+        return validateSegment(envelopes, domain, game, null, identity, openingLedger);
+    }
+
+    static List<Descriptor> validateSegment(
+            List<TraceEvent.DynamicArtTransferState> envelopes,
+            StoredPhysicsFrameDomain domain,
+            String game,
+            String romChecksum,
+            LifecycleIdentity identity,
+            List<Descriptor> openingLedger) {
+        var variant = S2Variant.forRecording(game, romChecksum);
         if (envelopes.size() != domain.frames().size()) {
             throw new IllegalArgumentException(
                     "incomplete dynamic-art state: expected "
@@ -352,7 +364,7 @@ public final class DynamicArtTransfer {
                     throw new IllegalArgumentException(
                             "terminal_forwarded edge is not on the final stored row");
                 }
-                validateCallback(game, edge.owner(), edge.phase(), edge.romCallbackPc());
+                validateCallback(game, variant, edge.owner(), edge.phase(), edge.romCallbackPc());
                 identity.observeEdgeOrdinal(edge.edgeOrdinal());
                 if (edge.logicalFrame() != previousLogicalFrame) {
                     if (edge.logicalFrame() <= previousLogicalFrame) {
@@ -381,6 +393,16 @@ public final class DynamicArtTransfer {
             List<Descriptor> openingLedger,
             String game,
             LifecycleIdentity identity) {
+        return validateGaps(transitions, openingLedger, game, null, identity);
+    }
+
+    static List<Descriptor> validateGaps(
+            List<GapTransition> transitions,
+            List<Descriptor> openingLedger,
+            String game,
+            String romChecksum,
+            LifecycleIdentity identity) {
+        var variant = S2Variant.forRecording(game, romChecksum);
         List<Descriptor> ledger = new ArrayList<>(openingLedger);
         openingLedger.forEach(descriptor ->
                 identity.rememberExistingSubmission(descriptor.transferId()));
@@ -388,7 +410,7 @@ public final class DynamicArtTransfer {
         int nextGapIndex = 0;
         for (GapTransition transition : transitions) {
             GapEdge edge = transition.dynamicArtGapEdge();
-            validateCallback(game, edge.owner(), edge.phase(), edge.romCallbackPc());
+            validateCallback(game, variant, edge.owner(), edge.phase(), edge.romCallbackPc());
             identity.observeEdgeOrdinal(edge.edgeOrdinal());
             if (edge.movieLogicalFrame() != previousMovieFrame) {
                 if (edge.movieLogicalFrame() <= previousMovieFrame) {
@@ -484,16 +506,21 @@ public final class DynamicArtTransfer {
             ledger.add(submission);
             return;
         }
+        boolean discarded = "discarded".equals(phase);
+        String retirement = discarded ? "discard" : "completion";
         for (int index = 0; index < ledger.size(); index++) {
             Descriptor descriptor = ledger.get(index);
             if (descriptor.transferId() != transferId) {
                 continue;
             }
+            if (discarded && index != 0) {
+                throw new IllegalArgumentException("DMA discards must retire transfers in FIFO order");
+            }
             if (!descriptor.owner().equals(owner)
                     || descriptor.mappingFrame() != mappingFrame
                     || !descriptor.submissionOrigin().equals(origin)) {
                 throw new IllegalArgumentException(
-                        "completion does not match submission descriptor");
+                        retirement + " does not match submission descriptor");
             }
             if ("s1".equals(game)) {
                 Request request = requests.getFirst();
@@ -507,13 +534,13 @@ public final class DynamicArtTransfer {
                 }
             } else if (!descriptor.requests().equals(requests)) {
                 throw new IllegalArgumentException(
-                        "completion requests do not match submitted batch");
+                        retirement + " requests do not match submitted batch");
             }
             ledger.remove(index);
             return;
         }
         throw new IllegalArgumentException(
-                "completion without submission " + transferId);
+                retirement + " without submission " + transferId);
     }
 
     private static boolean descriptorsMatch(
@@ -550,7 +577,7 @@ public final class DynamicArtTransfer {
             int callbackPc, List<Request> requests) {
         requireNonnegative(edgeOrdinal, "edge_ordinal");
         requireNonnegative(transferId, "transfer_id");
-        if (!"submitted".equals(phase) && !"completed".equals(phase)) {
+        if (!"submitted".equals(phase) && !"completed".equals(phase) && !"discarded".equals(phase)) {
             throw new IllegalArgumentException("unknown lifecycle phase");
         }
         validateOwner(owner);
@@ -582,8 +609,48 @@ public final class DynamicArtTransfer {
         return "s1".equals(game) || "s2".equals(game);
     }
 
-    private static void validateCallback(String game, String owner, String phase, int pc) {
-        if ("knuckles".equals(owner) || "ss-knuckles".equals(owner)) {
+    private enum S2Variant {
+        STOCK, LOCK_ON, UNSPECIFIED;
+
+        static S2Variant forRecording(String game, String checksum) {
+            if (!"s2".equals(game) || checksum == null) {
+                return UNSPECIFIED;
+            }
+            return Kis2GamePatch.matchesVerifiedDump(checksum) ? LOCK_ON : STOCK;
+        }
+    }
+
+    private static void validateCallback(String game, S2Variant variant, String owner, String phase, int pc) {
+        boolean knuckles = "knuckles".equals(owner) || "ss-knuckles".equals(owner);
+        // Checksumless callers can still identify the lock-on by its exclusive
+        // owners. An owner can never override a recorded cartridge identity.
+        boolean kis2 = variant == S2Variant.LOCK_ON
+                || (variant == S2Variant.UNSPECIFIED && "s2".equals(game) && knuckles);
+        if ((knuckles && !kis2) || (kis2 && !knuckles && !"tails".equals(owner))) {
+            throw new IllegalArgumentException("dynamic-art owner does not match the cartridge");
+        }
+        if ("discarded".equals(phase)) {
+            Set<Integer> discardSites = kis2
+                    ? Set.of(0x303B00, 0x304B78, 0x304DCA, 0x30771E)
+                    : Set.of(0x4030, 0x50D2, 0x5322, 0x7E36, 0x8C30);
+            if (!"s2".equals(game) || !discardSites.contains(pc)) {
+                throw new IllegalArgumentException(
+                        "rom_callback_pc is not permitted for a native DMA discard");
+            }
+            return;
+        }
+        if (kis2 && "tails".equals(owner)) {
+            // ObjB2_Animate_Pilot enters LoadTailsDynPLC_Part2, whose RTS
+            // return_1D1FE is $31768C in KiS2 (docs/kis2disasm/s2.asm:82918-82945,44803-44832).
+            // ProcessDMAQueue publishes completion at $3011B6.
+            int expected = "submitted".equals(phase) ? 0x31768C : 0x3011B6;
+            if (pc != expected) {
+                throw new IllegalArgumentException(
+                        "rom_callback_pc is not permitted by the pinned KiS2 Tails profile");
+            }
+            return;
+        }
+        if (knuckles) {
             // KiS2 fixBugs=0: normal LoadKnucklesDynPLC tail-calls the DMA
             // queue; SS publishes at its shared DPLC return. Both complete
             // when ProcessDMAQueue services the accepted batch.
@@ -737,7 +804,7 @@ public final class DynamicArtTransfer {
     private static String sha256(byte[] payload) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(payload);
-            return SHA256_PREFIX + java.util.HexFormat.of().formatHex(digest);
+            return SHA256_PREFIX + HexBytes.format(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 unavailable", e);
         }

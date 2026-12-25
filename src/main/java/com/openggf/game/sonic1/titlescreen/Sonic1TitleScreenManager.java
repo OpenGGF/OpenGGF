@@ -1,10 +1,17 @@
 package com.openggf.game.sonic1.titlescreen;
 
+import com.openggf.game.presentation.TitleCharacterPresentation;
+import com.openggf.game.CharacterPresentation.Host;
+import com.openggf.game.CharacterPresentation.TitlePart;
+
+import com.openggf.audio.GameSound;
 import com.openggf.control.InputHandler;
-import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.PlayerInputState;
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.TitleAttractDemo;
+import com.openggf.game.sonic1.attract.Sonic1AttractProgram;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
@@ -20,11 +27,17 @@ import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.scroll.M68KMath;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
-import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPressed;
+import static com.openggf.control.InputActionMasks.ACTION_A;
+import static com.openggf.control.InputActionMasks.ACTION_C;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 
 /**
  * Manages the Sonic 1 Title Screen.
@@ -43,16 +56,27 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  *   <li>Ani_PSBTM: duration=$1F, frames 0,1 (visible/blank), loops</li>
  * </ul>
  */
-public class Sonic1TitleScreenManager implements TitleScreenProvider {
+public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttractDemo.TitleClock {
+    private TitleCharacterPresentation titleLead;
+    private TitleCharacterPresentation titleSidekick;
+    private boolean titleCharactersResolved;
+    private void resolveTitleCharacters() {
+        if (titleCharactersResolved) return;
+        titleCharactersResolved = true;
+        titleLead = TitleCharacterPresentation.configured(Host.S1, false);
+        titleSidekick = TitleCharacterPresentation.configured(Host.S1, true);
+    }
+
     private static final Logger LOGGER = Logger.getLogger(Sonic1TitleScreenManager.class.getName());
 
     private static Sonic1TitleScreenManager instance;
 
-    private final SonicConfigurationService configService;
     private final Sonic1TitleScreenDataLoader dataLoader = new Sonic1TitleScreenDataLoader();
     private final PatternDesc reusableDesc = new PatternDesc();
 
     private State state = State.INACTIVE;
+    private boolean attractEnabled;
+    private int attractTitleTicks;
 
     // Frame counter for overall timing
     private int frameCounter = 0;
@@ -231,17 +255,34 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
     private BackgroundOverride backgroundOverride;
 
+    // LevSelCode_J and LevSelCode_US (sonic.asm:2345-2354). The zero is sampled
+    // on the first direction-neutral frame after the final press.
+    private static final int[] SHORT_CHEAT = {INPUT_UP, INPUT_DOWN, INPUT_LEFT, INPUT_RIGHT, 0};
+    private static final int[] DOMESTIC_REV01_CHEAT = {
+            INPUT_UP, INPUT_DOWN, INPUT_DOWN, INPUT_DOWN, INPUT_LEFT, INPUT_RIGHT, 0
+    };
+    private static final int DIRECTION_MASK = INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT;
+    private final boolean overseasConsole;
+    private final BooleanSupplier rev00;
+    private boolean japaneseSequence;
+    private int matchedDirections;
+    private int cPresses;
+    private boolean levelSelectUnlocked;
+    private boolean slowMotionUnlocked;
+    private TitleScreenAction exitAction = TitleScreenAction.ONE_PLAYER;
+
     /** Installs (or, with null, removes) a replacement for the title's Plane B. */
     public void setBackgroundOverride(BackgroundOverride override) {
         this.backgroundOverride = override;
     }
 
     public Sonic1TitleScreenManager() {
-        this(null);
+        this(true, () -> false);
     }
 
-    Sonic1TitleScreenManager(SonicConfigurationService configService) {
-        this.configService = configService;
+    public Sonic1TitleScreenManager(boolean overseasConsole, BooleanSupplier rev00) {
+        this.overseasConsole = overseasConsole;
+        this.rev00 = rev00;
     }
 
     public static Sonic1TitleScreenManager getInstance() {
@@ -249,10 +290,6 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
             instance = new Sonic1TitleScreenManager();
         }
         return instance;
-    }
-
-    private SonicConfigurationService configuration() {
-        return configService != null ? configService : GameServices.configuration();
     }
 
     /**
@@ -265,6 +302,24 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
     @Override
     public void initialize() {
+        initialize(true);
+    }
+
+    @Override
+    public void initializeDirectTitle() {
+        // Sega_GotoTitle and GM_Title (sonic.asm:1882-1942).
+        GameServices.audio().playMusic(com.openggf.game.sonic1.audio.Sonic1SmpsConstants.CMD_STOP_ALL);
+        initialize(false);
+    }
+
+    @Override
+    public int attractTitleTicks() { return attractTitleTicks; }
+
+    private void initialize(boolean fromSega) {
+        resetTitleCode();
+        cPresses = 0;
+        exitAction = TitleScreenAction.ONE_PLAYER;
+        titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         LOGGER.info("Initializing Sonic 1 Title Screen");
 
         // Load all data from ROM
@@ -280,6 +335,8 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
         // Reset all state
         frameCounter = 0;
+        attractTitleTicks = 0;
+        attractEnabled = GameServices.module().getGameService(TitleAttractDemo.class) != null;
         fadeTimer = 0;
         introTextTimer = 0;
         segaLogoTimer = 0;
@@ -306,11 +363,12 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
         psbAnimFrame = 0;
         psbAnimTimer = 0;
 
+        dataLoader.restoreTitlePalette();
         // Reset data loader cache so patterns get re-uploaded
         dataLoader.resetCache();
         dataLoader.resetSegaLogoPaletteCycle();
 
-        state = State.SEGA_LOGO;
+        state = fromSega ? State.SEGA_LOGO : State.INTRO_TEXT_FADE_IN;
 
         // Apply title palette
         applyTitlePalette();
@@ -344,8 +402,6 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
         if (!retryTitlePlc()) return;
 
         frameCounter++;
-
-        int startKey = configuration().getInt(SonicConfiguration.JUMP);
 
         switch (state) {
             case SEGA_LOGO:
@@ -386,10 +442,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
                 break;
 
             case ACTIVE:
-                updateMainScreen();
-                if (confirmPressed(input, startKey)) {
-                    state = State.EXITING;
-                }
+                updateActiveTitle(input);
                 break;
 
             case EXITING:
@@ -401,12 +454,80 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
         }
     }
 
-    /**
-     * Keyboard Start/Jump press or gamepad confirm (Start / any face action button),
-     * matching {@link com.openggf.game.MasterTitleScreen}'s gamepad-aware confirm gate.
-     */
-    private static boolean confirmPressed(InputHandler input, int startKey) {
-        return nativeMenuKeyPressed(input, startKey) || input.logical().menuAccept();
+    private void updateActiveTitle(InputHandler input) {
+        // Tit_ChkStartOrDemo (sonic.asm:2159-2163) checks expiry before Start.
+        // GotoDemo_ChkLoop (sonic.asm:2384-2388) gives Start priority during
+        // the following 30 waits.
+        boolean preDelay = attractEnabled && attractTitleTicks >= Sonic1AttractProgram.TITLE_WAITS;
+        boolean expires = attractEnabled && attractTitleTicks + 1 == Sonic1AttractProgram.TITLE_WAITS;
+        updateMainScreen(preDelay);
+        PlayerInputState player = input.logical().player1();
+        if (!preDelay) {
+            checkTitleCheat(player);
+        }
+        if (!expires && player.startPressed()) {
+            // Tit_ChkLevSel (sonic.asm:2165-2169) tests held A after the Start edge.
+            exitAction = levelSelectUnlocked && (player.actionHeldMask() & ACTION_A) != 0
+                    ? TitleScreenAction.LEVEL_SELECT : TitleScreenAction.ONE_PLAYER;
+            state = State.EXITING;
+            return;
+        }
+        attractTitleTicks++;
+    }
+
+    private void resetTitleCode() {
+        matchedDirections = 0;
+        japaneseSequence = !overseasConsole && !rev00.getAsBoolean();
+    }
+
+    /** Tit_EnterCheat through Tit_CountC (sonic.asm:2097-2156), shipped FixBugs=0. */
+    private void checkTitleCheat(PlayerInputState player) {
+        int direction = player.pressedMask() & DIRECTION_MASK;
+        // Tit_ChkRegion (sonic.asm:2088-2095) picks just one table. OpenGGF also
+        // accepts the Japanese level-select code on the standard REV01 title.
+        // The two paths share Up, Down and diverge on the next direction edge.
+        if (overseasConsole && matchedDirections == 2 && direction == INPUT_DOWN && !rev00.getAsBoolean()) {
+            japaneseSequence = true;
+        }
+        int[] code = japaneseSequence ? DOMESTIC_REV01_CHEAT : SHORT_CHEAT;
+        if (matchedDirections < code.length && code[matchedDirections] == direction) {
+            matchedDirections++;
+            if (direction == 0) {
+                activateTitleCheat();
+            }
+        } else if (direction != 0) {
+            // FixBugs=1 retries a mismatched Up immediately and clears the
+            // counter at completion. Retail waits for a fresh direction.
+            resetTitleCode();
+        }
+        if ((player.actionPressedMask() & ACTION_C) != 0) {
+            cPresses++;
+        }
+    }
+
+    private void activateTitleCheat() {
+        int cheat = (cPresses >>> 1) & 3;
+        if (cheat == 0) {
+            levelSelectUnlocked = true;
+        } else if (overseasConsole) {
+            if (japaneseSequence) {
+                // The additional sequence is valid only for level select.
+                resetTitleCode();
+                return;
+            }
+            slowMotionUnlocked = true;
+            LevelDebugPlacement.of(GameServices.gameState()).unlockCheat();
+        } else if (cheat == 1) {
+            slowMotionUnlocked = true;
+        } else if (cheat == 2) {
+            LevelDebugPlacement.of(GameServices.gameState()).unlockCheat();
+        }
+        GameServices.audio().playSfx(GameSound.RING);
+    }
+
+    /** Pause+B consumes this flag in the ROM's PauseGame routine. */
+    public boolean isSlowMotionUnlocked() {
+        return slowMotionUnlocked;
     }
 
     private void updateSegaLogo(InputHandler input) {
@@ -473,7 +594,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
                 GameServices.module().getGameService(com.openggf.data.RetailRomRevision.class));
 
         // QueueSound2(Title) precedes the first title object pass in GM_Title.
-        GameServices.audio().playMusic(Sonic1Music.TITLE.id);
+        resolveTitleCharacters();
+        TitleCharacterPresentation.playMusic(Sonic1Music.TITLE.id, false,
+                titleLead != null && titleLead.owns(TitlePart.BODY, 6) ? titleLead : null);
 
         // GM_Title runs ExecuteObjects, DeformLayers and BuildSprites exactly once
         // before PaletteFadeIn, so the fade-in shows the already-built first frame:
@@ -494,7 +617,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
     /**
      * Updates the main title screen objects (Sonic animation, BG scroll, palette cycling).
      */
-    private void updateMainScreen() {
+    private void updateMainScreen(boolean preDelay) {
         // Scroll background right at 2 pixels/frame (from disassembly: addq.w #2,obX)
         bgCameraX += 2;
 
@@ -506,10 +629,10 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
         }
 
         // Update palette cycling (water animation)
-        updatePaletteCycle();
+        updatePaletteCycle(preDelay ? dataLoader.getGhzPaletteCycleData() : dataLoader.getPaletteCycleData());
 
-        // Update TitleSonic (Obj0E state machine)
-        updateTitleSonic();
+        // GotoDemo_PreDelayLoop omits ExecuteObjects.
+        if (!preDelay) updateTitleSonic();
 
         // Note: PSB ("PRESS START BUTTON") flash is disabled - that text is from the
         // Sonic 1 beta and not present in the final game. Mappings are kept in
@@ -601,6 +724,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
         // Render visible tile rows: 29 rows (28 + 1 for sub-tile Y offset at top/bottom)
         int visibleRows = Math.min(29, mapHeight);
+        int tileColumns = bgTileColumns(viewportWidth());
 
         for (int ty = 0; ty < visibleRows; ty++) {
             // Stop before the nametable wraps vertically. Without this, the bottom
@@ -633,16 +757,11 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
             int bgPixelPos = -(int) bgScroll;
 
             int subTileX = bgPixelPos & 7;
-            int startTileX = bgPixelPos >> 3;
-
-            // bgTileColumns() returns 42 at native 320 — byte-identical at native width.
-            int tileColumns = bgTileColumns(viewportWidth());
+            int mapTileX = Math.floorMod(bgPixelPos >> 3, mapWidth);
+            int rowStart = mapTileY * mapWidth;
             for (int screenTile = 0; screenTile < tileColumns; screenTile++) {
-                int mapTileX = startTileX + screenTile;
-                // Wrap horizontally within the nametable
-                mapTileX = ((mapTileX % mapWidth) + mapWidth) % mapWidth;
-
-                int idx = mapTileY * mapWidth + mapTileX;
+                int idx = rowStart + mapTileX;
+                if (++mapTileX == mapWidth) mapTileX = 0;
                 if (idx < 0 || idx >= map.length) {
                     continue;
                 }
@@ -662,10 +781,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
     /**
      * Updates the water palette cycling animation.
      * Every PAL_CYCLE_SPEED frames, advances to the next palette cycle frame.
-     * Writes 4 colors from Pal_TitleCyc into palette line 2 starting at color index 2.
+     * Writes four colors into palette line 2 starting at color index 8.
      */
-    private void updatePaletteCycle() {
-        byte[] cycleData = dataLoader.getPaletteCycleData();
+    private void updatePaletteCycle(byte[] cycleData) {
         if (cycleData == null || cycleData.length == 0) {
             return;
         }
@@ -734,65 +852,49 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
         dataLoader.cacheGhzToGpu(gm);
         dataLoader.cacheForegroundToGpu(gm);
 
-        // --- Render Plane B (GHZ background, unless overridden) ---
-        if (backgroundOverride != null
-                && backgroundOverride.draw(gm, viewportWidth(), paletteFadeMode(), paletteFadeSteps())) {
-            // The override may have drawn with its own palette lines; restore the title's.
+        boolean overridden = backgroundOverride != null
+                && backgroundOverride.draw(gm, viewportWidth(), paletteFadeMode(), paletteFadeSteps());
+        if (overridden) {
+            // The override may have drawn with its own palette lines. Restore the title's.
             dataLoader.cachePalettesToGpu(gm, paletteFadeMode(), paletteFadeSteps());
-        } else {
-            gm.beginPatternBatch();
-            renderPlaneB(gm);
-            gm.flushPatternBatch();
-            // Flush Plane B to framebuffer before Plane A starts (matches S2 pattern)
-            gm.flushScreenSpace();
         }
+        drawTitleLayers(gm, !overridden);
+    }
 
-        // --- Render Plane A upper portion (behind sprites) ---
-        // The original game uses a "sprite line limiter" (M_PSB_Limiter) to mask
-        // Sonic's sprite below screen Y 104 via the VDP per-scanline sprite limit.
-        // We replicate this by splitting Plane A at tile row 9 (screen Y 104 = startPixelY + 9*8).
-        // Rows 0-8 render behind Sonic; rows 9+ render in front.
+    /** Draw in ROM order, draining queued patterns only at the sprite scissor boundaries. */
+    private void drawTitleLayers(GraphicsManager gm, boolean drawBackground) {
+        dataLoader.cacheTmToGpu(gm);
         gm.beginPatternBatch();
-        renderPlaneA(gm, 0, PLANE_A_SPLIT_ROW);
-        gm.flushPatternBatch();
-        gm.flushScreenSpace();
+        if (drawBackground) renderPlaneB(gm);
 
-        // --- Render sprites ---
-        gm.beginPatternBatch();
-
-        // TitleSonic sprite (only visible when not in delay state)
-        // xOffset() == 0 at native 320 — byte-identical at native width.
+        // M_PSB_Limiter masks Sonic behind the ribbon from screen Y 104 (tile row 9).
+        // During the initial delay there is no sprite to split the two halves of Plane A.
+        int firstRow = 0;
         if (sonicRoutine >= 4 && sonicSpriteRenderer != null && sonicSpriteRenderer.isReady()) {
-            int screenX = xOffset() + SONIC_X - 128; // VDP to screen coords, centred in viewport
+            renderPlaneA(gm, 0, PLANE_A_SPLIT_ROW);
+            gm.flushPatternBatch();
+            gm.flushScreenSpace();
+
+            int screenX = xOffset() + SONIC_X - 128;
             int screenY = sonicScreenY - 128;
             enableSpriteLimiterScissor(gm);
-            sonicSpriteRenderer.drawFrameIndex(sonicAnimFrame, screenX, screenY);
-            // Pattern draws are queued commands: they only reach GL in
-            // flushScreenSpace(), so the scissor must still be active here.
-            gm.flushPatternBatch();
-            gm.flushScreenSpace();
-            gm.disableScissor();
+            try {
+                gm.beginPatternBatch();
+                resolveTitleCharacters();
+                if (titleLead == null || !titleLead.draw(TitlePart.BODY, sonicAnimFrame, screenX, screenY)) {
+                    sonicSpriteRenderer.drawFrameIndex(sonicAnimFrame, screenX, screenY);
+                }
+                gm.flushPatternBatch();
+                gm.flushScreenSpace();
+            } finally {
+                gm.disableScissor();
+            }
+            firstRow = PLANE_A_SPLIT_ROW;
+            gm.beginPatternBatch();
         }
 
-        gm.flushPatternBatch();
-
-        // --- Render Plane A lower portion (in front of sprites) ---
-        // Replicates the visual effect of M_PSB_Limiter masking Sonic below
-        // the logo's mid-section (red ribbon / "THE HEDGEHOG" text).
-        gm.beginPatternBatch();
-        renderPlaneA(gm, PLANE_A_SPLIT_ROW, dataLoader.getPlaneAHeight());
-        gm.flushPatternBatch();
-        gm.flushScreenSpace();
-
-        // TM uses title foreground patterns, render separately
-        gm.beginPatternBatch();
-
-        // Note: "PRESS START BUTTON" is disabled - that text is from the Sonic 1 beta.
-        // Mappings and draw method are retained for potential future use.
-
-        // "TM" symbol - always visible
+        renderPlaneA(gm, firstRow, dataLoader.getPlaneAHeight());
         drawTMSymbol(gm);
-
         gm.flushPatternBatch();
     }
 
@@ -827,29 +929,12 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
     private void drawSegaLogo(GraphicsManager gm) {
         dataLoader.cacheSegaLogoToGpu(gm, segaLogoFadeMode(), segaLogoFadeTimer);
-        drawSegaLogoScan(gm);
-        int[] map = dataLoader.getSegaLogoMap();
-        if (map == null || map.length == 0) {
-            return;
-        }
+        int x = xOffset();
         gm.beginPatternBatch();
-        int width = dataLoader.getSegaLogoWidth();
-        int height = dataLoader.getSegaLogoHeight();
-        for (int ty = 0; ty < height; ty++) {
-            for (int tx = 0; tx < width; tx++) {
-                int word = map[ty * width + tx];
-                if (word == 0) {
-                    continue;
-                }
-                reusableDesc.set(word);
-                int tileIndex = reusableDesc.getPatternIndex();
-                gm.renderPatternWithId(
-                        Sonic1TitleScreenDataLoader.SEGA_LOGO_PATTERN_BASE + tileIndex,
-                        reusableDesc,
-                        xOffset() + tx * 8,
-                        ty * 8);
-            }
-        }
+        drawSegaLogoMap(gm, dataLoader.getSegaLogoScanMap(), dataLoader.getSegaLogoScanWidth(),
+                dataLoader.getSegaLogoScanHeight(), x + SEGA_LOGO_SCAN_X, SEGA_LOGO_SCAN_Y);
+        drawSegaLogoMap(gm, dataLoader.getSegaLogoMap(), dataLoader.getSegaLogoWidth(),
+                dataLoader.getSegaLogoHeight(), x, 0);
         gm.flushPatternBatch();
     }
 
@@ -860,14 +945,8 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
         return SegaPaletteFade.Mode.NONE;
     }
 
-    private void drawSegaLogoScan(GraphicsManager gm) {
-        int[] map = dataLoader.getSegaLogoScanMap();
-        if (map == null || map.length == 0) {
-            return;
-        }
-        gm.beginPatternBatch();
-        int width = dataLoader.getSegaLogoScanWidth();
-        int height = dataLoader.getSegaLogoScanHeight();
+    private void drawSegaLogoMap(GraphicsManager gm, int[] map, int width, int height, int x, int y) {
+        if (map == null || map.length == 0) return;
         for (int ty = 0; ty < height; ty++) {
             for (int tx = 0; tx < width; tx++) {
                 int word = map[ty * width + tx];
@@ -879,12 +958,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
                 gm.renderPatternWithId(
                         Sonic1TitleScreenDataLoader.SEGA_LOGO_PATTERN_BASE + tileIndex,
                         reusableDesc,
-                        xOffset() + SEGA_LOGO_SCAN_X + tx * 8,
-                        SEGA_LOGO_SCAN_Y + ty * 8);
+                        x + tx * 8, y + ty * 8);
             }
         }
-        gm.flushPatternBatch();
-        gm.flushScreenSpace();
     }
 
     /**
@@ -1041,14 +1117,11 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
      * Position from disassembly: x=$170, y=$F8 (VDP) → screen (240, 120).
      */
     private void drawTMSymbol(GraphicsManager gm) {
-        dataLoader.cacheTmToGpu(gm);
-
         // xOffset() == 0 at native 320 — byte-identical at native width.
         int baseX = xOffset() + TM_X;
         int baseY = TM_Y;
 
         // TM is 1 piece: 2 tiles wide, 1 tile tall, at tile 0 (relative to TM patterns)
-        reusableDesc.set(0); // palette 0 in the mapping, but TM uses palette 1 in disassembly
         // The TM sprite in original uses make_art_tile(ArtTile_Title_Trademark, 1, 0)
         // palette line 1. We set palette via the desc.
         reusableDesc.set(0x2000); // palette 1
@@ -1138,9 +1211,11 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
     @Override
     public void reset() {
+        titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         GameServices.audio().stopSegaPcm();
         pendingTitlePlcOperation = null;
         state = State.INACTIVE;
+        attractTitleTicks = 0;
         frameCounter = 0;
         fadeTimer = 0;
         introTextTimer = 0;
@@ -1186,7 +1261,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
     @Override
     public TitleScreenAction consumeExitAction() {
-        return TitleScreenAction.ONE_PLAYER;
+        return exitAction;
     }
 
     @Override
@@ -1217,49 +1292,11 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider {
 
         // Cache patterns to GPU (NOT palettes - level select palette is already active)
         dataLoader.cacheForegroundToGpu(gm);
-        dataLoader.cacheTmToGpu(gm);
 
         if (!spritesInitialized) {
             initSpriteRenderers(gm);
         }
 
-        // Render with the same Plane A split as the normal title screen draw():
-        // rows 0-8 behind Sonic, rows 9+ in front. This replicates the VDP
-        // sprite line limiter (M_PSB_Limiter) masking effect.
-
-        // Plane A upper portion (behind Sonic)
-        gm.beginPatternBatch();
-        renderPlaneA(gm, 0, PLANE_A_SPLIT_ROW);
-        gm.flushPatternBatch();
-        gm.flushScreenSpace();
-
-        // Sonic sprite frozen at whatever position/frame he was on
-        // when the user pressed Start. The sonicRoutine >= 4 guard matches
-        // the normal draw() — Sonic is invisible during the initial delay.
-        gm.beginPatternBatch();
-        if (sonicRoutine >= 4 && sonicSpriteRenderer != null && sonicSpriteRenderer.isReady()) {
-            // xOffset() == 0 at native 320 — byte-identical at native width.
-            int screenX = xOffset() + SONIC_X - 128;
-            int screenY = sonicScreenY - 128;
-            enableSpriteLimiterScissor(gm);
-            sonicSpriteRenderer.drawFrameIndex(sonicAnimFrame, screenX, screenY);
-            // Pattern draws are queued commands: they only reach GL in
-            // flushScreenSpace(), so the scissor must still be active here.
-            gm.flushPatternBatch();
-            gm.flushScreenSpace();
-            gm.disableScissor();
-        }
-        gm.flushPatternBatch();
-
-        // Plane A lower portion (in front of Sonic)
-        gm.beginPatternBatch();
-        renderPlaneA(gm, PLANE_A_SPLIT_ROW, dataLoader.getPlaneAHeight());
-        gm.flushPatternBatch();
-        gm.flushScreenSpace();
-
-        // TM symbol
-        gm.beginPatternBatch();
-        drawTMSymbol(gm);
-        gm.flushPatternBatch();
+        drawTitleLayers(gm, false);
     }
 }

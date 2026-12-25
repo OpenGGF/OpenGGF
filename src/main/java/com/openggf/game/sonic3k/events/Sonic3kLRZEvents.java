@@ -1,9 +1,16 @@
 package com.openggf.game.sonic3k.events;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.RuntimeArtAdmissionPolicy;
+import com.openggf.game.TitleCardResetGates;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
+import com.openggf.game.sonic3k.Sonic3kLevel;
+import com.openggf.game.sonic3k.resources.S3kKosRamDestinations;
+import com.openggf.game.sonic3k.resources.S3kKosTransitionPreflight;
+import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.LevelContinuationCarry;
 import java.io.IOException;
 
@@ -112,6 +119,12 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
 
     /** {@code move.w #$C,(Events_routine_bg)} at {@code loc_56BD2} (sonic3k.asm:115338). */
     public static final int BG_STAGE_ACT_CHANGE = 0x0C;
+    /** {@code LRZ2_128x128_Secondary_Kos} and {@code LRZ2_16x16_Secondary_Kos} (sonic3k.asm:202272-202280). */
+    private static final int ACT2_SECONDARY_CHUNK_SOURCE = 0x1BC738;
+    private static final int ACT2_SECONDARY_BLOCK_SOURCE = 0x1B8A96;
+    /** {@code Chunk_table+$180} and {@code Block_table+$128} (sonic3k.asm:115325-115330). */
+    private static final int ACT2_SECONDARY_CHUNK_OFFSET = 0x180;
+    private static final int ACT2_SECONDARY_BLOCK_OFFSET = 0x128;
     /** {@code ArtKosM_LRZ2_Secondary} (sonic3k.lst: ROM {@code $1B97D6}). */
     private static final int ACT2_SECONDARY_ART_SOURCE = 0x1B97D6;
     /** {@code move.w #tiles_to_bytes($090),d2} at {@code loc_56BD2} (sonic3k.asm:115332). */
@@ -129,6 +142,8 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
     private static final int MINIBOSS_PALETTE_FIRST_LINE = 1;
     /** One Genesis palette line: sixteen words. */
     private static final int PALETTE_LINE_BYTES = 0x20;
+    /** Pal_LRZBossFire (sonic3k.asm:161641-161644), three successive rows. */
+    private static final int BOSS_FIRE_PALETTE = 0x79726;
 
     // LRZ1_/LRZ2_BackgroundInit's one-shot marks live in LrzZoneRuntimeState so rewind restores
     // them. LRZ2_BackgroundInit (skdisasm 044fa46 sonic3k.asm:115750-115763) runs on a direct $901 load and leaves
@@ -170,6 +185,31 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         advanceRockSpriteWindow();
     }
 
+    /**
+     * SwScrlLrz3 returns to the distant view at sub_59D82
+     * (sonic3k.asm:119649-119659) on a hosted exit. The checkpoint at
+     * loc_59A9A (sonic3k.asm:119360-119368) and the flash at loc_7944C
+     * (sonic3k.asm:161378-161387) stage the same fire colours.
+     * Obj_LRZEndBoss (sonic3k.asm:161646-161659) replaces all 16 display
+     * colours in line 2 via PalLoad_Line1 (sonic3k.asm:180128-180136).
+     * AnPal_LRZ3 (sonic3k.asm:3929-3961) cycles lines 3 and 4. The capsule
+     * script at word_78EAA (sonic3k.asm:160963-160969) also writes line 3.
+     */
+    public void restoreMountainPalette() {
+        var registry = paletteRegistryOrNull();
+        byte[] colours = registry == null ? fireLine(1) : registry.targetSegaData(1, 0, 16);
+        S3kPaletteWriteSupport.applyLine(registry, levelManager().getCurrentLevel(), graphics(),
+                S3kPaletteOwners.LRZ_BOSS_FIRE, S3kPaletteOwners.PRIORITY_ZONE_EVENT, 1, colours, true);
+    }
+
+    private byte[] fireLine(int line) {
+        try {
+            return rom().readBytes(BOSS_FIRE_PALETTE + (line - 1) * PALETTE_LINE_BYTES, PALETTE_LINE_BYTES);
+        } catch (IOException failure) {
+            throw new IllegalStateException("LRZ3 fire palette", failure);
+        }
+    }
+
     /** LRZ3_ScreenInit, after player/camera load and before the first object pass. */
     public void initializeBossScreen() {
         LrzZoneRuntimeState lrz = state();
@@ -179,33 +219,19 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         if (player == null) return;
         var boss = lrz.bossAct();
         boss.markInitialized();
-        // LRZ3_BackgroundInit allocates Obj_59FC4 before Load_Sprites, once even on failure.
-        var objects = levelManager().getObjectManager();
-        if (objects != null && objects.getActiveObjects().stream().noneMatch(
-                o -> o instanceof com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance)) {
-            objects.createDynamicObject(com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance::new);
-        }
+        allocateBossLavaSurface();
         camera().setMaxX((short) 0);
         if ((player.getCentreX() & 0xFFFF) >= 0x480) {
             // loc_59A9A stages the fire palette in Target_palette before entry fade.
-            try {
-                for (int line = 1; line <= 3; line++) {
-                    byte[] patch = rom().readBytes(0x79726 + (line - 1) * 0x20, 0x20);
-                    var registry = paletteRegistryOrNull();
-                    if (registry != null) registry.applyTargetPatch(
-                            S3kPaletteOwners.LRZ_BOSS_FIRE, line, 0, patch);
-                    // Entry uses an opaque overlay; publish its revealed palette as FBZ does.
-                    S3kPaletteWriteSupport.applyLine(registry,
-                            levelManager().getCurrentLevel(), graphics(),
-                            S3kPaletteOwners.LRZ_BOSS_FIRE,
-                            S3kPaletteOwners.PRIORITY_ZONE_EVENT,
-                            line, patch, true);
-                }
-                S3kPaletteWriteSupport.resolvePendingWritesNow(
-                        paletteRegistryOrNull(), levelManager().getCurrentLevel(), graphics());
-            } catch (IOException failure) {
-                throw new IllegalStateException("LRZ3 checkpoint palette", failure);
+            var registry = paletteRegistryOrNull();
+            for (int line = 1; line <= 3; line++) {
+                byte[] patch = fireLine(line);
+                if (registry != null) registry.applyTargetPatch(S3kPaletteOwners.LRZ_BOSS_FIRE, line, 0, patch);
+                // Entry uses an opaque overlay. Publish its revealed palette as FBZ does.
+                S3kPaletteWriteSupport.applyLine(registry, levelManager().getCurrentLevel(), graphics(),
+                        S3kPaletteOwners.LRZ_BOSS_FIRE, S3kPaletteOwners.PRIORITY_ZONE_EVENT, line, patch, true);
             }
+            S3kPaletteWriteSupport.resolvePendingWritesNow(registry, levelManager().getCurrentLevel(), graphics());
             // FixBugs=0: the two .offset writes target Stack_contents+$10/$14
             // ($FD10/$FD14), not Player_1. They do not reposition the player.
             camera().setX((short) 0x920); camera().setMinX((short) 0x920); camera().setMaxX((short) 0x920);
@@ -220,6 +246,16 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         }
         levelManager().resetTileOffsetPositionActualForFullRefresh();
         refreshPlaneFull();
+    }
+
+    private void allocateBossLavaSurface() {
+        // LRZ3_BackgroundInit (sonic3k.asm:119492-119498) allocates Obj_59FC4
+        // before Load_Sprites.
+        var objects = levelManager().getObjectManager();
+        if (objects != null && objects.activeObjectsOfType(
+                com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance.class).isEmpty()) {
+            objects.createDynamicObject(com.openggf.game.sonic3k.objects.LrzBossLavaSurfaceObjectInstance::new);
+        }
     }
 
     private void advanceBossScreen() {
@@ -356,21 +392,28 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
 
     /**
      * {@code loc_56BD2}: clear {@code Events_fg_5}, queue the act-2 secondary resources and PLC
-     * {@code $30}, and step the background routine to {@code $C}. The ROM queues three Kos jobs;
-     * the two table jobs ({@code LRZ2_128x128_Secondary_Kos} into {@code Chunk_table+$180},
-     * {@code LRZ2_16x16_Secondary_Kos} into {@code Block_table+$128}) are the act-2 chunk and
-     * block data, which the engine's own target {@code Load_Level} brings with the reload. What
-     * it does not bring is the art module, so that one is queued here, exactly as the ROM does,
-     * and it is also what stage {@code $C} waits on.
+     * {@code $30}, and step the background routine to {@code $C}. The two direct table jobs
+     * precede the module job in {@code loc_56BD2} (sonic3k.asm:115320-115339).
      */
     private void armActChange(LrzZoneRuntimeState lrz) {
-        lrz.setEventsFg5(0);
         try {
-            lrz.setAct2ArtJobOrdinal(moduleKosQueue()
-                    .queue(rom(), ACT2_SECONDARY_ART_SOURCE, ACT2_SECONDARY_ART_TILE).ordinal());
+            var rom = rom();
+            var directQueue = directKosQueue();
+            var moduleQueue = moduleKosQueue();
+            S3kKosTransitionPreflight.validate(rom, directQueue, moduleQueue,
+                    ACT2_SECONDARY_CHUNK_SOURCE, ACT2_SECONDARY_BLOCK_SOURCE, ACT2_SECONDARY_ART_SOURCE);
+            lrz.setEventsFg5(0);
+            lrz.setAct2ChunkJobOrdinal(directQueue.queueStandardKos(rom, ACT2_SECONDARY_CHUNK_SOURCE,
+                    S3kKosRamDestinations.CHUNK_TABLE + ACT2_SECONDARY_CHUNK_OFFSET).ordinal());
+            lrz.setAct2BlockJobOrdinal(directQueue.queueStandardKos(rom, ACT2_SECONDARY_BLOCK_SOURCE,
+                    S3kKosRamDestinations.blockTableOffset(ACT2_SECONDARY_BLOCK_OFFSET)).ordinal());
+            lrz.setAct2ArtJobOrdinal(moduleQueue.queue(
+                    rom, ACT2_SECONDARY_ART_SOURCE, ACT2_SECONDARY_ART_TILE).ordinal());
         } catch (IOException failure) {
-            throw new IllegalStateException("Cannot queue the Lava Reef act 2 secondary art", failure);
+            throw new IllegalStateException("Cannot queue the Lava Reef act 2 secondary resources", failure);
         }
+        LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
+                Sonic3kZoneIds.ZONE_LRZ, 1, null, false);
         applyPlc(ACT2_PLC);
         lrz.setBackgroundRoutine(BG_STAGE_ACT_CHANGE);
     }
@@ -387,15 +430,51 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
             throw new IllegalStateException(
                     "Lava Reef stage $C reached with no queued act 2 art job");
         }
-        var handle = hardwareTiming().pendingHandle(
-                com.openggf.game.timing.HardwareWorkKind.KOS_MODULE_QUEUE,
+        if (publishReadyAct2Terrain(lrz.act2ChunkJobOrdinal(), true)) {
+            lrz.setAct2ChunkJobOrdinal(-1);
+        }
+        if (publishReadyAct2Terrain(lrz.act2BlockJobOrdinal(), false)) {
+            lrz.setAct2BlockJobOrdinal(-1);
+        }
+        var handle = hardwareTiming().pendingHandle(HardwareWorkKind.KOS_MODULE_QUEUE,
                 lrz.act2ArtJobOrdinal()).orElseThrow();
         if (!moduleKosQueue().isReady(handle)) {
             return;
         }
+        if (lrz.act2ChunkJobOrdinal() >= 0 || lrz.act2BlockJobOrdinal() >= 0) {
+            throw new IllegalStateException("Lava Reef act 2 module passed its direct terrain jobs");
+        }
         byte[] art = moduleKosQueue().claim(handle);
         lrz.setAct2ArtJobOrdinal(-1);
         requestAct2Reload(art);
+    }
+
+    private boolean publishReadyAct2Terrain(long ordinal, boolean chunkTable) {
+        if (ordinal < 0) {
+            return false;
+        }
+        var handle = hardwareTiming().pendingHandle(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE,
+                ordinal).orElseThrow();
+        var queue = directKosQueue();
+        if (!queue.isReady(handle)) {
+            return false;
+        }
+        var manager = levelManager();
+        if (!(manager.getCurrentLevel() instanceof Sonic3kLevel level)) {
+            throw new IllegalStateException("Lava Reef transition needs an active S3K level");
+        }
+        byte[] payload = queue.claim(handle);
+        zoneLayoutMutationPipeline().applyImmediately(context -> {
+            // The engine's block IDs index the ROM chunk table, and its chunk IDs index
+            // the ROM block table. Publish the completed writes while the LRZ1 layout is live.
+            if (chunkTable) {
+                level.applyBlockOverlay(payload, ACT2_SECONDARY_CHUNK_OFFSET, false);
+            } else {
+                level.applyChunkOverlay(payload, ACT2_SECONDARY_BLOCK_OFFSET, false);
+            }
+            return MutationEffects.redrawAllTilemaps();
+        }, new LayoutMutationContext(LevelMutationSurface.forLevel(level), manager::applyMutationEffects));
+        return true;
     }
 
     /**
@@ -414,11 +493,19 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
                 .deactivateLevelNow(false)
                 .preserveMusic(true)
                 .preserveLevelGamestate(true)
-                // loc_56CAA allocates no Obj_TitleCard: the Lava Reef change is seamless, which
-                // is why it is the only act change in the zone with no card. SOZ and FBZ pass
-                // TITLE_OWNER because their own paths do allocate one; with no title owner here
-                // a TITLE_OWNER lease would never be consumed, so the art is admitted directly.
+                // loc_56CAA (sonic3k.asm:115393-115416) keeps the live results
+                // and end-sign state through Load_Level.
+                .preserveEndOfLevelState(true)
+                // loc_56CAA allocates no Obj_TitleCard. loc_56BD2 already queued
+                // the act's secondary art and PLC before reaching this reload.
                 .showInLevelTitleCard(false)
+                // The carried results owner becomes Obj_TitleCard at loc_2DD06
+                // (sonic3k.asm:62753-62765). Its movement gate owns the reset.
+                .resetLevelGamestateAtInLevelTitleCardDisplay(true)
+                .inLevelTitleCardResetAdditionalDispatches(TitleCardResetGates.NATIVE_WAIT_GATE)
+                // loc_56CAA (sonic3k.asm:115393-115406) reloads the level and solids.
+                // The resident enemy art stays in place.
+                .runtimeArtAdmissionPolicy(RuntimeArtAdmissionPolicy.PRESERVE_CURRENT)
                 .objectSurvivalPolicy(
                         SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST)
                 .preserveOffsetCameraPosition(true)
@@ -593,6 +680,8 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         if (level == null) {
             return;
         }
+        // The foreground redraw rewrites only the cells whose layout changed
+        // (LevelTilemapManager), not the whole level image (a 10-60 ms frame).
         LayoutMutationContext context = new LayoutMutationContext(
                 LevelMutationSurface.forLevel(level), manager::applyMutationEffects);
         zoneLayoutMutationPipeline().applyImmediately(

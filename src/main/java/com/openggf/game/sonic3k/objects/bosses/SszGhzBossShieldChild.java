@@ -12,6 +12,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
+import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
@@ -32,11 +33,9 @@ import java.util.List;
  * not an animation. Only on the frames it survives does it refresh its position, add itself to the
  * collision response list and draw.
  *
- * <p><b>It cannot hurt anything.</b> {@code word_7A65A}'s last byte is the
- * {@code collision_flags} {@code SetUp_ObjAttributes3} writes and it is {@code 0}, so the
- * {@code Add_SpriteToCollisionResponseList} entry is inert every frame — this is a decoration on
- * the nose of the ship, not a second hitbox. The one object in this fight that touches the player
- * is the ball, through {@code loc_7A514}'s {@code Child_DrawTouch_Sprite_FlickerMove}.
+ * <p>{@code word_7A65A} gives the shield zero collision flags. Its list entry
+ * still affects the shared search cursor. The Flickies select a starting
+ * entry before testing flags (sonic3k.asm:35335-35360).
  *
  * <p><b>The first test is what deletes it, and it fires at the killing hit.</b> Nothing inside
  * {@code Obj_SSZGHZBoss} sets {@code status} bit 7 on the ship — the hit window sets bit 6
@@ -48,7 +47,7 @@ import java.util.List;
  * ends — not when the ship's slot is finally freed.
  */
 public final class SszGhzBossShieldChild extends AbstractObjectInstance
-        implements RewindRecreatable {
+        implements RewindRecreatable, TouchResponseProvider {
 
     /** {@code word_7A65A}: {@code dc.w $200} / {@code dc.b 8,4,6,0}. */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x200);
@@ -131,6 +130,12 @@ public final class SszGhzBossShieldChild extends AbstractObjectInstance
 
     /** True on the frames {@code loc_7A568} reaches its draw and its collision-list entry. */
     public boolean isVisibleForTest() { return visibleThisFrame; }
+
+    // loc_7A568 submits the shield on each visible even pass, up to the
+    // chain handoff (sonic3k.asm:162957-162972).
+    @Override public boolean publishesTouchResponseListEntryThisFrame() { return visibleThisFrame; }
+    @Override public int getCollisionFlags() { return 0; }
+    @Override public int getCollisionProperty() { return 0; }
 
 
     /** No {@code Obj_WaitOffscreen} in this chain either: the parent's escape takes it off screen. */

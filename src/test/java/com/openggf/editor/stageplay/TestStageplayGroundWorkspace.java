@@ -150,7 +150,7 @@ class TestStageplayGroundWorkspace {
                 List.of(objectKey(0, ObjectMode.PUPPET, true), objectKey(30, ObjectMode.FREE, true)))) {
             var host = new Host(objects(object("prop", -1, keys))); var workspace = workspace(host, "prop");
             workspace.invoke(PLACE_ON_FLOOR);
-            assertEquals(0, host.queries); assertTrue(workspace.status().contains("FREE"));
+            assertEquals(0, host.queries); assertTrue(workspace.status().contains("Live"));
             assertEquals(host.document, workspace.controller().document()); assertFalse(workspace.controller().canUndo());
         }
     }

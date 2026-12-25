@@ -1,20 +1,28 @@
 # Standalone games
 
-Mod API 0.7 lets a trusted mod jar provide a complete no-ROM game. A standalone mod
-registers one `GameModule`, opens all authored assets from its immutable mod asset
-root, appears beside the three stock games on the master title, and uses a save
-namespace equal to its manifest id.
+A standalone game supplies its own art, sound and levels. Players can select it
+beside the Sonic games, even if they have no ROMs.
+
+1. **First time here?** [Play the starter and move the starting point](getting-started.md).
+2. **Ready to experiment?** [Change the jump and music](quickstarts/standalone.md).
+3. **Building a full level?** [Follow Bolt Plains](guides/standalone-platformer.md)
+   for Tiled maps, sprites, springs and a double jump.
+
+Use the reference below when you need to register the game. A trusted standalone
+JAR registers one `GameModule`. It reads its own assets and keeps saves under its
+manifest ID.
 
 The checked-in
 [`sample-standalone-src`](../../src/test/resources/mods/sample-standalone-src/README.md)
 is the executable reference. It packages one baked level, an owner-tagged main and
-sidekick, literal physics, one badnik, streamed music, and a one-shot SFX. Its
-acceptance test launches through the real master-title route with no ROMs, completes
-the terminal act, saves slot 1, returns to title, and continues the saved team.
+sidekick, movement settings, one badnik, streamed music and a sound effect.
+[Try launching it](getting-started.md#find-your-game) with an empty ROM
+folder. Use the [save rules below](#master-title-and-saves) to check when
+a saved game should offer Continue.
 
 ## Manifest and registration
 
-A standalone manifest has no `baseGame` and uses the maintained 0.7 range:
+A standalone manifest has no `baseGame` and uses the maintained API range:
 
 ```yaml
 formatVersion: 1
@@ -23,7 +31,7 @@ name: My Standalone Game
 version: 1.0.0
 authors: [Mod Author]
 description: A one-zone original game built on OpenGGF.
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: standalone
 entrypoint: example.standalone.MyStandaloneMod
 dependencies: []
@@ -60,13 +68,19 @@ public MyStandaloneModule(String owner, Level loadedLevel) {
             .zone("FIRST ZONE", new StandaloneGameSpec.Act(0x400, loadedLevel, 64, 160,
                     MusicReference.namespaced(owner, "zone-theme")))
             .physics(PhysicsProvider.fixed(PhysicsProfile.builder().build(),
-                    PhysicsModifiers.STANDARD, GameRules.SONIC_2))
+                    PhysicsModifiers.STANDARD))
+            .policies(new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT))
             .object(owner + ":walker", (spawn, registry) -> new MyWalker(spawn)).build());
 }
 ```
 
 The typed spec supplies the identifier/game code, no-ROM game loader, zone/act
 registry, initialization, common progression saves and `GameAudioProfile.silentNative()`.
+`GameModule.getPolicies()` returns the spec's game-wide rules and audio playback rules.
+The default is `new GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT)`, which
+uses Sonic 2-compatible rules for both.
+The audio profile supplies the sound catalogue and runtime loading. Physics
+providers carry only profiles and modifiers.
 Audio profiles can inherit the optional `createSmpsLoader(Rom)` default when they
 use only authored audio. Native and expert profiles retain their loader overrides.
 Add ordered acts through `.zone(name, acts...)` and
@@ -85,21 +99,20 @@ retains callback and returned-object attribution.
 
 Module overrides remain available. Use `.objects(MyObjectRegistry::new)` for a
 custom expert registry; it cannot be mixed with declarative `.object(...)` calls.
-The unpublished candidate now owns the complete loader abstraction at
+The Mod API exposes the complete loader abstraction at
 `com.openggf.game.Game` (previously `com.openggf.data.Game`). Update explicit
 imports and rebuild custom `ModGame` subclasses and all compiled standalone
 modules against matching SDK/engine artifacts. Declarative `StandaloneGameSpec`
 users and inferred factory callers need rebuilding too: the superclass and
-factory/getter JVM descriptors changed. The unchanged `>=0.7.0 <0.8.0` manifest
-cannot distinguish old binaries, and does not cause every old binary to be
-rejected automatically. There is no forwarding class; nullable `getRom()`, owner
+factory/getter JVM descriptors changed. Early and late `0.7.0` candidates shared a
+manifest range, so the loader cannot reliably detect every old binary. There is no forwarding class; nullable `getRom()`, owner
 identity/fault boundaries and the default no-op runtime-art callback are preserved.
 See the [migration steps](getting-started.md#game-contract-import-migration).
 
 An expert module can use the no-argument base constructor and implement `getIdentifier()`, `createGame(GameDataSource)`, its
-registry, physics, touch responses and initialization directly. `ModGame` remains
-the expert base for a custom loader. Use literal `GameRules` and `PhysicsProfile`
-values appropriate to your game; do not pretend to be a stock `GameId` to inherit
+registry, physics, policies (`getPolicies()`), touch responses and initialization
+directly. `ModGame` remains the expert base for a custom loader. Use literal
+`GameRules`, `AudioRules` and `PhysicsProfile` values appropriate to your game; do not pretend to be a stock `GameId` to inherit
 ROM behavior.
 
 `GameDataSource` is the durable session capability. For standalone sessions,
@@ -228,7 +241,7 @@ by `capture(reason, context)` remains the game's schema.
 
 ## Current boundaries
 
-The following are deliberately not part of standalone Mod API 0.7:
+The following are deliberately not part of the standalone Mod API.
 
 - patch stacking onto standalone games;
 - a roster or launch-options UI for standalone entries;

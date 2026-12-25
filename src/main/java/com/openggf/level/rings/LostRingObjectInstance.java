@@ -1,9 +1,16 @@
 package com.openggf.level.rings;
 
+import com.openggf.audio.GameSound;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameModule;
+import com.openggf.game.internal.LostRingDisplayProfile;
+import com.openggf.game.internal.SpriteTableBuildProfile;
+import com.openggf.game.LevelState;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.competition.NativeCompetitionRoster;
+import com.openggf.game.internal.ObjectTerrainProbeLayout;
+import com.openggf.game.internal.ObjectTerrainProbeLayout.SpriteState;
+import com.openggf.game.internal.RingExtraLifeReplacesPickupSound;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.RingRules;
@@ -13,13 +20,16 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.NativeSpriteSubmissionAccess;
 import com.openggf.level.objects.NativeSpriteSubmissionSource;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.TouchResponseProvider;
+import com.openggf.physics.ObjectTerrainUtils;
 
 import java.util.List;
 
@@ -46,7 +56,8 @@ import java.util.List;
  * listener path.
  */
 public class LostRingObjectInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, RewindRecreatable, NativeSpriteSubmissionSource {
+        implements TouchResponseProvider, RewindRecreatable, RomWorldPositionedObject,
+        NativeSpriteSubmissionSource, SpriteState, ObjectManagerInternalAccess.AnimationStepReceiver {
 
     /** ROM Obj37 collision_flags while uncollected: $40 SPECIAL + size index $07. */
     public static final int LOST_RING_COLLISION_FLAGS = 0x47;
@@ -70,9 +81,11 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     private boolean collected;
     private boolean collectionRoutineStarted;
     private int sparkleStartFrame = -1;
+    private int inheritedAnimationDelay = -1;
     private int lastFrameCounter;
     private boolean romRenderFlagForFloorProbe = true;
     private boolean deferFirstPhysicsUpdate;
+    private int retainedHeightPixels;
     private boolean clearMainPlayerRingsOnFirstUpdate;
     // Native SST parent identity is a stable human slot, not the object-pass player.
     // Scalar capture restores both latches after generic object/actor recreation.
@@ -88,9 +101,19 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     // Native mapping word: conversion retains it, then each routine2 dispatch copies the global.
     private int retainedMappingFrame = -1;
     private boolean retainedArtPriority;
+    private boolean terrainProbeLoopPath;
     private boolean hasRetainedArtPriority;
     private boolean directSharedSpillFrame;
     private boolean nativeDisplaySubmissions;
+    /**
+     * Rings this owner will spill on its first turn, under
+     * {@link com.openggf.game.internal.LostRingSpillAtOwnerTurn}; 0 once it has (or for an ordinary ring). Until then
+     * the slot holds only the owner's ID and position: no collision, no drawing, no movement.
+     */
+    private int pendingSpillRings;
+    private int pendingSpillX;
+    private int pendingSpillY;
+    private int touchLayer = -1;
 
     /**
      * Shared spin owner; the displayed frame = owner.frame() + phaseOffset. This is
@@ -130,9 +153,20 @@ public class LostRingObjectInstance extends AbstractObjectInstance
      */
     public static LostRingObjectInstance forTest(int xPixel, int yPixel, int xVel, int yVel,
                                                  int phaseOffset, int lifetime) {
+        return build(DEFAULT_OBJECT_ID, xPixel, yPixel, xVel, yVel, phaseOffset, lifetime);
+    }
+
+    /**
+     * The lost ring's object ID where the game names none through
+     * {@link com.openggf.game.internal.LostRingObjectId}: Sonic 1's and Sonic 2's {@code $37}.
+     */
+    public static final int DEFAULT_OBJECT_ID = 0x37;
+
+    private static LostRingObjectInstance build(int objectId, int xPixel, int yPixel, int xVel, int yVel,
+                                                int phaseOffset, int lifetime) {
         LostRingObjectInstance ring =
                 new LostRingObjectInstance(new ObjectSpawn(xPixel & 0xFFFF, yPixel & 0xFFFF,
-                        0x37, 0, 0, false, 0));
+                        objectId & 0xFF, 0, 0, false, 0));
         ring.xSubpixel = xPixel << 8;
         ring.ySubpixel = yPixel << 8;
         ring.xVel = xVel;
@@ -145,6 +179,47 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     }
 
     /**
+     * The owner a hurt leaves in a slot the object loop has passed, under
+     * {@link com.openggf.game.internal.LostRingSpillAtOwnerTurn}: {@code HurtPlayer} writes only its ID and position
+     * (Palmtree Panic/Player Object Collision.asm:234-238); {@code ObjLostRing_Init} spills {@code rings} rings from
+     * there on its next turn.
+     */
+    static LostRingObjectInstance pendingSpillOwner(int objectId, int xPixel, int yPixel, int rings,
+                                                     int deltaX16_16) {
+        // The owner starts with a word-sized position. Apply the current once in
+        // the ring's 24.8 units, including the borrow for a negative fraction.
+        int displacedX = (xPixel << 8) + (deltaX16_16 >> 8);
+        LostRingObjectInstance owner = build(objectId, displacedX >> 8, yPixel, 0, 0, 0, 0);
+        owner.xSubpixel = displacedX;
+        owner.pendingSpillRings = rings;
+        owner.pendingSpillX = displacedX >> 8;
+        owner.pendingSpillY = yPixel;
+        return owner;
+    }
+
+    /** True while this owner waits for its turn to spill (see {@link #pendingSpillOwner}). */
+    public boolean isPendingSpillOwner() {
+        return pendingSpillRings > 0;
+    }
+
+    /** The pending owner turns into the spill's first ring (.DoInit with a1 = a0, Ring/Main.asm:333-395). */
+    void beginSpill(int xPixel, int yPixel, int xVel, int yVel, int phaseOffset, int lifetime,
+                    SpillAnimationState spillAnimation) {
+        this.pendingSpillRings = 0;
+        // loc_1A68C uses the owner itself for ring zero. loc_1A6B6 copies
+        // only position words to new slots (sonic3k.asm:35594-35599,35614-35624).
+        this.xSubpixel = (xPixel << 8) | (xSubpixel & 0xFF);
+        this.ySubpixel = yPixel << 8;
+        this.xVel = xVel;
+        this.yVel = yVel;
+        this.phaseOffset = phaseOffset;
+        this.lifetime = lifetime;
+        this.collected = false;
+        this.romRenderFlagForFloorProbe = true;
+        this.spillAnimation = spillAnimation;
+    }
+
+    /**
      * Production spawn factory: build a spilled ring at the given pixel position with the
      * ROM bounce velocity / phase / lifetime, sharing the {@code spillAnimation} owner.
      * Mirrors the {@link LostRing#reset} fixed-point contract (xSubpixel = x &lt;&lt; 8).
@@ -152,7 +227,14 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     public static LostRingObjectInstance spawn(int xPixel, int yPixel, int xVel, int yVel,
                                                int phaseOffset, int lifetime,
                                                SpillAnimationState spillAnimation) {
-        LostRingObjectInstance ring = forTest(xPixel, yPixel, xVel, yVel, phaseOffset, lifetime);
+        return spawn(DEFAULT_OBJECT_ID, xPixel, yPixel, xVel, yVel, phaseOffset, lifetime, spillAnimation);
+    }
+
+    /** {@link #spawn(int, int, int, int, int, int, SpillAnimationState)} under the game's lost-ring object ID. */
+    public static LostRingObjectInstance spawn(int objectId, int xPixel, int yPixel, int xVel, int yVel,
+                                               int phaseOffset, int lifetime,
+                                               SpillAnimationState spillAnimation) {
+        LostRingObjectInstance ring = build(objectId, xPixel, yPixel, xVel, yVel, phaseOffset, lifetime);
         ring.spillAnimation = spillAnimation;
         return ring;
     }
@@ -179,6 +261,9 @@ public class LostRingObjectInstance extends AbstractObjectInstance
             LostRingRenderState renderState) {
         LostRingObjectInstance ring = fromAttractedRing(xPixel, yPixel, xFraction, yFraction,
                 xVel, yVel, phaseOffset, spillAnimation);
+        // Obj_Attracted_Ring sets both dimensions before the in-place code change
+        // (sonic3k.asm:35757-35771). A fresh damage spill starts with height zero.
+        ring.retainedHeightPixels = 8;
         ring.displayPriorityBucket = renderState.priorityBucket();
         ring.retainedMappingFrame = renderState.mappingFrame();
         ring.retainedArtPriority = renderState.highPriority();
@@ -199,7 +284,8 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     }
 
     /** Creation-SST seam for Obj_Bouncing_Ring callers whose init routine draws before physics. */
-    public void deferFirstPhysicsUpdate() {
+    public void deferFirstPhysicsUpdate(int heightPixels) {
+        retainedHeightPixels = heightPixels;
         deferFirstPhysicsUpdate = true;
     }
 
@@ -215,6 +301,10 @@ public class LostRingObjectInstance extends AbstractObjectInstance
 
     void clearMainPlayerRingsOnFirstUpdate(AbstractPlayableSprite owner) {
         clearMainPlayerRingsOnFirstUpdate();
+        captureNativeLossOwner(owner);
+    }
+
+    void captureNativeLossOwner(AbstractPlayableSprite owner) {
         nativeLossOwnerSlot = nativeSlotOf(owner);
     }
 
@@ -301,8 +391,8 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         int vblaCounter = resolveVblaCounter() + resolveFloorCheckCounterPhase();
         boolean boundaryChecksOnlyOnCadence =
                 lostRingBoundaryChecksOnlyOnProbeCadence();
-        // ROM: both bodies test the same sign. loc_1A75C `bmi.s loc_1A7B0` (:35807) and
-        // loc_1A7E8 `bmi.s loc_1A83C` (:35719) both skip the probe while y_vel is negative,
+        // loc_1A75C (sonic3k.asm:35664-35668) and loc_1A7E8 (sonic3k.asm:35715-35719)
+        // both skip the probe while y_vel is negative,
         // because positive y_vel always means "falling", toward whichever surface is the floor.
         boolean movingTowardSurface = yVel >= 0;
         if (!movingTowardSurface) {
@@ -310,6 +400,20 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         }
         if (((vblaCounter + phaseOffset) & floorCheckMask) != 0) {
             return !boundaryChecksOnlyOnCadence;
+        }
+
+        // loc_121D0 (s2.asm:25252-25255) is reached only AFTER movement,
+        // the falling test and the probe cadence in Obj37_Main (s2.asm:25203-25227).
+        // fixBugs=0 retains the shared spill timer; this is an earlier offscreen
+        // delete, not a per-ring timer or unconditional competition init delete.
+        ObjectServices services = servicesOrNull();
+        if (ringFloorProbeRequiresRenderFlag() && !hasRomRenderFlagForFloorProbe()
+                && services != null && NativeCompetitionRoster.from(services.worldSession()) != null
+                && services.gameModule() != null
+                && services.gameModule().getGameService(com.openggf.game.internal.NativeLostRingLifetime.class)
+                    == com.openggf.game.internal.NativeLostRingLifetime.DELETE_OFFSCREEN_ON_FLOOR_PROBE) {
+            setDestroyed(true);
+            return false;
         }
 
         if (!ringFloorProbeRequiresRenderFlag() || hasRomRenderFlagForFloorProbe()) {
@@ -341,8 +445,19 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         return true;
     }
 
+    @Override
+    public void inheritAnimationStep(int remainingTicks) {
+        // RLoss_Count (_incObj/25, 37 Rings.asm:234-270) initializes a bouncing
+        // ring without resetting the animation cursor or its timer.
+        if (!independentLifetime && !nativeDisplaySubmissions) inheritedAnimationDelay = remainingTicks;
+    }
+
     /** Object-loop entry: one ring physics step. */
     public void updateMovement() {
+        // Deferred Obj37_Init reaches Obj37_Main in this same owner pass.
+        if (spillAnimation != null && (directSharedSpillFrame || inheritedAnimationDelay >= 0 || nativeDisplayOwned())) {
+            retainedMappingFrame = spillAnimation.frame();
+        }
         stepPhysics(0x18 /* GRAVITY */, true);
     }
 
@@ -370,6 +485,19 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     public void update(int vIntRunCount, PlayableEntity player) {
         if (isDestroyed()) {
             return;
+        }
+        if (pendingSpillRings > 0) {
+            // ObjLostRing_Init on the owner's turn, then straight into ObjLostRing_Main (Ring/Main.asm:332-410).
+            ObjectServices services = servicesOrNull();
+            RingManager rings = services != null ? services.ringManager() : null;
+            if (rings == null) return;
+            AbstractPlayableSprite lossOwner = nativeLossOwnerSlot >= 0
+                    ? nativeRosterForCapturedSlot().player(nativeLossOwnerSlot)
+                    : player instanceof AbstractPlayableSprite playable ? playable : null;
+            if (lossOwner == null) return;
+            RingManagerInternalAccess.spillFromPendingOwner(rings, this, lossOwner, pendingSpillRings,
+                    resolveExecutedFrameCounter(vIntRunCount), pendingSpillX, pendingSpillY);
+            if (pendingSpillRings > 0) return;
         }
         if (independentLifetime && !collected && --lifetime < 0) {
             setDestroyed(true);
@@ -411,18 +539,26 @@ public class LostRingObjectInstance extends AbstractObjectInstance
             // Obj37 slot next executes (loc_1A7C2), which can be later in the
             // same object pass or on the following frame depending on slot order.
             ObjectServices services = servicesOrNull();
-            if (collectorRoster != null) {
-                collectorRoster.levelState(nativeCollectorSlot).addRings(1);
-            } else if (services != null && services.levelGamestate() != null) {
-                services.levelGamestate().addRings(1);
-            } else if (player instanceof com.openggf.sprites.playable.AbstractPlayableSprite playable) {
+            LevelState pickupState = collectorRoster != null ? collectorRoster.levelState(nativeCollectorSlot)
+                    : services != null ? services.levelGamestate() : null;
+            GameModule module = pickupState != null && services != null ? services.gameModule() : null;
+            boolean replacesPickupSound = module != null
+                    && module.getGameService(RingExtraLifeReplacesPickupSound.class) != null;
+            int previousLifeFlags = replacesPickupSound ? pickupState.getRingExtraLifeFlags() : 0;
+            if (pickupState != null) {
+                pickupState.addRings(1);
+            } else if (player instanceof AbstractPlayableSprite playable) {
                 playable.addRings(1);
             }
             if (services != null) {
                 var policies = com.openggf.game.mutators.NativeObjectPolicyAccess.port(services);
                 if (policies != null) policies.ringAcquired(collectorRoster != null
                         ? collectorRoster.player(nativeCollectorSlot) : player);
-                services.playSfx(com.openggf.audio.GameSound.RING);
+                // ObjLostRing_Collect (Level/_Objects/Ring/Main.asm:440-444) calls CollectRing
+                // (Level/_Objects/Ring/Main.asm:290-312), which selects one cue.
+                if (!replacesPickupSound || (pickupState.getRingExtraLifeFlags() & ~previousLifeFlags) == 0) {
+                    services.playSfx(GameSound.RING);
+                }
             }
             sparkleStartFrame = executedFrame;
         }
@@ -442,7 +578,9 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         // movement. ChangeRingFrame runs later, so BuildSprites must retain
         // that scalar through late global animation, paused draws and rewind.
         if (!collected) {
-            if (nativeDisplaySubmissions) {
+            // RLoss_Bounce (_incObj/25, 37 Rings.asm:314-315) also copies the
+            // global frame before motion. The slot phase only controls floor probes.
+            if (directSharedSpillFrame || inheritedAnimationDelay >= 0 || nativeDisplaySubmissions || nativeDisplayOwned()) {
                 SpillAnimationState animation = spillAnimation;
                 ObjectServices services = servicesOrNull();
                 if (animation == null && services != null && services.ringManager() != null) {
@@ -454,6 +592,7 @@ public class LostRingObjectInstance extends AbstractObjectInstance
             }
         }
         boolean checksBoundary = stepPhysics(0x18 /* GRAVITY */, true);
+        if (isDestroyed()) return; // loc_121D0 returns through DeleteObject, never DisplaySprite.
 
         // S1/S2 reach this from every movement branch; S3K reaches it only while
         // moving toward the active surface on the floor-probe cadence phase.
@@ -504,10 +643,10 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     }
 
     /**
-     * ROM {@code Level_MainLoop} runs the object pass, then the camera step, then
-     * BuildSprites (s2.asm:5088-5112), and BuildSprites is what latches
-     * {@code render_flags.on_screen} against {@code Camera_X_pos_copy}
-     * (s2.asm:30560-30575). Latching at the tail of the object pass instead would
+     * ROM Level_MainLoop (s2.asm:5088-5112) runs the object pass, the camera step, and then BuildSprites.
+     * BuildSprites_ObjLoop (s2.asm:30542-30578) gates on {@code Camera_X_pos_copy}.
+     * BuildSprites_DrawSprite (s2.asm:30613-30627) latches {@code render_flags.on_screen}.
+     * Latching at the tail of the object pass instead would
      * read the pre-scroll camera, i.e. a camera one frame stale, which for a ring
      * skirting the screen edge flips the gate on {@link #hasRomRenderFlagForFloorProbe}
      * and skips a floor probe.
@@ -567,7 +706,34 @@ public class LostRingObjectInstance extends AbstractObjectInstance
      * band; S3K reads height_pixels, which Obj_Bouncing_Ring leaves zero.
      */
     protected boolean hasRomRenderFlagForFloorProbe() {
-        return romRenderFlagForFloorProbe;
+        // Obj37_Main (s2.asm:25215-25217) reads the prior BuildSprites bit.
+        // A native display owner publishes the merged views, rather than the
+        // legacy single-camera approximation retained by ordinary worlds.
+        return nativeDisplayOwned() ? isWithinSolidContactBounds() : romRenderFlagForFloorProbe;
+    }
+
+    private boolean nativeDisplayOwned() {
+        ObjectServices services = servicesOrNull();
+        var module = services == null ? null : services.gameModule();
+        var display = module == null ? null : module.getGameService(
+                com.openggf.level.objects.ObjectDrawInternalAccess.NativeDisplayOwner.class);
+        return display != null && display.owns(this);
+    }
+
+    /** Obj37_Init (s2.asm:25153-25159): bit7 starts set before the first floor probe. */
+    void initializeNativeDisplayState(boolean synchronizedSpin) {
+        directSharedSpillFrame = synchronizedSpin;
+        if (nativeDisplayOwned()) {
+            retainedMappingFrame = 0;
+            com.openggf.level.objects.ObjectDrawInternalAccess.commitNativeDisplayVisibility(this, true);
+        }
+    }
+
+    /** Read the actual art request before either native camera performs its own culling. */
+    void appendNativeDisplayArt() {
+        ObjectServices services = servicesOrNull();
+        RingManager rings = services == null ? null : services.ringManager();
+        if (!isDestroyed() && rings != null && rings.canRenderRings()) appendRingArt(rings);
     }
 
     /**
@@ -590,14 +756,14 @@ public class LostRingObjectInstance extends AbstractObjectInstance
 
     private void refreshRomRenderFlagForFloorProbe() {
         romRenderFlagForFloorProbe = isWithinRenderSpriteBounds(
-                RING_RENDER_HALF_WIDTH, resolveLostRingRenderVerticalMargin());
+                RING_RENDER_HALF_WIDTH, Math.max(retainedHeightPixels, resolveLostRingRenderVerticalMargin()));
     }
 
     /**
      * Vertical extent used by the renderer that latches {@code render_flags} bit 7.
      * S1/S2 use BuildSprites' 32-pixel approximate-height path for Obj37, while
-     * S3K Render_Sprites reads the cleared {@code height_pixels} field and therefore
-     * uses no vertical margin (sonic3k.asm:36377-36410).
+     * S3K Render_Sprites reads {@code height_pixels} (sonic3k.asm:36377-36410).
+     * This default is zero for a damage spill. Converted sprites retain their own height.
      */
     protected int resolveLostRingRenderVerticalMargin() {
         RingRules rules = resolveRingRules();
@@ -651,7 +817,8 @@ public class LostRingObjectInstance extends AbstractObjectInstance
             return null;
         }
         try {
-            GameRules rules = module.getRules();
+            var modulePolicies = module.getPolicies();
+            GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
             if (rules != null) {
                 return rules.ring();
             }
@@ -676,18 +843,25 @@ public class LostRingObjectInstance extends AbstractObjectInstance
      */
     protected int ringCheckFloorDist(int x, int y) {
         ObjectServices objectServices = servicesOrNull();
-        if (objectServices == null || objectServices.levelManager() == null) {
-            return 0;
-        }
-        com.openggf.physics.TerrainCheckResult result =
-                com.openggf.physics.ObjectTerrainUtils.checkFloorDist(
-                        objectServices.levelManager(),
-                        objectServices.backgroundPlaneCollisionProvider(),
+        var levels = objectServices == null ? null : objectServices.levelManager();
+        if (levels == null) return 0;
+        var result = levels.getCurrentLevel() instanceof ObjectTerrainProbeLayout
+                ? ObjectTerrainUtils.checkObjectFloor(levels, x, y, this)
+                : ObjectTerrainUtils.checkFloorDist(levels, objectServices.backgroundPlaneCollisionProvider(),
                         objectServices.useSecondaryTerrainCollisionPath(), x, y);
         if (!result.foundSurface()) {
             return 0;
         }
         return result.distance();
+    }
+
+    @Override public boolean terrainProbeLoopPath() { return terrainProbeLoopPath; }
+    @Override public void setTerrainProbeLoopPath(boolean onLoopPath) { terrainProbeLoopPath = onLoopPath; }
+
+    @Override
+    public void setTerrainProbePriority(boolean high) {
+        retainedArtPriority = high;
+        hasRetainedArtPriority = true;
     }
 
     /**
@@ -711,7 +885,7 @@ public class LostRingObjectInstance extends AbstractObjectInstance
 
     /** Type marker consumed by the Stage-2 unified touch branch (NOT the $47 byte shape). */
     public boolean isLostRingCollectible() {
-        return true;
+        return pendingSpillRings == 0;
     }
 
     /** ROM size index $07 → collision_flags low bits. */
@@ -723,13 +897,21 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     public int getCollisionFlags() {
         // ROM Obj37: collision_flags = $47 while collectible; cleared on collection
         // (mirrors Sonic1RingInstance.java:167).
-        return collectionRoutineStarted || pickupDelayTicks>0 || !com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(servicesOrNull())
+        return collectionRoutineStarted || pickupDelayTicks>0 || pendingSpillRings > 0 || !com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(servicesOrNull())
                 ? 0 : LOST_RING_COLLISION_FLAGS;
     }
 
     @Override
     public int getCollisionProperty() {
         return 0;
+    }
+
+    public int touchLayer() {
+        return touchLayer;
+    }
+
+    void setTouchLayer(int layer) {
+        touchLayer = layer;
     }
 
     public boolean isCollected() {
@@ -807,6 +989,22 @@ public class LostRingObjectInstance extends AbstractObjectInstance
     // ── Position (subpixel-backed; overrides spawn-derived defaults) ───────────
 
     @Override
+    public boolean participatesInRomWorldTransitionOffset() {
+        // loc_1A6B6 (sonic3k.asm:35618-35631) sets render_flags=$84; a pending spill owner
+        // allocated by HurtCharacter (sonic3k.asm:21116-21122) keeps render_flags=0 until its init runs.
+        return !isPendingSpillOwner();
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        int nextX = (getX() + offsetX) & 0xFFFF;
+        int nextY = (getY() + offsetY) & 0xFFFF;
+        xSubpixel = (nextX << 8) | (xSubpixel & 0xFF);
+        ySubpixel = (nextY << 8) | (ySubpixel & 0xFF);
+        updateDynamicSpawn(nextX, nextY);
+    }
+
+    @Override
     public int getX() {
         return (xSubpixel >> 8) & 0xFFFF;
     }
@@ -823,7 +1021,7 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         // BuildSprites/Render_Sprites rejects this SST before mapping expansion.
         // Keep the existing game-specific Obj37 vertical extent, independent of
         // the prior render bit used by the floor probe.
-        if (isDestroyed() || !isWithinRenderSpriteBounds(
+        if (isDestroyed() || pendingSpillRings > 0 || !isWithinRenderSpriteBounds(
                 RING_RENDER_HALF_WIDTH, resolveLostRingRenderVerticalMargin())) {
             return;
         }
@@ -844,7 +1042,8 @@ public class LostRingObjectInstance extends AbstractObjectInstance
 
     private void appendRingArt(RingManager ringManager) {
         if (collected) {
-            drawSparkle(ringManager);
+            if (inheritedAnimationDelay >= 0) drawInheritedSparkle(ringManager);
+            else drawSparkle(ringManager);
             return;
         }
         if (retainedMappingFrame >= 0) {
@@ -860,32 +1059,52 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         ringManager.drawRingFrameAt(getX(), getY(), spinFrame);
     }
 
+    // RLoss_Sparkle (_incObj/25, 37 Rings.asm:366-373) calls AnimateSprite on
+    // the unchanged animation ID. Retain the last bounce picture until the
+    // timer underflows, then read entry 1. afRoutine still displays the last
+    // picture on the turn immediately before RLoss_Delete.
+    private void drawInheritedSparkle(RingManager rings) {
+        if (sparkleStartFrame < 0 || rings.getSparkleFrameCount() <= 0) return;
+        int elapsed = lastFrameCounter - sparkleStartFrame;
+        if (elapsed < inheritedAnimationDelay) {
+            rings.drawRingFrameAt(getX(), getY(), Math.max(0, retainedMappingFrame));
+            return;
+        }
+        int step = 1 + (elapsed - inheritedAnimationDelay) / rings.getSparkleFrameDelay();
+        rings.drawSparkleAt(getX(), getY(), Math.min(step, rings.getSparkleFrameCount() - 1));
+    }
+
+    private LostRingDisplayProfile.Priority layerDisplayPriority() {
+        if (touchLayer < 0) return null;
+        ObjectServices services = servicesOrNull();
+        GameModule module = services != null ? services.gameModule() : null;
+        var profile = module != null ? module.getGameService(LostRingDisplayProfile.class) : null;
+        return profile != null ? profile.priorityForLayer(touchLayer) : null;
+    }
+
     @Override
     public boolean isHighPriority() {
         if (hasRetainedArtPriority) return retainedArtPriority;
+        var priority = layerDisplayPriority();
+        if (priority != null) return priority.highPriority();
         ObjectServices services = servicesOrNull();
         GameModule module = services != null ? services.gameModule() : null;
-        return !(module instanceof com.openggf.game.internal.SpriteTableBuildProfile profile)
-                || profile.lostRingHighPriority();
+        var profile = SpriteTableBuildProfile.forModule(module);
+        return profile == null || profile.lostRingHighPriority();
     }
 
     @Override
     public int getPriorityBucket() {
         // GiveRing's own slot writes priority$80. A converted attracted ring
         // bypasses Init and keeps priority$100 for its entire uncollected life.
-        return RenderPriority.clamp(collectionRoutineStarted ? 1 : displayPriorityBucket);
+        if (collectionRoutineStarted) return 1;
+        var priority = layerDisplayPriority();
+        return RenderPriority.clamp(priority != null ? priority.bucket() : displayPriorityBucket);
     }
 
     private void drawSparkle(RingManager ringManager) {
-        if (sparkleStartFrame < 0 || ringManager.getSparkleFrameCount() <= 0) {
-            return;
-        }
-        int elapsed = Math.max(0, lastFrameCounter - sparkleStartFrame);
-        int sparkleFrameOffset = elapsed / ringManager.getSparkleFrameDelay();
-        if (sparkleFrameOffset >= ringManager.getSparkleFrameCount()) {
-            return;
-        }
-        ringManager.drawSparkleAt(getX(), getY(), sparkleFrameOffset);
+        if (sparkleStartFrame < 0) return;
+        ringManager.drawLostRingSparkle(getX(), getY(), Math.max(0, lastFrameCounter - sparkleStartFrame));
     }
 
     private boolean collectedSparkleFinished(int frameCounter) {
@@ -899,6 +1118,7 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         }
         int elapsed = Math.max(0, frameCounter - sparkleStartFrame);
         int totalDuration = ringManager.getSparkleFrameCount() * ringManager.getSparkleFrameDelay() + 1;
+        if (inheritedAnimationDelay >= 0) totalDuration += inheritedAnimationDelay - ringManager.getSparkleFrameDelay();
         return elapsed >= totalDuration;
     }
 

@@ -101,7 +101,12 @@ public final class NativeModMemberContractTest implements Opcodes {
                 "F\tjava.nio.file.LinkOption\tNOFOLLOW_LINKS\tLjava/nio/file/LinkOption;"}) {
             if (!jdkContract.contains(expected)) throw new AssertionError("Dormant JDK static field omitted: " + expected);
         }
-        if (!Files.readAllLines(jdk.resolve("jdk-preserve-packages.txt")).equals(java.util.List.of("java.nio.file")))
+        var enums = NativeModMemberAudit.platformEnums(jdkContract);
+        if (!enums.equals(java.util.Set.of(java.nio.file.StandardCopyOption.class, java.nio.file.LinkOption.class,
+                Character.UnicodeScript.class)))
+            throw new AssertionError("Expected only referenced JDK enums for switch validation: " + enums);
+        NativeModMemberAudit.verify(jdkContract);
+        if (!Files.readAllLines(jdk.resolve("jdk-preserve-packages.txt")).equals(java.util.List.of("java.lang", "java.nio.file")))
             throw new AssertionError("JDK field preservation package omitted");
         Path ignoredJdk = root.resolve("ignored-jdk-fields");
         generate(engine, mods, ignoredJdk);
@@ -210,6 +215,8 @@ public final class NativeModMemberContractTest implements Opcodes {
             }
             case "jdk-constructor" -> method.visitMethodInsn(INVOKESPECIAL, "java/io/StringWriter", "<init>", "(Ljava/lang/Object;)V", false);
             case "jdk-fields" -> {
+                method.visitFieldInsn(GETSTATIC, "java/lang/Character$UnicodeScript", "THAI", "Ljava/lang/Character$UnicodeScript;");
+                method.visitFieldInsn(GETSTATIC, "java/lang/Integer", "MAX_VALUE", "I");
                 method.visitFieldInsn(GETSTATIC, "java/nio/file/StandardCopyOption", "REPLACE_EXISTING", "Ljava/nio/file/StandardCopyOption;");
                 method.visitLdcInsn(new Handle(H_GETSTATIC, "java/nio/file/LinkOption", "NOFOLLOW_LINKS", "Ljava/nio/file/LinkOption;", false));
             }

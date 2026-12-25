@@ -1,5 +1,10 @@
 # S3K Hidden Palace coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The teleporter writes the held and pressed logical pad bytes in the object's
+slot. The following CPU pass must consume the right byte before taking
+control back.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -87,6 +92,22 @@ it in 53,047 inputs with 62 windows; Sonic+Tails at 800px in 50,659 with 71; sol
 with 62; Knuckles at 320px in 49,526 with 89. [LRZ Act2](s3k-lrz-act2.md) and the
 [boss-act matrix](s3k-lrz-boss.md) record their current source and exact checks.
 These endpoints are not joined to the fresh direct-HPZ→SSZ fixtures above.
+
+## Hosted entrances and campaign control
+
+`TestLobbyAreaRunHeadless` exercises the Time Attack lobby, including
+respawn, a neutral held pad for 180 inputs, HUD cover, the live level timer
+and release inside the camera fence. On `d39dffefeb` the automatic entrance
+forced Right and carried the player from $0F80 to $10C2 while the host held
+the pad. A run that disables zone intros now keeps control of the spawn.
+The Hidden Palace fight stays dormant. Normal Hidden Palace still installs
+the entrance actor and forces Right.
+
+The same test compares a normal start with a hosted reload for Knuckles
+in Carnival Night 1 and Lava Reef 1, and Sonic in Death Egg 1. It also
+keeps the Green Hill and Emerald Hill fence checks. These checks cover
+local hosted play. Network admission, a second client and complete acts
+are outside this fixture.
 
 ## Execution evidence
 
@@ -601,3 +622,55 @@ records corrected native request IDs and/or level-restore selection affecting
 this route. Restoration selects the apparent playlist and P1 invincibility at
 the native boundary. These local checks do not requalify this matrix’s inherited
 route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+## Master Emerald glow rewind after the ship departs (2026-12-03)
+
+`TestS3kHpzGraphRewind` uses the Master Emerald's regular glow allocation
+and snapshots the object graph before and after the ship's deletion.
+Restoring the first snapshot reconnects the glow to the recreated master.
+Restoring the second keeps the same glow slot with an absent parent.
+The native solo Tails HPZ222 recording keeps the glow in its slot after
+the master's deletion at f3143. The broader shield trial reaches the
+full replay gate with the rewind repair. The remaining ring mismatches
+are recorded in the [frontier log](../../../status/trace-frontier-log.md#2026-12-03--hidden-palace-master-emerald-glow-rewind).
+
+## Rewind from a Hidden Palace save
+
+`TestS3kHpzSaveRewind` loads slot one through Data Select at 320 pixels
+with Knuckles, Tails and Sonic with Tails. Data Select must open the title
+while the first object pass is still pending. When gameplay starts, both
+the request and the first pass have completed. The title art owner and
+one automatic runner are still present. Replaying twice must retire the
+art owner without requesting another title and leave every registered
+snapshot equal. The Knuckles route also checks the camera limit and the
+two background cells installed by the first event pass.
+
+`TestLevelTransitionCoordinatorPeeks` separately restores pending and
+consumed requests. The older save test observed a pending request in
+level mode because the first object pass had run before the title opened.
+
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite -Dtest=TestS3kHpzSaveRewind test`
+for the three short checks and three longer exits. The exit cases hold
+the movie input until the automatic run-in ends. Knuckles takes the upper
+teleporter to Sky Sanctuary Act 2. Tails and Sonic with Tails use the altar
+exit to Act 1. A new session must read the correct destination, team, lives
+and emerald progress. The change of level retires the outgoing rewind history.
+
+These are native saved entries with a prepared slot. They leave the other
+widths, borrowed characters and cold Lava Reef approaches open.
+
+## Timing the crane sparkles
+
+When the crane lifts the emerald, `loc_6518A` sets the sparkle delay
+and falls through into `loc_651AC` (sonic3k.asm:133041-133072).
+Subtype zero scatters immediately. Each later sparkle takes its turn
+four updates after its predecessor. The separate chip setup in
+`loc_65226` (sonic3k.asm:133091-133103) returns before starting its wait.
+
+`TestHpzCraneEmeraldDebris` checks the first two sparkles against the
+positions and shared seeds from rows 13,586 and 13,590 of
+`s3k/hpz22_completerun`. The two campaign recordings start this
+sequence at 12,184 for Sonic and Tails and 2,035 for Tails. In the
+earlier comparison on `4a6ca7f965` all 15 draws in each recording ran
+one update late. The seed agreed again on each following row.
+The focused check does not establish viewport or end-to-end coverage.

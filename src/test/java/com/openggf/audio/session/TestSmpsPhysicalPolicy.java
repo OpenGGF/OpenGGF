@@ -15,13 +15,16 @@ import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
 import com.openggf.game.sonic2.audio.Sonic2SmpsCompatibilityPolicy;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kSmpsPhysicalPolicy;
+import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
@@ -30,13 +33,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestSmpsPhysicalPolicy {
     @Test
     void s1MusicLoadRunsShippedInitMusicPlaybackSilenceProgram() {
         var source = SmpsSourceDescriptor.baseMusic(
                 new AudioTestFixtures.StubSmpsData("drowning"));
-        List<SmpsChipWrite> expected = new java.util.ArrayList<>(34);
+        List<SmpsChipWrite> expected = new ArrayList<>(34);
         for (int channel : new int[] {2, 6, 1, 5, 0, 4}) {
             expected.add(new SmpsChipWrite.Ym2612(0, 0x28, channel));
         }
@@ -72,6 +76,110 @@ class TestSmpsPhysicalPolicy {
         assertEquals(35, writes.size());
         assertEquals(new SmpsChipWrite.Ym2612(0, 0x2B, 0), writes.getLast());
         assertFalse(writes.contains(new SmpsChipWrite.Ym2612(1, 0xB6, 0xC0)));
+    }
+
+    // The six fixed FM slots include FM6 even when the song reserves it for DAC.
+    // Slots missing from the header still get a write using VoiceControl = 0.
+    static Stream<Arguments> s1ClosingPassHeaders() {
+        return Stream.of(
+                Arguments.of(6, 3, List.of("YM:0:28:06", "YM:1:42:7F",
+                        "YM:1:4A:7F", "YM:1:46:7F", "YM:1:4E:7F", "YM:1:B6:C0",
+                        "YM:0:28:00", "YM:0:28:01", "YM:0:28:02", "YM:0:28:04",
+                        "YM:0:28:05", "YM:0:28:00", "PSG:9F", "PSG:BF", "PSG:DF")),
+                Arguments.of(7, 3, List.of("YM:0:2B:00",
+                        "YM:0:28:00", "YM:0:28:01", "YM:0:28:02", "YM:0:28:04",
+                        "YM:0:28:05", "YM:0:28:06", "PSG:9F", "PSG:BF", "PSG:DF")),
+                Arguments.of(3, 1, List.of("YM:0:28:06", "YM:1:42:7F",
+                        "YM:1:4A:7F", "YM:1:46:7F", "YM:1:4E:7F", "YM:1:B6:C0",
+                        "YM:0:28:00", "YM:0:28:01", "YM:0:28:00", "YM:0:28:00",
+                        "YM:0:28:00", "YM:0:28:00", "PSG:9F", "PSG:1F", "PSG:1F")));
+    }
+
+    @ParameterizedTest
+    @MethodSource("s1ClosingPassHeaders")
+    void s1FixedSlotNoteOffsFollowHeaderDisposition(int fmDac, int psg, List<String> expected) {
+        List<String> writes = observeMusicLoad(new Sonic1AudioProfile(), fmDac, psg, null);
+        assertEquals(expected, writes.subList(34, writes.size()));
+    }
+
+    @ParameterizedTest(name = "special SFX = {0}")
+    @ValueSource(booleans = {false, true})
+    void s1ClosingPassSkipsFm4AndPsg3ClaimedBySfx(boolean special) {
+        // The global burst still includes FM4 and PSG3. The closing pass skips both.
+        List<String> expected = List.of("YM:0:28:06", "YM:1:42:7F",
+                "YM:1:4A:7F", "YM:1:46:7F", "YM:1:4E:7F", "YM:1:B6:C0",
+                "YM:0:28:00", "YM:0:28:01", "YM:0:28:02",
+                "YM:0:28:05", "YM:0:28:00", "PSG:9F", "PSG:BF");
+        List<String> writes = observeMusicLoad(new Sonic1AudioProfile(), 6, 3, special);
+        assertTrue(writes.subList(0, 34).containsAll(List.of("YM:0:28:04", "PSG:DF")));
+        assertEquals(expected, writes.subList(34, writes.size()));
+    }
+
+    @Test
+    void otherHostsKeepTheirOwnActivationPrograms() {
+        for (GameAudioProfile profile : List.of(
+                new Sonic2AudioProfile(), new Sonic3kAudioProfile(), new SonicCdAudioProfile(() -> null))) {
+            var source = SmpsSourceDescriptor.baseMusic(new AudioTestFixtures.StubSmpsData("load"));
+            List<String> expected = profile.smpsPhysicalPolicy()
+                    .activateMusic(new SmpsMusicActivation(source, 6, 3)).writes().stream()
+                    .map(TestSmpsPhysicalPolicy::event).toList();
+            assertEquals(expected, observeMusicLoad(profile, 6, 3, null),
+                    profile.presentationGameId());
+        }
+    }
+
+    private static List<String> observeMusicLoad(
+            GameAudioProfile profile, int fmDac, int psg, Boolean specialSfx) {
+        var settings = SmpsSessionTestFixtures.settings();
+        var policy = profile.smpsPhysicalPolicy();
+        var commands = profile.smpsStatefulCommandPolicy();
+        var observer = new SmpsSessionTestFixtures.RecordingObserver();
+        var fingerprint = new SmpsSessionProfileFingerprint(
+                profile.presentationGameId(), 0, policy.identity(), settings, commands.identity());
+        try (var session = new SmpsDriverSession(settings, policy, observer, fingerprint,
+                new SmpsDriverSessionConfiguration(commands))) {
+            session.install();
+            if (specialSfx != null) {
+                session.applyCommand(new SmpsSessionCommand.AdmitSfx(new PreparedSmpsSfxProgram(
+                        loadEntry(profile, specialSfx), 0, 0)));
+            }
+            var music = loadEntry(profile, null);
+            session.queueActivation(new PreparedSmpsMusicActivation(
+                    new SmpsMusicActivation(music.source(), fmDac, psg), music,
+                    SmpsLogicalTransitionPolicies.forConfig(music.config()),
+                    new SmpsDacSelection(music.source(), music.dacData())));
+            observer.clear();
+            session.serviceForward();
+            return observer.events();
+        }
+    }
+
+    private static SmpsDriverSnapshot.SequencerEntry loadEntry(
+            GameAudioProfile profile, Boolean specialSfx) {
+        boolean sfx = specialSfx != null;
+        var data = new AudioTestFixtures.StubSmpsData("load");
+        data.setId(sfx ? (specialSfx ? 0xD0 : 0xA4) : 0x81);
+        SmpsSourceDescriptor source = sfx
+                ? SmpsSourceDescriptor.baseSfx(data)
+                : SmpsSourceDescriptor.baseMusic(data);
+        var config = profile.getSequencerConfig();
+        var detached = new SmpsDriver();
+        var manager = AudioManager.getInstance();
+        var dac = SmpsSessionTestFixtures.dac();
+        var trust = SmpsSequencer.SourceDescriptorTrust.PRECOMPUTED_IMMUTABLE;
+        var sequencer = new SmpsSequencer(data, dac, detached, detached, manager, config, source, trust);
+        if (sfx) {
+            sequencer.setSfxMode(true);
+            sequencer.setIsSfx(true);
+            sequencer.setSpecialSfx(specialSfx);
+            var fm4 = SmpsSequencerTestAccess.addActiveFmTrack(sequencer, 3);
+            var psg3 = SmpsSequencerTestAccess.addActivePsgTrack(sequencer, 2);
+            // Keep the effects between notes so their first service emits no writes.
+            fm4.duration = 2;
+            psg3.duration = 2;
+        }
+        return new SmpsDriverSnapshot.SequencerEntry(sfx, source, trust, null, data,
+                dac, manager, config, sequencer.captureSnapshot());
     }
 
     @Test

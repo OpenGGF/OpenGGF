@@ -1,5 +1,6 @@
 package sitarhero.stage;
 
+import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.SceneArt;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneRomArt;
@@ -44,13 +45,20 @@ public final class TitleStage {
     public static List<Venue> venues(SceneArt art, List<String> games) {
         List<Venue> all = List.of(new Venue("s3k", 0, 0, "Angel Island"), new Venue("s1", 0, 0, "Green Hill"),
                 new Venue("s2", 1, 0, "Chemical Plant"), new Venue("s3k", 6, 0, "Launch Base"),
-                new Venue("s3k", 0, 1, "Angel Island Act 2"));
+                new Venue("s3k", 0, 1, "Angel Island Act 2"), new Venue("s2", 0, 0, "Emerald Hill"));
         List<Venue> available = new ArrayList<>();
         for (Venue venue : all) {
             if (!games.contains(venue.game())) continue;
             SceneRomArt rom = art.rom(venue.game());
-            if (rom != null && rom.hasZonePictures(venue.zone(), venue.act())) available.add(venue);
+            // Emerald Hill has no zone pictures; ConcertStage builds it from its level kit.
+            if (rom != null && (rom.hasZonePictures(venue.zone(), venue.act()) || venue.game().equals("s2") && venue.zone() == 0))
+                available.add(venue);
         }
+        // The running game's own acts open the title, Emerald Hill first for Sonic 2.
+        SceneRomArt running = art.rom();
+        String home = running == null ? "" : running.gameId();
+        available.sort(java.util.Comparator.comparingInt((Venue v) -> v.game().equals(home) ? 0 : 1)
+                .thenComparingInt(v -> v.game().equals("s2") && v.zone() == 0 ? 0 : 1));
         return List.copyOf(available);
     }
 
@@ -132,11 +140,16 @@ public final class TitleStage {
     }
 
     public void draw(SceneCanvas c, long ticks, boolean reducedFlashes) {
-        stage.draw(c, ticks, sway(ticks));
-        drawCast(c, ticks, reducedFlashes);
+        draw(c, ticks, reducedFlashes, sitarhero.ui.SitarMessages.fallback());
     }
 
-    /** Everything in front of the venue: haze, lights, the band and the venue caption. */
+    public void draw(SceneCanvas c, long ticks, boolean reducedFlashes, ModMessages messages) {
+        stage.draw(c, ticks, sway(ticks));
+        drawCast(c, ticks, reducedFlashes);
+        drawCaption(c, messages, 198);
+    }
+
+    /** Everything in front of the venue: haze, lights and the band. */
     public void drawCast(SceneCanvas c, long ticks, boolean reducedFlashes) {
         int sway = sway(ticks), shift = sway - stage.slack() / 2;
         // Haze at the top keeps the logo legible over bright skies.
@@ -149,7 +162,7 @@ public final class TitleStage {
             light(c, x + 80, x - beam / 2, stage.floorRow(x, sway));
         }
         for (Member member : band) {
-            int x = member.anchor() - shift, floor = stage.floorRow(x, sway);
+            int x = member.art().fitLeftOf(member.anchor() - shift, c.width(), member.role()), floor = stage.floorRow(x, sway);
             if (member.role() == Role.BONGOS) {
                 riser(c, x, floor);
                 floor -= RISER;
@@ -157,10 +170,15 @@ public final class TitleStage {
             int y = floor - member.art().footOffset() + (member.art().hovers() ? -6 : 1);
             member.art().draw(c, x, y, ticks, member.role(), true);
         }
-        if (venue != null) {
-            String caption = "LIVE AT " + venue.name().toUpperCase(java.util.Locale.ROOT);
-            SitarUi.text(c, caption, c.width() - 12 - SitarUi.width(caption, 1), 188, SitarUi.GOLD);
-        }
+    }
+
+    /** The venue's name in the corner, over a footer that starts at {@code footerTop}. */
+    public void drawCaption(SceneCanvas c, ModMessages messages, int footerTop) {
+        if (venue == null) return;
+        ModMessages msg = messages == null ? sitarhero.ui.SitarMessages.fallback() : messages;
+        String caption = msg.text("title.live_at", Map.of("venue", venue.name().toUpperCase(java.util.Locale.ROOT)));
+        int capY = Math.min(188, footerTop - 2 - SitarUi.bottom(c, caption, 0));
+        SitarUi.overlay(c, caption, Math.max(8, c.width() - 12 - SitarUi.width(c, caption)), capY, SitarUi.GOLD);
     }
 
     /** A soft stage-light cone from above the frame onto the floor at {@code floorX}. */

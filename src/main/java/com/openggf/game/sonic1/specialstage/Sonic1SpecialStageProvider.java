@@ -1,5 +1,7 @@
 package com.openggf.game.sonic1.specialstage;
 
+import com.openggf.control.TouchStageControls;
+
 import com.openggf.audio.GameMusic;
 import com.openggf.game.ResultsScreen;
 import com.openggf.game.SpecialStageAccessType;
@@ -15,7 +17,7 @@ import com.openggf.game.sonic1.resources.Sonic1PlcService;
 
 import com.openggf.level.Palette;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 import java.io.IOException;
 import java.util.Objects;
@@ -28,7 +30,11 @@ import java.util.Optional;
  * game-mode pipeline as Sonic 2. The underlying stage gameplay is scaffolded
  * and expanded in follow-up parity passes.
  */
-public final class Sonic1SpecialStageProvider implements SpecialStageProvider, com.openggf.game.internal.NativeSpecialStagePacing {
+public final class Sonic1SpecialStageProvider implements SpecialStageProvider, TouchStageControls,
+        com.openggf.game.internal.NativeSpecialStagePacing,
+        com.openggf.game.internal.NativeSpecialStageResultsClock {
+    @Override public Directions touchDirections() { return Directions.HORIZONTAL; }
+
     private final Sonic1SpecialStageManager manager = new Sonic1SpecialStageManager();
     private SpecialStageViewport viewport = SpecialStageViewport.nativeViewport();
     private boolean resultsPlcSubmitted;
@@ -144,6 +150,11 @@ public final class Sonic1SpecialStageProvider implements SpecialStageProvider, c
     @Override
     public com.openggf.game.resources.PlcLifecyclePhase specialStagePlcLifecyclePhase() {
         return manager.plcLifecyclePhase();
+    }
+
+    @Override
+    public boolean awaitsResultsEntryVblank() {
+        return manager.awaitsResultsEntryVblank();
     }
 
     @Override

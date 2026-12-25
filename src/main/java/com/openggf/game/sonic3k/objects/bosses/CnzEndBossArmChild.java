@@ -38,7 +38,7 @@ final class CnzEndBossArmChild extends AbstractObjectInstance
     private int flickerCounter;
     private int savedAngle;
     private MotionPhase motionPhase = MotionPhase.INACTIVE;
-    private enum MotionPhase { INACTIVE, SPIN, WIND_DOWN, REALIGN, WAIT_CLEAR }
+    private enum MotionPhase { INACTIVE, SPIN, FIELD, WIND_DOWN, REALIGN, WAIT_CLEAR }
     private static final int[][] SCATTER_VELOCITIES = {
             {-0x100, -0x100},
             {0x100, -0x100},
@@ -86,15 +86,18 @@ final class CnzEndBossArmChild extends AbstractObjectInstance
         }
         if (boss.defeatStarted()) {
             collisionEnabled = false;
-            if (boss.defeatScatterStarted()) {
-                beginDefeatScatter();
+            if (!fieldActive()) {
+                if (boss.defeatScatterStarted()) {
+                    beginDefeatScatter();
+                }
+                return;
             }
-            return;
         }
         CnzEndBossInstance.Routine routine = boss.nativeRoutine();
-        updateOrbitMotion(routine);
-        boolean active = motionPhase != MotionPhase.INACTIVE;
-        updateArmAnimation(active);
+        boolean animate = updateOrbitMotion(routine);
+        if (motionPhase == MotionPhase.INACTIVE || animate) {
+            updateArmAnimation(motionPhase != MotionPhase.INACTIVE);
+        }
         int offsetX = angleXOffset(angle);
         if (boss.facingRight()) offsetX = -offsetX;
         centreX = boss.getCentreX() + offsetX;
@@ -102,31 +105,48 @@ final class CnzEndBossArmChild extends AbstractObjectInstance
         // ROM sub_6EBF0 deliberately preserves byte_6EE0E's frame 3.
         if (frame != 3) frame = frameForAngle(angle);
         updateDynamicSpawn(centreX, centreY);
+        if (boss.defeatScatterStarted()) {
+            // sub_6ED4C (sonic3k.asm:146710-146729) marks the moving arm
+            // for scatter after its final orbit position has been calculated.
+            beginDefeatScatter();
+        }
     }
 
-    private void updateOrbitMotion(CnzEndBossInstance.Routine routine) {
-        if (motionPhase == MotionPhase.INACTIVE) {
-            if (routine != CnzEndBossInstance.Routine.CHARGE) {
-                resetInactiveMotion();
-                return;
-            }
-            savedAngle = angle;
-            motionPhase = MotionPhase.SPIN;
-        }
-
-        if (motionPhase == MotionPhase.SPIN
-                && routine == CnzEndBossInstance.Routine.WIND_DOWN) {
-            motionPhase = MotionPhase.WIND_DOWN;
-            speedTimer = 0x40;
-        }
-
+    private boolean updateOrbitMotion(CnzEndBossInstance.Routine routine) {
         switch (motionPhase) {
-            case SPIN -> {
-                angle = (angle + angularStep) & 0xFF;
-                if (!boss.magneticFieldActive() && --speedTimer < 0) {
-                    speedTimer = 0x40;
-                    angularStep = Math.min(4, angularStep + 1);
+            case INACTIVE -> {
+                if (routine == CnzEndBossInstance.Routine.CHARGE) {
+                    // loc_6E9C0 (sonic3k.asm:146337-146343) installs spin and returns.
+                    savedAngle = angle;
+                    motionPhase = MotionPhase.SPIN;
+                } else {
+                    resetInactiveMotion();
                 }
+                return false;
+            }
+            case SPIN -> {
+                if (boss.magneticFieldActive()) {
+                    // loc_6EA02 (sonic3k.asm:146356-146361) allocates this arm's
+                    // field exactly once and copies its native subtype.
+                    motionPhase = MotionPhase.FIELD;
+                    spawnChild(() -> new CnzEndBossFieldChild(boss, this));
+                    return false;
+                }
+                angle = (angle + angularStep) & 0xFF;
+                if (--speedTimer < 0) {
+                    speedTimer = 0x40;
+                    angularStep++;
+                }
+            }
+            case FIELD -> {
+                if (!boss.magneticFieldActive()) {
+                    // loc_6EA40 (sonic3k.asm:146379-146385) sets bit 7 to retire
+                    // this arm's field and starts wind-down on the next pass.
+                    motionPhase = MotionPhase.WIND_DOWN;
+                    speedTimer = 0x40;
+                    return false;
+                }
+                angle = (angle + angularStep) & 0xFF;
             }
             case WIND_DOWN -> {
                 angle = (angle + angularStep) & 0xFF;
@@ -144,10 +164,27 @@ final class CnzEndBossArmChild extends AbstractObjectInstance
                 if (angle == savedAngle) motionPhase = MotionPhase.WAIT_CLEAR;
             }
             case WAIT_CLEAR -> {
-                if (!isParentBitThreeInterval(routine)) resetInactiveMotion();
+                if (!isParentBitThreeInterval(routine)) {
+                    resetInactiveMotion();
+                    return false;
+                }
             }
-            case INACTIVE -> { }
         }
+        return true;
+    }
+
+    // The boss's reconstruction hook offers this candidate under the arm's
+    // own family. The manager only adopts it if the snapshot contains it.
+    void recreateFieldForRewind() {
+        spawnChild(() -> new CnzEndBossFieldChild(boss, this));
+    }
+
+    CnzEndBossInstance owningBoss() {
+        return boss;
+    }
+
+    boolean fieldActive() {
+        return motionPhase == MotionPhase.FIELD && !scattered && !isDestroyed();
     }
 
     private void resetInactiveMotion() {

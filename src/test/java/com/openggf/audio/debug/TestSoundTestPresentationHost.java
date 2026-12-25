@@ -1,5 +1,7 @@
 package com.openggf.audio.debug;
 
+import com.openggf.audio.AudioRules;
+import com.openggf.game.sonic3k.audio.Sonic3kAudioRules;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.ChannelType;
 import com.openggf.audio.output.AudioPresentationSink;
@@ -34,6 +36,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import static com.openggf.audio.AudioTestSupport.rulesFor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -63,7 +66,7 @@ class TestSoundTestPresentationHost {
     void noDeviceModeStillAdvancesAndOwnsMuteSoloSpeedCommands() {
         try (StandaloneAudioPresentationHost host =
                      StandaloneAudioPresentationHost.open(
-                             "s2", new Sonic2AudioProfile(),
+                             "s2", new Sonic2AudioProfile(), AudioRules.DEFAULT,
                              SonicConfigurationService.createStandalone(),
                              null, true)) {
             host.toggleMute(ChannelType.FM, 1);
@@ -80,7 +83,7 @@ class TestSoundTestPresentationHost {
     void explicitCliGameOverrideIsTheBoundGameId() {
         try (StandaloneAudioPresentationHost host =
                      StandaloneAudioPresentationHost.open(
-                             "s3k", new Sonic3kAudioProfile(),
+                             "s3k", new Sonic3kAudioProfile(), Sonic3kAudioRules.RULES,
                              SonicConfigurationService.createStandalone(),
                              null, true)) {
             assertEquals("s3k", host.boundGameId());
@@ -98,7 +101,7 @@ class TestSoundTestPresentationHost {
             }
         };
         try (StandaloneAudioPresentationHost host = StandaloneAudioPresentationHost.open(
-                "S1", profile, SonicConfigurationService.createStandalone(), null, true)) {
+                "S1", profile, rulesFor(profile), SonicConfigurationService.createStandalone(), null, true)) {
             assertEquals("base", profile.presentationGameId());
             assertEquals("s1", host.boundGameId());
             assertSame(profile, host.managerForTesting().getAudioProfile());
@@ -112,9 +115,9 @@ class TestSoundTestPresentationHost {
         Sonic3kAudioProfile profile = new Sonic3kAudioProfile();
         SonicConfigurationService config = SonicConfigurationService.createStandalone();
         try (StandaloneAudioPresentationHost first = StandaloneAudioPresentationHost.open(
-                     "s3k", profile, config, null, true);
+                     "s3k", profile, rulesFor(profile), config, null, true);
              StandaloneAudioPresentationHost second = StandaloneAudioPresentationHost.open(
-                     "s3k", profile, config, null, true)) {
+                     "s3k", profile, rulesFor(profile), config, null, true)) {
             SmpsCoordFlagHandlerOwner firstOwner = presentationOwner(first.managerForTesting());
             SmpsCoordFlagHandlerOwner secondOwner = presentationOwner(second.managerForTesting());
             assertNotSame(firstOwner, secondOwner);
@@ -128,7 +131,7 @@ class TestSoundTestPresentationHost {
     void nullProfileIsRejectedBeforeTheSinkDecoratorRuns() {
         AtomicInteger decorated = new AtomicInteger();
         assertThrows(NullPointerException.class, () -> StandaloneAudioPresentationHost.open(
-                "s1", null, SonicConfigurationService.createStandalone(), null, true, sink -> {
+                "s1", null, AudioRules.DEFAULT, SonicConfigurationService.createStandalone(), null, true, sink -> {
                     decorated.incrementAndGet();
                     return sink;
                 }));
@@ -140,7 +143,7 @@ class TestSoundTestPresentationHost {
         AtomicInteger decorated = new AtomicInteger();
         for (String gameId : new String[] {null, "unknown"}) {
             assertThrows(IllegalArgumentException.class, () -> StandaloneAudioPresentationHost.open(
-                    gameId, null, SonicConfigurationService.createStandalone(), null, true, sink -> {
+                    gameId, null, AudioRules.DEFAULT, SonicConfigurationService.createStandalone(), null, true, sink -> {
                         decorated.incrementAndGet();
                         return sink;
                     }));
@@ -235,7 +238,7 @@ class TestSoundTestPresentationHost {
     void interactiveExecutorCommandsRunOnTheHostProducerOwner() throws Exception {
         try (StandaloneAudioPresentationHost host =
                      StandaloneAudioPresentationHost.open(
-                             "s1", new Sonic1AudioProfile(),
+                             "s1", new Sonic1AudioProfile(), AudioRules.DEFAULT,
                              SonicConfigurationService.createStandalone(),
                              null, true);
              ExecutorService executor = Executors.newSingleThreadExecutor()) {
@@ -250,7 +253,7 @@ class TestSoundTestPresentationHost {
     void productionOwnerIsDaemonWhenADeadlineLeavesLateCleanup() throws Exception {
         try (StandaloneAudioPresentationHost host =
                      StandaloneAudioPresentationHost.open(
-                             "s1", new Sonic1AudioProfile(),
+                             "s1", new Sonic1AudioProfile(), AudioRules.DEFAULT,
                              SonicConfigurationService.createStandalone(),
                              null, true)) {
             Field ownerField = StandaloneAudioPresentationHost.class
@@ -283,7 +286,7 @@ class TestSoundTestPresentationHost {
     void concurrentProductionCloseRequestsShareOneOwnerCleanup() throws Exception {
         StandaloneAudioPresentationHost host =
                 StandaloneAudioPresentationHost.open(
-                        "s1", new Sonic1AudioProfile(),
+                        "s1", new Sonic1AudioProfile(), AudioRules.DEFAULT,
                         SonicConfigurationService.createStandalone(),
                         null, true);
         try (ExecutorService closers = Executors.newFixedThreadPool(2)) {
@@ -302,7 +305,7 @@ class TestSoundTestPresentationHost {
         try {
             Future<StandaloneAudioPresentationHost> created = ownerExecutor.submit(() -> {
                 AudioManager manager = AudioManager.createStandalonePresentation(
-                        "s3k", new Sonic3kAudioProfile(),
+                        "s3k", new Sonic3kAudioProfile(), Sonic3kAudioRules.RULES,
                         SonicConfigurationService.createStandalone(), null,
                         sink, new SmpsCoordFlagHandlerOwner(
                                 new SmpsCoordFlagRuntimeState()));
@@ -387,7 +390,7 @@ class TestSoundTestPresentationHost {
     @Test
     void decoratedDeviceIsServicedAfterPcmOnPresentationOwner() {
         CountingSink sink = new CountingSink();
-        AudioManager manager = AudioManager.createStandalonePresentation("s3k", new Sonic3kAudioProfile(),
+        AudioManager manager = AudioManager.createStandalonePresentation("s3k", new Sonic3kAudioProfile(), Sonic3kAudioRules.RULES,
                 SonicConfigurationService.createStandalone(), null, sink,
                 new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState()));
         AtomicInteger pumps = new AtomicInteger();
@@ -428,7 +431,7 @@ class TestSoundTestPresentationHost {
         SmpsCoordFlagHandlerOwner owner = new SmpsCoordFlagHandlerOwner(
                 new SmpsCoordFlagRuntimeState());
         AudioManager manager = AudioManager.createStandalonePresentation(
-                "s3k", new Sonic3kAudioProfile(),
+                "s3k", new Sonic3kAudioProfile(), Sonic3kAudioRules.RULES,
                 SonicConfigurationService.createStandalone(),
                 null, sink, owner);
         return new HostFixture(

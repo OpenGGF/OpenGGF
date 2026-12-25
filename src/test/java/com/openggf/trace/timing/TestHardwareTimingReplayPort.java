@@ -1,6 +1,8 @@
 package com.openggf.trace.timing;
 
 import com.openggf.game.RuntimeArtCoordinator;
+import com.openggf.game.soniccd.CdDiscWork;
+import com.openggf.game.timing.DiscWorkRole;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.game.timing.HardwareTimingService;
@@ -17,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
+import static com.openggf.game.timing.HardwareServiceBoundary.DISC_DATA_READY;
+import static com.openggf.game.timing.HardwareServiceBoundary.DISC_PROGRAM_ENTRY;
 import static com.openggf.game.timing.HardwareServiceBoundary.POST_OBJECTS;
 import static com.openggf.game.timing.HardwareServiceBoundary.PRE_MAIN_LOOP;
 import static com.openggf.game.timing.HardwareServiceBoundary.VINT_SERVICE;
@@ -29,6 +33,92 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 class TestHardwareTimingReplayPort {
+
+    @Test
+    void discWorkReleasesInObservedOrderAcrossDifferentServicesOnTheSameRow() {
+        HardwareTimingService service = new HardwareTimingService();
+        var read = new CdDiscWork(951, 2048, DiscWorkRole.STREAM_START);
+        var program = new CdDiscWork(952, 262144, DiscWorkRole.RUN_MMD);
+        assertEquals("sha256:2c343623c57398d1814695f3d953ee2648a23eeb4b727607e7b7f26604fba2e6",
+                program.fingerprint());
+        HardwareTimingReplayPort port = discPort(service, List.of(
+                discEdge(DISC_DATA_READY, 0, read.fingerprint()),
+                discEdge(DISC_PROGRAM_ENTRY, 1, program.fingerprint())));
+        port.beginRawFrame(31);
+        var readHandle = service.submit(read.preparedDiscWorkSubmission());
+        var programHandle = service.submit(program.preparedDiscWorkSubmission());
+
+        service.service(DISC_DATA_READY);
+        port.apply(DISC_DATA_READY);
+        assertTrue(service.isReady(readHandle));
+        assertFalse(service.isReady(programHandle));
+        service.claim(readHandle);
+
+        service.service(DISC_PROGRAM_ENTRY);
+        port.apply(DISC_PROGRAM_ENTRY);
+        assertTrue(service.isReady(programHandle));
+        service.claim(programHandle);
+        port.verifyDiscWorkRow();
+        port.verifyRunComplete();
+    }
+
+    @Test
+    void discWorkCannotReleaseAnotherFileRoleOrUnpreparedWork() {
+        var program = new CdDiscWork(952, 262144, DiscWorkRole.RUN_MMD);
+        var otherFile = new CdDiscWork(953, 262144, DiscWorkRole.RUN_MMD);
+        assertDiscWorkDoesNotRelease(program.preparedDiscWorkSubmission(),
+                discEdge(DISC_PROGRAM_ENTRY, 0, otherFile.fingerprint()));
+        assertDiscWorkDoesNotRelease(program.preparedDiscWorkSubmission(),
+                discEdge(DISC_DATA_READY, 0, program.fingerprint()));
+        var unprepared = new HardwareWorkSubmission(HardwareWorkKind.DISC_WORK,
+                952, 262144, 0, 0, "RunMMD", 0, false, new TestPreparation(1, new byte[0]));
+        assertDiscWorkDoesNotRelease(unprepared, discEdge(DISC_PROGRAM_ENTRY, 0, program.fingerprint()));
+    }
+
+    @Test
+    void onlyTheOwnersServiceReleasesLiveDiscWorkAndRecordedWorkCannotFallBack() {
+        var read = new CdDiscWork(951, 2048, DiscWorkRole.FILE_READ);
+        var live = new HardwareTimingService();
+        var liveHandle = live.submit(read.preparedDiscWorkSubmission());
+        live.service(DISC_PROGRAM_ENTRY);
+        assertFalse(live.isReady(liveHandle));
+        live.service(DISC_DATA_READY);
+        assertTrue(live.isReady(liveHandle));
+
+        var recorded = new HardwareTimingService();
+        var port = discPort(recorded, List.of());
+        port.enterUnrepresentedGap();
+        var recordedHandle = recorded.submit(read.preparedDiscWorkSubmission());
+        recorded.service(DISC_DATA_READY);
+        assertFalse(recorded.isReady(recordedHandle));
+        assertThrows(IllegalStateException.class, port::verifyRunComplete);
+    }
+
+    private static void assertDiscWorkDoesNotRelease(
+            HardwareWorkSubmission submission, HardwareCompletionEdge edge) {
+        HardwareTimingService service = new HardwareTimingService();
+        HardwareTimingReplayPort port = discPort(service, List.of(edge));
+        port.beginRawFrame(edge.rawFrame());
+        var handle = service.submit(submission);
+        service.service(edge.boundary());
+
+        assertThrows(IllegalStateException.class, () -> port.apply(edge.boundary()));
+        assertFalse(service.isReady(handle));
+    }
+
+    private static HardwareCompletionEdge discEdge(
+            HardwareServiceBoundary boundary, long ordinal, String fingerprint) {
+        return new HardwareCompletionEdge(31, boundary, HardwareWorkKind.DISC_WORK, ordinal, fingerprint);
+    }
+
+    private static HardwareTimingReplayPort discPort(
+            HardwareTimingService service, List<HardwareCompletionEdge> edges) {
+        return port(service.beginRecordedAdmission(), HardwareTimingSchedule.withAdmissionPolicies(edges,
+                Map.of(HardwareWorkKind.DISC_WORK, HardwareReadinessAdmissionPolicy.RECORDED,
+                        HardwareWorkKind.KOS_MODULE_QUEUE, HardwareReadinessAdmissionPolicy.LIVE,
+                        HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, HardwareReadinessAdmissionPolicy.LIVE,
+                        HardwareWorkKind.NEMESIS_PLC_QUEUE, HardwareReadinessAdmissionPolicy.LIVE)));
+    }
 
     @Test
     void prefixCloseAcceptsOnlyFutureEdgesWhenProductionLedgerIsEmpty() {
@@ -464,6 +554,72 @@ class TestHardwareTimingReplayPort {
     }
 
     @Test
+    void interruptedFinalChildIsAdmittedOnceAheadOfItsParentAndRewinds() {
+        var harness = harness(true, 1, 31);
+        var service = harness.service;
+        var parent = harness.handle;
+        var child = service.submit(submission(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, true, 1, 32));
+        var port = port(harness.authority, edge(18, POST_OBJECTS, parent), edge(18, PRE_MAIN_LOOP, child));
+        service.service(POST_OBJECTS);
+        service.service(PRE_MAIN_LOOP);
+        port.beginRawFrame(18);
+        assertFalse(port.resumeInterruptedChild(parent, child));
+        service.service(VINT_SERVICE);
+        port.apply(VINT_SERVICE);
+        var before = service.capture();
+        var progress = port.capture();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            if (attempt != 0) {
+                service.restore(before);
+                port.restore(progress);
+            }
+            assertFalse(service.isReady(child));
+            assertTrue(port.resumeInterruptedChild(parent, child));
+            assertFalse(port.resumeInterruptedChild(parent, child));
+            assertTrue(service.isReady(child));
+            assertFalse(service.isReady(parent));
+            assertEquals(0, port.capture().edgeCursor());
+            var afterChild = port.capture();
+            port.restore(afterChild);
+            assertFalse(port.resumeInterruptedChild(parent, child));
+            service.claim(child);
+            service.service(POST_OBJECTS);
+            port.apply(POST_OBJECTS);
+            assertTrue(service.isReady(parent));
+            assertEquals(2, port.capture().edgeCursor());
+            service.service(PRE_MAIN_LOOP);
+            port.apply(PRE_MAIN_LOOP);
+            assertEquals(2, port.capture().consumedIdentities().size());
+            assertTrue(port.capture().unmatchedCompletions().isEmpty());
+        }
+    }
+
+    @Test
+    void finalChildRequiresBothExactIdentitiesInTheCurrentRepresentedRow() {
+        for (int variant = 0; variant < 5; variant++) {
+            var harness = harness(true, 1, 31);
+            var service = harness.service;
+            var parent = harness.handle;
+            var child = service.submit(submission(HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, true, 1, 32));
+            var post = new HardwareCompletionEdge(18, POST_OBJECTS, parent.kind(), parent.ordinal(),
+                    variant == 0 ? fingerprint('1') : parent.submissionFingerprint());
+            var pre = new HardwareCompletionEdge(variant == 1 ? 19 : 18, PRE_MAIN_LOOP, child.kind(),
+                    child.ordinal(), variant == 2 ? fingerprint('2') : child.submissionFingerprint());
+            var port = variant == 3 ? port(harness.authority, pre) : port(harness.authority, post, pre);
+            service.service(POST_OBJECTS);
+            service.service(PRE_MAIN_LOOP);
+            port.beginRawFrame(18);
+            service.service(VINT_SERVICE);
+            port.apply(VINT_SERVICE);
+            if (variant == 4) port.enterUnrepresentedGap();
+            assertFalse(port.resumeInterruptedChild(parent, child));
+            assertFalse(service.isReady(child));
+            assertFalse(service.isReady(parent));
+            assertTrue(port.capture().consumedIdentities().isEmpty());
+        }
+    }
+
+    @Test
     void suppressedRowCompletionReleasesOnlyCurrentPreMainLoopHead() {
         ReplayHarness harness = harness(false, 1, 49);
         harness.service.service(POST_OBJECTS);
@@ -869,6 +1025,31 @@ class TestHardwareTimingReplayPort {
         HardwareWorkHandle nextHandle =
                 harness.service.submit(submission(false, 1, 21));
         assertEquals(harness.handle.ordinal() + 1, nextHandle.ordinal());
+    }
+
+    @Test
+    void gapSubmissionExportWaitsForItsExactDestinationEdge() {
+        var service = new HardwareTimingService();
+        var port = port(service.beginRecordedAdmission(), HardwareTimingSchedule.empty());
+        port.enterUnrepresentedGap();
+        var pending = service.submit(submission(true, 1, 22));
+        var incorrect = new HardwareCompletionEdge(1, POST_OBJECTS,
+                pending.kind(), pending.ordinal(), fingerprint('d'));
+        assertThrows(IllegalStateException.class,
+                () -> port.handoffTo(new HardwareTimingSchedule(List.of(incorrect))));
+        assertTrue(service.wasSubmittedUnrepresented(pending));
+
+        port.handoffTo(new HardwareTimingSchedule(List.of(edge(1, POST_OBJECTS, pending))));
+        port.beginRawFrame(0);
+        service.service(POST_OBJECTS);
+        port.apply(POST_OBJECTS);
+        assertFalse(service.isReady(pending), "native work may prepare before the edge without becoming ready");
+
+        port.beginRawFrame(1);
+        service.service(POST_OBJECTS);
+        port.apply(POST_OBJECTS);
+        assertArrayEquals(new byte[] {22}, service.claim(pending));
+        port.verifyRunComplete();
     }
 
     /**

@@ -10,10 +10,13 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
@@ -77,7 +80,8 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
     private int previousAverageOffset;
     private int lowerPulleyMarkerY;
     private int remainingPullSteps;
-    private boolean handleSlotsReserved;
+    private boolean handlesInitialized;
+    private boolean unloaded;
 
     public MhzPulleyLiftObjectInstance(ObjectSpawn spawn) {
         super(spawn, "MHZPulleyLift");
@@ -85,15 +89,6 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
         lowerPulleyMarkerY = spawn.y();
         remainingPullSteps = spawn.subtype() & 0xFF;
     }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Self-contained: rebuilds from the captured spawn (the same path the deleted
-     * dynamic restore path used). The object's own scalar fields are reapplied by the standard scalar-restore
-     * pass; the {@code final} handle structs are re-initialised to their defaults exactly
-     * as the deleted explicit restore path did (Phase-2 codec-deletion batch 2).
-     */
 
     @Override
     public void releasePlayersForVisualDirection() {
@@ -105,33 +100,41 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        reserveHandleSlots();
+        initializeHandles();
         updateParentPosition();
-        AbstractPlayableSprite player1 = playerEntity instanceof AbstractPlayableSprite sprite ? sprite : null;
-        AbstractPlayableSprite player2 = nativeP2OrNull();
-        updateHandle(leftHandle, player2, player1);
-        updateHandle(rightHandle, player2, player1);
+        if (!handlesInitialized) {
+            // Unmanaged, stand-alone instances have no object slots to dispatch.
+            updateHandle(leftHandle, playerEntity);
+            updateHandle(rightHandle, playerEntity);
+        }
     }
 
     @Override
-    public int getReservedChildSlotCount() {
-        return 2;
+    public void onUnload() {
+        unloaded = true;
+        releasePlayersForVisualDirection();
     }
 
-    private void reserveHandleSlots() {
-        if (handleSlotsReserved || getSlotIndex() < 0) {
+    private void initializeHandles() {
+        if (handlesInitialized || getSlotIndex() < 0) {
             return;
         }
         ObjectServices objectServices = tryServices();
         if (objectServices == null || objectServices.objectManager() == null) {
             return;
         }
-        handleSlotsReserved = true;
-        // Obj_MHZPulleyLift calls AllocateObjectAfterCurrent once for each
-        // handle. Their behavior is consolidated in this parent, but both SST
-        // occupants remain material to subsequent allocator order.
-        objectServices.objectManager().allocateChildSlotsAfter(
-                spawn, getReservedChildSlotCount(), getSlotIndex());
+        // loc_3E2B0 (sonic3k.asm:82400-82438) tries the left handle and then
+        // the right. Either allocation failure advances to the parent routine.
+        handlesInitialized = true;
+        var left = spawnChild(() -> new Handle(handleSpawn(leftHandle), this));
+        if (left.getSlotIndex() >= 0) {
+            spawnChild(() -> new Handle(handleSpawn(rightHandle), this));
+        }
+    }
+
+    private ObjectSpawn handleSpawn(HandleState handle) {
+        return new ObjectSpawn(handleX(handle), spawn.y() + 0x3A,
+                0, 0, handle == rightHandle ? 1 : 0, false, 0);
     }
 
     @Override
@@ -152,8 +155,10 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
         renderer.drawFrameIndex(ropeDrop > 0x20 ? 0 : 1, x, ropeY, false, false);
         renderer.drawFrameIndex(5, (x - lowerPulleyXOffset) & 0xFFFF, lowerPulleyY, false, false);
         renderer.drawFrameIndex(6, (x + lowerPulleyXOffset) & 0xFFFF, lowerPulleyY, false, false);
-        renderer.drawFrameIndex(handleFrame(leftHandle), handleX(leftHandle), handleY(leftHandle), false, false);
-        renderer.drawFrameIndex(handleFrame(rightHandle), handleX(rightHandle), handleY(rightHandle), true, false);
+        if (!handlesInitialized) {
+            renderer.drawFrameIndex(handleFrame(leftHandle), handleX(leftHandle), handleY(leftHandle), false, false);
+            renderer.drawFrameIndex(handleFrame(rightHandle), handleX(rightHandle), handleY(rightHandle), true, false);
+        }
     }
 
     @Override
@@ -235,13 +240,14 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
         }
     }
 
-    private void updateHandle(HandleState handle, AbstractPlayableSprite player2, AbstractPlayableSprite player1) {
+    private void updateHandle(HandleState handle, PlayableEntity playerEntity) {
         // loc_3E472 clears the shared child $3A pull flag once, then
         // sub_3E4EC services the independent Player_2 ($31) and Player_1
         // ($30) occupancy bytes in that order.
         handle.pullActive = false;
-        updatePlayerOnHandle(handle, handle.player2, player2);
-        updatePlayerOnHandle(handle, handle.player1, player1);
+        updatePlayerOnHandle(handle, handle.player2, nativeP2OrNull());
+        updatePlayerOnHandle(handle, handle.player1,
+                playerEntity instanceof AbstractPlayableSprite sprite ? sprite : null);
         updateHandleOffset(handle);
     }
 
@@ -256,7 +262,10 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
 
     private void updateGrabbedHandle(HandleState handle, PlayerHoldState hold,
             AbstractPlayableSprite player) {
-        if (player == null || player.getDead() || player.isHurt() || player.isDebugMode()) {
+        // sub_3E508 (sonic3k.asm:82612-82621) tests the previous Draw_Sprite
+        // visibility bit before processing control or moving a rider.
+        if (player == null || player.getDead() || player.isHurt() || player.isDebugMode()
+                || (player.hasRenderFlagOnScreenState() && !player.isRenderFlagOnScreen())) {
             releaseHandle(hold, player, false);
             return;
         }
@@ -287,7 +296,7 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
             playPulleyMoveSfx();
         }
         updatePlayerFacingFromHeldInput(player);
-        applyPlayerPulleyFrame(handle, player);
+        applyPlayerPulleyFrame(handle, player, downPressed);
     }
 
     /**
@@ -390,11 +399,14 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
         player.setGSpeed((short) 0);
         snapPlayerToHandle(handle, player);
         player.setAnimationId(Sonic3kAnimationIds.HANG2);
-        player.setSpindash(false);
+        // loc_3E690 (sonic3k.asm:82801-82803) cancels the charge on capture.
+        SpinDashState.cancelCharge(player);
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
         player.setObjectMappingFrameControl(true);
         hold.heldDirectionsLastFrame = heldDirectionMask(player);
-        applyPlayerPulleyFrame(handle, player);
+        // loc_3E690 (sonic3k.asm:82801-82809) starts at $90 and branches
+        // directly to the extension check. Held Down applies next pass.
+        applyPlayerPulleyFrame(handle, player, false);
         player.setRenderFlips(player.getRenderHFlip(), false);
         ObjectServices objectServices = tryServices();
         if (objectServices != null) {
@@ -468,8 +480,9 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
         player.setYSpeed((short) 0);
     }
 
-    private void applyPlayerPulleyFrame(HandleState handle, AbstractPlayableSprite player) {
-        int frame = player.isDownPressed() ? PLAYER_FRAME_PULL_LOW : PLAYER_FRAME_GRAB;
+    private void applyPlayerPulleyFrame(HandleState handle, AbstractPlayableSprite player, boolean pulling) {
+        // loc_3E658 (sonic3k.asm:82751-82760) overrides either base pose.
+        int frame = pulling ? PLAYER_FRAME_PULL_LOW : PLAYER_FRAME_GRAB;
         if (handle.offset != 0) {
             frame = handle.offset >= 0x20 ? PLAYER_FRAME_PULL_HIGH : PLAYER_FRAME_PULL_LOW;
         }
@@ -537,6 +550,52 @@ public final class MhzPulleyLiftObjectInstance extends AbstractObjectInstance
     private static int signWord(int value) {
         value &= 0xFFFF;
         return value >= 0x8000 ? value - 0x10000 : value;
+    }
+
+    private static final class Handle extends AbstractObjectInstance
+            implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        private final MhzPulleyLiftObjectInstance parent;
+
+        private Handle(ObjectSpawn spawn, MhzPulleyLiftObjectInstance parent) {
+            super(spawn, "MHZPulleyHandle");
+            this.parent = parent;
+        }
+
+        @Override
+        public Handle recreateForRewind(RewindRecreateContext context) {
+            var restoredParent = context.capturedParent(MhzPulleyLiftObjectInstance.class);
+            return restoredParent == null ? null : new Handle(context.spawn(), restoredParent);
+        }
+
+        private HandleState state() {
+            return (spawn.renderFlags() & 1) != 0 ? parent.rightHandle : parent.leftHandle;
+        }
+
+        @Override public int getPriorityBucket() { return parent.getPriorityBucket(); }
+        @Override public boolean isPersistent() { return true; }
+        @Override public boolean isDestroyed() {
+            return super.isDestroyed() || parent.unloaded || parent.isDestroyed();
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            if (isDestroyed()) return;
+            // loc_3E472 (sonic3k.asm:82552-82580) samples the player in this
+            // handle's slot, after any intervening wind, before changing $34.
+            var handle = state();
+            updateDynamicSpawn(getX(), parent.handleY(handle));
+            parent.updateHandle(handle, player);
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            var renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_PULLEY_LIFT);
+            if (renderer != null) {
+                var handle = state();
+                renderer.drawFrameIndex(parent.handleFrame(handle), getX(), getY(),
+                        handle == parent.rightHandle, false);
+            }
+        }
     }
 
     private static final class HandleState {

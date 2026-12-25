@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.debug.DebugRenderContext;
@@ -35,7 +36,7 @@ import java.util.List;
  * </ul>
  */
 public class FloorSpikeObjectInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements BreakableSpikes, TouchResponseProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj6D extends an upward spike vertically; it has no horizontal facing.
 
     // From disassembly: move.b #$84,collision_flags(a0)

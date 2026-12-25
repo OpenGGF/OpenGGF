@@ -68,6 +68,25 @@ public interface ObjectServices {
         ObjectManager manager=objectManager();
         return manager == null ? ObjectQuery.EMPTY : manager.objectQuery();
     }
+
+    /**
+     * Constructs a rewindable auxiliary dynamic object with this services handle bound during
+     * construction and registers it on {@link #objectManager()} when not probing.
+     */
+    default <T extends AbstractObjectInstance> T spawnAuxiliary(java.util.function.Supplier<T> factory) {
+        java.util.Objects.requireNonNull(factory, "factory");
+        return ObjectConstructionContext.construct(this, () -> {
+            T object = java.util.Objects.requireNonNull(factory.get(), "auxiliary object");
+            if (!ObjectConstructionContext.isProbeConstruction()) {
+                ObjectManager manager = objectManager();
+                if (manager != null) {
+                    manager.addRewindableAuxiliaryDynamicObject(object);
+                }
+            }
+            return object;
+        });
+    }
+
     ObjectRenderManager renderManager();
 
     /** Draws an attached visual under the enclosing object identity/body transform, without head scaling. */

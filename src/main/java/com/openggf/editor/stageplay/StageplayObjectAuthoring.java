@@ -123,9 +123,9 @@ final class StageplayObjectAuthoring {
                 number("layout", UiMessages.text("editor.stageplay_object_authoring.layout_index_1_new_cast_z1p3qn"), actor == null ? -1 : actor.layoutIndex()),
                 text("sourceKind", UiMessages.text("editor.stageplay_object_authoring.layout_object_released_animal_1kds55t"), actor == null ? "LAYOUT_OBJECT" : actor.sourceKind().name()),
                 number("x", UiMessages.text("editor.stageplay_object_authoring.initial_anchor_x_15q49ih"), key.x()), number("y", UiMessages.text("editor.stageplay_object_authoring.initial_anchor_y_15q49ii"), key.y()),
-                text("mode", UiMessages.text("editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe"), key.mode().name())), UiMessages.text("editor.stageplay_object_authoring.apply_object_1ykvdxt"), values -> {
+                text("mode", UiMessages.text("editor.stageplay_object_authoring.initial_mode_free_puppet_pose_dxwuwe"), StageplayModeNames.objectName(key.mode()))), UiMessages.text("editor.stageplay_object_authoring.apply_object_1ykvdxt"), values -> {
             String actorId = actor == null ? id("object") : actor.id();
-            var mode = ObjectMode.valueOf(upper(values,"mode"));
+            var mode = StageplayModeNames.objectMode(values.get("mode"));
             var first = new ObjectKey(0, decimal(values,"x"), decimal(values,"y"),
                     mode == ObjectMode.FREE ? 0 : key.animation(), mode == ObjectMode.FREE ? -1 : key.pose(), key.facing(), key.visible(), mode == ObjectMode.FREE ? Interpolation.HOLD : key.interpolation(),
                     mode, mode == ObjectMode.FREE ? List.of() : key.parts());
@@ -188,7 +188,7 @@ final class StageplayObjectAuthoring {
         var actor = actor(actorId);
         var actions = new ArrayList<EditorProjectMenu.Action>();
         actions.add(action(UiMessages.text("editor.stageplay_object_authoring.set_key_at_playhead_1prj4jl", Map.of("value0", String.valueOf(controller.frame()))), () -> keyForm(actorId, controller.frame())));
-        for (var key : actor.keys()) actions.add(action(key.frame() + " / " + key.mode(), () -> keyForm(actorId, key.frame())));
+        for (var key : actor.keys()) actions.add(action(key.frame() + " / " + EditorLabels.value(key.mode().name()), () -> keyForm(actorId, key.frame())));
         actions.add(action(UiMessages.text("editor.stageplay_object_authoring.back_to_object_1vcg9m3"), () -> actorMenu(actorId)));
         menu.showActions(EditorProjectMenu.PresentationKind.OBJECT_KEYS, UiMessages.text("editor.stageplay_object_authoring.object_mode_visual_keys_z45x53"), actions);
         restriction(actor);
@@ -200,7 +200,7 @@ final class StageplayObjectAuthoring {
         String formattedParts = formatParts(key.parts());
         boolean bulkParts = formattedParts.length() <= 8192;
         var fields = new ArrayList<>(List.of(
-                number("frame", UiMessages.text("editor.stageplay_object_authoring.frame_14kgnh"), frame), text("mode", UiMessages.text("editor.stageplay_object_authoring.free_puppet_pose_1l334o9"), key.mode().name()),
+                number("frame", UiMessages.text("editor.stageplay_object_authoring.frame_14kgnh"), frame), text("mode", UiMessages.text("editor.stageplay_object_authoring.free_puppet_pose_1l334o9"), StageplayModeNames.objectName(key.mode())),
                 number("x", UiMessages.text("editor.stageplay_object_authoring.world_x_1gr5ctm"), key.x()), number("y", UiMessages.text("editor.stageplay_object_authoring.world_y_1gr5ctn"), key.y()),
                 number("animation", UiMessages.text("editor.stageplay_object_authoring.pure_rom_animation_0_default_11u6dxo"), key.animation()),
                 number("pose", UiMessages.text("editor.stageplay_object_authoring.mapping_frame_1_animation_held_fallback_s3z7s5"), key.pose()),
@@ -216,7 +216,7 @@ final class StageplayObjectAuthoring {
             keys.removeIf(k -> k.frame() == frame || k.frame() == at);
             if (!bool(values,"delete")) keys.add(new ObjectKey(at, decimal(values,"x"), decimal(values,"y"),
                     integer(values,"animation"), integer(values,"pose"), Facing.valueOf(upper(values,"facing")), bool(values,"visible"),
-                    Interpolation.valueOf(upper(values,"interpolation")), ObjectMode.valueOf(upper(values,"mode")),
+                    Interpolation.valueOf(upper(values,"interpolation")), StageplayModeNames.objectMode(values.get("mode")),
                     bulkParts ? parseParts(values.get("parts")) : key.parts()));
             keys.sort(Comparator.comparingInt(ObjectKey::frame));
             replace(withKeys(actor, keys)); keys(actorId);
@@ -375,7 +375,7 @@ final class StageplayObjectAuthoring {
     }
 
     private String id(String prefix) {
-        return StageplayWorkspace.nextId(prefix, document());
+        return StageplayWorkspace.nextId(prefix, document(), controller.staging());
     }
 
     private void replace(ObjectActor actor) {

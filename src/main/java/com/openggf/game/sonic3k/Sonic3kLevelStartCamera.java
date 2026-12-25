@@ -8,16 +8,29 @@ import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 final class Sonic3kLevelStartCamera {
     private Sonic3kLevelStartCamera() { }
 
-    static void initialize(Camera camera, int playerX, int playerY, boolean knuckles,
-                           int zone, int act, boolean checkpoint) {
-        initialize(camera, playerX, playerY, knuckles, zone, act, checkpoint, false);
+    /** Get_LevelSizeStart loc_1BEC6 (sonic3k.asm:38228-38251). */
+    static void initializeIcz1Tails(Camera camera) {
+        camera.resetYBias();
+        camera.setMinX((short) 0x35A0);
+        camera.setMinY((short) 0x200);
+        camera.setX((short) com.openggf.camera.NativeViewportFraming.visibleLeft(0x36F0, camera.getWidth()));
+        camera.setY((short) 0x200);
+        camera.copyLivePositionToScreenEventWords();
     }
 
     static void initialize(Camera camera, int playerX, int playerY, boolean knuckles,
-                           int zone, int act, boolean checkpoint, boolean standaloneSk) {
+                           int zone, int act, boolean retainedPlayerStart) {
+        initialize(camera, playerX, playerY, knuckles, zone, act, retainedPlayerStart, false);
+    }
+
+    static void initialize(Camera camera, int playerX, int playerY, boolean knuckles,
+                           int zone, int act, boolean retainedPlayerStart, boolean standaloneSk) {
+        // Get_LevelSizeStart (sonic3k.asm:38108-38134) resets this word
+        // before loc_6310 first tracks the freshly loaded player position.
+        camera.resetYBias();
         int focusX = playerX;
         // loc_1BE46: restored starpost/Saved2 positions bypass every intro override.
-        if (!checkpoint) {
+        if (!retainedPlayerStart) {
             // loc_1BF1E: locked-on MHZ1 changes d1, not the player's x_pos.
             if (zone == Sonic3kZoneIds.ZONE_MHZ && act == 0 && !knuckles && !standaloneSk) {
                 focusX = 0x160;

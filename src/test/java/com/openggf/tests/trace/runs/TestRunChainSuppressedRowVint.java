@@ -113,6 +113,28 @@ class TestRunChainSuppressedRowVint {
     }
 
     /**
+     * The S3K Super Emerald results row: loc_2E0C4 takes its VInt_ID_1E wait
+     * before the drained queues let it fall through (sonic3k.asm:63143-63152),
+     * while the engine rebuilds the sanctuary backdrop and carries the counter
+     * through unchanged. The census saw that V-int, so the row still owes it.
+     */
+    @Test
+    @DisplayName("A census-observed V-int is owed even when a carrying reload swapped the object manager")
+    void observedVintOwedAcrossCarryingReload() {
+        assertTrue(AbstractRunChainTest.suppressedRowOwesVint(false, 100, 100, true));
+        assertFalse(AbstractRunChainTest.suppressedRowOwesVint(false, 100, 101, true),
+                "a reload that already counted the row owes nothing");
+        assertFalse(AbstractRunChainTest.suppressedRowOwesVint(false, 100, 0, false),
+                "without a census the reload still owns its counter");
+        assertEquals(AbstractRunChainTest.GapVint.SERVICED,
+                AbstractRunChainTest.GapVint.of(true, false));
+        assertEquals(AbstractRunChainTest.GapVint.MASKED,
+                AbstractRunChainTest.GapVint.of(true, true));
+        assertEquals(AbstractRunChainTest.GapVint.UNOBSERVED,
+                AbstractRunChainTest.GapVint.of(false, false));
+    }
+
+    /**
      * The property the rule exists for: a gap of N rows advances the clock by
      * exactly N, no matter which of those rows the engine's own body happened
      * to tick on. The mix below is the shape measured at the S2

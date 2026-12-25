@@ -46,7 +46,7 @@ public class LevelGamestate implements LevelState {
 
     @Override
     public void setRingExtraLifeFlags(int flags) {
-        ringExtraLifeFlags = flags & 0x06;
+        ringExtraLifeFlags = flags & 0x07;
     }
 
     @Override

@@ -3,7 +3,6 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.PlayerCharacter;
 import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidCheckpointBatch;
@@ -119,18 +118,10 @@ public class IczBreakableWallObjectInstance extends AbstractObjectInstance
         if (player == null || result == null || result.kind() != ContactKind.SIDE) {
             return;
         }
-        if (resolvePlayerCharacter() == PlayerCharacter.KNUCKLES) {
+        // loc_8A280 (sonic3k.asm:187798-187808) tests Player_1's character_id and only the
+        // Player_1 side-contact bit.
+        if (S3kRuntimeStates.touchingKnuckles(services(), player, true)) {
             breakWall();
-        }
-    }
-
-    private PlayerCharacter resolvePlayerCharacter() {
-        try {
-            return S3kRuntimeStates.resolvePlayerCharacter(
-                    services().zoneRuntimeRegistry(),
-                    services().configuration());
-        } catch (Exception e) {
-            return PlayerCharacter.SONIC_AND_TAILS;
         }
     }
 
@@ -223,6 +214,24 @@ public class IczBreakableWallObjectInstance extends AbstractObjectInstance
     @Override
     public int getPriorityBucket() {
         return RenderPriority.clamp(PRIORITY_BUCKET);
+    }
+
+    /**
+     * ObjDat_ICZBreakableWall width_pixels $20 (sonic3k.asm:187990-187994), stored by
+     * SetUp_ObjAttributes3 (sonic3k.asm:176998-177001). Render_Sprites sets the
+     * render_flags on-screen bit from this box, and loc_8A280's SolidObjectFull
+     * reaches loc_1DF88's bit-7 gate (sonic3k.asm:41435-41437) for a player who is
+     * not standing on the wall.
+     */
+    @Override
+    public int getOnScreenHalfWidth() {
+        return 0x20;
+    }
+
+    /** ObjDat_ICZBreakableWall height_pixels $40 (sonic3k.asm:187994). */
+    @Override
+    public int getOnScreenHalfHeight() {
+        return 0x40;
     }
 
     @Override

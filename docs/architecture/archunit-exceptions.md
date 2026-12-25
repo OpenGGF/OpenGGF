@@ -33,9 +33,16 @@ baseline-update commit and pick the next target rather than weakening the rule.
 
 | Rule | Committed allowance and unit | Target in that unit | Trigger |
 |------|------------------------------|---------------------|---------|
-| `low_level_layers_do_not_depend_on_runtime_layers` | 123 records | Hold at 123 at qualified contract boundaries | GPU commands/backends consume scalars; decoded art providers own their complete contracts; retain typed GM ingress and the four SAT callback-adapter records |
+| `low_level_layers_do_not_depend_on_runtime_layers` | 122 records | Hold at 122 at qualified contract boundaries | GPU commands/backends consume scalars; decoded art providers own their complete contracts; retain typed GM ingress and the four SAT callback-adapter records |
 | `shared_layers_do_not_depend_on_game_specific_packages` | 0 records | Hold at 0 records | Master-title ROM preview decoding/composition now belongs to game-owned providers (`DefaultPowerUpSpawner` visual object creation moved behind `GameModule` factories, 2026-08-28) |
 | `per_game_packages_do_not_cross_depend` | 11 member dependencies in 2 grouped slice records | Hold at 11 explicit host-donation members | Menu animation now has a shared owner; remove donation members only through a separate host/donor contract migration |
+
+2026-12-15: preparing a level now keeps donor contexts in a private roster.
+The existing public lookup resolves the game and passes an allocated context
+to the registry. This retires the `RenderContext.donorContexts` field's
+`Map<GameId, RenderContext>` dependency. The remaining 122 records include
+the same five reviewed audio signatures and 117 inherited records. The
+registry adds no gameplay types to its declarations.
 
 2026-09-03: the two `AudioManager -> Rom.readBytes` SEGA-boot PCM edges were
 solved and the frozen entry pruned. `GameAudioProfile.loadSegaPcm(Object)` now
@@ -78,6 +85,45 @@ After that extraction the allowance was 14 members in 2 groups. Neither physical
 grouped records can be substituted for member dependencies when evaluating
 this migration. On 2026-10-23, moving menu animation to `game.menu` removed the four
 animator members, meeting the target of 10 while preserving explicit host-ROM donation.
+
+## Android host boundary (2026-12-04)
+
+`com.openggf.platform` is a leaf. Its contracts and portable primitives may
+depend on Java and other platform types. Desktop window, graphics, PCM and VM
+providers live in `com.openggf.desktop`. Service discovery selects them on
+desktop, and the Android app installs its own providers. ArchUnit verifies the
+platform leaf and rejects static dependencies on the desktop slice from
+outside that slice.
+
+The core-runtime ratchet admits the measured platform edges from `audio`,
+`control`, `data`, `debug`, `editor`, `game`, `graphics`, `level`, `tools`
+and `util`. The `tools` edge is shared PNG I/O. The `control -> util` row
+retires because text composition shares the platform grapheme boundary code.
+Touch rendering belongs to the menu presentation owner and consumes a
+snapshot from control. The network stack owns its worker creation.
+
+The Stageplay guard admits platform GL and memory in `StageplayLiveWorld`,
+`StageplayWorldPresentation` and `StageplayEditorSession`, platform workers
+in `StageplayOfflinePreview`, `StageplayExportJob` and `StageplayRouteJob`,
+and the relocated PNG codec in `StageplayResources`. The codec replaces
+that owner's `io` permission. Stageplay file values retain their existing
+independence rule.
+
+The broad-catch inventory retains the legacy recovery sites in
+`SonicConfigurationService.findConfigNextToExecutable`, both
+`WindowIconLoader` handlers, `Sonic2SpecialStageTerrainPass.OwnedCommand.execute`,
+`DisplayShaderPipeline.activate`, `RewindVhsEffectPass.prewarm`,
+`OpenTypeFace.library` and `open`, `MasterClient.discover`, and
+`JdkRaceHostServer.guarded`, `runPeerAction` and `startIoThread`. Their
+fingerprints reflect the migration of host calls, GL operations, or logging.
+The thread-allocation handler moves from `MemoryStats` to
+`DesktopRuntimeMemory`. The `EditorWindowChromes.discover` row retires when
+the handler narrows to the service loader's configuration error.
+
+The clean Android DEX scan retired 125 portability exceptions. The APK no
+longer contains 16 JVM management references, four virtual-thread references,
+one executable-command reference and 104 unused compiler or documentation
+tooling references. No new portability exceptions were added.
 
 ## Active Migration Queue
 
@@ -313,7 +359,7 @@ keys; they are not the accounting source. These counts do not evaluate the live
 production dependency graph. Update the matching documentation when committed
 records intentionally change.
 
-- `low_level_layers_do_not_depend_on_runtime_layers`: 123
+- `low_level_layers_do_not_depend_on_runtime_layers`: 122
 - `shared_layers_do_not_depend_on_game_specific_packages`: 0
 - `per_game_packages_do_not_cross_depend`: 2
 - `runtime_owned_framework_packages_do_not_access_global_service_roots`: 0
@@ -376,7 +422,7 @@ are unchanged.
 `package_slices_are_free_of_cycles`: 0 committed cycle records after the
 explicit dependency-pair ignores below. This does not prove the full dependency
 graph is acyclic; the rule description still names one historical core-runtime cluster.
-`core_runtime_cycle_cluster_does_not_gain_top_level_edges`: 163 allowed
+`core_runtime_cycle_cluster_does_not_gain_top_level_edges`: 185 allowed
 source/target top-level package pairs inside or adjacent to that cluster.
 `TestArchitecturalReviewGuard` checks this permission count against the executable
 set. The live dependency census on 2026-10-23 found seven unused permissions:
@@ -403,9 +449,19 @@ engine route host reads native facing into samples), giving 161. The route tape 
 `editor -> route` for the planner facade and value types, giving 162; their worker job's protocol is
 an explicitly owned `editor -> tools` dependency. The bundled-mod
 packager's network-defaults overlay reuses the master address parser, restoring
-`tools -> net`, giving 163. The three
-matching obsolete
-cycle ignores (`debug -> data`, `timer -> camera`, `util -> tools`) were removed too. The runtime-edge guard now rejects both
+`tools -> net`, giving 163. Shared stock game choices add four pairs. The route
+tape and Stageplay editors use `editor -> catalog` for game selectors. Launch
+profiles and sound discovery use `game -> catalog` for stock and cartridge codes.
+Command-line tools use `tools -> catalog` for game options and input validation.
+Trace discovery uses `trace -> catalog` for cartridge fixture IDs. This brings the
+set to 167 permissions. The three matching obsolete
+cycle ignores (`debug -> data`, `timer -> camera`, `util -> tools`) were removed too.
+The host-string sweep (2026-12-20) restores `testmode -> i18n`: trace replay
+loading and failure pages and the replay plate hint now read catalog wording,
+giving 168. The platform layer (0.9) and its host-neutral mappers add the remaining
+pairs to 184. Offscreen capture tools add `tools -> desktop` because they share the
+desktop window's OpenGL version fallback (`DesktopGlProfile` only, enforced by
+`desktop_tools_share_only_the_context_version_policy`), giving 185. The runtime-edge guard now rejects both
 unapproved edges and stale permissions; the documentation check verifies the
 published allowance count.
 

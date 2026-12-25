@@ -53,7 +53,7 @@ import java.util.logging.Logger;
  * palette providers, zone features, and bonus-stage coordination through the
  * shared runtime pipeline.
  */
-public class Sonic3k extends Game implements PlayerSpriteArtProvider, SpindashDustArtProvider,
+public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.openggf.game.internal.PoweredAnimationProvider, SpindashDustArtProvider,
         DynamicStartPositionProvider, AnimatedPatternProvider, AnimatedPaletteProvider,
         LevelLoadPaletteOverrideProvider, DeferredLevelResourceLoader, PreparableLevelLoader {
     private static final Logger LOG = Logger.getLogger(Sonic3k.class.getName());
@@ -102,7 +102,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, SpindashDu
 
     @Override
     public Rom getRom() {
-        return rom;
+        return com.openggf.data.RomBorrowedViewAccess.borrowedViewUnchecked(rom);
     }
 
     @Override
@@ -164,6 +164,26 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, SpindashDu
     @Override
     public Map<GameSound, Integer> getSoundMap() {
         return new Sonic3kAudioProfile().getSoundMap();
+    }
+
+    @Override
+    public com.openggf.game.internal.PoweredAnimationSource loadPoweredAnimations(com.openggf.game.PlayerCharacter archetype) throws IOException {
+        if (archetype != com.openggf.game.PlayerCharacter.TAILS_ALONE) return loadPoweredAnimations();
+        var nativeArt = loadPlayerSpriteArt("tails");
+        var profile = (com.openggf.sprites.animation.ScriptedVelocityAnimationProfile) nativeArt.animationProfile();
+        var families = new Sonic3kGameModule().getDonorCapabilities()
+                .forPlayableCharacter(archetype).getAnimationFamilies();
+        // Tails has no alternate Super Sonic movement table. Keep his own ROM clocks.
+        return new com.openggf.game.internal.PoweredAnimationSource(nativeArt.animationSet(), families,
+                profile.getWalkSlopeFrameStride() * 2, profile.getRunSlopeFrameStride() * 2, 0, 0, 0);
+    }
+
+    @Override
+    public com.openggf.game.internal.PoweredAnimationSource loadPoweredAnimations() throws IOException {
+        loadPlayerSpriteArt("sonic");
+        var families = new java.util.HashMap<>(new Sonic3kGameModule().getDonorCapabilities().getAnimationFamilies());
+        families.put(33, new com.openggf.game.AnimationFamilies.Binding(null, com.openggf.game.CanonicalAnimation.WAIT, java.util.List.of(6)));
+        return new com.openggf.game.internal.PoweredAnimationSource(playerArt.loadSuperSonicAnimationSet(), families, 8, 4, 0, 0, 0);
     }
 
     @Override
@@ -384,7 +404,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, SpindashDu
     Sonic3kLevel loadFreshLevelPrefix(int levelIndex, FreshLoadSelection selected) throws IOException {
         com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.validate(selected.inputs().frontendPatterns());
         Sonic3kLevel level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), true,
-                selected.inputs(), Sonic3kLevel.ResidentChunkPatterns.EMPTY, true);
+                selected.inputs(), Sonic3kLevel.ResidentChunkPatterns.EMPTY, Sonic3kLevel.TerrainBuild.NATIVE_DEFERRED);
         finishLevelLoad(level, levelIndex);
         com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.installed(selected.inputs().frontendPatterns());
         return level;
@@ -400,8 +420,152 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, SpindashDu
             S3kSeamlessMutationExecutor.prepareLayoutForMutation(level, mutationKey);
             int[] zoneAct = zoneAndActOf(levelIndex);
             warmKosInspections(zoneAct[0], zoneAct[1], inputs.bootstrap());
-            return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns());
+            if (S3kSeamlessMutationExecutor.MUTATION_AIZ1_POST_RELOAD_ACT2.equals(mutationKey)) {
+                // This plan's mapping builders read only these detached ROM patterns.
+                level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
+                        level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
+            }
+            level.attachPreparedStandaloneArt(
+                    Sonic3kObjectArtProvider.buildStandaloneArtSheets(rom, zoneAct[0], zoneAct[1]));
+            return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), null, null);
         };
+    }
+
+    static void linkHostedEntryTypes() {
+        linkHostedEntryTypes(true);
+    }
+
+    private static void linkHostedEntryTypes(boolean includeIslandIntro) {
+        // Link the loop's existing first-frame owners, without advancing a
+        // single timer or creating placements in the live world.
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                Sonic3kLevel.class, Sonic3kZoneFeatureProvider.class, Sonic3kPlcLoader.class,
+                Sonic3kObjectArtProvider.class, Sonic3kPlcArtRegistry.class, Sonic3kPlayerArt.class,
+                Sonic3kLevelAnimationManager.class, Sonic3kPatternAnimator.class, Sonic3kPaletteCycler.class,
+                com.openggf.game.sonic3k.audio.Sonic3kAudioProfile.class,
+                com.openggf.game.sonic3k.audio.smps.Sonic3kSmpsLoader.class,
+                com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator.class,
+                com.openggf.game.sonic3k.resources.S3kKosModuleQueue.class,
+                com.openggf.game.sonic3k.resources.S3kKosDecompressionQueue.class,
+                com.openggf.game.sonic3k.render.S3kPhysicalDisplayWorld.class,
+                com.openggf.game.sonic3k.timing.S3kVIntDmaLedger.class,
+                com.openggf.game.sonic3k.timing.S3kVIntDma.class,
+                com.openggf.game.sonic3k.timing.S3kVIntInstructionCycles.class,
+                com.openggf.game.sonic3k.objects.Sonic3kMonitorObjectInstance.class,
+                com.openggf.game.sonic3k.Sonic3kStandaloneStartup.class,
+                com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager.class,
+                com.openggf.game.sonic3k.runtime.LbzZoneRuntimeState.class,
+                S3kPaletteWriteSupport.class);
+        if (includeIslandIntro) {
+            // The event and rendering queries inspect these types even
+            // before the camera reaches the first encounter.
+            com.openggf.level.resources.HostedEntryLinkage.prepare(
+                    com.openggf.game.sonic3k.objects.AizBattleshipInstance.class,
+                    com.openggf.game.sonic3k.objects.AizMinibossInstance.class,
+                    com.openggf.game.sonic3k.objects.AizMinibossBodyChild.class,
+                    com.openggf.game.sonic3k.objects.AizMinibossArmChild.class,
+                    com.openggf.game.sonic3k.objects.AizMinibossFlameBarrelChild.class,
+                    com.openggf.game.sonic3k.objects.AizMinibossSwingMotion.class,
+                    com.openggf.game.sonic3k.difficulty.AizMinibossAttackPolicy.class,
+                    com.openggf.game.sonic3k.objects.AizEndBossInstance.class,
+                    com.openggf.game.sonic3k.objects.Aiz2BossEndSequenceState.class);
+        }
+    }
+
+    @Override
+    public PreparedLevelBuild buildHostedEntry(int levelIndex, String character, EntryUse use) throws IOException {
+        int[] target = zoneAndActOf(levelIndex);
+        var inputs = new LevelBuildInputs(Sonic3kBootstrapResolver.resolve(target[0], target[1]).mode(),
+                character, false, null, new byte[0], false);
+        var level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false, inputs);
+        if (use == EntryUse.PLAY) warmKosInspections(target[0], target[1], inputs.bootstrap());
+        level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
+                level, target[0], target[1], RomByteReader.fromRom(rom)));
+        level.attachPreparedStandaloneArt(Sonic3kObjectArtProvider.buildStandaloneArtSheets(
+                rom, target[0], target[1]));
+        linkHostedEntryTypes(target[0] == Sonic3kZoneIds.ZONE_AIZ);
+        return new PreparedSonic3kLevelBuild(levelIndex, level, null, inputs, null);
+    }
+
+    @Override
+    public Callable<PreparedLevelBuild> prepareResidentActTransitionTask(
+            int levelIndex, boolean omitSecondaryLevelPlc) {
+        int[] target = zoneAndActOf(levelIndex);
+        LevelBuildInputs inputs = captureRomBuildInputs(target, omitSecondaryLevelPlc, true, new byte[0]);
+        if (Sonic3kDeferredLevelResourceProfile.forLevelLoadBlock(
+                resolveLevelLoadBlockIndex(target[0], target[1], inputs.bootstrap())) != null) {
+            return null;
+        }
+        return () -> {
+            Sonic3kLevel level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false,
+                    inputs, Sonic3kLevel.ResidentChunkPatterns.EMPTY, Sonic3kLevel.TerrainBuild.TRANSITION_PREFIX);
+            level.attachPreparedStandaloneArt(
+                    Sonic3kObjectArtProvider.buildStandaloneArtSheets(rom, target[0], target[1]));
+            return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), null, inputs);
+        };
+    }
+
+    @Override
+    public boolean transitionInputsStillMatch(PreparedLevelBuild build,
+                                              DeferredLevelResourceTracker deferredResources) {
+        if (!(build instanceof PreparedSonic3kLevelBuild prepared)) {
+            return false;
+        }
+        LevelBuildInputs expected = prepared.transitionInputs();
+        if (expected == null) {
+            return !deferredResources.hasExplicitPolicy();
+        }
+        var manager = GameServices.levelOrNull();
+        var request = manager == null ? null : manager.getExecutingSeamlessTransitionRequest();
+        return deferredResources.isEmpty() && request != null
+                && sameBuildInputs(expected, captureRomBuildInputs(zoneAndActOf(prepared.levelIndex()),
+                        request.omitSecondaryLevelPlc(), true, new byte[0]));
+    }
+
+    /**
+     * A reload's synchronous {@link #loadLevel} builds from {@link #captureLevelBuildInputs}
+     * with no resident predecessor definitions unless it is a seamless transition or a
+     * native continuation; those keep the live Block_table and chunk patterns
+     * ({@code Load_Level} does not clear them), so they stay synchronous here. Otherwise
+     * the build is a function of these inputs and the ROM alone.
+     */
+    @Override
+    public Callable<PreparedLevelBuild> prepareReloadBuildTask(int levelIndex) {
+        LevelBuildInputs inputs = captureLevelBuildInputs(levelIndex, true);
+        if (inputs.retainResidentDefinitions()) {
+            return null;
+        }
+        return () -> {
+            Sonic3kLevel level = buildLevel(levelIndex, DeferredLevelResourceTracker.none(), false, inputs);
+            int[] zoneAct = zoneAndActOf(levelIndex);
+            warmKosInspections(zoneAct[0], zoneAct[1], inputs.bootstrap());
+            level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
+                    level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
+            level.attachPreparedStandaloneArt(
+                    Sonic3kObjectArtProvider.buildStandaloneArtSheets(rom, zoneAct[0], zoneAct[1]));
+            return new PreparedSonic3kLevelBuild(levelIndex, level, inputs.frontendPatterns(), inputs, null);
+        };
+    }
+
+    @Override
+    public boolean reloadInputsStillMatch(PreparedLevelBuild build) {
+        if (!(build instanceof PreparedSonic3kLevelBuild prepared) || prepared.reloadInputs() == null) {
+            return false;
+        }
+        return sameBuildInputs(prepared.reloadInputs(), captureLevelBuildInputs(prepared.levelIndex(), true));
+    }
+
+    private static boolean sameBuildInputs(LevelBuildInputs a, LevelBuildInputs b) {
+        var seedA = a.frontendPatterns();
+        var seedB = b.frontendPatterns();
+        boolean sameSeed = seedA == null ? seedB == null : seedB != null && seedA.owner() == seedB.owner()
+                && seedA.generation() == seedB.generation()
+                && java.util.Arrays.equals(seedA.packed(), seedB.packed());
+        return sameSeed && a.bootstrapMode() == b.bootstrapMode()
+                && java.util.Objects.equals(a.mainCharacter(), b.mainCharacter())
+                && a.omitSecondaryLevelPlc() == b.omitSecondaryLevelPlc()
+                && a.retainResidentDefinitions() == b.retainResidentDefinitions()
+                && java.util.Arrays.equals(a.residentBlocks(), b.residentBlocks());
     }
 
     /** Publishes graphics and builds live-service-dependent art on the frame thread. */
@@ -412,18 +576,32 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, SpindashDu
         }
         com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.validate(prepared.frontendPatterns());
         Sonic3kLevel level = prepared.level();
+        if (prepared.transitionInputs() != null) {
+            var manager = GameServices.level();
+            var previous = manager.getCurrentLevel();
+            level.finishPreparedTransitionTerrain(previous instanceof Sonic3kLevel resident
+                    && resident.hasStockRomZoneIdentity() ? resident : null);
+        }
         level.publishGraphics(GameServices.graphics());
         int[] zoneAct = zoneAndActOf(prepared.levelIndex());
-        level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
-                level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
+        if (prepared.transitionInputs() == null && prepared.reloadInputs() == null && !level.hasPreparedLevelArt()) {
+            level.attachPreparedLevelArt(Sonic3kObjectArtProvider.buildLevelArtSheets(
+                    level, zoneAct[0], zoneAct[1], RomByteReader.fromRom(rom)));
+        }
         finishLevelLoad(level, prepared.levelIndex());
         com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.installed(prepared.frontendPatterns());
         return level;
     }
 
+    /** {@code reloadInputs} is set only for a reload build, which must match them at install. */
     private record PreparedSonic3kLevelBuild(int levelIndex, Sonic3kLevel level,
-            com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.Seed frontendPatterns)
+            com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.Seed frontendPatterns,
+            LevelBuildInputs reloadInputs, LevelBuildInputs transitionInputs)
             implements PreparedLevelBuild {
+        @Override
+        public boolean hasPostMutationLayout() {
+            return transitionInputs == null;
+        }
     }
 
     /**
@@ -468,16 +646,21 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, SpindashDu
         // Known16 bytes are captured only by the synchronous load entry above;
         // prepared/default builds still pass ResidentChunkPatterns.EMPTY.
         boolean retainResidentDefinitions = transitionRequest != null || nativeContinuation;
-        return new LevelBuildInputs(
-                Sonic3kBootstrapResolver.resolve(zoneAct[0], zoneAct[1]).mode(),
-                resolveActiveMainCharacterCode(),
-                transitionRequest != null && transitionRequest.omitSecondaryLevelPlc(),
-                com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.currentOrNull() != null
-                        ? com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.currentOrNull().seed() : null,
+        return captureRomBuildInputs(zoneAct, transitionRequest != null && transitionRequest.omitSecondaryLevelPlc(),
+                retainResidentDefinitions,
                 retainResidentDefinitions
                         && levelManager.getCurrentLevel() instanceof Sonic3kLevel resident
-                        && resident.hasStockRomZoneIdentity() ? resident.residentBlockBytes() : new byte[0],
-                retainResidentDefinitions);
+                        && resident.hasStockRomZoneIdentity() ? resident.residentBlockBytes() : new byte[0]);
+    }
+
+    private LevelBuildInputs captureRomBuildInputs(int[] zoneAct, boolean omitSecondaryLevelPlc,
+                                                    boolean retainResidentDefinitions, byte[] residentBlocks) {
+        var frontendPatterns = com.openggf.game.sonic3k.resources.S3kFrontendPatternResidency.currentOrNull();
+        return new LevelBuildInputs(
+                Sonic3kBootstrapResolver.resolve(zoneAct[0], zoneAct[1]).mode(),
+                resolveActiveMainCharacterCode(), omitSecondaryLevelPlc,
+                frontendPatterns == null ? null : frontendPatterns.seed(),
+                residentBlocks, retainResidentDefinitions);
     }
 
     /**
@@ -573,13 +756,13 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, SpindashDu
             int levelIdx, DeferredLevelResourceTracker deferredResources,
             boolean publishGraphics, LevelBuildInputs inputs,
             Sonic3kLevel.ResidentChunkPatterns residentChunks) throws IOException {
-        return buildLevel(levelIdx, deferredResources, publishGraphics, inputs, residentChunks, false);
+        return buildLevel(levelIdx, deferredResources, publishGraphics, inputs, residentChunks, Sonic3kLevel.TerrainBuild.FULL);
     }
 
     private Sonic3kLevel buildLevel(
             int levelIdx, DeferredLevelResourceTracker deferredResources,
             boolean publishGraphics, LevelBuildInputs inputs,
-            Sonic3kLevel.ResidentChunkPatterns residentChunks, boolean deferTerrain) throws IOException {
+            Sonic3kLevel.ResidentChunkPatterns residentChunks, Sonic3kLevel.TerrainBuild terrainBuild) throws IOException {
         int[] zoneAct = zoneAndActOf(levelIdx);
         int zone = zoneAct[0];
         int act = zoneAct[1];
@@ -814,7 +997,10 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, SpindashDu
                 publishGraphics,
                 new Sonic3kLevel.TerrainArtSources(primaryArtAddr, secondaryArtAddr),
                 inputs.frontendPatterns() == null ? new byte[0] : inputs.frontendPatterns().packed(),
-                inputs.residentBlocks(), residentChunks, deferTerrain);
+                inputs.residentBlocks(), residentChunks, terrainBuild);
+        if (customResources == null && resourceZone == Sonic3kZoneIds.ZONE_MGZ && resourceAct == 1) {
+            level.useNativeBackgroundLayoutWorkspace();
+        }
         validateCustomBounds(level, customResources);
         return level;
     }

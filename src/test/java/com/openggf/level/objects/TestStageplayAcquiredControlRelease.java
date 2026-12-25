@@ -54,7 +54,7 @@ class TestStageplayAcquiredControlRelease {
             "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss2Instance$GrabOwnerChild",
             "com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance",
             "com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossPlayerTwoCarryChild",
-            "com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossSidekickLockChild",
+            "com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance",
             "com.openggf.game.sonic3k.objects.bosses.MhzEndBossInstance$MhzEndBossWalkoffPrepChild",
             "com.openggf.game.sonic3k.objects.bosses.SszMechaSonicActEndObjectInstance",
             "com.openggf.game.sonic3k.objects.bosses.SszMechaSonicObjectInstance"
@@ -68,7 +68,9 @@ class TestStageplayAcquiredControlRelease {
         clearInvocations(owner, unrelated);
         object.releasePlayersForVisualDirection();
         verifyNoInteractions(owner, unrelated);
-        var field = object.getClass().getDeclaredField("visualControlOwners");
+        String ownersField = object instanceof com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance
+                ? "directedControlPlayers" : "visualControlOwners";
+        var field = object.getClass().getDeclaredField(ownersField);
         field.setAccessible(true);
         var ownership = (PlayerControlOwners) field.get(object);
         ownership.acquire(owner);

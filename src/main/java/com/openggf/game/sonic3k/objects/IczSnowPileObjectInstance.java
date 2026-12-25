@@ -23,6 +23,8 @@ import com.openggf.level.objects.SpawnTrailingZeroIntsRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
+import com.openggf.sprites.managers.SpinDashState;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -177,7 +179,21 @@ public class IczSnowPileObjectInstance extends AbstractObjectInstance implements
     }
 
     private boolean shouldBreak(PlayableEntity player) {
-        if (player.getAnimationId() == Sonic3kAnimationIds.SPINDASH.id()) {
+        // sub_8B598 tests charge before the grounded speed check. Donated
+        // profiles can assign $09 to another pose and charge in a rolling pose.
+        if (player instanceof AbstractPlayableSprite sprite
+                && Sonic3kSpinContact.usesAlternateDashAnimation(sprite)) {
+            if (SpinDashState.isCharging(sprite)) {
+                return true;
+            }
+            // ICZ2 places overlapping piles on near-flat ground. Once inside,
+            // repeated speed halving prevents a short approach reaching $600.
+            // A moving ground roll substitutes for a charge only when unavailable.
+            if (!SpinDashState.canCharge(sprite) && sprite.getRolling()
+                    && !sprite.getAir() && sprite.getXSpeed() != 0) {
+                return true;
+            }
+        } else if (player.getAnimationId() == Sonic3kAnimationIds.SPINDASH.id()) {
             return true;
         }
         if (player.getAir()) {
@@ -228,15 +244,17 @@ public class IczSnowPileObjectInstance extends AbstractObjectInstance implements
         return services != null ? services.camera() : null;
     }
 
-    private SnowdustSpec buildSnowdustSpec(Camera camera) {
-        ObjectServices services = tryServices();
+    // loc_8B6AE (sonic3k.asm:190050-190079) uses the flake's own first
+    // dispatch. A lower slot can still be waiting when the emitter retires.
+    private static SnowdustSpec buildSnowdustSpec(ObjectServices services, ObjectSpawn spawn) {
+        Camera camera = services != null ? services.camera() : null;
         GameRng rng = services != null ? services.rng() : null;
         int random = rng != null ? rng.nextRaw() : 0;
         int randomX = random & 0x01FF;
         if (randomX >= 0x0140) {
             randomX = (randomX & 0x003F) << 2;
         }
-        int cameraX = camera != null ? camera.getX() : x;
+        int cameraX = camera != null ? camera.getX() : spawn.x();
         int particleX = cameraX + randomX;
         if (particleX < 0x0380) {
             return null;
@@ -245,7 +263,7 @@ public class IczSnowPileObjectInstance extends AbstractObjectInstance implements
         int randomMeta = (random >>> 16) & 0xFFFF;
         int frameIndex = randomMeta & 0x03;
         int xVel = (randomMeta & 0x003C) - 0x20;
-        int cameraY = camera != null ? camera.getY() : y;
+        int cameraY = camera != null ? camera.getY() : spawn.y();
         return new SnowdustSpec(
                 particleX,
                 cameraY - 4,
@@ -516,12 +534,7 @@ public class IczSnowPileObjectInstance extends AbstractObjectInstance implements
         private boolean drawThisFrame;
 
         private SnowdustParticle(IczSnowPileObjectInstance parent) {
-            super(new ObjectSpawn(parent.x, parent.y, OBJECT_ID, 0, 0, false, parent.y),
-                    "ICZSnowdustParticle");
-            this.parent = parent;
-            this.motion = new SubpixelMotion.State(parent.x, parent.y, 0, 0, 0, 0);
-            this.mappingFrame = FRAME_SNOWDUST;
-            this.priorityBucket = PRIORITY_BUCKET;
+            this(parent, new ObjectSpawn(parent.x, parent.y, OBJECT_ID, 0, 0, false, parent.y));
         }
 
         private SnowdustParticle(IczSnowPileObjectInstance parent, ObjectSpawn spawn) {
@@ -533,28 +546,26 @@ public class IczSnowPileObjectInstance extends AbstractObjectInstance implements
         }
 
         private SnowdustParticle(ObjectSpawn spawn) {
-            this(new IczSnowPileObjectInstance(new ObjectSpawn(
-                    spawn.x(), spawn.y(), OBJECT_ID, 0x18, 0, false, spawn.y())), spawn);
+            this(null, spawn);
         }
 
         @Override
         public SnowdustParticle recreateForRewind(RewindRecreateContext ctx) {
-            IczSnowPileObjectInstance liveParent =
-                    RewindRecreateObjectLinks.nearestLiveObject(ctx, IczSnowPileObjectInstance.class);
-            if (liveParent == null) {
-                return null;
-            }
-            ObjectSpawn spawn = ctx.spawn();
-            if (spawn == null) {
-                spawn = new ObjectSpawn(liveParent.getX(), liveParent.getY(), OBJECT_ID, 0, 0, false, liveParent.getY());
-            }
-            return new SnowdustParticle(liveParent, spawn);
+            // loc_8B6A8 (sonic3k.asm:190046-190047) deletes only the emitter.
+            // Its existing flakes keep their slots until their own visibility
+            // check in loc_8B73A (sonic3k.asm:190103-190119).
+            var emitter = ctx.hasKnownConstructionFamily()
+                    ? ctx.capturedParent(IczSnowPileObjectInstance.class)
+                    : RewindRecreateObjectLinks.nearestObject(ctx, IczSnowPileObjectInstance.class,
+                            false, IczSnowPileObjectInstance::isSnowdustEmitter).orElse(null);
+            if (ctx.spawn() != null) return new SnowdustParticle(emitter, ctx.spawn());
+            return emitter == null ? null : new SnowdustParticle(emitter);
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
             if (!initialized) {
-                SnowdustSpec spec = parent.buildSnowdustSpec(parent.tryCamera());
+                SnowdustSpec spec = buildSnowdustSpec(tryServices(), spawn);
                 if (spec == null) {
                     // loc_8B6D2 sends rejected particles through loc_8B756,
                     // decrementing Hyudoro_count before deleting the SST.
@@ -596,7 +607,7 @@ public class IczSnowPileObjectInstance extends AbstractObjectInstance implements
         }
 
         private void expire() {
-            parent.onSnowdustExpired();
+            if (parent != null) parent.onSnowdustExpired();
             setDestroyed(true);
         }
 

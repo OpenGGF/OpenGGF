@@ -1,11 +1,11 @@
 package com.openggf.game;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.graphics.*;
 import com.openggf.graphics.text.*;
 import com.openggf.i18n.UiMessages;
 import com.openggf.tools.PresentationOffscreenTestContext;
-import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -14,7 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -27,7 +27,7 @@ class TestTranslatedMenuRendering {
     @Test
     void translatedMenusAndLanguageRecoveryKeepTheirTextInsideTheNativeViewport() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
-                PresentationOffscreenTestContext.LegacyProfile.CORE_41)) {
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             TexturedQuadRenderer renderer = new TexturedQuadRenderer();
             MenuPixelFont font = spy(new MenuPixelFont());
             List<Draw> draws = new ArrayList<>();
@@ -38,7 +38,7 @@ class TestTranslatedMenuRendering {
             }).when(font).drawText(anyString(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), anyFloat(), any(TextLanguage.class));
             try {
                 renderer.init();
-                renderer.setProjectionMatrix(new Matrix4f().ortho(0, 320, 0, 224, -1, 1).get(new float[16]));
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
                 font.init(null, renderer);
                 var config = SonicConfigurationService.createStandalone(directory);
                 // Reuse the screen so this also exercises live wording and layout invalidation.
@@ -55,6 +55,12 @@ class TestTranslatedMenuRendering {
                 setField(hub, "renderer", mock(TexturedQuadRenderer.class));
                 setField(hub, "font", font);
                 List<String> failures = new ArrayList<>();
+                var portraits = new TeamPortraits(config, com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(config));
+                if (System.getenv("OPENGGF_I18N_UI_SPECIMENS") != null) {
+                    for (var game : List.of(GameId.S1, GameId.S2, GameId.S3K, GameId.SCD)) {
+                        portraits.request(game, CharacterKey.SONIC).get(30, java.util.concurrent.TimeUnit.SECONDS);
+                    }
+                }
                 for (var language : UiMessages.languages()) {
                     UiMessages.selectLanguage(language.tag());
                     clear(); draws.clear(); settings.render(320);
@@ -94,9 +100,22 @@ class TestTranslatedMenuRendering {
                     new LanguagePickerScreen(language.tag(), ignored -> { }).render(font, 320);
                     recordBounds(draws, language.tag() + " language picker", failures);
                     export(language.tag() + "-languages");
-                    clear(); draws.clear(); hub.drawForRecording();
-                    recordBounds(draws, language.tag() + " hub", failures);
+                    var guide = new MenuSetupGuide(config, new SetupGuideSession(false), new MenuSetupGuide.Host() {
+                        @Override public boolean onlineAvailable() { return true; }
+                        @Override public void libraryChanged() { }
+                    }, false, ignored -> new SetupGuideLibrary.Current() {
+                        @Override public boolean available(SetupGuideLibrary.Game game) { return false; }
+                        @Override public java.util.Optional<Path> file(SetupGuideLibrary.Game game) { return java.util.Optional.empty(); }
+                    });
+                    clear(); draws.clear(); guide.render(font, 320);
+                    recordBounds(draws, language.tag() + " setup guide language step", failures);
+                    export(language.tag() + "-setup-language");
+                    clear(); draws.clear(); hub.setViewportWidth(320); hub.drawForRecording();
+                    recordBounds(draws, language.tag() + " hub 4:3", 320, failures);
                     export(language.tag() + "-hub");
+                    clear(); draws.clear(); hub.setViewportWidth(400); hub.drawForRecording();
+                    recordBounds(draws, language.tag() + " hub 16:9", 400, failures);
+                    hub.setViewportWidth(320);
                     var launch = new LaunchConfigPanel(MasterTitleScreen.GameEntry.SONIC_2,
                             com.openggf.game.launch.LaunchProfile.stockFor(MasterTitleScreen.GameEntry.SONIC_2),
                             store, config, font, renderer);
@@ -105,6 +124,42 @@ class TestTranslatedMenuRendering {
                         clear(); draws.clear(); launch.render(320);
                         recordBounds(draws, language.tag() + " launch prompt=" + prompt, failures);
                         export(language.tag() + "-launch-" + prompt);
+                    }
+                    var mixed = com.openggf.game.launch.DonationPlan.parse(GameId.S1,
+                            List.of("sonic", "sonic", "sonic", "sonic"), "s1,s2,s3k+sound=s2,scd");
+                    var game = MasterTitleScreen.GameEntry.SONIC_1;
+                    var team = new LaunchConfigPanel(game,
+                            com.openggf.game.launch.LaunchProfile.stockFor(game).withDonations(mixed),
+                            store, config, font, renderer);
+                    if (System.getenv("OPENGGF_I18N_UI_SPECIMENS") != null) setField(team, "portraits", portraits);
+                    var input = new com.openggf.control.InputHandler(com.openggf.InputBindingFactory.supplier(config), List::of);
+                    for (String page : List.of("summary", "team", "advanced", "gameplay")) {
+                        switch (page) {
+                            case "team" -> click(team, input, 80, team.rowY(LaunchConfigPanel.Item.TEAM) + 3);
+                            case "advanced" -> {
+                                click(team, input, 118, 65);
+                                click(team, input, 75, 164);
+                            }
+                            case "gameplay" -> {
+                                team.update(input, new com.openggf.control.MenuInput.Pointer(0, 0, true, false, true, 0));
+                                click(team, input, 232, 164);
+                            }
+                        }
+                        // Leave the native width last for the next pointer event and optional screenshot.
+                        for (int width : new int[] { 800, 528, 480, 426, 400, 352, 320 }) {
+                            clear(); draws.clear(); team.render(width);
+                            recordBounds(draws, language.tag() + " donation " + page + " " + width, width, failures);
+                        }
+                        if (!page.equals("summary")) {
+                            String title = switch (page) {
+                                case "team" -> UiMessages.text("launch.item.team");
+                                case "advanced" -> UiMessages.text("settings.category.advanced");
+                                default -> UiMessages.text("settings.category.gameplay");
+                            };
+                            assertTrue(draws.stream().anyMatch(d -> d.y() < MenuChrome.HEADER_H && d.text().equals(title)),
+                                    language.tag() + " missing " + title + " on " + page);
+                        }
+                        export(language.tag() + "-donation-" + page);
                     }
                     var editor = new MenuTextEditor(UiMessages.text("menu.text.type_normally_down_selects_the_keypad"),
                             UiMessages.text("menu.text.type_normally_down_selects_the_keypad").repeat(12),
@@ -131,7 +186,11 @@ class TestTranslatedMenuRendering {
     }
 
     private static void recordBounds(List<Draw> draws, String surface, List<String> failures) {
-        try { assertInkBounds(draws, surface); }
+        recordBounds(draws, surface, 320, failures);
+    }
+
+    private static void recordBounds(List<Draw> draws, String surface, int maxWidth, List<String> failures) {
+        try { assertInkBounds(draws, surface, maxWidth); }
         catch (AssertionError failure) { failures.add(failure.getMessage()); }
     }
 
@@ -187,6 +246,10 @@ class TestTranslatedMenuRendering {
     }
 
     private static void assertInkBounds(List<Draw> draws, String surface) {
+        assertInkBounds(draws, surface, 320);
+    }
+
+    private static void assertInkBounds(List<Draw> draws, String surface, int maxWidth) {
         assertFalse(draws.isEmpty(), surface);
         for (Draw draw : draws) {
             int multiplier = MenuPixelFont.pixelScale(draw.scale());
@@ -210,7 +273,7 @@ class TestTranslatedMenuRendering {
                                 : (draw.scale() < 1 ? 6 : 9)) * multiplier;
                         height = (draw.scale() < 1 ? 8 : 10) * multiplier;
                     }
-                    assertTrue(left >= 0 && left + width <= 320 && top >= 0 && top + height <= 224,
+                    assertTrue(left >= 0 && left + width <= maxWidth && top >= 0 && top + height <= 224,
                             surface + ": clipped glyph at " + left + "," + top + ": " + draw.text());
                 }
                 cellTop += line.metrics().lineHeight() * multiplier;
@@ -222,6 +285,10 @@ class TestTranslatedMenuRendering {
         glViewport(0, 0, 320, 224); glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
+    }
+
+    private static void click(LaunchConfigPanel panel, com.openggf.control.InputHandler input, int x, int y) {
+        panel.update(input, new com.openggf.control.MenuInput.Pointer(x, y, true, true, false, 0));
     }
 
     private static void export(String name) throws Exception {

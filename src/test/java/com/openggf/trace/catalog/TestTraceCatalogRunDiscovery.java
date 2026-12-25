@@ -1,5 +1,6 @@
 package com.openggf.trace.catalog;
 
+import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.tests.trace.TraceV5RunFixture;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,28 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestTraceCatalogRunDiscovery {
+
+    @Test
+    void unindexedCompleteRunLevelNeedsItsOwnDirectoryAndMovieSpan(@TempDir Path temp)
+            throws IOException {
+        Path run = Path.of("src/test/resources/traces/s1/runs/s1-sonic-complete-withemeralds");
+        Path level = run.resolve("ghz1");
+        Path file = level.resolve("metadata.json");
+        TraceMetadata entry = TraceMetadata.load(file);
+        assertNull(entry.segmentIndex());
+        assertEquals(run.resolve(entry.sourceBk2()), TraceCatalog.resolveRunSegmentBk2(level, entry));
+        assertNull(TraceCatalog.resolveRunSegmentBk2(run.resolve("ghz2"), entry));
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var copy = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.readTree(file.toFile());
+        Path changed = temp.resolve("metadata.json");
+        copy.put("bk2_frame_offset", entry.bk2FrameOffset() + 1);
+        mapper.writeValue(changed.toFile(), copy);
+        assertNull(TraceCatalog.resolveRunSegmentBk2(level, TraceMetadata.load(changed)));
+        copy.put("bk2_frame_offset", entry.bk2FrameOffset()).put("run_id", "another-run");
+        mapper.writeValue(changed.toFile(), copy);
+        assertNull(TraceCatalog.resolveRunSegmentBk2(level, TraceMetadata.load(changed)));
+    }
 
     @Test
     void discoversGeneratedV5RunWithoutHidingIndividualSegments(@TempDir Path tracesRoot)
@@ -57,6 +80,85 @@ class TestTraceCatalogRunDiscovery {
                 descriptors.segments().size());
         assertEquals(run.runManifest().segments(), descriptors.segments().stream()
                 .map(descriptor -> descriptor.segment()).toList());
+    }
+
+    @Test
+    void discoversCanonicalOpeningReturnWithItsLocalMovie() {
+        Path traces = Path.of("src/test/resources/traces");
+        var runs = TraceCatalog.scan(traces).stream()
+                .filter(TraceEntry::isRun)
+                .filter(entry -> "scd".equals(entry.gameId()) && "opening-return".equals(entry.runManifest().runId()))
+                .toList();
+
+        assertEquals(1, runs.size());
+        TraceEntry run = runs.getFirst();
+        assertTrue(run.runManifest().isCdOpeningReturn());
+        assertEquals(traces.resolve("scd/runs/opening-return/opening-return.bk2"), run.bk2Path());
+    }
+
+    @Test
+    void discoversCanonicalAttractDemoWithItsLocalMovie() {
+        Path traces = Path.of("src/test/resources/traces");
+        Path directory = traces.resolve("scd/runs/attract-demo");
+        var runs = TraceCatalog.scan(traces).stream()
+                .filter(TraceEntry::isRun)
+                .filter(entry -> directory.equals(entry.runDir()))
+                .toList();
+
+        assertEquals(1, runs.size());
+        TraceEntry run = runs.getFirst();
+        assertTrue(run.runManifest().isCdAttractDemo());
+        assertEquals(directory.resolve("attract-demo.bk2"), run.bk2Path());
+    }
+
+    @Test
+    void discoversCanonicalEndingReturnWithItsLocalMovie() {
+        Path traces = Path.of("src/test/resources/traces");
+        Path directory = traces.resolve("scd/runs/metallic-ending");
+        var runs = TraceCatalog.scan(traces).stream()
+                .filter(TraceEntry::isRun)
+                .filter(entry -> directory.equals(entry.runDir()))
+                .toList();
+
+        assertEquals(1, runs.size());
+        TraceEntry run = runs.getFirst();
+        assertTrue(run.runManifest().isCdEndingReturn());
+        assertEquals(directory.resolve("metallic-ending-legal.bk2"), run.bk2Path());
+    }
+
+    @Test
+    void discoversCanonicalBossClearWithItsLocalMovie() {
+        Path traces = Path.of("src/test/resources/traces");
+        Path directory = traces.resolve("scd/runs/boss-to-next-round");
+        var runs = TraceCatalog.scan(traces).stream()
+                .filter(TraceEntry::isRun)
+                .filter(entry -> directory.equals(entry.runDir()))
+                .toList();
+
+        assertEquals(1, runs.size());
+        TraceEntry run = runs.getFirst();
+        assertEquals("scd", run.gameId());
+        assertEquals(directory.resolve("boss-to-next-round.bk2"), run.bk2Path());
+        assertEquals(List.of("R11A", "R12A", "R13D", "R31A"),
+                run.runManifest().segments().stream().map(TraceRunManifest.Segment::stageFile).toList());
+    }
+
+    @Test
+    void discoversCanonicalQuartzContinueWithItsLocalMovie() {
+        Path traces = Path.of("src/test/resources/traces");
+        Path directory = traces.resolve("scd/runs/quartz-full");
+        var runs = TraceCatalog.scan(traces).stream()
+                .filter(TraceEntry::isRun)
+                .filter(entry -> directory.equals(entry.runDir()))
+                .toList();
+
+        assertEquals(1, runs.size());
+        TraceEntry run = runs.getFirst();
+        assertEquals("scd", run.gameId());
+        assertEquals("quartz-full", run.runManifest().runId());
+        assertEquals(directory.resolve("quartz-continue.bk2"), run.bk2Path());
+        assertEquals(List.of("R51A", "R52A"),
+                run.runManifest().segments().stream().map(TraceRunManifest.Segment::stageFile).toList());
     }
 
     @Test

@@ -52,7 +52,6 @@ public class CheckpointState implements RespawnState {
     private int savedRings;
     private int savedRingExtraLifeFlags;
 
-    @com.openggf.game.ModApi
     public record RewindState(
             int lastCheckpointIndex,
             int starPostActivationMark,
@@ -136,7 +135,7 @@ public class CheckpointState implements RespawnState {
     /** Obj79_SaveData banks these values at checkpoint activation, not death. */
     public void saveRingState(int rings, int extraLifeFlags) {
         savedRings = rings & 0xFFFF;
-        savedRingExtraLifeFlags = extraLifeFlags & 0x06;
+        savedRingExtraLifeFlags = extraLifeFlags & 0x07;
     }
 
     public int getSavedRings() { return savedRings; }
@@ -190,6 +189,18 @@ public class CheckpointState implements RespawnState {
     @Override
     public void clearSavedActTimer() {
         savedTimerFrames = 0;
+    }
+
+    /**
+     * Checkpoint-load timer reinstatement for a level load that restarts at
+     * this star post, such as a death respawn. The load carries the banked
+     * timer on {@link LevelLoadContext} and re-seats it on this state before
+     * this call.
+     */
+    public void reinstateActTimerForLoad(LevelLoadContext ctx) {
+        if (ctx.hasCheckpoint() && ctx.hasCheckpointTimer()) {
+            restoreActTimerIfSaved();
+        }
     }
 
     private void restoreActTimerIfSaved() {
@@ -255,7 +266,7 @@ public class CheckpointState implements RespawnState {
 
         // Obj79_LoadData: gameRevision=3 (shipped KiS2, fixBugs=0) keeps
         // Saved_Ring_count / Saved_Extra_life_flags; stock S2 clears both.
-        boolean restoreRings = GameServices.module().getRules().ring().checkpointRestoresSavedRings();
+        boolean restoreRings = GameServices.module().getPolicies().rules().ring().checkpointRestoresSavedRings();
         restoreRings &= com.openggf.game.mutators.LevelMutatorPolicyAccess.mainLevelRingRestore(
                     player.currentLevelManagerIfAvailable(), 1) != 0;
         player.setRingCount(restoreRings ? savedRings : 0);

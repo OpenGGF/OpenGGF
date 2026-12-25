@@ -44,6 +44,22 @@ class TestRomManagerLocationResolution {
     }
 
     @Test
+    void logicalLookupsNeverAcquireThePrimaryReaderMonitor() throws Exception {
+        var manager = RomManager.getInstance();
+        Files.write(temporaryDirectory.resolve("active.gen"), new byte[] { 0x12 });
+        configureDefaultS2(temporaryDirectory.resolve("active.gen").toString());
+        var query = new java.util.concurrent.FutureTask<>(() -> {
+            assertTrue(manager.isLogicalRomAvailable(RomIdentity.S2));
+            assertTrue(manager.resolveLogicalRom(RomIdentity.S2).isPresent());
+            return manager.openLogicalRom(RomIdentity.S2);
+        });
+        synchronized (manager) {
+            Thread.ofVirtual().start(query);
+            assertEquals(1, query.get(5, java.util.concurrent.TimeUnit.SECONDS).size());
+        }
+    }
+
+    @Test
     void legacyForwarderPreservesCaseInsensitiveGameSelectionAndConfiguredText() {
         configuration.setConfigValue(SonicConfiguration.SONIC_1_ROM, " ./s1 configured.gen ");
         configuration.setConfigValue(SonicConfiguration.SONIC_2_ROM, " ./s2 configured.gen ");
@@ -210,6 +226,26 @@ class TestRomManagerLocationResolution {
             assertEquals(0x57, Byte.toUnsignedInt(RomManager.getInstance().getRom().readByte(0)));
         } finally {
             restoreUserDirectory(originalUserDirectory);
+        }
+    }
+
+    @Test
+    void secondaryImageVerificationDoesNotShareTheLiveReaderLock() throws Exception {
+        var active = temporaryDirectory.resolve("active.gen");
+        var next = temporaryDirectory.resolve("next.gen");
+        writeReadableRom(active, (byte) 0x22);
+        writeReadableRom(next, (byte) 0x33);
+        configureDefaultS2(active.toString());
+        configuration.setConfigValue(SonicConfiguration.SONIC_3K_ROM, next.toString());
+        var manager = RomManager.getInstance();
+        var source = manager.getRom();
+        try (var worker = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            synchronized (manager) {
+                var opened = worker.submit(() -> manager.getSecondaryRom("s3k"));
+                assertEquals(0x33, Byte.toUnsignedInt(opened.get(5, java.util.concurrent.TimeUnit.SECONDS).readByte(0)));
+                assertEquals(source, manager.getRom());
+                assertEquals(0x22, Byte.toUnsignedInt(source.readByte(0)));
+            }
         }
     }
 

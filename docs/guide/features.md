@@ -1,9 +1,9 @@
 # OpenGGF features
 
 This page lists what OpenGGF can do, with a link to the guide for each feature. It
-covers version 0.7, which is still in development. Items marked "New in 0.7" aren't
-in the 0.6 release. Items marked "Experimental" work, but have limits listed in their
-guides and may change.
+covers OpenGGF 0.8.20261225. Items
+marked "New in 0.7" aren't in the 0.6 release. Items marked "Experimental" work, but
+have limits listed in their guides and may change.
 
 We haven't tested every feature in every game, level and setting yet.
 [Game status](playing/game-status.md) says how complete each game is, and the
@@ -24,19 +24,20 @@ We haven't tested every feature in every game, level and setting yet.
 
 ## The games
 
-OpenGGF plays three games, each from a ROM you supply.
+OpenGGF plays three cartridge games from ROMs you supply. New in 0.8, you can
+also try Sonic CD using your own USA disc image.
 
-All three run on one engine. They share the same physics, collision, camera, water
-and sound code, and each game adds its own rules on top. That is why the games can
-borrow features from each other, and why one level editor, one mod system and one
-set of tools work for all three. We don't know of another project that runs all
-three this way.
+The games share one engine for physics, collision, camera movement, water and
+sound. Each game adds its own rules. That lets the games borrow features from
+each other and share a mod system. The three cartridge games also share
+the [level editor](#level-editor).
 
 | Game | What's there |
 |---|---|
 | Sonic the Hedgehog | All zones and bosses, special stages, Labyrinth water, ending, credits and demos. Broadly playable from start to finish. |
 | Sonic the Hedgehog 2 | All zones and bosses, special stages, Tails, Super Sonic, the original options screen and sound test, ending and credits. Broadly playable from start to finish. |
 | Sonic 3 & Knuckles | Both Sonic 3 and Sonic & Knuckles, with routes for Sonic, Tails and Knuckles, Blue Sphere and all three bonus stages, the save screen and the endings. We are still testing every route and fixing differences from the original. |
+| [Sonic CD](playing/game-status.md#sonic-cd-development-preview) | Development preview with all seven rounds, time travel and special stages from your USA disc image. See [disc setup](playing/game-status.md#disc-setup) and [known gaps](playing/game-status.md#known-gaps-2). |
 
 The engine also has these:
 
@@ -50,7 +51,13 @@ The engine also has these:
 - **Each game's own screens.** Title screens, level select, title cards, results
   and continue screens all come from the game's own data.
 
-Sonic 2's two-player competition mode is not available yet.
+Sonic 2's two-player Competition mode is available: choose 2 PLAYER on the
+Sonic 2 title for the game's own split-screen mode, with Sonic on controller 1
+and Tails on controller 2, Emerald Hill, Mystic Cave, Casino Night or the
+special stage, each player's rings, lives, score and time, and the game's
+results screens. Live rewind is off in this mode. See
+[known discrepancies](../status/known-discrepancies.md#s2-competition-split-screen-native-lag-and-rewind-scope)
+for how the split screen differs from the original.
 
 ## Accuracy
 
@@ -106,7 +113,9 @@ See the [audio system guide](contributing/audio-system.md).
   give Sonic 1 its character art, spin dash and sound effects. Sonic 3 & Knuckles can
   give Sonic 1 and Sonic 2 its save screen, and lending its character art is
   experimental.
-  Choose **Borrow from** in Game Setup. See [cross-game features](playing/game-status.md#cross-game-features).
+  Choose **Borrow from** in Game Setup for a preset. **Team** lets each
+  player take their character from a different game. See [cross-game
+  features](playing/configuration.md#how-do-i-enable-cross-game-features).
 - **Controls.** Keyboard and standard gamepads both work. You can rebind keys,
   including chords such as `Ctrl+Shift+O`. See [controls](playing/controls.md).
 - **NTSC or PAL timing.** See [NTSC and PAL](playing/configuration.md#how-do-i-switch-between-ntsc-and-pal).
@@ -116,10 +125,18 @@ See the [audio system guide](contributing/audio-system.md).
 
 ## Display
 
+- **Display pacing.** With FPS and pacing both on Auto, one picture can
+  cover several updates after a delay. Exact uses the system clock.
+  See [display timing](playing/configuration.md#how-do-i-switch-between-ntsc-and-pal).
+
 - **Widescreen.** New in 0.7. The original games are 320 pixels wide. OpenGGF
   supports 352 and 400 pixel wide modes, and wider modes of 528 and 800 pixels are
   experimental. Our accuracy tests still use the original 320 pixel picture. See
   [wider display aspect](playing/configuration.md#how-do-i-use-a-wider-display-aspect).
+- **Object capacity.** Widescreen EDGE can keep more objects active when the
+  native slots fill. At 4:3 and in widescreen NATIVE the default is the ROM limit,
+  unless a mutator such as full-inventory Ringfall needs more slots. You can
+  choose the capacity for ordinary play in [object slot settings](../../CONFIGURATION.md#object-slots).
 - **Window modes.** Choose windowed, borderless or fullscreen, with whole-number or
   fit scaling.
 - **Colour profiles.** Choose raw RGB, a Mega Drive analog ramp or soft NTSC, plus a
@@ -150,7 +167,7 @@ with a controller or a keyboard.
 
 It does not paint pixel art or edit the games' scripted events and bosses. See the
 [level editor guide](creating/level-editor.md). When you install the optional
-desktop app [OpenGGF Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor), it replaces
+desktop app [OpenGGF Editor](https://github.com/OpenGGF/OpenGGF-Editor), it replaces
 the built-in editor interface.
 
 ## Stageplay
@@ -173,8 +190,8 @@ Start with [the Stageplay guide](creating/stageplay.md) and
 
 ## Mods
 
-New in 0.7. Experimental. The mod API isn't final yet and may change before we
-publish it.
+OpenGGF 0.8 includes the first published Mod API, version 0.8.0. If you built
+a mod against the 0.7 candidate, rebuild it with the 0.8 Creator Kit.
 
 To change the original games, people patch assembly code inside the ROM. An OpenGGF
 mod is ordinary Java code instead. It holds only its own code and data, and loads the
@@ -185,8 +202,18 @@ art and music from the player's ROM, so you can share it without sharing Sega's 
 - **What mods can do.** Mods can replace music, reskin objects, add objects,
   characters, zones and whole campaigns, edit stock levels, or replace the whole
   screen with a different game that still uses the ROM's art and music.
-- **The `ggfmod` tool.** It converts, checks and packages mods.
-- **Builds.** Every build loads mods, including mods that contain code.
+- **[Discover](../modding/installing-mods.md#mods-bundled-with-openggf).** Browse
+  bundled examples offline. A **SOURCE** badge shows where to find the example
+  in the Creator Kit. Choose [**Online mods**](../modding/installing-mods.md#discover-a-data-pack)
+  to browse signed data packs. Downloads start switched off.
+- **[Settings → Mods](../modding/settings.md).** An enabled mod can provide
+  preferences and controller bindings in the hub.
+- **The [`ggfmod` tool](../modding/ggfmod.md).** Preview, convert, check and package mods.
+- **Builds.** Desktop builds load code mods. The Android app comes with the
+  [built-in mods](../../android/README.md#signed-release-with-the-built-in-mods),
+  all switched off until you turn them on in **Mods**. Two mods need the
+  desktop player. Android has no way to add the Doom WAD for **Will It Run?**
+  or launch the second program that **Stageplay Demo** needs.
 
 Start with the [mod creator handbook](../modding/index.md) or
 [installing mods](../modding/installing-mods.md).
@@ -203,7 +230,7 @@ The [`examples/`](../../examples/) folder holds complete mods that use the API.
 | [Flappy Tails](../../examples/flappy-tails/README.md) | One-button flying through five S3K zones |
 | [Hello Scene](../../examples/hello-scene/README.md) | The smallest full-screen mod, to start your own |
 | [Infinite Sonic](../../examples/infinite-sonic/README.md) | Endless courses built from Sonic 1's zones |
-| [Mutator Lab](../../examples/example-mutators/README.md) | Eleven gameplay modifiers for all three games |
+| [Mutator Lab](../../examples/example-mutators/README.md) | 16 effects each for Sonic 1 and Sonic 2, 18 for Sonic 3 & Knuckles and 11 for Sonic CD. Some effects depend on your character. |
 | [Putt Putt Paradise](../../examples/putt-putt-paradise/README.md) | Sonic 2 mini golf, with multiplayer |
 | [Robotnik Tower Defence](../../examples/robotnik-tower-defense/README.md) | Tower defence with badniks guarding Robotnik's base |
 | [Second Strike](../../examples/second-strike/README.md) | A prototype of a harder S3K campaign |
@@ -217,6 +244,23 @@ The [`examples/`](../../examples/) folder holds complete mods that use the API.
 | [Super Sonic Bros.](../../examples/super-sonic-bros/README.md) | A platform fighter for one to four players |
 | [Three Islands](../../examples/three-islands/README.md) | A turn-based RPG across all three games |
 | [Typing of the Hedgehog](../../examples/typing-of-the-hedgehog/README.md) | Type words to defeat badniks |
+| [Will It Run?](../../examples/will-it-run/README.md) | Doom, from the WAD you supply, with an optional Sonic look built from your ROMs |
+
+## Blue Spheres
+
+New in 0.8. Open **Extras > Blue Spheres** with Sonic & Knuckles and Sonic 1
+REV00 or REV01 in your ROM catalogue. It accepts separate ROM files, a combined
+S&K + Sonic 1 dump, or the S&K half of a Sonic 3&K or Knuckles in Sonic 2 dump
+alongside Sonic 1. The game starts at level 1.
+
+- **NO WAY!** Press any button to open the menu. The cartridge needs A, B and C
+  held together; OpenGGF accepts any button.
+- **Levels and codes.** Each cleared stage moves to the next level, and a perfect
+  stage (every ring collected) skips ten. Each level has a 12-digit code; pick
+  **CODE**, enter the digits and press Start to jump to that level.
+- **Sonic or Knuckles.** Press A, B or C on the menu to switch character.
+
+The supported Sonic 2 and Sonic 3 cartridges select their own lock-on games.
 
 ## Time Attack and multiplayer
 
@@ -226,9 +270,20 @@ New in 0.7. Experimental. Time Attack is a bundled mod. Open it from
 - **Solo runs.** Time your runs, retry instantly and race ghosts of your best times.
 - **Racing.** Host or join races on your local network, or browse public and private
   rooms on a master server. Every player needs the same engine build and ROM.
+- **Competition mode.** New in 0.8. A room can race in Competition mode instead of
+  Time Attack: everyone starts together, there are no restarts, and the first past
+  the post wins. The host picks the monitor rules and a cutoff after the first
+  finisher. Sonic 2 and Sonic 3&K acts work in either mode. Sonic 1 stays Time
+  Attack only.
+- **Sonic 3&K Competition arenas.** New in 0.8. Azure Lake, Balloon Park, Chrome
+  Gadget, Desert Palace and Endless Mine are Competition tracks. You race them alone
+  under the original five-lap rules, and lap times, total time and best lap are
+  ranked. The view is the original top half's camera, magnified twice, with
+  full-size characters and ghosts. Rooms without a verifier label their results
+  UNVERIFIED.
 - **Chat.** Players can chat, and an optional filter masks profanity.
 
-Time Attack comes with every build, including the native packages. See
+Time Attack comes with every desktop build, including the native packages. See
 [Time Attack](../../CONFIGURATION.md#time-attack-bundled-mod).
 
 ## Tools for developers and researchers
@@ -237,7 +292,7 @@ Time Attack comes with every build, including the native packages. See
   [testing](contributing/testing.md) and [headless testing](contributing/headless-testing.md).
 - **Trace replay and visual trace test mode.** Compare the engine with BizHawk
   recordings in tests, or watch a replay in the engine. The recording tools live in
-  [TraceChaser](https://git.openggf.com/OpenGGF/TraceChaser), an optional submodule.
+  [TraceChaser](https://github.com/OpenGGF/TraceChaser), an optional submodule.
 - **ROM tools.** Find and verify ROM offsets, test decompression and inspect art load
   lists. See [tooling](cross-referencing/tooling.md).
 - **Cross-referencing guides.** These guides map the engine to the disassembly. Start
@@ -247,10 +302,16 @@ Time Attack comes with every build, including the native packages. See
 
 ## Platforms and builds
 
-- **Operating systems.** OpenGGF runs on Windows, macOS and Linux, on any system with
-  an OpenGL 4.1 driver.
-- **Native packages.** Packages for Windows x64, Linux x64 and Apple Silicon macOS
-  need no Java install. They load mods that contain code and include Time Attack.
+- **[Android](../../android/README.md).** New in 0.8. The experimental app
+  needs Android 10 or later and OpenGL ES 3.0. It supports touch controls
+  and imports copies of your games. It includes the built-in mods, switched
+  off at first. Time Attack races solo on Android; LAN and online racing
+  need a desktop build.
+- **Operating systems.** OpenGGF needs OpenGL 3.3 core or later on
+  Windows and Linux, and 4.1 core on macOS.
+- **Native packages.** Windows x64 and Linux x64 packages run without
+  Java. On Apple Silicon, check the release for `OpenGGF-macos.zip` or
+  use the universal JAR. Native packages include Time Attack and load code mods.
   This support is new, so a mod that relies on unusual Java features may still need
   the `.jar` build.
 - **The JVM build.** The `.jar` build needs Java 25. It runs on every platform,

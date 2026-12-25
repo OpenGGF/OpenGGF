@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.GameServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.NativePositionOps;
@@ -14,7 +15,6 @@ import com.openggf.game.sonic3k.runtime.SozZoneRuntimeState;
 public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
     private final SozAct1Events act1=new SozAct1Events(this);
     private int[] wallDelayTable;
-    private byte[] shakeTable;
     private byte[] slideBlocks;
     private byte[] slideModes;
 
@@ -24,7 +24,6 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
             byte[] bytes = rom().readBytes(0x56AD2, 34);
             wallDelayTable = new int[17];
             for (int i = 0; i < 17; i++) wallDelayTable[i] = ((bytes[i * 2] & 255) << 8) | (bytes[i * 2 + 1] & 255);
-            shakeTable = rom().readBytes(0x4F424, 84);
             slideBlocks = rom().readBytes(0x74AC, 17);
             slideModes = rom().readBytes(0x74BD, 34);
         } catch (java.io.IOException failure) {
@@ -78,7 +77,7 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
             player.setGSpeed((short) velocity);
         }
         if (oldHigh != 0) player.setDirection(oldHigh < 0 ? Direction.LEFT : Direction.RIGHT);
-        player.setAnimationId(0x19);
+        player.setAnimationId(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds.HURT_INTRO);
         NativePositionOps.addYPosPreserveSubpixel(player, (byte) (player.getYRadius() - 0xE));
         player.applyCustomRadii(7, 0xE);
         player.clearRollingFlagPreserveRadii();
@@ -109,6 +108,17 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
         if (state.consumeSandCorkForegroundFlag() != 0) openAct2ForegroundPassage();
         updateAct2Sand(state, playerX, playerY);
         updateAct2BossBackground(state, playerX, frameCounter);
+    }
+
+    /** The path into the Golem room crosses the $22 switch at $41F6/$990
+     * (Levels/SOZ/Object Pos/1.bin). The first flat landing starts beyond it.
+     * word_1CD34 (sonic3k.asm:39779-39780) gives its half span. A rightward
+     * crossing sets priority at loc_1CE54 (sonic3k.asm:39880-39885).
+     * Only restore this for positioned starts on the far side of the switch. */
+    public void preparePyramidApproach(int centreX, int centreY) {
+        if (centreX >= 0x41F6 && centreY >= 0x990 - 0x80 && centreY < 0x990 + 0x80) {
+            spriteManager().getMainPlayable().setHighPriority(true);
+        }
     }
 
     private void initializeScreen(int act, int playerX, SozEventState events) {
@@ -227,7 +237,15 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
             camera().setMinY((short) 0x500);
             camera().setMaxY((short) 0x680);
             camera().setMaxYTarget((short) 0x680);
+            // A placed approach can already be lower than the new camera
+            // limit. Do not raise the minimum past that limit on its next pass.
+            if (com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(levelManager())
+                    && camera().getY() > camera().getMaxY()) {
+                camera().setY(camera().getMaxY());
+            }
             camera().setMaxX((short) 0x5140);
+            // Leave the rear open until loc_78230 (sonic3k.asm:159941-159955).
+            NativeViewportFraming.frameArena(camera());
             queueCustomResources(events, 0x1B0720, 0x1B0860);
             state.lighting().enterBossLight();
             for (int row = 7; row >= 0; row--) {
@@ -286,16 +304,9 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
     }
 
     void updateShake(SozEventState events, int levelFrameCounter) {
-        int flag = events.screenShakeFlag();
-        int offset = 0;
-        if (!spriteManager().getMainPlayable().getDead() && flag != 0) {
-            if (flag < 0) offset = shakeTable[20 + (levelFrameCounter & 63)] & 255;
-            else {
-                events.screenShakeFlag(--flag);
-                offset = shakeTable[flag];
-            }
-        }
-        events.screenShakeOffset(offset);
+        // ShakeScreen_Setup gates on Player_1+routine >= 6, which a drowning sink reaches before death.
+        events.advanceScreenShake(levelFrameCounter,
+                com.openggf.sprites.playable.NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(spriteManager().getMainPlayable()));
     }
 
     void queueCustomResources(SozEventState events, int blocksAddress, int artAddress) {

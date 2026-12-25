@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -78,10 +79,12 @@ class TestGraphCoveredIsolatedProbeClassification {
             "com.openggf.game.sonic3k.objects.TestAutomaticTunnelObjectInstance";
     private static final String LBZ_END_BOSS_TEST =
             "com.openggf.game.sonic3k.objects.TestLbzEndBossInstance";
+    private static final String LBZ_LAUNCH_TEST =
+            "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind";
     private static final String LBZ_FINAL_BOSS_1_TEST =
             "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance";
-    private static final String HCZ_MINIBOSS_ROCKET_TOUCH_GRAPH_TEST =
-            "com.openggf.game.sonic3k.objects.TestHczMinibossRocketTouchRewind";
+    private static final String HCZ_MINIBOSS_PARTS_GRAPH_TEST =
+            "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots";
     private static final String ICZ_BIG_SNOW_PILE_GRAPH_TEST =
             "com.openggf.game.sonic3k.objects.TestRewindFixS3KIczBigSnowPileCodec";
     private static final String S3K_NESTED_HURTBOX_GRAPH_TEST =
@@ -164,6 +167,8 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.AizEndBossWaterfallChild",
                 AIZ_END_BOSS_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.AizEndBossShipChild",
+                AIZ_END_BOSS_GRAPH_TEST,
+                "com.openggf.game.sonic3k.objects.AizEndBossHeadChild",
                 AIZ_END_BOSS_GRAPH_TEST);
 
         expected.forEach(this::assertGraphCovered);
@@ -220,7 +225,7 @@ class TestGraphCoveredIsolatedProbeClassification {
                 HCZ_END_BOSS_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.bosses.HczEndBossWaterColumn",
                 HCZ_END_BOSS_GRAPH_TEST,
-                "com.openggf.game.sonic3k.objects.bosses.HczEndBossEggCapsuleButton",
+                "com.openggf.game.sonic3k.objects.S3kUprightEggCapsuleButton",
                 S3K_SELF_CONTAINED_TRANSIENT_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.HCZCGZFanObjectInstance$FanPlatformChild",
                 HCZ_CGZ_FAN_GRAPH_TEST);
@@ -234,6 +239,8 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.HczTransitionBubbleInstance",
                 "com.openggf.game.sonic3k.objects.TestHczTransitionBubbleInstance",
                 "com.openggf.game.sonic3k.objects.MgzEndBossKnuxDrillChild",
+                "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance",
+                "com.openggf.game.sonic3k.objects.MgzEndBossKnuxDrillTrail",
                 "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance",
                 "com.openggf.game.sonic3k.objects.MgzEndBossRenderChild",
                 "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance",
@@ -297,7 +304,7 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic1.objects.badniks.Sonic1BombFuseInstance",
                 S1_BADNIK_CHILD_GRAPH_TEST,
                 "com.openggf.game.sonic1.objects.badniks.Sonic1CaterkillerBodyInstance",
-                S1_BADNIK_CHILD_GRAPH_TEST,
+                "com.openggf.game.sonic1.objects.badniks.TestS1CaterkillerChainRewind",
                 "com.openggf.game.sonic1.objects.badniks.Sonic1OrbinautBadnikInstance$OrbSpikeObjectInstance",
                 S1_BADNIK_CHILD_GRAPH_TEST,
                 "com.openggf.game.sonic1.objects.bosses.FZCylinder",
@@ -408,6 +415,15 @@ class TestGraphCoveredIsolatedProbeClassification {
     }
 
     @Test
+    void hydrocityMinibossPartsAndTheirHandoffHaveDestructiveRewindCoverage() {
+        for (String name : List.of("HczMinibossInstance$RocketChild", "HczMinibossInstance$EngineChild",
+                "HczMinibossInstance$RocketTouchChild", "HczMinibossInstance$DefeatExplosion",
+                "HczMinibossEndSignControl", "HczMinibossEndSignControl$PostResultsControl")) {
+            assertGraphCovered("com.openggf.game.sonic3k.objects." + name, HCZ_MINIBOSS_PARTS_GRAPH_TEST);
+        }
+    }
+
+    @Test
     void sonic3kMiscCoveredParentDependentRowsAreReportedAsGraphCovered() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.AizDisappearingFloorObjectInstance$BorderChild",
@@ -416,8 +432,6 @@ class TestGraphCoveredIsolatedProbeClassification {
                 LBZ1_CUTSCENE_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.CutsceneKnucklesLbz1RangeHelper",
                 LBZ1_CUTSCENE_GRAPH_TEST,
-                "com.openggf.game.sonic3k.objects.HczMinibossInstance$RocketTouchChild",
-                HCZ_MINIBOSS_ROCKET_TOUCH_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.IczBigSnowPileInstance",
                 ICZ_BIG_SNOW_PILE_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.IczIceSpikesObjectInstance$SpikeHurtChild",
@@ -590,8 +604,6 @@ class TestGraphCoveredIsolatedProbeClassification {
                         "TestS3kLbzPlayerLauncherGraphRewind"),
                 Map.entry("com.openggf.game.sonic3k.objects.LbzTubeElevatorInstance$OverlayChild",
                         "TestS3kLbzTubeElevatorGraphRewind"),
-                Map.entry("com.openggf.game.sonic3k.objects.MgzMinibossInstance$KnucklesSpikePlatformChild",
-                        "TestS3kNestedHurtboxGraphRewind"),
                 Map.entry("com.openggf.game.sonic3k.objects.MGZPulleyObjectInstance$PulleyChainChild",
                         "TestS3kMgzPulleyGraphRewind"),
                 Map.entry("com.openggf.game.sonic3k.objects.Sonic3kMonitorObjectInstance$MonitorContentsSlot",
@@ -638,21 +650,21 @@ class TestGraphCoveredIsolatedProbeClassification {
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzEndBossInstance$LbzEndBossTubeSegmentChild",
                         LBZ_END_BOSS_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggExplosionDebrisChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggMiniatureChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggSmokeChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggSmokePuffChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DebrisChild",
                         LBZ_FINAL_BOSS_1_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$EngineFlameChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$ExplosionSequencerChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$ExplosionShowerChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                        LBZ_LAUNCH_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$GunPodChild",
                         LBZ_FINAL_BOSS_1_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$HitSparkChild",
@@ -669,8 +681,8 @@ class TestGraphCoveredIsolatedProbeClassification {
                         LBZ_FINAL_BOSS_1_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$RobotnikHeadChild",
                         LBZ_FINAL_BOSS_1_TEST),
-                Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TailsCpuReleaseChild",
-                        LBZ_FINAL_BOSS_1_TEST),
+                Map.entry("com.openggf.game.sonic3k.objects.S3kNativeP2LockInstance",
+                        "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1GraphRewind"),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TopAttachmentChild",
                         LBZ_FINAL_BOSS_1_TEST),
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TurretSegmentChild",

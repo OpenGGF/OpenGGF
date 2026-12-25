@@ -394,6 +394,14 @@ public final class LrzFlameThrowerObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public int getTopLandingHalfWidth(PlayableEntity player, int collisionHalfWidth) {
+        // Obj_LRZFlameThrower gives both bodies width $18 (sonic3k.asm:89273-89278).
+        // loc_4402C passes $1B for a vertical nozzle, but loc_1E154 checks the
+        // original width again for a landing (sonic3k.asm:89464-89471,41651-41661).
+        return WIDTH_PIXELS;
+    }
+
+    @Override
     public SolidRoutineProfile getSolidRoutineProfile() {
         return SolidRoutineProfile.fullSolid(false);
     }

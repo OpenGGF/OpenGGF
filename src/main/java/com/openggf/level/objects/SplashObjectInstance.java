@@ -22,7 +22,8 @@ import java.util.List;
  * - Frames 0-9 are splash frames (Ani_obj08: byte_12CA6)
  * - Frame duration is 3 ticks per frame
  */
-public class SplashObjectInstance extends AbstractObjectInstance implements RewindRecreatable {
+public class SplashObjectInstance extends AbstractObjectInstance
+        implements RewindRecreatable, RomWorldPositionedObject {
     // Splash animation frames from obj08.asm Ani_obj08 (splash water)
     // byte_12CA6: dc.b 2, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, $FC
     // Frame duration is 2 (meaning 3 game ticks per frame)
@@ -90,6 +91,12 @@ public class SplashObjectInstance extends AbstractObjectInstance implements Rewi
     }
 
     @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // loc_18B54 (sonic3k.asm:34007-34010) sets render_flags bit 2.
+        updateDynamicSpawn((getX() + offsetX) & 0xFFFF, (getY() + offsetY) & 0xFFFF);
+    }
+
+    @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (isDestroyed() || renderer == null) {
             return;
@@ -97,7 +104,7 @@ public class SplashObjectInstance extends AbstractObjectInstance implements Rewi
 
         if (frameIndex >= 0 && frameIndex < SPLASH_FRAMES.length) {
             int mappingFrame = SPLASH_FRAMES[frameIndex];
-            renderer.drawFrame(mappingFrame, spawn.x(), spawn.y(), facingLeft, false);
+            renderer.drawFrame(mappingFrame, getX(), getY(), facingLeft, false);
         }
     }
 

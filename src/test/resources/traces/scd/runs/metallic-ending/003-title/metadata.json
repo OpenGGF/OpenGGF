@@ -1,0 +1,12 @@
+{
+  "trace_schema": 5,
+  "recorder": "native-bizhawk-headless",
+  "recorder_version": "3.0",
+  "game": "scd",
+  "trace_profile": "scd_title",
+  "recording_date": "2026-12-03",
+  "source_bk2": "metallic-ending-legal.bk2",
+  "source_bk2_sha256": "e409400ed93b977f6544ff2de4418872672e93fd216ee25c0f0ec98731826fe5",
+  "bk2_frame_offset": 42047,
+  "trace_frame_count": 360
+}

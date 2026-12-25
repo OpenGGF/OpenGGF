@@ -1,4 +1,3 @@
-#version 410 core
 
 // Debug color fragment shader for rendering debug primitives
 

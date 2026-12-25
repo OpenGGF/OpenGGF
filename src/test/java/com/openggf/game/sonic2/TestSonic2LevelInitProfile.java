@@ -11,6 +11,7 @@ import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.data.Rom;
 import com.openggf.level.LevelData;
+import com.openggf.level.Palette;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.timing.Sonic2PreBgmTimingModel;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.List;
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class TestSonic2LevelInitProfile {
@@ -101,14 +103,47 @@ public class TestSonic2LevelInitProfile {
     @Test
     public void levelLoadStepsContainsInitialPlcStepWithoutPostLoad() {
         List<InitStep> steps = profile.levelLoadSteps(new com.openggf.game.LevelLoadContext());
-        assertEquals(16, steps.size());
+        assertEquals(18, steps.size());
         assertEquals("InitGameModule", steps.get(0).name());
         assertEquals("ConfigureAudio", steps.get(1).name());
         assertEquals("QueueLevelEntryFadeOut", steps.get(2).name());
         assertEquals("ScheduleLevelMusic", steps.get(3).name(),
                 "the timing model must capture prior live state before load mutations");
         assertEquals("LoadLevelData", steps.get(4).name());
-        assertEquals("InitBackgroundRenderer", steps.get(15).name());
+        assertEquals("InitBackgroundRenderer", steps.get(16).name());
+        // Level_ChkWater fills the two reserved surface slots (s2.asm:4954-4959).
+        assertEquals("InstallWaterSurfaceObjects", steps.get(17).name());
+    }
+
+    @Test
+    void titleShowsBackgroundLinesUntilZoneMapsInstallTheLevelPalette() throws Exception {
+        audioRom = new Rom();
+        assertTrue(audioRom.open(requireSonic2Rom().getAbsolutePath()));
+        TestEnvironment.configureRomFixture(audioRom);
+        int index = LevelData.CHEMICAL_PLANT_2.getLevelIndex();
+        GameServices.level().initGameModule(index);
+        var game = assertInstanceOf(Sonic2.class, GameServices.level().getGame());
+        var program = game.nativeLevelProgram();
+        assertNotNull(program.maps());
+        var prefix = game.loadFreshLevelPrefix(index, true);
+        var expected = new Palette();
+        for (int line = 0; line < 2; line++) {
+            expected.fromSegaFormat(audioRom.readBytes(Sonic2Constants.SONIC_TAILS_PALETTE_ADDR
+                    + line * Palette.PALETTE_SIZE_IN_ROM, Palette.PALETTE_SIZE_IN_ROM));
+            assertTrue(prefix.getPalette(line).dataEquals(expected), "title line " + line);
+        }
+        prefix.materializeTitlePatterns();
+        var empty = new Palette();
+        assertTrue(prefix.getPalette(1).dataEquals(expected));
+        assertTrue(prefix.getPalette(2).dataEquals(empty));
+        assertTrue(prefix.getPalette(3).dataEquals(empty));
+
+        prefix.materializeTerrain();
+        var loaded = game.loadLevel(index);
+        assertFalse(prefix.getPalette(1).dataEquals(expected));
+        for (int line = 0; line < 4; line++) {
+            assertTrue(prefix.getPalette(line).dataEquals(loaded.getPalette(line)), "loaded line " + line);
+        }
     }
 
     @Test
@@ -218,7 +253,7 @@ public class TestSonic2LevelInitProfile {
         audioRom = new Rom();
         assertTrue(audioRom.open(requireSonic2Rom().getAbsolutePath()));
         audio.setRom(audioRom);
-        audio.setAudioProfile(audioProfile);
+        installAudio(audio, audioProfile);
         audio.setSoundMap(audioProfile.getSoundMap());
 
         List<InitStep> steps = profile.levelLoadSteps(new LevelLoadContext());
@@ -265,7 +300,7 @@ public class TestSonic2LevelInitProfile {
         ctx.setIncludePostLoadAssembly(true);
         List<InitStep> steps = profile.levelLoadSteps(ctx);
 
-        assertEquals(24, steps.size());
+        assertEquals(28, steps.size());
 
         // Original 12 ROM-aligned resource loading steps
         // (InitObjectManager + InitCameraBounds merged into InitObjectSystem)
@@ -280,25 +315,34 @@ public class TestSonic2LevelInitProfile {
         // Level_ClrRam zeroes RNG_seed after the level's LoadPLC calls
         // (docs/s2disasm/s2.asm:4802-4809).
         assertEquals("ResetRng", steps.get(6).name());
-        assertEquals("InitAnimatedContent", steps.get(7).name());
-        assertEquals("InitObjectSystem", steps.get(8).name());
-        assertEquals("InitGameplayState", steps.get(9).name());
-        assertEquals("InitRings", steps.get(10).name());
-        assertEquals("InitZoneFeatures", steps.get(11).name());
-        assertEquals("InitArt", steps.get(12).name());
-        assertEquals("InitPlayerAndCheckpoint", steps.get(13).name());
-        assertEquals("InitWater", steps.get(14).name());
-        assertEquals("InitBackgroundRenderer", steps.get(15).name());
+        assertEquals("DiscardPendingPlayerDma", steps.get(7).name());
+        // Level_ClrRam clears both player slots (docs/s2disasm/s2.asm:4806-4809), then
+        // InitPlayers fixes the roster before any art loads (docs/s2disasm/s2.asm:5177-5196).
+        assertEquals("AssembleNativeSidekickRoster", steps.get(8).name());
+        assertEquals("InitAnimatedContent", steps.get(9).name());
+        assertEquals("InitObjectSystem", steps.get(10).name());
+        assertEquals("InitGameplayState", steps.get(11).name());
+        assertEquals("InitRings", steps.get(12).name());
+        assertEquals("InitZoneFeatures", steps.get(13).name());
+        assertEquals("InitArt", steps.get(14).name());
+        assertEquals("InitPlayerAndCheckpoint", steps.get(15).name());
+        assertEquals("InitWater", steps.get(16).name());
+        assertEquals("InitBackgroundRenderer", steps.get(17).name());
 
         // Seven existing assembly steps plus the coalesced native speed-word initializer
-        assertEquals("RestoreCheckpoint", steps.get(16).name());
-        assertEquals("SpawnPlayer", steps.get(17).name());
-        assertEquals("ResetPlayerState", steps.get(18).name());
-        assertEquals("InitCamera", steps.get(19).name());
-        assertEquals("InitLevelEvents", steps.get(20).name());
-        assertEquals("SpawnSidekick", steps.get(21).name());
-        assertEquals("InitNativePlayerSpeedWords", steps.get(22).name());
-        assertEquals("RequestTitleCard", steps.get(23).name());
+        assertEquals("RestoreCheckpoint", steps.get(18).name());
+        assertEquals("SpawnPlayer", steps.get(19).name());
+        assertEquals("ResetPlayerState", steps.get(20).name());
+        assertEquals("InitCamera", steps.get(21).name());
+        // LevelSizeLoad / InitCam_SCZ clears the Sky Chase scroll state with the camera
+        // (docs/s2disasm/s2.asm:14665-14688, 15090-15093).
+        assertEquals("InitLevelScroll", steps.get(22).name());
+        assertEquals("InitLevelEvents", steps.get(23).name());
+        assertEquals("SpawnSidekick", steps.get(24).name());
+        assertEquals("InitNativePlayerSpeedWords", steps.get(25).name());
+        assertEquals("RequestTitleCard", steps.get(26).name());
+        // Level_ChkWater fills the two reserved surface slots (s2.asm:4954-4959).
+        assertEquals("InstallWaterSurfaceObjects", steps.get(27).name());
     }
 
     @Test

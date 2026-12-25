@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.ModManagerScreenHost;
 import com.openggf.game.MenuChrome;
 import com.openggf.graphics.MenuPixelFont;
@@ -7,7 +8,6 @@ import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.graphics.TexturedQuadRenderer;
 import com.openggf.mods.*;
 import com.openggf.mods.ui.ModManagerScreen;
-import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL;
 
 import java.nio.file.Files;
@@ -107,7 +107,7 @@ public final class ModManagerDesignCaptureTool {
     private static ModDescriptor descriptor(String id, String name, boolean code,
                                              List<ModDependency> dependencies, List<ModFinding> findings) {
         var manifest = new ModManifest(1, id, name, SemanticVersion.parse("1.2.0"), List.of("Example creator"),
-                "A new adventure with custom art and music.", VersionRange.parse(">=0.7.0 <0.8.0"),
+                "A new adventure with custom art and music.", VersionRange.parse(ModApiVersion.CURRENT.toString()),
                 ModType.PATCH, "s2", code ? "example.Moonlight" : null, dependencies, Map.of(), Map.of(),
                 null, OptionalInt.empty());
         return new ModDescriptor(Path.of(id + ".jar"), manifest, "a".repeat(64), code, findings);
@@ -131,10 +131,10 @@ public final class ModManagerDesignCaptureTool {
         glClear(GL_COLOR_BUFFER_BIT);
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        renderer.setProjectionMatrix(new Matrix4f().ortho2D(0, width, 0, 224).get(new float[16]));
+        renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, width, 0, 224));
         int margin = Math.max(0, (width - 320) / 2);
         if (margin > 0) MenuChrome.widePageFrame(font, width, margin);
-        renderer.setProjectionMatrix(new Matrix4f().ortho2D(-margin, width - margin, 0, 224).get(new float[16]));
+        renderer.setProjectionMatrix(OrthoMatrix.ortho2D(-margin, width - margin, 0, 224));
         screen.render();
         glFinish();
         ScreenshotCapture.captureAndSavePNG(width * scale, 224 * scale, out.resolve(name + ".png"));

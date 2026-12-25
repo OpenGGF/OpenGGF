@@ -12,11 +12,15 @@ import com.openggf.level.objects.ObjectSpawn;
 import java.util.List;
 
 /** Native Obj3F: fiery mappings, five eight-pass frames, no display during its init pass. */
-public final class S1BossExplosion extends ExplosionObjectInstance {
+public final class S1BossExplosion extends ExplosionObjectInstance
+        implements com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    // The last cylinder puff can still be animating when Eggman starts running.
+    @Override public boolean playingDefeat() { return !isDestroyed(); }
+
     private boolean initialized;
     private boolean displayThisPass;
 
-    S1BossExplosion(int x, int y, ObjectRenderManager renderer) {
+    public S1BossExplosion(int x, int y, ObjectRenderManager renderer) {
         super(Sonic1ObjectIds.EXPLOSION, x, y, renderer, Sonic1Sfx.BOSS_EXPLOSION.id);
     }
 

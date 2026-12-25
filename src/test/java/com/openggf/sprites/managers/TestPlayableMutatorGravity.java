@@ -178,7 +178,7 @@ class TestPlayableMutatorGravity {
         assertSame(PlayableMutatorPolicy.STOCK, PlayableSpriteInternalAccess.mutatorPolicy(afterLoad));
     }
 
-    @Test void forwardCallbackRunsOncePerOrdinaryDispatchIncludingUnpolledFrames() {
+    @Test void forwardCallbackRunsOncePerOrdinaryDispatchIncludingUnpolledFrames() throws Exception {
         var calls = new java.util.concurrent.atomic.AtomicInteger();
         var roster = new SpriteManager();
         SpriteManagerInternalAccess.bindMutatorPolicies(roster, new com.openggf.sprites.playable.PlayableMutatorPolicySource() {
@@ -187,6 +187,11 @@ class TestPlayableMutatorGravity {
             }
             @Override public void beforeForwardTick() { calls.incrementAndGet(); }
         });
+        var leader = airborne();
+        roster.addSprite(leader);
+        roster.runInitialTitlePlayer(leader);
+        assertEquals(0, calls.get(), "assembling player one cannot consume a pending mutator revision");
+        assertEquals(0, roster.getFrameCounter(), "title assembly precedes gameplay");
         roster.update(new com.openggf.control.InputHandler());
         assertEquals(1, calls.get());
         roster.updateWithoutInput();
@@ -214,7 +219,7 @@ class TestPlayableMutatorGravity {
         var modified = airborne();
         var rules = AbstractPlayableSprite.class.getDeclaredField("gameRules");
         rules.setAccessible(true);
-        rules.set(stock, module.getRules()); rules.set(modified, module.getRules());
+        rules.set(stock, module.getPolicies().rules()); rules.set(modified, module.getPolicies().rules());
         bind(modified, percent);
         move(stock); move(modified);
         assertEquals(-0x101 + acceleration, modified.getYSpeed());

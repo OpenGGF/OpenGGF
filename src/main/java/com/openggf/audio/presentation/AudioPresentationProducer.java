@@ -2,6 +2,7 @@ package com.openggf.audio.presentation;
 
 import com.openggf.audio.LiveCaptureAudioHandle;
 import com.openggf.audio.output.AudioPresentationSink;
+import com.openggf.audio.output.NoDeviceAudioSink;
 import com.openggf.audio.runtime.AudioFrameClock;
 import com.openggf.audio.runtime.PcmHistoryRing;
 import com.openggf.audio.session.SmpsDriverSession;
@@ -39,11 +40,13 @@ public final class AudioPresentationProducer {
     private final int frameRate;
     private final int maxStereoFrames;
     private final int crossfadeFrames;
+    private AudioPresentationProducer outgoing;
+    private int blendSamples, blendedSamples;
     private final AudioVoiceRegistry registry;
     private final AudioPresentationCommandQueue commands;
     private final AudioPresentationMixer mixer;
     private final AudioFrameClock clock;
-    private final PcmHistoryRing history;
+    private PcmHistoryRing history;
     private final short[] silence;
     private final short[] reversePcm;
     private final short[] forwardPcm;
@@ -57,11 +60,19 @@ public final class AudioPresentationProducer {
     private final IdentityTokenRegistry diagnosticIdentityTokens =
             new IdentityTokenRegistry();
     private final SmpsDriverSession smpsSession;
+    /* Presentation-only music/SFX balance last applied, 256 = unity (the mixer's and chips' default). */
+    private int musicGain = AudioPresentationMixer.UNITY_GAIN;
+    private int sfxGain = AudioPresentationMixer.UNITY_GAIN;
     private final AudioPresentationForwardService forwardService;
     private final Consumer<AudioCommand> forwardCommandSink;
     private final AudioPresentationCommandResolver forwardResolver;
     private final AudioCommandTimeline forwardTimeline;
     private final AudioPresentationParityProbe forwardParity;
+    // Used only during the synchronous boundary service inside non-reentrant present().
+    private final Consumer<AudioCommand> resolveRequestSink = this::resolveForwardRequest;
+    private AudioPresentationForwardService.ForwardBoundary resolvingBoundary;
+    private AudioPresentationCommandResolver.ResolutionBatch resolvingBatch;
+    private AudioPresentationCommandResolver.ResolutionResult resolvingResult;
 
     private AudioPresentationSink sink;
     private PcmHistoryRing.ReverseCursor reverseCursor;
@@ -73,6 +84,7 @@ public final class AudioPresentationProducer {
     private int sourceFrameSamples;
     private int sourceSampleRemainder;
     private boolean forwardSfxTrackStopped;
+    private boolean forwardMusicRestored;
     private Boolean forwardNativePauseConsumed;
     private int captureCount;
     private int recordedReplayCount;
@@ -108,10 +120,27 @@ public final class AudioPresentationProducer {
         sink.onReverseBoundary();
     }
 
+    private static final int MAX_PCM_OVERLAYS = 4;
+
+    private boolean canChangePcmOverlays() {
+        assertOwnerThread();
+        if (closed || presenting) return false;
+        // A failed close during presentation or off-thread must not strand a silent slot.
+        pcmOverlays.removeIf(ScenePcmSource::isClosed);
+        return true;
+    }
+
+    public boolean hasPcmOverlayCapacity() {
+        return canChangePcmOverlays() && pcmOverlays.size() < MAX_PCM_OVERLAYS;
+    }
+
+    public boolean pcmOverlaySlotsFull() {
+        return canChangePcmOverlays() && pcmOverlays.size() == MAX_PCM_OVERLAYS;
+    }
+
     /** Host-prepared additive voices; they share final PCM history, speaker and capture publication. */
     public void addPcmOverlay(ScenePcmSource source) {
-        assertOwnerThread(); assertOpen();
-        if (presenting || pcmOverlays.size() >= 4) throw new IllegalStateException("PCM overlay capacity unavailable");
+        if (!hasPcmOverlayCapacity()) throw new IllegalStateException("PCM overlay capacity unavailable");
         pcmOverlays.add(Objects.requireNonNull(source));
     }
 
@@ -294,6 +323,7 @@ public final class AudioPresentationProducer {
 
     public enum PresentationResult {
         COMMITTED,
+        COMMITTED_MUSIC_RESTORE,
         REQUEST_REJECTED
     }
 
@@ -312,6 +342,7 @@ public final class AudioPresentationProducer {
                             && forwardResolver != null
                     ? clock.captureSnapshot() : null;
             typedRequestRejected = false;
+            forwardMusicRestored = false;
             int stereoFrames = clock.samplesForNextFrame();
             short[] pcm;
             if (mode == PresentationMode.FORWARD) {
@@ -323,6 +354,7 @@ public final class AudioPresentationProducer {
                     return PresentationResult.REQUEST_REJECTED;
                 }
                 applyReleaseCrossfade(pcm, stereoFrames);
+                if (outgoing != null) mixOutgoing(pcm, stereoFrames);
                 if (scenePcmSource != null) {
                     scenePcmSource.render(pcm, stereoFrames);
                 }
@@ -379,7 +411,8 @@ public final class AudioPresentationProducer {
                     capture.onPresentationFrame(frameView);
                 }
             }
-            return PresentationResult.COMMITTED;
+            return forwardMusicRestored
+                    ? PresentationResult.COMMITTED_MUSIC_RESTORE : PresentationResult.COMMITTED;
         } finally {
             presenting = false;
             if (pendingSinkReplacement != null) {
@@ -1007,16 +1040,19 @@ public final class AudioPresentationProducer {
             commandBatch = commands.capturePendingBatch();
             smpsSession.applyCommand(new SmpsSessionCommand.StopAllSfx());
             registry.stopTransientVoices();
-            commands.applyPendingBatch(commandBatch,
-                    this::applyResolvedSessionCommand);
+            applySessionBatch(commandBatch, false);
             prepareSessionCommandCommit(
                     commandBatch, registryMutation, sessionMutation);
             registry.commitLiveMutation(registryMutation);
             registryCommitted = true;
+            boolean restoredOverride = smpsSession.restoredMusicOverrideInLiveMutation();
             smpsSession.commitLiveMutation(sessionMutation);
             sessionCommitted = true;
             commands.commitPendingBatch(commandBatch);
             commandsCommitted = true;
+            if (restoredOverride && forwardService != null) {
+                forwardService.onMusicOverrideRestored();
+            }
             publishSessionDiagnosticsQuarantined(registryMutation);
         } catch (RuntimeException failure) {
             if (registryMutation != null && !registryCommitted) {
@@ -1066,6 +1102,73 @@ public final class AudioPresentationProducer {
         }
     }
 
+    /** Check the proposed sink before moving any live capture or source ownership. */
+    public boolean canCrossfadeFrom(AudioPresentationProducer previous, int ticks, AudioPresentationSink replacement) {
+        if (closed || previous == null || previous.closed || previous == this || outgoing != null
+                || ticks <= 0 || ticks > Integer.MAX_VALUE / sampleRate
+                || smpsSession == null || previous.smpsSession == null
+                || previous.frameRate != frameRate || previous.sampleRate != sampleRate) return false;
+        assertOwnerBoundary();
+        previous.assertOwnerBoundary();
+        var target = replacement == null ? sink : replacement;
+        // Independent no-device presentations have no queued device buffers to transfer.
+        return previous.sink == target || previous.sink instanceof NoDeviceAudioSink && target instanceof NoDeviceAudioSink;
+    }
+
+    /**
+     * Keep a shared device sink or independent no-device sinks running while the
+     * retiring driver plays out, without admitting further requests to it.
+     * The mixed samples go through the ordinary history and capture taps.
+     */
+    public void crossfadeFrom(AudioPresentationProducer previous, int ticks) {
+        if (!canCrossfadeFrom(previous, ticks, null)) {
+            throw new IllegalArgumentException("Incompatible audio handoff");
+        }
+        blendSamples = Math.max(1, Math.multiplyExact(ticks, sampleRate) / frameRate);
+        blendedSamples = 0;
+        previous.sink = new NoDeviceAudioSink(sampleRate);
+        previous.retireOutgoing();
+        clock.restoreSnapshot(previous.clock.captureSnapshot());
+        // The retiring session supplies only a mixed tail. Move the single
+        // output timeline's backing store *after* compatibility checks. Its
+        // old samples must never become readable in the next world. Give the
+        // retired graph our scratch packet so close cannot wipe the new PCM.
+        var scratch = history;
+        history = previous.history;
+        previous.history = scratch;
+        history.startNewTimeline();
+        historyArmed = previous.historyArmed;
+        outgoing = previous;
+    }
+
+    private void mixOutgoing(short[] pcm, int frames) {
+        outgoing.smpsSession.setMixGains(musicGain, sfxGain);
+        // Keep the old voice/driver timing, including fractional playback, but
+        // never poll the request mailbox now owned by the new producer.
+        short[] tail;
+        outgoing.registry.beginRendering();
+        try {
+            tail = outgoing.mixSessionForwardAtRate(frames);
+        } finally {
+            outgoing.registry.endRendering();
+        }
+        for (int frame = 0; frame < frames && blendedSamples < blendSamples; frame++) {
+            int elapsed = ++blendedSamples;
+            int i = frame * CHANNELS;
+            pcm[i] = crossfade(tail[i], pcm[i], elapsed, blendSamples);
+            pcm[i + 1] = crossfade(tail[i + 1], pcm[i + 1], elapsed, blendSamples);
+        }
+        if (blendedSamples == blendSamples) retireOutgoing();
+    }
+
+    private void retireOutgoing() {
+        if (outgoing != null) {
+            var previous = outgoing;
+            outgoing = null;
+            previous.close();
+        }
+    }
+
     public void replaceSink(AudioPresentationSink sink) {
         assertOwnerThread();
         assertOpen();
@@ -1101,12 +1204,38 @@ public final class AudioPresentationProducer {
         return closed;
     }
 
+    /**
+     * Scales music and sound-effect output: PCM voices in the mixer, chip
+     * channels by the track kind that last drove them. Presentation only; the
+     * driver, snapshots and history inputs are unaffected.
+     */
+    public void setMixGains(int musicGain, int sfxGain) {
+        if (musicGain == this.musicGain && sfxGain == this.sfxGain) {
+            return;
+        }
+        this.musicGain = musicGain;
+        this.sfxGain = sfxGain;
+        mixer.setGains(musicGain, sfxGain);
+        if (smpsSession != null) {
+            smpsSession.setMixGains(musicGain, sfxGain);
+        }
+    }
+
+    /** Requests a live FM core switch on the active SMPS session, if present. */
+    public void setFmCore(com.openggf.audio.synth.FmCoreSelection target) {
+        Objects.requireNonNull(target, "target");
+        if (smpsSession != null) {
+            smpsSession.setFmCore(target);
+        }
+    }
+
     public void close() {
         assertOwnerThread();
         if (closed) {
             return;
         }
         closed = true;
+        retireOutgoing();
         pcmOverlays.clear();
         for (int index = 0; index < captureCount; index++) {
             CaptureHandle capture = captures[index];
@@ -1162,6 +1291,30 @@ public final class AudioPresentationProducer {
         }
     }
 
+    private void resolveForwardRequest(AudioCommand command) {
+        if (resolvingBoundary == null || resolvingBatch != null) {
+            throw new IllegalStateException("one request boundary produced multiple consequences");
+        }
+        AudioPresentationCommandResolver.ResolutionBatch candidate =
+                forwardResolver.beginResolutionBatch(resolvingBoundary.sfxHeaderTranspose());
+        resolvingBatch = candidate;
+        try {
+            resolvingResult = candidate.resolve(command, resolvingBoundary.packageTrack());
+            if (resolvingResult instanceof AudioPresentationCommandResolver.CompleteSuccess) {
+                resolvingBoundary.reserveOutcome(candidate.reservation());
+            }
+        } catch (RuntimeException failure) {
+            try {
+                candidate.rollback();
+            } catch (RuntimeException rollbackFailure) {
+                failure.addSuppressed(rollbackFailure);
+            }
+            resolvingBatch = null;
+            resolvingResult = null;
+            throw failure;
+        }
+    }
+
     private short[] presentSessionForward(int stereoFrames) {
         double phaseBefore = sourceFramePhase;
         int samplesBefore = sourceFrameSamples;
@@ -1184,44 +1337,22 @@ public final class AudioPresentationProducer {
         try {
             if (!loadBlocked && forwardService != null) {
                 forwardBoundary = forwardService.beginForwardBoundary();
+                forwardBoundary.setSfxBlockedBeforeDispatch(registry.blocksSfxBeforeDispatch());
                 if (forwardResolver == null) {
                     forwardBoundary.service(forwardCommandSink);
                 } else {
-                    AudioPresentationForwardService.ForwardBoundary
-                            activeBoundary = forwardBoundary;
-                    AudioPresentationCommandResolver.ResolutionBatch[] holder =
-                            new AudioPresentationCommandResolver.ResolutionBatch[1];
-                    AudioPresentationCommandResolver.ResolutionResult[] result =
-                            new AudioPresentationCommandResolver.ResolutionResult[1];
-                    forwardBoundary.service(command -> {
-                        if (holder[0] != null) {
-                            throw new IllegalStateException(
-                                    "one request boundary produced multiple consequences");
-                        }
-                        AudioPresentationCommandResolver.ResolutionBatch candidate =
-                                forwardResolver.beginResolutionBatch();
-                        holder[0] = candidate;
-                        try {
-                            result[0] = candidate.resolve(command);
-                            if (result[0] instanceof AudioPresentationCommandResolver
-                                    .CompleteSuccess) {
-                                activeBoundary.reserveOutcome(
-                                        candidate.reservation());
-                            }
-                        } catch (RuntimeException failure) {
-                            try {
-                                candidate.rollback();
-                            } catch (RuntimeException rollbackFailure) {
-                                failure.addSuppressed(rollbackFailure);
-                            }
-                            holder[0] = null;
-                            result[0] = null;
-                            throw failure;
-                        }
-                    });
-                    requestBatch = holder[0];
-                    if (result[0] instanceof AudioPresentationCommandResolver
-                            .Failure) {
+                    AudioPresentationCommandResolver.ResolutionResult result;
+                    resolvingBoundary = forwardBoundary;
+                    try {
+                        forwardBoundary.service(resolveRequestSink);
+                    } finally {
+                        requestBatch = resolvingBatch;
+                        result = resolvingResult;
+                        resolvingBoundary = null;
+                        resolvingBatch = null;
+                        resolvingResult = null;
+                    }
+                    if (result instanceof AudioPresentationCommandResolver.Failure) {
                         requestBatch.rollback();
                         forwardBoundary.rollback();
                         Arrays.fill(silence, 0,
@@ -1236,20 +1367,32 @@ public final class AudioPresentationProducer {
             if (forwardBoundary != null && forwardBoundary.nativePauseRequest() != null) {
                 applyResolvedSessionCommand(forwardBoundary.nativePauseRequest());
             }
-            if (!loadBlocked) {
+            if (!loadBlocked && !(forwardService instanceof com.openggf.audio.AudioNativePauseAccess.Mailbox
+                    && !(forwardService instanceof AudioRequestService)
+                    && smpsSession.nativePauseBlocksDirectRequests())) {
                 commandBatch = commands.capturePendingBatch();
-                commands.applyPendingBatch(commandBatch,
-                        this::applyResolvedSessionCommand);
+                applySessionBatch(commandBatch, true);
             }
             if (requestBatch != null) {
                 requestOutcome = requestBatch.apply();
                 forwardBoundary.applyOutcome(requestOutcome);
             }
+            boolean restoredOverride = smpsSession.restoredMusicOverrideInLiveMutation();
+            if (restoredOverride && forwardBoundary != null) {
+                forwardService.onMusicOverrideRestored();
+            }
+            boolean restoreWasPending = registry.musicOverrideRestorePending();
             registry.beginRendering();
             forwardSfxTrackStopped = false;
             forwardNativePauseConsumed = null;
             short[] pcm = mixSessionForwardAtRate(stereoFrames);
             registry.endRendering();
+            if (forwardBoundary != null && (forwardMusicRestored
+                    || (!restoreWasPending && registry.musicOverrideRestorePending()))) {
+                // Request state follows the coordination flag even when the
+                // voice itself requires a queued presentation restore.
+                forwardService.onMusicOverrideRestored();
+            }
             if (forwardBoundary != null && forwardNativePauseConsumed != null) {
                 forwardBoundary.onNativePauseConsumed();
             }
@@ -1268,7 +1411,7 @@ public final class AudioPresentationProducer {
                 forwardBoundary.prepareCommit();
                 List<AudioCommand> durableRequests =
                         List.of(requestOutcome.request());
-                timelineAppend = forwardTimeline.prepareAppend(durableRequests);
+                timelineAppend = forwardTimeline.prepareAppend(durableRequests, forwardBoundary.packageTrack());
                 parityCommit = forwardParity.prepareCommandSubmissions(
                         durableRequests.size());
             } else if (forwardBoundary != null && forwardResolver != null) {
@@ -1301,6 +1444,9 @@ public final class AudioPresentationProducer {
             if (forwardBoundary != null) {
                 requestReceipt = forwardBoundary.commit();
                 forwardCommitted = true;
+            }
+            if ((restoredOverride || forwardMusicRestored) && forwardBoundary == null && forwardService != null) {
+                forwardService.onMusicOverrideRestored();
             }
             if (requestBatch != null) {
                 requestBatch.publishDiagnostics(requestReceipt);
@@ -1376,16 +1522,19 @@ public final class AudioPresentationProducer {
         try {
             registryMutation = registry.captureLiveMutation();
             commandBatch = commands.capturePendingBatch();
-            commands.applyPendingBatch(commandBatch,
-                    this::applyResolvedSessionCommand);
+            applySessionBatch(commandBatch, false);
             prepareSessionCommandCommit(
                     commandBatch, registryMutation, sessionMutation);
             registry.commitLiveMutation(registryMutation);
             registryCommitted = true;
+            boolean restoredOverride = smpsSession.restoredMusicOverrideInLiveMutation();
             smpsSession.commitLiveMutation(sessionMutation);
             sessionCommitted = true;
             commands.commitPendingBatch(commandBatch);
             commandsCommitted = true;
+            if (restoredOverride && forwardService != null) {
+                forwardService.onMusicOverrideRestored();
+            }
             publishSessionDiagnosticsQuarantined(registryMutation);
         } catch (RuntimeException failure) {
             if (registryMutation != null && !registryCommitted) {
@@ -1432,6 +1581,23 @@ public final class AudioPresentationProducer {
         smpsSession.publishCommittedDiagnostics();
     }
 
+    private void applySessionBatch(AudioPresentationCommandQueue.PendingBatch batch,
+                                   boolean forward) {
+        // The jingle requests a restore inside the preceding track walk.
+        // Consume that saved flag directly so rewinding to its last note
+        // neither loses the restore nor replays a stale queue entry.
+        if (registry.musicOverrideRestorePending()) {
+            applyResolvedSessionCommand(new AudioPresentationCommand.RestoreMusicOverride());
+        } else if (forward) {
+            // A waiting song is dispatched on the pass after the restore.
+            var deferred = registry.readyDeferredMusic();
+            if (deferred != null) {
+                applyResolvedSessionCommand(deferred);
+            }
+        }
+        commands.applyPendingBatch(batch, this::applyResolvedSessionCommand);
+    }
+
     private void applyResolvedSessionCommand(
             AudioPresentationCommand command) {
         AudioPresentationSessionCommandApplier.apply(
@@ -1460,6 +1626,9 @@ public final class AudioPresentationProducer {
                     forwardSfxTrackStopped |= smpsSession.sfxTrackStoppedDuringService();
                     if (outcome == SmpsServiceOutcome.GLOBAL_STOP_CONSUMED) {
                         registry.clearForGlobalStopWithoutWrites();
+                    } else if (outcome == SmpsServiceOutcome.MUSIC_OVERRIDE_RESTORED) {
+                        registry.completeInServiceRestore();
+                        forwardMusicRestored = true;
                     }
                 }
             }
@@ -1477,9 +1646,7 @@ public final class AudioPresentationProducer {
                     Arrays.fill(smpsSourcePcm, sourceFrames * CHANNELS,
                             (sourceFrames + frames) * CHANNELS, (short) 0);
                 }
-                short[] chunk = mixer.mixPcmVoices(
-                        registry, frames, smpsSourcePcm, sourceFrames * CHANNELS);
-                System.arraycopy(chunk, 0, smpsSourcePcm, sourceFrames * CHANNELS, frames * CHANNELS);
+                mixer.mixPcmVoicesInPlace(registry, frames, smpsSourcePcm, sourceFrames * CHANNELS);
                 sourceFrames += frames;
             }
             sourceFramePhase = boundary ? 0 : end;
@@ -1488,6 +1655,10 @@ public final class AudioPresentationProducer {
         // The final packet is always one wall-clock frame long. Consume the
         // entire source interval, including the tail after the last picked
         // sample, so accelerated playback cannot lose time at every packet.
+        if (sourceFrames == stereoFrames) {
+            System.arraycopy(smpsSourcePcm, 0, forwardPcm, 0, stereoFrames * CHANNELS);
+            return forwardPcm;
+        }
         for (int output = 0; output < stereoFrames; output++) {
             int source = sourceFrames == 0 ? 0
                     : (int) ((long) output * sourceFrames / stereoFrames) * CHANNELS;

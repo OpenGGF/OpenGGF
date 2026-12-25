@@ -5,10 +5,6 @@ description: Turn a broad OpenGGF feature blueprint into coordinated delivery wh
 
 # Blueprint feature delivery
 
-Use T3 Orchestration when available, following its live instructions for
-provider/model discovery, delegation, child-task lifecycle, and result delivery.
-This skill supplies the project planning, ownership, and integration guidance.
-
 Identify the requested outcome, acceptance criteria, existing owners, and the
 few decisions that block implementation. Reuse an adequate supplied design or
 plan. For a small change, work directly; this skill does not require a team or
@@ -20,9 +16,9 @@ assumptions, file ownership, and verification. Choose existing runtime owners
 and the smallest accurate per-game extension rather than inventing frameworks
 for a hypothetical future migration.
 
-Delegate only concrete, independent work that can run alongside useful local
-work. Use available agent capacity and inherit session model preferences;
-no particular model, sidecar, or number of reviewers is required. Give workers
+Delegate only when authorised and when independent work can run alongside
+useful local work. Follow the host's current instructions for agent selection
+and lifecycle. Keep fast mode off unless explicitly requested. Give workers
 their objective, relevant context, owned files/worktree, dependencies, and
 verification command. Avoid overlapping edits; sequence changes to shared
 contracts before their consumers. Concurrent build/test work needs separate
@@ -42,7 +38,8 @@ high-risk boundaries and integration, without requiring repeated “green”
 self-review rituals. Fix blocking findings and make unresolved scope explicit.
 
 Follow root `AGENTS.md` for documentation, branch safety, baseline comparisons,
-merge, push, and cleanup. Use the current main-workspace branch as the integration
-base unless the user specifies otherwise. Existing authorization persists;
+PR delivery, push, and cleanup. Default to a PR against the targeted release
+branch (`develop` or `next`) from an isolated cow worktree; merge or direct
+integration requires the user's authorization. Existing authorization persists;
 this skill adds no final approval gate. Report the delivered behavior, important
 design decisions, test evidence, reconciled conflicts, and remaining limitations.

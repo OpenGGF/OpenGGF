@@ -124,7 +124,9 @@ need different padding. Labels can identify act/feature and setup when material;
 do not imply a positioned demonstration is a cold completion run.
 
 Choose an audio policy for the reel. Preserve genuine gameplay audio consistently
-or make gameplay evidence silent when its sources lack audio. Stageplay excerpts may
+or make gameplay evidence silent when its sources lack audio. Under one editorial
+bed, capture gameplay with `GameplayCaptureTool --audio --no-music` so each clip
+keeps its observed native SFX without bringing its own music. Stageplay excerpts may
 use authored ROM music/effects and creator-supplied voices, plus native SFX from
 the shared native world; distinguish authored cues from observed native events. Catalogue their
 sources and preserve the intended timing. Do not invent soundtrack licensing or let
@@ -141,11 +143,11 @@ Keep the old deliverable if assembly or verification fails.
 
 Every delivered OpenGGF highlights reel, promo or showcase must publish its
 production sources and external asset catalog to the public
-[OpenGGF-Media repository](https://git.openggf.com/OpenGGF/OpenGGF-Media).
+[OpenGGF-Media repository](https://github.com/OpenGGF/OpenGGF-Media).
 This is part of reel delivery, including follow-up edits; a local task folder
 alone does not satisfy it. Use a separate media-repository checkout and follow
-its [archive policy](https://git.openggf.com/OpenGGF/OpenGGF-Media/src/branch/main/docs/archive-policy.md)
-and [rebuilding guidance](https://git.openggf.com/OpenGGF/OpenGGF-Media/src/branch/main/docs/rebuilding.md).
+its [archive policy](https://github.com/OpenGGF/OpenGGF-Media/blob/main/docs/archive-policy.md)
+and [rebuilding guidance](https://github.com/OpenGGF/OpenGGF-Media/blob/main/docs/rebuilding.md).
 
 - Reuse the production's stable `projects/<id>/` directory. Preserve earlier
   revisions and identify final, superseded, rejected and unfinished material.

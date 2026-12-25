@@ -16,15 +16,16 @@ class TestSonic2SpecialStageSlotPool {
         for (int slot = 0; slot < 8; slot++) {
             assertEquals(slot, pool.claimFixed(slot, HUD, 0x5E, 0, slot, null).slot());
         }
-        for (int slot = 8; slot < 128; slot++) {
+        for (int slot = 8; slot <= 126; slot++) {
             Sonic2SpecialStageSlotPool.Handle handle = ring(pool);
             assertEquals(slot, handle.slot());
             assertEquals(0xB000 + slot * 0x40, handle.address());
         }
         Sonic2SpecialStageSlotPool.Snapshot full = pool.snapshot();
-        assertEquals(128, pool.size());
+        assertEquals(127, pool.size());
         assertFalse(pool.hasFreeDynamicSlot());
-        assertEquals(0xCFC0, pool.entryAt(127).address());
+        assertEquals(0xCF80, pool.entryAt(126).address());
+        assertNull(pool.entryAt(127));
         assertNull(ring(pool));
         assertEquals(full.entries(), pool.entries());
         assertArrayEquals(full.generations(), pool.snapshot().generations());
@@ -51,7 +52,7 @@ class TestSonic2SpecialStageSlotPool {
         while (pool.hasFreeDynamicSlot()) {
             last = ring(pool);
         }
-        assertEquals(127, last.slot());
+        assertEquals(126, last.slot());
         assertTrue(pool.release(current));
         assertNull(pool.allocateAfterCurrent(last, OBJECT_SHADOW, 0x60, 5, 0, last));
         assertEquals(9, ring(pool).slot());
@@ -149,7 +150,7 @@ class TestSonic2SpecialStageSlotPool {
         pool.release(last);
         noCapacity.initializeNativeOwner();
         assertNull(noCapacity.getNativeShadowHandle());
-        assertEquals(119, pool.size());
+        assertEquals(118, pool.size());
     }
 
     @Test

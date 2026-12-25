@@ -1,14 +1,15 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.level.objects.ObjectVisualFacing;
-
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.BreakableSpikes;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -30,7 +31,7 @@ import java.util.List;
  * {@code Map_HCZConveyorSpike}, {@code ArtTile_HCZSpikeBall}.</p>
  */
 public class HCZConveyorSpikeObjectInstance extends AbstractObjectInstance
-        implements RewindRecreatable, TouchResponseProvider, ObjectVisualFacing.NonDirectional {
+        implements BreakableSpikes, RewindRecreatable, TouchResponseProvider, ObjectVisualFacing.NonDirectional {
 
     private static final String ART_KEY = Sonic3kObjectArtKeys.HCZ_CONVEYOR_SPIKE;
 
@@ -40,30 +41,9 @@ public class HCZConveyorSpikeObjectInstance extends AbstractObjectInstance
     private static final int COLLISION_FLAGS = 0x8B;
     private static final int SPEED = 2;
     private static final int TRACK_Y_OFFSET = 0x18;
-    private static final int CAMERA_MARGIN = 0x280;
     private static final int RIGHT_ARC_START_ANGLE = 0x40;
     private static final int ARC_MASK = 0x7E;
     private static final int ARC_Y_TABLE_OFFSET = 0x20;
-
-    // Shared HCZ conveyor bounds table (word_31124, also used by Obj_HCZConveyorBelt).
-    private static final int[][] BELT_BOUNDS = {
-            {0x0B28, 0x0CD8},
-            {0x0BA8, 0x0CD8},
-            {0x0BA8, 0x0CD8},
-            {0x0EA8, 0x1058},
-            {0x11A8, 0x12D8},
-            {0x1928, 0x19D8},
-            {0x21A8, 0x2358},
-            {0x21A8, 0x2358},
-            {0x22A8, 0x2458},
-            {0x23A8, 0x2558},
-            {0x2528, 0x26D8},
-            {0x26A8, 0x27D8},
-            {0x26A8, 0x2958},
-            {0x2728, 0x28D8},
-            {0x3328, 0x3458},
-            {0x3328, 0x33D8},
-    };
 
     // Curve table word_31664. The ROM indexes this with byte offsets (0,2,4...),
     // and reads Y from the same table at +$20 bytes.
@@ -99,9 +79,8 @@ public class HCZConveyorSpikeObjectInstance extends AbstractObjectInstance
 
     public HCZConveyorSpikeObjectInstance(ObjectSpawn spawn) {
         super(spawn, "HCZConveyorSpike");
-        int[] bounds = BELT_BOUNDS[spawn.subtype() & 0x0F];
-        this.leftBound = bounds[0];
-        this.rightBound = bounds[1];
+        this.leftBound = HCZConveyorBeltObjectInstance.beltLeft(spawn.subtype());
+        this.rightBound = HCZConveyorBeltObjectInstance.beltRight(spawn.subtype());
         this.centerX = spawn.x();
         this.centerY = spawn.y();
         this.currentX = spawn.x();
@@ -134,13 +113,17 @@ public class HCZConveyorSpikeObjectInstance extends AbstractObjectInstance
 
         updateDynamicSpawn(currentX, currentY);
 
-        int cameraX = services().camera().getX() & 0xFF80;
-        int leftCheck = (leftBound & 0xFF80) - CAMERA_MARGIN;
-        int rightCheck = rightBound & 0xFF80;
-        if (cameraX < leftCheck || cameraX > rightCheck) {
-            setDestroyed(true);
+        // HCZConveyorSpike_DisplayOrDelete (sonic3k.asm:66760-66782)
+        // tests the two ends of the belt, even if this spike is far behind.
+        if (HCZConveyorBeltObjectInstance.outsideBeltRange(
+                services().camera().getX(), viewportWidth(), leftBound, rightBound)) {
+            ObjectLifetimeOps.destroyRespawnableOffscreen(this);
         }
     }
+
+    @Override public boolean usesCustomOutOfRangeCheck() { return true; }
+    @Override public int getOnScreenHalfWidth() { return WIDTH_PIXELS; }
+    @Override public int getOnScreenHalfHeight() { return HEIGHT_PIXELS; }
 
     private void updateMoveRight() {
         currentX += SPEED;

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.internal.CarriedShieldAnimation;
 import com.openggf.game.GameModule;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.ObjectArtProvider;
@@ -14,7 +15,6 @@ import com.openggf.level.Pattern;
 import com.openggf.sprites.animation.SpriteAnimationSet;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import java.util.List;
 
@@ -22,7 +22,7 @@ import java.util.List;
  * Lightning Shield visual object for S3K.
  * Uses DPLC-driven ROM art with animation scripts from Ani_LightningShield.
  */
-public class LightningShieldObjectInstance extends ShieldObjectInstance {
+public class LightningShieldObjectInstance extends ShieldObjectInstance implements CarriedShieldAnimation {
     private static final int REAR_FRAME_THRESHOLD = 0x0E;
 
     private final ShieldAnimationArtLifecycle animationLifecycle = new ShieldAnimationArtLifecycle(0);
@@ -64,13 +64,12 @@ public class LightningShieldObjectInstance extends ShieldObjectInstance {
             return;
         }
         animationLifecycle.ensureArtLoaded(this::loadShieldArt);
-        PlayerSpriteRenderer dplcRenderer = animationLifecycle.renderer();
-        if (dplcRenderer != null) {
+        if (animationLifecycle.hasArt()) {
             AbstractPlayableSprite player = ((AbstractPlayableSprite) getPlayer());
             if (player == null) return;
             int cx = player.getCentreX();
             int cy = player.getCentreY();
-            dplcRenderer.drawFrame(animationLifecycle.mappingFrame(), cx, cy, false, shieldRenderVFlip());
+            animationLifecycle.draw(cx, cy, false, shieldRenderVFlip());
             return;
         }
         if (hasRenderer()) {
@@ -153,7 +152,31 @@ public class LightningShieldObjectInstance extends ShieldObjectInstance {
         return RenderPriority.clamp(animationLifecycle.mappingFrame() >= REAR_FRAME_THRESHOLD ? 4 : 1);
     }
 
+    @Override public Cursor shieldCursor() {
+        return animationLifecycle.captureRewindStateValue();
+    }
+
+    @Override public void resumeShield(Cursor cursor) {
+        animationLifecycle.restoreRewindStateValue((ShieldAnimationArtLifecycle.RewindState) cursor);
+    }
+
+    @Override public Playback detachedPlayback() {
+        var override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.LIGHTNING_SHIELD);
+        var art = override != null ? override.streamed()
+                : getS3kArtProvider().getShieldArtSet(Sonic3kObjectArtKeys.LIGHTNING_SHIELD);
+        return animationLifecycle.detachedPlayback(art, REAR_FRAME_THRESHOLD, false);
+    }
+
+    @Override public Pose shieldPose() {
+        var player = (AbstractPlayableSprite) getPlayer();
+        if (!isShieldVisible() || ShieldAnimationArtLifecycle.elementalAnimationFrozen(player)) return null;
+        animationLifecycle.ensureArtLoaded(this::loadShieldArt);
+        return animationLifecycle.pose(animationLifecycle.mappingFrame() >= REAR_FRAME_THRESHOLD, false, shieldRenderVFlip());
+    }
+
     private ShieldAnimationArtLifecycle.Art loadShieldArt() {
+        StreamedArtOverride override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.LIGHTNING_SHIELD);
+        if (override != null) return new ShieldAnimationArtLifecycle.Art(override);
         Sonic3kObjectArtProvider artProvider = getS3kArtProvider();
         if (artProvider == null) {
             return null;
@@ -169,7 +192,7 @@ public class LightningShieldObjectInstance extends ShieldObjectInstance {
         GameModule module = services().gameModule();
         if (module == null) return null;
         ObjectArtProvider provider = module.getObjectArtProvider();
-        return (provider instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
+        return (Sonic3kObjectArtProvider.of(provider) instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
     }
 
     /**

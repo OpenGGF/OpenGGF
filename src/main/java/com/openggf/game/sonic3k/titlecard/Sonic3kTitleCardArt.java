@@ -56,8 +56,7 @@ public final class Sonic3kTitleCardArt {
         place(tiles, PatternDecompressor.kosinskiModuled(rom, Sonic3kConstants.ART_KOSM_TITLE_CARD_RED_ACT_ADDR), 0);
         place(tiles, PatternDecompressor.kosinskiModuled(rom, Sonic3kConstants.ART_KOSM_TITLE_CARD_S3K_ZONE_ADDR),
                 Sonic3kConstants.VRAM_TITLE_CARD_ZONE_TEXT - base);
-        int number = act == 0 ? Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM1_ADDR
-                : Sonic3kConstants.ART_KOSM_TITLE_CARD_NUM2_ADDR;
+        int number = Sonic3kTitleCardMappings.actNumberArt(zone, act);
         place(tiles, PatternDecompressor.kosinskiModuled(rom, number), Sonic3kConstants.VRAM_TITLE_CARD_ACT_NUM - base);
         int letters = Sonic3kTitleCardMappings.zoneArtIndex(zone, act);
         place(tiles, PatternDecompressor.kosinskiModuled(rom, Sonic3kConstants.TITLE_CARD_ZONE_ART_ADDRS[letters]),

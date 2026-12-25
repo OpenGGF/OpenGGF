@@ -305,7 +305,7 @@ class TestTraceRunReplayWalkerControlFlow {
         assertEquals(GameMode.BONUS_STAGE, TraceRunReplayWalker.expectedMode(segment("bonus_stage")));
         assertEquals(GameMode.SPECIAL_STAGE, TraceRunReplayWalker.expectedMode(segment("special_stage")));
 
-        // SS-interior policy v1: only special_stage is advance-uncompared.
+        // Only a special stage switches from the level comparator to a stage-specific reader.
         assertTrue(TraceRunReplayWalker.isUncomparedInterior(segment("special_stage")));
         assertFalse(TraceRunReplayWalker.isUncomparedInterior(segment("bonus_stage")));
         assertFalse(TraceRunReplayWalker.isUncomparedInterior(segment("level")));
@@ -422,6 +422,17 @@ class TestTraceRunReplayWalkerControlFlow {
     }
 
     @Test
+    void consumedBonusRequestRetainsItsOwnTypeAndPhysicalRow() {
+        var hooks = new StubHooks();
+        var probe = new TraceRunReplayWalker.BoundaryProbe(hooks);
+        probe.arm(boundaryOfKind("starpost_bonus", 100));
+        probe.observeSignal(new RunBoundarySignal.BonusRequest(90, BonusStageType.GUMBALL));
+        assertNull(hooks.peekBonusRequest());
+        assertEquals(90, probe.observation().observedBk2Frame());
+        assertEquals(BonusStageType.GUMBALL, probe.observation().bonusType());
+    }
+
+    @Test
     void awaitBoundaryObservesSpecialStageRequestRaisedAfterFrameCallback() {
         var hooks = new StubHooks();
         hooks.specialRequestAfterCallbackFrame = 1700;
@@ -467,6 +478,35 @@ class TestTraceRunReplayWalkerControlFlow {
         var boundary = boundaryOfKind("starpost_bonus", 1750);
         var obs = TraceRunReplayWalker.awaitBoundary(probe, boundary, NO_CAP, hooks::step);
         assertFalse(obs.observed());
+    }
+
+    @Test
+    void preparedLevelLoadCanFinishAfterTheBoundaryObservationWindow() {
+        var hooks = new StubHooks();
+        var probe = new TraceRunReplayWalker.BoundaryProbe(hooks);
+        hooks.installedProbe = probe;
+        int entry = 500;
+        int completion = entry + TraceRunReplayWalker.LATE_BOUNDARY_GRACE_FRAMES + 15;
+        int destinationStart = completion + 25;
+        var boundary = boundaryOfKind("level_advance", entry);
+        var destination = new RunPlaybackObservation.LevelIdentity(2, 1, 1, 0);
+        var observation = TraceRunReplayWalker.awaitBoundary(probe, boundary, NO_CAP, () -> {
+            hooks.step();
+            if (hooks.frame == completion) {
+                probe.observeSignal(new RunBoundarySignal.LevelLoaded(
+                        entry, RunLevelLoadCause.LEVEL_ADVANCE, destination));
+            }
+        }, frame -> frame >= entry && frame < destinationStart);
+
+        assertTrue(observation.observed());
+        assertEquals(entry, observation.observedBk2Frame());
+        assertEquals(completion, hooks.frame);
+
+        hooks.frame = 0;
+        var unfinished = TraceRunReplayWalker.awaitBoundary(probe, boundary, NO_CAP, hooks::step,
+                frame -> frame >= entry && frame < destinationStart);
+        assertFalse(unfinished.observed());
+        assertEquals(destinationStart, hooks.frame);
     }
 
     @Test

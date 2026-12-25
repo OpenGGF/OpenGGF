@@ -84,7 +84,7 @@ public final class RacingDeploymentSmokeTool {
                 "data", data.toAbsolutePath().toString(), "player", identity.fingerprint())));
     }
 
-    private static PreparedAttempt replay(Path rom, Path moviePath, int movieStart) throws Exception {
+    static PreparedAttempt replay(Path rom, Path moviePath, int movieStart) throws Exception {
         var movie = new Bk2MovieLoader().load(moviePath);
         if (movieStart < 0 || movieStart >= movie.getFrameCount()
                 || movie.getFrameCount() - movieStart > AttemptInputRecording.MAX_FRAMES) {
@@ -155,15 +155,11 @@ public final class RacingDeploymentSmokeTool {
                     events.waitUntil(streamStart + frame * 1_000_000_000L / 60);
                     publisher.onFrame(attempt.frames().get(frame));
                 }
-                publisher.finishAttempt();
-                String ghostHash = HexFormat.of().formatHex(publisher.streamHashSha256());
-                if (!ghostHash.equals(attempt.result().ghostStreamHashHex())) {
-                    throw new IllegalStateException("published frames differ from replay output");
-                }
-                String inputHash = HexFormat.of().formatHex(attempt.recording().sha256());
+                var finish = attempt.finish(publisher);
+                race.sendControl(finish);
+                String ghostHash = finish.ghostStreamHashHex();
+                String inputHash = finish.inputRecordingHashHex();
                 var result = attempt.result();
-                race.sendControl(new ControlMessage.AttemptFinish(1, result.finalTimeFrames(),
-                        result.firstInputFrame(), result.finishFrame(), inputHash, ghostHash, null));
                 var request = (ControlMessage.RecordingRequest) events.await(
                         message -> message instanceof ControlMessage.RecordingRequest, 10_000);
                 if (request.attemptId() != 1 || !inputHash.equals(request.expectedHashHex())) {
@@ -217,8 +213,19 @@ public final class RacingDeploymentSmokeTool {
 
     private static int effectivePort(URI uri) { return uri.getPort() < 0 ? 443 : uri.getPort(); }
 
-    private record PreparedAttempt(AttemptInputRecording recording, List<GhostFrame> frames,
-                                   AttemptReplayHarness.Result result) { }
+    record PreparedAttempt(AttemptInputRecording recording, List<GhostFrame> frames,
+                           AttemptReplayHarness.Result result) {
+        ControlMessage.AttemptFinish finish(GhostStreamPublisher publisher) {
+            publisher.finishAttempt();
+            String ghostHash = HexFormat.of().formatHex(publisher.streamHashSha256());
+            if (!ghostHash.equals(result.ghostStreamHashHex())) {
+                throw new IllegalStateException("published frames differ from replay output");
+            }
+            return new ControlMessage.AttemptFinish(1, result.finalTimeFrames(),
+                    result.firstInputFrame(), result.finishFrame(), result.lapFrames(), result.splitFrames(),
+                    HexFormat.of().formatHex(recording.sha256()), ghostHash, null);
+        }
+    }
 
     private record Arguments(String mode, Map<String, String> values) {
         static Arguments parse(String[] args) {

@@ -1,215 +1,360 @@
-# Choose a mod-authoring task
+# Task recipes
 
-Start with [setup and your first project](getting-started.md). The unpublished
-0.7.0 candidate is mutable: use engine, SDK and (for tests) testkit from the same
-source commit. Matching version labels or filenames are insufficient; follow the
-[artifact identity and test setup](testing.md). Validate the exact jar you will
-install. The recipes below are starting points, not new API promises.
+Use this page when you know what you want to build and need the best place to start. Each recipe has
+a small first change, the reason for doing it that way, and what to test. They assume you've
+[set up the kit](getting-started.md) and finished [the object lesson](quickstarts/object.md) or
+something like it. If you haven't written a mod before, choose a lesson from the
+[handbook's front page](index.md) instead.
 
-| Request | Smallest supported starting point |
+| I want to | Start with |
 |---|---|
-| [Put a badnik in a stock act](#badnik-in-a-stock-act) | Owned factory plus a decoded placement binding; true additions need expert assembly |
-| [Change one character's movement](#one-characters-movement) | Scoped immutable physics transform |
-| [Hold gameplay for a menu](#hold-gameplay-for-a-menu) | Captured frame controller with HOLD/native admission |
-| [Keep an upgrade between sessions](#persistent-upgrade) | Owner storage plus a validated save slot |
-| [Reuse a parameterized native enemy](#parameterized-native-enemy) | Supported factory and finite recipe |
-| [Build an original act or campaign](#original-act-or-campaign) | Editor export; code runtime only when needed |
+| [Put a badnik in an original level](#badnik-in-a-stock-act) | A placement plan, or a swap for an original enemy |
+| [Change how one character moves](#one-characters-movement) | A small edit to that character's physics |
+| [Stop the game while a menu is open](#hold-gameplay-for-a-menu) | A frame controller |
+| [Keep an upgrade between sessions](#persistent-upgrade) | A save slot in the mod's own storage |
+| [Reuse an original enemy with a twist](#parameterized-native-enemy) | A ready-made enemy factory |
+| [Build an original act or campaign](#original-act-or-campaign) | The level editor |
 
-Read one recipe and its linked source first. Keep expert Java/provider overrides
-when the small helper cannot express the requested behavior. Explain the extra
-contract being assumed; never invent a hook or treat an internal class as public
-because it happens to be on the engine classpath.
+These words come up a lot.
+
+- **Stock** and **native** both mean from the original game.
+- A **factory** is a small piece of code that makes a new object when the engine asks for one.
+- An **owner** is the mod that added something. The engine works this out itself.
+- **Rewind** takes the game back a few seconds. Anything that can change during play has to be saved
+  for it, which is called **capturing** the state.
+
+Read one recipe and the source it links to before you write anything. Only use classes that the API
+documents. An engine class isn't part of the API just because your code can see it, and the kit's
+build rejects unsupported ones.
 
 ## Badnik in a stock act
 
-**Own the factory; let the stock loader own the act.** Register a local key with
-[ModContext](../../src/main/java/com/openggf/mods/code/ModContext.java).registerObject, then use `decodedLevelPatch` with
-[LevelPatch](../../src/main/java/com/openggf/level/LevelPatch.java).empty().nativePlacements().forZone(...).select(...).bind(localKey).
-This replaces selected native placements with your verified owner's factory while
-retaining the stock decoded level. Gate the original inventory where acts share a
-zone; `forZone` alone does not select an act. See only `register` and
-`nativeOpening` in [SecondStrikeMod](../../examples/second-strike/src/main/java/secondstrike/SecondStrikeMod.java).
+### Start here
 
-For an original enemy, start from [SampleBadnik](../../src/test/resources/mods/sample-mod-src/project/src/main/java/example/phase2sample/SampleBadnik.java)
-and the [object quickstart](quickstarts/object.md). Use injected `services()` after
-construction, owned baked art and public movement/destruction helpers. Keep mutable
-state on the instance, supply `ModRewindRecreatable`, and verify that custom fields
-and relationships restore through the actual object snapshot path. Never use
-static gameplay state or allocate a stock numeric object id for a mod factory.
+Follow [the object lesson](quickstarts/object.md). It registers an enemy and places it in Emerald
+Hill with one call.
 
-**Limit:** `nativePlacements()` admits factory bindings and original-ring retention,
-not appended, moved or arbitrary rewritten native objects. If “add” means an extra
-slot rather than replacing one, the binding recipe is insufficient. Expert
-[GameModule](../../src/main/java/com/openggf/game/GameModule.java).loadLevelOverride / transformDecodedLevel and
-[MutableLevel](../../src/main/java/com/openggf/level/MutableLevel.java).snapshot / addObjectSpawn remain available for deliberate level
-assembly, with unique stable placement identities and owner/key pairs. Such a
-snapshot is not a guarantee of native zone scripts or every concrete-level service;
-verify host events, camera, water, collision and load/respawn before claiming support.
-Do not disguise a replacement as an addition.
+```java
+context.registerLevelPlacementPlan(0, new LevelPlacementPlan(
+        new LevelPlacementPlan.Bounds(240, 620, 280, 660),
+        List.of(),
+        List.of(new LevelPlacementPlan.ObjectAddition("sample-badnik", 260, 644, 0, 0))));
+```
 
-**Verify:** use [TestNativeDecodedPlacementPatchHost](../../src/test/java/com/openggf/mods/code/TestNativeDecodedPlacementPatchHost.java) and
-[TestNativeDecodedPlacementPatchRom](../../src/test/java/com/openggf/level/TestNativeDecodedPlacementPatchRom.java) as boundary references; add your own packed-mod
-registration, selected/unselected act, collision/defeat, respawn and full-session
-capture/restore/replay checks. Test the target ROM with an absolute path. A factory
-registration pass alone proves neither placement nor a playable encounter.
+This works for Sonic 2 and Sonic 3 & Knuckles. The first number picks the level, and positions are
+the centre of the object. Any original ring inside `Bounds` disappears unless you list it, so keep
+the box small. See [native placements](content-mods.md#bounded-native-placements) for the limits.
+
+### Swap an original enemy for yours
+
+This keeps the original position and changes what appears there. It uses `decodedLevelPatch` with
+[LevelPatch](../../src/main/java/com/openggf/level/LevelPatch.java).
+
+```java
+context.decodedLevelPatch("my-swap", LevelPatch.empty().nativePlacements()
+        .forZone(zone)
+        .select(spawn -> spawn.x() == originalX && spawn.y() == originalY)
+        .bind("sample-badnik"));
+```
+
+`select` picks the original objects to replace and `bind` names your factory. `forZone` covers every
+act in the zone, so make `select` exact or use `whenInventory` to check which act you're in. The
+`register` and `nativeOpening` methods in
+[SecondStrikeMod](../../examples/second-strike/src/main/java/secondstrike/SecondStrikeMod.java) show a
+real one.
+
+### Why do it this way
+
+The level loads exactly as it always did, with its own terrain, events and art. You only change the
+list of objects. `nativePlacements()` can add your objects, swap in your factories and choose which
+original rings to keep. It can't move, delete or rewrite original objects in other ways.
+
+`LevelPatch` also has `addObject`, but take care with it. It puts new objects at the end of the
+level's list. Sonic 1, 2 and 3 & Knuckles read that list in order, so an object added near the start
+of a level may never appear. Use a placement plan for those.
+
+If you need to change much more, experts can assemble a level through
+[GameModule](../../src/main/java/com/openggf/game/GameModule.java) and
+[MutableLevel](../../src/main/java/com/openggf/level/MutableLevel.java)`.snapshot`. That doesn't promise
+that the zone's original scripts will still work, so you'd have to test events, camera, water,
+collision and reloading yourself.
+
+### Write the enemy
+
+Start from [SampleBadnik](../../src/test/resources/mods/sample-mod-src/project/src/main/java/example/phase2sample/SampleBadnik.java).
+Use `services()` only after the constructor has finished. Keep changing values in fields on the
+object, never in `static` ones. Keep `ModRewindRecreatable`, and never give your object one of the
+original numeric ids.
+
+### Check it
+
+- The enemy appears in the right act and nowhere else.
+- It can be beaten, it can hurt you, and it behaves after you lose a life and come back.
+- Rewinding past its defeat brings it back in the right state.
+
+Seeing no errors when it registers doesn't prove that it's in the level.
+[TestNativeDecodedPlacementPatchHost](../../src/test/java/com/openggf/mods/code/TestNativeDecodedPlacementPatchHost.java)
+shows how the engine tests the rules for patches.
 
 ## One character's movement
 
-**Edit the existing provider, not every character or the game loop.** A registered
-[GamePatch](../../src/main/java/com/openggf/game/patch/GamePatch.java) can return a [DelegatingGameModule](../../src/main/java/com/openggf/game/patch/DelegatingGameModule.java) overriding `getPhysicsProvider()`
-with `base.getPhysicsProvider().transform("sonic"::equals, p -> p.withMax(0x0C00))`.
-[PhysicsProvider](../../src/main/java/com/openggf/game/PhysicsProvider.java).transform preserves source modifiers/rules, edits matching normal
-and optional initialization profiles, and leaves other characters untouched.
-[PhysicsProfile](../../src/main/java/com/openggf/game/PhysicsProfile.java).toBuilder() supports wider immutable edits; speeds use fixed-point
-units. Keep launch scope in the patch's `activatesFor` and preserve composition by
-forwarding through the supplied base.
+### Start here
 
-**State:** a constant profile needs no extra mutable rewind state. If an earned
-upgrade controls the choice, its session state needs an owned captured service;
-its durable purchase record belongs in storage (next recipe). Verify initialization,
-death reload, water and speed-shoes changes, including S3K's separate init profile.
+Change the numbers for one character and leave everyone else alone. Return this from a
+[DelegatingGameModule](../../src/main/java/com/openggf/game/patch/DelegatingGameModule.java), which
+passes everything else through to the original game.
 
-**Verify:** [TestPhysicsProfileEditing](../../src/test/java/com/openggf/game/TestPhysicsProfileEditing.java) demonstrates preservation and character
-scoping; add a session test proving the intended character changes while another
-does not, then capture/restore and replay. These value tests alone do not prove
-in-level movement. For a new character or custom ability, use the
-[character quickstart](quickstarts/character.md) and [character contracts](characters.md)
-(`CharacterPhysicsSpec`, sensors and supported ability hooks). A physics transform
-is not a general player-state-machine replacement; expert providers remain available.
+```java
+@Override public PhysicsProvider getPhysicsProvider() {
+    return super.getPhysicsProvider().transform("sonic"::equals, p -> p.withMax(0x0C00));
+}
+```
+
+That doubles Sonic's normal top speed, which is `0x0600` in Sonic 2. To put it in the game, register a
+[GamePatch](../../src/main/java/com/openggf/game/patch/GamePatch.java) whose `apply` method returns
+your module. `SampleCharacterPhysicsPatch.java` in the [character starter](quickstarts/character.md)
+is a short example of one.
+
+### Why do it this way
+
+[PhysicsProvider](../../src/main/java/com/openggf/game/PhysicsProvider.java)`.transform` edits the
+values the game already uses. It keeps effects such as water and speed shoes, and it also edits the
+separate starting values that some games have.
+[PhysicsProfile](../../src/main/java/com/openggf/game/PhysicsProfile.java)`.toBuilder()` lets you change
+several numbers at once. Pass the `base` module that `apply` gives you to your own module's
+constructor, then start from `super` as the code above does. That way your mod can work alongside
+others. Use the patch's `activatesFor` method to decide which launches it applies to.
+
+This only changes numbers. For a new character or a new move, use the
+[character lesson](quickstarts/character.md) and the [character reference](characters.md).
+
+### If the change is an upgrade
+
+A fixed change has nothing extra to save. If the player earns it, the effect during play has to be
+captured for rewind, and the purchase belongs in storage. The
+[persistent upgrade recipe](#persistent-upgrade) covers both halves.
+
+### Check it
+
+- The right character is faster and another character isn't.
+- It's still right after losing a life, in water and with speed shoes. In Sonic 3 & Knuckles, check
+  the start of a level too.
+- Rewinding and playing forward again gives the same result.
+
+[TestPhysicsProfileEditing](../../src/test/java/com/openggf/game/TestPhysicsProfileEditing.java) tests
+the numbers. Only playing a level shows how they feel.
 
 ## Hold gameplay for a menu
 
-**Keep the level session; control admission.** Register a per-application
-[GameServiceBundle](../../src/main/java/com/openggf/game/GameServiceBundle.java) using `ModContext.registerServiceBundle` and
-`builder().frameController(localKey, controller)`. That helper registers the same
-[GameplayFrameController](../../src/main/java/com/openggf/game/mode/GameplayFrameController.java) instance as both controller and rewind adapter.
-In `beforeFrame`, return `GameplayFrameDisposition.HOLD` while the menu is open and
-`ADVANCE_NATIVE_INPUT` when gameplay resumes. `ADVANCE_CONTROLLED` instead consumes
-`nativeInput`, which is neutral by default. The legacy `beforeTick(true)` maps to
-controlled input, so it is not a substitute for native admission.
+### Start here
 
-**State/lifecycle:** capture menu mode, selection, edge latches and any scheduling
-state that affects future simulation. Create a fresh graph per application; close
-owned resources at session teardown. Use `drawOverlay` for presentation and
-`presentationPaused()` for an audio hold when appropriate. HOLD freezes world
-physics, objects, clocks, animation and ordinary PLC work; host fades, title-card
-exit, focus/pause and return handling retain their own rules. Read the
-[controlled-level contract](content-mods.md#controlled-level-modes-and-course-views)
-when these boundaries matter. Follow [UI design guidance](../../.agents/skills/ui-design-language/SKILL.md)
-for overlays. A full-screen independent game can use a scene instead; no frame
-controller is required for arbitrary original scene content.
+Write a [GameplayFrameController](../../src/main/java/com/openggf/game/mode/GameplayFrameController.java).
+The engine asks its `beforeFrame` method what to do on every frame.
 
-**Minimal source:** the bundle setup in
+```java
+@Override public GameplayFrameDisposition beforeFrame(CourseControl course, LogicalInputSnapshot input) {
+    return menuOpen ? GameplayFrameDisposition.HOLD
+                    : GameplayFrameDisposition.ADVANCE_NATIVE_INPUT;
+}
+```
+
+`HOLD` freezes the world, and `ADVANCE_NATIVE_INPUT` gives the player normal control. This is the
+heart of the controller, not a complete class. Register it with a
+[GameServiceBundle](../../src/main/java/com/openggf/game/GameServiceBundle.java) through
+`ModContext.registerServiceBundle`, using `builder().frameController(localKey, controller)`. That also
+connects it to rewind, so use the same controller object for both.
+
+### Why do it this way
+
+The level stays loaded behind the menu and carries on from the same moment. `HOLD` stops physics,
+objects, clocks, animation and ordinary art loading. Fades, title cards and the engine's own pause
+still follow their own rules, which are in the
+[controlled level reference](content-mods.md#controlled-level-modes-and-course-views).
+
+Two similar options cause confusion. `ADVANCE_CONTROLLED` runs the game with input that you supply,
+which is no input at all by default. The older `beforeTick(true)` does the same, so neither one gives
+control back to the player.
+
+### Look after the menu
+
+- Capture whether the menu is open, what's selected and which buttons were already down.
+- Create a new controller each time the engine asks for the bundle, and close anything it opened when
+  the session ends.
+- Draw the menu in `drawOverlay`. Use `presentationPaused()` if the sound should pause too.
+- Follow the [interface design guidance](../../.agents/skills/ui-design-language/SKILL.md) for a menu
+  that fits in with the engine's own.
+
+If your whole game is a full-screen menu or board, use a [mod scene](guides/mod-scenes.md) instead. It
+doesn't need any of this.
+
+### Check it
+
+- Open, hold and close the menu, and check that nothing in the level moved.
+- Close it with a button held down, and check that Sonic doesn't jump by accident.
+- Rewind across the menu and play forward again.
+- Look at the picture and listen to the sound separately.
+
 [TypingHedgehogMod](../../examples/typing-of-the-hedgehog/src/main/java/typinghog/TypingHedgehogMod.java)
-shows shared ownership; read the controller interface before its larger game.
-**Verify:** [TestOwnerFrameDisposition](../../src/test/java/com/openggf/mods/code/TestOwnerFrameDisposition.java) covers owner dispatch and legacy mapping;
-[TestControlledFrameRuntime](../../src/test/java/com/openggf/game/mode/TestControlledFrameRuntime.java) covers runtime admission. Add menu open/held/close
-input tests, unchanged world state during HOLD, native input after closing, and
-full-session rewind/replay across the menu. Test audio and pixels separately;
-module-state snapshots alone do not cover them. Expert module controllers and
-`rewindAdapters()` remain available, but must share the same stable state object.
+shows a real bundle, though the game around it is large.
+[TestOwnerFrameDisposition](../../src/test/java/com/openggf/mods/code/TestOwnerFrameDisposition.java)
+covers how the engine handles each answer.
 
 ## Persistent upgrade
 
-**Separate durable settlement from reversible gameplay.** Obtain [ModStorage](../../src/main/java/com/openggf/mods/ModStorage.java) via
-`ModContext.storage()` (or a scene's compatible storage), retain the handle, and
-keep a [ModSaveSlot](../../src/main/java/com/openggf/mods/state/ModSaveSlot.java) with a mod-owned [ModSaveCodec](../../src/main/java/com/openggf/mods/state/ModSaveCodec.java) on the owning module/scene.
-Load once at the appropriate lifecycle boundary; decode a versioned format with
-VALID/CORRUPT/INCOMPATIBLE outcomes. Save only an explicitly settled purchase or
-reward. Storage authority comes from the host, not an owner id or arbitrary path.
+### Start here
 
-Check `saved()` before reporting success. On failure, `pending()` / `retry()` retain
-the encoded checkpoint: retry publication, not the purchase/reward mutation.
-Protect unreadable or future-version data; call `allowReplacement()` only after an
-explicit player reset/replacement choice. See the focused
-[save-slot contract](guides/creator-helpers.md#captured-state-and-persistent-settings)
-and [Three Islands SaveCodec](../../examples/three-islands/src/main/java/threeislands/core/SaveCodec.java)
-for one real versioned format, rather than copying a whole game.
+Decide which facts have to survive after the game closes, and save only those. "The player owns the
+double jump" is one. "The player is in the middle of a double jump" isn't.
 
-**State:** capture temporary upgrade effects and reversible run state through
-[GameServiceBundle](../../src/main/java/com/openggf/game/GameServiceBundle.java).capturedService. Keep a non-rewound settlement ledger when
-rewinding must not award the same durable upgrade twice; define stable reward
-identity and the reset policy in the mod. Disk I/O is not reversed by gameplay
-rewind. Atomic individual file writes do not make the primary/backup sequence or
-separate gameplay mutations a multi-file transaction.
+1. Get [ModStorage](../../src/main/java/com/openggf/mods/ModStorage.java) from `ModContext.storage()`
+   and keep hold of it.
+2. Write a [ModSaveCodec](../../src/main/java/com/openggf/mods/state/ModSaveCodec.java), which turns
+   your data into a file and back. Put a version number in the file from the first day.
+3. Keep one [ModSaveSlot](../../src/main/java/com/openggf/mods/state/ModSaveSlot.java) that uses it.
+4. Load once when your mod or scene starts. Save when a purchase or reward is final.
 
-**Verify:** [TestModSaveSlot](../../src/test/java/com/openggf/mods/state/TestModSaveSlot.java) covers storage failure/recovery boundaries. Add the
-upgrade's own fresh start, restart/load, corrupt/future file, failed-write retry,
-and rewind-before/after-settlement tests. Assert no duplicate debit/reward and
-truthful UI status. Save helpers do not implement upgrade rules or provide a
-global stock-save extension; direct bounded `ModStorage` with your own codec is
-an expert option if you own equivalent failure handling.
+### Why do it this way
+
+Rewind can undo what happens in a level, but it can't undo a file on disk. If you saved every time the
+player touched a reward, they could rewind and collect it again. Give each reward its own fixed name,
+and keep a list of the ones already paid out that rewind doesn't touch. Temporary effects go the other
+way. Capture those with
+[GameServiceBundle](../../src/main/java/com/openggf/game/GameServiceBundle.java)`.capturedService`.
+
+### When saving goes wrong
+
+- Check `saved()` before you tell the player that it worked.
+- If it failed, the slot keeps the data. Use `pending()` and `retry()` to write it again, and don't
+  charge for the purchase a second time.
+- Loading can report `VALID`, `CORRUPT` or `INCOMPATIBLE`. Don't write over a file you can't read. Call
+  `allowReplacement()` only after the player has chosen to start again.
+
+Each file is written safely, but several files aren't saved as one step.
+
+### Check it
+
+- Start fresh, buy the upgrade, close the game and open it again.
+- Try a damaged file, a file from a newer version and a save that fails.
+- Rewind to just before and just after a purchase. Nothing should be charged or awarded twice.
+
+The [saving reference](guides/creator-helpers.md#captured-state-and-persistent-settings) has the full
+rules, and Three Islands has a [real save format](../../examples/three-islands/src/main/java/threeislands/core/SaveCodec.java)
+to learn from. [TestModSaveSlot](../../src/test/java/com/openggf/mods/state/TestModSaveSlot.java) tests
+failure and recovery. Saving through `ModStorage` directly is possible, but you'd have to handle those
+failures yourself.
 
 ## Parameterized native enemy
 
-**Use a supported facade and its admitted parameters.** For S3K Caterkiller Jr,
-register an owned factory returning [CaterkillerJrFactory](../../src/main/java/com/openggf/mods/objects/CaterkillerJrFactory.java).create(spawn,
-CaterkillerJrRecipe.STOCK or DOUBLE_LENGTH). The [CaterkillerJrRecipe](../../src/main/java/com/openggf/game/sonic3k/objects/badniks/CaterkillerJrRecipe.java) enum is a
-bounded body-graph choice; it does not accept arbitrary lengths, movement speeds,
-renderer keys or projectile timings. The facade requires the donor's Caterkiller
-Jr and Monkey Dude art (normally AIZ). It does not make the enemy portable to every
-host/zone without the corresponding assets/services.
+### Start here
 
-**Minimal source:** [SecondStrikeCaterkiller.register](../../examples/second-strike/src/main/java/secondstrike/enemies/SecondStrikeCaterkiller.java)
-is the complete owned factory. Bind an existing placement as in the first recipe
-or reference the namespaced object in an authored level. Native code owns AI,
-child allocation, touch behavior and reconstruction of the linked graph; retain
-that ownership rather than cloning internal children or subclassing native AI.
+Some original enemies come with a ready-made factory and a short list of approved changes. The
+Caterkiller Jr from Sonic 3 & Knuckles is one, and you can make it twice as long.
 
-**Verify:** [TestSecondStrikeCaterkillerModRewind](../../src/test/java/com/openggf/mods/code/TestSecondStrikeCaterkillerModRewind.java) checks the owned native graph;
-add encounter tests for the chosen recipe, child retirement, re-entry and
-capture/restore/forward replay in the claimed donor/viewport/team. A longer body
-is not proof that every route is completable. For parameters outside the facade,
-choose original object behavior or explicitly extend the supported API with ROM
-research and regressions. Native behavior research routes to the matching game
-object/boss and disassembly skills; this is not a prerequisite for original scene rules.
+```java
+context.registerObject("long-caterkiller", (spawn, registry) ->
+        CaterkillerJrFactory.create(spawn, CaterkillerJrRecipe.DOUBLE_LENGTH));
+```
+
+Then place it with either method from [the first recipe](#badnik-in-a-stock-act).
+[SecondStrikeCaterkiller](../../examples/second-strike/src/main/java/secondstrike/enemies/SecondStrikeCaterkiller.java)
+is a complete example.
+
+### Why do it this way
+
+The original enemy is several objects working together. The engine's
+[factory](../../src/main/java/com/openggf/mods/objects/CaterkillerJrFactory.java) looks after its
+movement, its body parts, its collisions and rewind. Copying that code or extending the enemy's own
+class would leave all of it to you.
+
+The choices are deliberately few.
+[CaterkillerJrRecipe](../../src/main/java/com/openggf/game/sonic3k/objects/badniks/CaterkillerJrRecipe.java)
+offers `STOCK` and `DOUBLE_LENGTH`, and nothing for speed, art or the timing of its shots. It also
+needs the Caterkiller Jr and Monkey Dude art to be loaded, which normally means Angel Island. It won't
+work in just any zone.
+
+If you want something the factory doesn't offer, write your own enemy or ask for the API to be extended.
+Matching an original enemy exactly takes research into the ROM. Inventing your own rules doesn't.
+
+### Check it
+
+- Fight it in each zone you're supporting, and check that the player can still get past.
+- Make sure every body part goes when it's beaten.
+- Leave the screen and come back, then rewind through the fight.
+
+[TestCampaignNativeFactories](../../src/test/java/com/openggf/mods/objects/TestCampaignNativeFactories.java)
+tests the factories themselves.
 
 ## Original act or campaign
 
-**Choose data before custom runtime code.** For an ordered original hosted route,
-use the editor's **Campaign levels → Export playable campaign** workflow in the
-[two-act guide](guides/two-act-campaign.md). Place `openggf:authored-goal` in each act;
-the editor does not infer a goal from the terrain edge. Data-only campaigns share
-one host and required team and finish at credits. Native stock zone scripts are
-not inherited merely by choosing a host.
+### Start here
 
-For custom runtime events or stock-campaign insertion, read only `register` in
-[TideCircuitMod](../../src/test/resources/mods/sample-two-act-campaign-src/project/src/main/java/example/tide/TideCircuitMod.java):
-[ModZoneContribution](../../src/main/java/com/openggf/mods/code/ModZoneContribution.java).multiAct holds ordered exports; `withRuntime` creates
-per-act [ModZoneRuntimeServices](../../src/main/java/com/openggf/game/modzone/ModZoneRuntimeServices.java). Keep destination keys stable in saves, not
-allocated numeric zone ids. Recreate handlers on load; serialize mutable runtime
-state through `ZoneRuntimeState` and events through `RewindableZoneEvents`.
-Use host-supplied act/context metadata, and retire old adapters at replacement.
-The original finish gate demonstrates `ObjectServices.advanceToNextLevel()` after
-its captured tally; do not assume later-act stock signposts always survive.
+Use the [level editor](../guide/creating/level-editor.md) before you write any code.
 
-**Verify:** [TestTwoActModCampaign](../../src/test/java/com/openggf/mods/code/TestTwoActModCampaign.java) exercises the production path with supplied S2
-ROM, tagged saves, checkpoint reload and physical progression. Give each act and
-supported character/team/viewport/donor route its own obligations under the
-[level testing standard](../guide/contributing/level-test-standard.md), including
-short independent goal checks, load/respawn, rewind and forward replay. See the
-[Tide Circuit matrix](../architecture/validation/levels/tide-circuit.md) for explicit
-remaining breadth. Registration, a load, or positioned checks alone do not certify
-a cold complete campaign. For a no-ROM game, use the
-[standalone quickstart](quickstarts/standalone.md) and [StandaloneGameSpec](../../src/main/java/com/openggf/game/StandaloneGameSpec.java);
-expert `AbstractStandaloneGameModule`/providers remain available. Original authored
-content does not require disassembly unless it claims native behavior parity.
+1. Make a level and press F5 to play it.
+2. Put the goal, `openggf:authored-goal`, where the act should end. The editor doesn't add one for you.
+3. Add your saved levels to **Campaign levels** in order, then choose **Export playable campaign**.
+
+That gives you a finished mod without any Java. Every level in the campaign has to use the same game and
+the same team, and the last one ends with the credits. These campaigns begin from a save screen, so a
+Sonic 2 one needs [the borrowed screen](quickstarts/zone.md#3-walk-into-your-level). The
+[two-act guide](guides/two-act-campaign.md) has the details.
+
+### When you need Java
+
+Use code if your level needs its own events, water or animation, or if it should appear between original
+zones. The [zone lesson](quickstarts/zone.md) shows the smallest version. For more than one act,
+[ModZoneContribution](../../src/main/java/com/openggf/mods/code/ModZoneContribution.java)`.multiAct`
+takes the levels in order, and `withRuntime` creates the
+[ModZoneRuntimeServices](../../src/main/java/com/openggf/game/modzone/ModZoneRuntimeServices.java) for each
+one. Read the `register` method in
+[TideCircuitMod](../../src/test/resources/mods/sample-two-act-campaign-src/project/src/main/java/example/tide/TideCircuitMod.java)
+first.
+
+- Choosing a game to build on doesn't bring its zone events with it. Your level starts plain.
+- Keep a zone's name the same between versions, because saves use it. Don't save its number.
+- Create fresh event code on each load. Keep changing values in `ZoneRuntimeState` and events in
+  `RewindableZoneEvents`, so rewind can restore them.
+- Original Sonic 2 signposts don't work in later acts. Tide Circuit uses its own finish gate, which calls
+  `ObjectServices.advanceToNextLevel()` after the results.
+
+For a game that needs no ROM, start with the [standalone lesson](quickstarts/standalone.md).
+[StandaloneGameSpec](../../src/main/java/com/openggf/game/StandaloneGameSpec.java) describes the whole
+game, and experts can extend `AbstractStandaloneGameModule` instead.
+
+### Check it
+
+- Finish each act by itself, then play the whole campaign from a new game.
+- Test checkpoints, losing a life, saving and loading, and rewind in every act.
+- Repeat that for each character and screen shape you say you support.
+
+[TestModZoneLoader](../../src/test/java/com/openggf/mods/code/TestModZoneLoader.java) covers loading and
+saves. The [level testing standard](../guide/contributing/level-test-standard.md) and the
+[Tide Circuit checklist](../architecture/validation/levels/tide-circuit.md) show how thorough a full test
+can be. A level that loads hasn't been shown to work from start to finish.
 
 ## Focused verification and evidence
 
-Use the [production-backed testing guide](testing.md) to package/load the exact
-artifact under test and inspect findings/disabled owners. In a repository checkout,
-run only relevant checks through the Maven queue, for example:
+Test the exact JAR you're going to share. Keep the engine, SDK and testkit
+from the same kit. If you use a development build, record its commit too.
+
+1. Build it and read every finding, including warnings.
+2. Play the part you changed, following the **Check it** list in the recipe.
+3. Add an automated test for anything that would be easy to break again. The
+   [testing guide](testing.md) explains how, using the testkit in the kit.
+4. Write down what you tested, which ROM you used and what you didn't get to.
+
+If a test needs a ROM and can't find it, it may be skipped and the run can still pass. Look at the list of
+skipped tests before you trust the result.
+
+### If you're working in the OpenGGF source
+
+The test classes linked above are in the engine's repository, not the kit. Run the ones that match your
+change through the project's queue.
 
 ```sh
 python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestPhysicsProfileEditing test
 ```
 
-Select tests for the changed behavior; the linked classes are maintained reference
-coverage, not a mandate to run every test for every task. ROM-backed checks need
-absolute paths to the original required ROMs and their actual test property (for
-example `-Dsonic2.rom.path=/absolute/original.gen`). Inspect skips: a missing ROM can
-produce a successful command with no gameplay coverage. Use the repository's
-headless/offscreen workflow for visuals. Report command, source/artifact identity,
-executed tests, skips, limits and remaining route gaps. No productivity measurement
-or fresh runtime test pass is implied by this guide.
+Tests that need a ROM find a verified copy in the project folder. You can point to another one with an
+absolute path, such as `-Dsonic2.rom.path=/absolute/original.gen`. In a report, give the command, the
+commit, the tests that ran, anything skipped and what's still untested.

@@ -32,6 +32,27 @@ with short-code joining through the configured master. Room creation offers Publ
 password-protected Private access. Private rooms are unlisted, and an invite never
 bypasses their password. The [configuration guide](../CONFIGURATION.md#time-attack-bundled-mod)
 describes creation, invite sharing and offline manual joining.
+
+**Host LAN** tries to register with the configured master. Choose **Settings >
+Master server > Off (LAN only)** for manual LAN only. DIRECT joins share
+the host address with the joining player. For a public room without
+direct peer connections, choose RELAY in Browse.
+
+The browser lists the master's **official rooms** first, tagged OFFICIAL. The server runs
+them itself: they stay open when empty, and nobody hosts them, so no player can start a
+round, change the ready rule or chat mode, or invite. A round starts as soon as everyone
+present is ready, or 30 seconds after the first player readies; the lobby shows which. After
+the results the room moves to its next track, by rotation or by the usual vote. Joining,
+readying, racing, leaving and rejoining work as in a player's room, and a NEW player may join
+one. Operators configure them as described in [official rooms](deploy/README.md#official-rooms).
+
+Room members see one another's names and finish times. Rooms label this
+**Times shared in this room · Unverified** (compactly **SHARED TIMES · UNVERIFIED**):
+the times stay in the room and the server has not verified them.
+A relay with an available matching verifier can request an input recording
+for a spot check. See the [service assessment](../docs/architecture/audits/2026-12-16-multiplayer-security-08.md)
+for operator controls.
+
 **R** retries an act by default; **Settings > Retry key** captures another keyboard key.
 There are no lives: after a death the animation plays (press jump after half a second to skip
 the rest), the act reloads straight from its start without a title card, and once the level is
@@ -94,7 +115,9 @@ disables both. A player's new rooms request Full Chat by default; change **Setti
 Room chat** before creating one, or use the owner's **CHAT** rule in the lobby.
 The browser and lobby show the effective mode. Public master-hosted relay rooms
 default to a Quick Chat maximum; their owners can restrict further. Player-hosted
-direct rooms follow their owner's choice.
+direct rooms follow their owner's choice. The master does not announce its limit,
+so the browser's Create row offers a relay room at most Quick Chat; the lobby
+shows the mode the room received.
 
 Choose **QUICK CHAT** in the lobby, or press **Q** during a race and then **1–8**
 to send a phrase. Press Q again to close the race chooser. If Q is the retry key,
@@ -134,7 +157,7 @@ frame. Quick Chat wording is English for this MVP. Messages carry stable phrase
 IDs and host-supplied track context so a future community translation can render
 the recipient's language without changing the wire meaning.
 
-The racing wire protocol is version **8**. Upgrade clients, room hosts and the
+The racing wire protocol is version **10**. Upgrade clients, room hosts and the
 master together; older or incomplete message schemas are rejected.
 
 `settings.txt` keys for the look: `lookBase` is the base colour (three hex digits `BGR`, the
@@ -145,8 +168,21 @@ the body ramp follows the base colour. Unreadable look values fall back to the s
 the preset ramp. The canonical look sent on join comes from
 `TimeAttackSettings.appearanceFor(game, character)`.
 
+Solo picks a **Zone** and then a track within it: every act `TimeAttackTrackCatalog.eligibleFor`
+accepts (17 acts in Sonic 1 and Sonic 2, 28 in Sonic 3 & Knuckles) and, for Sonic 3 & Knuckles,
+an **Arenas** group with the five Competition arenas at their native size. A solo arena adds
+**Laps** (1 to 9, default 5) and **Items** (off by default). Items off runs the native
+`TIME_ATTACK` arena mode with monitors off; items on runs solo `MATCH_RACE` with the
+Competition item monitors. The clock starts at the native GO and the HUD shows the lap,
+the best lap and the record. Bests and ghosts are kept per arena, character, lap total and
+items setting (`arena-<n>-<laps>laps-<items|noitems>-<character>.ggfghost`); Competition
+rooms never write solo bests. Start or Escape offers Restart race and Leave race, and a
+finished race returns to the menu after three seconds.
+
 Round-end votes offer three acts from the room's vote pool. Each game's default pool is
-the curated signpost list. With **Host LAN** or **Browse**, the menu's **Vote pool** row
+every act of the room's mode that ends in a results tally; a Sonic 3 & Knuckles
+Competition room's default pool adds the five arenas. Acts that finish at their own exit
+(Sky Chase, Hidden Palace and the others) race in solo Time Attack only. With **Host LAN** or **Browse**, the menu's **Vote pool** row
 chooses the default pool or a custom pool with Left/Right; Enter opens the pool editor.
 The editor shows the menu's game only, so only games whose ROM is available. NEW POOL and
 the default row start from the default pool's acts. Any act that ends in a results tally
@@ -175,15 +211,16 @@ and restarts its act on completion; a death reloads at once at the fence spawn w
 counter, game over or countdown. A
 room's lobby that cannot load or faults falls back to the menu on its own for that room.
 
-The menu owns the controller while it is shown (`RunHandle.holdControls`). It is a set of cards
-in the multiplayer HUD's panel style (`RaceLobbyScreen`): a header with the room, the next track
-and whether shared times are available; the players with a ready box, HOST/NEW badge and character;
-the chat (or, in verified rooms between rounds, the track vote or last round's podium); and the menu, headed by the
-ready rule, with one sentence for who the round still waits on ("Waiting for Sid", "Waiting for 3
-players", "Everyone is ready", or "Ready is optional"; the ready boxes say which players) and any
-notice in the row face. Cards size to their content, so the level
-stays in view around them, and the menu covers the level (`RunHandle.setLevelCovered`): the stock
-HUD and ghost nameplates are not drawn under it (presentation only; the timer runs). Each
+The menu owns the controller while it is shown (`RunHandle.holdControls`).
+`RaceLobbyScreen` uses cards in the multiplayer HUD's panel style. The header
+shows the room, the next track and the timing label. Each player has a ready
+box, a HOST or NEW badge where applicable, and a character. Between rounds in
+verified rooms the track vote or last round's podium can replace chat. The menu
+shows the ready rule, a status such as "Waiting for 3 players", "Everyone is
+ready" or "Ready is optional", and any notices. Ready boxes identify the
+players still to respond. Cards size to their content so the level stays
+in view. While the menu covers the level (`RunHandle.setLevelCovered`), the
+stock HUD and ghost nameplates stay hidden and the timer keeps running. Each
 player's identity tag, which tells two players with one name apart, is on the chat and invite
 page. **Ready up** marks the player ready (`SetReady`; their ready box fills). Once ready, Start or Enter
 on the lobby's own page hides the menu and hands the controller to the character; pressing it
@@ -253,17 +290,22 @@ gameplay and memory qualification remain unverified there. Earlier Windows
 PE/Wine checks are source/recipe-specific. A build or normal-boot Time Attack
 check does not establish hosted races, arbitrary code-mod compatibility or
 platform-wide gameplay support. Qualify the actual package and services before
-advertising those outcomes. The Mod API remains an unpublished candidate.
+advertising those outcomes. Rebuild the mod against the published 0.8.0 API.
 
 ## Running the server tools
 
 ```bash
 python3 racing/server/build.py
 target/racing-server/racing-server master --config master.yaml
-target/racing-server/racing-server verifier --master https://host:27900 --registration-token <token> --rom s3k.gen --data ./verifier-data
+target/racing-server/racing-server verifier --master https://host:27900 --registration-token-file /path/to/verifier-token --rom s3k.gen --data ./verifier-data
 target/racing-server/racing-server load-test --n 256 --duration 30 --mix adversarial
 target/racing-server/racing-server socket-stress --transport relay --players 4 --duration 1 --mix mixed
+target/racing-server/racing-server fingerprint s1.gen s2.gen s3k.gen
 ```
+
+`fingerprint` prints the determinism fingerprint players report for each ROM with this build
+(`--version <engine version>` names another build), for an official room's
+`determinismFingerprint`.
 
 The verifier embeds the engine to replay attempts, so build it from the same engine commit as the
 clients it verifies. Master settings are documented in
@@ -271,7 +313,8 @@ clients it verifies. Master settings are documented in
 
 For Linux servers, [Docker deployment](deploy/README.md) provides separate
 master/relay and verifier images, standalone `docker run` commands and an optional
-single-host Compose setup. Both deployment styles use the same images, TLS and
+single-host Compose setup. It also describes the 0.8 launch mode (relay rooms,
+Quick Chat, no workers) and how an operator admits the first host on a fresh master. Both deployment styles use the same images, TLS and
 file-backed secrets. Verifiers can move to separate machines without changing the
 service protocol. Source and packaging remain here because verification shares the
 client engine build identity.
@@ -354,10 +397,48 @@ reports the largest emitted packet, not transport queue depth. It cannot establi
 socket throughput. The [design and delivery record](../docs/architecture/plans/2026-10-21-racing-stress-system.md)
 records the architecture, validation and remaining coverage limits.
 
+### Rehearsing a master
+
+`racing-server rehearse OUTPUT REPOSITORY_ROOT ROLE SCENARIO SIGNAL_DIR [MASTER]` runs one
+real display-free client through the shipped Time Attack menus. It is the launch
+rehearsal for a [production master](deploy/README.md#production-master-amp). Start two
+processes, `host` and `guest`, with the same `SCENARIO` and `SIGNAL_DIR` (`official` and
+`down` need only the guest). They wait
+for each other through marker files in that directory. The scenarios are:
+
+- `relay`: the guest's room creation is refused while its identity is NEW. The host
+  creates a public relay room and shares its ID through the signal directory.
+  The guest selects that ID in the browser on both visits, even when official
+  rooms or rooms with the same name appear above it.
+  Both ready up and race S1 GHZ1 from the maintained controller movie to a natural
+  finish, and both standings must arrive. Then the guest leaves and rejoins.
+- `private`: the host creates a password room and passes its invite code. The guest
+  checks that the room is not listed, joins by code, is refused with a wrong
+  password and is admitted with the right one.
+- `official` (role `guest`): the master must list an official room first, with S1 GHZ1 as
+  its first track and this build's [fingerprint](#running-the-server-tools). A NEW guest
+  joins it, readies, and the round starts with nobody hosting. The guest races to a natural
+  finish, waits for the results, leaves, and finds the room still listed to rejoin.
+- `down` (role `guest`): browsing a master that is not running must end in an error.
+- `lan`: with the master Off, Host LAN and Join LAN by invite.
+- `solo`: with the master Off, a solo run to the finish (role `solo`).
+
+`MASTER` is `wss://host:port/master` or a bare name. Each `OUTPUT` becomes that
+client's working directory, holding its `identity/`, settings, `events.jsonl` and
+PNG stills. The tool paces itself at 60 Hz, because room presence and countdowns
+use wall-clock time. It never prepares trust. A client creates its identity when it
+first connects, so after its first browse the host writes its fingerprint (the
+SHA-256 of `identity/player-identity.pub`) to `SIGNAL_DIR/host.identity` and waits.
+The operator then [admits](deploy/README.md#admit-the-first-host) that fingerprint,
+or confirms an earlier admission, and creates `SIGNAL_DIR/operator.admitted`. The launch rules match the lobby
+recording below: build the bundled mod, set `-Dopenggf.installDir` to `target`,
+leave `DISPLAY` and `WAYLAND_DISPLAY` unset, and use a fresh directory outside
+the repository.
+
 ### Recording a lobby demonstration
 
 `racing-server capture-lobby OUTPUT REPOSITORY_ROOT GAME` (GAME `s1`, `s2` or `s3k`) drives the
-same display-free Engine through Extras > Time Attack, hosts a LAN room for GAME, and records its
+display-free Engine through Extras > Time Attack with the setup guide skipped, hosts a LAN room for GAME, and records its
 lobby level: three loopback protocol peers with international names and looks join, ready up and
 walk beside the player (replaying the player's own recent poses at an offset, so their animation
 is the game's own); the player readies, hides the menu, runs both ways, brings the menu back and
@@ -368,8 +449,8 @@ synthetic.
 
 ### Recording a capacity demonstration
 
-`racing-server capture-video OUTPUT REPOSITORY_ROOT 256 [WINDOW_SECONDS] [RECORDED_ROUTE]` records
-the actual Engine's fresh-start legal screen, master title, Extras, Time Attack,
+`racing-server capture-video OUTPUT REPOSITORY_ROOT 256 [WINDOW_SECONDS] [ROUTE_OR_DIR]` skips
+the setup guide and records the legal screen, master title, Extras, Time Attack,
 browser, full relay lobby, countdown and natural Green Hill Act 1 finish. Build
 the engine and its bundled Time Attack mod before the server CLI; set
 `-Dopenggf.installDir` to the engine install directory containing `bundled/` when
@@ -378,23 +459,91 @@ Launch from a fresh owned directory outside the repository, with `DISPLAY` and
 `WAYLAND_DISPLAY` unset. The supplied repository root provides the original S1
 World REV01 ROM and maintained `ghz1_fullrun.bk2` controller input (offset 840).
 
-The visible player runs the real ROM-backed engine from its ordinary start. The
-other 255 authenticated protocol clients retime poses from a separate fresh
-ROM-backed playback of the same controller movie, with paired faster/slower
-timelines and smooth surges. The visible player finishes near the middle, while
-ghosts enter, leave and return to its viewport. Their finish claims remain
-synthetic and unverified; this does not run 256 engine simulations. The route
-export subprocess uses no-device audio and never supplies state to gameplay. Established admission identities and a low-cost creation
-proof are seeded only for this loopback demonstration; the normal per-address and
-256-player limits remain enabled. The production renderer still limits visible
-nearby ghosts. The tool requires natural player completion and every accepted
-standings row, a middle finish, and actual rendered-ghost/viewport churn, then
-verifies owned socket/proxy shutdown. The compact multiplayer HUD reserves the
-stock score/time/rings and lives areas, shows only three nearby rows, and keeps
-completion panels clear of the act card.
+The visible player always drives the maintained movie. By default the 255
+authenticated clients replay a separate recording of that movie. Passing one
+route file replaces the recording. Both use paired faster and slower timelines
+with smooth surges. The tool checks for a middle finish and for ghosts entering,
+leaving and returning to the viewport.
+
+For distinct runs, invoke `openggf.racing.server.tools.TimeAttackRouteTool` with
+`REPOSITORY_ROOT OUTPUT_DIR --batch MOVIE_DIR` on the server classpath. Each
+BK2 must match the maintained movie through frame 839. Start with an empty
+output directory and pass it as `ROUTE_OR_DIR` once recording succeeds. Bots
+cycle through the ghost files in filename order, one start per frame, at
+recorded speed. Choose a round window long enough for the last start and
+slowest run. The placing and visibility changes depend on the recordings.
+
+Both modes use unverified protocol clients. Only the camera player runs the
+engine during capture. The route recorder uses no-device audio and supplies
+no gameplay state. The demonstration seeds established identities and a
+low-cost creation proof for loopback use. The usual address, room and live
+ghost limits apply. The tool requires natural player completion and every
+standings row, then checks socket and proxy shutdown.
 
 Outputs are `gameplay-silent.mp4` (30 fps), stereo `audio.pcm`, `chapters.csv`,
 `state.csv` (including rendered and viewport-eligible ghost transitions), stills
 and `result.txt` (including the audio rate, final rank and churn totals). Mux the PCM as
 signed 16-bit little-endian stereo at that rate with the MP4 using FFmpeg. The
 capture includes rendering, encoding and client work, and is not a benchmark.
+
+## Competition rooms (protocol 10)
+
+All peers and the master use protocol 10. `TrackKey` parses act keys (`s2:0:0`)
+and arena keys (`s3k:arena:0` through `s3k:arena:4`). In rooms, arenas are Competition-only;
+S1 is Time Attack-only. S2 and S3K acts support both modes.
+
+A Competition room whose tracks include an arena shows a **Laps** row (1 to 9, default 5).
+The total travels in every `RoundConfig` (`laps`), reaches the hosted arena as
+`ArenaOptions(MATCH_RACE, laps)` and is part of the hashed attempt start descriptor
+(input recording format 4). The host rejects arena finishes whose lap list does not have
+the room's length, scales the arena profile's swap budget with `maxSwapSourcesFor(laps)`,
+and the verifier replays the arena at the recorded lap total, failing a recording whose
+total differs from the room's. The lobby's next-track line and badges name the lap count.
+
+Competition schedules GO after a 10-second load countdown. Each participant has
+one attempt; starts later than GO plus two seconds are DNS. Leaving, forfeiting,
+game over and time over are DNF. Finish frames determine placement and equal
+frames tie. Arena laps must partition the total; split frames strictly increase.
+The first accepted finish broadcasts `RaceCutoff`; both winner frames plus the
+configured cutoff and the hub wall-clock cutoff apply. Finish messages retain
+the two-second transit grace. The hard window adds 30 seconds to the track limit.
+Rejected or expired verified Competition claims become DNF.
+DNF rows precede DNS rows after all finishers. `BEST_LAP` pages accompany totals.
+
+Unverified rooms publish rows labelled UNVERIFIED. The host's single Time Attack
+publication switch defaults on; Competition publication is always on. Trust and
+verification admission remain separate from publication.
+
+Swap-capable Competition rounds freeze `RaceLaunch.swapEnabled`. The room picks
+the nearest eligible rival ahead by progress, otherwise behind, with lower-slot
+ties. Only fresh validated streams supply targets; the host waits up to 250 ms for
+the requester frame, including its first batch. The host serialises requests,
+requires outcomes within 180 stream frames, enforces 64-frame cooldown and the
+profile source cap, and retains decision/target/outcome logs for verifier jobs.
+Arena numeric profiles are conservative placeholders pending the A3 ROM export;
+they are not arena certification.
+
+Host integrations using the legacy `RoomHostConfig` constructors call
+`RoomHost.configureTrackIdentity(kind, mode)` before the first round (and before
+advertising or accepting joins) to initialise an arena or Competition room.
+Playback integrations call `RemoteGhostRegistry.configureGeometry(width, height)`
+from the local run's geometry; use zero for each non-wrapping axis.
+
+Partner eligibility reserves the recording format's 64-event budget for each
+recipient's remaining pickup requests, so repeated incoming swaps cannot exhaust
+an honest player's recording before its own pickups.
+
+## Translations
+
+Time Attack reads player-visible menus, HUD labels, records, settings, help and
+room UI from `racing/time-attack/src/main/resources/i18n/` (`source/time-attack.arb`
+in English and `locales/<tag>.arb` for all 19 OpenGGF languages), following the
+player's Settings language live. Validate or inspect the catalog with:
+
+```bash
+python3 tools/i18n/catalogs.py --root racing/time-attack/src/main/resources/i18n check --runtime
+python3 tools/i18n/catalogs.py --root racing/time-attack/src/main/resources/i18n warn-gaps
+```
+
+See the [translation guide](../docs/guide/contributing/translations.md#translate-a-mod)
+for the catalog format and stamping workflow.

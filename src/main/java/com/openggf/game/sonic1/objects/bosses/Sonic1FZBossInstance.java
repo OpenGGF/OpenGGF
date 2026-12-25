@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.objects.bosses;
 
+import com.openggf.camera.NativeViewportFraming;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -301,6 +302,18 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
         return 0;
     }
 
+    /**
+     * Eggman is struck through his solid body, not a touch box: only while the cylinders are out
+     * and the damage flash is clear. BossFinal_Eggman_Crush skips the hit while BossFinal_HitFlash
+     * (objoff_35) is non-zero (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma
+     * Balls.asm:248-249). The escape phase's single ship hit uses its live touch collision.
+     */
+    @Override
+    public boolean acceptsPlayerAttack() {
+        if (state.routineSecondary == STATE_CYLINDER_ATTACK) return damageCooldown == 0;
+        return super.acceptsPlayerAttack();
+    }
+
     @Override
     public void onPlayerAttack(PlayableEntity playerEntity, TouchResponseResult result) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
@@ -362,7 +375,7 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
         // before DeformLayers. So camera.getX() read here is already the
         // previous-frame post-scroll camera (this frame's scroll has not run yet),
         // exactly what ROM's ExecuteObjects-time read sees. Read it directly.
-        int camX = services().camera().getX() & 0xFFFF;
+        int camX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
 
         Sonic1PlcService plcService = services().gameService(Sonic1PlcService.class);
         boolean plcBusy = plcService != null && plcService.isBusy();
@@ -538,6 +551,14 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
             cylinderState = -1;
             activeCylinderCount = 0;
         }
+    }
+
+    @Override
+    public boolean playingDefeat() {
+        // BossFinal_Eggman_Run (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:381-428)
+        // can stop indefinitely when Sonic hangs back. The chase is player-driven.
+        // The last cylinder closes before the collapsing machine releases Eggman.
+        return state.hitCount <= 0 && state.routineSecondary < STATE_RUNNING_ESCAPE;
     }
 
     // === State 6: DEFEAT_FALL (loc_1A02A) ===
@@ -922,7 +943,10 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
         if (damageCooldown > 0) return;
 
         // Deal damage
+        // BossFinal_Eggman_Crush (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:235-260).
+        // The last solid contact precedes cylinder retraction and the escape routine.
         state.hitCount--;
+        if (state.hitCount == 0) services().gameState().setBossDefeatConfirmedThisStep(true);
         damageCooldown = 0x64; // ROM: move.b #$64,objoff_35
 
         // ROM: sfx_HitBoss
@@ -1027,7 +1051,10 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
                 : ENDING_ACT_NO_EMERALDS;
         // ROM: move.b #id_Ending,(v_gamemode).w
         // Engine parity path: transition to the dedicated ending zone/act variant.
-        services().requestZoneAndAct(Sonic1ZoneConstants.ZONE_ENDING, endingAct, true);
+        // .ending (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:559-569)
+        // is FZ's exit; an isolated act completes here instead.
+        com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
+                () -> services().requestZoneAndAct(Sonic1ZoneConstants.ZONE_ENDING, endingAct, true));
     }
 
     // === SolidObjectProvider interface ===

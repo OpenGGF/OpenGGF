@@ -1,11 +1,13 @@
 package com.openggf.game.sonic1.titlescreen;
 
-import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.game.GameServices;
 import com.openggf.game.TitleScreenProvider;
+import com.openggf.game.sonic1.scroll.SwScrlGhz;
 import com.openggf.game.titlescreen.SegaPaletteFade;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Palette;
+import com.openggf.level.render.PatternSpriteRenderer;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -14,6 +16,7 @@ import java.lang.reflect.Method;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.*;
 
 /**
  * GM_Title fades the assembled title screen in with PaletteFadeIn: 22 VBlank
@@ -23,6 +26,56 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class TestSonic1TitleScreenPaletteFade {
     private static final int FADE_FRAMES = SegaPaletteFade.ROM_FADE_FRAMES;
+
+    @Test
+    void onlyTheVisibleTitleSpriteRequiresScreenSpaceFlushes() throws Exception {
+        var title = managerInState(TitleScreenProvider.State.ACTIVE);
+        var data = title.getDataLoader();
+        int[] foreground = new int[34 * 22];
+        foreground[0] = 0x201;
+        foreground[9 * 34] = 0x202;
+        setField(data, "planeAMap", foreground);
+        setField(data, "planeBMap", new int[] {3, 4});
+        setIntField(data, "planeBWidth", 2);
+        setIntField(data, "planeBHeight", 1);
+        setField(data, "dataLoaded", true);
+        setField(title, "scrollHandler", mock(SwScrlGhz.class));
+        setField(title, "spritesInitialized", true);
+        setField(title, "titleCharactersResolved", true);
+        var body = mock(PatternSpriteRenderer.class);
+        when(body.isReady()).thenReturn(true);
+        setField(title, "sonicSpriteRenderer", body);
+        var graphics = mock(GraphicsManager.class);
+        when(graphics.getProjectionWidth()).thenReturn(400);
+        when(graphics.getViewportWidth()).thenReturn(400);
+        when(graphics.getViewportHeight()).thenReturn(224);
+        try (var services = mockStatic(GameServices.class)) {
+            services.when(GameServices::graphics).thenReturn(graphics);
+            title.draw();
+            verify(graphics).flushPatternBatch();
+            verify(graphics, never()).flushScreenSpace();
+            verify(graphics).renderPatternWithId(eq(Sonic1TitleScreenDataLoader.GHZ_PATTERN_BASE + 3),
+                    any(), eq(0), eq(0));
+
+            setIntField(title, "sonicRoutine", 4);
+            for (Runnable draw : new Runnable[] {title::draw, title::drawFrozenForLevelSelect}) {
+                clearInvocations(graphics, body);
+                draw.run();
+                var order = inOrder(graphics, body);
+                int fg = Sonic1TitleScreenDataLoader.FG_PATTERN_BASE;
+                order.verify(graphics).renderPatternWithId(eq(fg + 1), any(), eq(64), eq(32));
+                order.verify(graphics).flushScreenSpace();
+                order.verify(graphics).enableScissor(0, 120, 400, 104);
+                order.verify(body).drawFrameIndex(0, 152, 94);
+                order.verify(graphics).flushScreenSpace();
+                order.verify(graphics).disableScissor();
+                order.verify(graphics).renderPatternWithId(eq(fg + 2), any(), eq(64), eq(104));
+                order.verify(graphics).renderPatternWithId(eq(Sonic1TitleScreenDataLoader.TM_PATTERN_BASE),
+                        any(), eq(272), eq(116));
+                verify(graphics, times(2)).flushScreenSpace();
+            }
+        }
+    }
 
     @Test
     void titleFadeInLastsTwentyTwoFramesAndFreezesTheMainScreen() throws Exception {
@@ -99,9 +152,7 @@ class TestSonic1TitleScreenPaletteFade {
     }
 
     private static Sonic1TitleScreenManager managerInState(TitleScreenProvider.State state) throws Exception {
-        SonicConfigurationService config = SonicConfigurationService.getInstance();
-        config.setConfigValue(SonicConfiguration.JUMP, "SPACE");
-        Sonic1TitleScreenManager manager = new Sonic1TitleScreenManager(config);
+        Sonic1TitleScreenManager manager = new Sonic1TitleScreenManager();
         setField(manager, "state", state);
         setIntField(manager, "fadeTimer", 0);
         setIntField(manager, "introTextTimer", 0);

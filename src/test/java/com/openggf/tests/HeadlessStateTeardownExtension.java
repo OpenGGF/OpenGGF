@@ -1,6 +1,7 @@
 package com.openggf.tests;
 
 import com.openggf.audio.driver.SmpsDriverTestAccess;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.i18n.UiLocaleState;
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
@@ -14,10 +15,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * Resets the shared engine baseline after every top-level test class so a
  * headless session, loaded level, or configuration write left behind by one
  * class never reaches the next class in a reused Surefire fork.
- * The incoming graphics-backend selection is also restored, including an
- * absent or empty property, even if engine or audio teardown fails. Backend
- * selection tests may deliberately clear it; later boots still need the
- * caller's offscreen setting rather than an unintended GLFW launch.
+ * Restore the caller's projection width and graphics backend even if engine
+ * or audio teardown fails. A wide headless boot leaves its logical width on
+ * the graphics singleton. A later HUD test uses that width for line breaks.
+ * Backend selection tests can also clear the caller's offscreen setting.
  * <p>
  * Every existing reset mechanism runs <em>before</em> a test:
  * {@link SingletonResetExtension}, {@code @FullReset} and {@code @RequiresRom}
@@ -60,8 +61,7 @@ public final class HeadlessStateTeardownExtension
         context.getTestClass().ifPresent(OBSERVED_CLASSES::add);
         if (isTopLevel(context)) {
             context.getStore(NAMESPACE).put(UiLocaleState.class, UiLocaleState.capture());
-            context.getStore(NAMESPACE).put(BackendProperty.class,
-                    new BackendProperty(System.getProperty(GRAPHICS_BACKEND_PROPERTY)));
+            context.getStore(NAMESPACE).put(GraphicsState.class, GraphicsState.capture());
         }
     }
 
@@ -74,11 +74,11 @@ public final class HeadlessStateTeardownExtension
         try {
             TestEnvironment.resetAll();
         } finally {
+            GraphicsManager.getInstance().setGlInitialized(false);
             try {
                 SmpsDriverTestAccess.closeAll();
             } finally {
-                var incoming = context.getStore(NAMESPACE)
-                        .remove(BackendProperty.class, BackendProperty.class);
+                var incoming = context.getStore(NAMESPACE).remove(GraphicsState.class, GraphicsState.class);
                 if (incoming != null) {
                     incoming.restore();
                 }
@@ -94,13 +94,19 @@ public final class HeadlessStateTeardownExtension
     }
 
     /** A record distinguishes an absent property from a missing lifecycle snapshot. */
-    private record BackendProperty(String value) {
+    private record GraphicsState(String backend, int projectionWidth) {
+        static GraphicsState capture() {
+            return new GraphicsState(System.getProperty(GRAPHICS_BACKEND_PROPERTY),
+                    GraphicsManager.getInstance().getProjectionWidth());
+        }
+
         void restore() {
-            if (value == null) {
+            if (backend == null) {
                 System.clearProperty(GRAPHICS_BACKEND_PROPERTY);
             } else {
-                System.setProperty(GRAPHICS_BACKEND_PROPERTY, value);
+                System.setProperty(GRAPHICS_BACKEND_PROPERTY, backend);
             }
+            GraphicsManager.getInstance().setProjectionWidth(projectionWidth);
         }
     }
 

@@ -47,15 +47,17 @@ class TestSonic2SpecialStageNativeSlots {
     @Test
     void streamPointerCommitsAtMarkerRatherThanAfterAnAllocatedObject() throws Exception {
         Fixture f = fixture("sonic", "");
-        List<Sonic2SpecialStageSlotPool.Handle> reservations = fillDynamicRam(f.pool());
-        f.pool().release(reservations.getLast());
+        List<Sonic2SpecialStageSlotPool.Handle> reservations = new ArrayList<>();
+        for (int slot = 8; slot < 126; slot++) {
+            reservations.add(f.pool().allocate(MESSAGE_LETTER, 0x5A, 1, 0, null));
+        }
         stream(f.objects(), (byte) 0x05, (byte) 0x80, (byte) 0xFF);
 
         List<Sonic2SpecialStageObject> first = f.objects().processSegment(0, 4);
         assertEquals(1, first.size());
-        assertEquals(127, first.getFirst().getNativeSlot());
         assertEquals(0, f.objects().captureRewindSnapshot().currentPosition(),
-                "SSObjectsManager writes its global pointer only when it reaches a marker");
+                "The last allocatable record holds the ring, so SSObjectsManager cannot read $FF");
+        assertEquals(126, first.getFirst().getNativeSlot());
 
         // Leave room for the repeated object AND the allocator probe before $FF.
         f.pool().release(reservations.get(0));
@@ -92,6 +94,24 @@ class TestSonic2SpecialStageNativeSlots {
         assertEquals(upper, checkpoint.getNativeMarkerHandle());
         assertFalse(f.objects().captureRewindSnapshot().noCheckpointFlag());
         assertTrue(f.objects().isRingsToGoEnabled());
+
+        // The mock layout opens with StraightThenTurn. Obj5A_Init (s2.asm:71524-71534)
+        // needs the saved Straight4 mapping even when the next draw enters the curve.
+        for (int draw = 0; draw < 4; draw++) {
+            track.drawTrackFrame(0);
+            invoke(f.manager(), "executeActiveSpecialStageObjects");
+        }
+        assertEquals(0x14, track.getNativeMappingFrame());
+        assertTrue(f.pool().isLive(upper), "Straight4 is still the current mapping");
+        track.drawTrackFrame(0);
+        assertEquals(0x31, track.getNativeMappingFrame());
+        var saved = track.captureRewindSnapshot();
+        track.drawTrackFrame(0);
+        track.restoreRewindSnapshot(saved);
+        track.drawTrackFrame(1);
+        invoke(f.manager(), "executeActiveSpecialStageObjects");
+        assertFalse(f.pool().isLive(upper));
+        assertTrue(checkpoint.isRainbowActive(), "the saved mapping survives rewind and nonzero drawing slices");
     }
 
     @Test
@@ -171,7 +191,7 @@ class TestSonic2SpecialStageNativeSlots {
         List<Sonic2SpecialStageSnapshot.SpilledRingSnapshot> spills =
                 f.objects().captureRewindSnapshot().spilledRings();
         assertEquals(1, spills.size(), "later allocation failures do not refund the debit");
-        assertEquals(127, spills.getFirst().handle().slot());
+        assertEquals(126, spills.getFirst().handle().slot());
         assertEquals((long) f.manager().getSonicPlayer().getXPos() << 16, spills.getFirst().xFixed());
         assertEquals((long) f.manager().getSonicPlayer().getYPos() << 16, spills.getFirst().yFixed());
         assertEquals(5, f.pool().entry(spills.getFirst().handle()).priorityBucket());

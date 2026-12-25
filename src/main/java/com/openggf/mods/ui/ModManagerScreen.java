@@ -1,5 +1,6 @@
 package com.openggf.mods.ui;
 
+import com.openggf.catalog.StockGameCatalog;
 import com.openggf.i18n.UiMessages;
 import com.openggf.mods.InvalidModEntry;
 import com.openggf.mods.ModCatalog;
@@ -16,15 +17,19 @@ import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.PendingModStateEditor;
 import com.openggf.mods.RepositoryScanFailure;
+import com.openggf.mods.catalogue.CatalogueClient;
+import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.game.session.PatternWindowState;
 import com.openggf.mods.code.ModPatternWindowAllocator;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,6 +37,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Pending-state editor for the current catalog. The host activates saved changes
@@ -53,14 +59,40 @@ public final class ModManagerScreen {
     private static final int ROW_HEIGHT = 14;
     private static final int ACTION_Y = 178;
     private static final int ACTION_HEIGHT = 16;
-    private static final int[] EDITABLE_ACTION_X = {8, 86, 146, 226};
-    private static final int[] EDITABLE_ACTION_W = {74, 56, 76, 86};
-    private static final int[] FIXED_ACTION_X = {8, 112, 216};
-    private static final int[] FIXED_ACTION_W = {96, 96, 96};
+    private enum Action {
+        DETAILS, ORDER, NOTICES, DISCOVER, APPLY, BACK;
+
+        String label() {
+            return switch (this) {
+                case DETAILS -> UiMessages.text("menu.mods.ui.details");
+                case ORDER -> UiMessages.text("menu.mods.ui.order");
+                case NOTICES -> UiMessages.text("menu.mods.ui.notices");
+                case DISCOVER -> UiMessages.text("menu.mods.discover.title");
+                case APPLY -> UiMessages.text("menu.mods.ui.apply");
+                case BACK -> UiMessages.text("menu.mods.ui.back");
+            };
+        }
+    }
+    private record ActionButton(Action action, int x, int width) { }
+    private static final List<ActionButton> EDITABLE = List.of(
+            new ActionButton(Action.DETAILS, 8, 74), new ActionButton(Action.ORDER, 86, 56),
+            new ActionButton(Action.NOTICES, 146, 76), new ActionButton(Action.APPLY, 226, 86));
+    private static final List<ActionButton> FIXED = List.of(
+            new ActionButton(Action.DETAILS, 8, 96), new ActionButton(Action.NOTICES, 112, 96),
+            new ActionButton(Action.BACK, 216, 96));
+    private static final List<ActionButton> EDITABLE_WITH_DISCOVER = List.of(
+            new ActionButton(Action.DETAILS, 8, 58), new ActionButton(Action.ORDER, 70, 48),
+            new ActionButton(Action.NOTICES, 122, 58), new ActionButton(Action.DISCOVER, 184, 66),
+            new ActionButton(Action.APPLY, 254, 58));
+    private static final List<ActionButton> FIXED_WITH_DISCOVER = List.of(
+            new ActionButton(Action.DETAILS, 8, 73), new ActionButton(Action.NOTICES, 85, 73),
+            new ActionButton(Action.DISCOVER, 162, 73), new ActionButton(Action.BACK, 239, 73));
     private static final int PROMPT_Y = 112;
     private static final int PROMPT_HEIGHT = 22;
     private static final int[] PROMPT_X = {33, 87, 168};
     private static final int[] PROMPT_W = {46, 73, 118};
+    private static final int[] CONFIRM_X = {8, 164};
+    private static final int[] CONFIRM_W = {148, 148};
 
     private final ModCatalog catalog;
     private final PendingModStateEditor editor;
@@ -72,9 +104,19 @@ public final class ModManagerScreen {
     private final List<InvalidModEntry> invalidEntries;
     private final List<RepositoryScanFailure> repositoryFailures;
     private final PatternWindowState patternWindows;
-    private final Set<Path> bundledSourcePaths;
+    private final Set<ModCatalogEntry> bundledEntries = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private List<Row> rows = List.of();
+    private List<ActionButton> actions;
+    private List<Integer> bundledRows = List.of();
+    private ModDiscoverScreen discover;
+    private final CatalogueClient catalogue;
+    private ModCatalogueScreen browser;
+    private int sourceChoice = -1;
+    private String reloadSelection;
+    private String lastDiscoveredId;
+    private Map<String, Boolean> cartridgeAvailability = Map.of();
+    private String locateRomRequest;
     private String gameFilter;
     private int selectedIndex;
     private int scrollOffset;
@@ -95,6 +137,8 @@ public final class ModManagerScreen {
     private boolean discardPrompt;
     /** Leave prompt choice, shared with Settings and Game Setup: 0 Save, 1 Discard, 2 Keep editing. */
     private int promptChoice;
+    /** Focused confirmation button: 0 confirms (Trust and enable / Confirm changes), 1 cancels. */
+    private int confirmChoice;
     /** Save from the leave prompt closes once the reload has had a frame to report failure. */
     private boolean closeAfterApply;
     private int selectedAction;
@@ -129,7 +173,21 @@ public final class ModManagerScreen {
                             ModRuntimeFindingStore runtimeFindings, TextSink text,
                             PatternWindowState patternWindows,
                             Set<Path> bundledSourcePaths) {
-        this.bundledSourcePaths = Set.copyOf(Objects.requireNonNull(bundledSourcePaths, "bundledSourcePaths"));
+        this(catalog, editor, runtimeFindings, text, patternWindows, entry -> bundledSourcePaths.contains(entry.sourcePath()));
+    }
+
+    /** Resolve ownership once against the host's verified snapshots, before the list can be reordered. */
+    public ModManagerScreen(ModCatalog catalog, PendingModStateEditor editor,
+                            ModRuntimeFindingStore runtimeFindings, TextSink text,
+                            PatternWindowState patternWindows, Predicate<ModCatalogEntry> bundled) {
+        this(catalog, editor, runtimeFindings, text, patternWindows, bundled, null);
+    }
+
+    public ModManagerScreen(ModCatalog catalog, PendingModStateEditor editor,
+                            ModRuntimeFindingStore runtimeFindings, TextSink text,
+                            PatternWindowState patternWindows, Predicate<ModCatalogEntry> bundled,
+                            CatalogueClient catalogue) {
+        this.catalogue = catalogue;
         this.catalog = Objects.requireNonNull(catalog, "catalog");
         this.editor = Objects.requireNonNull(editor, "editor");
         this.runtimeFindings = Objects.requireNonNull(runtimeFindings, "runtimeFindings");
@@ -141,6 +199,7 @@ public final class ModManagerScreen {
         List<InvalidModEntry> invalid = new ArrayList<>();
         List<RepositoryScanFailure> failures = new ArrayList<>();
         for (ModCatalogEntry entry : catalog.scanned()) {
+            if (bundled.test(entry)) bundledEntries.add(entry);
             if (entry instanceof ModDescriptor descriptor) {
                 scannedDescriptors.add(descriptor);
                 descriptors.putIfAbsent(descriptor.manifest().id(), descriptor);
@@ -174,14 +233,64 @@ public final class ModManagerScreen {
         boolean accept = (input.menuAccept() && !previousInput.menuAccept()) || input.pointerClick();
         feedbackError = false;
         updateInput(input);
+        if (locateRomRequest != null) return; // The title plays the locator's opening cue.
         if (feedbackError) feedback.accept(Feedback.ERROR);
         else if (!before.equals(feedbackState())) feedback.accept(back ? Feedback.CANCEL : accept ? Feedback.CONFIRM : Feedback.NAVIGATE);
     }
 
     private List<Object> feedbackState() {
         return List.of(selectedIndex, detailScrollOffset, actionFocus, selectedAction, detailsPage,
-                noticesPage, orderPage, orderReading, pageOffset, closeRequested, discardPrompt, promptChoice, statusMessage, editor.pendingState(),
-                java.util.Optional.ofNullable(armedTrust), java.util.Optional.ofNullable(armedCascade));
+                noticesPage, orderPage, orderReading, pageOffset, closeRequested, discardPrompt, promptChoice, confirmChoice, statusMessage, editor.pendingState(),
+                java.util.Optional.ofNullable(armedTrust), java.util.Optional.ofNullable(armedCascade),
+                sourceChoice, discover == null ? false : discover.feedbackState(),
+                browser == null ? false : browser.feedbackState());
+    }
+
+    private void openBundled() {
+        discover = new ModDiscoverScreen(bundledRows.stream().map(i -> {
+            Row row = rows.get(i);
+            return new ModDiscoverScreen.Listing(i, row.descriptor().manifest(), toView(row));
+        }).toList(), lastDiscoveredId);
+    }
+
+    private void openDiscover() {
+        if (catalogue == null) openBundled();
+        else sourceChoice = 0;
+    }
+
+    // Constructing the online browser starts a refresh. Browsing the bundle must stay offline.
+    private void openOnline() {
+        if (editor.dirty()) {
+            // A successful install or a newly learned withdrawal can replace this editor.
+            statusMessage = UiMessages.text("menu.mods.catalogue.dirty");
+            feedbackError = true;
+        } else {
+            statusMessage = "";
+            Set<String> scanned = new HashSet<>();
+            for (var descriptor : descriptorsInScanOrder) {
+                if (catalogue.owns(descriptor)) scanned.add(descriptor.sha256());
+            }
+            browser = new ModCatalogueScreen(catalogue, !bundledRows.isEmpty(), cartridgeAvailability, scanned);
+        }
+    }
+
+    public void focusInstalled(String id) {
+        if (gameFilter != null) setGameFilter(null);
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).identity().equals(id)) {
+                select(i);
+                return;
+            }
+        }
+    }
+
+    public String reloadSelection() { return reloadSelection; }
+    public Image screenshot() { return browser == null || discover != null ? null : browser.screenshot(); }
+
+    public void close() {
+        sourceChoice = -1;
+        if (browser != null) browser.close();
+        browser = null;
     }
 
     private void updateInput(MenuInput input) {
@@ -219,9 +328,29 @@ public final class ModManagerScreen {
             closeAfterApply = false;
             if (reloadFailure == null && saveFailure == null) { closeRequested = true; return; }
         }
+        if (sourceChoice >= 0) {
+            if (escapeEdge || back) {
+                sourceChoice = -1;
+                return;
+            }
+            if (up || down || left || right) sourceChoice = 1 - sourceChoice;
+            for (int i = 0; hover && i < 2; i++) {
+                if (!over(px, py, 16, sourceY(i), 288, sourceHeight())) continue;
+                sourceChoice = i;
+                accept |= click;
+            }
+            if (accept) {
+                int chosen = sourceChoice;
+                sourceChoice = -1;
+                if (chosen == onlineRow()) openOnline();
+                else if (!bundledRows.isEmpty()) openBundled();
+            }
+            return;
+        }
         if (discardPrompt) {
-            for (int i = 0; hover && i < PROMPT_X.length; i++) {
-                if (!over(px, py, PROMPT_X[i], PROMPT_Y, PROMPT_W[i], promptHeight())) continue;
+            ButtonRow buttons = promptButtons();
+            for (int i = 0; hover && i < buttons.labels().length; i++) {
+                if (!over(px, py, buttons.x()[i], PROMPT_Y, buttons.width()[i], promptHeight())) continue;
                 promptChoice = i;
                 accept |= click;
             }
@@ -238,6 +367,46 @@ public final class ModManagerScreen {
                     case 1 -> { editor.discardDraft(); closeRequested = true; }
                     default -> { }
                 }
+            }
+            return;
+        }
+        if (discover != null) {
+            var result = discover.update(input, right ? 1 : left ? -1 : 0, down ? 1 : up ? -1 : 0,
+                    accept, details, escapeEdge || back, cartridgeAvailability);
+            switch (result) {
+                case CLOSE, MANAGE -> {
+                    var item = discover.selected();
+                    lastDiscoveredId = item.manifest().id();
+                    discover = null;
+                    if (result == ModDiscoverScreen.Result.MANAGE) {
+                        close();
+                        select(item.managerRow());
+                        statusMessage = "";
+                    }
+                }
+                case LOCATE -> locateRomRequest = discover.selected().manifest().baseGame();
+                case NONE -> { }
+            }
+            return;
+        }
+        if (browser != null) {
+            var result = browser.update(input, right ? 1 : left ? -1 : 0, down ? 1 : up ? -1 : 0,
+                    accept, details, escapeEdge || back);
+            switch (result) {
+                case CLOSE -> close();
+                case BUNDLED -> openBundled();
+                case MANAGE -> {
+                    var id = browser.selectedId();
+                    close();
+                    focusInstalled(id);
+                }
+                case RELOAD -> {
+                    reloadSelection = Objects.requireNonNullElse(browser.selectedId(), "");
+                    close();
+                    activationRequested = true;
+                }
+                case ERROR -> feedbackError = true;
+                case NONE -> { }
             }
             return;
         }
@@ -285,18 +454,31 @@ public final class ModManagerScreen {
             return;
         }
         if (armedTrust != null || armedCascade != null) {
-            if (click && over(px, py, 164, CONFIRM_ACTION_Y, 148, 18)) {
-                cancelArmedConfirmation();
+            // Hovering a button focuses it; clicking runs it, as Enter runs the focused one.
+            ButtonRow buttons = confirmButtons();
+            for (int i = 0; hover && i < buttons.labels().length; i++) {
+                if (!over(px, py, buttons.x()[i], CONFIRM_ACTION_Y, buttons.width()[i], 18)) continue;
+                confirmChoice = i;
+                accept |= click;
+            }
+            if (left || right) { confirmChoice = 1 - confirmChoice; return; }
+            // Details pages a description that does not fit (wrapping to the top); the wheel scrolls it.
+            // Up/down still cancel and return to the list below.
+            if (details || wheel != 0) {
+                int maxOffset = Math.max(0, confirmationLines().size() - confirmationCapacity());
+                pageOffset = details ? (pageOffset >= maxOffset ? 0 : Math.min(maxOffset, pageOffset + confirmationCapacity()))
+                        : Math.clamp(pageOffset - wheel, 0, maxOffset);
                 return;
             }
-            // A second click confirms, as a second Enter does; the wheel pages.
-            accept |= click;
-            if (wheel != 0) { left = wheel > 0; right = wheel < 0; }
+            if (accept) {
+                if (confirmChoice == 1) cancelArmedConfirmation();
+                else if (editor.editable()) toggleSelected();
+                return;
+            }
         } else {
-            int[] actionX = editor.editable() ? EDITABLE_ACTION_X : FIXED_ACTION_X;
-            int[] actionW = editor.editable() ? EDITABLE_ACTION_W : FIXED_ACTION_W;
-            for (int i = 0; hover && i < actionX.length; i++) {
-                if (!over(px, py, actionX[i], actionY(), actionW[i], actionHeight())) continue;
+            ButtonRow buttons = actionButtons();
+            for (int i = 0; hover && i < buttons.labels().length; i++) {
+                if (!over(px, py, buttons.x()[i], actionY(), buttons.width()[i], actionHeight())) continue;
                 actionFocus = true;
                 selectedAction = i;
                 accept |= click;
@@ -318,26 +500,20 @@ public final class ModManagerScreen {
                 return;
             }
         }
-        if ((armedTrust != null || armedCascade != null) && (left || right)) {
-            pageOffset = Math.clamp(pageOffset + (right ? confirmationCapacity() : -confirmationCapacity()),
-                    0, Math.max(0, confirmationLines().size() - confirmationCapacity()));
-            return;
-        }
         if (actionFocus || rows.isEmpty()) {
             actionFocus = true;
-            if (left || right) selectedAction = Math.floorMod(selectedAction + (right ? 1 : -1),
-                    editor.editable() ? 4 : 3);
+            if (left || right) selectedAction = Math.floorMod(selectedAction + (right ? 1 : -1), actions.size());
             if ((up || down) && !rows.isEmpty()) { actionFocus = false; return; }
             if (accept) {
                 pageOffset = 0;
-                if (selectedAction == 0) { detailsPage = true; detailScrollOffset = 0; }
-                else if (!editor.editable()) {
-                    if (selectedAction == 1) noticesPage = true;
-                    else closeRequested = true;
+                switch (actions.get(selectedAction).action()) {
+                    case DETAILS -> { detailsPage = true; detailScrollOffset = 0; }
+                    case ORDER -> { orderPage = true; orderReading = false; }
+                    case NOTICES -> noticesPage = true;
+                    case DISCOVER -> openDiscover();
+                    case APPLY -> applyDraft();
+                    case BACK -> closeRequested = true;
                 }
-                else if (selectedAction == 1) { orderPage = true; orderReading = false; }
-                else if (selectedAction == 2) noticesPage = true;
-                else applyDraft();
             }
             return;
         }
@@ -365,19 +541,54 @@ public final class ModManagerScreen {
         }
     }
 
+    private int onlineRow() { return bundledRows.isEmpty() ? 0 : 1; }
+    private static int sourceHeight() { return Math.max(24, lineHeight() + 8); }
+    private static int sourceY(int row) { return 54 + 66 * row; }
+
+    private void renderSources() {
+        text.page(UiMessages.text("menu.mods.discover.title"), "");
+        for (int i = 0; i < 2; i++) {
+            int y = sourceY(i);
+            boolean online = i == onlineRow();
+            String label = online ? UiMessages.text("menu.mods.discover.online")
+                    : bundledRows.isEmpty() ? UiMessages.text("menu.mods.ui.back")
+                    : UiMessages.text("menu.mods.discover.bundled");
+            button(16, y, 288, sourceHeight(), label, sourceChoice == i, false);
+            if (!online && bundledRows.isEmpty()) continue;
+            String note = online ? UiMessages.text("menu.mods.discover.signed_packs")
+                    : UiMessages.text("menu.mods.catalogue.local");
+            String page = com.openggf.game.MenuStyle.pageText(note, 280, SCALE, ticks);
+            draw(page, 20, y + sourceHeight() + 6, .72f, .77f, .9f);
+        }
+        text.footer(List.of(new Hint(verticalKey(), UiMessages.text("menu.mods.merge.choose")),
+                new Hint(confirmLabel, UiMessages.text("menu.mods.merge.select")),
+                new Hint(backLabel, UiMessages.text("menu.mods.merge.back"))), controller, ticks);
+    }
+
     public void render() {
         if (text == null) return;
         text.begin();
         try {
+            if (sourceChoice >= 0) {
+                renderSources();
+                return;
+            }
+            if (discover != null) {
+                discover.render(text, cartridgeAvailability, previousInput, ticks);
+                return;
+            }
+            if (browser != null) {
+                browser.render(text, previousInput, ticks);
+                return;
+            }
             if (discardPrompt) {
                 text.page(UiMessages.text("menu.mods.ui.mod_manager_caps"), UiMessages.text("menu.mods.merge.unsaved_changes"));
                 text.panel(20, 70, 280, 74);
                 drawPrimary(UiMessages.text("menu.mods.ui.save_mod_changes"), 32, 80, 1, .84f, .3f);
                 draw(UiMessages.text("menu.mods.merge.your_mod_choices_have_not_been_saved_yet"), 32, 95, .72f, .77f, .9f);
-                // Same three choices, order and default as Settings and Game Setup.
-                String[] choices = {UiMessages.text("menu.mods.ui.save"), UiMessages.text("menu.mods.ui.discard"), UiMessages.text("menu.mods.ui.keep_editing")};
-                for (int i = 0; i < choices.length; i++)
-                    button(PROMPT_X[i], PROMPT_Y, PROMPT_W[i], promptHeight(), choices[i], promptChoice == i, i == 0);
+                ButtonRow buttons = promptButtons();
+                for (int i = 0; i < buttons.labels().length; i++)
+                    button(buttons.x()[i], PROMPT_Y, buttons.width()[i], promptHeight(), buttons.labels()[i], promptChoice == i, i == 0);
                 text.footer(List.of(new Hint(horizontalKey(), UiMessages.text("menu.mods.merge.choose")), new Hint(confirmLabel, UiMessages.text("menu.mods.merge.select")),
                         new Hint(backLabel, UiMessages.text("menu.mods.merge.keep_editing"))), controller, ticks);
                 return;
@@ -419,7 +630,8 @@ public final class ModManagerScreen {
                     : UiMessages.text("menu.mods.merge.mods_are_fixed_for_this_launch"));
             text.panel(6, 48, 308, listPanelHeight());
             int y = LIST_Y;
-            if (rows.isEmpty()) draw(gameFilter == null ? UiMessages.text("menu.mods.ui.no_mods_apply_to_rescan_jars")
+            if (rows.isEmpty()) draw(catalogue != null ? UiMessages.text("menu.mods.catalogue.start")
+                    : gameFilter == null ? UiMessages.text("menu.mods.ui.no_mods_apply_to_rescan_jars")
                     : UiMessages.text("menu.mods.ui.no_mods_apply_to_this_game"), 12, y + 1, 1f, 1f, 1f);
             for (RowView row : visibleRows()) {
                 boolean selected = rows.get(selectedIndex).identity().equals(row.identity());
@@ -439,13 +651,10 @@ public final class ModManagerScreen {
                     : banners.isEmpty() ? UiMessages.text("menu.mods.merge.no_unsaved_changes") : banners.getFirst();
             text.status(banner, 9, budgetY() + lineHeight() + 1, failure ? Tone.ERROR : editor.dirty() || !banners.isEmpty() ? Tone.WARNING : Tone.GOOD);
             if (!statusMessage.isBlank()) text.status(statusMessage, 9, budgetY() + 2 * (lineHeight() + 1), Tone.WARNING);
-            String[] actions = editor.editable() ? new String[]{UiMessages.text("menu.mods.ui.details"), UiMessages.text("menu.mods.ui.order"), UiMessages.text("menu.mods.ui.notices"), UiMessages.text("menu.mods.ui.apply")}
-                    : new String[]{UiMessages.text("menu.mods.ui.details"), UiMessages.text("menu.mods.ui.notices"), UiMessages.text("menu.mods.ui.back")};
-            int[] actionX = editor.editable() ? EDITABLE_ACTION_X : FIXED_ACTION_X;
-            int[] actionWidth = editor.editable() ? EDITABLE_ACTION_W : FIXED_ACTION_W;
-            for (int i = 0; i < actions.length; i++) {
-                boolean primary = editor.editable() && i == actions.length - 1 && editor.dirty();
-                button(actionX[i], actionY(), actionWidth[i], actionHeight(), actions[i],
+            ButtonRow buttons = actionButtons();
+            for (int i = 0; i < buttons.labels().length; i++) {
+                boolean primary = actions.get(i).action() == Action.APPLY && editor.dirty();
+                button(buttons.x()[i], actionY(), buttons.width()[i], actionHeight(), buttons.labels()[i],
                         actionFocus && selectedAction == i, primary);
             }
             List<Hint> hints = new ArrayList<>();
@@ -634,13 +843,14 @@ public final class ModManagerScreen {
         for (int i = 0; i < confirmationCapacity() && offset + i < lines.size(); i++)
             drawReadingLine(lines.get(offset + i), 72 + i * lineHeight());
         text.scrollbar(308, 70, 87, offset, confirmationCapacity(), lines.size());
-        // Enter/controller accept still confirms and Back/Esc still cancels.
-        // The Cancel button also has an explicit pointer target.
-        button(8, CONFIRM_ACTION_Y, 148, 18, trust ? UiMessages.text("menu.mods.merge.trust_and_enable") : UiMessages.text("menu.mods.merge.confirm_changes"), false, true);
-        button(164, CONFIRM_ACTION_Y, 148, 18, UiMessages.text("menu.mods.merge.cancel_button"), false, false);
+        // Left/right (or the pointer) focuses a button and Enter/accept runs it; Back/Esc cancels.
+        ButtonRow buttons = confirmButtons();
+        for (int i = 0; i < buttons.labels().length; i++)
+            button(buttons.x()[i], CONFIRM_ACTION_Y, buttons.width()[i], 18, buttons.labels()[i], confirmChoice == i, i == 0);
         List<Hint> hints = new ArrayList<>();
-        if (lines.size() > confirmationCapacity()) hints.add(new Hint(horizontalKey(), UiMessages.text("menu.mods.merge.read_all")));
-        hints.add(new Hint(confirmLabel, UiMessages.text("menu.mods.merge.confirm")));
+        hints.add(new Hint(horizontalKey(), UiMessages.text("menu.mods.merge.choose")));
+        if (lines.size() > confirmationCapacity()) hints.add(new Hint(detailsLabel, UiMessages.text("menu.mods.merge.read_all")));
+        hints.add(new Hint(confirmLabel, UiMessages.text("menu.mods.merge.select")));
         hints.add(new Hint(backLabel, UiMessages.text("menu.mods.merge.cancel")));
         text.footer(hints, controller, ticks);
     }
@@ -654,7 +864,7 @@ public final class ModManagerScreen {
         for (ModState.Entry entry : editor.pendingState().entries()) {
             if (!affected.contains(entry.id())) continue;
             ModDescriptor descriptor = descriptorsById.get(entry.id());
-            addReadingLines(lines, descriptor == null ? entry.id() : descriptor.manifest().name(),
+            addReadingLines(lines, descriptor == null ? entry.id() : descriptor.displayName(),
                     ReadingStyle.TITLE, Tone.INFO);
             addReadingLines(lines, UiMessages.text("menu.mods.merge.id", Map.of("id", entry.id())), ReadingStyle.FIELD, Tone.MUTED);
         }
@@ -681,6 +891,13 @@ public final class ModManagerScreen {
         else text.readingLine(line.value(), 12, y, line.style(), line.tone());
     }
 
+    /** Where the value of a "label: value" line starts, or 0. Chinese labels end in a full-width colon. */
+    public static int fieldValue(String line) {
+        int plain = line.indexOf(": "), wide = line.indexOf('\uff1a');
+        if (wide > 0 && (plain < 0 || wide < plain)) return wide + 1;
+        return plain <= 0 ? 0 : plain + 2;
+    }
+
     private static final int MAX_FIELD_COLUMN = 94;
 
     /**
@@ -691,9 +908,9 @@ public final class ModManagerScreen {
         List<ReadingLine> inline = readingLines(detailLines(), true);
         int column = 0;
         for (String value : detailLines()) {
-            int split = value.indexOf(": ");
-            if (split <= 0 || findingTone(value) != null) continue;
-            int width = measuredWidth(value.substring(0, split + 1), SCALE) + 6;
+            int start = fieldValue(value);
+            if (start == 0 || findingTone(value) != null) continue;
+            int width = measuredWidth(value.substring(0, start).stripTrailing(), SCALE) + 6;
             if (width <= MAX_FIELD_COLUMN) column = Math.max(column, width);
         }
         if (column == 0) return inline;
@@ -701,12 +918,12 @@ public final class ModManagerScreen {
         List<String> source = detailLines();
         for (int i = 0; i < source.size(); i++) {
             String value = source.get(i);
-            int split = value.indexOf(": ");
-            boolean field = i > 0 && split > 0 && findingTone(value) == null
-                    && measuredWidth(value.substring(0, split + 1), SCALE) + 6 <= column;
+            int start = fieldValue(value);
+            boolean field = i > 0 && start > 0 && findingTone(value) == null
+                    && measuredWidth(value.substring(0, start).stripTrailing(), SCALE) + 6 <= column;
             if (!field) { result.addAll(readingLines(List.of(value), i == 0)); continue; }
-            String label = value.substring(0, split + 2);
-            List<String> parts = wrapped(List.of(value.substring(split + 2)), 294 - column);
+            String label = value.substring(0, start);
+            List<String> parts = wrapped(List.of(value.substring(start)), 294 - column);
             result.add(new ReadingLine(label + parts.getFirst(), ReadingStyle.FIELD, Tone.MUTED, column));
             for (int j = 1; j < parts.size(); j++)
                 result.add(new ReadingLine(parts.get(j), ReadingStyle.FIELD_VALUE, Tone.MUTED, column));
@@ -721,7 +938,7 @@ public final class ModManagerScreen {
             Tone tone = findingTone(value);
             ReadingStyle style = i == 0 && titleFirst ? ReadingStyle.TITLE
                     : tone != null ? ReadingStyle.FINDING
-                    : value.contains(": ") ? ReadingStyle.FIELD : ReadingStyle.BODY;
+                    : fieldValue(value) > 0 ? ReadingStyle.FIELD : ReadingStyle.BODY;
             addReadingLines(result, value, style, tone == null ? Tone.MUTED : tone);
         }
         return List.copyOf(result);
@@ -768,7 +985,7 @@ public final class ModManagerScreen {
             while (measuredWidth(remaining, SCALE) > maxWidth) {
                 int fit = fittingPrefix(remaining, maxWidth, SCALE);
                 int split = remaining.lastIndexOf(' ', fit);
-                if (split <= 0) split = Math.max(fit, com.openggf.util.Graphemes.next(remaining, 0));
+                if (split <= 0) split = Math.max(fit, com.openggf.platform.text.Graphemes.next(remaining, 0));
                 result.add(remaining.substring(0, split));
                 remaining = remaining.substring(split).stripLeading();
             }
@@ -883,9 +1100,21 @@ public final class ModManagerScreen {
         previousInput = MenuInput.NEUTRAL;
     }
 
+    /** Only cartridge codes the title can locate are present. No paths or ROM bytes enter the browser. */
+    public void setCartridgeAvailability(Map<String, Boolean> availability) {
+        cartridgeAvailability = Map.copyOf(availability);
+    }
+
+    public String consumeLocateRomRequest() {
+        String game = locateRomRequest;
+        locateRomRequest = null;
+        return game;
+    }
+
     /** Filters presentation only; pending state and dependency operations retain the full catalog. */
     public void setGameFilter(String gameId) {
         gameFilter = gameId;
+        selectedAction = 0;
         selectedIndex = 0;
         scrollOffset = 0;
         rebuildRows(null);
@@ -897,6 +1126,7 @@ public final class ModManagerScreen {
         if (index < 0 || index >= rows.size()) {
             throw new IllegalArgumentException("Selection outside catalog rows: " + index);
         }
+        discover = null;
         selectedIndex = index;
         actionFocus = false;
         detailsPage = false;
@@ -956,6 +1186,8 @@ public final class ModManagerScreen {
                     return;
                 } else {
                     armedCascade = null;
+                    confirmChoice = 0;
+                    pageOffset = 0;
                     armedTrust = new ArmedTrust(id, row.descriptor().sha256(), Set.copyOf(cascade));
                     statusMessage = UiMessages.text("menu.mods.trust_question", java.util.Map.of("mods", String.join(", ", cascade)));
                     return;
@@ -974,6 +1206,8 @@ public final class ModManagerScreen {
                 saveFailure = null;
                 rebuildRows(id);
             } else {
+                confirmChoice = 0;
+                pageOffset = 0;
                 armedCascade = new ArmedCascade(id, Set.copyOf(cascade), !enabled);
                 armedTrust = null;
                 statusMessage = UiMessages.text("menu.mods.cascade_question", java.util.Map.of("enabled", enabled ? "yes" : "no", "mods", String.join(", ", cascade)));
@@ -1003,7 +1237,7 @@ public final class ModManagerScreen {
                         .filter(reason -> !Set.of("CODE_TRUST_REQUIRED", "DEPENDENCY_BLOCKED",
                                 "DEPENDENCY_DISABLED", "PATTERN_WINDOW_BUDGET_EXCEEDED",
                                 "ORDERING_CYCLE").contains(reason.code()))
-                        .map(ModEligibility.Reason::message).findFirst().orElse(null);
+                        .map(ModManagerScreen::reasonText).findFirst().orElse(null);
                 if (fixedReason != null) return fixedReason;
             }
             ModEligibility eligibility = pendingEligibility.get(id);
@@ -1012,7 +1246,7 @@ public final class ModManagerScreen {
                         .filter(reason -> !reason.code().equals("CODE_TRUST_REQUIRED")
                                 || (!id.equals(trustPromptId)
                                 && !isTrusted(descriptorsById.get(id))))
-                        .map(ModEligibility.Reason::message)
+                        .map(ModManagerScreen::reasonText)
                         .findFirst().orElse(null);
                 if (blockingReason != null) return blockingReason;
             }
@@ -1183,12 +1417,15 @@ public final class ModManagerScreen {
         ordered.sort(Comparator.comparingInt(descriptor -> pendingOrder.getOrDefault(
                 descriptor.manifest().id(), Integer.MAX_VALUE)));
         List<Row> rebuilt = new ArrayList<>(ordered.size() + invalidEntries.size());
+        List<Integer> bundled = new ArrayList<>();
         for (ModDescriptor descriptor : ordered) {
             if (gameFilter != null && !gameFilter.equals(descriptor.manifest().baseGame())
                     && !"any".equals(descriptor.manifest().baseGame())) continue;
             String id = descriptor.manifest().id();
             String identity = descriptorCounts.getOrDefault(id, 0) > 1
                     ? id + " (" + filename(descriptor.jarPath()) + ")" : id;
+            // Keep exact manager indices even when a local mod shares a bundled mod's name.
+            if (isBundled(descriptor) && !descriptor.hasErrors()) bundled.add(rebuilt.size());
             rebuilt.add(new Row(descriptor, null, identity));
         }
         for (InvalidModEntry invalid : invalidEntries) {
@@ -1196,7 +1433,17 @@ public final class ModManagerScreen {
             rebuilt.add(new Row(null, invalid, filename(invalid.jarPath())));
         }
         rows = List.copyOf(rebuilt);
+        sourceChoice = -1;
+        discover = null;
+        bundledRows = List.copyOf(bundled);
+        boolean hasDiscover = catalogue != null || !bundled.isEmpty();
+        actions = editor.editable() ? (hasDiscover ? EDITABLE_WITH_DISCOVER : EDITABLE)
+                : (hasDiscover ? FIXED_WITH_DISCOVER : FIXED);
         if (rows.isEmpty()) {
+            if (catalogue != null) {
+                for (int i = 0; i < actions.size(); i++)
+                    if (actions.get(i).action() == Action.DISCOVER) selectedAction = i;
+            }
             selectedIndex = 0;
             scrollOffset = 0;
             return;
@@ -1261,8 +1508,8 @@ public final class ModManagerScreen {
             });
         }
         String label = descriptorCounts.getOrDefault(id, 0) > 1
-                ? descriptor.manifest().name() + " (" + filename(descriptor.jarPath()) + ")"
-                : descriptor.manifest().name();
+                ? descriptor.displayName() + " (" + filename(descriptor.jarPath()) + ")"
+                : descriptor.displayName();
         return new RowView(row.identity(), label, "[" + gameLabel(descriptor.manifest()) + "] ",
                 isEnabled(id), true, false,
                 List.copyOf(badges));
@@ -1270,13 +1517,14 @@ public final class ModManagerScreen {
 
     private static String gameLabel(com.openggf.mods.ModManifest manifest) {
         if (manifest.type() == com.openggf.mods.ModType.STANDALONE) return UiMessages.text("menu.mods.ui.standalone");
-        return switch (manifest.baseGame()) {
-            case "s1" -> "S1";
-            case "s2" -> "S2";
-            case "s3k" -> "S3K";
-            case "any" -> "S1/S2/S3K";
-            default -> throw new IllegalStateException("Unexpected base game: " + manifest.baseGame());
-        };
+        return "any".equals(manifest.baseGame())
+                ? StockGameCatalog.stockCodes().stream().map(ModManagerScreen::gameBadge)
+                        .collect(java.util.stream.Collectors.joining("/"))
+                : gameBadge(manifest.baseGame());
+    }
+
+    private static String gameBadge(String game) {
+        return game.equals("scd") ? "CD" : game.toUpperCase(java.util.Locale.ROOT);
     }
 
     private static void addFindingBadges(Set<String> badges, List<ModFinding> findings, boolean runtime) {
@@ -1309,17 +1557,17 @@ public final class ModManagerScreen {
 
     private String modName(String id) {
         ModDescriptor descriptor = descriptorsById.get(id);
-        return descriptor == null ? id : descriptor.manifest().name();
+        return descriptor == null ? id : descriptor.displayName();
     }
 
     private List<String> descriptorDetailLines(ModDescriptor descriptor) {
         List<String> lines = new ArrayList<>();
         var manifest = descriptor.manifest();
-        lines.add(manifest.name());
+        lines.add(descriptor.displayName());
         lines.add(UiMessages.text("menu.mods.merge.version", Map.of("version", String.valueOf(manifest.version()))));
         lines.add(UiMessages.text("menu.mods.jar", Map.of("file", filename(descriptor.jarPath()))));
         if (isBundled(descriptor)) {
-            lines.add(UiMessages.text("menu.mods.ui.bundled_with_openggf_enabled_by_default_and_trusted_by_this_build_s_manifest_you_can_"));
+            lines.add(UiMessages.text("menu.mods.ui.bundled_caps"));
         }
         lines.add(UiMessages.text("menu.mods.merge.id", Map.of("id", manifest.id())));
         lines.add(UiMessages.text("menu.mods.merge.applies_to", Map.of("game", gameLabel(manifest))));
@@ -1330,7 +1578,7 @@ public final class ModManagerScreen {
                 .orElse(UiMessages.text("menu.mods.merge.none_assigned_until_it_loads"));
         lines.add(UiMessages.text("menu.mods.pattern_windows", Map.of("count",requestedWindows,"allocation",allocation)));
         lines.add(UiMessages.text("menu.mods.authors", Map.of("authors",String.join(", ",manifest.authors()))));
-        lines.add(UiMessages.text("menu.mods.description", Map.of("description",manifest.description())));
+        lines.add(UiMessages.text("menu.mods.description", Map.of("description",descriptor.displayDescription())));
         if (manifest.dependencies().isEmpty()) {
             lines.add(UiMessages.text("menu.mods.ui.dependencies_none"));
         } else {
@@ -1346,13 +1594,28 @@ public final class ModManagerScreen {
                 lines.add(UiMessages.text("menu.mods.merge.status", Map.of("status", trustedDraft
                         ? isEnabled(manifest.id()) ? UiMessages.text("menu.mods.merge.trusted_and_on_in_this_draft_choose_apply_to_save")
                                 : UiMessages.text("menu.mods.merge.trusted_in_this_draft_switch_it_on_to_use_it")
-                        : reason.message())));
+                        : reasonText(reason))));
             }
         }
         appendFindings(lines, descriptor.findings());
         appendFindings(lines, runtimeFindings.findingsFor(manifest.id()));
         appendCompatibility(lines, runtimeFindings.compatibilityFor(manifest.id()));
         return immutableSafeLines(lines);
+    }
+
+    /** The everyday reasons in the player's language; the rarer ones are for mod authors and keep their diagnostic. */
+    private static String reasonText(ModEligibility.Reason reason) {
+        if (reason.code().equals("DISABLED")) return UiMessages.text("menu.mods.reason.off");
+        if (reason.code().equals("CODE_TRUST_REQUIRED")) return UiMessages.text("menu.mods.reason.needs_trust",
+                Map.of("action", UiMessages.text("menu.mods.merge.trust_and_enable")));
+        if (reason.relatedModIds().isEmpty()) return reason.message();
+        Map<String, Object> needed = Map.of("id", reason.relatedModIds().getFirst());
+        return switch (reason.code()) {
+            case "DEPENDENCY_MISSING" -> UiMessages.text("menu.mods.reason.dependency_missing", needed);
+            case "DEPENDENCY_DISABLED" -> UiMessages.text("menu.mods.reason.dependency_off", needed);
+            case "DEPENDENCY_BLOCKED" -> UiMessages.text("menu.mods.reason.dependency_blocked", needed);
+            default -> reason.message();
+        };
     }
 
     private List<String> invalidDetailLines(InvalidModEntry invalid, boolean bundled) {
@@ -1399,7 +1662,7 @@ public final class ModManagerScreen {
     }
 
     private boolean isBundled(ModCatalogEntry entry) {
-        return bundledSourcePaths.contains(entry.sourcePath());
+        return bundledEntries.contains(entry);
     }
 
     private boolean isEnabled(String id) {
@@ -1420,13 +1683,68 @@ public final class ModManagerScreen {
         throw new IllegalStateException("Scanned mod missing from normalized pending state: " + id);
     }
 
+    /** Labels and places of one row of buttons, shared by drawing and the mouse. */
+    private record ButtonRow(String[] labels, int[] x, int[] width) { }
+
+    private ButtonRow actionButtons() {
+        return buttonRow(actions.stream().mapToInt(ActionButton::x).toArray(),
+                actions.stream().mapToInt(ActionButton::width).toArray(), 8, 312,
+                actions.stream().map(button -> button.action().label()).toArray(String[]::new));
+    }
+
+    /** Same three choices, order and default as Settings and Game Setup. */
+    private ButtonRow promptButtons() {
+        return buttonRow(PROMPT_X, PROMPT_W, 24, 296, UiMessages.text("menu.mods.ui.save"),
+                UiMessages.text("menu.mods.ui.discard"), UiMessages.text("menu.mods.ui.keep_editing"));
+    }
+
+    private ButtonRow confirmButtons() {
+        return buttonRow(CONFIRM_X, CONFIRM_W, 8, 312, armedTrust != null ? UiMessages.text("menu.mods.merge.trust_and_enable")
+                : UiMessages.text("menu.mods.merge.confirm_changes"), UiMessages.text("menu.mods.merge.cancel_button"));
+    }
+
+    /**
+     * The row's usual places while every label fits its button. A longer translation shares out the
+     * room from {@code left} to {@code right} by what the labels need; only a row whose labels
+     * cannot all fit takes room from the widest, whose button then shows its label in parts.
+     */
+    private ButtonRow buttonRow(int[] x, int[] width, int left, int right, String... labels) {
+        int[] need = new int[labels.length];
+        boolean fits = true;
+        int spare = right - left;
+        for (int i = 0; i < labels.length; i++) {
+            need[i] = measuredWidth(normalizeText(labels[i]), SCALE) + BUTTON_PADDING;
+            fits &= need[i] <= width[i];
+            spare -= need[i];
+        }
+        if (fits) return new ButtonRow(labels, x, width);
+        int gap = Math.clamp(spare / (labels.length - 1), 3, x[1] - x[0] - width[0]);
+        spare -= gap * (labels.length - 1);
+        for (; spare < 0; spare++) {
+            int widest = 0;
+            for (int i = 1; i < need.length; i++) if (need[i] > need[widest]) widest = i;
+            need[widest]--;
+        }
+        int[] places = new int[labels.length];
+        for (int i = 0, at = left; i < labels.length; i++) {
+            // An even share of what is left over, with the odd pixels going to the first buttons.
+            need[i] += spare / labels.length + (i < spare % labels.length ? 1 : 0);
+            places[i] = at;
+            at += need[i] + gap;
+        }
+        return new ButtonRow(labels, places, need);
+    }
+
+    /** Room a button keeps beside its label, as {@code MenuChrome.button} does. */
+    private static final int BUTTON_PADDING = 8;
+
     private void button(int x, int y, int width, int height, String label, boolean selected, boolean primary) {
         float scale = SCALE;
         String value = normalizeText(label);
         List<String> pages = new ArrayList<>();
         while (!value.isEmpty()) {
-            int end = fittingPrefix(value, Math.max(1, width - 18), scale);
-            if (end == 0) end = com.openggf.util.Graphemes.next(value, 0);
+            int end = fittingPrefix(value, Math.max(1, width - BUTTON_PADDING), scale);
+            if (end == 0) end = com.openggf.platform.text.Graphemes.next(value, 0);
             pages.add(value.substring(0, end));
             value = value.substring(end);
         }
@@ -1446,7 +1764,7 @@ public final class ModManagerScreen {
     private int fittingPrefix(String value, int maxWidth, float scale) {
         int end = 0;
         while (end < value.length()) {
-            int next = com.openggf.util.Graphemes.next(value, end);
+            int next = com.openggf.platform.text.Graphemes.next(value, end);
             if (measuredWidth(value.substring(0, next), scale) > maxWidth) break;
             end = next;
         }
@@ -1501,7 +1819,7 @@ public final class ModManagerScreen {
 
     private record ArmedTrust(String id, String sha256, Set<String> enableIds) { }
 
-    private static boolean over(int px, int py, int x, int y, int width, int height) {
+    static boolean over(int px, int py, int x, int y, int width, int height) {
         return px >= x && py >= y && px < x + width && py < y + height;
     }
 
@@ -1534,6 +1852,7 @@ public final class ModManagerScreen {
             draw(safeText(subtitle), 9, 34, SCALE, .7f, .8f, .95f, 1);
         }
         default void panel(int x, int y, int width, int height) { }
+        default void icon(com.openggf.game.MenuChrome.Icon icon, int x, int y, int scale, Tone tone) { }
         default void focus(int x, int y, int width, int height) { }
         /** Host-independent ten-pixel primary text cell, centered inside a row. */
         default int primaryTextY(int rowTop, int rowHeight) { return rowTop + (rowHeight - 10) / 2; }
@@ -1561,6 +1880,9 @@ public final class ModManagerScreen {
             String text = gameId.isEmpty() ? "ALL" : gameId.toUpperCase(java.util.Locale.ROOT);
             draw(text, x + 3, y + 1, SCALE, 1, 1, 1, 1);
             return width(text, SCALE) + 6;
+        }
+        default int gameBadge(int x, int y, String gameId, int minWidth) {
+            return Math.max(minWidth, gameBadge(x, y, gameId));
         }
         /** A status tag; returns its width. */
         default int tag(int x, int y, String text, Tone tone) {
@@ -1614,6 +1936,9 @@ public final class ModManagerScreen {
         default String confirmLabel() { return "Enter"; }
         default String backLabel() { return "Esc"; }
         default String directionLabel() { return "Arrows"; }
+        default String horizontalKey() { return controller() ? directionLabel() : KEYS_LEFT_RIGHT; }
+        default String verticalKey() { return controller() ? directionLabel() : KEYS_UP_DOWN; }
+        default int horizontalSwipe() { return 0; }
         /** True when the latest menu input came from a controller. */
         default boolean controller() { return false; }
         /** Pointer in the 320x224 page; negative without a mouse. */

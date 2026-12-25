@@ -1,5 +1,13 @@
 # S3K native ending routes
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The rescue director submits the Master Emerald and both plane art requests in
+placement order. The first level loop has to see the three pending requests.
+In the locked-on Knuckles ending, the credits load the pose and continue
+into the banner request. Check the return flight's vertical motion as
+the plane changes direction. Verify both queued archives through
+completion and carry the ending through the return to the title.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -38,6 +46,7 @@ All passing totals below have zero failures, errors and skips. ROM-backed runs u
 | --- | --- | --- |
 | ENTRY / LOAD / INPUT | `TestS3kEndingTransitionPresentation`, `TestSonic3kLevelInitProfile`; native white callback, `$D01` title deletion, one initial object pass and entry Start ownership | Transition3 passed in the 58-case run; init profile6 passed. Parked/routine0 ending Start cannot pause the level |
 | OBJECT / EVENT / REWIND | `TestS3kEndingRescue`; Dynamic_object_RAM offsets5/45 are global SST8/48; rescue thresholds, catch, pre-entry authority and configured retirement | 36 passed in the final 48-case run. Includes thirty five-width × Sonic/Tails × duplicate/mixed/large seven-follower entry, full-world replay and genuine fresh-team reset cases |
+| Tails reunion control | `TestS3kEndingDonorSceneEntry` checks the actual powered Tails reunion as routine `$0A` advances to `$08`. `loc_5E3DA` (sonic3k.asm:124568-124572) freezes movement and the zero mapping for the hidden end pose. | Five supported widths with the S2 Tails donor. The standalone r7 Tails DDZ replay exercises the cartridge character's complete comparison window. |
 | EVENT / LOAD / REWIND | `TestS3kEndingNativeObjectClear`; `loc_5ABC0` / `loc_5AD8E` | Two passed. Post-object native clears erase SST100 dispatch/ownership/rewind identity immediately, then retire P1's shield handle; live↔erased worlds restore and replay before another object pass |
 | OBJECT / ORACLE / REWIND | `TestS3kEndingClouds`, `TestSwScrlEnding`, `TestS3kEndingSceneResources` | Combined thirteen passed: allocation-before-RNG cadence, ROM deformation, pure pre-init restore, queued AIZ/SSZ geometry/collision/VRAM and delayed redraw |
 | WORLD / REWIND | `TestS3kEndingSceneState` | Five passed: two-row retained cells, sparse blank/header restore, per-band source/cell X and native palette component order |
@@ -1034,3 +1043,85 @@ hardware availability, and changes no profiles/manifests/readiness/service count
 AIZ water/delayed redraw, other caller costs, interrupt/hardware terms, the BG16
 head19 Sonic3/Tails4 difference, Hyper/Kos6+46 and PAL/PCM remain open. Root owns
 later composition and combined validation; no native/media capture ran here.
+
+### Authored Sonic-route ending presentation (2026-11-08)
+
+The MICA ending lane adds optional native-frame presentation sets and a semantic
+scene-form controller. Native director, credits and post-credit dispatch remain
+owned by the existing ROM routines. The focused MICA tests boot the declared
+ending entry directly for negative, Chaos and Super progress, verify the compiled
+indexed mappings against packaged PNG pixels, and record rendered witnesses.
+They do not certify Doomsday completion or the route into the ending. Stock
+ending/credits and S3K guard tests retain their existing breadth; mod rewind,
+other viewport widths and donor/team variants remain separate obligations.
+The stock ending/credits/API/S3K run passes its 402 existing checks; its three
+new long capture methods initially hit native input callback identity churn.
+Stable native service identities fix that bounded-cache abort (4/0/0/0 rerun).
+The remaining MICA/DDZ/API/required-S3K selection passes 100/0/0/0. A visual
+review then corrected duplicate authored WAIT over the enlarged pose: native
+mapping zero hides P1. Final captures and hidden-frame/input checks pass 6/0/0/0.
+Normal, Chaos and Super progress reach title after 15,088 / 15,798 / 15,538 level
+frames respectively. Reviewed PNGs and state CSVs are retained outside Git at
+`/tmp/mica-endings-s3k-20261108/`. Native choreography stays with the existing
+owners; this is authored presentation evidence, not ROM pixel parity.
+
+The final strengthened renderer selection/private palette contract passes
+3/0/0/0. This asserts actual use of every expected authored scene surface, not
+only asset availability. Fixed-palette surfaces retain every packaged RGB entry.
+
+
+### Ending scenes in a wider picture (2026-11-14)
+
+Until now every ending scene was masked to its 320-pixel window at wider
+presets, and inside the mask its tile planes stood one margin left of its
+sprites (at 800 the `$0D01` island and the Sky Sanctuary island were behind the
+left bar). The scenes now fill the picture; the closing art on black keeps the
+bars. Design and limits:
+[S3K known discrepancies](../../../S3K_KNOWN_DISCREPANCIES.md#ending-scenes-in-a-wider-picture).
+
+Evidence is engine-side only; no native capture exists for a wider picture.
+
+- Native width: captures of Sonic/Chaos `$0D01` (15,400 frames) and Knuckles/Super
+  SSZ2 (inputs 8500-24,400 after the maintained final-fight movie), every tenth
+  frame, are pixel-identical before and after the change (1540 and 1590 pictures)
+  and their state CSVs are byte-identical. The state CSVs at 400 and 800 are
+  unchanged too, so no scene's timing moved at any width.
+- `TestS3kEndingWidescreen` (ROM, GPU): at 400 and 800 the tile planes inside the
+  native window equal the 320 picture on five `$0D01` frames and on the Knuckles
+  credits; the island is in the margin before it reaches the native window; the
+  parked Tornado and the flown-off Tornado show in neither margin; the Sky
+  Sanctuary island stands whole at its native place; the script state is equal
+  on every frame.
+- Looked at, not asserted: 352 and 528 for both endings; Sonic with no emeralds
+  and with Super Emeralds, and Knuckles with no emeralds, at 400.
+
+Inherited gaps, unchanged by this work and present at 320 as well. None was
+compared with the cartridge and none has an established cause:
+
+- A dark grey shape over the rider on the Tornado's distant pass, in two steps
+  16 frames apart. The first step falls between inputs 2100 and 2110, where the
+  director's X passes `$140` and `Animate_RawMultiDelay` starts script `$60253`.
+- Black rectangles in Knuckles' rising scene from about input 10,689 to 11,336.
+  They lie inside the island's 256-pixel box and follow Plane A's rows. They are
+  not `loc_591D6`'s mask squares, which are allocated at input 11,450.
+- An 8-pixel jump of the island and cloud bank at input 10,196, with the camera
+  and every object at rest.
+
+## Standalone entry assembly (2026-12-01)
+
+`TestLevelEntryProvenance#standaloneFreshAssemblyDispatchesLateZoneStartupObjects`
+checks that the Sonic+Tails ending entry retains its rescue director from
+level load. The director's dispatch precedes LevelLoop, establishes the player's `$0800`
+ground speed and retires the sidekick. The trace fixture names this ending
+segment `ddz`.
+[Trace results](../../../status/trace-frontier-log.md#2026-12-01--late-zone-startup-dispatch).
+
+## Reunion ring drain and credits art (2026-12-01)
+
+`TestSonic3kEndingSuperState` checks the silent 50-ring reunion grant, the
+first drain after 61 player ticks, and the subsequent reload.
+`TestS3kPostCredits` checks that the credits scroll submits the S3 banner
+behind the AND KNUCKLES art and that terminal allocation issues no duplicate.
+The Sonic+Tails standalone ending segment checks these owners together
+through its full recorded window.
+[Trace results](../../../status/trace-frontier-log.md#2026-12-01--ending-reunion-rings-and-credits-art).

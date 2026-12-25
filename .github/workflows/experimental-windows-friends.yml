@@ -27,14 +27,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: temurin
           cache: maven
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
       - name: Install Lua 5.4
         run: sudo apt-get update && sudo apt-get install --yes lua5.4
       - name: Check packaging controls
@@ -47,22 +51,29 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           java-version: '25'
           distribution: temurin
           cache: maven
-      - uses: actions/setup-python@v5
+      - name: Create Maven temp directory
+        shell: bash
+        # .mvn/jvm.config sets java.io.tmpdir=target/maven-tmp; a fresh checkout lacks it.
+        run: mkdir -p target/maven-tmp
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: Install bundled character art tooling
+        # prepare-mica-bundled-resources runs examples/mica-and-talon/build.py, which needs Pillow.
+        run: python -m pip install Pillow==13.0.0
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
       - name: Build unchanged Java 25 engine and SDK
         shell: pwsh
         run: >-
-          mvn -B "-Dmse=off" "-DskipTests" "-Dlwjgl.core.classifier=unsafe" "-Dopenggf.multiplayer.channel=develop" -Puniversal-jar package dependency:build-classpath
+          mvn -B "-Dmse=off" "-DskipTests" "-Dbundled.python=python" "-Dlwjgl.core.classifier=unsafe" "-Dopenggf.multiplayer.channel=develop" -Puniversal-jar package dependency:build-classpath
           "-DincludeScope=runtime" "-Dmdep.outputFile=target/native-runtime-classpath.txt"
       - name: Build all example and sample mods from source
         shell: pwsh
@@ -75,7 +86,8 @@ jobs:
         run: |
           $engine = (Get-ChildItem target/*-jar-with-dependencies.jar).FullName
           python tools/modding/native-windows/build_windows.py --engine-jar $engine --inputs target/windows-friends-inputs --runtime-classpath target/native-runtime-classpath.txt --output target/windows-friends-native
-      - uses: actions/upload-artifact@v4
+      - name: Upload experimental native image
+        uses: actions/upload-artifact@v7
         with:
           name: OpenGGF-experimental-windows-x64-with-mods
           path: |

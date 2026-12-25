@@ -16,12 +16,27 @@ class TestRoomAccessView {
     private final List<Created> created = new ArrayList<>();
     private final FakeViewInput input = new FakeViewInput();
     private int cancelled;
-    private final RoomAccessView view = new RoomAccessView(new RoomAccessView.Actions() {
+    private final RoomAccessView.Actions actions = new RoomAccessView.Actions() {
         @Override public void create(boolean privateRoom, boolean members, String password) {
             created.add(new Created(privateRoom, members, password));
         }
         @Override public void cancelled() { cancelled++; }
-    }, cue -> { });
+    };
+    private final RoomAccessView view = new RoomAccessView(RoomAccessView.Route.DIRECT, actions, cue -> { });
+
+    @Test
+    void relayHostsCanReadTheInputRequestBeforeCreating() {
+        var relay = new RoomAccessView(RoomAccessView.Route.RELAY, actions, cue -> { });
+        for (int width : new int[]{320, 400}) {
+            var canvas = new RecordingSceneCanvas(width);
+            relay.draw(canvas);
+            canvas.assertFillsOnScreen();
+            assertTrue(canvas.shows("Times shared in this room · Unverified"), canvas.joined());
+            assertTrue(canvas.shows("The server may request recorded inputs"), canvas.joined());
+            assertFalse(canvas.shows("Guests can see your IP address"));
+        }
+        assertTrue(created.isEmpty());
+    }
 
     @Test
     void defaultPublicCreationHasNoCredentialAndMembersCanInvite() {
@@ -107,6 +122,9 @@ class TestRoomAccessView {
         String read = openggf.timeattack.ui.FullTextReaderProbe.readAll(input, view::update, view::draw,
                 view::detailsVisibleLines, view::detailsFirstLine);
         assertTrue(read.contains("Hidden from the room browser"));
+        assertTrue(read.contains("Guests can see your IP address"));
+        assertTrue(read.replaceAll("\\s+", " ").contains("Times shared in this room · Unverified"), read);
+        assertTrue(read.contains("Room members see names and times"), read);
         assertTrue(read.contains("Everyone in the room can share its code"));
         assertFalse(read.contains("PRIVATE_SECRET_VALUE"));
         input.tapEnter(view::update);

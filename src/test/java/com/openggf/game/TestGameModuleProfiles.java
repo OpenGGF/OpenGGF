@@ -34,13 +34,6 @@ public class TestGameModuleProfiles {
     }
 
     @Test
-    public void profilesAreNotNull() {
-        assertNotNull(new Sonic1GameModule().getLevelInitProfile());
-        assertNotNull(new Sonic2GameModule().getLevelInitProfile());
-        assertNotNull(new Sonic3kGameModule().getLevelInitProfile());
-    }
-
-    @Test
     public void onlySonic3kPreservesFreshGroundedStatusUntilFirstDispatch() {
         assertFalse(new Sonic1GameModule().getLevelInitProfile()
                 .preserveFreshGroundedStatusUntilFirstDispatch());
@@ -127,6 +120,8 @@ public class TestGameModuleProfiles {
             public ObjectArtProvider getObjectArtProvider() { return null; }
             @Override
             public com.openggf.game.PhysicsProvider getPhysicsProvider() { return null; }
+            @Override
+            public com.openggf.game.rules.GamePolicies getPolicies() { return null; }
             @Override
             public GameId getGameId() { return null; }
         };

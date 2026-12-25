@@ -17,6 +17,8 @@ import com.openggf.net.protocol.ControlMessage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -66,6 +68,8 @@ class TestTimeAttackScene {
 
     private Optional<String> fingerprint = Optional.empty();
     private TimeAttackScene scene;
+    /** The catalog the scene opens with; null shows its built-in English. */
+    private com.openggf.mods.ModMessages messages;
 
     /** Opens the scene and answers the first-run name prompt, as a new player does. */
     private void open(List<String> games) {
@@ -102,7 +106,7 @@ class TestTimeAttackScene {
         ModFaultBoundary boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
                 owners -> new ModStateSaveResult.Saved(), owners -> { });
         host.open(ModContextTestAccess.ownedScene("time-attack", () -> {
-                    scene = new TimeAttackScene(temp.resolve("ghosts"), temp.resolve("identity"));
+                    scene = new TimeAttackScene(temp.resolve("ghosts"), temp.resolve("identity"), "", messages);
                     return scene;
                 }, boundary),
                 new SceneServices(null, null, temp, null, () -> exits.add("game"), () -> exits.add("master"),
@@ -121,8 +125,8 @@ class TestTimeAttackScene {
 
     @Test
     void fieldSelectionDoesNotLaunchButTheStartRowLaunchesAnIsolatedAct() {
-        open(List.of("s2"));
-        for (int i = 0; i < 4; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        open(List.of("scd", "s2")); // A present disc alone supplies no Time Attack tracks.
+        for (int i = 0; i < 5; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertTrue(launched.isEmpty(), "field selection must not launch a run");
         press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertEquals(1, launched.size());
@@ -136,7 +140,7 @@ class TestTimeAttackScene {
     void importedRetryKeyDrivesTheLaunchedRunInsteadOfTheDefaultKey() throws Exception {
         java.nio.file.Files.writeString(temp.resolve("config.yaml"), "timeAttack:\n  retryKey: F6\n");
         open(List.of("s2"));
-        for (int i = 0; i < 5; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        for (int i = 0; i < 6; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         RunHost runtime = hosts.getFirst();
         runtime.admitStep(runKey(com.openggf.mods.scene.SceneKeys.R));
         assertEquals(0, retries);
@@ -161,6 +165,14 @@ class TestTimeAttackScene {
     }
 
     @Test
+    void discOnlyHasNoTimeAttackTracks() {
+        open(List.of("scd"));
+        press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        assertEquals(List.of("master"), exits);
+        assertTrue(launched.isEmpty());
+    }
+
+    @Test
     void withoutGameRomsTheSceneOnlyOffersTheWayBack() {
         open(List.of());
         press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
@@ -171,7 +183,7 @@ class TestTimeAttackScene {
     @Test
     void resumingAfterARunKeepsTheMenuUsable() {
         open(List.of("s2"));
-        for (int i = 0; i < 5; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        for (int i = 0; i < 6; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertEquals(1, launched.size());
         host.resume(RunEndReason.ACT_COMPLETED);
         press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
@@ -198,7 +210,7 @@ class TestTimeAttackScene {
                     .findFirst().orElseThrow();
         }
         assertTrue(java.nio.file.Files.readString(saved).contains("displayName=Nguyễn 花子"));
-        for (int i = 0; i < 5; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        for (int i = 0; i < 6; i++) press(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertEquals(1, launched.size(), "the menu works once the name is chosen");
     }
 
@@ -265,15 +277,31 @@ class TestTimeAttackScene {
 
     /** From the GAME row, moves to MODE and steps the mode right {@code steps} times. */
     private void chooseMode(int steps) {
-        for (int i = 0; i < 3; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+        for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
         for (int i = 0; i < steps; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);
+    }
+
+    @Test
+    void competitionArenaPoolPassesSceneStartValidation() {
+        fingerprint = Optional.of(FP);
+        open(List.of("s3k"));
+        chooseMode(1); // HOST LAN
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // race mode
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT); // Competition
+        for (int i=0;i<4;i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP); // zone
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT); // the ARENAS group, listed last
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // track
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT); // the last arena, already in the default Competition pool
+        for (int i=0;i<10;i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // start, past the room lap row
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        assertEquals("", scene.status(), "Competition's default arena pool must not use the TA-only validator");
     }
 
     @Test
     void multiplayerWithoutAFingerprintExplainsTheMissingRom() {
         open(List.of("s2"));
         chooseMode(1); // HOST LAN
-        for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // past policy, window and vote pool
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // past race mode, policy, window and vote pool
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         assertEquals("The S2 ROM is not available for racing", scene.status());
         assertEquals(openggf.timeattack.mp.RaceSession.State.IDLE, scene.raceSession().state());
@@ -290,11 +318,11 @@ class TestTimeAttackScene {
             assertTrue(canvas.shows("NEXT") && canvas.shows("TITLE"), "a field row advances; Back leaves");
             assertTrue(canvas.shows("START RUN"));
         }
-        for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // the action row
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // the action row
         openggf.timeattack.ui.RecordingSceneCanvas action = new openggf.timeattack.ui.RecordingSceneCanvas(320);
         scene.draw(null, action);
         assertTrue(action.shows("START") && !action.shows("NEXT"), "Enter on the action row starts the run");
-        for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP);
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP);
         for (int mode = 1; mode <= 3; mode++) {
             chooseMode(1);
             for (int width : new int[] {320, 400}) {
@@ -309,7 +337,36 @@ class TestTimeAttackScene {
                     }
                 }
             }
-            for (int i = 0; i < 3; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP);
+            for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_UP);
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("openggf.timeattack.TestTranslatedPages#languages")
+    void everyModeKeepsItsTextApartInEveryLanguage(String language) throws Exception {
+        messages = openggf.timeattack.ui.CatalogMessages.in(language);
+        try {
+            openFresh(List.of("s2"));
+            assertTextApart(language, "name prompt");
+            for (int mode = 0; mode <= 3; mode++) {
+                host.close();
+                open(List.of("s2"));
+                chooseMode(mode); // ends on the mode row
+                for (int row = 4; row < 12; row++) {
+                    assertTextApart(language, "mode " + mode + " row " + row);
+                    tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+                }
+            }
+        } finally {
+            openggf.timeattack.ui.CatalogMessages.restore();
+        }
+    }
+
+    private void assertTextApart(String language, String page) {
+        for (int width : new int[] {320, 400}) {
+            var canvas = new openggf.timeattack.ui.InkCanvas(width);
+            scene.draw(null, canvas);
+            assertEquals(List.of(), canvas.faults(), language + " " + page + " at " + width);
         }
     }
 
@@ -317,7 +374,7 @@ class TestTimeAttackScene {
     void aLongStatusWrapsWholeInsteadOfBeingCut() {
         open(List.of("s2"));
         chooseMode(1); // HOST LAN
-        for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // past race mode, policy, window, pool
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         openggf.timeattack.ui.RecordingSceneCanvas canvas = new openggf.timeattack.ui.RecordingSceneCanvas(320);
         scene.draw(null, canvas);
@@ -369,7 +426,7 @@ class TestTimeAttackScene {
     @Test
     void settingsPageSavesToTheModStorage() throws Exception {
         open(List.of("s2"));
-        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // SETTINGS
+        for (int i = 0; i < 6; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // SETTINGS
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER); // display name editor, holding the prompt's name
         for (int i = 0; i < "Tester".length(); i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE);
@@ -564,23 +621,70 @@ class TestTimeAttackScene {
         fingerprint = Optional.of(FP);
         open(List.of("s2"));
         chooseMode(1);
-        for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // past race mode, policy, window, pool
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
-        assertTrue(host.capturesTextInput(), "creation is a modal even before its password editor opens");
+        assertFalse(host.capturesTextInput(), "the form keeps its arrows until its password is edited");
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        assertTrue(host.capturesTextInput(), "the password editor takes text");
         type("a long private room password");
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        assertFalse(host.capturesTextInput(), "the accepted password returns the arrows to the form");
         scene.focusLost(null);
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
-        assertEquals(openggf.timeattack.mp.RaceSession.State.IDLE, scene.raceSession().state());
-        assertTrue(host.capturesTextInput());
+        assertEquals(openggf.timeattack.mp.RaceSession.State.IDLE, scene.raceSession().state(),
+                "focus loss erased the password, so CREATE ROOM refuses");
         assertTrue(launched.isEmpty());
         tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
         assertFalse(host.capturesTextInput());
+    }
+
+    @Test
+    void hostingWithAMasterExplainsListingAndDirectConnectionsBeforeCreating() {
+        fingerprint = Optional.of(FP);
+        open(List.of("s2"));
+        scene.settings().setMasterSelection(new MasterSelection.Custom("ws://127.0.0.1:27888/master"));
+        chooseMode(1);
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        for (int width : new int[] {320, 400}) {
+            var page = new openggf.timeattack.ui.RecordingSceneCanvas(width);
+            scene.draw(null, page);
+            page.assertFillsOnScreen();
+            assertTrue(page.shows("The master can list this room"));
+            assertTrue(page.shows("Guests can see your IP address"));
+            assertTrue(page.shows("Times shared in this room · Unverified"));
+            assertTrue(page.shows("Room members see names and times"));
+        }
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);
+        var hidden = new openggf.timeattack.ui.RecordingSceneCanvas(320);
+        scene.draw(null, hidden);
+        assertTrue(hidden.shows("Hidden from the room browser"));
+        assertTrue(hidden.shows("Guests can see your IP address"));
+        assertFalse(hidden.shows("The master can list this room"));
+        assertEquals(openggf.timeattack.mp.RaceSession.State.IDLE, scene.raceSession().state());
+    }
+
+    @Test
+    void theKeyboardReachesCreateRoomInTheAccessForm() throws Exception {
+        fingerprint = Optional.of(FP);
+        open(List.of("s2"));
+        chooseMode(1);
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // past race mode, policy, window, pool
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        var canvas = new openggf.timeattack.ui.RecordingSceneCanvas(320);
+        scene.draw(null, canvas);
+        assertTrue(canvas.shows("CREATE ROOM"), "the access form is open");
+        assertTrue(canvas.shows("LAN only"));
+        assertFalse(canvas.shows("Listed in the room browser"));
+        assertFalse(host.capturesTextInput());
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // members may invite
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // CREATE ROOM
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        idleUntil("the hosted lobby", () -> scene.raceSession().state() == openggf.timeattack.mp.RaceSession.State.LOBBY);
     }
 
     @Test
@@ -621,6 +725,63 @@ class TestTimeAttackScene {
     }
 
     @Test
+    void aNewPlayersRefusedRoomReadsWholeInTheBrowserWithTheChatItWouldHaveHad() throws Exception {
+        try (var master = openggf.racing.server.master.MasterServer.start(
+                openggf.racing.server.master.TestMasterServer.testConfig(), temp.resolve("refusing-master"))) {
+            fingerprint = Optional.of(FP);
+            open(List.of("s2"));
+            scene.settings().setMasterSelection(new MasterSelection.Custom("ws://127.0.0.1:" + master.port() + "/master"));
+            chooseMode(3);
+            for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // past race mode, policy, window, pool
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+            idleUntil("browser", () -> scene.raceSession().state() == openggf.timeattack.mp.RaceSession.State.BROWSING);
+            var browser = new openggf.timeattack.ui.RecordingSceneCanvas(320);
+            scene.draw(null, browser);
+            assertEquals(com.openggf.net.protocol.ChatMode.FULL_CHAT, scene.settings().chatMode());
+            assertTrue(browser.shows("Relay, quick chat") && !browser.shows("full chat"),
+                    "the master caps relay chat at Quick Chat");
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_C);
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // members may invite
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // CREATE ROOM
+            tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+            // This fresh identity is NEW: the real broker refuses the room.
+            idleUntil("the refusal", () -> scene.raceSession().state() == openggf.timeattack.mp.RaceSession.State.BROWSING
+                    && !scene.raceSession().connectingFromBrowser());
+            idle();
+            for (int width : new int[] {320, 400}) {
+                var canvas = new openggf.timeattack.ui.RecordingSceneCanvas(width);
+                scene.draw(null, canvas);
+                canvas.assertFillsOnScreen();
+                assertTrue(canvas.shows(openggf.timeattack.mp.RaceSession.NEW_PLAYER_CANNOT_HOST),
+                        "the whole refusal is drawn at " + width);
+            }
+        }
+    }
+
+    @Test
+    void anUnreachableMasterReadsWholeInTheMenuStatus() throws Exception {
+        int closed;
+        try (var socket = new java.net.ServerSocket(0)) {
+            closed = socket.getLocalPort();
+        }
+        fingerprint = Optional.of(FP);
+        open(List.of("s2"));
+        scene.settings().setMasterSelection(new MasterSelection.Custom("ws://127.0.0.1:" + closed + "/master"));
+        chooseMode(3);
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // past race mode, policy, window, pool
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        idleUntil("the browse to fail", () -> !scene.status().isEmpty());
+        assertEquals(openggf.timeattack.mp.RaceSession.MASTER_UNREACHABLE, scene.status());
+        for (int width : new int[] {320, 400}) {
+            var canvas = new openggf.timeattack.ui.RecordingSceneCanvas(width);
+            scene.draw(null, canvas);
+            canvas.assertFillsOnScreen();
+            assertTrue(canvas.shows(openggf.timeattack.mp.RaceSession.MASTER_UNREACHABLE),
+                    "the whole message is drawn at " + width);
+        }
+    }
+
+    @Test
     void browserCodeAndCreationModalsCaptureTextAndDrawBeforeTheBrowser() throws Exception {
         try (var master = openggf.racing.server.master.MasterServer.start(
                 openggf.racing.server.master.TestMasterServer.testConfig(), temp.resolve("browser-master"))) {
@@ -628,7 +789,7 @@ class TestTimeAttackScene {
             open(List.of("s2"));
             scene.settings().setMasterSelection(new MasterSelection.Custom("ws://127.0.0.1:" + master.port() + "/master"));
             chooseMode(3);
-            for (int i = 0; i < 4; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+            for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // past race mode, policy, window, pool
             tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
             idleUntil("browser", () -> scene.raceSession().state() == openggf.timeattack.mp.RaceSession.State.BROWSING);
             tap(org.lwjgl.glfw.GLFW.GLFW_KEY_J);
@@ -641,9 +802,12 @@ class TestTimeAttackScene {
             scene.focusLost(null);
             assertFalse(host.capturesTextInput());
             tap(org.lwjgl.glfw.GLFW.GLFW_KEY_C);
-            assertTrue(host.capturesTextInput());
+            assertFalse(host.capturesTextInput(), "the creation form keeps its arrows until its password is edited");
             scene.draw(null, canvas);
             assertTrue(canvas.shows("CREATE ROOM"));
+            assertTrue(canvas.shows("The server relays room traffic"));
+            assertTrue(canvas.shows("recorded inputs"));
+            assertFalse(canvas.shows("Guests can see your IP address"));
             assertFalse(canvas.shows("Rooms listed on your master server"));
             tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
             assertFalse(host.capturesTextInput());

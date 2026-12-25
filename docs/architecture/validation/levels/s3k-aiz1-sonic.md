@@ -1,5 +1,137 @@
 # S3K AIZ act 1 — Sonic route matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The drawbridge has two display groups. The group with eight logs must
+allocate before the group with four. A range exit clears both references,
+while a collapse can reuse their slots. A vine rider keeps the position
+written by the handle through release.
+Returning through a checkpoint must suppress the intro. The first enemy
+art requests then leave room for the fire sequence. Check the kept layout
+for already broken walls, rocks and corks before the first object pass.
+
+## Miniboss fire curtain
+
+The Act 1 miniboss covers the change from layout 0 to layout 1 with fire.
+`AIZ1_AIZ2_Transition` (sonic3k.asm:104678-104683) sets six colours on
+palette line 4. During the reload, `loc_4FD62` (sonic3k.asm:104776-104797)
+loads the burning island palette and rewrites the six colours before
+`VInt_8_NoFlash` (sonic3k.asm:748-752) displays them. Only when the fire
+subsides does `loc_50160` (sonic3k.asm:105124-105140) restore the darker reds.
+
+[`TestS3kAizFireCurtain`](../../../../src/test/java/com/openggf/tools/TestS3kAizFireCurtain.java)
+starts Knuckles alone at `($2FB8,$036B)` in the Act 1 arena with no donor.
+Neutral input lets the miniboss trigger the fire. The test checks the
+centre of the rendered curtain before the reload, on the first Act 2
+picture and on the next frame. It also checks the return of the darker
+palette after the fire clears. The 400-pixel case installs the prepared
+level. The 320-pixel case discards it to exercise the synchronous load.
+
+On `a7b6c95e5e` both paths showed the darker reds for one frame at the
+reload. Both cases now pass. Of 142 Knuckles pictures compared at each
+width, only the reload picture changed. The 400-pixel capture used
+interpolation and native camera bounds. The 320-pixel capture used
+exact frames.
+
+A separate local check exercised both loads with a 320-pixel camera at
+all five display widths. All 60 solo cases passed with interpolation
+(Knuckles native, Sonic native or with S1 or S2 movement, Tails native
+or with S2 movement). `CrossGameFeatureProvider.requireDonorCharacter`
+rejected S1 and S2 as Knuckles donors in all 20 negative cases. These
+positioned checks leave full Knuckles routes, followers and comparison
+with native video open.
+
+## Hosted restart after the fire
+
+Angel Island loads the next layout before Sonic finishes Act 1. A death
+here used to restart a fast run on that second map. In Tractor Factor,
+Sonic fell to his death repeatedly without any input.
+
+[`TestS3kAiz1RoutePilot.fastDeathRestartReturnsToTheSelectedActAfterTheForestCatchesFire`](../../../../src/test/java/com/openggf/game/sonic3k/objects/TestS3kAiz1RoutePilot.java)
+uses the locked-on game, Sonic and Tails, a 320-pixel view and no donor.
+The recorded pad input takes an isolated run to the layout change.
+The signpost still belongs to Act 1. A fast death restart must restore
+the selected zone, both act numbers and an empty checkpoint.
+
+One solo Tractor Factor playtest drowned Sonic after the fire, waited
+for the restart and drove right from the waterfall with a level-one
+tractor. Another used controller input to complete both loops, fit five
+upgrades and land all six airship hits without dying. After the signpost
+and inspection, Act 2 began at level one. Other teams, wider views,
+ordinary checkpoint resets and later transitions remain separate.
+
+## Rewinding the intro terrain swap
+
+On a fresh Sonic start, `loc_1C4D0` (sonic3k.asm:38951-38968) queues
+the main blocks and art at camera X `$1400`. `AIZ1BGE_Intro`
+(sonic3k.asm:104621-104636) waits for the blocks. The separate tile
+upload can still be pending when the background switches.
+
+[`TestS3kAiz1IntroArtRewind.runningRightAfterRewindReloadsMainTerrain`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
+starts Sonic and Tails in Act 1 (zone 0, act 0) with the locked-on ROM
+and a 320-pixel view. It lets the plane intro finish without input, then
+holds Right. The first run must change tile `$BE` and preserve all 48
+spike and spring tiles decoded from the ROM at `$494`. After the art lands,
+the test uses the live rewind key to return before the trigger, to the
+queue request, to the block handoff and finally before the trigger again.
+The rewind effect and coasting are off so the comparison uses the same
+gameplay frames. Each pass checks all resident tiles, the rendered
+foreground and background, and the rewind registry against the first run.
+
+On `076e786e83`, the first restored picture already differed at tile
+`$BE` and crossing `$1400` again missed the refresh. Restoring the phase
+and tiles fixed the pictures. The title card still lost seven updates
+during replay, changing when enemy art entered the queue. Advancing the
+overlay before the level events also restored the original job order.
+
+## Ring visibility after Blue Spheres
+
+[`TestS3kAiz1IntroArtRewind.ringsDrawAndCollectAfterReturningFromBlueSpheres`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
+starts Sonic and Tails from Data Select with a 400-pixel picture in
+`NATIVE` mode. The complete-emeralds recording supplies controller input
+to the first giant ring and again on the way out. Neutral input ends
+Blue Spheres. The test compares the picture with and without sprites at
+the first ring on the slope (`$1E90`, `$4D4`), then checks collection and
+the ring counter. It needs neither a lost life nor player rewind.
+
+On `ae222f9c12` the ring was collectible but drew no pixels. A separate
+playthrough via two giant rings and the miniboss reproduced the same
+problem past the signpost. At Y `$360` the rings at X `$1378`, `$1390` and
+`$13A8` now draw before the counter goes from zero to three. The automated
+pixel check stops at the first slope. Other teams, donor characters and
+comparison with native video remain open.
+
+## HUD during the first camera move with Knuckles
+
+[`TestS3kHudInterpolation.knucklesFirstPanKeepsScoreAndLivesFixed`](../../../../src/test/java/com/openggf/game/sonic3k/TestS3kHudInterpolation.java)
+holds Right from Knuckles’ solo start in Angel Island Act 1 (zone 0, act 0)
+with the locked-on ROM, no donor and a 400×224 `NATIVE` view. The 320-pixel
+camera moves inside the picture until the left margin reaches 40 pixels.
+The test draws each sample with and without the HUD to find the first
+visible column of SCORE, its zero digit, the lives icon and the lives count.
+All four must stay in place before, during and after the wide picture starts to scroll.
+It checks both HUD anchors, two interpolated phases and the exact picture.
+
+On `a7b6c95e5e`, the first sample put SCORE at x=57 instead of 56 when
+centred and at x=17 instead of 16 at the left edge. In a 155-tick capture
+with four pictures per tick the label moved within 25 ticks. Keeping the
+admitted HUD tiles in picture coordinates removed that movement. Of the
+620 pictures, 71 changed, all within the HUD regions. The gameplay rows
+and interpolation phases matched throughout.
+
+This checks the opening pan. Later camera locks, rewind, other teams
+and donor combinations remain separate route obligations.
+
+## Background interpolation maintenance (2026-11-16)
+
+`TestLevelMotionPixels.aizBackgroundContinuityProbe` checks 180 positioned 320px
+published scroll pairs from camera ($1300,$0380): X advances four pixels per
+pair, followed by vertical descents and ascents of two pixels per pair. The
+baseline rejected 105 pairs because screen-row comparisons crossed deformation
+bands. This is presentation continuity coverage only; it certifies no cold
+route, other act, donor/team, viewport breadth or native pixel parity. Those
+obligations and whole-pixel slow-pan stepping remain inherited gaps. See the
+[interpolation follow-up](../../designs/2026-10-31-presentation-interpolation-design.md#aiz-background-continuity-follow-up-2026-11-16).
+
 ## Scatter collector retirement (2026-11-04)
 
 The intro emeralds retain the exact managed Knuckles collector while it is
@@ -1053,13 +1185,13 @@ boot driven by the same BK2. Paired by Level_frame_counter 1-300:
 - The AnPal_AIZ1 destination words are equal on 279. Frames 1-17 are the level fade,
   which native writes into `Normal_palette` and the engine presents separately.
 - On frames 35-38, native shows L4c12-14 at the base colours. AIZ1_Resize's camera-`$1308`
-  `LoadPalette_Immediate PalID_AIZ` reloaded them (sonic3k.asm:38959-38969).
+  palette reload reaches `loc_1C4A6` (sonic3k.asm:38933-38935) with `PalID_AIZ`.
 
 Fixed 2026-10-17 in `Sonic3kAIZEvents`:
 - The non-intro start keeps its `Pal_AIZ` preload but no longer marks routine 0's
   `$1308` reload done.
 - The reload adds the `Player_mode` 3 `word_4FAE4` colours at line 4 colours 8-11
-  (38928-38935).
+  at `loc_1C4A6` (sonic3k.asm:38936-38941).
 - Knuckles' AIZ1_ScreenInit colours (`Adjust_AIZ1Chunks2`, 104337-104338 and
   104498-104502) go to the Target palette and the level palette.
 - The engine-only routine-4 palette re-apply now runs only when the plane intro ran. ROM
@@ -1167,6 +1299,25 @@ There is no native pixel/audio-output, long-route, rewind, alternate viewport,
 donor/team or whole-boot parity certificate. The unrelated hub START-layout and
 capture-chord negatives remain unchanged. Root owns integration and broader checks.
 
+## Collapsing platform replay check
+
+The 16 December run used
+`-Ptrace-replay -Dtest=TestS3kAizTraceReplay#replayMatchesTrace` for the
+armed start and the segment runner for the other five starts. All six
+passed. The sign and stub both left on 9,045 in the armed recording.
+The dedicated test also covers the final unpolled work that the
+segment runner leaves pending. See [Act 2](s3k-aiz2.md#first-falling-fragment-16-december-2026)
+for the first fragment's fall. These are replay and object checks at
+the recorded width.
+
+Separate `NATIVE` captures started Sonic and Tails 88 pixels above
+the ledges at (`$1D70`, `$3F2`) and (`$2470`, `$3B0`), at widths 800
+and 400 respectively. Land, then jump left as the platform collapses.
+On `e7cf395d30` both ledges reappeared on the right after the last
+piece fell. The [margin check](s3k-hcz1-sonic.md#broken-bars-in-native-widescreen)
+also covers the opposite edge, respawn and rewind. Other routes and
+the rest of the widescreen artwork remain open.
+
 ## Custom damage flash phase — 2026-11-02
 
 The custom palette owner now reads the 32-update hit counter before decrement,
@@ -1176,6 +1327,32 @@ and countdown value for AIZ1 and both HCZ bosses through the public update.
 Existing route, donor/team/viewport and native pixel qualification gaps remain;
 this local correction does not renew whole-act certification.
 
+## Knuckles and rings after a fatal hit
+
+The 16 December check uses the second Angel Island segment in the
+Knuckles Super Emerald campaign. The lead dies on row 4,194. Slot 27
+has already moved to (829,679) with velocity (−196,−932). On 4,195
+the player continues falling while that ring stays put. Executing its
+routine again moved it to (828,675) and changed its vertical speed
+to −908. The error continued for 32 rings over 141 completed passes.
+
+Process_Sprites (sonic3k.asm:36005-36014) reads the primary routine
+before dispatch. Routine $C and competition take the full turn.
+Otherwise, from routine 6, loc_1AB0E (sonic3k.asm:36040-36046)
+runs slots 0–3 and 94–109. For slots 4–93 sub_1AB1A
+(sonic3k.asm:36051-36060) retains the visible sprites. The fixed
+owners and player still run.
+
+The independent replay passed all 5,174 rows. Comparing the original
+power-on movie by input and occupied slot now matches 5,344 physical
+and 4,608 completed moving-ring observations. The preceding check
+matched 96 completed observations. This is an object-motion comparison.
+The earlier camera result above covered a different property.
+
+The current full campaign also crosses the reload on the development
+base. Other death causes, alternate widths and final sprite pixels
+remain outside this ring comparison.
+
 ## Music ownership follow-up (2026-11-02)
 
 The [cross-game music audit](../../audits/2026-11-02-music-transitions.md)
@@ -1183,3 +1360,80 @@ records corrected native request IDs and/or level-restore selection affecting
 this route. Restoration selects the apparent playlist and P1 invincibility at
 the native boundary. These local checks do not requalify this matrix’s inherited
 route, viewport/donor/team, lifecycle or audible-comparison gaps.
+
+## Screen-event publication maintenance — 2026-11-16
+
+The [AIZ publication audit](../../audits/2026-11-16-s3k-aiz-event-publication.md)
+records the AIZ1 ownership/rewind checks, matched route comparisons and AIZ2
+forest-loop picture preservation. Existing character, donor, team, viewport and
+native pixel obligations remain open; this local change does not certify an act.
+
+## Parked partner after a timeout (16 December 2026)
+
+On the native Sonic and Tails recording `aiz1_to_hcz_fullrun`, the
+offscreen timeout leaves Tails at `($7F00,0)` on rows 16217–16242.
+His status keeps the left-facing and airborne bits (`$03`). He
+returns on 16243. `TestSidekickCpuDespawnParity` also exercises the
+opposite unsigned X ordering, movement lock, spin dash and ground speed
+gates, loss of the ridden object and the ordinary follow path.
+
+These checks cover a CPU state transition and the observed approach
+on that recording. Other deaths, configurations and full campaigns
+retain their separate route obligations.
+
+## Saved-return bootstrap — 2026-12-01
+
+`TestLevelEntryProvenance#savedAiz1EntryLoadsWithoutThePlaneIntroWhenIntrosAreEnabled`
+drives a declared Sonic-and-Tails saved return through production level loading
+and the first object pass. It checks the bootstrap mode, the absence of the
+plane actor and movement custody after the first step. The ordinary intro stays
+covered by the opening Sonic-and-Tails segment. Return coverage is bounded to
+the normal viewport and team, through the rock contact. Retained placement
+state and broader return-world and presentation coverage remain open.
+
+[Lane replay results](../../../status/trace-frontier-log.md#aiz1-saved-return-bootstrap--2026-12-01)
+
+### Star-post death return
+
+`TestSonic3kBootstrapResolver#resolvesPostIntroBootstrapForAizStarPostDeath`
+loads AIZ1 with intros enabled, verifies that a zero checkpoint index still
+selects the intro with an activation mark present, then reloads through the
+production checkpoint-death path. The saved index selects the post-intro load
+block and the recreated AIZ event handler skips the plane. `LoadLevelLoadBlock`
+(`sonic3k.asm:9737-9746`) and `SpawnLevelMainSprites` (`sonic3k.asm:8143-8158`)
+both test `Last_star_post_hit`.
+
+
+### Scroll lock on the dead player dispatch
+
+`TestMainDeathVerticalWrap#killAllowsScrollUntilTheFirstDeadPlayerDispatch`
+checks the camera on a fatal hit and the ensuing death dispatch for Sonic,
+Tails and Knuckles. It also exercises both Sonic 2 cases as controls.
+`Kill_Character` enters routine $06 (sonic3k.asm:21172-21195).
+`loc_17CA2`, `loc_123AA` and `loc_157C8` call `sub_123C2`
+(sonic3k.asm:24578-24588), which locks scrolling during that routine.
+
+The Knuckles Super Emerald campaign reaches the same death and removes all
+142 comparison errors from its second AIZ visit before the existing reload
+boundary. The opening Sonic-and-Tails replay and the AIZ1 skip controls also
+pass. The full campaign and broader death-path presentation remain open.
+
+[Lane replay results](../../../status/trace-frontier-log.md#s3k-death-camera-dispatch--2026-12-02)
+
+## Release route checks (2026-12-16)
+
+The [local release pilot](../../../project/release-publishing.md#local-exact-candidate-rom-qualification)
+restores an independent native Sonic and Tails entry at 320. It checks
+the Act 2 reload, replays seven live rewind windows twice each and
+checks restoration across the outgoing boundary. The pilot ends here.
+Continuous play into Hydrocity and other teams need separate evidence.
+
+## First level update in a replay with a recorded load (2026-12-17)
+
+The bridge test in `TestS3kAizTraceReplay` compares the level counter
+on full updates from the recorded load through the normal bridge. It
+keeps the existing checks on the player, the bridge and the contact slot.
+`TestTraceReplaySessionBootstrapClockParity` also checks the opposite
+case where the first row already belongs to gameplay. These cases
+exercise the level counter. They do not check the interrupt count during
+the preceding load.

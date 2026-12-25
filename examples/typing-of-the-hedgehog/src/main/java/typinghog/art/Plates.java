@@ -11,17 +11,20 @@ import typinghog.core.Prompt;
 public final class Plates {
     /** What kind of target a plate belongs to; it picks the rim colour. */
     public enum Style {
-        NORMAL(0xFFE0E0E0), LOCKED(0xFFFFD000), ELITE(0xFFFF6040), DECOY(0xFFFF2020), RESCUE(0xFF60E060),
-        POWER(0xFF40C0FF), BOSS(0xFFFF60C0);
+        NORMAL(0xFFE0E0E0), LOCKED(0xFFFFD000), PARKED(0xFF808898), DODGE(0xFFFF9020), ELITE(0xFFFF6040),
+        DECOY(0xFFFF2020), RESCUE(0xFF60E060), POWER(0xFF40C0FF), BOSS(0xFFFF60C0);
         final int rim;
         Style(int rim) { this.rim = rim; }
         public int rimColour() { return rim; }
     }
 
     public static final int TEXT = 0xFFFFFFFF;
+    public static final int TEXT_PARKED = 0xFFB0B8C8;
     public static final int TYPED = 0xFFFFC000;
+    public static final int TYPED_PARKED = 0xFFA88838;
     public static final int DIM = 0xFF808898;
     public static final int BOX = 0xC0101828;
+    public static final int BOX_PARKED = 0x90101828;
     public static final int SHADOW = 0xFF000000;
     public static final int HEIGHT = PlateFont.HEIGHT + 4;
 
@@ -49,9 +52,11 @@ public final class Plates {
         // Keep the plate on screen; its pointer stays over the target.
         int x = Math.max(4, Math.min(canvas.width() - w - 4, cx - w / 2)) + shake;
         int y = bottom - HEIGHT;
-        canvas.fill(x + 1, y, w - 2, HEIGHT, BOX);
-        canvas.fill(x, y + 1, 1, HEIGHT - 2, BOX);
-        canvas.fill(x + w - 1, y + 1, 1, HEIGHT - 2, BOX);
+        boolean parked = style == Style.PARKED;
+        int box = parked ? BOX_PARKED : BOX;
+        canvas.fill(x + 1, y, w - 2, HEIGHT, box);
+        canvas.fill(x, y + 1, 1, HEIGHT - 2, box);
+        canvas.fill(x + w - 1, y + 1, 1, HEIGHT - 2, box);
         canvas.fill(x + 1, y, w - 2, 1, style.rim);
         canvas.fill(x + 1, y + HEIGHT - 1, w - 2, 1, style.rim);
         canvas.fill(cx - 1, bottom, 3, 1, style.rim);
@@ -59,6 +64,8 @@ public final class Plates {
         // Walk display characters, advancing the typed index only for characters that are typed.
         int typedIndex = 0;
         int textX = x + 3;
+        int typedColour = parked ? TYPED_PARKED : TYPED;
+        int textColour = parked ? TEXT_PARKED : TEXT;
         for (int i = 0; i < display.length(); i++) {
             char c = display.charAt(i);
             boolean skipped = Prompt.skipped(c, punctuation);
@@ -66,7 +73,7 @@ public final class Plates {
             if (skipped) {
                 colour = DIM;
             } else {
-                colour = typedIndex < progress ? TYPED : TEXT;
+                colour = typedIndex < progress ? typedColour : textColour;
                 typedIndex++;
             }
             if (c == ' ' && !skipped && typedIndex - 1 == progress && style == Style.LOCKED) {

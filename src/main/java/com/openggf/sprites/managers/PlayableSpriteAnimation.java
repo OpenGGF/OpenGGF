@@ -7,6 +7,8 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.PlayerAnimationRules;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.sprites.render.PlayerResidentBanks.Pose;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationScript;
@@ -58,6 +60,12 @@ public class PlayableSpriteAnimation {
      */
     public void publishPreviousAnimationId(int nativePrevAnimId) {
         lastAnimationId = nativePrevAnimId;
+    }
+
+    void initializePreviousAnimationIdIfUnset() {
+        if (lastAnimationId < 0) {
+            lastAnimationId = 0;
+        }
     }
 
     public PlayableSpriteAnimation(AbstractPlayableSprite sprite) {
@@ -182,6 +190,24 @@ public class PlayableSpriteAnimation {
      */
     private int levelFrameCounterThisTick;
 
+    private java.util.function.Consumer<Runnable> initialDplcPreparation;
+
+    /** Run the real player pass, retaining only its prepared DPLC submission. */
+    Runnable prepareInitialNativeDplc(Runnable playerPass) {
+        if (initialDplcPreparation != null) throw new IllegalStateException("Initial DPLC preparation cannot nest");
+        Runnable[] pending = {null};
+        initialDplcPreparation = command -> {
+            if (pending[0] != null) throw new IllegalStateException("Player prepared DPLC twice in one initial pass");
+            pending[0] = command;
+        };
+        try {
+            playerPass.run();
+        } finally {
+            initialDplcPreparation = null;
+        }
+        return pending[0];
+    }
+
     public void update(int frameCounter) {
         levelFrameCounterThisTick = frameCounter;
         if (sprite != null && !sprite.isNativeSlotPresent()) {
@@ -194,10 +220,13 @@ public class PlayableSpriteAnimation {
             if (manager != null) manager.nativePlayerArtBindings.ordinaryMappingPublished(sprite);
         }
         if (dynamicArtDecisionOwner != null) {
+            var pose = new Pose(sprite.getMappingFrame(), sprite.getRenderHFlip(), sprite.getRenderVFlip());
             if (bootstrapDynamicArtPrime) {
-                dynamicArtDecisionOwner.prime(sprite.getMappingFrame());
+                dynamicArtDecisionOwner.prime(pose);
+            } else if (initialDplcPreparation != null) {
+                initialDplcPreparation.accept(dynamicArtDecisionOwner.prepareInitialSubmission(pose));
             } else {
-                dynamicArtDecisionOwner.observe(sprite.getMappingFrame());
+                dynamicArtDecisionOwner.observe(pose);
             }
         }
         submitBodyLoadPlc();
@@ -233,7 +262,7 @@ public class PlayableSpriteAnimation {
         if (objects != null && renderer != null && objects.getObjectServices().runtimeArtCoordinator()
                 instanceof com.openggf.game.internal.PlayerDplcDmaSink sink) {
             boolean bypassesObjectControlTest = sprite.isHurt() || sprite.getDead() || sprite.isDrowningDeath();
-            if (com.openggf.sprites.playable.PlayableSpriteInternalAccess.objectOwnsMappingFrame(sprite)
+            if (PlayableSpriteInternalAccess.objectOwnsMappingFrame(sprite)
                     && !bypassesObjectControlTest) {
                 sink.playerLoadPlcOwnedByObject(sprite);
                 return;
@@ -265,7 +294,7 @@ public class PlayableSpriteAnimation {
             return;
         }
         var dust = sprite.getSpindashDustController();
-        if (dust != null && (dust.fixedSlotIndex() < 0
+        if (dust != null && !NativeDustDisplayInternalAccess.owns(sprite) && (dust.fixedSlotIndex() < 0
                 || !NativeCompetitionTitlePlayableScope.suppressFixedDustFor(sprite))) {
             dust.update();
         }
@@ -281,7 +310,8 @@ public class PlayableSpriteAnimation {
         }
 
         SpriteAnimationProfile profile = sprite.getAnimationProfile();
-        if (sprite.getAnimationSet() != null && !sprite.getAnimationSet().getAllScripts().isEmpty()) {
+        boolean scripted = sprite.getAnimationSet() != null && !sprite.getAnimationSet().getAllScripts().isEmpty();
+        if (scripted) {
             int forced = sprite.getForcedAnimationId();
             if (forced < 0 && profile instanceof ScriptedVelocityAnimationProfile velocityProfile) {
                 clearPushForAnimationChange(velocityProfile, frameCounter,
@@ -296,27 +326,40 @@ public class PlayableSpriteAnimation {
                 sprite.setAnimationId(desiredAnimId);
             }
             restoreWaterTunnelPreviousAnimation(profile);
-            if (sprite.isObjectMappingFrameControl()
-                    && !selectedNonWalkScriptOverridesTumbleMapping()) {
-                // Object-owned mappings retain their paired render flags.
-                // S3K loc_10C62/loc_138C8 skip Animate_Sonic/Animate_Tails
-                // entirely for object_control bit 1 (e.g. MGZ's spiral).
-                return;
-            }
-            updateScriptedAnimation(frameCounter);
-            applyReverseGravityRenderFlipAfterAnimation();
-            return;
         }
 
-        if (sprite.isObjectMappingFrameControl()) {
-            return;
-        }
-        applyDefaultFacingRenderFlips();
-        if (profile != null) {
-            int frameCount = sprite.getAnimationFrameCount();
-            if (frameCount > 0) {
-                int frame = profile.resolveFrame(sprite, frameCounter, frameCount);
-                publishMappingFrame(frame);
+        if (sprite.isObjectMappingFrameControl() && !selectedNonWalkScriptOverridesTumbleMapping()) {
+            // Only object_control bit 1 skips Animate and owns both flips
+            // (loc_16614, sonic3k.asm:30489-30498). Knuckles' glide supplies
+            // the mapping, but Animate_Knuckles (sonic3k.asm:33080-33090)
+            // and KiS2 SAnim_Do (docs/kis2disasm/s2.asm:41259-41269) still
+            // copy facing before checking the animation timer.
+            if (PlayableSpriteInternalAccess.objectOwnsMappingFrame(sprite)) {
+                return;
+            }
+            applyDefaultFacingRenderFlips();
+        } else if (scripted) {
+            int nativeAnimation = sprite.getAnimationId();
+            int strikeId = HomingStrikePose.select(sprite.getAnimationSet(), sprite.getXSpeed(), sprite.getYSpeed());
+            var homing = PlayableSpriteInternalAccess.homingAttack(sprite);
+            boolean strikePose = homing != null && homing.isStriking(sprite)
+                    && strikeId >= 0;
+            // Only script execution sees the creator pose. Touch/solids still see
+            // the native attacking Roll byte, including after rewind restores.
+            if (strikePose) sprite.setAnimationId(strikeId);
+            try {
+                updateScriptedAnimation(frameCounter);
+            } finally {
+                if (strikePose) sprite.setAnimationId(nativeAnimation);
+            }
+        } else {
+            applyDefaultFacingRenderFlips();
+            if (profile != null) {
+                int frameCount = sprite.getAnimationFrameCount();
+                if (frameCount > 0) {
+                    int frame = profile.resolveFrame(sprite, frameCounter, frameCount);
+                    publishMappingFrame(frame);
+                }
             }
         }
         applyReverseGravityRenderFlipAfterAnimation();
@@ -350,6 +393,18 @@ public class PlayableSpriteAnimation {
         if (animationSet == null) {
             return;
         }
+        if (sprite.getAnimationId() != lastAnimationId
+                && HomingStrikePose.isStrike(sprite.getAnimationId()) && HomingStrikePose.isStrike(lastAnimationId)) {
+            // Direction changes retain the next-frame cursor and duration, including
+            // generic fallback transitions. Republish the current phase immediately
+            // even on timer-held ticks; shorter authored cycles wrap naturally.
+            var redirected = animationSet.getScript(sprite.getAnimationId());
+            if (redirected != null && !redirected.frames().isEmpty()) {
+                int current = Math.max(0, sprite.getAnimationFrameIndex() - 1) % redirected.frames().size();
+                publishMappingFrame(redirected.frames().get(current));
+            }
+            lastAnimationId = sprite.getAnimationId();
+        }
         if (sprite.getAnimationId() != lastAnimationId) {
             SpriteAnimationProfile profile = sprite.getAnimationProfile();
             if (pushUsesWalkSpecialHandler()
@@ -375,13 +430,13 @@ public class PlayableSpriteAnimation {
             }
             resetScriptState();
         }
-        var script = animationSet.getScript(sprite.getAnimationId());
+        var script = animationSet.getScript(scriptIdFor(sprite.getAnimationId()));
         if (script == null || script.frames().isEmpty()) {
             applyDefaultFacingRenderFlips();
             return;
         }
 
-        if (!walkRunDelayLatchesRenderOrientation(script)) {
+        if (!scriptDelayLatchesRenderOrientation(script)) {
             applyDefaultFacingRenderFlips();
         }
 
@@ -415,7 +470,7 @@ public class PlayableSpriteAnimation {
         return script != null && (script.delay() & 0xFF) != 0xFF;
     }
 
-    private boolean walkRunDelayLatchesRenderOrientation(SpriteAnimationScript script) {
+    private boolean scriptDelayLatchesRenderOrientation(SpriteAnimationScript script) {
         PlayerAnimationRules rules = playerAnimationRulesOrNull();
         SpriteAnimationProfile profile = sprite.getAnimationProfile();
         // TAnim_WalkRunZoom decrements anim_frame_duration and returns before
@@ -426,10 +481,13 @@ public class PlayableSpriteAnimation {
         boolean timerGatePrecedesOrientation =
                 profile instanceof ScriptedVelocityAnimationProfile velocityProfile
                         && !velocityProfile.isWalkRunPublishesFrameBeforeTimerAdvance();
-        return (timerGatePrecedesOrientation
-                || (rules != null && rules.walkRunDelayLatchesRenderOrientation()))
-                && (script.delay() & 0xFF) == 0xFF
-                && sprite.getAnimationTick() > 0;
+        int flag = script.delay() & 0xFF;
+        // S1 Sonic_Animate's .walkrunroll (2254-2259) gates all three velocity
+        // scripts before they copy logical facing to the render flags.
+        boolean specialScriptDelay = rules != null && rules.walkRunDelayLatchesRenderOrientation()
+                && (flag == 0xFF || flag == 0xFE || flag == 0xFD);
+        return sprite.getAnimationTick() > 0
+                && ((flag == 0xFF && timerGatePrecedesOrientation) || specialScriptDelay);
     }
 
     private boolean walkRunPublishesFrameBeforeTimerAdvance(int delayOrFlag) {
@@ -445,14 +503,14 @@ public class PlayableSpriteAnimation {
     }
 
     private void applyReverseGravityRenderFlipAfterAnimation() {
-        if (sprite.isObjectMappingFrameControl()) {
+        if (PlayableSpriteInternalAccess.objectOwnsMappingFrame(sprite)) {
             return;
         }
         var gameState = sprite.currentGameStateOrNull();
         if (gameState != null && gameState.isReverseGravityActive()) {
             // S3K runs Animate_Sonic/Tails/Knuckles, then eori.b #2,render_flags
             // under Reverse_gravity_flag (sonic3k.asm:22046-22049, 26294-26298,
-            // 30452-30456). object_control bit 1 skips both operations.
+            // 30492-30495). object_control bit 1 skips both operations.
             // This is the final orientation consumed by player drawing and trails.
             // Do not XOR gravity again at draw time: two mirrors cancel, leaving
             // the player upright while its movement correctly follows the ceiling.
@@ -465,11 +523,71 @@ public class PlayableSpriteAnimation {
             case 0xFF -> updateWalkRun(script, remaining);
             case 0xFE -> updateRoll(script, remaining);
             case 0xFD -> updatePush(script, remaining);
-            default -> updateScriptWithDelay(script, 0, 0);
+            default -> {
+                ScriptedVelocityAnimationProfile profile = resolveVelocityProfile();
+                if (profile != null && profile.isStaticFrameScriptFlags()) {
+                    updateStaticFrame(script);
+                } else {
+                    updateScriptWithDelay(script, 0, 0);
+                }
+            }
         }
     }
 
+    /**
+     * A static-frame script (see {@link ScriptedVelocityAnimationProfile#setStaticFrameScriptFlags}):
+     * {@code move.b 1(a1,d1.w),obj.sprite_frame(a0); move.b #0,obj.anim_timer(a0)}, the
+     * index left where the owning routine put it.
+     */
+    private void updateStaticFrame(SpriteAnimationScript script) {
+        int frameIndex = Math.max(0, sprite.getAnimationFrameIndex());
+        int frame = script.flatByteAt(frameIndex);
+        if (frame >= 0) publishMappingFrame(frame);
+        sprite.setAnimationTick(0);
+    }
+
+    /** The script an animation ID reads: itself, or the active mini form's mapping. */
+    private int scriptIdFor(int animId) {
+        ScriptedVelocityAnimationProfile.MiniForm form = activeMiniForm();
+        return form == null ? animId : form.scriptMap().applyAsInt(animId);
+    }
+
+    private ScriptedVelocityAnimationProfile.MiniForm activeMiniForm() {
+        ScriptedVelocityAnimationProfile profile = resolveVelocityProfile();
+        ScriptedVelocityAnimationProfile.MiniForm form = profile != null ? profile.getMiniForm() : null;
+        return form != null && form.active().test(sprite) ? form : null;
+    }
+
+    /**
+     * The mini form's walk/run handler ({@code PlayerAnimateShrunkDynamic}, scddisasm src/objects/player.asm:2740-2789):
+     * the flips follow the facing only; an angle outside the walkable range (facing-adjusted angle + $40 at $60 or
+     * more) sets the rolling flag with the standing radii and runs the roll handler; otherwise the walk or, from
+     * $600, the run script with the speed timer and no slope frame offset.
+     */
+    private void updateMiniWalk(ScriptedVelocityAnimationProfile.MiniForm form, int remaining) {
+        clearSineCosineInputFraction();
+        boolean facingLeft = Direction.LEFT.equals(sprite.getDirection());
+        int d0 = sprite.getAngle() & 0xFF;
+        if (!facingLeft) d0 = ~d0 & 0xFF;                                  // not.b d0
+        sprite.setRenderFlips(facingLeft, false);                          // andi.b #$FC; or.b d2
+        d0 = (d0 + 0x10 + 0x30) & 0xFF;                                    // addi.b #$10 / addi.b #$30
+        if (d0 >= 0x60) {                                                  // cmpi.b #$60,d0; bcs
+            sprite.setRollingFlagPreserveRadii(true);                      // bset #2,obj.flags(a0)
+            sprite.applyStandingRadii(false);                              // height $A, width 5
+            updateRoll(sprite.getAnimationSet().getScript(form.rollAnimId()), remaining);
+            return;
+        }
+        int speed = Math.abs(sprite.getGSpeed());
+        SpriteAnimationScript active = sprite.getAnimationSet().getScript(speed >= 0x600 ? form.runAnimId() : form.walkAnimId());
+        updateScriptWithDelay(active, computeSpeedDelay(speed, 0x800, 8), 0);
+    }
+
     private void updateWalkRun(SpriteAnimationScript baseScript, int remaining) {
+        ScriptedVelocityAnimationProfile.MiniForm miniForm = activeMiniForm();
+        if (miniForm != null) {
+            updateMiniWalk(miniForm, remaining);
+            return;
+        }
         clearSineCosineInputFraction(); // loc_126C8/loc_12724 (sonic3k.asm:24852-24904)
 
         int flipAngle = sprite.getFlipAngle();
@@ -478,11 +596,13 @@ public class PlayableSpriteAnimation {
         // player's animation slot; the following Animate dispatch must enter
         // Anim_Tumble even before the drum publishes its first non-zero angle.
         // sonic3k.asm:24844-24852,60697-60710.
-        if ((sprite.getFlipType() & 0x80) != 0 || flipAngle != 0) {
+        ScriptedVelocityAnimationProfile profile = resolveVelocityProfile();
+        // A profile without tumble frames (S1 Sonic as a donor) keeps walk/run.
+        if (((sprite.getFlipType() & 0x80) != 0 || flipAngle != 0)
+                && (profile == null || profile.hasTumbleFrames())) {
             updateTumble(flipAngle);
             return;
         }
-        ScriptedVelocityAnimationProfile profile = resolveVelocityProfile();
         int speed = Math.abs(sprite.getGSpeed());
         if (profile != null
                 && profile.isDoubleWalkRunAnimationSpeedWhenSliding()
@@ -498,9 +618,15 @@ public class PlayableSpriteAnimation {
                 && profile.getHighSpeedWalkRunThreshold() > 0
                 && speed >= profile.getHighSpeedWalkRunThreshold();
         boolean runTier = !highSpeedTier && speed >= runThreshold;
+        // Sonic CD .CheckSpeed: on a 3D ramp SonAni_Run3D replaces every speed tier
+        // (scddisasm src/Level/_Objects/Sonic/Main.asm:2761-2770).
+        boolean rampTier = profile != null && profile.getPseudo3dRampRunAnimId() >= 0 && onPseudo3dRamp();
         SpriteAnimationScript active;
         int slopeStride;
-        if (highSpeedTier) {
+        if (rampTier) {
+            active = resolveScript(profile.getPseudo3dRampRunAnimId(), baseScript);
+            slopeStride = 0;
+        } else if (highSpeedTier) {
             active = resolveScript(profile.getHighSpeedWalkRunAnimId(), baseScript);
             slopeStride = profile.getHighSpeedSlopeFrameStride();
         } else if (runTier) {
@@ -520,7 +646,7 @@ public class PlayableSpriteAnimation {
         // the push bit is only tested when the animation step expires
         // (01 Sonic.asm:2253-2282,2353-2376). Do not replace the raw animation
         // id or reset the shared special-animation frame index when push begins.
-        int slopeOffset = resolveSlopeOffset(active, slopeStride);
+        int slopeOffset = rampTier ? resolvePseudo3dRampSlopeOffset() : resolveSlopeOffset(active, slopeStride);
         int delay = computeSpeedDelay(speed, 0x800, 8);
         if (pushUsesWalkSpecialHandler() && sprite.getPushing()) {
             // S2 Sonic publishes the already-selected walk/run mapping before
@@ -655,12 +781,15 @@ public class PlayableSpriteAnimation {
             sprite.setAnimationTick(0);
             return;
         }
-        if (flipType >= 5 && profile != null && profile.getTumbleTypeFrameBase(1) >= 0) {
-            // S3K Anim_Tumble loc_129F6: flip types above 4 ignore the flip-type
-            // sign and use (flip_angle+$B)/$16+$31, mirrored horizontally only by
-            // Status_Facing (sonic3k.asm:25173-25188).
-            sprite.setRenderFlips(facingLeft, false);
-            publishMappingFrame((((d0 + 0x0B) & 0xFF) / 0x16) + base);
+        if (flipType >= 4 && profile != null && profile.getTumbleTypeFrameBase(1) >= 0) {
+            // S3K loc_1297C (sonic3k.asm:25124-25170): type 4 reflects the
+            // left-facing angle and sets both flips, regardless of the type sign.
+            // loc_129F6 (sonic3k.asm:25173-25188) uses +$B and horizontal flip
+            // only for higher types. Type 4 facing right uses +$B with no flips.
+            boolean reflect = flipType == 4 && facingLeft;
+            int adjusted = (reflect ? 0x8F - d0 : d0 + 0x0B) & 0xFF;
+            sprite.setRenderFlips(facingLeft, reflect);
+            publishMappingFrame(adjusted / 0x16 + base);
             sprite.setAnimationTick(0);
             return;
         }
@@ -714,6 +843,14 @@ public class PlayableSpriteAnimation {
         int rollId = profile != null ? profile.getRollAnimId() : -1;
         int roll2Id = profile != null ? profile.getRoll2AnimId() : -1;
         int activeId = (speed >= runThreshold && roll2Id >= 0) ? roll2Id : rollId;
+        if (profile != null && profile.getPseudo3dRampRollAnimId() >= 0 && onPseudo3dRamp()) {
+            // Sonic CD .CheckSpeed2: on a 3D ramp SonAni_RollFast at any speed, or
+            // SonAni_Roll3D while (angle + $10) & $C0 is non-zero (Main.asm:2819-2830).
+            activeId = ((sprite.getAngle() + 0x10) & 0xC0) == 0 ? roll2Id : profile.getPseudo3dRampRollAnimId();
+        }
+        // The mini form's test comes first natively (tst.b player_shrunk_state; bne, src/objects/player.asm:2663-2666).
+        ScriptedVelocityAnimationProfile.MiniForm miniForm = activeMiniForm();
+        if (miniForm != null) activeId = miniForm.rollAnimId();           // lea PlayerRollShrunkAnim,a1
         SpriteAnimationScript active = resolveScript(activeId, baseScript);
         if (active == null) {
             active = baseScript;
@@ -733,6 +870,8 @@ public class PlayableSpriteAnimation {
         ScriptedVelocityAnimationProfile profile = resolveVelocityProfile();
 
         int pushId = profile != null ? profile.getPushAnimId() : -1;
+        ScriptedVelocityAnimationProfile.MiniForm miniForm = activeMiniForm();
+        if (miniForm != null) pushId = miniForm.pushAnimId();              // lea PlayerPushShrunkAnim,a1
         SpriteAnimationScript active = resolveScript(pushId, baseScript);
         if (active == null) {
             active = baseScript;
@@ -894,6 +1033,7 @@ public class PlayableSpriteAnimation {
     }
 
     private Integer resolveDesiredAnimationId(SpriteAnimationProfile profile, int frameCounter) {
+
         if (profile == null) {
             return null;
         }
@@ -938,6 +1078,32 @@ public class PlayableSpriteAnimation {
      * frame count: {@code offset = d0 * (framesPerSet / 2)} where framesPerSet is the
      * number of frames in the base angle set (the script's frame list size).
      */
+    private boolean onPseudo3dRamp() {
+        return sprite.getMovementManager() instanceof PlayableSpriteMovement movement
+                && movement.isOnPseudo3dRamp();
+    }
+
+    /**
+     * Sonic CD's 3D-ramp angle step: the angle (NOT'd facing right) is centred by +8,
+     * not +$10, the same sign test picks the flips, and {@code lsr.b #4 / lsl.b #1 /
+     * andi.b #$E} then {@code add.b d0,d0} give eight steps of four frames
+     * (scddisasm src/Level/_Objects/Sonic/Main.asm:2730-2770, 2787).
+     */
+    private int resolvePseudo3dRampSlopeOffset() {
+        int d0 = sprite.getAngle() & 0xFF;
+        boolean facingLeft = Direction.LEFT.equals(sprite.getDirection());
+        if (!facingLeft) {
+            d0 = (~d0) & 0xFF;
+        }
+        d0 = (d0 + 8) & 0xFF;
+        if ((d0 & 0x80) != 0) {
+            sprite.setRenderFlips(!facingLeft, true);
+        } else {
+            sprite.setRenderFlips(facingLeft, false);
+        }
+        return (((d0 >> 4) << 1) & 0xE) * 2;
+    }
+
     private int resolveSlopeOffset(SpriteAnimationScript activeScript, int configuredStride) {
         int d0 = sprite.getAngle() & 0xFF;
 
@@ -969,6 +1135,10 @@ public class PlayableSpriteAnimation {
         }
         d0 = (d0 >> 4) & 0x6;
 
+        // A synthesized fallback or fixed-pose sheet has no adjacent slope
+        // mappings. Negative explicitly disables offsets; zero retains native
+        // script-length-derived stride behavior.
+        if (configuredStride < 0) return 0;
         if (configuredStride > 0) {
             return d0 * configuredStride;
         }

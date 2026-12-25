@@ -13,7 +13,7 @@ import java.util.List;
  * Self-destructs after animation completes.
  */
 public class SignpostSparkleObjectInstance extends AbstractObjectInstance
-        implements ZeroScalarArgsRewindRecreatable {
+        implements ZeroScalarArgsRewindRecreatable, RomWorldPositionedObject {
 
     /**
      * The {@code Ani_Ring} sparkle script's duration byte, which is 5 in both games
@@ -57,6 +57,27 @@ public class SignpostSparkleObjectInstance extends AbstractObjectInstance
             sparkleStartIndex = ringManager.getSparkleStartIndex();
         }
     }
+
+    /** Native subclasses may retain an explicit placement identity without changing animation. */
+    protected SignpostSparkleObjectInstance(ObjectSpawn spawn) {
+        super(spawn, "signpost_sparkle_" + spawn.x() + "_" + spawn.y());
+        this.worldX = spawn.x();
+        this.worldY = spawn.y();
+
+        // Try to get actual sparkle frame info from RingManager
+        ObjectServices owner = tryServices();
+        RingManager ringManager = owner != null ? owner.ringManager() : null;
+        if (ringManager != null) {
+            int count = ringManager.getSparkleFrameCount();
+            if (count > 0) {
+                totalFrames = count;
+            }
+            sparkleStartIndex = ringManager.getSparkleStartIndex();
+        }
+    }
+
+    /** Current mapping frame, including the owning ring sheet’s sparkle prefix. */
+    protected final int displayedMappingFrame() { return sparkleStartIndex + animFrame; }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
@@ -107,5 +128,16 @@ public class SignpostSparkleObjectInstance extends AbstractObjectInstance
     @Override
     public int getY() {
         return worldY;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // Obj_SignpostSparkle (sonic3k.asm:176382-176384) sets render_flags bit 2
+        // via SetUp_ObjAttributes (sonic3k.asm:176992-177005).
+        worldX = (worldX + offsetX) & 0xFFFF;
+        worldY = (worldY + offsetY) & 0xFFFF;
+        if (spawn != null) {
+            updateDynamicSpawn(worldX, worldY);
+        }
     }
 }

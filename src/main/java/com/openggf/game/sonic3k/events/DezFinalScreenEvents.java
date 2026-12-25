@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.runtime.DezFinalCamera;
 
 import com.openggf.game.sonic3k.objects.DezFinalArenaFloor;
@@ -18,22 +19,24 @@ public final class DezFinalScreenEvents {
 
     public static void initializeObjectsAndCamera(ObjectManager objects, DezFinalBossZoneRuntimeState state) {
         if (state.screenInitApplied()) return;
-        // DEZ3_ScreenInit loc_5A3FA clears the header-sized unused layout tail
-        // before object allocation. Keep this native scene write on the existing
-        // encoded owner/pipeline; Load_Level and resident definition tables are separate.
         var layoutManager = objects.getObjectServices().levelManager();
-        if (layoutManager.getCurrentLevel() instanceof com.openggf.game.sonic3k.Sonic3kLevel level) {
+        if (layoutManager.getCurrentLevel() instanceof Sonic3kLevel level) {
             var context = new LayoutMutationContext(LevelMutationSurface.forLevel(level),
                     layoutManager::applyMutationEffects);
             objects.getObjectServices().zoneLayoutMutationPipeline().applyImmediately(mutation -> {
+                // DEZ3_ScreenInit (sonic3k.asm:120291-120315) aliases both planes
+                // to FG row 0 before clearing the unused layout tail.
+                level.copyLayoutRowPointer(0, 0, 0, 4);
+                level.copyLayoutRowPointer(0, 0, 1, 4);
+                level.copyLayoutRowPointer(0, 0, 0, 31);
+                level.copyLayoutRowPointer(0, 0, 1, 31);
                 level.clearUnusedSceneLayoutTail();
                 return MutationEffects.NONE;
             }, context);
         }
 
-        // Native ScreenInit runs once during loading, before Process_Sprites. Engine loading
-        // positions the camera after installing the zone state, so this runs at first
-        // pre-physics instead. Capture the marker: restoring an arena must not spawn it again.
+        // The fresh level assembly calls ScreenInit before Process_Sprites.
+        // Capture the marker so rewinding an initialized arena keeps its existing owners.
         state.markScreenInitApplied();
         state.bossPosition(0, 0);
         // AllocateObject followed by two CreateNewSprite4 scans. With no intervening
@@ -74,9 +77,12 @@ public final class DezFinalScreenEvents {
         if (!state.screenInitApplied()) return;
         var services = objects.getObjectServices();
         var level = services.levelManager();
+        if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level)) return;
         var camera = services.camera();
         int oldPlaneX = state.planeX(); // sub_5A76C saves _unkEE8E before publishing new words.
-        state.publishPlanePosition(DezFinalCamera.nativeCopyX(camera), state.screenShake().offset());
+        boolean approaching = com.openggf.level.LevelFrameRuntimeAccess.onRunwayApproach(level);
+        state.publishPlanePosition(DezFinalCamera.nativeCopyX(camera),
+                approaching ? camera.getY() - 0x20 : state.screenShake().offset());
         camera.setYCopy((short) state.screenY());
         if (state.foregroundRoutine() == 0) {
             // loc_5A49A restores the Act3 bank once; zero values leave counters alone.
@@ -95,37 +101,44 @@ public final class DezFinalScreenEvents {
                 state.arenaPlane().writeRow(redraw & 0x1E0, y, 2,
                         (x, sourceY) -> arenaDescriptor(level, x, sourceY));
         }
-        var context = new LayoutMutationContext(LevelMutationSurface.forLevel(services.currentLevel()),
-                level::applyMutationEffects);
-        services.zoneLayoutMutationPipeline().applyImmediately(mutation -> {
-            DezFinalBackgroundEvents.update(state, DezFinalCamera.nativeCopyX(camera), oldPlaneX,
-                    new DezFinalBackgroundEvents.Surface() {
-                        public int descriptor(int x, int y) { return bossDescriptor(level, x, y); }
-                        public void writeChunk(int column, int row, int chunk) {
-                            // Native writes change layout immediately, then draw selected rows.
-                            // Publishing a full automatic redraw would destroy retained cells.
-                            level.applyMutationEffects(mutation.surface()
-                                    .setBlockInMapWithoutRedraw(0, column, row, chunk));
-                        }
-                        public boolean spawnOpeningCollapse() {
-                            return objects.createDynamicObject(DezFinalArenaBreakup::opening) != null;
-                        }
-                        public boolean spawnChaseCollapse(int x) {
-                            return objects.createDynamicObject(() -> DezFinalArenaBreakup.chase(x)) != null;
-                        }
-                        public void updateLaser() { DezFinalLaserArt.update(services, state); }
-                    });
-            return MutationEffects.NONE;
-        }, context);
+        // Leave the arena intact until the walk clears the join.
+        // Display, queued art and shake still advance on every screen event.
+        if (!approaching) {
+            var context = new LayoutMutationContext(LevelMutationSurface.forLevel(services.currentLevel()),
+                    level::applyMutationEffects);
+            services.zoneLayoutMutationPipeline().applyImmediately(mutation -> {
+                DezFinalBackgroundEvents.update(state, DezFinalCamera.nativeCopyX(camera), oldPlaneX,
+                        new DezFinalBackgroundEvents.Surface() {
+                            public int descriptor(int x, int y) { return bossDescriptor(level, x, y); }
+                            public void writeChunk(int column, int row, int chunk) {
+                                // Native writes change layout immediately, then draw selected rows.
+                                // Publishing a full automatic redraw would destroy retained cells.
+                                level.applyMutationEffects(mutation.surface()
+                                        .setBlockInMapWithoutRedraw(0, column, row, chunk));
+                            }
+                            public boolean spawnOpeningCollapse() {
+                                return objects.createDynamicObject(DezFinalArenaBreakup::opening) != null;
+                            }
+                            public boolean spawnChaseCollapse(int x) {
+                                return objects.createDynamicObject(() -> DezFinalArenaBreakup.chase(x)) != null;
+                            }
+                            public void updateLaser() { DezFinalLaserArt.update(services, state); }
+                        });
+                return MutationEffects.NONE;
+            }, context);
+        }
         state.publishDisplayedWindow();
         // Native KosM work belongs to the global queue, including after the root retires.
         state.art().service(services);
         var player = services.playerQuery().mainPlayerOrNull();
-        state.screenShake().setup(levelFrameCounter, player != null && player.getDead());
+        state.screenShake().setup(levelFrameCounter, player instanceof com.openggf.sprites.playable.AbstractPlayableSprite p
+                && com.openggf.sprites.playable.NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(p));
     }
 
-    private static int arenaDescriptor(LevelManager level, int x, int y) {
-        // The same ScreenInit pointer writes alias BG rows 4 and 31 to FG row 0.
+    /** The Plane B source cell DEZ3_ScreenInit/Draw_BGNoVert read for arena column x, row y. */
+    public static int arenaDescriptor(LevelManager level, int x, int y) {
+        // The generic BG draw lookup wraps at its declared height and width.
+        // Resolve the installed aliases using their FG source coordinates.
         int sourceY = y & 0xFFF;
         if ((sourceY >>> 7) == 4 || (sourceY >>> 7) == 31)
             return level.getForegroundTileDescriptorAtWorld(x & 0xFFFF, sourceY & 0x7F);
@@ -133,8 +146,8 @@ public final class DezFinalScreenEvents {
     }
 
     private static int bossDescriptor(LevelManager level, int x, int y) {
-        // DEZ3_ScreenInit copies FG row-0's pointer to FG rows 4 and 31. The engine
-        // stores decoded chunk grids, so resolve these native aliases at the draw read.
+        // The generic FG draw lookup is bounded by the declared height.
+        // Both installed rows outside those bounds use FG row 0's coordinates.
         int sourceY = y & 0xFFF;
         if ((sourceY >>> 7) == 4 || (sourceY >>> 7) == 31) sourceY &= 0x7F;
         return level.getForegroundTileDescriptorAtWorld(x & 0xFFFF, sourceY);

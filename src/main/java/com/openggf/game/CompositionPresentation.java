@@ -1,6 +1,6 @@
 package com.openggf.game;
 
-import com.openggf.control.Composition;
+import com.openggf.platform.text.Composition;
 import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.text.ShapedLine;
 

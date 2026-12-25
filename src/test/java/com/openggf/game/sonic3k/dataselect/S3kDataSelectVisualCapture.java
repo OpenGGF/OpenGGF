@@ -21,7 +21,7 @@ import com.openggf.game.save.SaveManager;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
-import org.joml.Matrix4f;
+import com.openggf.graphics.OrthoMatrix;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 
@@ -125,9 +125,7 @@ public final class S3kDataSelectVisualCapture {
             graphics.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
 
             glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-            Matrix4f projection = new Matrix4f().ortho2D(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT);
-            float[] matrixBuffer = new float[16];
-            projection.get(matrixBuffer);
+            float[] matrixBuffer = OrthoMatrix.ortho2D(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT);
             graphics.setProjectionMatrixBuffer(matrixBuffer.clone());
 
             if (offscreen == null) {

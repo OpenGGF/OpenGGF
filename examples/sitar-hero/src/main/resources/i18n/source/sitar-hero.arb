@@ -1,0 +1,3786 @@
+{
+  "@@locale": "en",
+  "mod.name": "Sitar Hero",
+  "@mod.name": {
+    "description": "Brand title of the rhythm game mod in the Mod Manager. Keep the pun title intact."
+  },
+  "mod.description": "A rhythm game with up to 79 full songs from your Sonic 1, Sonic 2 and Sonic 3 & Knuckles ROMs. Tour every world in a career, practise, or play local and direct-connect co-op and duels on sitar, bongos, synth or harp, with seven native ROM performers on real ROM stages.",
+  "@mod.description": {
+    "description": "Mod Manager description for Sitar Hero."
+  },
+  "header.tour": "TOUR",
+  "@header.tour": {
+    "description": "Top bar section label in Career mode."
+  },
+  "header.arcade": "ARCADE",
+  "@header.arcade": {
+    "description": "Top bar section label outside Career mode."
+  },
+  "header.loading": "LOADING",
+  "@header.loading": {
+    "description": "Top bar section label while rendering ROM audio."
+  },
+  "header.step.actor": "ACTOR",
+  "@header.step.actor": {
+    "description": "Top bar step 1 label: choose performer."
+  },
+  "header.step.role": "ROLE",
+  "@header.step.role": {
+    "description": "Top bar step 2 label: choose instrument."
+  },
+  "header.step.level": "LEVEL",
+  "@header.step.level": {
+    "description": "Top bar step 3 label: choose difficulty."
+  },
+  "header.step.song": "SONG",
+  "@header.step.song": {
+    "description": "Top bar step 4 label: choose song."
+  },
+  "mode.career": "CAREER",
+  "@mode.career": {
+    "description": "Short mode badge for Career tour."
+  },
+  "mode.quick_play": "QUICK PLAY",
+  "@mode.quick_play": {
+    "description": "Short mode badge for Quick play."
+  },
+  "mode.practice": "PRACTICE",
+  "@mode.practice": {
+    "description": "Short mode badge for Practice."
+  },
+  "mode.coop": "CO-OP",
+  "@mode.coop": {
+    "description": "Short mode badge for local or online co-op."
+  },
+  "mode.duel": "SCORE DUEL",
+  "@mode.duel": {
+    "description": "Short mode badge for local or online score duel."
+  },
+  "title.subtitle": "WORLD TOUR",
+  "@title.subtitle": {
+    "description": "Subtitle under the Sitar Hero logo on the title screen."
+  },
+  "title.song_count": "{count, plural, one {# SONG FROM YOUR ROMS} other {# SONGS FROM YOUR ROMS}}",
+  "@title.song_count": {
+    "description": "Song library count shown on the title screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "title.song_count_short": "{count, plural, one {# ROM SONG} other {# ROM SONGS}}",
+  "@title.song_count_short": {
+    "description": "Compact song library count for narrow native title cards.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "title.item.career": "Career tour",
+  "@title.item.career": {
+    "description": "Title menu item: Career tour."
+  },
+  "title.item.quick_play": "Quick play",
+  "@title.item.quick_play": {
+    "description": "Title menu item: Quick play."
+  },
+  "title.item.practice": "Practice",
+  "@title.item.practice": {
+    "description": "Title menu item: Practice."
+  },
+  "title.item.local_coop": "Local co-op",
+  "@title.item.local_coop": {
+    "description": "Title menu item: Local co-op."
+  },
+  "title.item.local_duel": "Local duel",
+  "@title.item.local_duel": {
+    "description": "Title menu item: Local score duel."
+  },
+  "title.item.online": "Direct-connect",
+  "@title.item.online": {
+    "description": "Title menu item: Direct-connect multiplayer."
+  },
+  "title.item.records": "Records",
+  "@title.item.records": {
+    "description": "Title menu item: Saved high scores and stars."
+  },
+  "title.item.help": "How to play",
+  "@title.item.help": {
+    "description": "Title menu item: How to play guide."
+  },
+  "title.item.settings": "Settings",
+  "@title.item.settings": {
+    "description": "Title menu item: Controls, calibration and options."
+  },
+  "title.item.stock_sonic": "Stock Sonic",
+  "@title.item.stock_sonic": {
+    "description": "Title menu item: Exit to the stock Sonic title screen."
+  },
+  "title.hint.career": "Tour every installed game; main acts open the next world",
+  "@title.hint.career": {
+    "description": "Footer description for Career tour."
+  },
+  "title.hint.quick_play": "Any song and part; best scores and stars are saved",
+  "@title.hint.quick_play": {
+    "description": "Footer description for Quick play."
+  },
+  "title.hint.practice": "No fail and no records: learn a song at your own pace",
+  "@title.hint.practice": {
+    "description": "Footer description for Practice."
+  },
+  "title.hint.local_coop": "Two players share a song; the band fails only if both do",
+  "@title.hint.local_coop": {
+    "description": "Footer description for Local co-op."
+  },
+  "title.hint.local_duel": "Two players share a song; the higher score wins",
+  "@title.hint.local_duel": {
+    "description": "Footer description for Local duel."
+  },
+  "title.hint.online": "Co-op or duel with a peer over LAN or a forwarded port",
+  "@title.hint.online": {
+    "description": "Footer description for Direct-connect."
+  },
+  "title.hint.records": "Best scores and stars per song, part and difficulty",
+  "@title.hint.records": {
+    "description": "Footer description for Records."
+  },
+  "title.hint.help": "Frets, strums, bongos, Star Power and the rock meter",
+  "@title.hint.help": {
+    "description": "Footer description for How to play."
+  },
+  "title.hint.settings": "Remap controls, calibrate timing, reduce flashes",
+  "@title.hint.settings": {
+    "description": "Footer description for Settings."
+  },
+  "title.hint.stock_sonic": "Leave Sitar Hero for the game's own title screen",
+  "@title.hint.stock_sonic": {
+    "description": "Footer description for Stock Sonic."
+  },
+  "title.keys": "ARROWS / MOUSE: CHOOSE   ENTER / A: SELECT   ESC / B: EXIT",
+  "@title.keys": {
+    "description": "Title footer key help."
+  },
+  "title.keys_native": "ENTER  A: SELECT      ESC  B: EXIT",
+  "@title.keys_native": {
+    "description": "Compact title footer key help for native font."
+  },
+  "role.sitar.name": "Sitar",
+  "@role.sitar.name": {
+    "description": "Short instrument name for Sitar."
+  },
+  "role.sitar.label": "Sitar / Lead",
+  "@role.sitar.label": {
+    "description": "Instrument menu label for Sitar (FM lead melody)."
+  },
+  "role.bongos.name": "Bongos",
+  "@role.bongos.name": {
+    "description": "Short instrument name for Bongos."
+  },
+  "role.bongos.label": "Bongos / DAC",
+  "@role.bongos.label": {
+    "description": "Instrument menu label for Bongos (DAC percussion)."
+  },
+  "role.synth.name": "Synth",
+  "@role.synth.name": {
+    "description": "Short instrument name for Synth."
+  },
+  "role.synth.label": "Synth / PSG",
+  "@role.synth.label": {
+    "description": "Instrument menu label for Synth (PSG part)."
+  },
+  "role.harp.name": "Harp",
+  "@role.harp.name": {
+    "description": "Short instrument name for Harp."
+  },
+  "role.harp.label": "Harp / Rhythm",
+  "@role.harp.label": {
+    "description": "Instrument menu label for Harp (FM accompaniment)."
+  },
+  "difficulty.easy": "Easy",
+  "@difficulty.easy": {
+    "description": "Difficulty level Easy (3 frets)."
+  },
+  "difficulty.medium": "Medium",
+  "@difficulty.medium": {
+    "description": "Difficulty level Medium (4 frets)."
+  },
+  "difficulty.hard": "Hard",
+  "@difficulty.hard": {
+    "description": "Difficulty level Hard (5 frets)."
+  },
+  "difficulty.expert": "Expert",
+  "@difficulty.expert": {
+    "description": "Difficulty level Expert (5 frets, densest notes)."
+  },
+  "choose.performer": "CHOOSE PLAYER {player} PERFORMER",
+  "@choose.performer": {
+    "description": "Heading on performer selection screen.",
+    "placeholders": {
+      "player": {
+        "type": "int"
+      }
+    }
+  },
+  "choose.instrument": "CHOOSE YOUR INSTRUMENT",
+  "@choose.instrument": {
+    "description": "Heading on instrument selection screen."
+  },
+  "choose.difficulty": "CHOOSE YOUR DIFFICULTY",
+  "@choose.difficulty": {
+    "description": "Heading on difficulty selection screen."
+  },
+  "choose.song": "CHOOSE YOUR SONG",
+  "@choose.song": {
+    "description": "Heading on song selection screen."
+  },
+  "choose.change_part_song": "CHANGE PART / {song}",
+  "@choose.change_part_song": {
+    "description": "Row prefix when the selected song lacks the current instrument part.",
+    "placeholders": {
+      "song": {
+        "type": "String"
+      }
+    }
+  },
+  "choose.song_detail": "{game} / {seconds} SEC",
+  "@choose.song_detail": {
+    "description": "Song detail line showing game tag and duration in seconds.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "choose.career_song_detail": "{kind, select, main {MAIN ACT} other {SIDE GIG}}{cleared, select, yes { / CLEARED} other {}} / {seconds} SEC",
+  "@choose.career_song_detail": {
+    "description": "Career setlist song detail line.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "cleared": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "choose.list_count": "{current} OF {total}",
+  "@choose.list_count": {
+    "description": "Song list counter below the setlist.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "choose.pads_kick": "4 PADS + KICK",
+  "@choose.pads_kick": {
+    "description": "Instrument control summary for Bongos."
+  },
+  "choose.frets_strum": "{lanes, plural, one {# FRET + STRUM} other {# FRETS + STRUM}}",
+  "@choose.frets_strum": {
+    "description": "Instrument control summary for melodic instruments.",
+    "placeholders": {
+      "lanes": {
+        "type": "int"
+      }
+    }
+  },
+  "choose.part_and_level": "PART & LEVEL",
+  "@choose.part_and_level": {
+    "description": "Button label on career setlist to change instrument and difficulty."
+  },
+  "choose.keys_career": "ENTER / A: PLAY / I / X: PART & LEVEL / ESC / B: WORLD BOARD",
+  "@choose.keys_career": {
+    "description": "Footer key help on career setlist."
+  },
+  "choose.keys_default": "ENTER / A: SELECT / {view}: SETTINGS / ESC / B: BACK",
+  "@choose.keys_default": {
+    "description": "Default footer key help on selection screens.",
+    "placeholders": {
+      "view": {
+        "type": "String"
+      }
+    }
+  },
+  "career.choose_journey": "CHOOSE YOUR JOURNEY",
+  "@career.choose_journey": {
+    "description": "Heading on career tour selection screen."
+  },
+  "career.tour_progress": "{cleared} MAIN ACTS / {worlds, plural, one {# WORLD} other {# WORLDS}}",
+  "@career.tour_progress": {
+    "description": "Career tour progress detail while incomplete.",
+    "placeholders": {
+      "cleared": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "career.tour_complete_detail": "{cleared} MAIN ACTS / COMPLETE",
+  "@career.tour_complete_detail": {
+    "description": "Career tour progress detail once every world is cleared.",
+    "placeholders": {
+      "cleared": {
+        "type": "int"
+      }
+    }
+  },
+  "career.locked_world": "LOCKED / {world}",
+  "@career.locked_world": {
+    "description": "Locked career stop row label.",
+    "placeholders": {
+      "world": {
+        "type": "String"
+      }
+    }
+  },
+  "career.world_detail": "{index} / {cleared}/{required} MAIN ACTS{complete, select, yes { / CLEAR} other {}}",
+  "@career.world_detail": {
+    "description": "Career world detail row.",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "cleared": {
+        "type": "int"
+      },
+      "required": {
+        "type": "int"
+      },
+      "complete": {
+        "type": "String"
+      }
+    }
+  },
+  "career.worlds_counter": "{current}/{total} WORLDS",
+  "@career.worlds_counter": {
+    "description": "World list index indicator.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "career.tour_route": "TOUR ROUTE",
+  "@career.tour_route": {
+    "description": "Side panel heading on world board."
+  },
+  "career.side_gigs": "{count, plural, one {# SIDE GIG} other {# SIDE GIGS}}",
+  "@career.side_gigs": {
+    "description": "Number of optional side gigs at the highlighted world.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "career.replay_scene": "REPLAY SCENE",
+  "@career.replay_scene": {
+    "description": "Button label to replay a world's story intermission."
+  },
+  "career.tour_finale": "TOUR FINALE",
+  "@career.tour_finale": {
+    "description": "Button label to replay the tour finale cutscene."
+  },
+  "career.keys_tours": "ENTER / A: TOUR / ESC / B: LEVEL",
+  "@career.keys_tours": {
+    "description": "Footer key help on tour selection."
+  },
+  "career.keys_worlds": "ENTER / A: GIG / R / Y: REPLAY SCENE / ESC / B: TOURS",
+  "@career.keys_worlds": {
+    "description": "Footer key help on world board."
+  },
+  "career.keys_worlds_complete": "A: GIG / R Y: SCENE / F X: FINALE / B: TOURS",
+  "@career.keys_worlds_complete": {
+    "description": "Footer key help on completed world board."
+  },
+  "tour.s1.title": "Sonic 1 World Tour",
+  "@tour.s1.title": {
+    "description": "Career tour title for Sonic 1."
+  },
+  "tour.s1.subtitle": "A journey across South Island",
+  "@tour.s1.subtitle": {
+    "description": "Career tour subtitle for Sonic 1."
+  },
+  "tour.s2.title": "Sonic 2 World Tour",
+  "@tour.s2.title": {
+    "description": "Career tour title for Sonic 2."
+  },
+  "tour.s2.subtitle": "A journey across West Side Island",
+  "@tour.s2.subtitle": {
+    "description": "Career tour subtitle for Sonic 2."
+  },
+  "tour.s3k.title": "Sonic 3 & Knuckles World Tour",
+  "@tour.s3k.title": {
+    "description": "Career tour title for Sonic 3 & Knuckles."
+  },
+  "tour.s3k.subtitle": "Angel Island to the final broadcast",
+  "@tour.s3k.subtitle": {
+    "description": "Career tour subtitle for Sonic 3 & Knuckles."
+  },
+  "world.s1-finale": "Final Zone",
+  "@world.s1-finale": {
+    "description": "Sonic 1 career stop: Final Zone."
+  },
+  "world.s1-encore": "South Island Encore",
+  "@world.s1-encore": {
+    "description": "Sonic 1 career encore stop."
+  },
+  "world.s2-finale": "Final Battle",
+  "@world.s2-finale": {
+    "description": "Sonic 2 career stop: Final Battle."
+  },
+  "world.s2-encore": "West Side Island Encore",
+  "@world.s2-encore": {
+    "description": "Sonic 2 career encore stop."
+  },
+  "world.s3k-finale": "Final Battle / Doomsday",
+  "@world.s3k-finale": {
+    "description": "Sonic 3 & Knuckles career finale stop."
+  },
+  "world.s3k-encore": "Angel Island Encore",
+  "@world.s3k-encore": {
+    "description": "Sonic 3 & Knuckles career encore stop."
+  },
+  "world.encore": "Encore",
+  "@world.encore": {
+    "description": "A tour's encore world, in a list too narrow for its whole name (\"West Side Island Encore\")."
+  },
+  "story.backstage": "BACKSTAGE",
+  "@story.backstage": {
+    "description": "Speaker header for unattributed stage directions."
+  },
+  "story.stage_business": "{speaker} / STAGE BUSINESS",
+  "@story.stage_business": {
+    "description": "Speaker header for character physical action lines.",
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "story.footer_status": "Robotnik's world tour / {performer} on {role}",
+  "@story.footer_status": {
+    "description": "Story screen footer status line.",
+    "placeholders": {
+      "performer": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "story.footer_keys": "ENTER / A / CLICK: NEXT / ESC / B: SKIP / R ON BOARD: REPLAY",
+  "@story.footer_keys": {
+    "description": "Story screen footer key help."
+  },
+  "loading.soundcheck": "SOUNDCHECK",
+  "@loading.soundcheck": {
+    "description": "Loading card eyebrow during tap calibration."
+  },
+  "loading.next_up": "NEXT UP",
+  "@loading.next_up": {
+    "description": "Loading card eyebrow before a song."
+  },
+  "loading.tap_calibration": "Tap calibration",
+  "@loading.tap_calibration": {
+    "description": "Loading card title during tap calibration."
+  },
+  "loading.song_meta": "{game} / {seconds} SEC / {mode}",
+  "@loading.song_meta": {
+    "description": "Loading card metadata line.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "loading.performer_line": "{performer} ON {role} / {difficulty}",
+  "@loading.performer_line": {
+    "description": "Loading card performer line.",
+    "placeholders": {
+      "performer": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      },
+      "difficulty": {
+        "type": "String"
+      }
+    }
+  },
+  "loading.performer_native": "{performer} ON {role}   {difficulty}",
+  "@loading.performer_native": {
+    "description": "Native title-card performer line.",
+    "placeholders": {
+      "performer": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      },
+      "difficulty": {
+        "type": "String"
+      }
+    }
+  },
+  "loading.get_ready": "GET READY",
+  "@loading.get_ready": {
+    "description": "Loading card ready callout."
+  },
+  "loading.isolating": "Isolating your part {percent}%",
+  "@loading.isolating": {
+    "description": "Loading progress status while isolating the chosen part.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "loading.rendering": "Rendering ROM music {percent}%",
+  "@loading.rendering": {
+    "description": "Loading progress status while rendering ROM music.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "loading.keys": "ESC / B: CANCEL    THREE-SECOND COUNT-IN WHEN READY",
+  "@loading.keys": {
+    "description": "Loading footer key help."
+  },
+  "loading.keys_native": "ESC  B: CANCEL    COUNT IN WHEN READY",
+  "@loading.keys_native": {
+    "description": "Compact loading footer key help."
+  },
+  "hud.score": "SCORE",
+  "@hud.score": {
+    "description": "HUD label for score."
+  },
+  "hud.time": "TIME",
+  "@hud.time": {
+    "description": "HUD label for song clock."
+  },
+  "hud.rock": "ROCK",
+  "@hud.rock": {
+    "description": "HUD label for rock/crowd meter."
+  },
+  "hud.star_power": "STAR POWER",
+  "@hud.star_power": {
+    "description": "HUD label and callout for Star Power."
+  },
+  "hud.star_power_active": "STAR POWER!",
+  "@hud.star_power_active": {
+    "description": "HUD status when Star Power is active."
+  },
+  "hud.star_ready": "STAR READY",
+  "@hud.star_ready": {
+    "description": "Native HUD label when Star Power is half-charged and ready."
+  },
+  "hud.star": "STAR",
+  "@hud.star": {
+    "description": "Native HUD label while charging Star Power."
+  },
+  "hud.ready_exclaim": "READY!",
+  "@hud.ready_exclaim": {
+    "description": "HUD status when Star Power is ready to activate."
+  },
+  "hud.build_it": "BUILD IT",
+  "@hud.build_it": {
+    "description": "HUD status while building Star Power charge."
+  },
+  "hud.no_fail": "NO FAIL",
+  "@hud.no_fail": {
+    "description": "Badge shown in Practice mode."
+  },
+  "hud.peer_score": "PEER {score}",
+  "@hud.peer_score": {
+    "description": "HUD readout of the online peer's score.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.demo": "DEMO",
+  "@hud.demo": {
+    "description": "Badge shown during automated capture playback."
+  },
+  "hud.autoplay": "AUTOPLAY",
+  "@hud.autoplay": {
+    "description": "Native HUD badge during automated capture playback."
+  },
+  "hud.streak": "STREAK {count}",
+  "@hud.streak": {
+    "description": "Native HUD note streak counter.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.streak_best": "STREAK {streak} / BEST {best}",
+  "@hud.streak_best": {
+    "description": "Footer status showing current and best streak.",
+    "placeholders": {
+      "streak": {
+        "type": "int"
+      },
+      "best": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.streak_two_player": "P1 STREAK {p1} / P2 STREAK {p2}",
+  "@hud.streak_two_player": {
+    "description": "Footer status for two-player streaks.",
+    "placeholders": {
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.player_score_mult": "SCORE {score}  X{mult}",
+  "@hud.player_score_mult": {
+    "description": "Two-player HUD score and multiplier line.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "mult": {
+        "type": "int"
+      }
+    }
+  },
+  "hud.keys_practice": "PRACTICE / RECORDS DISABLED / {pause}: PAUSE",
+  "@hud.keys_practice": {
+    "description": "Performance footer key help in Practice.",
+    "placeholders": {
+      "pause": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.keys_two_drums": "P1: {p1} / P2: {p2} / {pause}: PAUSE",
+  "@hud.keys_two_drums": {
+    "description": "Performance footer key help in 2P bongos.",
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      },
+      "p2": {
+        "type": "String"
+      },
+      "pause": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.keys_two_frets": "P1: {p1} / P2: {p2} / {pause}: PAUSE",
+  "@hud.keys_two_frets": {
+    "description": "Performance footer key help in 2P melodic.",
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      },
+      "p2": {
+        "type": "String"
+      },
+      "pause": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.keys_solo": "{pause}: PAUSE / STAR POWER DOUBLES SCORE",
+  "@hud.keys_solo": {
+    "description": "Performance footer key help in solo play.",
+    "placeholders": {
+      "pause": {
+        "type": "String"
+      }
+    }
+  },
+  "hud.go": "GO!",
+  "@hud.go": {
+    "description": "Count-in finish callout."
+  },
+  "highway.hit": "HIT!",
+  "@highway.hit": {
+    "description": "Brief hit judgment callout on the highway."
+  },
+  "highway.miss": "MISS",
+  "@highway.miss": {
+    "description": "Brief miss judgment callout on the highway."
+  },
+  "highway.note_streak": "NOTE STREAK",
+  "@highway.note_streak": {
+    "description": "Native callout text beside a streak milestone number (e.g. 50 NOTE STREAK)."
+  },
+  "highway.streak_milestone": "{count} NOTE STREAK!",
+  "@highway.streak_milestone": {
+    "description": "Non-native streak milestone banner on the highway.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pause.title": "PAUSED",
+  "@pause.title": {
+    "description": "Pause dialog heading."
+  },
+  "pause.resume": "Resume",
+  "@pause.resume": {
+    "description": "Pause menu item: resume performance."
+  },
+  "pause.retry": "Retry",
+  "@pause.retry": {
+    "description": "Pause menu item: restart the song."
+  },
+  "pause.song_select": "Song select",
+  "@pause.song_select": {
+    "description": "Pause menu item: return to song selection."
+  },
+  "pause.status": "Performance clock and score are paused",
+  "@pause.status": {
+    "description": "Pause footer status line."
+  },
+  "pause.keys": "ENTER / A: SELECT    ESC: RESUME",
+  "@pause.keys": {
+    "description": "Pause footer key help."
+  },
+  "results.failed": "PERFORMANCE FAILED",
+  "@results.failed": {
+    "description": "Results heading when the rock meter ran out."
+  },
+  "results.practice_complete": "PRACTICE COMPLETE",
+  "@results.practice_complete": {
+    "description": "Results heading after finishing a Practice song."
+  },
+  "results.tour_complete": "TOUR COMPLETE!",
+  "@results.tour_complete": {
+    "description": "Results heading after clearing the final world of a career tour."
+  },
+  "results.stage_clear": "STAGE CLEAR!",
+  "@results.stage_clear": {
+    "description": "Results heading after clearing a song."
+  },
+  "results.draw": "DRAW!",
+  "@results.draw": {
+    "description": "Results heading for a tied duel."
+  },
+  "results.player_wins": "PLAYER {player} WINS!",
+  "@results.player_wins": {
+    "description": "Results heading for a local duel winner.",
+    "placeholders": {
+      "player": {
+        "type": "int"
+      }
+    }
+  },
+  "results.waiting_peer": "WAITING FOR PEER RESULT",
+  "@results.waiting_peer": {
+    "description": "Results heading while waiting for online opponent to finish."
+  },
+  "results.you_win": "YOU WIN!",
+  "@results.you_win": {
+    "description": "Results heading when winning an online duel."
+  },
+  "results.peer_wins": "PEER WINS!",
+  "@results.peer_wins": {
+    "description": "Results heading when the online peer wins a duel."
+  },
+  "results.score_value": "SCORE {score}",
+  "@results.score_value": {
+    "description": "Non-native results score display.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "results.new_best": "NEW BEST!",
+  "@results.new_best": {
+    "description": "Badge when a new high score is set."
+  },
+  "results.accuracy_fc": "{percent}% / FULL COMBO",
+  "@results.accuracy_fc": {
+    "description": "Accuracy line when every note was hit with no misses.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "results.accuracy_grade": "{percent}% / GRADE {grade}",
+  "@results.accuracy_grade": {
+    "description": "Accuracy line with letter grade (S/A/B/C/D).",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "grade": {
+        "type": "String"
+      }
+    }
+  },
+  "results.best_streak": "BEST {best} / STREAK {streak}",
+  "@results.best_streak": {
+    "description": "Best score and best note streak line.",
+    "placeholders": {
+      "best": {
+        "type": "int"
+      },
+      "streak": {
+        "type": "int"
+      }
+    }
+  },
+  "results.item.retry": "Retry",
+  "@results.item.retry": {
+    "description": "Results menu item: replay song."
+  },
+  "results.item.choose_song": "Choose song",
+  "@results.item.choose_song": {
+    "description": "Results menu item: return to song list."
+  },
+  "results.item.continue_tour": "Continue tour",
+  "@results.item.continue_tour": {
+    "description": "Results menu item in Career: return to world board."
+  },
+  "results.item.choose_performer": "Choose performer",
+  "@results.item.choose_performer": {
+    "description": "Results menu item: pick another performer."
+  },
+  "results.item.title": "Title",
+  "@results.item.title": {
+    "description": "Results menu item: return to title screen."
+  },
+  "results.p2_score": "P2 SCORE {score}",
+  "@results.p2_score": {
+    "description": "Player 2 score on local multiplayer results.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "results.p2_stats": "{percent}% / {stars, plural, one {# STAR} other {# STARS}}",
+  "@results.p2_stats": {
+    "description": "Player 2 accuracy and stars on local multiplayer results.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "stars": {
+        "type": "int"
+      }
+    }
+  },
+  "results.try_again": "TRY AGAIN!",
+  "@results.try_again": {
+    "description": "Encouragement label on solo failed results."
+  },
+  "results.great_show": "GREAT SHOW!",
+  "@results.great_show": {
+    "description": "Praise label on solo cleared results."
+  },
+  "results.save_preserved": "EXISTING SAVE PRESERVED / PROGRESS IN MEMORY",
+  "@results.save_preserved": {
+    "description": "Results footer notice when save file is read-only/corrupt."
+  },
+  "results.save_failed": "SAVE FAILED / RECORDS REMAIN IN MEMORY",
+  "@results.save_failed": {
+    "description": "Results footer notice when storage write failed."
+  },
+  "results.demo_unsaved": "DEMO / RECORD NOT SAVED",
+  "@results.demo_unsaved": {
+    "description": "Results footer notice for autoplay demo runs."
+  },
+  "results.record_saved": "RECORD SAVED / {clears, plural, one {# CLEAR} other {# CLEARS}}",
+  "@results.record_saved": {
+    "description": "Results footer notice after saving a new clear.",
+    "placeholders": {
+      "clears": {
+        "type": "int"
+      }
+    }
+  },
+  "results.no_solo_record": "PRACTICE / MULTIPLAYER / FAILED: NO SOLO RECORD",
+  "@results.no_solo_record": {
+    "description": "Results footer notice when run is not eligible for solo records."
+  },
+  "results.keys": "ENTER / A: SELECT / ESC / B: SONG SELECT",
+  "@results.keys": {
+    "description": "Results footer key help."
+  },
+  "records.heading": "RECORDS / {role} / {difficulty}",
+  "@records.heading": {
+    "description": "Heading on Records screen.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "difficulty": {
+        "type": "String"
+      }
+    }
+  },
+  "records.none": "NO CLEAR YET / PLAY CAREER OR QUICK PLAY",
+  "@records.none": {
+    "description": "Placeholder when a song has no saved clear."
+  },
+  "records.best_score": "BEST SCORE {score}",
+  "@records.best_score": {
+    "description": "Best score readout on Records screen.",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "records.accuracy": "ACCURACY {percent}%",
+  "@records.accuracy": {
+    "description": "Saved accuracy readout on Records screen.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "records.best_streak": "BEST STREAK {streak}{fc, select, yes { / FULL COMBO} other {}}",
+  "@records.best_streak": {
+    "description": "Saved best streak line on Records screen.",
+    "placeholders": {
+      "streak": {
+        "type": "int"
+      },
+      "fc": {
+        "type": "String"
+      }
+    }
+  },
+  "records.main_clears": "MAIN ACT CLEARS {cleared}/{total}",
+  "@records.main_clears": {
+    "description": "Total career main acts cleared.",
+    "placeholders": {
+      "cleared": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "records.status": "UP / DOWN: SONG / LEFT / RIGHT: DIFFICULTY",
+  "@records.status": {
+    "description": "Records footer status line."
+  },
+  "records.keys": "{view}: INSTRUMENT / ESC / B: TITLE",
+  "@records.keys": {
+    "description": "Records footer key help.",
+    "placeholders": {
+      "view": {
+        "type": "String"
+      }
+    }
+  },
+  "help.heading": "HOW TO PLAY",
+  "@help.heading": {
+    "description": "Heading on How to play screen."
+  },
+  "help.drums": "BONGOS: press each coloured pad when it reaches the line. The gold bar is the kick pedal. New presses strike; holding does not.",
+  "@help.drums": {
+    "description": "How to play paragraph for Bongos."
+  },
+  "help.melodic": "MELODIC: hold the matching frets and strum at the line. Hold long tails. White centres can be hammered on after a successful chain.",
+  "@help.melodic": {
+    "description": "How to play paragraph for melodic instruments."
+  },
+  "help.star_power": "Complete bright phrases to charge Star Power. Activate at half a meter for double score. Misses lower ROCK and mute your part.",
+  "@help.star_power": {
+    "description": "How to play paragraph explaining Star Power and the rock meter."
+  },
+  "help.modes": "Career: clear each world's main acts. Tour progress follows any instrument or level. Practice never saves. Co-op shares survival; duels compare scores.",
+  "@help.modes": {
+    "description": "How to play paragraph explaining game modes."
+  },
+  "help.status": "REMAP CONTROLS AND CALIBRATE BOTH PLAYERS IN SETTINGS",
+  "@help.status": {
+    "description": "How to play footer status."
+  },
+  "help.keys": "ESC / B: TITLE",
+  "@help.keys": {
+    "description": "How to play footer key help."
+  },
+  "error.heading": "UNABLE TO START",
+  "@error.heading": {
+    "description": "Error screen heading."
+  },
+  "error.status": "Your selection is preserved",
+  "@error.status": {
+    "description": "Error screen footer status."
+  },
+  "error.keys": "ENTER / A: RETURN",
+  "@error.keys": {
+    "description": "Error screen footer key help."
+  },
+  "online.heading": "DIRECT-CONNECT",
+  "@online.heading": {
+    "description": "Heading on Direct-connect menu and lobby."
+  },
+  "online.no_connection": "No connection",
+  "@online.no_connection": {
+    "description": "Lobby status when no connection is active."
+  },
+  "online.lobby_host_hint": "ENTER: choose song and performer after your peer connects",
+  "@online.lobby_host_hint": {
+    "description": "Lobby instructions for the host."
+  },
+  "online.lobby_guest_hint": "ENTER: choose performer, then confirm the host's offered song to ready up",
+  "@online.lobby_guest_hint": {
+    "description": "Lobby instructions for the guest."
+  },
+  "online.lobby_status": "Each player needs their own matching ROM and mod build",
+  "@online.lobby_status": {
+    "description": "Lobby footer status."
+  },
+  "online.lobby_keys": "ENTER / A: READY / ESC / B: DISCONNECT",
+  "@online.lobby_keys": {
+    "description": "Lobby footer key help."
+  },
+  "online.item.host_coop": "Host co-op",
+  "@online.item.host_coop": {
+    "description": "Direct-connect menu item: Host co-op."
+  },
+  "online.item.host_duel": "Host score duel",
+  "@online.item.host_duel": {
+    "description": "Direct-connect menu item: Host score duel."
+  },
+  "online.item.join": "Join host",
+  "@online.item.join": {
+    "description": "Direct-connect menu item: Join host."
+  },
+  "online.item.address": "Address / {address}",
+  "@online.item.address": {
+    "description": "Direct-connect menu item showing host IP:port.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "online.item.title": "Title",
+  "@online.item.title": {
+    "description": "Direct-connect menu item: return to title."
+  },
+  "online.status_default": "IP ADDRESS:PORT / LAN OR FORWARDED TCP PORT",
+  "@online.status_default": {
+    "description": "Direct-connect footer status."
+  },
+  "online.keys_editing": "TYPE / BACKSPACE / ; FOR COLON / ENTER: SAVE",
+  "@online.keys_editing": {
+    "description": "Direct-connect footer keys while editing address."
+  },
+  "online.keys_default": "ENTER / A: SELECT / ESC / B: TITLE",
+  "@online.keys_default": {
+    "description": "Direct-connect footer keys."
+  },
+  "online.state.connecting": "Connecting...",
+  "@online.state.connecting": {
+    "description": "Peer connection state: connecting."
+  },
+  "online.state.listening": "Waiting for peer to connect...",
+  "@online.state.listening": {
+    "description": "Peer connection state: listening."
+  },
+  "online.state.closed": "Connection closed",
+  "@online.state.closed": {
+    "description": "Peer connection state: closed."
+  },
+  "online.state.failed": "Connection failed",
+  "@online.state.failed": {
+    "description": "Peer connection state: failed."
+  },
+  "online.match.waiting_result": "Waiting for peer result / host rematch",
+  "@online.match.waiting_result": {
+    "description": "Match status after finishing locally."
+  },
+  "online.match.paused": "Match paused",
+  "@online.match.paused": {
+    "description": "Match status while paused."
+  },
+  "online.match.playing": "Match playing",
+  "@online.match.playing": {
+    "description": "Match status during performance."
+  },
+  "online.match.host_chooses": "Connected / host chooses song",
+  "@online.match.host_chooses": {
+    "description": "Lobby status once connected."
+  },
+  "online.match.count_in": "Synchronized count-in",
+  "@online.match.count_in": {
+    "description": "Lobby status when count-in is scheduled."
+  },
+  "online.match.waiting_ready": "Waiting for peer readiness",
+  "@online.match.waiting_ready": {
+    "description": "Lobby status while waiting for peer preparation."
+  },
+  "online.err.disconnected": "Peer disconnected. Return to title and reconnect.",
+  "@online.err.disconnected": {
+    "description": "Online error when peer disconnects."
+  },
+  "online.err.invalid_message": "Invalid peer message; match stopped",
+  "@online.err.invalid_message": {
+    "description": "Online error on malformed peer message."
+  },
+  "online.err.handshake_timeout": "Peer handshake timed out; match stopped",
+  "@online.err.handshake_timeout": {
+    "description": "Online error on handshake timeout."
+  },
+  "online.err.peer_timeout": "Peer timed out; match stopped",
+  "@online.err.peer_timeout": {
+    "description": "Online error on heartbeat timeout."
+  },
+  "online.err.prep_timeout": "Song preparation timed out; match stopped",
+  "@online.err.prep_timeout": {
+    "description": "Online error on song prep timeout."
+  },
+  "online.err.sync_timeout": "Peer clock synchronization timed out; match stopped",
+  "@online.err.sync_timeout": {
+    "description": "Online error on clock sync timeout."
+  },
+  "online.err.countin_timeout": "Peer did not acknowledge the count-in; match stopped",
+  "@online.err.countin_timeout": {
+    "description": "Online error when count-in is unacknowledged."
+  },
+  "online.err.pause_timeout": "Peer pause request timed out; match stopped",
+  "@online.err.pause_timeout": {
+    "description": "Online error on pause request timeout."
+  },
+  "online.err.pause_sync_timeout": "Peer pause synchronization timed out; match stopped",
+  "@online.err.pause_sync_timeout": {
+    "description": "Online error on pause sync timeout."
+  },
+  "online.err.protocol_mismatch": "Protocol mismatch. Use matching Sitar Hero mod versions.",
+  "@online.err.protocol_mismatch": {
+    "description": "Online error on protocol version mismatch."
+  },
+  "online.err.no_shared_rom": "No shared ROM library. Both players need at least one matching game.",
+  "@online.err.no_shared_rom": {
+    "description": "Online error when peers share no ROMs."
+  },
+  "online.err.chart_mismatch": "Chart or audio-rate mismatch. Use matching mod builds and audio rates.",
+  "@online.err.chart_mismatch": {
+    "description": "Online error on chart/sample-rate mismatch."
+  },
+  "online.err.send_queue": "Peer send queue unavailable; match stopped",
+  "@online.err.send_queue": {
+    "description": "Online error on send backpressure."
+  },
+  "settings.global.p1_frets": "Player 1 · Frets",
+  "@settings.global.p1_frets": {
+    "description": "Hub settings group for player 1's frets."
+  },
+  "settings.global.fret_1": "Fret 1",
+  "@settings.global.fret_1": {
+    "description": "Hub label for a single fret."
+  },
+  "settings.global.fret_2": "Fret 2",
+  "@settings.global.fret_2": {
+    "description": "Hub label for a single fret."
+  },
+  "settings.global.fret_3": "Fret 3",
+  "@settings.global.fret_3": {
+    "description": "Hub label for a single fret."
+  },
+  "settings.global.fret_4": "Fret 4",
+  "@settings.global.fret_4": {
+    "description": "Hub label for a single fret."
+  },
+  "settings.global.fret_5": "Fret 5",
+  "@settings.global.fret_5": {
+    "description": "Hub label for a single fret."
+  },
+  "settings.global.p1_bongos": "Player 1 · Bongos",
+  "@settings.global.p1_bongos": {
+    "description": "Hub settings group for player 1's bongos."
+  },
+  "settings.global.pad_1": "Pad 1",
+  "@settings.global.pad_1": {
+    "description": "Hub label for a single pad."
+  },
+  "settings.global.pad_2": "Pad 2",
+  "@settings.global.pad_2": {
+    "description": "Hub label for a single pad."
+  },
+  "settings.global.pad_3": "Pad 3",
+  "@settings.global.pad_3": {
+    "description": "Hub label for a single pad."
+  },
+  "settings.global.pad_4": "Pad 4",
+  "@settings.global.pad_4": {
+    "description": "Hub label for a single pad."
+  },
+  "settings.global.input_help": "Adjust the timing of your hits. You can also run Tap calibration in Sitar Hero.",
+  "@settings.global.input_help": {
+    "description": "Input timing help in global settings."
+  },
+  "settings.global.display_help": "Move the notes on screen earlier or later without changing how hits are scored.",
+  "@settings.global.display_help": {
+    "description": "Display timing help in global settings."
+  },
+  "settings.global.lefty_help": "Reverse the lane order on screen.",
+  "@settings.global.lefty_help": {
+    "description": "Left handed lane order."
+  },
+  "settings.global.flashes_help": "Dim hit effects and reduce stage flashes.",
+  "@settings.global.flashes_help": {
+    "description": "Help for reduced flashes."
+  },
+  "settings.global.speed_help": "Change how fast the notes approach the line. The music stays at the same speed.",
+  "@settings.global.speed_help": {
+    "description": "Help for highway speed."
+  },
+  "settings.global.crowd_help": "Play crowd cheers for both players. The stars still appear when this is off.",
+  "@settings.global.crowd_help": {
+    "description": "Crowd audio help."
+  },
+  "settings.global.p1_options": "Player 1 · Options",
+  "@settings.global.p1_options": {
+    "description": "Player 1 timing and presentation preferences."
+  },
+  "settings.global.p2_frets": "Player 2 · Frets",
+  "@settings.global.p2_frets": {
+    "description": "Hub settings group for player 2's frets."
+  },
+  "settings.global.p2_bongos": "Player 2 · Bongos",
+  "@settings.global.p2_bongos": {
+    "description": "Hub settings group for player 2's bongos."
+  },
+  "settings.global.p2_options": "Player 2 · Options",
+  "@settings.global.p2_options": {
+    "description": "Player 2 timing and presentation preferences."
+  },
+  "settings.heading": "P{player} / {profile, select, drums {BONGOS} other {FRETS}} / {device, select, pad {GAMEPAD} other {KEYBOARD}}",
+  "@settings.heading": {
+    "description": "Heading on Settings screen showing active player, instrument profile and input device.",
+    "placeholders": {
+      "player": {
+        "type": "int"
+      },
+      "profile": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "settings.action.fret": "FRET {index}",
+  "@settings.action.fret": {
+    "description": "Remappable melodic fret button name.",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "settings.action.pad": "PAD {index}",
+  "@settings.action.pad": {
+    "description": "Remappable bongo pad button name.",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "settings.action.kick": "KICK PEDAL",
+  "@settings.action.kick": {
+    "description": "Remappable bongo kick pedal action name."
+  },
+  "settings.action.strum_up": "STRUM UP",
+  "@settings.action.strum_up": {
+    "description": "Remappable strum up action name."
+  },
+  "settings.action.strum_down": "STRUM DOWN",
+  "@settings.action.strum_down": {
+    "description": "Remappable strum down action name."
+  },
+  "settings.action.whammy": "WHAMMY",
+  "@settings.action.whammy": {
+    "description": "Remappable whammy action name."
+  },
+  "settings.action.star_power": "STAR POWER",
+  "@settings.action.star_power": {
+    "description": "Remappable Star Power action name."
+  },
+  "settings.action.pause": "PAUSE",
+  "@settings.action.pause": {
+    "description": "Remappable pause action name."
+  },
+  "settings.row.input_offset": "INPUT OFFSET",
+  "@settings.row.input_offset": {
+    "description": "Settings row: audio/input latency offset."
+  },
+  "settings.row.display_offset": "DISPLAY OFFSET",
+  "@settings.row.display_offset": {
+    "description": "Settings row: visual highway offset."
+  },
+  "settings.row.lefty": "LEFTY FLIP",
+  "@settings.row.lefty": {
+    "description": "Settings row: mirror fret lanes for left-handed play."
+  },
+  "settings.row.calibration": "TAP CALIBRATION",
+  "@settings.row.calibration": {
+    "description": "Settings row: open drum tap calibration."
+  },
+  "settings.row.switch_profile": "SWITCH INSTRUMENT PROFILE",
+  "@settings.row.switch_profile": {
+    "description": "Settings row: toggle between Frets and Bongos bindings."
+  },
+  "settings.row.edit_player": "EDIT PLAYER",
+  "@settings.row.edit_player": {
+    "description": "Settings row: toggle between Player 1 and Player 2."
+  },
+  "settings.row.reduced_flashes": "REDUCED FLASHES",
+  "@settings.row.reduced_flashes": {
+    "description": "Settings row: reduce visual flashing effects."
+  },
+  "settings.row.highway_speed": "HIGHWAY SPEED",
+  "@settings.row.highway_speed": {
+    "description": "Settings row: note scroll speed percentage."
+  },
+  "settings.row.crowd": "CROWD",
+  "@settings.row.crowd": {
+    "description": "Settings row: whether the crowd cheers during a song. Off mutes the cheers; the crowd's star rating still shows."
+  },
+  "settings.row.restore_defaults": "RESTORE DEFAULTS",
+  "@settings.row.restore_defaults": {
+    "description": "Settings row: reset settings to defaults."
+  },
+  "settings.value.ms": "{ms} MS",
+  "@settings.value.ms": {
+    "description": "Milliseconds value readout in Settings.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "settings.value.on": "ON",
+  "@settings.value.on": {
+    "description": "Enabled toggle value in Settings."
+  },
+  "settings.value.off": "OFF",
+  "@settings.value.off": {
+    "description": "Disabled toggle value in Settings."
+  },
+  "settings.value.player": "P{player}",
+  "@settings.value.player": {
+    "description": "Active player toggle value in Settings.",
+    "placeholders": {
+      "player": {
+        "type": "int"
+      }
+    }
+  },
+  "settings.value.listening": "LISTENING...",
+  "@settings.value.listening": {
+    "description": "Selected action while waiting for a replacement key, button, trigger or stick direction."
+  },
+  "settings.status_capture": "Press a key, button or trigger, or move a stick",
+  "@settings.status_capture": {
+    "description": "Settings footer status while capturing a binding."
+  },
+  "settings.keys_capture": "HOLD {button} OR PRESS ESC TO CANCEL    TAP {button} TO BIND",
+  "@settings.keys_capture": {
+    "description": "Settings footer key help while capturing a binding.",
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
+  },
+  "settings.status_default": "{confirm} TO REMAP    LEFT / RIGHT TO ADJUST",
+  "@settings.status_default": {
+    "description": "Settings footer status.",
+    "placeholders": {
+      "confirm": {
+        "type": "String"
+      }
+    }
+  },
+  "settings.keys_default": "{clear} TO UNBIND    {back} TO SAVE AND RETURN",
+  "@settings.keys_default": {
+    "description": "Settings footer key help.",
+    "placeholders": {
+      "clear": {
+        "type": "String"
+      },
+      "back": {
+        "type": "String"
+      }
+    }
+  },
+  "calibration.heading": "TAP CALIBRATION",
+  "@calibration.heading": {
+    "description": "Heading on Tap Calibration screen."
+  },
+  "calibration.instructions": "Listen to the drums. Tap {key} on the beat at least eight times to measure your input offset.",
+  "@calibration.instructions": {
+    "description": "Tap calibration instructions.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "calibration.taps": "{count, plural, one {# TAP} other {# TAPS}}",
+  "@calibration.taps": {
+    "description": "Recorded tap count during calibration.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibration.ready": "READY TO SAVE",
+  "@calibration.ready": {
+    "description": "Status once 8 or more calibration taps are recorded."
+  },
+  "calibration.keep_tapping": "KEEP TAPPING",
+  "@calibration.keep_tapping": {
+    "description": "Status before 8 calibration taps are recorded."
+  },
+  "calibration.status": "Tap {key} with the drums",
+  "@calibration.status": {
+    "description": "Calibration footer status.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "calibration.keys": "{save} TO SAVE    {cancel} TO CANCEL",
+  "@calibration.keys": {
+    "description": "Calibration footer with buttons distinct from the mapped kick.",
+    "placeholders": {
+      "save": {
+        "type": "String"
+      },
+      "cancel": {
+        "type": "String"
+      }
+    }
+  },
+  "notice.save_preserved": "Existing unsupported/corrupt save preserved; this visit only",
+  "@notice.save_preserved": {
+    "description": "Notice when a save file is corrupt or from a newer version."
+  },
+  "notice.save_failed": "Progress remains in memory; storage could not save",
+  "@notice.save_failed": {
+    "description": "Notice when writing a save file fails."
+  },
+  "notice.host_chooses_song": "The host chooses the next song",
+  "@notice.host_chooses_song": {
+    "description": "Notice when an online guest tries to leave for song select."
+  },
+  "notice.tour_progress_follows": "Tour progress follows you across instruments",
+  "@notice.tour_progress_follows": {
+    "description": "Notice when switching instrument on a career setlist."
+  },
+  "notice.no_role_part": "This ROM song has no {role} part",
+  "@notice.no_role_part": {
+    "description": "Notice when the chosen song has no chart for the selected instrument.",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "notice.clear_prev_world": "Clear each main act in the previous world",
+  "@notice.clear_prev_world": {
+    "description": "Notice when trying to enter a locked career world."
+  },
+  "notice.connection_unavailable": "Connection unavailable: {detail}",
+  "@notice.connection_unavailable": {
+    "description": "Notice when hosting or joining direct-connect fails.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "notice.input_interrupted": "Input interrupted",
+  "@notice.input_interrupted": {
+    "description": "Pause notice when physical input events were dropped."
+  },
+  "notice.audio_interrupted": "Audio interrupted",
+  "@notice.audio_interrupted": {
+    "description": "Pause notice when audio output underran or paused."
+  },
+  "notice.pause_requested": "Pause requested for both players",
+  "@notice.pause_requested": {
+    "description": "Online pause notice."
+  },
+  "notice.pause_released": "Pause released; waiting for peer if still paused",
+  "@notice.pause_released": {
+    "description": "Online resume notice."
+  },
+  "notice.speaker_unavailable": "Speaker unavailable; restore audio and retry",
+  "@notice.speaker_unavailable": {
+    "description": "Notice when audio device fails to resume."
+  },
+  "notice.wait_rematch": "Wait for the host to offer a rematch",
+  "@notice.wait_rematch": {
+    "description": "Online guest retry notice."
+  },
+  "notice.calibrate_interrupted": "Input interrupted; calibrate again",
+  "@notice.calibrate_interrupted": {
+    "description": "Calibration reset notice after dropped input."
+  },
+  "notice.calibration_saved": "Calibration saved",
+  "@notice.calibration_saved": {
+    "description": "Notice after saving calibrated input offset."
+  },
+  "notice.calibration_unsaved": "Calibration applied in memory; settings could not be saved",
+  "@notice.calibration_unsaved": {
+    "description": "Notice when calibration succeeded but settings write failed."
+  },
+  "error.supply_rom": "Supply a supported Sonic ROM",
+  "@error.supply_rom": {
+    "description": "Startup error when no supported Sonic ROM is installed."
+  },
+  "error.prep_failed": "Song preparation failed: {detail}",
+  "@error.prep_failed": {
+    "description": "Error when audio/chart preparation fails.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "story.quip.retry.sonic": "One more? I heard a good groove in there.",
+  "@story.quip.retry.sonic": {
+    "description": "Results retry quip spoken/acted by sonic."
+  },
+  "story.quip.retry.robotnik": "A rehearsal. Obviously. Let us keep the good bits.",
+  "@story.quip.retry.robotnik": {
+    "description": "Results retry quip spoken/acted by robotnik."
+  },
+  "story.quip.retry.tails": "I know where I lost it. Can we try that again?",
+  "@story.quip.retry.tails": {
+    "description": "Results retry quip spoken/acted by tails."
+  },
+  "story.quip.retry.silver_sonic": "Timing log saved. Feet repositioned. Ready.",
+  "@story.quip.retry.silver_sonic": {
+    "description": "Results retry quip spoken/acted by silver_sonic."
+  },
+  "story.quip.retry.knuckles": "That passage needs another go. So do I.",
+  "@story.quip.retry.knuckles": {
+    "description": "Results retry quip spoken/acted by knuckles."
+  },
+  "story.quip.retry.mecha_sonic": "Playback reviewed. A claw taps the opening count.",
+  "@story.quip.retry.mecha_sonic": {
+    "description": "Results retry quip spoken/acted by mecha_sonic."
+  },
+  "story.quip.retry.egg_robo": "The sticks are retrieved. The stool is adjusted.",
+  "@story.quip.retry.egg_robo": {
+    "description": "Results retry quip spoken/acted by egg_robo."
+  },
+  "story.quip.success.sonic": "Hear that crowd? Let's give them another one.",
+  "@story.quip.success.sonic": {
+    "description": "Results success quip spoken/acted by sonic."
+  },
+  "story.quip.success.robotnik": "That applause has excellent taste.",
+  "@story.quip.success.robotnik": {
+    "description": "Results success quip spoken/acted by robotnik."
+  },
+  "story.quip.success.tails": "Yes! That little change in the bridge worked!",
+  "@story.quip.success.tails": {
+    "description": "Results success quip spoken/acted by tails."
+  },
+  "story.quip.success.silver_sonic": "A precise bow. One foot keeps tapping.",
+  "@story.quip.success.silver_sonic": {
+    "description": "Results success quip spoken/acted by silver_sonic."
+  },
+  "story.quip.success.knuckles": "Good show. I might stay for the next set.",
+  "@story.quip.success.knuckles": {
+    "description": "Results success quip spoken/acted by knuckles."
+  },
+  "story.quip.success.mecha_sonic": "The final note fades. The bow lasts a beat longer.",
+  "@story.quip.success.mecha_sonic": {
+    "description": "Results success quip spoken/acted by mecha_sonic."
+  },
+  "story.quip.success.egg_robo": "A cymbal salute. The bouquet is carefully shelved.",
+  "@story.quip.success.egg_robo": {
+    "description": "Results success quip spoken/acted by egg_robo."
+  },
+  "story.scene.s1_green_hill_intro.title": "A stage with no fence",
+  "@story.scene.s1_green_hill_intro.title": {
+    "description": "Career story scene title for s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.p.sonic": "Leave that front patch clear. The little ones can't see over the monitors.",
+  "@story.scene.s1_green_hill_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.p.robotnik": "My opening solo is worth the walk. Even for people who insist on walking slowly.",
+  "@story.scene.s1_green_hill_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.p.tails": "The hill carries sound well. I'll check the far side myself.",
+  "@story.scene.s1_green_hill_intro.p.tails": {
+    "description": "Performer-specific line for tails in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.p.silver_sonic": "Silver Sonic unfolds a tiny stool, tests it, then offers it to the shortest spectator.",
+  "@story.scene.s1_green_hill_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.p.knuckles": "A public show? Then that path stays public.",
+  "@story.scene.s1_green_hill_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.p.mecha_sonic": "Mecha Sonic shades the front row with a broad speaker panel.",
+  "@story.scene.s1_green_hill_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.p.egg_robo": "Egg Robo turns the ticket booth around. It now dispenses programmes.",
+  "@story.scene.s1_green_hill_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.l.0": "Robotnik unveils a gleaming stage. Sonic rolls the fence away before the ribbon is cut.",
+  "@story.scene.s1_green_hill_intro.l.0": {
+    "description": "Authored act line 0 (null) in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.l.1": "My genius deserves a proper audience. Preferably one that knows when to applaud.",
+  "@story.scene.s1_green_hill_intro.l.1": {
+    "description": "Authored say line 1 (ROBOTNIK) in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.l.2": "Free shows, open paths, and you actually play. I'll bring the crowd.",
+  "@story.scene.s1_green_hill_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.l.3": "You suspect a scheme, yet you volunteer?",
+  "@story.scene.s1_green_hill_intro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.l.4": "Sure. I also want to hear that guitar. I'll keep an eye on the rest.",
+  "@story.scene.s1_green_hill_intro.l.4": {
+    "description": "Authored say line 4 (SONIC) in s1-green-hill-intro."
+  },
+  "story.scene.s1_green_hill_intro.l.5": "Then try to keep both ears on it. I did not build stereo for nothing.",
+  "@story.scene.s1_green_hill_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s1-green-hill-intro."
+  },
+  "story.scene.s1_marble_intro.title": "Room for the quiet notes",
+  "@story.scene.s1_marble_intro.title": {
+    "description": "Career story scene title for s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.p.sonic": "I'll take the slow entrance. Let them hear the place first.",
+  "@story.scene.s1_marble_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.p.robotnik": "That echo requires space. My solo shall demonstrate restraint. Briefly.",
+  "@story.scene.s1_marble_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.p.tails": "There's a second echo under the first. We could answer it.",
+  "@story.scene.s1_marble_intro.p.tails": {
+    "description": "Performer-specific line for tails in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.p.silver_sonic": "Silver Sonic lowers its volume dial and waits for the echo to finish before moving.",
+  "@story.scene.s1_marble_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.p.knuckles": "Use the room. Don't shake pieces off it.",
+  "@story.scene.s1_marble_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.p.mecha_sonic": "Mecha Sonic catches a wobbling stone and sets it level, without breaking the count.",
+  "@story.scene.s1_marble_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.p.egg_robo": "Egg Robo lays felt beneath the drum stand, then tests one soft tap.",
+  "@story.scene.s1_marble_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.l.0": "A soft note returns from the ancient walls. Sonic lets it finish.",
+  "@story.scene.s1_marble_intro.l.0": {
+    "description": "Authored act line 0 (null) in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.l.1": "You usually race ahead. Has a corridor finally defeated you?",
+  "@story.scene.s1_marble_intro.l.1": {
+    "description": "Authored say line 1 (ROBOTNIK) in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.l.2": "Listen. The room's got a part.",
+  "@story.scene.s1_marble_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.l.3": "A competent observation. Turn my speakers inward; the ceiling is stealing the bass.",
+  "@story.scene.s1_marble_intro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.l.4": "They turn the heavy cabinet together. The next chord reaches the back row clearly.",
+  "@story.scene.s1_marble_intro.l.4": {
+    "description": "Authored act line 4 (null) in s1-marble-intro."
+  },
+  "story.scene.s1_marble_intro.l.5": "Nice. Keep that bit. Even if the ceiling won't applaud.",
+  "@story.scene.s1_marble_intro.l.5": {
+    "description": "Authored say line 5 (SONIC) in s1-marble-intro."
+  },
+  "story.scene.s1_spring_yard_intro.title": "The audience has a rhythm",
+  "@story.scene.s1_spring_yard_intro.title": {
+    "description": "Career story scene title for s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.p.sonic": "The late clap is my favourite. It keeps surprising the snare.",
+  "@story.scene.s1_spring_yard_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.p.robotnik": "If they insist on playing, I shall give them a better entrance.",
+  "@story.scene.s1_spring_yard_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.p.tails": "We can shift the bridge around their clap. We don't have to correct it.",
+  "@story.scene.s1_spring_yard_intro.p.tails": {
+    "description": "Performer-specific line for tails in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.p.silver_sonic": "Silver Sonic's perfect clap drifts half a beat, deliberately, toward the crowd's rhythm.",
+  "@story.scene.s1_spring_yard_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.p.knuckles": "I can keep the count. You can keep the surprise.",
+  "@story.scene.s1_spring_yard_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.p.mecha_sonic": "Mecha Sonic holds a bouncing spring still until a spectator finishes tying a shoe.",
+  "@story.scene.s1_spring_yard_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.p.egg_robo": "Egg Robo points its flashing count-in lamp toward the back row.",
+  "@story.scene.s1_spring_yard_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.l.0": "The crowd claps a crooked rhythm. Robotnik's conducting baton stops midair.",
+  "@story.scene.s1_spring_yard_intro.l.0": {
+    "description": "Authored act line 0 (null) in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.l.1": "That is not the rhythm I supplied.",
+  "@story.scene.s1_spring_yard_intro.l.1": {
+    "description": "Authored say line 1 (ROBOTNIK) in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.l.2": "It's the one they brought. Can you put something under it?",
+  "@story.scene.s1_spring_yard_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.l.3": "Robotnik tries a bass figure. The odd clap suddenly fits.",
+  "@story.scene.s1_spring_yard_intro.l.3": {
+    "description": "Authored act line 3 (null) in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.l.4": "Naturally. A lesser composer would have blamed the audience.",
+  "@story.scene.s1_spring_yard_intro.l.4": {
+    "description": "Authored say line 4 (ROBOTNIK) in s1-spring-yard-intro."
+  },
+  "story.scene.s1_spring_yard_intro.l.5": "Good thing we booked you, then.",
+  "@story.scene.s1_spring_yard_intro.l.5": {
+    "description": "Authored say line 5 (SONIC) in s1-spring-yard-intro."
+  },
+  "story.scene.s1_labyrinth_intro.title": "Keep a dry corner",
+  "@story.scene.s1_labyrinth_intro.title": {
+    "description": "Career story scene title for s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.p.sonic": "I'll play from here. Nobody needs to wade in just to get a good view.",
+  "@story.scene.s1_labyrinth_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.p.robotnik": "I have waterproofed the cabinet. I would prefer to receive praise before the splash test.",
+  "@story.scene.s1_labyrinth_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.p.tails": "A raised cable run and a dry exit. Then we can enjoy the weird acoustics.",
+  "@story.scene.s1_labyrinth_intro.p.tails": {
+    "description": "Performer-specific line for tails in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.p.silver_sonic": "Silver Sonic lifts both feet onto its stool and resumes the count with its elbows.",
+  "@story.scene.s1_labyrinth_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.p.knuckles": "The exit comes before the encore. Keep it clear.",
+  "@story.scene.s1_labyrinth_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.p.mecha_sonic": "Mecha Sonic holds a shelter panel over the tuning pegs, not over itself.",
+  "@story.scene.s1_labyrinth_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.p.egg_robo": "Egg Robo swaps the soggy programme stack for a dry one from inside its hat.",
+  "@story.scene.s1_labyrinth_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.l.0": "Water creeps toward the stage. Sonic starts moving the front benches uphill.",
+  "@story.scene.s1_labyrinth_intro.l.0": {
+    "description": "Authored act line 0 (null) in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.l.1": "The set is about to begin.",
+  "@story.scene.s1_labyrinth_intro.l.1": {
+    "description": "Authored say line 1 (ROBOTNIK) in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.l.2": "Then give them a minute. I'd like everybody listening, not rescuing their shoes.",
+  "@story.scene.s1_labyrinth_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.l.3": "My cabinet floats. Put the small instruments on it.",
+  "@story.scene.s1_labyrinth_intro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.l.4": "You thought of that?",
+  "@story.scene.s1_labyrinth_intro.l.4": {
+    "description": "Authored say line 4 (SONIC) in s1-labyrinth-intro."
+  },
+  "story.scene.s1_labyrinth_intro.l.5": "I travel with expensive instruments and you. I think of a great many things.",
+  "@story.scene.s1_labyrinth_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s1-labyrinth-intro."
+  },
+  "story.scene.s1_star_light_intro.title": "An honest sound check",
+  "@story.scene.s1_star_light_intro.title": {
+    "description": "Career story scene title for s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.p.sonic": "Let that last note hang. Nobody here seems in a hurry.",
+  "@story.scene.s1_star_light_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.p.robotnik": "The quiet passage stays. The applause will simply have to wait.",
+  "@story.scene.s1_star_light_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.p.tails": "No extra lights for this one. We can hear the stars just fine.",
+  "@story.scene.s1_star_light_intro.p.tails": {
+    "description": "Performer-specific line for tails in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.p.silver_sonic": "Silver Sonic dims its eye lamps, leaving a small pool of light over the strings.",
+  "@story.scene.s1_star_light_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.p.knuckles": "A late show can still end gently.",
+  "@story.scene.s1_star_light_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.p.mecha_sonic": "Mecha Sonic lowers its heavy hands onto the railing without making a sound.",
+  "@story.scene.s1_star_light_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.p.egg_robo": "Egg Robo folds the spotlight shutters until the moon is brighter than the stage.",
+  "@story.scene.s1_star_light_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.l.0": "Before the gates open, Robotnik picks a quiet melody. Sonic sits on a railing to listen.",
+  "@story.scene.s1_star_light_intro.l.0": {
+    "description": "Authored act line 0 (null) in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.l.1": "Didn't know you played that way.",
+  "@story.scene.s1_star_light_intro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.l.2": "I do not put every idea on a billboard.",
+  "@story.scene.s1_star_light_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.l.3": "Put this one in the set. People at the back have been asking for something slower.",
+  "@story.scene.s1_star_light_intro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.l.4": "You have been taking requests?",
+  "@story.scene.s1_star_light_intro.l.4": {
+    "description": "Authored say line 4 (ROBOTNIK) in s1-star-light-intro."
+  },
+  "story.scene.s1_star_light_intro.l.5": "Between solos. Yours take a while.",
+  "@story.scene.s1_star_light_intro.l.5": {
+    "description": "Authored say line 5 (SONIC) in s1-star-light-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.title": "Follow the other cable",
+  "@story.scene.s1_scrap_brain_intro.title": {
+    "description": "Career story scene title for s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.p.sonic": "The band line stays. That control line comes out.",
+  "@story.scene.s1_scrap_brain_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.p.robotnik": "Mind the soldering! That cable took longer than your entire sound check.",
+  "@story.scene.s1_scrap_brain_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.p.tails": "Two circuits. One for music, one for the gates. We only agreed to the first.",
+  "@story.scene.s1_scrap_brain_intro.p.tails": {
+    "description": "Performer-specific line for tails in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.p.silver_sonic": "Silver Sonic traces the control cable with a finger, then disconnects only that plug.",
+  "@story.scene.s1_scrap_brain_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.p.knuckles": "I'll watch the doors. Keep the musicians playing.",
+  "@story.scene.s1_scrap_brain_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.p.mecha_sonic": "Mecha Sonic braces the open gate with one heel while reaching for the stage socket.",
+  "@story.scene.s1_scrap_brain_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.p.egg_robo": "Egg Robo labels the two plugs: SOUND and NOT SOUND.",
+  "@story.scene.s1_scrap_brain_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.l.0": "Sonic follows a second cable from the speakers to a bank of gate controls.",
+  "@story.scene.s1_scrap_brain_intro.l.0": {
+    "description": "Authored act line 0 (null) in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.l.1": "Your bass cabinet floats. Does the applause switch lock people in?",
+  "@story.scene.s1_scrap_brain_intro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.l.2": "It retains an enthusiastic audience.",
+  "@story.scene.s1_scrap_brain_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.l.3": "A crowd gets to leave, Doc. We had a deal.",
+  "@story.scene.s1_scrap_brain_intro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.l.4": "Disconnecting that line will spoil my spectacular finale.",
+  "@story.scene.s1_scrap_brain_intro.l.4": {
+    "description": "Authored say line 4 (ROBOTNIK) in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_scrap_brain_intro.l.5": "It'll spoil the lock. Your music can handle the finale.",
+  "@story.scene.s1_scrap_brain_intro.l.5": {
+    "description": "Authored say line 5 (SONIC) in s1-scrap-brain-intro."
+  },
+  "story.scene.s1_finale_intro.title": "A finale worth hearing",
+  "@story.scene.s1_finale_intro.title": {
+    "description": "Career story scene title for s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.p.sonic": "I want to hear the ending you wrote. All of it.",
+  "@story.scene.s1_finale_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.p.robotnik": "My hands are quite capable of a finale without assistance from a gate switch.",
+  "@story.scene.s1_finale_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.p.tails": "The sound line's clean. The whole stage is yours.",
+  "@story.scene.s1_finale_intro.p.tails": {
+    "description": "Performer-specific line for tails in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.p.silver_sonic": "Silver Sonic tests the open gate, gives the stage a green signal, then takes its place.",
+  "@story.scene.s1_finale_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.p.knuckles": "Doors open. Audience ready. Play.",
+  "@story.scene.s1_finale_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.p.mecha_sonic": "Mecha Sonic lifts the final loose control lead clear of the performers' feet.",
+  "@story.scene.s1_finale_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.p.egg_robo": "Egg Robo replaces the remote-control pedestal with a music stand.",
+  "@story.scene.s1_finale_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.l.0": "You removed my triumphant control circuit. Why are you still here?",
+  "@story.scene.s1_finale_intro.l.0": {
+    "description": "Authored say line 0 (ROBOTNIK) in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.l.1": "We promised them a show. You've got a good ending.",
+  "@story.scene.s1_finale_intro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.l.2": "A good ending? It has three key changes.",
+  "@story.scene.s1_finale_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.l.3": "I noticed. I'll leave room for the third.",
+  "@story.scene.s1_finale_intro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.l.4": "Robotnik checks the tuning himself. The open gates frame a waiting crowd.",
+  "@story.scene.s1_finale_intro.l.4": {
+    "description": "Authored act line 4 (null) in s1-finale-intro."
+  },
+  "story.scene.s1_finale_intro.l.5": "Very well. Watch the downbeat, not my moustache.",
+  "@story.scene.s1_finale_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s1-finale-intro."
+  },
+  "story.scene.s1_encore_intro.title": "The song they brought back",
+  "@story.scene.s1_encore_intro.title": {
+    "description": "Career story scene title for s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.p.sonic": "They're singing the Star Light bit. Let's start there.",
+  "@story.scene.s1_encore_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.p.robotnik": "I wrote a quiet melody, and they have made it loud. Remarkably good judgment.",
+  "@story.scene.s1_encore_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.p.tails": "Their harmony's different from the record. I like it.",
+  "@story.scene.s1_encore_intro.p.tails": {
+    "description": "Performer-specific line for tails in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.p.silver_sonic": "Silver Sonic listens to the audience's melody, then plays a gentle answer instead of a correction.",
+  "@story.scene.s1_encore_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.p.knuckles": "No speeches. They've already started the song.",
+  "@story.scene.s1_encore_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.p.mecha_sonic": "Mecha Sonic turns its stage monitor outward so the far benches can hear the quiet opening.",
+  "@story.scene.s1_encore_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.p.egg_robo": "Egg Robo hands its spare pick to the front row and retrieves a smaller one.",
+  "@story.scene.s1_encore_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.l.0": "The crowd asks for the Star Light melody. Robotnik pretends to inspect a tuning peg.",
+  "@story.scene.s1_encore_intro.l.0": {
+    "description": "Authored act line 0 (null) in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.l.1": "They remember that one?",
+  "@story.scene.s1_encore_intro.l.1": {
+    "description": "Authored say line 1 (ROBOTNIK) in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.l.2": "Yeah. Turns out you don't need a billboard for everything.",
+  "@story.scene.s1_encore_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.l.3": "I shall allow a tasteful singalong.",
+  "@story.scene.s1_encore_intro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.l.4": "They already started.",
+  "@story.scene.s1_encore_intro.l.4": {
+    "description": "Authored say line 4 (SONIC) in s1-encore-intro."
+  },
+  "story.scene.s1_encore_intro.l.5": "Then I shall make a tasteful entrance.",
+  "@story.scene.s1_encore_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s1-encore-intro."
+  },
+  "story.scene.s1_outro.title": "Open gates, full house",
+  "@story.scene.s1_outro.title": {
+    "description": "Career story scene title for s1-outro."
+  },
+  "story.scene.s1_outro.p.sonic": "Same deal next time: a good show, and everyone gets to choose to come.",
+  "@story.scene.s1_outro.p.sonic": {
+    "description": "Performer-specific line for sonic in s1-outro."
+  },
+  "story.scene.s1_outro.p.robotnik": "I earned that ovation with my hands. Do not confuse it with the control circuit.",
+  "@story.scene.s1_outro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s1-outro."
+  },
+  "story.scene.s1_outro.p.tails": "I've saved the crowd's version of the melody. We should play it again.",
+  "@story.scene.s1_outro.p.tails": {
+    "description": "Performer-specific line for tails in s1-outro."
+  },
+  "story.scene.s1_outro.p.silver_sonic": "Silver Sonic carries the little stool back to the front row for the next show.",
+  "@story.scene.s1_outro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s1-outro."
+  },
+  "story.scene.s1_outro.p.knuckles": "You left the paths open. I'll help carry the stage.",
+  "@story.scene.s1_outro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s1-outro."
+  },
+  "story.scene.s1_outro.p.mecha_sonic": "Mecha Sonic rolls the fence farther from the stage, then bows toward the remaining audience.",
+  "@story.scene.s1_outro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s1-outro."
+  },
+  "story.scene.s1_outro.p.egg_robo": "Egg Robo keeps one programme and packs the rest beside the instruments.",
+  "@story.scene.s1_outro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s1-outro."
+  },
+  "story.scene.s1_outro.l.0": "The show ends with an ovation. Outside, the disconnected control box receives none.",
+  "@story.scene.s1_outro.l.0": {
+    "description": "Authored act line 0 (null) in s1-outro."
+  },
+  "story.scene.s1_outro.l.1": "That third key change was worth it.",
+  "@story.scene.s1_outro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s1-outro."
+  },
+  "story.scene.s1_outro.l.2": "Of course. My takeover circuit was sabotaged; my concert was magnificent.",
+  "@story.scene.s1_outro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s1-outro."
+  },
+  "story.scene.s1_outro.l.3": "People stayed with the gates open. Keep that part in your next plan.",
+  "@story.scene.s1_outro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s1-outro."
+  },
+  "story.scene.s1_outro.l.4": "I have several next plans. One even concerns music.",
+  "@story.scene.s1_outro.l.4": {
+    "description": "Authored say line 4 (ROBOTNIK) in s1-outro."
+  },
+  "story.scene.s1_outro.l.5": "Great. I'll bring the crowd. And check the cables.",
+  "@story.scene.s1_outro.l.5": {
+    "description": "Authored say line 5 (SONIC) in s1-outro."
+  },
+  "story.scene.s2_emerald_hill_intro.title": "Bring your own rhythm",
+  "@story.scene.s2_emerald_hill_intro.title": {
+    "description": "Career story scene title for s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.p.sonic": "Tails picked the first arrangement. Wait till you hear the bridge.",
+  "@story.scene.s2_emerald_hill_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.p.robotnik": "My musicians may offer suggestions. Excellent ones may survive my pencil.",
+  "@story.scene.s2_emerald_hill_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.p.tails": "I want a bridge the crowd can answer. Not just a longer solo.",
+  "@story.scene.s2_emerald_hill_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.p.silver_sonic": "Silver Sonic sets its count-in display beside a handwritten sign: EVERYONE WELCOME.",
+  "@story.scene.s2_emerald_hill_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.p.knuckles": "That's a big stage. Leave room for people who aren't on it.",
+  "@story.scene.s2_emerald_hill_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.p.mecha_sonic": "Mecha Sonic checks the rear speaker, then moves it so the picnic benches can hear.",
+  "@story.scene.s2_emerald_hill_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.p.egg_robo": "Egg Robo plants the free-show sign firmly and tests whether it obscures the drummer.",
+  "@story.scene.s2_emerald_hill_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.l.0": "Welcome to my perfectly engineered tour. Free admission; admiration strongly encouraged.",
+  "@story.scene.s2_emerald_hill_intro.l.0": {
+    "description": "Authored say line 0 (ROBOTNIK) in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.l.1": "Free shows and open exits. I'll bring people. You'll keep any scheme away from the music.",
+  "@story.scene.s2_emerald_hill_intro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.l.2": "I brought an arrangement. Can we try it before you declare everything perfect?",
+  "@story.scene.s2_emerald_hill_intro.l.2": {
+    "description": "Authored say line 2 (TAILS) in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.l.3": "A handwritten bridge? My machinery could supply one instantly.",
+  "@story.scene.s2_emerald_hill_intro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.l.4": "Sure. But I'd like to hear mine.",
+  "@story.scene.s2_emerald_hill_intro.l.4": {
+    "description": "Authored say line 4 (TAILS) in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_emerald_hill_intro.l.5": "Me too. You take the count, Tails.",
+  "@story.scene.s2_emerald_hill_intro.l.5": {
+    "description": "Authored say line 5 (SONIC) in s2-emerald-hill-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.title": "The manual switch",
+  "@story.scene.s2_chemical_plant_intro.title": {
+    "description": "Career story scene title for s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.p.sonic": "I'll follow the new count. Try not to look so surprised.",
+  "@story.scene.s2_chemical_plant_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.p.robotnik": "The bridge is clever. The blue solvent near my guitar is considerably less so.",
+  "@story.scene.s2_chemical_plant_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.p.tails": "Manual switch fitted. Next time Sonic improvises, we can follow him.",
+  "@story.scene.s2_chemical_plant_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.p.silver_sonic": "Silver Sonic offers Tails the correct spanner before the tool request is finished.",
+  "@story.scene.s2_chemical_plant_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.p.knuckles": "Label that switch clearly. Nobody should have to guess in the middle of a show.",
+  "@story.scene.s2_chemical_plant_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.p.mecha_sonic": "Mecha Sonic steadies the cabinet while Tails reaches its back panel.",
+  "@story.scene.s2_chemical_plant_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.p.egg_robo": "Egg Robo catches a dropped screw, then proudly presents the entire tray of spare screws.",
+  "@story.scene.s2_chemical_plant_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.l.0": "Tails opens a sequencer cabinet. Robotnik leans in, despite trying to look uninterested.",
+  "@story.scene.s2_chemical_plant_intro.l.0": {
+    "description": "Authored act line 0 (null) in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.l.1": "This counterpoint's yours? It leaves a neat space for the melody.",
+  "@story.scene.s2_chemical_plant_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.l.2": "At last, somebody inspecting my work instead of running on it.",
+  "@story.scene.s2_chemical_plant_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.l.3": "Can it leave space if I change the entrance?",
+  "@story.scene.s2_chemical_plant_intro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.l.4": "Yes. If you tell us first. Surprising the audience is different from surprising the band.",
+  "@story.scene.s2_chemical_plant_intro.l.4": {
+    "description": "Authored say line 4 (TAILS) in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_chemical_plant_intro.l.5": "Fair. I'll give you a nod. A normal-sized one.",
+  "@story.scene.s2_chemical_plant_intro.l.5": {
+    "description": "Authored say line 5 (SONIC) in s2-chemical-plant-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.title": "A tune without a plug",
+  "@story.scene.s2_aquatic_ruin_intro.title": {
+    "description": "Career story scene title for s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.p.sonic": "I'll wait for the second echo. You were right about giving it space.",
+  "@story.scene.s2_aquatic_ruin_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.p.robotnik": "Ancient builders understood resonance. Their cable management leaves something to be desired.",
+  "@story.scene.s2_aquatic_ruin_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.p.tails": "I'd rather leave the amplifier off. The arch already does what we need.",
+  "@story.scene.s2_aquatic_ruin_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.p.silver_sonic": "Silver Sonic plays one quiet test note, counts both echoes, and puts the amplifier plug away.",
+  "@story.scene.s2_aquatic_ruin_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.p.knuckles": "That arch has stood a long time. Let's give it a tune instead of another hole.",
+  "@story.scene.s2_aquatic_ruin_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.p.mecha_sonic": "Mecha Sonic positions its music stand in the shade without touching the old carvings.",
+  "@story.scene.s2_aquatic_ruin_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.p.egg_robo": "Egg Robo exchanges its mallets for soft brushes and holds up the discarded plug.",
+  "@story.scene.s2_aquatic_ruin_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.l.0": "We shall attach a speaker to that arch.",
+  "@story.scene.s2_aquatic_ruin_intro.l.0": {
+    "description": "Authored say line 0 (ROBOTNIK) in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.l.1": "Let's hear it first. I don't want to drill into something we haven't understood.",
+  "@story.scene.s2_aquatic_ruin_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.l.2": "Tails plays a phrase. Two soft echoes answer from the far steps.",
+  "@story.scene.s2_aquatic_ruin_intro.l.2": {
+    "description": "Authored act line 2 (null) in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.l.3": "Okay, you've sold me on the unplugged set.",
+  "@story.scene.s2_aquatic_ruin_intro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.l.4": "I was, naturally, about to propose an acoustic demonstration.",
+  "@story.scene.s2_aquatic_ruin_intro.l.4": {
+    "description": "Authored say line 4 (ROBOTNIK) in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_aquatic_ruin_intro.l.5": "Good. Then you can carry the unplugged speaker back.",
+  "@story.scene.s2_aquatic_ruin_intro.l.5": {
+    "description": "Authored say line 5 (TAILS) in s2-aquatic-ruin-intro."
+  },
+  "story.scene.s2_casino_night_intro.title": "House band, house lights",
+  "@story.scene.s2_casino_night_intro.title": {
+    "description": "Career story scene title for s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.p.sonic": "Let the wheel have its little dance. We can still keep time.",
+  "@story.scene.s2_casino_night_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.p.robotnik": "One flourish, then a precise landing. The difference between drama and a dropped pick.",
+  "@story.scene.s2_casino_night_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.p.tails": "The lights need a slower pattern. The band shouldn't have to chase them.",
+  "@story.scene.s2_casino_night_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.p.silver_sonic": "Silver Sonic's perfect bow spins a loose roulette wheel. It watches, then bows at the wheel's final click.",
+  "@story.scene.s2_casino_night_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.p.knuckles": "I like the bass line. I don't need the ceiling to flash along with it.",
+  "@story.scene.s2_casino_night_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.p.mecha_sonic": "Mecha Sonic catches a rolling chip beneath one claw and returns it to the startled front row.",
+  "@story.scene.s2_casino_night_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.p.egg_robo": "Egg Robo collects three flashing bulbs and replaces them with steady warm lamps.",
+  "@story.scene.s2_casino_night_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.l.0": "Silver Sonic gives a flawless count-in. A loose wheel adds seven unexpected clicks.",
+  "@story.scene.s2_casino_night_intro.l.0": {
+    "description": "Authored act line 0 (SILVER_SONIC) in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.l.1": "Can we keep those? They sound good against the bass.",
+  "@story.scene.s2_casino_night_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.l.2": "My performer was not designed to accompany furniture.",
+  "@story.scene.s2_casino_night_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.l.3": "Silver Sonic tilts its head toward the wheel, then repeats the phrase around its clicks.",
+  "@story.scene.s2_casino_night_intro.l.3": {
+    "description": "Authored act line 3 (SILVER_SONIC) in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.l.4": "Looks like it just designed the next bit.",
+  "@story.scene.s2_casino_night_intro.l.4": {
+    "description": "Authored say line 4 (SONIC) in s2-casino-night-intro."
+  },
+  "story.scene.s2_casino_night_intro.l.5": "Clearly my design has excellent taste in furniture.",
+  "@story.scene.s2_casino_night_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s2-casino-night-intro."
+  },
+  "story.scene.s2_hill_top_intro.title": "A bridge in the open air",
+  "@story.scene.s2_hill_top_intro.title": {
+    "description": "Career story scene title for s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.p.sonic": "My fast entrance can wait. That little bridge wants a run at it.",
+  "@story.scene.s2_hill_top_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.p.robotnik": "A smaller cabinet? An outrage. A clearer tone? A persuasive outrage.",
+  "@story.scene.s2_hill_top_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.p.tails": "This is the sound I wanted back at Emerald Hill. Hear how the bridge opens up?",
+  "@story.scene.s2_hill_top_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.p.silver_sonic": "Silver Sonic weights the loose score with its palm and points to Tails' handwritten bridge.",
+  "@story.scene.s2_hill_top_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.p.knuckles": "Wind's from the west. Put the quiet players on this side.",
+  "@story.scene.s2_hill_top_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.p.mecha_sonic": "Mecha Sonic turns its shoulders into the wind to shelter the music stand.",
+  "@story.scene.s2_hill_top_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.p.egg_robo": "Egg Robo anchors three page corners, then discovers it needs another hand for the fourth.",
+  "@story.scene.s2_hill_top_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.l.0": "On the windy ridge, Tails brings out a small amplifier instead of Robotnik's giant cabinet.",
+  "@story.scene.s2_hill_top_intro.l.0": {
+    "description": "Authored act line 0 (null) in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.l.1": "You have reduced my presence by four speakers.",
+  "@story.scene.s2_hill_top_intro.l.1": {
+    "description": "Authored say line 1 (ROBOTNIK) in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.l.2": "Listen before we add them back.",
+  "@story.scene.s2_hill_top_intro.l.2": {
+    "description": "Authored say line 2 (TAILS) in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.l.3": "The new tone carries a clear little melody over the hill. Sonic stops fiddling with his strap.",
+  "@story.scene.s2_hill_top_intro.l.3": {
+    "description": "Authored act line 3 (null) in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.l.4": "That's your bridge. Let's leave it room.",
+  "@story.scene.s2_hill_top_intro.l.4": {
+    "description": "Authored say line 4 (SONIC) in s2-hill-top-intro."
+  },
+  "story.scene.s2_hill_top_intro.l.5": "Two speakers may remain in reserve. For artistic emergencies.",
+  "@story.scene.s2_hill_top_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s2-hill-top-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.title": "The back row answers",
+  "@story.scene.s2_mystic_cave_intro.title": {
+    "description": "Career story scene title for s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.p.sonic": "There they are. I'll count them in from this end.",
+  "@story.scene.s2_mystic_cave_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.p.robotnik": "I can hear them perfectly. They are applauding before my solo; an understandable mistake.",
+  "@story.scene.s2_mystic_cave_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.p.tails": "We can start the answer from the far bench. They'll know they're part of it.",
+  "@story.scene.s2_mystic_cave_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.p.silver_sonic": "Silver Sonic redirects its count-in lamp toward the distant benches instead of the front row.",
+  "@story.scene.s2_mystic_cave_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.p.knuckles": "I'll check the side passage before the lights go down.",
+  "@story.scene.s2_mystic_cave_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.p.mecha_sonic": "Mecha Sonic angles a reflector so a forgotten row becomes visible from the stage.",
+  "@story.scene.s2_mystic_cave_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.p.egg_robo": "Egg Robo carries a lantern to the back bench and gives its occupants the opening signal.",
+  "@story.scene.s2_mystic_cave_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.l.0": "Those lights don't reach the people behind the bend. I'll move a speaker.",
+  "@story.scene.s2_mystic_cave_intro.l.0": {
+    "description": "Authored say line 0 (SONIC) in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.l.1": "No need. They can hear; they can't see your count. Let me turn the lamp.",
+  "@story.scene.s2_mystic_cave_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.l.2": "The back bench lights up. A shy clap joins the opening rhythm.",
+  "@story.scene.s2_mystic_cave_intro.l.2": {
+    "description": "Authored act line 2 (null) in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.l.3": "That answer would make an effective refrain.",
+  "@story.scene.s2_mystic_cave_intro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.l.4": "The crowd's bridge, then. Mine can lead into it.",
+  "@story.scene.s2_mystic_cave_intro.l.4": {
+    "description": "Authored say line 4 (TAILS) in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_mystic_cave_intro.l.5": "Sounds like we got a bigger band without a bigger stage.",
+  "@story.scene.s2_mystic_cave_intro.l.5": {
+    "description": "Authored say line 5 (SONIC) in s2-mystic-cave-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.title": "Hands on the controls",
+  "@story.scene.s2_oil_ocean_intro.title": {
+    "description": "Career story scene title for s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.p.sonic": "I'll keep the count while you fix it. Take your time.",
+  "@story.scene.s2_oil_ocean_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.p.robotnik": "A clean tone requires a clean contact. Pass the cloth, not the enthusiastic commentary.",
+  "@story.scene.s2_oil_ocean_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.p.tails": "That repair's neat. I'm still keeping the manual switch.",
+  "@story.scene.s2_oil_ocean_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.p.silver_sonic": "Silver Sonic holds the contact lamp steady while Robotnik repairs the connector.",
+  "@story.scene.s2_oil_ocean_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.p.knuckles": "I'll move the waiting crowd out of the smoke. Call when the stage is ready.",
+  "@story.scene.s2_oil_ocean_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.p.mecha_sonic": "Mecha Sonic shelters the open electronics beneath its metal forearm.",
+  "@story.scene.s2_oil_ocean_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.p.egg_robo": "Egg Robo produces a spotless cloth from a compartment marked EXTREMELY IMPORTANT CLOTHS.",
+  "@story.scene.s2_oil_ocean_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.l.0": "Salt and grime silence the lead cabinet. Robotnik takes the soldering iron himself.",
+  "@story.scene.s2_oil_ocean_intro.l.0": {
+    "description": "Authored act line 0 (null) in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.l.1": "I can bypass it, if you want.",
+  "@story.scene.s2_oil_ocean_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.l.2": "No. That tone is mine. I want to hear it properly.",
+  "@story.scene.s2_oil_ocean_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.l.3": "We'll wait. They've got Tails' bridge to clap to.",
+  "@story.scene.s2_oil_ocean_intro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.l.4": "The repaired cabinet sings. Tails checks the joint and gives Robotnik a pleased nod.",
+  "@story.scene.s2_oil_ocean_intro.l.4": {
+    "description": "Authored act line 4 (null) in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_oil_ocean_intro.l.5": "Now that is a useful review. Much shorter than your usual solos, hedgehog.",
+  "@story.scene.s2_oil_ocean_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s2-oil-ocean-intro."
+  },
+  "story.scene.s2_metropolis_intro.title": "A rest that won't obey",
+  "@story.scene.s2_metropolis_intro.title": {
+    "description": "Career story scene title for s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.p.sonic": "My stop signal is a hand in the air. Even a genius can afford to look up.",
+  "@story.scene.s2_metropolis_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.p.robotnik": "The machinery must learn to wait for my entrance. I do not rush for machinery.",
+  "@story.scene.s2_metropolis_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.p.tails": "A rest is part of the tune. If your system can't stop, it can't play it.",
+  "@story.scene.s2_metropolis_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.p.silver_sonic": "Silver Sonic raises its stop lamp and stays completely still through the unscripted silence.",
+  "@story.scene.s2_metropolis_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.p.knuckles": "That exit motor started on the downbeat. Why is it part of the band?",
+  "@story.scene.s2_metropolis_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.p.mecha_sonic": "Mecha Sonic touches the moving gate belt, then points toward its separate control socket.",
+  "@story.scene.s2_metropolis_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.p.egg_robo": "Egg Robo pulls the drum machine's paper roll free and pins it beneath the live score.",
+  "@story.scene.s2_metropolis_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.l.0": "My automatic backing will maintain perfection through any pause.",
+  "@story.scene.s2_metropolis_intro.l.0": {
+    "description": "Authored say line 0 (ROBOTNIK) in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.l.1": "Let's test a pause.",
+  "@story.scene.s2_metropolis_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.l.2": "Tails raises a hand. The players stop; the backing machine marches on alone.",
+  "@story.scene.s2_metropolis_intro.l.2": {
+    "description": "Authored act line 2 (null) in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.l.3": "Sounds lonely.",
+  "@story.scene.s2_metropolis_intro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.l.4": "It follows the score exactly.",
+  "@story.scene.s2_metropolis_intro.l.4": {
+    "description": "Authored say line 4 (ROBOTNIK) in s2-metropolis-intro."
+  },
+  "story.scene.s2_metropolis_intro.l.5": "The score says rest. We're keeping the manual switch.",
+  "@story.scene.s2_metropolis_intro.l.5": {
+    "description": "Authored say line 5 (TAILS) in s2-metropolis-intro."
+  },
+  "story.scene.s2_sky_chase_intro.title": "Follow the pilot's count",
+  "@story.scene.s2_sky_chase_intro.title": {
+    "description": "Career story scene title for s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.p.sonic": "Your lead, Tails. I've got the little answer after the turn.",
+  "@story.scene.s2_sky_chase_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.p.robotnik": "I can play seated. My dramatic standing solo has been postponed by aviation.",
+  "@story.scene.s2_sky_chase_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.p.tails": "I'll call the turns and the count. No surprise leaps until we're back on a stage.",
+  "@story.scene.s2_sky_chase_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.p.silver_sonic": "Silver Sonic clips its feet to the deck, checks the clip, then plays a buoyant two-note answer.",
+  "@story.scene.s2_sky_chase_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.p.knuckles": "The pilot calls the turns. The rest of us listen.",
+  "@story.scene.s2_sky_chase_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.p.mecha_sonic": "Mecha Sonic locks its heavy case into a deck bracket and tests the balance twice.",
+  "@story.scene.s2_sky_chase_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.p.egg_robo": "Egg Robo fastens a strap around its cymbal before saluting the pilot with a stick.",
+  "@story.scene.s2_sky_chase_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.l.0": "I could leap up for the opening chord.",
+  "@story.scene.s2_sky_chase_intro.l.0": {
+    "description": "Authored say line 0 (SONIC) in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.l.1": "You could. I'd rather not correct the balance while you're showing off.",
+  "@story.scene.s2_sky_chase_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.l.2": "Right. Your lead, Tails. Give me a place to come in.",
+  "@story.scene.s2_sky_chase_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.l.3": "For once, a sensible request from the blue section.",
+  "@story.scene.s2_sky_chase_intro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.l.4": "You too, Doctor. That cabinet stays tied down.",
+  "@story.scene.s2_sky_chase_intro.l.4": {
+    "description": "Authored say line 4 (TAILS) in s2-sky-chase-intro."
+  },
+  "story.scene.s2_sky_chase_intro.l.5": "It is restrained by excellent engineering. I am restrained by this seat belt.",
+  "@story.scene.s2_sky_chase_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s2-sky-chase-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.title": "The perfect substitute",
+  "@story.scene.s2_wing_fortress_intro.title": {
+    "description": "Career story scene title for s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.p.sonic": "They're waiting for us. Not just for something that sounds like us.",
+  "@story.scene.s2_wing_fortress_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.p.robotnik": "That substitute reproduced my phrasing beautifully. Its bow is regrettably modest.",
+  "@story.scene.s2_wing_fortress_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.p.tails": "You can help us play. You don't have to replace us.",
+  "@story.scene.s2_wing_fortress_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.p.silver_sonic": "Silver Sonic closes the substitute score and moves its chair into the band's semicircle.",
+  "@story.scene.s2_wing_fortress_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.p.knuckles": "A recording doesn't notice someone asking for one more verse.",
+  "@story.scene.s2_wing_fortress_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.p.mecha_sonic": "Mecha Sonic turns a playback monitor toward the band, then waits for their live count.",
+  "@story.scene.s2_wing_fortress_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.p.egg_robo": "Egg Robo lowers a cardboard Sonic, folds it neatly and wheels in a real music stand.",
+  "@story.scene.s2_wing_fortress_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.l.0": "Silver Sonic demonstrates an automatic replacement set, including a precisely timed mechanical bow.",
+  "@story.scene.s2_wing_fortress_intro.l.0": {
+    "description": "Authored act line 0 (SILVER_SONIC) in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.l.1": "An entire tour without arguments over the bridge.",
+  "@story.scene.s2_wing_fortress_intro.l.1": {
+    "description": "Authored say line 1 (ROBOTNIK) in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.l.2": "It plays my notes. It doesn't know why I changed them at Hill Top.",
+  "@story.scene.s2_wing_fortress_intro.l.2": {
+    "description": "Authored say line 2 (TAILS) in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.l.3": "Or when the back row wants another go.",
+  "@story.scene.s2_wing_fortress_intro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.l.4": "Silver Sonic looks toward the waiting crowd and holds the next note for their uneven clap.",
+  "@story.scene.s2_wing_fortress_intro.l.4": {
+    "description": "Authored act line 4 (SILVER_SONIC) in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_wing_fortress_intro.l.5": "A surprisingly useful deviation. I shall inspect it after the show.",
+  "@story.scene.s2_wing_fortress_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s2-wing-fortress-intro."
+  },
+  "story.scene.s2_death_egg_intro.title": "One switch too many",
+  "@story.scene.s2_death_egg_intro.title": {
+    "description": "Career story scene title for s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.p.sonic": "Keep the sound powered. We promised a final show, not a final lock-in.",
+  "@story.scene.s2_death_egg_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.p.robotnik": "Please stop calling my command transmitter a switch. It is a considerably larger achievement.",
+  "@story.scene.s2_death_egg_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.p.tails": "I built the manual backup. I can route the music around this command circuit.",
+  "@story.scene.s2_death_egg_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.p.silver_sonic": "Silver Sonic pulls the COMMAND lead, then holds the MUSIC lead up for Tails to inspect.",
+  "@story.scene.s2_death_egg_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.p.knuckles": "Those seats belong to the audience. So does the choice to leave them.",
+  "@story.scene.s2_death_egg_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.p.mecha_sonic": "Mecha Sonic plants one foot against the sliding door and holds the gap open.",
+  "@story.scene.s2_death_egg_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.p.egg_robo": "Egg Robo covers the command button with a bowl of complimentary earplugs.",
+  "@story.scene.s2_death_egg_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.l.0": "Tails finds the automatic backing linked to the doors and a transmitter marked GLOBAL COMMAND.",
+  "@story.scene.s2_death_egg_intro.l.0": {
+    "description": "Authored act line 0 (null) in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.l.1": "This isn't keeping the band together. You're planning to control the whole tour.",
+  "@story.scene.s2_death_egg_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.l.2": "A world listening to one conductor. Consider the efficiency.",
+  "@story.scene.s2_death_egg_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.l.3": "You needed us because people wanted a live show. Let them choose what they hear.",
+  "@story.scene.s2_death_egg_intro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.l.4": "The manual circuit carries music without commands. I kept it for a reason.",
+  "@story.scene.s2_death_egg_intro.l.4": {
+    "description": "Authored say line 4 (TAILS) in s2-death-egg-intro."
+  },
+  "story.scene.s2_death_egg_intro.l.5": "Yes. Your irritatingly thorough reason.",
+  "@story.scene.s2_death_egg_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s2-death-egg-intro."
+  },
+  "story.scene.s2_finale_intro.title": "The band takes a breath",
+  "@story.scene.s2_finale_intro.title": {
+    "description": "Career story scene title for s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.p.sonic": "Give us the pause. We know how to come back in together.",
+  "@story.scene.s2_finale_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.p.robotnik": "The command circuit is disconnected. My solo remains entirely operational.",
+  "@story.scene.s2_finale_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.p.tails": "There's room for your big solo and my little bridge. I'll signal the handoff.",
+  "@story.scene.s2_finale_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.p.silver_sonic": "Silver Sonic shuts the perfect-timing display and watches the conductor's hands instead.",
+  "@story.scene.s2_finale_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.p.knuckles": "The doors work. The band works. That's enough machinery for tonight.",
+  "@story.scene.s2_finale_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.p.mecha_sonic": "Mecha Sonic folds the unused control pedestal and makes space for the live players.",
+  "@story.scene.s2_finale_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.p.egg_robo": "Egg Robo turns the huge countdown dial over, revealing a handwritten READY sign.",
+  "@story.scene.s2_finale_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.l.0": "You intend to risk my finale on an unscheduled silence?",
+  "@story.scene.s2_finale_intro.l.0": {
+    "description": "Authored say line 0 (ROBOTNIK) in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.l.1": "A breath. We'll watch each other and come back in.",
+  "@story.scene.s2_finale_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.l.2": "Like the count on the plane. It worked when I listened.",
+  "@story.scene.s2_finale_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.l.3": "Silver Sonic raises its stop lamp, then waits for Tails' hand before lowering it.",
+  "@story.scene.s2_finale_intro.l.3": {
+    "description": "Authored act line 3 (SILVER_SONIC) in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.l.4": "Very well. I reserve the right to make a spectacular entrance after the breath.",
+  "@story.scene.s2_finale_intro.l.4": {
+    "description": "Authored say line 4 (ROBOTNIK) in s2-finale-intro."
+  },
+  "story.scene.s2_finale_intro.l.5": "That's the idea.",
+  "@story.scene.s2_finale_intro.l.5": {
+    "description": "Authored say line 5 (TAILS) in s2-finale-intro."
+  },
+  "story.scene.s2_encore_intro.title": "Two bridges and a wheel",
+  "@story.scene.s2_encore_intro.title": {
+    "description": "Career story scene title for s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.p.sonic": "Start with Tails' bridge. They've earned a turn before my solo.",
+  "@story.scene.s2_encore_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.p.robotnik": "I shall contribute the bass figure. Even your improvised furniture cannot do everything.",
+  "@story.scene.s2_encore_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.p.tails": "My bridge, their answer, then the Doctor's bass. That's the version I want to keep.",
+  "@story.scene.s2_encore_intro.p.tails": {
+    "description": "Performer-specific line for tails in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.p.silver_sonic": "Silver Sonic rolls the little roulette wheel onstage and waits for the last click to count in.",
+  "@story.scene.s2_encore_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.p.knuckles": "That wheel's coming home with the band, isn't it?",
+  "@story.scene.s2_encore_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.p.mecha_sonic": "Mecha Sonic braces the little wheel's stand, then releases it for the opening spin.",
+  "@story.scene.s2_encore_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.p.egg_robo": "Egg Robo unfolds the handwritten bridge, carefully leaving the new pencilled notes intact.",
+  "@story.scene.s2_encore_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.l.0": "Remember my handwritten bridge? I want to use the crowd's answer after it.",
+  "@story.scene.s2_encore_intro.l.0": {
+    "description": "Authored say line 0 (TAILS) in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.l.1": "It's your arrangement. I'm in.",
+  "@story.scene.s2_encore_intro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.l.2": "A sound structure. It does require my bass figure.",
+  "@story.scene.s2_encore_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.l.3": "Silver Sonic produces the loose roulette wheel from a carefully padded case.",
+  "@story.scene.s2_encore_intro.l.3": {
+    "description": "Authored act line 3 (SILVER_SONIC) in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.l.4": "And that, apparently.",
+  "@story.scene.s2_encore_intro.l.4": {
+    "description": "Authored say line 4 (TAILS) in s2-encore-intro."
+  },
+  "story.scene.s2_encore_intro.l.5": "I refuse to be billed below furniture.",
+  "@story.scene.s2_encore_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s2-encore-intro."
+  },
+  "story.scene.s2_outro.title": "A band that can change its mind",
+  "@story.scene.s2_outro.title": {
+    "description": "Career story scene title for s2-outro."
+  },
+  "story.scene.s2_outro.p.sonic": "Next time I get an idea, you'll get the nod before the leap.",
+  "@story.scene.s2_outro.p.sonic": {
+    "description": "Performer-specific line for sonic in s2-outro."
+  },
+  "story.scene.s2_outro.p.robotnik": "My performance earned that applause. The failed takeover is a separate engineering discussion.",
+  "@story.scene.s2_outro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s2-outro."
+  },
+  "story.scene.s2_outro.p.tails": "I'll keep the arrangement. We changed it together, and it got better.",
+  "@story.scene.s2_outro.p.tails": {
+    "description": "Performer-specific line for tails in s2-outro."
+  },
+  "story.scene.s2_outro.p.silver_sonic": "Silver Sonic saves the live performance, including the silence its old score did not contain.",
+  "@story.scene.s2_outro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s2-outro."
+  },
+  "story.scene.s2_outro.p.knuckles": "You left room for the crowd. They noticed.",
+  "@story.scene.s2_outro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s2-outro."
+  },
+  "story.scene.s2_outro.p.mecha_sonic": "Mecha Sonic closes the empty command cabinet and carries an instrument case instead.",
+  "@story.scene.s2_outro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s2-outro."
+  },
+  "story.scene.s2_outro.p.egg_robo": "Egg Robo carefully packs the wheel beside the drums, leaving room for a future surprise.",
+  "@story.scene.s2_outro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s2-outro."
+  },
+  "story.scene.s2_outro.l.0": "The concert ends on a shared chord. The command transmitter remains dark.",
+  "@story.scene.s2_outro.l.0": {
+    "description": "Authored act line 0 (null) in s2-outro."
+  },
+  "story.scene.s2_outro.l.1": "The manual switch saved the show. But we still had to choose what to play.",
+  "@story.scene.s2_outro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s2-outro."
+  },
+  "story.scene.s2_outro.l.2": "Good bridge. Good call on the plane, too.",
+  "@story.scene.s2_outro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s2-outro."
+  },
+  "story.scene.s2_outro.l.3": "My takeover failed. My band, on the other hand, was worth hearing.",
+  "@story.scene.s2_outro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s2-outro."
+  },
+  "story.scene.s2_outro.l.4": "Silver Sonic makes its precise bow, then adds a small uneven foot tap toward the crowd.",
+  "@story.scene.s2_outro.l.4": {
+    "description": "Authored act line 4 (SILVER_SONIC) in s2-outro."
+  },
+  "story.scene.s2_outro.l.5": "Let's keep that bit.",
+  "@story.scene.s2_outro.l.5": {
+    "description": "Authored say line 5 (TAILS) in s2-outro."
+  },
+  "story.scene.s3k_angel_island_intro.title": "The guardian's sound check",
+  "@story.scene.s3k_angel_island_intro.title": {
+    "description": "Career story scene title for s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.p.sonic": "Free shows, clear paths. I'll help bring people without trampling the place.",
+  "@story.scene.s3k_angel_island_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.p.robotnik": "My music draws the audience. Your caution may keep them from stepping on my leads.",
+  "@story.scene.s3k_angel_island_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.p.tails": "I'll inspect the stage wiring. Knuckles knows the paths better than we do.",
+  "@story.scene.s3k_angel_island_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.p.silver_sonic": "Silver Sonic places its instrument case outside the marked nesting patch and waits for a nod.",
+  "@story.scene.s3k_angel_island_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.p.knuckles": "I'll check the perimeter route myself. Nobody gets a shortcut through the nesting grounds.",
+  "@story.scene.s3k_angel_island_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.p.mecha_sonic": "Mecha Sonic lifts the stage leg away from a nest, then lowers it onto bare stone.",
+  "@story.scene.s3k_angel_island_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.p.egg_robo": "Egg Robo carries the security route map with both hands and stops at the first closed path.",
+  "@story.scene.s3k_angel_island_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.l.0": "My island tour offers free music and a temporary security line for the crowded paths.",
+  "@story.scene.s3k_angel_island_intro.l.0": {
+    "description": "Authored say line 0 (ROBOTNIK) in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.l.1": "The perimeter route's sensible. No digging, no closed trails, and I inspect the line.",
+  "@story.scene.s3k_angel_island_intro.l.1": {
+    "description": "Authored say line 1 (KNUCKLES) in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.l.2": "I'm here for the free shows. He's here for my audiences. I'm also watching his other plans.",
+  "@story.scene.s3k_angel_island_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.l.3": "Then watch the stage. I'll watch the island.",
+  "@story.scene.s3k_angel_island_intro.l.3": {
+    "description": "Authored say line 3 (KNUCKLES) in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.l.4": "And I'd like to hear how this forest answers a chord.",
+  "@story.scene.s3k_angel_island_intro.l.4": {
+    "description": "Authored say line 4 (TAILS) in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_angel_island_intro.l.5": "Softly, at first. There's a nest behind your amplifier.",
+  "@story.scene.s3k_angel_island_intro.l.5": {
+    "description": "Authored say line 5 (KNUCKLES) in s3k-angel-island-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.title": "Nobody fixes it alone",
+  "@story.scene.s3k_hydrocity_intro.title": {
+    "description": "Career story scene title for s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.p.sonic": "I'll hold the stand. Knuckles, you call when the water's right.",
+  "@story.scene.s3k_hydrocity_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.p.robotnik": "That turn of the wheel is almost musical. Do not get ambitious; that is my department.",
+  "@story.scene.s3k_hydrocity_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.p.tails": "Knuckles handles the water; I'll handle the contact. We need both steady.",
+  "@story.scene.s3k_hydrocity_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.p.silver_sonic": "Silver Sonic holds the dry lead high, then lowers it only after both workers signal.",
+  "@story.scene.s3k_hydrocity_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.p.knuckles": "I've used this channel before. The half turn is enough; don't force it.",
+  "@story.scene.s3k_hydrocity_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.p.mecha_sonic": "Mecha Sonic braces the dripping cabinet while keeping the open connector above the splash line.",
+  "@story.scene.s3k_hydrocity_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.p.egg_robo": "Egg Robo offers a towel to Tails, then a much larger one to the cabinet.",
+  "@story.scene.s3k_hydrocity_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.l.0": "A waterwheel rattles the sound cabinet. Tails reaches for it; Knuckles stops the wheel instead.",
+  "@story.scene.s3k_hydrocity_intro.l.0": {
+    "description": "Authored act line 0 (null) in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.l.1": "You fix the contact. I'll keep the pressure steady.",
+  "@story.scene.s3k_hydrocity_intro.l.1": {
+    "description": "Authored say line 1 (KNUCKLES) in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.l.2": "Thanks. I couldn't hold it and tune this at the same time.",
+  "@story.scene.s3k_hydrocity_intro.l.2": {
+    "description": "Authored say line 2 (TAILS) in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.l.3": "Half a turn clockwise. That wheel used to run the pumps; I measured its load.",
+  "@story.scene.s3k_hydrocity_intro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.l.4": "Knuckles eases the wheel. The buzzing becomes a clean, low chord.",
+  "@story.scene.s3k_hydrocity_intro.l.4": {
+    "description": "Authored act line 4 (null) in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_hydrocity_intro.l.5": "That's better. Now it sounds like the place instead of arguing with it.",
+  "@story.scene.s3k_hydrocity_intro.l.5": {
+    "description": "Authored say line 5 (KNUCKLES) in s3k-hydrocity-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.title": "A jewel of a speaker",
+  "@story.scene.s3k_marble_garden_intro.title": {
+    "description": "Career story scene title for s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.p.sonic": "We can build around the roots. The stage doesn't have to be square.",
+  "@story.scene.s3k_marble_garden_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.p.robotnik": "An irregular stage. Very well. My solos have never depended on right angles.",
+  "@story.scene.s3k_marble_garden_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.p.tails": "That smaller stand keeps the carvings visible. I'll use it.",
+  "@story.scene.s3k_marble_garden_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.p.silver_sonic": "Silver Sonic measures a gap between the roots, then carefully folds one leg of its stand.",
+  "@story.scene.s3k_marble_garden_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.p.knuckles": "Your speaker stays here. The real Emerald doesn't join the tour.",
+  "@story.scene.s3k_marble_garden_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.p.mecha_sonic": "Mecha Sonic lifts the green cabinet over a root and settles it on the approved stone slab.",
+  "@story.scene.s3k_marble_garden_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.p.egg_robo": "Egg Robo turns the huge green cabinet sideways, revealing the garden it had blocked.",
+  "@story.scene.s3k_marble_garden_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.l.0": "Robotnik unveils an emerald-green cabinet. Knuckles moves its stand clear of the old roots.",
+  "@story.scene.s3k_marble_garden_intro.l.0": {
+    "description": "Authored act line 0 (null) in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.l.1": "A jewel of a speaker. It would make an excellent Master Emerald.",
+  "@story.scene.s3k_marble_garden_intro.l.1": {
+    "description": "Authored say line 1 (ROBOTNIK) in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.l.2": "It makes a fine speaker. The real one stays where it is.",
+  "@story.scene.s3k_marble_garden_intro.l.2": {
+    "description": "Authored say line 2 (KNUCKLES) in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.l.3": "You have strong opinions for somebody who has not joined my band.",
+  "@story.scene.s3k_marble_garden_intro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.l.4": "I'm the venue.",
+  "@story.scene.s3k_marble_garden_intro.l.4": {
+    "description": "Authored say line 4 (KNUCKLES) in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_marble_garden_intro.l.5": "And he's making room for us. Let's return the favour.",
+  "@story.scene.s3k_marble_garden_intro.l.5": {
+    "description": "Authored say line 5 (SONIC) in s3k-marble-garden-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.title": "The guardian picks a chorus",
+  "@story.scene.s3k_carnival_night_intro.title": {
+    "description": "Career story scene title for s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.p.sonic": "We'll do the chorus twice. Everybody up there should get a turn.",
+  "@story.scene.s3k_carnival_night_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.p.robotnik": "Two choruses? Acceptable. I shall make the second bass line better.",
+  "@story.scene.s3k_carnival_night_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.p.tails": "I'll slow the lights down. More room for the tune, less work for everybody's eyes.",
+  "@story.scene.s3k_carnival_night_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.p.silver_sonic": "Silver Sonic watches a child's hesitant clap and gives the next count-in directly to that row.",
+  "@story.scene.s3k_carnival_night_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.p.knuckles": "I'd like the chorus again. Not because I missed it. Because I liked it.",
+  "@story.scene.s3k_carnival_night_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.p.mecha_sonic": "Mecha Sonic lowers the front monitor so the smallest spectators can see the hands playing.",
+  "@story.scene.s3k_carnival_night_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.p.egg_robo": "Egg Robo balances a programme on its head while guiding a family toward the clear viewing space.",
+  "@story.scene.s3k_carnival_night_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.l.0": "The small crowd can't see from down here. Can you turn the stage toward that ledge?",
+  "@story.scene.s3k_carnival_night_intro.l.0": {
+    "description": "Authored say line 0 (KNUCKLES) in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.l.1": "You pick the safe spot. I'll shift the monitors.",
+  "@story.scene.s3k_carnival_night_intro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.l.2": "If we turn, the bass will reach the whole carousel. A useful improvement.",
+  "@story.scene.s3k_carnival_night_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.l.3": "The stage turns. Knuckles starts tapping the chorus on the rail.",
+  "@story.scene.s3k_carnival_night_intro.l.3": {
+    "description": "Authored act line 3 (null) in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.l.4": "Want us to play that part again?",
+  "@story.scene.s3k_carnival_night_intro.l.4": {
+    "description": "Authored say line 4 (TAILS) in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_carnival_night_intro.l.5": "Yes. And don't make a production out of asking me.",
+  "@story.scene.s3k_carnival_night_intro.l.5": {
+    "description": "Authored say line 5 (KNUCKLES) in s3k-carnival-night-intro."
+  },
+  "story.scene.s3k_icecap_intro.title": "Cold fingers, warm tone",
+  "@story.scene.s3k_icecap_intro.title": {
+    "description": "Career story scene title for s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.p.sonic": "I'll take the first warm-up. Save your fingers for that chorus you wanted.",
+  "@story.scene.s3k_icecap_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.p.robotnik": "These heaters are for the instruments. Musicians may benefit incidentally.",
+  "@story.scene.s3k_icecap_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.p.tails": "The quieter voicing carries better off the snow. Let's keep it.",
+  "@story.scene.s3k_icecap_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.p.silver_sonic": "Silver Sonic warms a tuning peg between its metal palms, then hands the instrument back gently.",
+  "@story.scene.s3k_icecap_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.p.knuckles": "I'll play the slow part. I know the echo from up here.",
+  "@story.scene.s3k_icecap_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.p.mecha_sonic": "Mecha Sonic rotates a heater toward the shared tuning bench and leaves its own spot unheated.",
+  "@story.scene.s3k_icecap_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.p.egg_robo": "Egg Robo distributes warm pick pouches, saving the last for the smallest instrument case.",
+  "@story.scene.s3k_icecap_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.l.0": "The cold pulls every instrument out of tune. Robotnik installs small heaters under the stands.",
+  "@story.scene.s3k_icecap_intro.l.0": {
+    "description": "Authored act line 0 (null) in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.l.1": "Good idea, Doc. Knuckles, you want the warm spot?",
+  "@story.scene.s3k_icecap_intro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.l.2": "Give it to Tails. He's doing the fiddly passage.",
+  "@story.scene.s3k_icecap_intro.l.2": {
+    "description": "Authored say line 2 (KNUCKLES) in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.l.3": "Then you take the slow answer. You know how this ridge sounds.",
+  "@story.scene.s3k_icecap_intro.l.3": {
+    "description": "Authored say line 3 (TAILS) in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.l.4": "I do. I'd like that.",
+  "@story.scene.s3k_icecap_intro.l.4": {
+    "description": "Authored say line 4 (KNUCKLES) in s3k-icecap-intro."
+  },
+  "story.scene.s3k_icecap_intro.l.5": "Excellent. An arrangement settled before all four of us freeze.",
+  "@story.scene.s3k_icecap_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s3k-icecap-intro."
+  },
+  "story.scene.s3k_launch_base_intro.title": "A stage is not a launch pad",
+  "@story.scene.s3k_launch_base_intro.title": {
+    "description": "Career story scene title for s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.p.sonic": "A fast ending, then a slow walk out. Give people time to carry their kids.",
+  "@story.scene.s3k_launch_base_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.p.robotnik": "That vibration is deliberately balanced. I would appreciate applause after the balancing.",
+  "@story.scene.s3k_launch_base_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.p.tails": "Your stabiliser's clever. I'm keeping its power separate from the stage lights.",
+  "@story.scene.s3k_launch_base_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.p.silver_sonic": "Silver Sonic times the platform's sway and moves the loose chairs clear of its edge.",
+  "@story.scene.s3k_launch_base_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.p.knuckles": "The approved security line follows the outer path. This extra trunk goes somewhere else.",
+  "@story.scene.s3k_launch_base_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.p.mecha_sonic": "Mecha Sonic grips the wobbling platform rail and waits until the drum stand is secured.",
+  "@story.scene.s3k_launch_base_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.p.egg_robo": "Egg Robo unfolds a seating plan, then draws a larger aisle across the middle.",
+  "@story.scene.s3k_launch_base_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.l.0": "A platform shudders beneath the set. Robotnik tunes its stabiliser while Tails steadies the lights.",
+  "@story.scene.s3k_launch_base_intro.l.0": {
+    "description": "Authored act line 0 (null) in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.l.1": "Nice counterweight. It follows the movement instead of fighting it.",
+  "@story.scene.s3k_launch_base_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.l.2": "My equipment occasionally attracts informed praise. A welcome development.",
+  "@story.scene.s3k_launch_base_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.l.3": "The platform can move. The exit route can't. People need it after the show.",
+  "@story.scene.s3k_launch_base_intro.l.3": {
+    "description": "Authored say line 3 (KNUCKLES) in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.l.4": "We'll walk them out first. You can test your big exit with an empty house.",
+  "@story.scene.s3k_launch_base_intro.l.4": {
+    "description": "Authored say line 4 (SONIC) in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_launch_base_intro.l.5": "An empty house is tragically short of witnesses. Very well.",
+  "@story.scene.s3k_launch_base_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s3k-launch-base-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.title": "Take the long path",
+  "@story.scene.s3k_mushroom_hill_intro.title": {
+    "description": "Career story scene title for s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.p.sonic": "Your route, Knuckles. A few extra minutes won't hurt the show.",
+  "@story.scene.s3k_mushroom_hill_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.p.robotnik": "I ordered a procession, not a nature walk. Though the view is tolerable.",
+  "@story.scene.s3k_mushroom_hill_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.p.tails": "That offbeat creak's great. Can we leave it in the opening?",
+  "@story.scene.s3k_mushroom_hill_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.p.silver_sonic": "Silver Sonic detects a soft bridge creak and taps a quiet reply against its own case.",
+  "@story.scene.s3k_mushroom_hill_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.p.knuckles": "This bridge carries the weight. The short path doesn't. I've checked both.",
+  "@story.scene.s3k_mushroom_hill_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.p.mecha_sonic": "Mecha Sonic waits at the bridge until the lighter cases have crossed, then follows the marked boards.",
+  "@story.scene.s3k_mushroom_hill_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.p.egg_robo": "Egg Robo rotates the directional arrow toward the longer, sturdier path without covering the trail sign.",
+  "@story.scene.s3k_mushroom_hill_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.l.0": "I can get the cases over that shortcut.",
+  "@story.scene.s3k_mushroom_hill_intro.l.0": {
+    "description": "Authored say line 0 (SONIC) in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.l.1": "You can. The rest of the crowd can't. Take the bridge with me.",
+  "@story.scene.s3k_mushroom_hill_intro.l.1": {
+    "description": "Authored say line 1 (KNUCKLES) in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.l.2": "Fair point. You lead.",
+  "@story.scene.s3k_mushroom_hill_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.l.3": "The cases cross one by one. A springy board adds an offbeat creak to Tails' humming.",
+  "@story.scene.s3k_mushroom_hill_intro.l.3": {
+    "description": "Authored act line 3 (null) in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.l.4": "I will not add a mushroom to the percussion roster.",
+  "@story.scene.s3k_mushroom_hill_intro.l.4": {
+    "description": "Authored say line 4 (ROBOTNIK) in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_mushroom_hill_intro.l.5": "Good. It's a bridge. It already has a job.",
+  "@story.scene.s3k_mushroom_hill_intro.l.5": {
+    "description": "Authored say line 5 (TAILS) in s3k-mushroom-hill-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.title": "Keep the band together",
+  "@story.scene.s3k_flying_battery_intro.title": {
+    "description": "Career story scene title for s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.p.sonic": "I'll change the entrance after your signal. The wind can have the first surprise.",
+  "@story.scene.s3k_flying_battery_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.p.robotnik": "My bass figure can cover that pause. A small concession to the atmosphere.",
+  "@story.scene.s3k_flying_battery_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.p.tails": "Wait for my hand before the turn. I want to try the soft entrance this time.",
+  "@story.scene.s3k_flying_battery_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.p.silver_sonic": "Silver Sonic widens its stance and turns the music stand into the wind before the count begins.",
+  "@story.scene.s3k_flying_battery_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.p.knuckles": "The rails are sound. I'll keep an eye on the loose cases, too.",
+  "@story.scene.s3k_flying_battery_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.p.mecha_sonic": "Mecha Sonic catches the skidding monitor with its foot and slides it back into the semicircle.",
+  "@story.scene.s3k_flying_battery_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.p.egg_robo": "Egg Robo clips a loose page to its hat, then remembers to put the hat on the music stand.",
+  "@story.scene.s3k_flying_battery_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.l.0": "A gust rolls through the flying stage. Sonic starts an entrance and stops at Tails' raised hand.",
+  "@story.scene.s3k_flying_battery_intro.l.0": {
+    "description": "Authored act line 0 (null) in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.l.1": "Let the gust pass. Then the softer chord will carry.",
+  "@story.scene.s3k_flying_battery_intro.l.1": {
+    "description": "Authored say line 1 (TAILS) in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.l.2": "Got it. Your call.",
+  "@story.scene.s3k_flying_battery_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.l.3": "I can hold the bass underneath. We need not leave the audience with wind alone.",
+  "@story.scene.s3k_flying_battery_intro.l.3": {
+    "description": "Authored say line 3 (ROBOTNIK) in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.l.4": "The gust fades. The chord lands cleanly, with Robotnik's low note still beneath it.",
+  "@story.scene.s3k_flying_battery_intro.l.4": {
+    "description": "Authored act line 4 (null) in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_flying_battery_intro.l.5": "That's the version. Keep that one.",
+  "@story.scene.s3k_flying_battery_intro.l.5": {
+    "description": "Authored say line 5 (TAILS) in s3k-flying-battery-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.title": "A courteous opening",
+  "@story.scene.s3k_sandopolis_intro.title": {
+    "description": "Career story scene title for s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.p.sonic": "Soft opening, then their answer. Nobody needs to shout to be part of this.",
+  "@story.scene.s3k_sandopolis_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.p.robotnik": "A quiet audience is not necessarily unimpressed. I am choosing to believe that.",
+  "@story.scene.s3k_sandopolis_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.p.tails": "The little rattle makes a nice answer. I'll leave a space for it.",
+  "@story.scene.s3k_sandopolis_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.p.silver_sonic": "Silver Sonic lowers its foot before it clanks, then marks the count with a silent hand.",
+  "@story.scene.s3k_sandopolis_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.p.knuckles": "These halls answer slowly. Wait for them. I've heard them before.",
+  "@story.scene.s3k_sandopolis_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.p.mecha_sonic": "Mecha Sonic rests its heavy case on a folded cloth and tests the floor with one careful tap.",
+  "@story.scene.s3k_sandopolis_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.p.egg_robo": "Egg Robo pulls the fanfare banner halfway down and raises a smaller WELCOME sign.",
+  "@story.scene.s3k_sandopolis_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.l.0": "Start quietly. These halls have had a long sleep.",
+  "@story.scene.s3k_sandopolis_intro.l.0": {
+    "description": "Authored say line 0 (KNUCKLES) in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.l.1": "My entrance normally includes a fanfare.",
+  "@story.scene.s3k_sandopolis_intro.l.1": {
+    "description": "Authored say line 1 (ROBOTNIK) in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.l.2": "Try the little melody first. You can still surprise them later.",
+  "@story.scene.s3k_sandopolis_intro.l.2": {
+    "description": "Authored say line 2 (SONIC) in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.l.3": "Robotnik plays softly. A distant rattle answers; he waits and plays the phrase again.",
+  "@story.scene.s3k_sandopolis_intro.l.3": {
+    "description": "Authored act line 3 (null) in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.l.4": "They're answering you.",
+  "@story.scene.s3k_sandopolis_intro.l.4": {
+    "description": "Authored say line 4 (TAILS) in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_sandopolis_intro.l.5": "Naturally. Though I appreciate their unusual restraint with the applause.",
+  "@story.scene.s3k_sandopolis_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s3k-sandopolis-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.title": "What the cable actually does",
+  "@story.scene.s3k_lava_reef_intro.title": {
+    "description": "Career story scene title for s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.p.sonic": "Take the command line out. Keep the music. The people upstairs still deserve their show.",
+  "@story.scene.s3k_lava_reef_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.p.robotnik": "That amplifier had an exquisite response curve. You might have admired it before dismantling it.",
+  "@story.scene.s3k_lava_reef_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.p.tails": "I'll route the sound through the spare cabinet. Knuckles, show me where the load comes in.",
+  "@story.scene.s3k_lava_reef_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.p.silver_sonic": "Silver Sonic compares the SECURITY label with the amplifier terminals, then lays the false label aside.",
+  "@story.scene.s3k_lava_reef_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.p.knuckles": "You can have this back after the show. Somewhere that isn't my island.",
+  "@story.scene.s3k_lava_reef_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.p.mecha_sonic": "Mecha Sonic holds the disconnected Emerald lead above the floor while Tails secures the sound circuit.",
+  "@story.scene.s3k_lava_reef_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.p.egg_robo": "Egg Robo removes the SECURITY label and places it beside the exposed command diagram.",
+  "@story.scene.s3k_lava_reef_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.l.0": "Knuckles follows a concealed cable to an Emerald amplifier. Its diagram sends command pulses with the final broadcast.",
+  "@story.scene.s3k_lava_reef_intro.l.0": {
+    "description": "Authored act line 0 (null) in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.l.1": "This isn't the perimeter alarm. You've run it toward the Master Emerald.",
+  "@story.scene.s3k_lava_reef_intro.l.1": {
+    "description": "Authored say line 1 (KNUCKLES) in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.l.2": "An island-wide audience is merely the rehearsal for a world-wide audience.",
+  "@story.scene.s3k_lava_reef_intro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.l.3": "Knuckles removes the coupling and puts it in his own case. Tails checks the separate sound line.",
+  "@story.scene.s3k_lava_reef_intro.l.3": {
+    "description": "Authored act line 3 (null) in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.l.4": "I took your word about the alarm. My mistake. This comes with me.",
+  "@story.scene.s3k_lava_reef_intro.l.4": {
+    "description": "Authored say line 4 (KNUCKLES) in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_lava_reef_intro.l.5": "You take the island. We'll keep the show running on its own power.",
+  "@story.scene.s3k_lava_reef_intro.l.5": {
+    "description": "Authored say line 5 (SONIC) in s3k-lava-reef-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.title": "An answer, not a copy",
+  "@story.scene.s3k_sky_sanctuary_intro.title": {
+    "description": "Career story scene title for s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.p.sonic": "Leave that gap. I want to hear what comes back.",
+  "@story.scene.s3k_sky_sanctuary_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.p.robotnik": "My replica has learned phrasing. I will accept this compliment to my design.",
+  "@story.scene.s3k_sky_sanctuary_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.p.tails": "The answer's different each time. We should play it like a conversation.",
+  "@story.scene.s3k_sky_sanctuary_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.p.silver_sonic": "Silver Sonic angles its count lamp toward Mecha Sonic and waits for the raised claw.",
+  "@story.scene.s3k_sky_sanctuary_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.p.knuckles": "The supports are clear. I'll stay for that quiet answer.",
+  "@story.scene.s3k_sky_sanctuary_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.p.mecha_sonic": "Mecha Sonic lowers its raised claw, plays one spare note, and waits for the live response.",
+  "@story.scene.s3k_sky_sanctuary_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.p.egg_robo": "Egg Robo replaces the old PERFECT REPLICA placard with a plain performer name card.",
+  "@story.scene.s3k_sky_sanctuary_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.l.0": "Mecha Sonic repeats Sonic's flourish exactly, then pauses with one claw still raised.",
+  "@story.scene.s3k_sky_sanctuary_intro.l.0": {
+    "description": "Authored act line 0 (MECHA_SONIC) in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.l.1": "You don't have to match mine. What would you put in that gap?",
+  "@story.scene.s3k_sky_sanctuary_intro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.l.2": "A slow, spare phrase answers. The metal hand settles gently over the strings.",
+  "@story.scene.s3k_sky_sanctuary_intro.l.2": {
+    "description": "Authored act line 2 (MECHA_SONIC) in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.l.3": "That leaves a lovely space for the rest of us.",
+  "@story.scene.s3k_sky_sanctuary_intro.l.3": {
+    "description": "Authored say line 3 (TAILS) in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.l.4": "A tasteful variation. My construction is plainly more sophisticated than its critics admit.",
+  "@story.scene.s3k_sky_sanctuary_intro.l.4": {
+    "description": "Authored say line 4 (ROBOTNIK) in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_sky_sanctuary_intro.l.5": "Then let it finish. I want to hear the answer.",
+  "@story.scene.s3k_sky_sanctuary_intro.l.5": {
+    "description": "Authored say line 5 (KNUCKLES) in s3k-sky-sanctuary-intro."
+  },
+  "story.scene.s3k_death_egg_intro.title": "Two leads, two decisions",
+  "@story.scene.s3k_death_egg_intro.title": {
+    "description": "Career story scene title for s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.p.sonic": "We stay because the audience is waiting. The command socket can wait forever.",
+  "@story.scene.s3k_death_egg_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.p.robotnik": "I could conduct a world. For tonight I shall settle for a very demanding band.",
+  "@story.scene.s3k_death_egg_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.p.tails": "Sound's ready. Knuckles has the command coupling; nobody can quietly plug it back in.",
+  "@story.scene.s3k_death_egg_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.p.silver_sonic": "Silver Sonic compares both sockets, then puts a clear green signal above SOUND only.",
+  "@story.scene.s3k_death_egg_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.p.knuckles": "I've checked the actual circuit. The broadcast carries music. Nothing else.",
+  "@story.scene.s3k_death_egg_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.p.mecha_sonic": "Mecha Sonic lifts the empty command rack out of the performance space.",
+  "@story.scene.s3k_death_egg_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.p.egg_robo": "Egg Robo caps the command socket, checks the cap, then turns its page to the opening bar.",
+  "@story.scene.s3k_death_egg_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.l.0": "Egg Robo presents two carefully coiled leads: SOUND and COMMAND. Knuckles keeps the second.",
+  "@story.scene.s3k_death_egg_intro.l.0": {
+    "description": "Authored act line 0 (EGG_ROBO) in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.l.1": "You are taking a remarkably literal approach to my labels.",
+  "@story.scene.s3k_death_egg_intro.l.1": {
+    "description": "Authored say line 1 (ROBOTNIK) in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.l.2": "I traced the wiring. The labels are just catching up.",
+  "@story.scene.s3k_death_egg_intro.l.2": {
+    "description": "Authored say line 2 (KNUCKLES) in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.l.3": "The sound line doesn't touch the Emerald. We can broadcast the concert on ordinary power.",
+  "@story.scene.s3k_death_egg_intro.l.3": {
+    "description": "Authored say line 3 (TAILS) in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.l.4": "Then let's do what people came for.",
+  "@story.scene.s3k_death_egg_intro.l.4": {
+    "description": "Authored say line 4 (SONIC) in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_death_egg_intro.l.5": "They came for my finale. I intend to make that an excellent decision.",
+  "@story.scene.s3k_death_egg_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s3k-death-egg-intro."
+  },
+  "story.scene.s3k_finale_intro.title": "A world can listen freely",
+  "@story.scene.s3k_finale_intro.title": {
+    "description": "Career story scene title for s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.p.sonic": "I'll follow your big entrance. Then leave room for Mecha's answer.",
+  "@story.scene.s3k_finale_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.p.robotnik": "The takeover is postponed. My solo is not.",
+  "@story.scene.s3k_finale_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.p.tails": "We don't need the Emerald to carry this. Every part has room on the ordinary line.",
+  "@story.scene.s3k_finale_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.p.silver_sonic": "Silver Sonic dims its exact-timing display and takes the opening count from the band.",
+  "@story.scene.s3k_finale_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.p.knuckles": "The island's safe. Now I can listen instead of watching the cables.",
+  "@story.scene.s3k_finale_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.p.mecha_sonic": "Mecha Sonic raises a claw for its quiet answer and holds it until the preceding note has faded.",
+  "@story.scene.s3k_finale_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.p.egg_robo": "Egg Robo clears the abandoned command score away and smooths the concert's final page.",
+  "@story.scene.s3k_finale_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.l.0": "You have removed the Emerald amplifier and my command channel. Still you offer me the lead?",
+  "@story.scene.s3k_finale_intro.l.0": {
+    "description": "Authored say line 0 (ROBOTNIK) in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.l.1": "You wrote a good finale. Play it. I'm saving a spot for the big entrance.",
+  "@story.scene.s3k_finale_intro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.l.2": "I checked the circuit. The music can go through.",
+  "@story.scene.s3k_finale_intro.l.2": {
+    "description": "Authored say line 2 (KNUCKLES) in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.l.3": "I'll give you the count. The quiet answer comes after the big passage.",
+  "@story.scene.s3k_finale_intro.l.3": {
+    "description": "Authored say line 3 (TAILS) in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.l.4": "Robotnik rests his hand on the strings and listens to the count.",
+  "@story.scene.s3k_finale_intro.l.4": {
+    "description": "Authored act line 4 (null) in s3k-finale-intro."
+  },
+  "story.scene.s3k_finale_intro.l.5": "Then let us give them something difficult to dislike.",
+  "@story.scene.s3k_finale_intro.l.5": {
+    "description": "Authored say line 5 (ROBOTNIK) in s3k-finale-intro."
+  },
+  "story.scene.s3k_encore_intro.title": "One more on the island",
+  "@story.scene.s3k_encore_intro.title": {
+    "description": "Career story scene title for s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.p.sonic": "Knuckles picks the slow opening. The rest of us can follow it home.",
+  "@story.scene.s3k_encore_intro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.p.robotnik": "I am contributing the quiet melody, not an apology. Kindly hear the distinction.",
+  "@story.scene.s3k_encore_intro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.p.tails": "The forest leaves a little echo after the chorus. Let's wait for it this time.",
+  "@story.scene.s3k_encore_intro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.p.silver_sonic": "Silver Sonic carries the smallest speaker back toward the nesting patch, leaving a respectful gap.",
+  "@story.scene.s3k_encore_intro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.p.knuckles": "Softly, at first. The nest is still behind your amplifier.",
+  "@story.scene.s3k_encore_intro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.p.mecha_sonic": "Mecha Sonic angles the smallest monitor away from the nest and toward the returning audience.",
+  "@story.scene.s3k_encore_intro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.p.egg_robo": "Egg Robo packs the enormous spotlight and sets a small lantern beside the first music stand.",
+  "@story.scene.s3k_encore_intro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.l.0": "One more set on the island. The small stage, by the clear path.",
+  "@story.scene.s3k_encore_intro.l.0": {
+    "description": "Authored say line 0 (KNUCKLES) in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.l.1": "You inviting us back?",
+  "@story.scene.s3k_encore_intro.l.1": {
+    "description": "Authored say line 1 (SONIC) in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.l.2": "I'm asking for the slow chorus. You never did it here.",
+  "@story.scene.s3k_encore_intro.l.2": {
+    "description": "Authored say line 2 (KNUCKLES) in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.l.3": "We can open with it. No big cabinet this time.",
+  "@story.scene.s3k_encore_intro.l.3": {
+    "description": "Authored say line 3 (TAILS) in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.l.4": "The small cabinet is also mine. I accept your enthusiasm for it.",
+  "@story.scene.s3k_encore_intro.l.4": {
+    "description": "Authored say line 4 (ROBOTNIK) in s3k-encore-intro."
+  },
+  "story.scene.s3k_encore_intro.l.5": "Good. You can carry it.",
+  "@story.scene.s3k_encore_intro.l.5": {
+    "description": "Authored say line 5 (KNUCKLES) in s3k-encore-intro."
+  },
+  "story.scene.s3k_outro.title": "The music gets an encore",
+  "@story.scene.s3k_outro.title": {
+    "description": "Career story scene title for s3k-outro."
+  },
+  "story.scene.s3k_outro.p.sonic": "Next visit, we'll ask where the stage belongs before we roll it in.",
+  "@story.scene.s3k_outro.p.sonic": {
+    "description": "Performer-specific line for sonic in s3k-outro."
+  },
+  "story.scene.s3k_outro.p.robotnik": "The ovation was for the concert. My failed takeover will not be receiving an encore.",
+  "@story.scene.s3k_outro.p.robotnik": {
+    "description": "Performer-specific line for robotnik in s3k-outro."
+  },
+  "story.scene.s3k_outro.p.tails": "I kept the quiet answer in the score. We don't have to fill every space.",
+  "@story.scene.s3k_outro.p.tails": {
+    "description": "Performer-specific line for tails in s3k-outro."
+  },
+  "story.scene.s3k_outro.p.silver_sonic": "Silver Sonic bows to the crowd, then turns and gives the same careful bow to the band.",
+  "@story.scene.s3k_outro.p.silver_sonic": {
+    "description": "Performer-specific line for silver_sonic in s3k-outro."
+  },
+  "story.scene.s3k_outro.p.knuckles": "The island's quiet again. That last chorus can stay a little longer.",
+  "@story.scene.s3k_outro.p.knuckles": {
+    "description": "Performer-specific line for knuckles in s3k-outro."
+  },
+  "story.scene.s3k_outro.p.mecha_sonic": "Mecha Sonic plays the spare answering phrase once more, then closes its case without rushing.",
+  "@story.scene.s3k_outro.p.mecha_sonic": {
+    "description": "Performer-specific line for mecha_sonic in s3k-outro."
+  },
+  "story.scene.s3k_outro.p.egg_robo": "Egg Robo returns the final lantern to the clear path and rolls away the empty cable reel.",
+  "@story.scene.s3k_outro.p.egg_robo": {
+    "description": "Performer-specific line for egg_robo in s3k-outro."
+  },
+  "story.scene.s3k_outro.l.0": "The concert earns its applause. The Emerald stays home, and the command equipment leaves unplugged.",
+  "@story.scene.s3k_outro.l.0": {
+    "description": "Authored act line 0 (null) in s3k-outro."
+  },
+  "story.scene.s3k_outro.l.1": "Good show. No takeover. That's a result I can live with.",
+  "@story.scene.s3k_outro.l.1": {
+    "description": "Authored say line 1 (KNUCKLES) in s3k-outro."
+  },
+  "story.scene.s3k_outro.l.2": "My playing was magnificent. You need not sound surprised.",
+  "@story.scene.s3k_outro.l.2": {
+    "description": "Authored say line 2 (ROBOTNIK) in s3k-outro."
+  },
+  "story.scene.s3k_outro.l.3": "I'm not. That's why I wanted to hear the finale.",
+  "@story.scene.s3k_outro.l.3": {
+    "description": "Authored say line 3 (SONIC) in s3k-outro."
+  },
+  "story.scene.s3k_outro.l.4": "The little answer after it was good, too.",
+  "@story.scene.s3k_outro.l.4": {
+    "description": "Authored say line 4 (TAILS) in s3k-outro."
+  },
+  "story.scene.s3k_outro.l.5": "Leave a space. You'll hear it from the forest.",
+  "@story.scene.s3k_outro.l.5": {
+    "description": "Authored say line 5 (KNUCKLES) in s3k-outro."
+  },
+  "title.live_at": "LIVE AT {venue}",
+  "@title.live_at": {
+    "description": "Venue caption in the lower right of the Sitar Hero title stage.",
+    "placeholders": {
+      "venue": {
+        "type": "String",
+        "example": "GREEN HILL"
+      }
+    }
+  }
+}

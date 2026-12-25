@@ -47,7 +47,8 @@ final class FbzS1DonationSqueezeAssist {
             return;
         }
         boolean donationActive = CrossGameFeatureProvider.isActive();
-        boolean spindashEnabled = rules.playerCapability().spindashEnabled();
+        boolean spindashEnabled = rules.playerCapability().spindashEnabled()
+                || rules.playerCapability().timedChargeMoves();
         boolean ordinaryRightDownRolling = !player.getAir()
                 && player.getRolling() && !player.getSpindash()
                 && player.isRightPressed() && player.isDownPressed();

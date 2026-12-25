@@ -319,7 +319,7 @@ final class CampfirePicture extends EventPicture {
                     EventActors.sparkle(shell, c, fx + (float) Math.cos(a) * 20, fireFloor - 20
                             + (float) Math.sin(a) * 12, (r + k * 6) % 24);
                 }
-                EventActors.number(shell, c, "+" + amount, "MAX HP", Colors.TEXT_GOOD, x + HERO_X + 6,
+                EventActors.number(shell, c, "+" + amount, shell.tr("pic.max_hp"), Colors.TEXT_GOOD, x + HERO_X + 6,
                         heroFloor - 56, x, r - 10, 60);
             }
             case CardRarity.BASIC -> {

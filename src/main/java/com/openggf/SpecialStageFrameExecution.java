@@ -4,6 +4,9 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.*;
+import com.openggf.game.internal.AttractDemoPlayback;
+import com.openggf.game.internal.NativeSpecialStageFrame;
+import com.openggf.game.internal.NativeSpecialStageStartup;
 import com.openggf.game.rewind.LiveRewindManager;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame;
 import com.openggf.game.resources.PlcLifecyclePhase;
@@ -17,6 +20,20 @@ import java.util.function.IntPredicate;
 /** Executes one captured special-stage frame without owning visit/progress state. */
 final class SpecialStageFrameExecution {
     private SpecialStageFrameExecution() { }
+
+    /** The half-pipe's post-finish tail still belongs to the recorded stage
+     * (s2.asm:6795-6800). A lag interrupt cannot retire display transfers or
+     * execute another results scan (s2.asm:483-484). */
+    static boolean serviceSkippedResultsFrame(GameLoopSpecialStageLifecycle.Host host) {
+        var session = TraceSessionLauncher.active();
+        if (session == null || !session.isRunSession() || !session.shouldSkipCurrentSpecialStageTick()) {
+            return false;
+        }
+        session.skippedSpecialStagePlcPhase().ifPresent(phase ->
+                LevelFrameStep.serviceVBlankOnly(
+                        LevelFrameContext.from(host.boundGameplayContext()), host.plcFrame(), phase));
+        return true;
+    }
 
     static void updateCapturedFrame(SpecialStageProvider provider,
                        SonicConfigurationService config,
@@ -34,7 +51,22 @@ final class SpecialStageFrameExecution {
                        BooleanSupplier rewindable,
                        LiveRewindManager rewind,
                        GameMode currentMode,
-                       Consumer<Boolean> enterResults) {
+                       Consumer<Boolean> enterResults,
+                       AttractDemoPlayback demo) {
+        TraceSessionLauncher session = demo == null ? TraceSessionLauncher.active() : null;
+        if (provider instanceof NativeSpecialStageStartup startup
+                && startup.startupPhase() != NativeSpecialStageStartup.Phase.NONE) {
+            if (session != null) session.applySpecialStageTraceInputIfActive(input);
+            if (startup.startupPhase() == NativeSpecialStageStartup.Phase.MASKED_SETUP) {
+                startup.continueMaskedSetup();
+            } else {
+                var context = LevelFrameContext.from(gameplayMode);
+                LevelFrameStep.serviceSpecialStageFirstWait(context, plcFrame, updateInput, startup::completeFirstWait);
+                presentation.update(provider, fadeManager, playStageMusic, gameplayMode.plcFrameLifecycle());
+            }
+            if (session != null) session.advanceSpecialStageTraceCursorIfActive(input, false);
+            return;
+        }
         SpecialStageDebugCapabilities capabilities =
                 SpecialStageDebugCapabilities.orNone(provider.debugCapabilities());
         if (capabilities.stageSelection()
@@ -63,7 +95,6 @@ final class SpecialStageFrameExecution {
         }
         updateDebugNavigation(provider, capabilities, config, debugKeyPressed);
 
-        TraceSessionLauncher session = TraceSessionLauncher.active();
         if (session != null) session.applySpecialStageTraceInputIfActive(input);
         boolean skipTick = session != null && session.shouldSkipCurrentSpecialStageTick();
         if (!skipTick) {
@@ -77,22 +108,31 @@ final class SpecialStageFrameExecution {
                 provider.setLagCompensation(0);
             }
             GameLoop.SpecialStageObservationPacing resolvedPacing = installed;
-            LevelFrameStep.executeHardwareTimedObjectScan(
+            LevelFrameStep.executeHardwareTimedSpecialStageScan(
                     LevelFrameContext.from(gameplayMode), plcFrame,
                     PlcLifecyclePhase.orElse(provider.specialStagePlcLifecyclePhase(),
-                            PlcLifecyclePhase.SPECIAL_STAGE),
-                    () -> com.openggf.game.internal.NativeSpecialStageFrame.step(provider,
-                            gameplayMode.getWorldSession(), () -> updateProvider(provider, resolvedPacing, updateInput)));
+                            PlcLifecyclePhase.SPECIAL_STAGE), provider,
+                    () -> {
+                        Runnable stage = () -> NativeSpecialStageFrame.step(provider,
+                                gameplayMode.getWorldSession(), () -> updateProvider(provider, resolvedPacing, updateInput));
+                        if (demo == null) {
+                            stage.run();
+                        } else {
+                            demo.stepSpecialStage(input, GameServices.graphics(),
+                                    !presentation.isPending() && !fadeManager.isActive(),
+                                    provider, stage);
+                        }
+                    });
         } else if (session.skippedSpecialStagePlcPhase().isPresent()) {
             LevelFrameStep.serviceVBlankOnly(LevelFrameContext.from(gameplayMode), plcFrame,
                     session.skippedSpecialStagePlcPhase().orElseThrow());
         }
         presentation.update(provider, fadeManager, playStageMusic, gameplayMode.plcFrameLifecycle());
         if (session != null) session.advanceSpecialStageTraceCursorIfActive(input);
-        if (rewindable.getAsBoolean() && session == null) {
+        if (demo == null && rewindable.getAsBoolean() && session == null) {
             rewind.recordExternalFrame(gameplayMode, currentMode, provider, false, input, false);
         }
-        if (provider.isFinished() && (session == null || !session.isSpecialStageSession())) {
+        if (demo == null && provider.isFinished() && (session == null || !session.isSpecialStageSession())) {
             if (TraceSessionLauncher.shouldDeferRunModeBoundaryCommit()) {
                 return;
             }

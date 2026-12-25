@@ -132,6 +132,39 @@ class TestBlipResamplerTailSnapshot {
         assertEquals(liveOut, restoredOut);
     }
 
+    @Test
+    void restoreKeepsPendingImpulseAfterStereoSilence() {
+        BlipResampler live = new BlipResampler(INPUT_RATE, OUTPUT_RATE);
+        BlipResampler restored = new BlipResampler(INPUT_RATE, OUTPUT_RATE);
+        for (int input = 0; input < 64; input++) {
+            live.addInputSample(0, input == 40 ? 20_000 : 0);
+            restored.addInputSample(0, 0);
+        }
+        var backup = new BlipResampler.MutationBackup();
+        live.captureMutation(backup);
+        var snapshot = live.captureSnapshot();
+        restored.restoreSnapshot(snapshot);
+        boolean heardImpulse = false;
+        while (live.hasOutputSample()) {
+            assertTrue(restored.hasOutputSample());
+            long packed = live.getOutputStereoPacked();
+            heardImpulse |= (int) packed != 0;
+            assertEquals(packed, restored.getOutputStereoPacked());
+            live.advanceOutput();
+            restored.advanceOutput();
+        }
+        assertTrue(heardImpulse);
+
+        live.restoreSnapshot(snapshot);
+        restored.restoreMutation(backup);
+        while (live.hasOutputSample()) {
+            assertTrue(restored.hasOutputSample());
+            assertEquals(live.getOutputStereoPacked(), restored.getOutputStereoPacked());
+            live.advanceOutput();
+            restored.advanceOutput();
+        }
+    }
+
     /**
      * Feeds deterministic pseudo-random input for sample indices
      * [from, to), draining output whenever available (normal usage pattern),

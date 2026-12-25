@@ -72,4 +72,9 @@ public final class S3kSlotExitSequence {
 
     /** loc_4BC1E's {@code st (Palette_cycle_counters+$00).w}, written at the trigger. */
     public boolean stopsPaletteCycle() { return inFade; }
+
+    /** LevelLoop (sonic3k.asm:7916-7927) runs Animate_Palette before Process_Sprites. */
+    boolean paletteCycleWasStoppedAtDispatchEntry() {
+        return inFade && fadeTimer < FADE_FRAMES;
+    }
 }

@@ -1,0 +1,641 @@
+{
+  "@@locale": "en",
+  "mod.name": "Mutator Lab",
+  "@mod.name": {
+    "description": "Display name of the Example Mutators / Mutator Lab mod."
+  },
+  "mod.description": "The original Mutator Lab catalogue for Sonic 1, Sonic 2 and Sonic 3 & Knuckles, with common per-option lifecycle settings, native ROM title/art/sound, pause/resume/restart and session rewind.",
+  "@mod.description": {
+    "description": "Mod list description of Mutator Lab."
+  },
+  "lab.patch.display_name": "Mutator Lab / {game}",
+  "@lab.patch.display_name": {
+    "description": "Game patch display name in the hub.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "lab.screen.title": "MUTATOR LAB",
+  "@lab.screen.title": {
+    "description": "Title heading on the MutatorConfigurationScreen (must be 28 characters or fewer)."
+  },
+  "lab.start_zone": "Start {zone}",
+  "@lab.start_zone": {
+    "description": "Start button label on the Mutator Lab screen.",
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "lab.location.named": "{game} / {zone} {act}",
+  "@lab.location.named": {
+    "description": "Location label for zone 1 with a named zone.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      },
+      "act": {
+        "type": "int"
+      }
+    }
+  },
+  "lab.location.zone": "{game} / Zone {zone} {act}",
+  "@lab.location.zone": {
+    "description": "Location label for numbered zones beyond zone 1.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "int"
+      },
+      "act": {
+        "type": "int"
+      }
+    }
+  },
+  "lab.unavailable.no_bonus_stages": "{game} has no bonus stages. This switch applies to Sonic 3 & Knuckles.",
+  "@lab.unavailable.no_bonus_stages": {
+    "description": "Unavailability reason for No Bonus Stages outside Sonic 3 & Knuckles.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "lab.unavailable.beta_flight": "Beta Flight is for Knuckles in Sonic 3 & Knuckles.",
+  "@lab.unavailable.beta_flight": {
+    "description": "Unavailability reason for Beta Flight outside Sonic 3 & Knuckles."
+  },
+  "lab.unavailable.unknown_monitor": "Unknown native monitor type.",
+  "@lab.unavailable.unknown_monitor": {
+    "description": "Unavailability reason when a monitor option ID is unknown."
+  },
+  "lab.unavailable.monitor_not_present": "This monitor type is not present in {game}.",
+  "@lab.unavailable.monitor_not_present": {
+    "description": "Unavailability reason when a monitor type does not exist in the selected game.",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "mutator.gravity.title": "Gravity",
+  "@mutator.gravity.title": {
+    "description": "Title of the Gravity mutator."
+  },
+  "mutator.gravity.description": "Scale Sonic's dry fall acceleration. Jumps, water, hurt and scripted motion stay native.",
+  "@mutator.gravity.description": {
+    "description": "Description of the Gravity mutator."
+  },
+  "mutator.gravity.percent.label": "Fall acceleration",
+  "@mutator.gravity.percent.label": {
+    "description": "Option label for Gravity percent slider."
+  },
+  "mutator.gravity.percent.help": "25 to 200 percent of native fall acceleration (gold mark: 100). Jump impulse stays native.",
+  "@mutator.gravity.percent.help": {
+    "description": "Option help for Gravity percent slider."
+  },
+  "mutator.ringfall.title": "Ringfall Manipulator",
+  "@mutator.ringfall.title": {
+    "description": "Title of the Ringfall Manipulator mutator."
+  },
+  "mutator.ringfall.description": "Choose how many recoverable rings you drop when hurt. You still lose your full ring inventory.",
+  "@mutator.ringfall.description": {
+    "description": "Description of the Ringfall Manipulator mutator."
+  },
+  "mutator.ringfall.percent.label": "Rings dropped",
+  "@mutator.ringfall.percent.label": {
+    "description": "Option label for Ringfall percent slider."
+  },
+  "mutator.ringfall.percent.help": "Percentage of the native scatter (at most 32), or of every ring held with Drop full inventory.",
+  "@mutator.ringfall.percent.help": {
+    "description": "Option help for Ringfall percent slider."
+  },
+  "mutator.ringfall.full.label": "Drop full inventory",
+  "@mutator.ringfall.full.label": {
+    "description": "Option label for Ringfall full inventory checkbox."
+  },
+  "mutator.ringfall.full.help": "Remove the native 32-ring limit: every ring you held can bounce out to be recollected.",
+  "@mutator.ringfall.full.help": {
+    "description": "Option help for Ringfall full inventory checkbox."
+  },
+  "mutator.ringfall.capped.label": "Use a hard cap",
+  "@mutator.ringfall.capped.label": {
+    "description": "Option label for Ringfall hard cap checkbox."
+  },
+  "mutator.ringfall.capped.help": "Limit the recoverable scatter even when the percentage would produce more.",
+  "@mutator.ringfall.capped.help": {
+    "description": "Option help for Ringfall hard cap checkbox."
+  },
+  "mutator.ringfall.cap.label": "Maximum dropped",
+  "@mutator.ringfall.cap.label": {
+    "description": "Option label for Ringfall maximum dropped slider."
+  },
+  "mutator.ringfall.cap.help": "Used only while the hard-cap checkbox is on. Applies to each new spill.",
+  "@mutator.ringfall.cap.help": {
+    "description": "Option help for Ringfall maximum dropped slider."
+  },
+  "mutator.big-head.title": "Big Head Mode",
+  "@mutator.big-head.title": {
+    "description": "Title of the Big Head Mode mutator."
+  },
+  "mutator.big-head.description": "Enlarge selected heads; body and hitbox stay native. Mix targets independently.",
+  "@mutator.big-head.description": {
+    "description": "Description of the Big Head Mode mutator."
+  },
+  "mutator.big-head.percent.label": "Head size",
+  "@mutator.big-head.percent.label": {
+    "description": "Option label for Big Head size slider."
+  },
+  "mutator.big-head.percent.help": "100 to 200 percent about the neck. With Scale with rings, this is the size at 100 rings.",
+  "@mutator.big-head.percent.help": {
+    "description": "Option help for Big Head size slider."
+  },
+  "mutator.big-head.rings.label": "Scale with rings",
+  "@mutator.big-head.rings.label": {
+    "description": "Option label for Big Head scale-with-rings checkbox."
+  },
+  "mutator.big-head.rings.help": "Normal size at 0 rings, growing to Head size at 100 rings. Losing rings shrinks it.",
+  "@mutator.big-head.rings.help": {
+    "description": "Option help for Big Head scale-with-rings checkbox."
+  },
+  "mutator.big-head.player.label": "Player",
+  "@mutator.big-head.player.label": {
+    "description": "Option label for Big Head player checkbox."
+  },
+  "mutator.big-head.player.help": "Affect the character you control. Stealth also hides its head.",
+  "@mutator.big-head.player.help": {
+    "description": "Option help for Big Head player checkbox."
+  },
+  "mutator.big-head.sidekicks.label": "Sidekicks",
+  "@mutator.big-head.sidekicks.label": {
+    "description": "Option label for Big Head sidekicks checkbox."
+  },
+  "mutator.big-head.sidekicks.help": "Affect team companions, independently of the player.",
+  "@mutator.big-head.sidekicks.help": {
+    "description": "Option help for Big Head sidekicks checkbox."
+  },
+  "mutator.big-head.badniks.label": "Badniks",
+  "@mutator.big-head.badniks.label": {
+    "description": "Option label for Big Head badniks checkbox."
+  },
+  "mutator.big-head.badniks.help": "Affect robot enemy heads; projectiles and collision stay native.",
+  "@mutator.big-head.badniks.help": {
+    "description": "Option help for Big Head badniks checkbox."
+  },
+  "mutator.big-head.bosses.label": "Bosses",
+  "@mutator.big-head.bosses.label": {
+    "description": "Option label for Big Head bosses checkbox."
+  },
+  "mutator.big-head.bosses.help": "Affect boss heads; vehicles, weapons and collision stay native.",
+  "@mutator.big-head.bosses.help": {
+    "description": "Option help for Big Head bosses checkbox."
+  },
+  "mutator.stealth.title": "Stealth",
+  "@mutator.stealth.title": {
+    "description": "Title of the Stealth mutator."
+  },
+  "mutator.stealth.description": "Hide the player sprite; attached effects are a separate option. Hits, HUD and sound remain.",
+  "@mutator.stealth.description": {
+    "description": "Description of the Stealth mutator."
+  },
+  "mutator.stealth.target.label": "Target",
+  "@mutator.stealth.target.label": {
+    "description": "Option label for Stealth target choice."
+  },
+  "mutator.stealth.target.help": "Hide the leader or all supported native members of your team.",
+  "@mutator.stealth.target.help": {
+    "description": "Option help for Stealth target choice."
+  },
+  "mutator.stealth.target.choice.leader": "Leader",
+  "@mutator.stealth.target.choice.leader": {
+    "description": "Choice label for Stealth target=leader."
+  },
+  "mutator.stealth.target.choice.all_team": "Whole team",
+  "@mutator.stealth.target.choice.all_team": {
+    "description": "Choice label for Stealth target=all_team."
+  },
+  "mutator.stealth.effects.label": "Hide attached effects",
+  "@mutator.stealth.effects.label": {
+    "description": "Option label for Stealth attached effects checkbox."
+  },
+  "mutator.stealth.effects.help": "Also hide shield, spindash dust and invincibility stars; skid puffs stay.",
+  "@mutator.stealth.effects.help": {
+    "description": "Option help for Stealth attached effects checkbox."
+  },
+  "mutator.no-powerups.title": "No Powerups",
+  "@mutator.no-powerups.title": {
+    "description": "Title of the No Powerups mutator."
+  },
+  "mutator.no-powerups.description": "Remove checked monitors on a full restart. One you stand on stays until then.",
+  "@mutator.no-powerups.description": {
+    "description": "Description of the No Powerups mutator."
+  },
+  "mutator.no-powerups.life.label": "Extra life",
+  "@mutator.no-powerups.life.label": {
+    "description": "Monitor checkbox label for life."
+  },
+  "mutator.no-powerups.life.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.life.help": {
+    "description": "Monitor checkbox help for life."
+  },
+  "mutator.no-powerups.rings.label": "Ten rings",
+  "@mutator.no-powerups.rings.label": {
+    "description": "Monitor checkbox label for rings."
+  },
+  "mutator.no-powerups.rings.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.rings.help": {
+    "description": "Monitor checkbox help for rings."
+  },
+  "mutator.no-powerups.speed_shoes.label": "Speed shoes",
+  "@mutator.no-powerups.speed_shoes.label": {
+    "description": "Monitor checkbox label for speed_shoes."
+  },
+  "mutator.no-powerups.speed_shoes.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.speed_shoes.help": {
+    "description": "Monitor checkbox help for speed_shoes."
+  },
+  "mutator.no-powerups.invincibility.label": "Invincibility",
+  "@mutator.no-powerups.invincibility.label": {
+    "description": "Monitor checkbox label for invincibility."
+  },
+  "mutator.no-powerups.invincibility.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.invincibility.help": {
+    "description": "Monitor checkbox help for invincibility."
+  },
+  "mutator.no-powerups.basic_shield.label": "Basic shield",
+  "@mutator.no-powerups.basic_shield.label": {
+    "description": "Monitor checkbox label for basic_shield."
+  },
+  "mutator.no-powerups.basic_shield.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.basic_shield.help": {
+    "description": "Monitor checkbox help for basic_shield."
+  },
+  "mutator.no-powerups.fire_shield.label": "Fire shield",
+  "@mutator.no-powerups.fire_shield.label": {
+    "description": "Monitor checkbox label for fire_shield."
+  },
+  "mutator.no-powerups.fire_shield.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.fire_shield.help": {
+    "description": "Monitor checkbox help for fire_shield."
+  },
+  "mutator.no-powerups.lightning_shield.label": "Lightning shield",
+  "@mutator.no-powerups.lightning_shield.label": {
+    "description": "Monitor checkbox label for lightning_shield."
+  },
+  "mutator.no-powerups.lightning_shield.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.lightning_shield.help": {
+    "description": "Monitor checkbox help for lightning_shield."
+  },
+  "mutator.no-powerups.bubble_shield.label": "Bubble shield",
+  "@mutator.no-powerups.bubble_shield.label": {
+    "description": "Monitor checkbox label for bubble_shield."
+  },
+  "mutator.no-powerups.bubble_shield.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.bubble_shield.help": {
+    "description": "Monitor checkbox help for bubble_shield."
+  },
+  "mutator.no-powerups.eggman.label": "Eggman",
+  "@mutator.no-powerups.eggman.label": {
+    "description": "Monitor checkbox label for eggman."
+  },
+  "mutator.no-powerups.eggman.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.eggman.help": {
+    "description": "Monitor checkbox help for eggman."
+  },
+  "mutator.no-powerups.super.label": "Super monitor",
+  "@mutator.no-powerups.super.label": {
+    "description": "Monitor checkbox label for super."
+  },
+  "mutator.no-powerups.super.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.super.help": {
+    "description": "Monitor checkbox help for super."
+  },
+  "mutator.no-powerups.static.label": "Static monitor",
+  "@mutator.no-powerups.static.label": {
+    "description": "Monitor checkbox label for static."
+  },
+  "mutator.no-powerups.static.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.static.help": {
+    "description": "Monitor checkbox help for static."
+  },
+  "mutator.no-powerups.s_monitor.label": "S monitor",
+  "@mutator.no-powerups.s_monitor.label": {
+    "description": "Monitor checkbox label for s_monitor."
+  },
+  "mutator.no-powerups.s_monitor.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.s_monitor.help": {
+    "description": "Monitor checkbox help for s_monitor."
+  },
+  "mutator.no-powerups.goggles.label": "Goggles",
+  "@mutator.no-powerups.goggles.label": {
+    "description": "Monitor checkbox label for goggles."
+  },
+  "mutator.no-powerups.goggles.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.goggles.help": {
+    "description": "Monitor checkbox help for goggles."
+  },
+  "mutator.no-powerups.teleport.label": "Teleport",
+  "@mutator.no-powerups.teleport.label": {
+    "description": "Monitor checkbox label for teleport."
+  },
+  "mutator.no-powerups.teleport.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.teleport.help": {
+    "description": "Monitor checkbox help for teleport."
+  },
+  "mutator.no-powerups.random.label": "Random monitor",
+  "@mutator.no-powerups.random.label": {
+    "description": "Monitor checkbox label for random."
+  },
+  "mutator.no-powerups.random.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.random.help": {
+    "description": "Monitor checkbox help for random."
+  },
+  "mutator.no-powerups.broken_shell.label": "Broken shells",
+  "@mutator.no-powerups.broken_shell.label": {
+    "description": "Monitor checkbox label for broken_shell."
+  },
+  "mutator.no-powerups.broken_shell.help": "Remove this monitor type on the next full load. Unsupported types are unavailable.",
+  "@mutator.no-powerups.broken_shell.help": {
+    "description": "Monitor checkbox help for broken_shell."
+  },
+  "mutator.no-checkpoints.title": "No Checkpoints",
+  "@mutator.no-checkpoints.title": {
+    "description": "Title of the No Checkpoints mutator."
+  },
+  "mutator.no-checkpoints.description": "Death returns to the act start. Posts and stage-entry return positions still work.",
+  "@mutator.no-checkpoints.description": {
+    "description": "Description of the No Checkpoints mutator."
+  },
+  "mutator.no-rings.title": "No Rings",
+  "@mutator.no-rings.title": {
+    "description": "Title of the No Rings mutator."
+  },
+  "mutator.no-rings.description": "Remove main-level rings and ring rewards on a full load. Stage puzzles keep their rings.",
+  "@mutator.no-rings.description": {
+    "description": "Description of the No Rings mutator."
+  },
+  "mutator.game-speed.title": "Game Speed Modifier",
+  "@mutator.game-speed.title": {
+    "description": "Title of the Game Speed Modifier mutator."
+  },
+  "mutator.game-speed.description": "Quarter speed up to four times speed. Physics run in whole native steps.",
+  "@mutator.game-speed.description": {
+    "description": "Description of the Game Speed Modifier mutator."
+  },
+  "mutator.game-speed.percent.label": "Game speed",
+  "@mutator.game-speed.percent.label": {
+    "description": "Option label for Game Speed slider."
+  },
+  "mutator.game-speed.percent.help": "25 to 400 percent. Jump presses wait for a native step during slow motion.",
+  "@mutator.game-speed.percent.help": {
+    "description": "Option help for Game Speed slider."
+  },
+  "mutator.game-speed.audio.label": "Audio follows speed",
+  "@mutator.game-speed.audio.label": {
+    "description": "Option label for Game Speed audio checkbox."
+  },
+  "mutator.game-speed.audio.help": "Change music and sound speed/pitch with play. Off keeps audio at its normal rate.",
+  "@mutator.game-speed.audio.help": {
+    "description": "Option help for Game Speed audio checkbox."
+  },
+  "mutator.no-special-stages.title": "No Special Stages",
+  "@mutator.no-special-stages.title": {
+    "description": "Title of the No Special Stages mutator."
+  },
+  "mutator.no-special-stages.description": "Prevent new special-stage or sanctuary entry. An entry already accepted finishes normally.",
+  "@mutator.no-special-stages.description": {
+    "description": "Description of the No Special Stages mutator."
+  },
+  "mutator.no-bonus-stages.title": "No Bonus Stages",
+  "@mutator.no-bonus-stages.title": {
+    "description": "Title of the No Bonus Stages mutator."
+  },
+  "mutator.no-bonus-stages.description": "Prevent new Sonic 3 & Knuckles bonus-stage entry. Checkpoints and specials are separate.",
+  "@mutator.no-bonus-stages.description": {
+    "description": "Description of the No Bonus Stages mutator."
+  },
+  "mutator.violent-explosions.title": "Violent Explosions",
+  "@mutator.violent-explosions.title": {
+    "description": "Title of the Violent Explosions mutator."
+  },
+  "mutator.violent-explosions.description": "Badnik defeats bounce you higher. Blasts, bosses and other hazards stay native.",
+  "@mutator.violent-explosions.description": {
+    "description": "Description of the Violent Explosions mutator."
+  },
+  "mutator.violent-explosions.percent.label": "Defeat knockback",
+  "@mutator.violent-explosions.percent.label": {
+    "description": "Option label for Violent Explosions knockback slider."
+  },
+  "mutator.violent-explosions.percent.help": "150 to 300 percent of the native vertical rebound. Horizontal speed stays native.",
+  "@mutator.violent-explosions.percent.help": {
+    "description": "Option help for Violent Explosions knockback slider."
+  },
+  "mutator.violent-explosions.cap.label": "Vertical speed cap",
+  "@mutator.violent-explosions.cap.label": {
+    "description": "Option label for Violent Explosions vertical speed cap slider."
+  },
+  "mutator.violent-explosions.cap.help": "Bound the amplified vertical rebound in pixels per native tick.",
+  "@mutator.violent-explosions.cap.help": {
+    "description": "Option help for Violent Explosions vertical speed cap slider."
+  },
+  "mutator.homing-attack.title": "Homing Attack",
+  "@mutator.homing-attack.title": {
+    "description": "Title of the Homing Attack mutator."
+  },
+  "mutator.homing-attack.description": "Jump again in the air to home in on the nearest boss, badnik or breakable. No target: forward air dash.",
+  "@mutator.homing-attack.description": {
+    "description": "Description of the Homing Attack mutator."
+  },
+  "mutator.homing-attack.mode.label": "Mode",
+  "@mutator.homing-attack.mode.label": {
+    "description": "Option label for Homing Attack mode choice."
+  },
+  "mutator.homing-attack.mode.help": "Homing strikes like a jump. Instagib adds a fire trail, one-hit bosses and enemies blown apart.",
+  "@mutator.homing-attack.mode.help": {
+    "description": "Option help for Homing Attack mode choice."
+  },
+  "mutator.homing-attack.mode.choice.homing": "Homing",
+  "@mutator.homing-attack.mode.choice.homing": {
+    "description": "Choice label for Homing Attack mode=homing."
+  },
+  "mutator.homing-attack.mode.choice.instagib": "Instagib",
+  "@mutator.homing-attack.mode.choice.instagib": {
+    "description": "Choice label for Homing Attack mode=instagib."
+  },
+  "mutator.homing-attack.sonic.label": "Sonic",
+  "@mutator.homing-attack.sonic.label": {
+    "description": "Option label for Homing Attack Sonic checkbox."
+  },
+  "mutator.homing-attack.sonic.help": "Sonic can home in while leading the team.",
+  "@mutator.homing-attack.sonic.help": {
+    "description": "Option help for Homing Attack Sonic checkbox."
+  },
+  "mutator.homing-attack.tails.label": "Tails",
+  "@mutator.homing-attack.tails.label": {
+    "description": "Option label for Homing Attack Tails checkbox."
+  },
+  "mutator.homing-attack.tails.help": "Tails can home in while leading; with no target he still flies.",
+  "@mutator.homing-attack.tails.help": {
+    "description": "Option help for Homing Attack Tails checkbox."
+  },
+  "mutator.homing-attack.knuckles.label": "Knuckles",
+  "@mutator.homing-attack.knuckles.label": {
+    "description": "Option label for Homing Attack Knuckles checkbox."
+  },
+  "mutator.homing-attack.knuckles.help": "Knuckles can home in while leading; with no target he still glides.",
+  "@mutator.homing-attack.knuckles.help": {
+    "description": "Option help for Homing Attack Knuckles checkbox."
+  },
+  "mutator.beta-flight.title": "Beta Flight",
+  "@mutator.beta-flight.title": {
+    "description": "Title of the Beta Flight mutator."
+  },
+  "mutator.beta-flight.description": "Knuckles flies like the unused object in the Dec 1993 Sonic 3 CES cartridge: press jump to flap, no time limit. Steering only turns him; he keeps his launch speed.",
+  "@mutator.beta-flight.description": {
+    "description": "Description of the Beta Flight mutator."
+  },
+  "mutator.beta-flight.fixed-steering.label": "Fixed Steering",
+  "@mutator.beta-flight.fixed-steering.label": {
+    "description": "Option label for Beta Flight Fixed Steering checkbox."
+  },
+  "mutator.beta-flight.fixed-steering.help": "Left and right speed him up and slow him down in flight. Off keeps the cartridge's steering, which only turns him.",
+  "@mutator.beta-flight.fixed-steering.help": {
+    "description": "Option help for Beta Flight Fixed Steering checkbox."
+  },
+  "mutator.beta-flight.super-jump.label": "Super Jump",
+  "@mutator.beta-flight.super-jump.label": {
+    "description": "Option label for Beta Flight Super Jump checkbox."
+  },
+  "mutator.beta-flight.super-jump.help": "Super and Hyper Knuckles jump higher, as the CES object does. Off keeps the S&K jump.",
+  "@mutator.beta-flight.super-jump.help": {
+    "description": "Option help for Beta Flight Super Jump checkbox."
+  },
+  "mutator.start-rings.title": "Start with Rings",
+  "@mutator.start-rings.title": {
+    "description": "Title of the Start with Rings mutator."
+  },
+  "mutator.start-rings.description": "Begin every act and every life with rings. Reaching 100 or 200 this way gives no extra life.",
+  "@mutator.start-rings.description": {
+    "description": "Description of the Start with Rings mutator."
+  },
+  "mutator.start-rings.rings.label": "Rings",
+  "@mutator.start-rings.rings.label": {
+    "description": "Option label for Start with Rings count slider."
+  },
+  "mutator.start-rings.rings.help": "Rings added at the start of each act and life.",
+  "@mutator.start-rings.rings.help": {
+    "description": "Option help for Start with Rings count slider."
+  },
+  "mutator.start-rings.delay.label": "Delay",
+  "@mutator.start-rings.delay.label": {
+    "description": "Option label for Start with Rings delay slider."
+  },
+  "mutator.start-rings.delay.help": "Seconds of play before the rings arrive. 0 gives them at once.",
+  "@mutator.start-rings.delay.help": {
+    "description": "Option help for Start with Rings delay slider."
+  },
+  "mutator.start-time.title": "Start with Time",
+  "@mutator.start-time.title": {
+    "description": "Title of the Start with Time mutator."
+  },
+  "mutator.start-time.description": "Begin each act with time already on the clock. A checkpoint restart keeps the checkpoint's time.",
+  "@mutator.start-time.description": {
+    "description": "Description of the Start with Time mutator."
+  },
+  "mutator.start-time.seconds.label": "Time on the clock",
+  "@mutator.start-time.seconds.label": {
+    "description": "Option label for Start with Time seconds slider."
+  },
+  "mutator.start-time.seconds.help": "Seconds at the act start: 300 is 5:00, 570 is 9:30, 30 seconds before time over.",
+  "@mutator.start-time.seconds.help": {
+    "description": "Option help for Start with Time seconds slider."
+  },
+  "mutator.start-score.title": "Start with Score",
+  "@mutator.start-score.title": {
+    "description": "Title of the Start with Score mutator."
+  },
+  "mutator.start-score.description": "Begin a new game with points already scored. Applies when a new game starts.",
+  "@mutator.start-score.description": {
+    "description": "Description of the Start with Score mutator."
+  },
+  "mutator.start-score.score.label": "Score",
+  "@mutator.start-score.score.label": {
+    "description": "Option label for Start with Score slider."
+  },
+  "mutator.start-score.score.help": "Points at the start of a new game, in steps of 10.",
+  "@mutator.start-score.score.help": {
+    "description": "Option help for Start with Score slider."
+  },
+  "mutator.start-lives.title": "Start with Lives",
+  "@mutator.start-lives.title": {
+    "description": "Title of the Start with Lives mutator."
+  },
+  "mutator.start-lives.description": "Begin a new game with a chosen number of lives. Applies when a new game starts.",
+  "@mutator.start-lives.description": {
+    "description": "Description of the Start with Lives mutator."
+  },
+  "mutator.start-lives.lives.label": "Lives",
+  "@mutator.start-lives.lives.label": {
+    "description": "Option label for Start with Lives slider."
+  },
+  "mutator.start-lives.lives.help": "Lives at the start of a new game, up to the counter's 99.",
+  "@mutator.start-lives.lives.help": {
+    "description": "Option help for Start with Lives slider."
+  },
+  "mutator.hungry-for-rings.title": "Hungry for Rings",
+  "@mutator.hungry-for-rings.title": {
+    "description": "Title of the Hungry for Rings mutator."
+  },
+  "mutator.hungry-for-rings.description": "After a grace period you lose rings over time. Stay low on rings too long and you die.",
+  "@mutator.hungry-for-rings.description": {
+    "description": "Description of the Hungry for Rings mutator."
+  },
+  "mutator.hungry-for-rings.grace.label": "Grace period",
+  "@mutator.hungry-for-rings.grace.label": {
+    "description": "Option label for Hungry for Rings grace slider."
+  },
+  "mutator.hungry-for-rings.grace.help": "Seconds of play at each act and life start before rings drain.",
+  "@mutator.hungry-for-rings.grace.help": {
+    "description": "Option help for Hungry for Rings grace slider."
+  },
+  "mutator.hungry-for-rings.loss.label": "Rings lost",
+  "@mutator.hungry-for-rings.loss.label": {
+    "description": "Option label for Hungry for Rings loss slider."
+  },
+  "mutator.hungry-for-rings.loss.help": "Rings taken at each drain step.",
+  "@mutator.hungry-for-rings.loss.help": {
+    "description": "Option help for Hungry for Rings loss slider."
+  },
+  "mutator.hungry-for-rings.period.label": "Drain every",
+  "@mutator.hungry-for-rings.period.label": {
+    "description": "Option label for Hungry for Rings period slider."
+  },
+  "mutator.hungry-for-rings.period.help": "Seconds between drain steps.",
+  "@mutator.hungry-for-rings.period.help": {
+    "description": "Option help for Hungry for Rings period slider."
+  },
+  "mutator.hungry-for-rings.threshold.label": "Starving at",
+  "@mutator.hungry-for-rings.threshold.label": {
+    "description": "Option label for Hungry for Rings starving threshold slider."
+  },
+  "mutator.hungry-for-rings.threshold.help": "Holding this many rings or fewer starts the red countdown.",
+  "@mutator.hungry-for-rings.threshold.help": {
+    "description": "Option help for Hungry for Rings starving threshold slider."
+  },
+  "mutator.hungry-for-rings.starve.label": "Starve after",
+  "@mutator.hungry-for-rings.starve.label": {
+    "description": "Option label for Hungry for Rings starve countdown slider."
+  },
+  "mutator.hungry-for-rings.starve.help": "Seconds at or under the starving count before you die.",
+  "@mutator.hungry-for-rings.starve.help": {
+    "description": "Option help for Hungry for Rings starve countdown slider."
+  }
+}

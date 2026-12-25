@@ -137,6 +137,26 @@ class TestTransportHud {
     }
 
     @Test
+    void pausePromptFitsLongBindingsAndKeepsTheHoldMeterInsideItsLane() {
+        String note = "MUTATORS: HOLD KEYPAD ENTER";
+        var prompt = new TransportHud.Message(TransportHud.Status.PAUSE, "PAUSE", "", note, -1);
+        var holding = new TransportHud.Message(TransportHud.Status.PAUSE, "PAUSE", "", note, 50);
+        for (int width : new int[] {320, 400}) {
+            for (var slot : new TransportHud.Placement[] {
+                    TransportHud.Placement.TOP_RIGHT, TransportHud.Placement.TOP_RIGHT_SECOND}) {
+                var idle = TransportHud.layout(text, width, slot, prompt);
+                var filled = TransportHud.layout(text, width, slot, holding);
+                assertEquals(note, filled.note());
+                assertEquals(idle.width(), filled.width());
+                assertEquals(idle.height() + 3, filled.height());
+                assertEquals(idle.y(), filled.y());
+                assertTrue(filled.x() > com.openggf.game.MenuChrome.GAMEPLAY_HUD_RIGHT + (width - 320) / 2);
+                assertTrue(filled.y() + filled.height() < 64);
+            }
+        }
+    }
+
+    @Test
     void backingAndTransportGlyphFlushBeforeTextAndBatchClosesOnFailure() {
         var graphics = mock(GraphicsManager.class);
         var renderer = mock(PixelFontTextRenderer.class);
@@ -154,5 +174,49 @@ class TestTransportHud {
         order.verify(renderer).beginBatch();
         order.verify(renderer).drawShadowedText(eq("REC"), anyInt(), anyInt(), any(), eq(1f));
         order.verify(renderer).endBatch();
+    }
+
+    @Test
+    void infinityMarkTakesTheValueSlotAsAnAuthoredGlyphNotText() {
+        var plain = new TransportHud.Message(TransportHud.Status.REWIND, "REW", "", "", 100);
+        var endless = new TransportHud.Message(TransportHud.Status.REWIND, "REW", "", "", 100, "",
+                TransportHud.ValueMark.INFINITY, 0);
+        var plainLayout = TransportHud.layout(text, 320, TransportHud.Placement.ABOVE_LIVES, plain);
+        var endlessLayout = TransportHud.layout(text, 320, TransportHud.Placement.ABOVE_LIVES, endless);
+        assertEquals(plainLayout.width() + text.measureWidth(" ", 1) + TransportHud.MARK_WIDTH, endlessLayout.width(),
+                "the plate sizes to the mark like a value");
+        assertTrue(endlessLayout.y() + endlessLayout.height() <= 196, "still above the lives row");
+
+        var graphics = mock(GraphicsManager.class);
+        when(graphics.isGlInitialized()).thenReturn(true);
+        var renderer = spy(PixelFontTextRenderer.compactMenu());
+        doNothing().when(renderer).beginBatch();
+        doNothing().when(renderer).endBatch();
+        doNothing().when(renderer).drawShadowedText(anyString(), anyInt(), anyInt(), any(), anyFloat());
+        TransportHud.render(renderer, graphics, 320, TransportHud.Placement.ABOVE_LIVES, plain);
+        int plainCommands = mockingDetails(graphics).getInvocations().size();
+        clearInvocations(graphics);
+        TransportHud.render(renderer, graphics, 320, TransportHud.Placement.ABOVE_LIVES, endless);
+        assertTrue(mockingDetails(graphics).getInvocations().size() > plainCommands, "the mark is drawn as pixels");
+        verify(renderer, times(2)).drawShadowedText(eq("REW"), anyInt(), anyInt(), any(), eq(1f));
+        verify(renderer, never()).drawShadowedText(eq(""), anyInt(), anyInt(), any(), anyFloat());
+    }
+
+    @Test
+    void edgeGlowMixesTheSharedEdgeTowardTheStatusColour() {
+        assertSame(com.openggf.game.MenuChrome.EDGE,
+                TransportHud.mix(com.openggf.game.MenuChrome.EDGE, com.openggf.game.MenuChrome.CYAN, 0));
+        assertArrayEquals(com.openggf.game.MenuChrome.CYAN,
+                TransportHud.mix(com.openggf.game.MenuChrome.EDGE, com.openggf.game.MenuChrome.CYAN, 100), 1e-6f);
+        assertEquals(100, new TransportHud.Message(TransportHud.Status.REWIND, "REW", "", "", 100, "",
+                null, 250).edgeGlowPercent(), "clamped");
+        assertEquals(TransportHud.ValueMark.NONE, new TransportHud.Message(TransportHud.Status.REWIND, "REW", "", "", 100, "",
+                null, 0).valueMark());
+        assertEquals(0, new TransportHud.Message(TransportHud.Status.REWIND, "REW", "", "", 100, "",
+                null, 40).meterOutlinePercent(), "no meter outline unless asked for");
+        assertEquals(100, new TransportHud.Message(TransportHud.Status.REWIND_EMPTY, "REW", "0.0s", "", 0, "",
+                null, 0, 250).meterOutlinePercent(), "clamped");
+        assertArrayEquals(com.openggf.game.MenuChrome.RED, TransportHud.mix(com.openggf.game.MenuChrome.EDGE,
+                com.openggf.game.MenuChrome.RED, 100), 1e-6f, "an empty outline at its peak is the shared red");
     }
 }

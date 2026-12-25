@@ -1,10 +1,12 @@
 package com.openggf.editor.persistence;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.platform.HexBytes;
 import com.openggf.game.GameId;
-import com.openggf.game.ModApi;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
 import com.openggf.level.MutableLevel;
@@ -22,7 +24,6 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.BitSet;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.HashMap;
@@ -33,13 +34,12 @@ import java.util.logging.Logger;
 
 import static java.security.MessageDigest.getInstance;
 
-@com.openggf.game.ModApi
 public final class EditorSaveManager {
     private static final Logger LOG = Logger.getLogger(EditorSaveManager.class.getName());
     private static final int VERSION = 3;
 
     private final Path root;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = EngineMappers.json();
     private final EditorSaveReader reader;
     private ApplyResult lastApplyResult = ApplyResult.NONE;
     private final java.util.function.Predicate<String> objectKeyExists;
@@ -522,17 +522,15 @@ public final class EditorSaveManager {
     private static String sha256(String value) {
         try {
             MessageDigest digest = getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+            return HexBytes.format(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
     }
 
-    @com.openggf.game.ModApi
     public record SaveResult(boolean ok, Path file, String hash, ApplyResult persistenceStatus) {
     }
 
-    @ModApi
     public record EditorApplyFinding(String code, String message, int skippedCount) {}
 
     private record SpawnReplacement(List<ObjectSpawn> objects,
@@ -540,7 +538,6 @@ public final class EditorSaveManager {
                                     Map<ObjectSpawn, List<RingSpawn>> mapping) {
     }
 
-    @com.openggf.game.ModApi
     public enum ApplyResult {
         NONE,
         APPLIED,

@@ -33,7 +33,15 @@ import java.util.logging.Logger;
  * </ol>
  */
 public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
-        implements SpawnCoordinateDefaultArgsRewindRecreatable, RomWorldPositionedObject {
+        implements SpawnCoordinateDefaultArgsRewindRecreatable, RomWorldPositionedObject,
+        com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
+    @Override
+    public boolean playingDefeat() {
+        // Obj_EndSignControlWait (sonic3k.asm:180468-180495) keeps the
+        // debris and explosion pass live before the sign takes ownership.
+        return phase == Phase.WAIT_FADE;
+    }
+
     private static final Logger LOG = Logger.getLogger(S3kBossDefeatSignpostFlow.class.getName());
 
     private enum Phase { WAIT_FADE, SPAWN_SIGNPOST, AWAIT_RESULTS, AWAIT_ACT_TRANSITION }
@@ -104,7 +112,6 @@ public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
     }
 
     private boolean initialized;
-    private boolean nativeResultsControlRestored;
 
     /**
      * Creates the defeat-to-signpost flow orchestrator.
@@ -308,7 +315,7 @@ public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
      * Each boss saves the level music ID on spawn; after defeat the same
      * track is restored before the signpost appears.
      */
-    private void resumeZoneMusic() {
+    protected void resumeZoneMusic() {
         try {
             int zone = services().romZoneId();
             int act = services().currentAct();
@@ -420,38 +427,20 @@ public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
     // =========================================================================
 
     private void updateAwaitResults(AbstractPlayableSprite player) {
-        if (!services().gameState().isEndOfLevelActive()) {
-            if (!nativeResultsControlRestored) {
-                restoreNativePlayerControlIfNeeded(player);
-                if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite nativeP2
-                        && nativeP2 != player) {
-                    restoreNativePlayerControlIfNeeded(nativeP2);
-                }
-            }
-            phase = Phase.AWAIT_ACT_TRANSITION;
-            LOG.fine("S3K defeat flow AWAIT_RESULTS -> AWAIT_ACT_TRANSITION");
+        if (services().gameState().isEndOfLevelActive()) {
+            return;
         }
-    }
-
-    /**
-     * Completes the native {@code Obj_EndSignControlAwaitStart} handoff when
-     * the results owner publishes its next routine in the same object pass.
-     * The ordinary polling path uses the same operation when the owner is
-     * observed before publication; this entry point covers the native slot
-     * ordering where {@code Obj_LevelResultsWait2} clears the latch first.
-     */
-    boolean restoreNativeControlAtResultsPublication(AbstractPlayableSprite player) {
+        // Obj_EndSignControlAwaitStart (sonic3k.asm:180502-180508) restores both
+        // players in this slot. A solid between results and this slot must still
+        // reject signed object_control at loc_1DFFE (sonic3k.asm:41483-41485).
+        phase = Phase.AWAIT_ACT_TRANSITION;
         completeNativeSignpostPoseHandoff();
-        if (nativeResultsControlRestored) {
-            return true;
-        }
         restoreNativePlayerControlIfNeeded(player);
         if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite nativeP2
                 && nativeP2 != player) {
             restoreNativePlayerControlIfNeeded(nativeP2);
         }
-        nativeResultsControlRestored = true;
-        return true;
+        LOG.fine("S3K defeat flow AWAIT_RESULTS -> AWAIT_ACT_TRANSITION");
     }
 
     private static void restoreNativePlayerControlIfNeeded(AbstractPlayableSprite player) {
@@ -521,9 +510,13 @@ public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
                 spawnAfterCurrentSibling(() -> S3kCameraGradualObjectInstance.forActTwoLevelSizes(
                         S3kCameraGradualObjectInstance.INC_END_Y));
             }
+            onTitleComplete();
             setDestroyed(true);
             LOG.fine("S3K defeat flow complete — destroyed");
         }
+    }
+
+    protected void onTitleComplete() {
     }
 
     // =========================================================================

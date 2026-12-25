@@ -1,5 +1,7 @@
 package com.openggf.tools;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
@@ -105,7 +107,7 @@ public final class S3kEndingQueueProbeTool {
 
     private static final class Probe implements S3kEndingSamplerTool.FrameObserver {
         private final Arguments arguments;
-        private final ObjectMapper mapper = new ObjectMapper();
+        private final ObjectMapper mapper = EngineMappers.json();
         private final Set<Integer> observedLevelFrames = new HashSet<>();
         private BufferedWriter writer;
         private GameplayModeContext gameplay;

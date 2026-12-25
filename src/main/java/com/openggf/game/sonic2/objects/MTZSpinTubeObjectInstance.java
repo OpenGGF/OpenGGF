@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindStateful;
@@ -287,8 +288,9 @@ public class MTZSpinTubeObjectInstance extends AbstractObjectInstance implements
 
     private void releaseCharacter(CharacterState state, AbstractPlayableSprite player) {
         if (state != null && state.state != 0) {
-            state.state = 0; state.path = null;
-            ObjectControlState.none().applyTo(player); player.setControlLocked(false);
+            state.state = 0;
+            state.path = null;
+            ObjectControlState.none().applyTo(player);
             player.setPriorityBucket(RenderPriority.PLAYER_DEFAULT);
         }
     }
@@ -353,7 +355,7 @@ public class MTZSpinTubeObjectInstance extends AbstractObjectInstance implements
      */
     private void checkEntry(CharacterState cs, AbstractPlayableSprite player) {
         // ROM: tst.w (Debug_placement_mode).w / bne.w return
-        if (player.isDebugMode()) {
+        if (player.isDebugMode() || LevelDebugPlacement.blocksObjectInteractions(tryServices())) {
             return;
         }
 
@@ -392,9 +394,9 @@ public class MTZSpinTubeObjectInstance extends AbstractObjectInstance implements
         // ROM: addq.b #2,(a4)
         cs.state = 2;
 
-        // ROM: move.b #$81,obj_control(a1)
+        // loc_271D0 (s2.asm:53475-53510) captures through obj_control=$81.
+        // Obj01_Control (s2.asm:36232-36237) still copies the pad word for Sonic_RecordPos.
         ObjectControlState.nativeBit7FullControl().applyTo(player);
-        player.setControlLocked(true);
 
         // ROM: move.b #AniIDSonAni_Roll,anim(a1). Obj67 does not set the
         // status.player.rolling bit; it only changes the animation.
@@ -589,9 +591,8 @@ public class MTZSpinTubeObjectInstance extends AbstractObjectInstance implements
         cs.state = 0;
         cs.path = null;
 
-        // ROM: clr.b obj_control(a1)
+        // loc_272EE (s2.asm:53570-53580) releases only obj_control.
         ObjectControlState.none().applyTo(player);
-        player.setControlLocked(false);
 
         // Restore normal render priority
         player.setPriorityBucket(RenderPriority.PLAYER_DEFAULT);

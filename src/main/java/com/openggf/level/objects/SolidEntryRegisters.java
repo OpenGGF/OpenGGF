@@ -26,14 +26,13 @@ record SolidEntryRegisters(
 
     static SolidEntryRegisters capture(ObjectManager objects, ObjectInstance instance,
             SolidObjectProvider provider) {
-        int x = objects.callObjectCallback(instance, instance::getX);
+        int x = objects.objectCallbacks().positionX(instance);
         int[] pieces = null;
         if (provider instanceof MultiPieceSolidProvider multi) {
-            int count = objects.callObjectCallback(instance, multi::getPieceCount);
+            int count = objects.objectCallbacks().pieceCount(instance, multi);
             pieces = new int[Math.max(0, count)];
             for (int i = 0; i < pieces.length; i++) {
-                int piece = i;
-                pieces[i] = objects.callObjectCallback(instance, () -> multi.getPieceX(piece));
+                pieces[i] = objects.objectCallbacks().pieceX(instance, multi, i);
             }
         }
         return new SolidEntryRegisters(objects, instance, provider, x, pieces, null);
@@ -48,7 +47,7 @@ record SolidEntryRegisters(
         if (explicitCall != null || provider == null) {
             return explicitCall;
         }
-        SolidObjectParams params = objects.callObjectCallback(instance, provider::getSolidParams);
+        SolidObjectParams params = objects.objectCallbacks().solidParams(instance, provider);
         if (params == null) {
             return null;
         }
@@ -60,7 +59,7 @@ record SolidEntryRegisters(
         if (provider == null) {
             return this;
         }
-        int d4 = objects.callObjectCallback(instance, () -> provider.tailCallD4(entryX));
+        int d4 = objects.objectCallbacks().tailCallD4(instance, provider, entryX);
         return d4 == entryX ? this : new SolidEntryRegisters(objects, instance, provider, d4, pieceEntryX, explicitCall);
     }
 

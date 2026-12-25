@@ -7,6 +7,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.game.rewind.RewindTransient;
@@ -90,6 +91,7 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
 
     private boolean waitingForOnscreen = true;
     private boolean placeholderRenderedOnscreen;
+    private boolean deleteOnNextDispatch;
     @RewindTransient(reason = "Structural child link; the mace is recreated independently and "
             + "relinks itself to the nearest live body in recreateForRewind.")
     private SpikebonkerMace mace;
@@ -106,12 +108,71 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     @Override
+    protected boolean renderFlippedY() {
+        return (getSpawn().renderFlags() & 2) != 0;
+    }
+
+    @Override
+    protected void destroyBadnik(PlayableEntity player) {
+        retireMaceOnDefeat();
+        super.destroyBadnik(player);
+    }
+
+    @Override
+    public void onPoweredScreenAttack(PlayableEntity player) {
+        retireMaceOnDefeat();
+        super.onPoweredScreenAttack(player);
+    }
+
+    private void retireMaceOnDefeat() {
+        if (mace == null || isDestroyed()) return;
+        // Touch_EnemyNormal overwrites the body in place. Its explosion
+        // allocates the animal and points while both children still occupy
+        // their own slots. They no longer need the defeated body for rewind.
+        retireAfterParentCheck(mace);
+        retireAfterParentCheck(mace.head);
+        mace = null;
+    }
+
+    private void retireAfterParentCheck(AbstractObjectInstance child) {
+        if (child == null || child.isDestroyed()) return;
+        int slot = ObjectLifetimeOps.detachSlotForTransfer(child);
+        ObjectLifetimeOps.deleteNoRespawn(child);
+        if (slot >= 0) {
+            var tail = ObjectConstructionContext.construct(services(),
+                    () -> new MaceRetirement(child.getSpawn()));
+            ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(), tail, slot);
+        }
+    }
+
+    /**
+     * loc_91AEC and loc_91BA8 end in Child_CheckParent and Child_DrawTouch_Sprite.
+     * Each first installs Go_Delete_Sprite's deletion callback, then frees
+     * its own slot on the following dispatch (sonic3k.asm:199094-199106,
+     * 199161-199166,178144-178156,179227-179230).
+     */
+    static final class MaceRetirement extends AbstractObjectInstance
+            implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        private boolean deletePending;
+
+        private MaceRetirement(ObjectSpawn spawn) {
+            super(spawn, "SpikebonkerMaceRetirement");
+        }
+
+        @Override public boolean isPersistent() { return true; }
+        @Override public void appendRenderCommands(List<GLCommand> commands) { }
+        @Override public void update(int vIntRunCount, PlayableEntity player) {
+            if (deletePending) ObjectLifetimeOps.deleteNoRespawn(this);
+            deletePending = true;
+        }
+    }
+
+    @Override
     public void onUnload() {
-        // Sprite_CheckDeleteTouch -> loc_85094 marks the native parent retired;
-        // Child_CheckParent then deletes its child. The manager unloads this
-        // Java body without setting destroyed, so retire only its owned mace.
-        if (mace != null) {
-            ObjectLifetimeOps.deleteNoRespawn(mace);
+        if (mace != null && !deleteOnNextDispatch) {
+            // An external unload invalidates the graph immediately.
+            // The range exit below lets the native child routines retire it.
+            mace.retireGraph();
         }
     }
 
@@ -120,13 +181,20 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
         if (isDestroyed()) {
             return;
         }
-        // Obj_WaitOffscreen (:199001): the whole object is parked until it has been drawn.
+        if (deleteOnNextDispatch) {
+            setDestroyedByOffscreen();
+            return;
+        }
+        // Obj_WaitOffscreen (sonic3k.asm:180362-180394) waits for the placeholder's draw.
         if (waitingForOnscreen) {
             if (placeholderRenderedOnscreen) {
                 waitingForOnscreen = false;
                 placeholderRenderedOnscreen = false;
             }
             updateDynamicSpawn(currentX, currentY);
+            if (isOutsideBodyRange()) {
+                setDestroyedByOffscreen();
+            }
             return;
         }
         switch (routine) {
@@ -141,6 +209,27 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
             default -> { }
         }
         updateDynamicSpawn(currentX, currentY);
+        // Sprite_CheckDeleteTouch -> loc_85094 (sonic3k.asm:179045-179048,
+        // 179103-179111) retains the slot until Delete_Current_Sprite runs.
+        deleteOnNextDispatch = isOutsideBodyRange();
+    }
+
+    @Override
+    public boolean isPersistent() {
+        return true;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (!deleteOnNextDispatch) {
+            super.appendRenderCommands(commands);
+        }
+    }
+
+    private boolean isOutsideBodyRange() {
+        var services = tryServices();
+        return services != null && services.camera() != null
+                && isCoarseXOutOfRange(currentX, services.camera().getX(), coarseXCullRange());
     }
 
     /** {@code loc_91A0C} :199013-199039. */
@@ -174,7 +263,7 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
         yVelocity = swing.velocity();
         swingDirectionDown = swing.directionDown();
         moveWithVelocity();
-        // Obj_Wait (:180328-180334): the handler runs on the update the counter goes negative.
+        // Obj_Wait (sonic3k.asm:178040-178049) calls the handler on underflow.
         if (--walkTimer < 0) {
             turnAround();
         }
@@ -217,9 +306,8 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     /**
-     * The mace is recreated by finding the nearest live body, the way every other S3K child
-     * object in the engine is: a rewind restore rebuilds objects independently, so a captured
-     * child cannot hold a reference to the parent it had before the restore.
+     * Legacy pivot snapshots predate captured construction families. Preserve
+     * their nearest-body compatibility path.
      */
     private static SpikebonkerBadnikInstance findLiveBodyForRewind(RewindRecreateContext ctx) {
         if (ctx == null || ctx.spawn() == null || ctx.objectManager() == null) {
@@ -264,8 +352,16 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // Obj_Spikebonker (sonic3k.asm:199000-199006) reaches the touch
+        // list only after the wait and a successful Sprite_CheckDeleteTouch
+        // (sonic3k.asm:179103-179110). Even a zero-flag entry affects the birds.
+        return !waitingForOnscreen && routine != Routine.INIT && !deleteOnNextDispatch;
+    }
+
+    @Override
     public int getCollisionFlags() {
-        return waitingForOnscreen || routine == Routine.INIT ? 0 : super.getCollisionFlags();
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
     }
 
     @Override
@@ -309,19 +405,14 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     /**
-     * The mace head. The ROM splits this into a pivot ({@code loc_91AD2}) whose only job is to
-     * carry the angle and a drawn head ({@code loc_91BA8}); the pivot has no attributes of its
-     * own beyond the {@code (0,$14)} offset it refreshes at, so the two are one object here and
-     * the offset is applied directly.
+     * The independently allocated pivot. loc_91AD2 (sonic3k.asm:199086-199092)
+     * initializes its head through CreateChild1_Normal on its own dispatch.
      */
     public static final class SpikebonkerMace extends AbstractObjectInstance
-            implements TouchResponseProvider, RewindRecreatable {
+            implements RewindRecreatable {
 
         /** {@code ChildObjDat_91C2C} (:199231-199233): the pivot hangs {@code $14} px below. */
         private static final int PIVOT_Y_OFFSET = 0x14;
-        /** {@code word_91C26} (:199228-199230). */
-        private static final int COLLISION_FLAGS = 0x9A;
-        private static final int HALF_SIZE = 0x10;
         /** {@code subq.b #8,d0} (:199117, :199149): the angle walks down by eight an update. */
         private static final int ANGLE_STEP = 8;
         /** {@code moveq #-4,d0} (:199128), negated by {@code render_flags} bit 0. */
@@ -355,8 +446,10 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
         private int slamOffset;
         private int slamVelocity;
         private int slamTimer;
-        private int mappingFrame = 1;
-        private int priorityBucket = 4;
+        private boolean deleteOnNextDispatch;
+        // Central structural name (DefaultObjectRewindPolicies): the head is recreated from its
+        // captured construction family and relinks itself here in recreateForRewind.
+        private SpikebonkerMaceHead head;
 
         SpikebonkerMace(ObjectSpawn spawn, SpikebonkerBadnikInstance body) {
             super(spawn, "SpikebonkerMace");
@@ -365,29 +458,56 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
-            if (body == null || body.isDestroyed()) {
-                // Child_CheckParent (:180636-180648) deletes a child whose parent slot is gone.
+            if (deleteOnNextDispatch) {
                 ObjectLifetimeOps.deleteNoRespawn(this);
                 return;
             }
+            if (body.isDestroyed() && !body.deleteOnNextDispatch) {
+                retireGraph();
+                return;
+            }
+            if (body.deleteOnNextDispatch) {
+                // Child_CheckParent -> Go_Delete_Sprite, retaining this slot
+                // until its next callback (sonic3k.asm:178152-178156,179227-179230).
+                deleteOnNextDispatch = true;
+                return;
+            }
             switch (phase) {
-                // loc_91AD2 (sonic3k.asm:199086-199092) initializes the pivot
-                // and creates the head; loc_91BC0 (sonic3k.asm:199173-199179)
-                // initializes that head and returns. Neither runs loc_91AEC's
-                // angle/bonk dispatch on this creation pass.
-                case INIT -> phase = Phase.ORBIT;
+                case INIT -> {
+                    updateDynamicSpawn(body.getX(), pivotY());
+                    head = spawnChild(() -> new SpikebonkerMaceHead(this));
+                    phase = Phase.ORBIT;
+                }
                 case ORBIT -> orbit();
                 case SLAM_OUT -> slide(Phase.SWEEP);
                 case SWEEP -> sweep();
                 case SLAM_BACK -> slide(Phase.ORBIT);
-                default -> { }
             }
-            // loc_91BD4 (:199198-199205): the frame and the plane the head draws on both come
-            // from the angle, and only then is the position written.
-            mappingFrame = frameForAngle(angle);
-            // addi.b #$40,d0 / bpl: the far half of the sweep drops behind the body.
-            priorityBucket = (byte) (angle + 0x40) >= 0 ? 4 : 5;
-            updateDynamicSpawn(pivotX() + horizontalOffset(), pivotY());
+            updateDynamicSpawn(body.getX() + slamOffset, pivotY());
+        }
+
+        private int pivotY() {
+            // ChildObjDat_91C2C gives dy=$14. Refresh_ChildPositionAdjusted
+            // flips that delta on render_flags bit 1 before the head orbits
+            // (sonic3k.asm:199092-199096,199226-199232,177404-177415).
+            return body.getY() + (body.renderFlippedY() ? -PIVOT_Y_OFFSET : PIVOT_Y_OFFSET);
+        }
+
+        @Override
+        public boolean isPersistent() {
+            return true;
+        }
+
+        @Override
+        public void appendRenderCommands(List<GLCommand> commands) {
+            // loc_91AEC updates the pivot without submitting a sprite.
+        }
+
+        private void retireGraph() {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            if (head != null) {
+                ObjectLifetimeOps.deleteNoRespawn(head);
+            }
         }
 
         /** {@code loc_91AEC} :199108-199121. */
@@ -455,41 +575,110 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
             return FRAME_TABLE[FRAME_TABLE.length - 1][1];
         }
 
-        private int horizontalOffset() {
-            int offset = angleOffset(angle);
-            // btst #0,render_flags(a1) / neg.w d1 (:178783-178786): mirrored with the parent.
-            return (body.isFacingLeftForTest() ? offset : -offset) + slamOffset;
-        }
-
-        private int pivotX() {
-            return body.getX();
-        }
-
-        private int pivotY() {
-            return body.getY() + PIVOT_Y_OFFSET;
-        }
-
-        @Override
-        public int getCollisionFlags() {
-            // A preceding native collision list may still contain this child
-            // after parent-owned unload retirement; that pointer reads live flags.
-            return isDestroyed() || body == null || body.isDestroyed() ? 0 : COLLISION_FLAGS;
-        }
-
-        /**
-         * {@code word_91C26} carries no {@code collision_property} byte (:199228-199230), so
-         * the mace keeps the zero {@code SetUp_ObjAttributes3} leaves: it is a hurt box, not a
-         * boss with a hit counter.
-         */
         @Override
         public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            SpikebonkerBadnikInstance parent = findLiveBodyForRewind(ctx);
+            SpikebonkerBadnikInstance parent = ctx.hasKnownConstructionFamily()
+                    ? ctx.capturedParent(SpikebonkerBadnikInstance.class)
+                    : findLiveBodyForRewind(ctx);
             if (parent == null) {
                 return null;
             }
             ObjectSpawn capturedSpawn = ctx.spawn() != null ? ctx.spawn() : parent.spawn;
             SpikebonkerMace restored = new SpikebonkerMace(capturedSpawn, parent);
             parent.attachMaceForRewind(restored);
+            return restored;
+        }
+
+        public int angleForTest() {
+            return angle;
+        }
+
+        public int slamOffsetForTest() {
+            return slamOffset;
+        }
+
+        SpikebonkerMaceHead headForTest() {
+            return head;
+        }
+    }
+
+    /** loc_91BA8 (sonic3k.asm:199161-199190) draws and publishes touch from its own slot. */
+    static final class SpikebonkerMaceHead extends AbstractObjectInstance
+            implements TouchResponseProvider, RewindRecreatable, ObjectVisualFacing.Source {
+        private static final int COLLISION_FLAGS = 0x9A; // word_91C26
+        private static final int HALF_SIZE = 0x10;
+
+        // The pivot. Central structural name (DefaultObjectRewindPolicies): a constructor link
+        // resolved from the captured construction family in recreateForRewind.
+        private final SpikebonkerMace parent;
+        private int mappingFrame = 1;
+        private int priorityBucket = 4;
+        private boolean initialized;
+        private boolean deleteOnNextDispatch;
+
+        SpikebonkerMaceHead(SpikebonkerMace parent) {
+            this(parent, parent.getSpawn().withPosition(parent.getX(), parent.getY()));
+        }
+
+        private SpikebonkerMaceHead(SpikebonkerMace parent, ObjectSpawn spawn) {
+            super(spawn, "SpikebonkerMaceHead");
+            this.parent = parent;
+        }
+
+        @Override
+        public ObjectVisualFacing.Basis nativeFacing() {
+            return parent.body.nativeFacing();
+        }
+
+        @Override
+        public void update(int vIntRunCount, PlayableEntity player) {
+            if (deleteOnNextDispatch) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            if (parent.isDestroyed() || parent.deleteOnNextDispatch) {
+                deleteOnNextDispatch = true;
+                return;
+            }
+            if (!initialized) {
+                initialized = true;
+                return;
+            }
+            int angle = parent.angle;
+            mappingFrame = SpikebonkerMace.frameForAngle(angle);
+            priorityBucket = (byte) (angle + 0x40) >= 0 ? 4 : 5;
+            int offset = SpikebonkerMace.angleOffset(angle);
+            updateDynamicSpawn(parent.getX() + (parent.body.isFacingLeftForTest() ? offset : -offset), parent.getY());
+        }
+
+        @Override
+        public boolean isPersistent() {
+            return true;
+        }
+
+        @Override
+        public boolean publishesTouchResponseListEntryThisFrame() {
+            // loc_91BA8 (sonic3k.asm:199161-199166) ends in
+            // Child_DrawTouch_Sprite (sonic3k.asm:178144-178149), which
+            // skips the list on the pass that selects deletion.
+            return initialized && !deleteOnNextDispatch;
+        }
+
+        @Override
+        public int getCollisionFlags() {
+            return publishesTouchResponseListEntryThisFrame() && !isDestroyed() && !parent.isDestroyed()
+                    && !parent.deleteOnNextDispatch && !parent.body.isDestroyed()
+                    && !parent.body.deleteOnNextDispatch ? COLLISION_FLAGS : 0;
+        }
+
+        @Override
+        public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
+            SpikebonkerMace restoredPivot = ctx.capturedParent(SpikebonkerMace.class);
+            if (restoredPivot == null) {
+                return null;
+            }
+            var restored = new SpikebonkerMaceHead(restoredPivot, ctx.spawn());
+            restoredPivot.head = restored;
             return restored;
         }
 
@@ -516,30 +705,13 @@ public final class SpikebonkerBadnikInstance extends AbstractS3kBadnikInstance
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
             ObjectRenderManager renderManager = getRenderManager();
-            if (renderManager == null) {
+            if (renderManager == null || getCollisionFlags() == 0) {
                 return;
             }
-            PatternSpriteRenderer renderer =
-                    renderManager.getRenderer(Sonic3kObjectArtKeys.SPIKEBONKER);
-            if (renderer == null || !renderer.isReady()) {
-                return;
+            PatternSpriteRenderer renderer = renderManager.getRenderer(Sonic3kObjectArtKeys.SPIKEBONKER);
+            if (renderer != null && renderer.isReady()) {
+                renderer.drawFrameIndex(mappingFrame, getX(), getY(), !parent.body.isFacingLeftForTest(), false);
             }
-            renderer.drawFrameIndex(mappingFrame, getX(), getY(),
-                    body != null && !body.isFacingLeftForTest(), false);
-        }
-
-        // --- test accessors ---
-
-        public int angleForTest() {
-            return angle;
-        }
-
-        public int mappingFrameForTest() {
-            return mappingFrame;
-        }
-
-        public int slamOffsetForTest() {
-            return slamOffset;
         }
     }
 }

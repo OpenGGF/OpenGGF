@@ -1,5 +1,6 @@
 package com.openggf.level.objects;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameModule;
 import com.openggf.game.InstaShieldHandle;
@@ -45,7 +46,7 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
     @Override
     public PowerUpObject spawnShield(PlayableEntity player, ShieldType type) {
         ShieldObjectInstance shield;
-        BiFunction<AbstractPlayableSprite, ShieldType, ShieldObjectInstance> factory = shieldFactory();
+        BiFunction<AbstractPlayableSprite, ShieldType, ShieldObjectInstance> factory = shieldFactory(player);
         if (player instanceof AbstractPlayableSprite aps && factory != null) {
             shield = constructWithServices(() -> factory.apply(aps, type));
         } else {
@@ -249,8 +250,10 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
      * hybrid capability rules are what enable elemental shields on a host that
      * has none), otherwise from the host module.
      */
-    private BiFunction<AbstractPlayableSprite, ShieldType, ShieldObjectInstance> shieldFactory() {
-        CrossGameFeatureProvider crossGame = crossGameFeatures();
+    private BiFunction<AbstractPlayableSprite, ShieldType, ShieldObjectInstance> shieldFactory(PlayableEntity player) {
+        CrossGameFeatureProvider crossGame = player instanceof AbstractPlayableSprite sprite
+                && CrossGameFeatureInternalAccess.customTeam() != null
+                ? CrossGameFeatureInternalAccess.movesFor(sprite) : crossGameFeatures();
         BiFunction<AbstractPlayableSprite, ShieldType, ShieldObjectInstance> donor =
                 crossGame != null ? crossGame.getDonorShieldFactory() : null;
         if (donor != null) {
@@ -261,7 +264,8 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
     }
 
     private Function<AbstractPlayableSprite, AbstractObjectInstance> instaShieldFactory() {
-        CrossGameFeatureProvider crossGame = crossGameFeatures();
+        CrossGameFeatureProvider crossGame = CrossGameFeatureInternalAccess.instaShieldSource(
+                crossGameFeatures());
         Function<AbstractPlayableSprite, AbstractObjectInstance> donor =
                 crossGame != null ? crossGame.getDonorInstaShieldFactory() : null;
         if (donor != null) {
@@ -304,34 +308,33 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
             objectManager.addAuxiliaryDynamicObject(object);
             return;
         }
-        // Rewind: if a captured entry is pending for this dynamic class (Shield/Stars),
-        // honour both the captured slot and the captured per-object field surface
-        // so the post-restore re-spawn lands on the same slot the reference run had
-        // and reapplies state like animation cursors that the constructor zeros.
-        com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.DynamicObjectEntry restored =
-                consumePendingRestoredEntry(object);
-        if (restored != null) {
-            // A shield granted inside a creator callback retains that fault owner after player restore.
-            objectManager.restoreDynamicCallbackOwner(object, restored.ownerModId());
-            if (restored.objectId() != null) {
-                objectManager.addRestoredDynamicObjectAtSlot(
-                        object, restored.slotIndex(), restored.objectId());
-            } else {
-                // Legacy/injected entries predate captured dynamic identity.
-                ObjectLifetimeOps.addDynamicAtReservedSlot(
-                        objectManager, object, restored.slotIndex());
-            }
-            if (object instanceof AbstractObjectInstance aoi) {
-                aoi.restoreRewindState(restored.state());
-            }
+        if (objectManager.completePendingPlayerBoundObject(object)) {
             return;
         }
         int fixedSlot = fixedPowerUpSlotIndex(object);
         if (fixedSlot >= 0) {
+            detachDestroyedFixedSlotPredecessors(fixedSlot);
             ObjectLifetimeOps.addDynamicAtReservedSlot(objectManager, object, fixedSlot);
             return;
         }
         objectManager.addDynamicObject(object);
+    }
+
+    /**
+     * Pow_ChkShield (_incObj/26, 2E Monitors and Power-Ups.asm:315-321) overwrites
+     * the same slot on every pickup. Only the successor can run in that slot.
+     * Let the slotless pass retire its destroyed predecessor so a rewind snapshot
+     * cannot retain it as the player's shield or free the successor's slot.
+     */
+    private void detachDestroyedFixedSlotPredecessors(int slot) {
+        for (ObjectInstance instance : objectManager.getActiveObjects()) {
+            if (instance instanceof PowerUpObject
+                    && instance instanceof AbstractObjectInstance aoi
+                    && instance.isDestroyed()
+                    && aoi.getSlotIndex() == slot) {
+                ObjectLifetimeOps.detachSlotForTransfer(aoi);
+            }
+        }
     }
 
     private boolean usesAuxiliaryDynamicObjectSpace(ObjectInstance object) {
@@ -341,24 +344,6 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
             return false;
         }
         return owner.isCpuControlled();
-    }
-
-    private com.openggf.game.rewind.snapshot.ObjectManagerSnapshot.DynamicObjectEntry
-            consumePendingRestoredEntry(ObjectInstance object) {
-        if (object instanceof ShieldObjectInstance) {
-            ShieldObjectInstance shield = (ShieldObjectInstance) object;
-            return objectManager.consumePendingPlayerBoundEntry(
-                    ShieldObjectInstance.class,
-                    entry -> object.getClass().getName().equals(entry.className())
-                            && entry.playerOwner() == shield.getPlayer());
-        }
-        if (object instanceof PowerUpObject powerUp && powerUp.isInvincibilityStars()) {
-            return objectManager.consumePendingPlayerBoundEntry(
-                    InvincibilityStarsObjectInstance.class,
-                    entry -> object.getClass().getName().equals(entry.className())
-                            && entry.playerOwner() == powerUp.boundPlayer());
-        }
-        return null;
     }
 
     private int fixedPowerUpSlotIndex(ObjectInstance object) {
@@ -390,7 +375,8 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
 
     private GameRules gameRulesFor(GameModule module) {
         try {
-            GameRules rules = module.getRules();
+            var modulePolicies = module.getPolicies();
+            GameRules rules = modulePolicies != null ? modulePolicies.rules() : null;
             if (rules != null) {
                 return rules;
             }

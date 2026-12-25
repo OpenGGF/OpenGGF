@@ -3,10 +3,13 @@ package com.openggf;
 import com.openggf.audio.rewind.AudioLogicalSnapshot;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameMode;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.MasterTitleEntry;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.launch.SuspendedSettings;
 import com.openggf.graphics.RgbaImage;
+import com.openggf.i18n.UiMessages;
 
 import java.util.Objects;
 
@@ -80,6 +83,7 @@ final class SuspendedGame {
         if (mode == null) return "";
         return switch (mode) {
             case LEVEL, TITLE_CARD -> zoneName == null || zoneName.isBlank() ? "" : titleCase(zoneName) + ", Act " + act;
+            case BLUE_SPHERES -> UiMessages.text("hub.extras.blue_spheres");
             case SPECIAL_STAGE, SPECIAL_STAGE_RESULTS -> "Special Stage";
             case BONUS_STAGE -> "Bonus Stage";
             case TITLE_SCREEN -> "Title Screen";
@@ -101,9 +105,11 @@ final class SuspendedGame {
     }
 
     static MasterTitleEntry.Suspended card(String gameCode, GameMode mode, String location) {
-        return new MasterTitleEntry.Suspended(
-                new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.fromGameId(gameCode)), location,
-                mode == GameMode.LEVEL);
+        GameId game = GameId.fromCode(gameCode);
+        MasterTitleEntry entry = GameModuleRegistry.mediaKind(game) == GameModuleRegistry.MediaKind.HOSTED_MEDIA
+                ? MasterTitleEntry.Hosted.of(game)
+                : new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.fromGameId(gameCode));
+        return new MasterTitleEntry.Suspended(entry, location, mode == GameMode.LEVEL);
     }
 
     /**

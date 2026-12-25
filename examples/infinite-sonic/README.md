@@ -14,7 +14,7 @@ forces native 4:3. On the course Sonic's top running speed is **7/8 of stock** (
 instead of 0x600; acceleration, jumps and rolling are unchanged), and he starts running at
 that speed. He still shows the stock full-speed running frames (and the faster rolling frames),
 from 0x500 instead of the stock 0x600 he can no longer reach. The whole game speeds up **every 30 seconds of active play**, each time by a quarter of its current speed (rounded to 0.05×), so every step feels about as big as the last: 1× → 1.25× → 1.55× → 1.95× → 2.45× → 3.05× and so on. Each step glides in over about a second
-(as the rewind tape coast ramps its speed) rather than snapping. Pausing stops the countdown.
+(as the rewind tape coast ramps its speed) rather than snapping. At a fractional speed in forward play the course asks the engine to interpolate the picture, snapped to whole pixels, so a 60 Hz display does not alternate a short step and a long one. Rewind playback, the frame it lands, and the 1× READY hold stay on the exact tick. A whole speed uses the player's own interpolation setting again, and so does the end of a run: death, EXIT, Escape and RESTART. That setting ships off, and an explicit off is stored as the same value, so a fractional course stays smooth either way. Pausing stops the countdown.
 The camera scrolls at a minimum of **two thirds of Sonic’s stock maximum run speed** (4 pixels per tick),
 letting Sonic gain ground until his centre reaches **45% of the screen width**, just left of centre, so
 more of the screen shows the course ahead than behind. There the camera follows his position, keeping him on screen
@@ -246,8 +246,8 @@ Apply in the master title's Mod Manager to rescan. Enable **Infinite Sonic**, gr
 code trust, and choose Apply again.
 Native-image builds cannot load code mods.
 
-The project is source-first and builds against this checkout's unpublished Mod API
-0.7 candidate. `build.py` queues the engine compilation, compiles this separate mod,
+The project builds from source against this checkout's Mod API.
+`build.py` queues the engine compilation, compiles this separate mod,
 and packages it through `ggfmod` validation. It does not run tests. Regression:
 
 ```sh
@@ -272,7 +272,7 @@ in [the project design](../../docs/architecture/designs/2026-10-01-infinite-soni
 
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
+See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
 
 ```sh
 python3 examples/build_example.py infinite-sonic --engine /absolute/engine.jar --sdk /absolute/sdk.jar --run --s1 /absolute/own-s1.gen
@@ -285,6 +285,8 @@ write retains the in-memory table and shows a notice; bounded retries publish wi
 resubmitting a run. Oversized/unreadable records remain untouched. The level and zone
 wrappers use `DelegatingLevel` and `DelegatingZoneRegistry`. Badnik traits are prepared
 per object/recreation, and callers receive defensive copies of animation frame arrays.
+The module inherits Sonic 1's gameplay and audio policies while applying movement
+tuning through the physics provider.
 
 The current residual ledger records 24 `NON_API_ENGINE_REFERENCE` warnings from
 the clean `175531f6d` package checkpoint. Native object/contact, title and rendering
@@ -293,3 +295,10 @@ where they cover the operation; review each retained bridge's owner and reopenin
 conditions in the
 [residual reference ledger](../../docs/architecture/validation/2026-10-12-mod-audit-remediation.md#final-residual-findings-actual-class-call-and-purpose)
 when rebuilding against matching engine/SDK artifacts.
+
+## Translations
+
+Player-visible strings live in `src/main/resources/i18n/source/infinite-sonic.arb` with
+translations for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. Text outside
+the bitmap font falls back to `LevelOverlayCanvas.text`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

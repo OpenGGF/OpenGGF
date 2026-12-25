@@ -153,8 +153,7 @@ public class AizEndBossBombChild extends AbstractObjectInstance
             // row-early hit produces.
             return;
         }
-        lifetime--;
-        if (lifetime <= 0) {
+        if (--lifetime < 0) {
             setDestroyed(true);
             return;
         }
@@ -168,7 +167,8 @@ public class AizEndBossBombChild extends AbstractObjectInstance
             }
         }
 
-        // Apply movement (ROM: MoveSprite2)
+        // AIZEndBossBomb_Move uses MoveSprite2, which adds the stored velocities
+        // without changing them (sonic3k.asm:138706-138708,36093-36103).
         int xPos24 = (currentX << 8) | (xSub & 0xFF);
         xPos24 += xVel;
         currentX = xPos24 >> 8;
@@ -179,11 +179,6 @@ public class AizEndBossBombChild extends AbstractObjectInstance
         currentY = yPos24 >> 8;
         ySub = yPos24 & 0xFF;
         updateDynamicSpawn(currentX, currentY);
-
-        // Apply gravity if not on floor
-        if (!hitFloor) {
-            yVel += 0x38; // ROM: standard gravity
-        }
 
         // Animate bomb (cycling frames)
         if (hitFloor) {
@@ -204,8 +199,9 @@ public class AizEndBossBombChild extends AbstractObjectInstance
             }
         }
 
-        // Spawn smoke trail every 4 frames (ROM: V_int_run_count & 3 == 0)
-        if ((this.frameCounter & 3) == 0) {
+        // AIZEndBossBomb_Move (sonic3k.asm:138707-138719) samples the live
+        // V-int low byte after motion, even if the bomb started on another phase.
+        if ((vIntRunCount & 3) == 0) {
             spawnSmoke();
         }
     }
@@ -213,13 +209,29 @@ public class AizEndBossBombChild extends AbstractObjectInstance
     private void spawnSmoke() {
         if (services().objectManager() == null) return;
 
-        spawnFreeChild(() -> new AizEndBossSmokeChild(
-                boss, currentX, currentY, xVel != 0, difficultyAttack));
+        // CreateChild1_Normal (sonic3k.asm:177015-177045) allocates after
+        // the bomb and copies its position but leaves the new x_vel clear.
+        spawnChildAfterSlot(getSlotIndex(), () -> new AizEndBossSmokeChild(
+                boss, currentX, currentY, false, difficultyAttack));
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        // AIZEndBossBomb_Move / AIZEndBossBomb_Delete (sonic3k.asm:138707-138724)
+        // keep the bomb and its smoke emitter live until the lifetime underflows.
+        return true;
     }
 
     @Override
     public int getCollisionFlags() {
         return difficultyAttack && !boss.difficultyAttackIsLive() ? 0 : COLLISION_FLAGS;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // AIZEndBossBomb_Init returns after applying angle data. The active
+        // routine publishes at AIZEndBossBomb_DrawTouch (sonic3k.asm:138689-138718).
+        return frameCounter > 1;
     }
 
     @Override

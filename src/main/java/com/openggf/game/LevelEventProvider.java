@@ -55,18 +55,6 @@ public interface LevelEventProvider {
     }
 
     /**
-     * Reconciles zone-event-owned dynamic objects after an object-manager
-     * placement reset clears dynamic SST.
-     *
-     * <p>The caller invokes this for every game and route; providers that own
-     * startup objects recreate or re-adopt only the objects required by their
-     * current native level state.
-     */
-    default void restoreEventOwnedObjectsAfterPlacementReset() {
-        // Default no-op.
-    }
-
-    /**
      * Update level events for the current frame.
      * Called once per frame before camera boundary easing.
      *

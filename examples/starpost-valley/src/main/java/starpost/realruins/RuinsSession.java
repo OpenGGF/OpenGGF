@@ -10,12 +10,17 @@ import starpost.ruins.*;
 
 /** Captured daily chamber progress; the scene remains the sole owner of the live Game. */
 public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snapshot> {
+    private final starpost.realtown.ActLayers layers=new starpost.realtown.ActLayers();
     private Game game;
     private TownSession town;
     private RuinsArt art;
     private starpost.scene.Shell shell;
     private boolean preserveLoad;
     private Chamber chamber;
+    /** The loaded chamber's underwater palette lines (Sega words), or null without Labyrinth water. */
+    private transient int[][] underwater;
+    /** The loaded chamber's lava cells, merged; empty outside Marble Ruins. */
+    private transient java.util.List<LavaPiece> lava=java.util.List.of();
     private int number=1;
     private boolean active, up, down, action, menu;
     private long ticks;
@@ -32,6 +37,8 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
     private String notice="";
     private int noticeTicks;
     private int lastRings;
+    /** Draw-only overlay the director binds over every sprite; a new chamber runtime clears it. */
+    public starpost.realtown.ActLayers layers() { return layers; }
     public void attachShell(starpost.scene.Shell shell) { this.shell=shell; }
     public void updateMusic(boolean drowning) {
         if(shell==null || drowning) return;
@@ -43,9 +50,32 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
         this.game=game; this.town=town; this.art=art; this.number=number;
         active=true; exit=null; target=null; if(!preserveLoad) ticks=0; clearInput(); regenerate();
     }
+    /** Reads an act's stock lava cells (Marble Zone acts 0-2), or null; set by {@link RuinsPatch}. */
+    private transient java.util.function.IntFunction<java.util.BitSet[]> stockLava;
+    void stockLava(java.util.function.IntFunction<java.util.BitSet[]> reader) { stockLava=reader; }
+    /** The host game's authored-water capability, which owns each character's underwater player line. */
+    private transient com.openggf.game.modzone.ModLevelSettingsProvider hostWater;
+    void hostWater(com.openggf.game.modzone.ModLevelSettingsProvider provider) { hostWater=provider; }
+    com.openggf.game.modzone.ModLevelSettingsProvider hostWater() { return hostWater; }
+    /** Sonic's underwater line, which the chamber's own S3K sprites recolour to (0xFFRRGGBB), or null. */
+    private transient int[] waterPlayerLine;
+    public int[] waterPlayerLine() { return waterPlayerLine; }
+    void waterPlayerLine(int[] line) { waterPlayerLine=line; }
+    /**
+     * Marble chambers are generated around the stock act's own lava, so the same chamber comes out
+     * when the scene picks the entry and when the act loads: both see these cells.
+     */
+    private void knowStockLava() {
+        if(stockLava==null || art==null || RuinsRules.band(number)!=RuinsRules.MARBLE) return;
+        for(int act=0;act<3;act++) {
+            var kit=art.romKit(RuinsRules.zone(RuinsRules.MARBLE),act);
+            if(kit!=null && !kit.knowsLava()) kit.lava(stockLava.apply(act));
+        }
+    }
     /** Every load gets the seed/day's fresh generated chamber. No saved collision/layout data. */
     public Chamber regenerate() {
         Snapshot retained=preserveLoad?capture():null;
+        knowStockLava();
         chamber=new ChamberGen(art).generate(number,RuinsRules.chamberSeed(RuinsSystem.section(game).seed,
                 game.calendar.dayNumber(),number));
         if(chamber==null) throw new IllegalStateException("No Sonic 1 kit for chamber "+number);
@@ -63,6 +93,10 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
     public Game game() { return game; }
     public RuinsArt art() { return art; }
     public Chamber chamber() { return chamber; }
+    public int[][] underwater() { return underwater; }
+    void underwater(int[][] lines) { underwater=lines; }
+    public java.util.List<LavaPiece> lava() { return lava==null?java.util.List.of():lava; }
+    void lava(java.util.List<LavaPiece> pieces) { lava=pieces; }
     public boolean active() { return active; }
     public long ticks() { return ticks; }
     public SnapshotRandom rng() { return rng; }
@@ -97,7 +131,8 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
         if(game.calendar.overtime()) request(ActExit.TIME_UP,"time_up");
         else if(menu) request(ActExit.LEFT,"inventory");
     }
-    public void sealed() { notice="THE WAY DOWN IS SEALED... FOR NOW"; noticeTicks=120; }
+    private com.openggf.mods.ModMessages messages() { return shell==null?null:shell.messages(); }
+    public void sealed() { notice=starpost.core.Msg.text(messages(),"ruins.sealed","THE WAY DOWN IS SEALED... FOR NOW"); noticeTicks=120; }
     public void request(ActExit exit,String target) { if(this.exit==null) { this.exit=exit; this.target=target; } }
     public Map<String,String> payload() { return Map.of("ruins.target",target,"ruins.chamber",Integer.toString(number)); }
     public void arrived(int rings) { lastRings=rings; }
@@ -113,15 +148,17 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
         if(id==null || !game.catalog.hasItem(id)) return;
         if(RuinsRules.isRecord(game.item(id)) && game.flags.contains(starpost.ruins.RuinsContent.recordFlag(id))) return;
         int left=game.inventory.add(game.item(id),count);
-        if(left==count) { notice="BAG FULL"; noticeTicks=120; return; }
+        var m=messages();
+        if(left==count) { notice=starpost.core.Msg.text(m,"ruins.bag_full","BAG FULL"); noticeTicks=120; return; }
         if(RuinsRules.isRecord(game.item(id))) game.flags.add(starpost.ruins.RuinsContent.recordFlag(id));
         if(id.equals("super_sunflower_seeds")) RuinsSystem.section(game).seedFound=true;
-        notice="FOUND "+game.item(id).name(); noticeTicks=120;
+        notice=starpost.core.Msg.text(m,"town.found",Map.of("item",starpost.core.Msg.itemName(m,game.item(id))),
+            "FOUND "+game.item(id).name()); noticeTicks=120;
     }
     public boolean breakRock(int index,boolean fire) {
         if(taken(index)) return false;
         if(!game.spend(fire?RuinsRules.FIRE_BREAK_COST:RuinsRules.ROLL_BREAK_COST)) {
-            notice="OUT OF MOMENTUM: EAT SOMETHING"; noticeTicks=120; return false;
+            notice=starpost.core.Msg.text(messages(),"ruins.out_of_momentum","OUT OF MOMENTUM: EAT SOMETHING"); noticeTicks=120; return false;
         }
         take(index); game.xp(starpost.core.Skills.SCRAPPING,3);
         Set<String> records=new HashSet<>();

@@ -7,6 +7,8 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.difficulty.SkySanctuaryMetropolisRecipe;
+import com.openggf.game.sonic3k.objects.FlickyAttackTarget;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.game.rewind.identity.ObjectRefId;
@@ -17,11 +19,13 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -83,7 +87,7 @@ import java.util.List;
  * {@code $32}.
  */
 public final class SszMtzBossObjectInstance extends AbstractBossInstance
-        implements SpawnRewindRecreatable, SszMechaHeadHost, SszBossExplosionController.StopFlag {
+        implements SpawnRewindRecreatable, SszMechaHeadHost, SszBossExplosionController.StopFlag, FlickyAttackTarget {
 
     /** {@code move.b #8,collision_property(a0)}. */
     private static final int HIT_COUNT = 8;
@@ -92,9 +96,9 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
     /** {@code move.b #$F,collision_flags(a0)} in {@code sub_7ACF2}: the restore is a smaller box. */
     public static final int COLLISION_SIZE_RESTORED = 0x0F;
     private static final int SHIP_MAPPING_FRAME = 0x0A;
-    /** {@code move.b #$20,width_pixels(a0)}; the Green Hill ship's {@code $20} height applies. */
+    /** loc_7A72C sets width only. Height stays zero in the cleared slot (sonic3k.asm:163147-163170). */
     private static final int SHIP_HALF_WIDTH = 0x20;
-    private static final int SHIP_HALF_HEIGHT = 0x20;
+    private static final int SHIP_HALF_HEIGHT = 0;
     /** {@code move.w #$180,priority(a0)}. */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x180);
 
@@ -143,15 +147,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
     /** {@code move.w #$3F,$2E(a0)} in {@code BossDefeated} (sonic3k.asm:180913). */
     private static final int DEFEAT_WAIT_FRAMES = 0x3F;
 
-    /**
-     * {@code moveq #$7B,d0 / Load_PLC} in the init and, at {@code loc_7ACA4},
-     * {@code moveq #$32,d0}. Neither is issued: the engine has no runtime decompression queue for
-     * object art, because {@code Sonic3kObjectArtProvider} registers a zone's sheets at level load
-     * from {@code Sonic3kPlcArtRegistry}, which is where {@code ArtKosM_SSZMTZOrbs} lives. The two
-     * ids are kept as named constants because the tests cite them and because a future runtime
-     * queue has to know which entries the fight owns. Same gap, same reason, as the Green Hill
-     * sibling's.
-     */
+    /** {@code moveq #$7B,d0 / Load_PLC}; the Nemesis ship and explosion art is preloaded. */
     public static final int FIGHT_PLC = 0x7B;
     public static final int LEVEL_PLC = 0x32;
     /** {@code PAL_POINTERS} index for {@code Pal_SSZ1}. */
@@ -244,8 +240,6 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
     private boolean turnedOnce;
     /** {@code render_flags} bit 0. */
     private boolean renderFlipped;
-    /** {@code $1C(a0)}: modelled by the base's invulnerability timer, which is also {@code $20}. */
-
     /** {@code collision_flags(a0)}: {@code $11} until the first hit's window closes, then {@code $F}. */
     private int collisionSize = COLLISION_SIZE_INITIAL;
 
@@ -390,6 +384,35 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
     @Override protected int getCollisionSizeIndex() { return collisionSize; }
 
     @Override protected void onHitTaken(int remainingHits) { }
+
+    @Override
+    public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
+        registerDamage(player != null && player == services().playerQuery().nativeP2OrNull());
+    }
+
+    @Override
+    public void onFlickyAttack() {
+        registerDamage(true);
+    }
+
+    private void registerDamage(boolean fromP2) {
+        if (!hitHandler.registerHit()) {
+            return;
+        }
+        if (state.hitCount == 0) {
+            hitHandler.triggerDefeat();
+            return;
+        }
+        // Touch_Enemy writes the attacker's low byte to $1C before clearing
+        // collision. sub_7ACF2 seeds $20 and sounds the hit only for zero (P1).
+        // P2 starts at $4A, delaying the $1F launch test in sub_7AC06
+        // (sonic3k.asm:20947-20957,163591-163606,163675-163706).
+        if (fromP2) {
+            state.invulnerabilityTimer = 0x4A;
+        } else {
+            hitHandler.startHitFeedback();
+        }
+    }
 
     /** {@code sub_7ACF2} owns its own {@code $1C} window and its own three-colour flash. */
     @Override protected boolean usesBaseHitHandler() { return false; }
@@ -911,9 +934,23 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         if (entryApplied || tryServices() == null) {
             return;
         }
-        entryApplied = true;
         setBossFlag(true);
+        // Obj_SSZMTZBoss (sonic3k.asm:163101-163107).
+        if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         allOrbsShouldPop = false;
+        if (services().kosinskiModuleQueue() != null) {
+            // loc_7A6DC (sonic3k.asm:163113-163119) submits the orb archive
+            // before PalLoad_Line1.
+            try {
+                if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
+                        Sonic3kConstants.ART_KOSM_SSZ_MTZ_ORBS_ADDR, 0x83E0)) {
+                    throw new IllegalStateException("No KosM slot for Sky Sanctuary Metropolis boss art");
+                }
+            } catch (IOException failure) {
+                throw new UncheckedIOException("Sky Sanctuary Metropolis boss art", failure);
+            }
+        }
+        entryApplied = true;
         loadFightPalette();
     }
 
@@ -1060,5 +1097,10 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         if (renderer != null && renderer.isReady()) {
             renderer.drawFrameIndex(SHIP_MAPPING_FRAME, getX(), getY(), renderFlipped, false, 0);
         }
+    }
+
+    @Override
+    public boolean playingDefeat() {
+        return state.defeated && !escaped;
     }
 }

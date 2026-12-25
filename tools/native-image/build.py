@@ -16,6 +16,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 from toolchain import VERSION
+from runtime_control import compile_bootstrap_control
 IMPLEMENTATION_ROOTS = (
     'com.openggf.game.GameModule',
     'com.openggf.game.mutators.PreparedMutatorConfiguration',
@@ -57,15 +58,24 @@ def native_dependencies(dependencies):
     return dependencies
 
 
-def reflection_metadata():
+def reflection_metadata(rewind=()):
     entries = [{'name': 'sun.net.www.protocol.jar.Handler', 'allDeclaredConstructors': True},
+               # URL looks this up by name. Preserve the no-argument constructor for
+               # self-contained images even with runtime class loading enabled.
+               {'name': 'sun.net.www.protocol.https.Handler', 'methods': [{'name': '<init>', 'parameterTypes': []}]},
                {'name': DNS_CONTEXT_FACTORY, 'allDeclaredConstructors': True}]
+    entries.extend(rewind)
+    # These records are consumed by Jackson, outside the creator API preservation closure.
+    for name in ('ModCatalogue', 'ModCatalogue$Legacy', 'ModCatalogue$Release', 'ModCatalogue$Kind',
+                 'ModCatalogue$Listing', 'ModCatalogue$Screenshot', 'CatalogueStore$Library', 'CatalogueStore$Copy'):
+        entries.append({'name': 'com.openggf.mods.catalogue.' + name, 'allDeclaredConstructors': True,
+                        'allDeclaredMethods': True, 'allDeclaredFields': True})
     return json.dumps(entries, separators=(',', ':')) + '\n'
 
 
 def image_modules(computed):
     # Time Attack also consumes java.net.http; master discovery needs the JNDI DNS provider.
-    return {'java.logging', DNS_PROVIDER_MODULE, *computed}
+    return {'java.logging', 'jdk.crypto.ec', DNS_PROVIDER_MODULE, *computed}
 
 
 def verify_master_discovery(arguments, reflect_json):
@@ -87,10 +97,26 @@ def compile_prepared(graal, output):
     run([graal / ('bin/native-image.cmd' if os.name == 'nt' else 'bin/native-image'), '@' + str(argfile)], output)
 
 
+def write_engine_jar(classes, engine):
+    # The development classpath has both representations after Maven package.
+    # Keep the compiler input consistent with the distributed host jars.
+    with zipfile.ZipFile(engine, 'w', zipfile.ZIP_DEFLATED) as jar:
+        for path in sorted(classes.rglob('*')):
+            if not path.is_file():
+                continue
+            name = path.relative_to(classes).as_posix()
+            if name == 'i18n/catalogs.list' or (name.startswith('i18n/') and name.endswith('.arb')):
+                continue
+            jar.write(path, name)
+
+
 def compiler_options():
-    small_runner = platform.system() == 'Darwin'
-    heap = os.environ.get('OPENGGF_NATIVE_IMAGE_HEAP', '5g' if small_runner else '8g')
-    return [*(['-Os'] if small_runner else []), '-J-Xmx' + heap,
+    macos = platform.system() == 'Darwin'
+    # The 7 GiB Mac needs room to finish analysis with all mod members
+    # preserved. Compact headers apply only to the JVM running the compiler.
+    mac_options = ['-Os', '-J-XX:+UseCompactObjectHeaders'] if macos else []
+    heap = os.environ.get('OPENGGF_NATIVE_IMAGE_HEAP', '5632m' if macos else '8g')
+    return [*mac_options, '-J-Xmx' + heap,
             '-J-XX:-UseParallelGC', '-J-XX:+UseG1GC',
             '-J-XX:ActiveProcessorCount=3', '--parallelism=2']
 
@@ -98,6 +124,9 @@ def compiler_options():
 def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     graal, classes, output = graal.resolve(), classes.resolve(), output.resolve()
     check_toolchain(graal)
+    # Maven compile clears the packed file. Keep the last preparation usable in that case.
+    if not (classes / 'i18n/catalogs.json').is_file():
+        raise ValueError('Missing packed host catalogs. Run Maven package before preparing a native image.')
     work = output / 'native-mods'
     if work.exists(): shutil.rmtree(work)
     work.mkdir(parents=True)
@@ -109,9 +138,7 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
             if name.startswith('classes/') and name.endswith('.class'):
                 jar.writestr(name.removeprefix('classes/'), module.read(name))
     engine = work / 'engine-input.jar'
-    with zipfile.ZipFile(engine, 'w', zipfile.ZIP_DEFLATED) as jar:
-        for path in sorted(classes.rglob('*')):
-            if path.is_file(): jar.write(path, path.relative_to(classes).as_posix())
+    write_engine_jar(classes, engine)
     host = work / 'host-classes'
     host.mkdir()
     sources = sorted(Path(__file__).parent.glob('*.java'))
@@ -133,6 +160,13 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     for directory in (output / 'bundled', mods):
         if directory is not None and directory.is_dir():
             for jar in directory.glob('*.jar'): shutil.copy2(jar, scan / jar.name)
+    # The three bundled mods don't exercise all the JDK packages used by external mods.
+    # Scan a separate mod for the same --jdk-members contract. Never put its classes
+    # on native_cp, where the compiler would see the calls before runtime loading.
+    control = compile_bootstrap_control(work, javac, cp)
+    with zipfile.ZipFile(scan / 'native-jdk-calls.jar', 'x') as jar:
+        for path in sorted(control.rglob('*.class')):
+            jar.write(path, path.relative_to(control))
     contract = work / 'contract'
     run([*launch, 'com.openggf.tools.NativeModMemberContract', engine, scan, contract,
          *('--implementation-root=' + root for root in IMPLEMENTATION_ROOTS), '--service-factories', '--jdk-members'])
@@ -141,7 +175,11 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     shutil.copy2(contract / 'members.tsv', output / 'native-mod-members.tsv')
     metadata = work / 'metadata'
     metadata.mkdir()
-    reflect_json = reflection_metadata()
+    rewind = work / 'rewind-reflection.json'
+    run([*launch, 'com.openggf.tools.NativeRewindMetadata', engine, rewind])
+    run([*launch, 'com.openggf.tools.nativeimage.NativeReflectionAudit',
+         rewind, host / 'native-reflection.json'])
+    reflect_json = reflection_metadata(json.loads(rewind.read_text(encoding='utf-8')))
     (metadata / 'reflect-config.json').write_text(reflect_json)
     packages = JDK_PACKAGES | set((contract / 'jdk-preserve-packages.txt').read_text().splitlines())
     retained_paths = [str(contract / 'preserved-engine.jar'),
@@ -160,8 +198,7 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
                    for name in contents.namelist()):
                 computed.add(module.stem)
     modules = image_modules(computed)
-    # macos-15 has 7 GiB: retain its qualified small-runner recipe. The
-    # 16 GiB Linux/Windows runners can afford default -O2 and an 8 GiB heap.
+    # The 16 GiB Linux/Windows runners can afford default -O2 and an 8 GiB heap.
     # Two workers / three active processors bound compiler and G1 overhead;
     # Linux -O2 qualification with these limits peaked at 9.14 GiB RSS.
     arguments = ['--enable-native-access=ALL-UNNAMED', '-march=compatibility',
@@ -170,7 +207,7 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
         # Preserve Java members, without blanket JNI exports of every member.
         # Actual JNI users (including LWJGL) retain their normal JNI metadata.
         '-H:+UnlockExperimentalVMOptions', '-H:+RuntimeClassLoading', '-H:-PreserveIncludesJNI', '-H:Preserve=' + preserve,
-        r'-H:IncludeResources=com/openggf/.*\.class|META-INF/openggf/bundled-mods.json|native-mod-members.tsv',
+        r'-H:IncludeResources=com/openggf/.*\.class|META-INF/openggf/bundled-mods.json|native-mod-members.tsv|native-reflection.json',
         '-H:ConfigurationFileDirectories=' + str(metadata),
         '-J--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.hub=ALL-UNNAMED',
         '-J--add-exports=org.graalvm.nativeimage.shared/com.oracle.svm.shared.option=ALL-UNNAMED',

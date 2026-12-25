@@ -122,7 +122,22 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
     private int animTimer;       // Countdown for animation delay
     private int mappingFrame;    // Current mapping frame (0-4)
     private boolean hFlip;       // Horizontal flip from render flags
-    private String lastSolidTrace = "solid=none";
+    private enum SolidTraceState { NONE, CONTACT, NULL_CONTACT, CLEAR_PLAYER, CLEAR }
+
+    // Scalar state keeps the callback-time facts available after rewind.
+    private SolidTraceState solidTraceState = SolidTraceState.NONE;
+    private int solidTracePlayerX;
+    private int solidTracePlayerY;
+    private int solidTraceXRadius;
+    private int solidTraceYRadius;
+    private int solidTraceTargetY;
+    private boolean solidTraceStanding;
+    private boolean solidTraceTouchSide;
+    private boolean solidTraceTouchBottom;
+    private boolean solidTraceTouchTop;
+    private boolean solidTracePushing;
+    private int solidTraceSideDistX;
+    private boolean solidTraceMovingInto;
     private int phaseMatchedVIntRunCount = -1;
     private int holdEnteredVIntRunCount = -1;
     private int retractEnteredVIntRunCount = -1;
@@ -373,27 +388,53 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
     @Override
     public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        lastSolidTrace = String.format("solid=%s p=(%04X,%04X) r=(%d,%d) yTarget=%04X",
-                contact,
-                player.getCentreX() & 0xFFFF,
-                player.getCentreY() & 0xFFFF,
-                player.getXRadius(),
-                player.getYRadius(),
-                (y - PLATFORM_HALF_HEIGHT_GND - player.getYRadius()) & 0xFFFF);
+        captureSolidTracePlayer(player);
+        solidTraceTargetY = (y - PLATFORM_HALF_HEIGHT_GND - solidTraceYRadius) & 0xFFFF;
+        if (contact == null) {
+            solidTraceState = SolidTraceState.NULL_CONTACT;
+        } else {
+            solidTraceState = SolidTraceState.CONTACT;
+            solidTraceStanding = contact.standing();
+            solidTraceTouchSide = contact.touchSide();
+            solidTraceTouchBottom = contact.touchBottom();
+            solidTraceTouchTop = contact.touchTop();
+            solidTracePushing = contact.pushing();
+            solidTraceSideDistX = contact.sideDistX();
+            solidTraceMovingInto = contact.movingInto();
+        }
         // Solid collision handled by ObjectManager
     }
 
     @Override
     public void onSolidContactCleared(PlayableEntity playerEntity, int frameCounter) {
         if (playerEntity instanceof AbstractPlayableSprite player) {
-            lastSolidTrace = String.format("solid=clear p=(%04X,%04X) r=(%d,%d)",
-                    player.getCentreX() & 0xFFFF,
-                    player.getCentreY() & 0xFFFF,
-                    player.getXRadius(),
-                    player.getYRadius());
+            solidTraceState = SolidTraceState.CLEAR_PLAYER;
+            captureSolidTracePlayer(player);
         } else {
-            lastSolidTrace = "solid=clear";
+            solidTraceState = SolidTraceState.CLEAR;
         }
+    }
+
+    private void captureSolidTracePlayer(AbstractPlayableSprite player) {
+        solidTracePlayerX = player.getCentreX() & 0xFFFF;
+        solidTracePlayerY = player.getCentreY() & 0xFFFF;
+        solidTraceXRadius = player.getXRadius();
+        solidTraceYRadius = player.getYRadius();
+    }
+
+    private String formatSolidTrace() {
+        return switch (solidTraceState) {
+            case NONE -> "solid=none";
+            case CLEAR -> "solid=clear";
+            case CLEAR_PLAYER -> String.format("solid=clear p=(%04X,%04X) r=(%d,%d)",
+                    solidTracePlayerX, solidTracePlayerY, solidTraceXRadius, solidTraceYRadius);
+            case CONTACT, NULL_CONTACT -> String.format("solid=%s p=(%04X,%04X) r=(%d,%d) yTarget=%04X",
+                    solidTraceState == SolidTraceState.CONTACT
+                            ? new SolidContact(solidTraceStanding, solidTraceTouchSide, solidTraceTouchBottom,
+                                    solidTraceTouchTop, solidTracePushing, solidTraceSideDistX, solidTraceMovingInto)
+                            : null,
+                    solidTracePlayerX, solidTracePlayerY, solidTraceXRadius, solidTraceYRadius, solidTraceTargetY);
+        };
     }
 
     @Override
@@ -408,7 +449,7 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
                 holdEnteredVIntRunCount,
                 retractEnteredVIntRunCount,
                 isSolidFor(null),
-                lastSolidTrace);
+                formatSolidTrace());
     }
 
     // ========================================================================

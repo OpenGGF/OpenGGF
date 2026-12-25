@@ -1,5 +1,15 @@
 # S3K LBZ act 2 — native Knuckles final route
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+The paired EggRobo art requests must retire separately. The test follows the
+final explosions and the remaining Big Arm children through the player fall
+and handoff.
+
+The older Sonic and Tails movie also checks the turret trails. A trail
+behind a left-moving bolt starts to its right and finishes its animation
+outside the camera. When the turret breaks, debris keeps its slot through
+the last draw. The second spilled ring returns at row 43217.
+
 Launch Base act 2, ROM zone 6/act 1, locked-on Knuckles. This local correction
 ports the actual placed `$CD` prelude. It does not certify all act traversal,
 Sonic/Tails final routes, donors, teams or pixels. The qualifying lane is
@@ -273,3 +283,230 @@ Final fixture-only verification passes all28 boss cases, zero skips/errors.
 Together with the combined graph/loading run,102 functional controls pass on
 the unchanged production patch; the standalone replay reaches its gate and
 remains a normal divergence assertion. This does not certify full-act parity.
+
+## Event publication ownership — 2026-11-16
+
+The [LBZ publication audit](../../audits/2026-11-16-s3k-lbz-event-publication.md)
+records event-owned shake and background continuation, the real-load renderer
+rebuild witness, and focused rewind/consumer verification. This local obligation
+does not certify additional viewport, donor, roster or full-route coverage.
+The smoke correction also witnesses the directed initial-process-sprites scroll
+load before ScreenInit, native/tall immutable sampling, and restore-failure propagation.
+
+## Automatic tunnel exit (2026-12-01)
+
+`TestAutomaticTunnelObjectInstance` covers the normal exit after another
+control write during traversal. Player 1 and Player 2 release on the last
+dispatch while the extension rider retains control acquired by another owner.
+`TestS3kLbzZoneSliceTraceReplay` exercises the native Player 2 exit with the
+sidekick CPU in its catch-up wait routine. Other rosters, donors, viewports
+and native presentation remain open.
+
+## Bobbing boss platform carry (2026-12-01)
+
+`TestLbzEndBossInstance` runs the parent-driven swing and checks that a
+follower's later solid contact uses the X saved by `sub_73FCE`
+(sonic3k.asm:154075-154083) before the move. `TestS3kLbzEndBossChildLinksRewind`
+exercises reconstruction of the platform chain. The Sonic+Tails zone slice
+exercises the carry while an adjacent invisible block owns Sonic's push state.
+Full-route parity and wider viewport, donor, roster and presentation cases
+remain open.
+
+## Spike-ball launch and finale rewind (2026-12-01)
+
+`TestLbzEndBossInstance` checks the unmoved initialization dispatch from
+`loc_73ACC` (sonic3k.asm:153593-153605), the sixteen movement steps under
+`Obj_Wait`, and the first gravity step. `TestLbzEndBossLaunchRewind` covers
+initialization and the first movement in both slot-admission paths.
+
+`TestLbzFinalBoss1GraphRewind` captures and restores the P2 control helper
+after the boss retires. `loc_72BBC` (sonic3k.asm:152201-152214) allocates the
+helper independently. The graph tests cover restoration under slot
+exhaustion, the one-time positive lock and idle-timer clear, logical input
+clearing while held, raw input clearing and slot retirement on external
+unlock, and immediate deletion without P2. The zone slice passes its first
+projectile hit and the finale rewind boundary. Its recorded slot 5 enters
+`loc_863D6` on frame 44451 with the positive lock and disappears on frame
+46111 when the lock reads zero. Wider route and presentation obligations
+remain open.
+
+## Turret explosion timing and spilled rings (2026-12-01)
+
+`TestLbzFinalBoss1Instance#explosionShowerConsumesHarnessRngStream` checks
+that the copied-position shower emits on its first slot dispatch and again
+three dispatches later. The zone slice exercises the resulting slot order when
+Sonic spills his rings during the turret fight. The first returning ring
+bounces in slot 47 on frame 43212 and is collected at 43213.
+
+## Defeat explosions and launch sequencer (2026-12-01)
+
+`TestLbzFinalBoss1GraphRewind#defeatExplosionShowerFollowsBossUntilItsNativeDeleteDispatch`
+checks that the subtype $04 explosion shower follows the boss beyond the
+unsigned $80-count lifetime, retains its final occupied slot for one
+dispatch, and restores after its parent has retired. In the Sonic+Tails
+slice the shower and existing explosions hold the earlier slots until
+`loc_72BBC` sets the native release bit. The launch sequencer is allocated
+below the flame, so its first dispatch begins on the following frame.
+
+## Rewinding the Death Egg launch
+
+`TestLbzFinalBoss1LaunchRewind` first restores the two engine flames
+before either has run, with a second boss in the object table. This check
+runs without a cartridge. The longer case needs the S3K ROM because the
+first explosions read their animation script from it.
+
+The longer case drives the launch for 2,000 updates. It saves both flames, then
+the explosion sequencer with debris and the shower, then the rising ship
+with smoke and puffs. The last save comes after the launching boss has
+left its slot. The ship is still visible during the fade.
+
+Each save runs twice with object reuse allowed and twice with forced
+reconstruction. Slots, positions, boss identity, launch progress and the
+random seed must match the uninterrupted run on every update. The seven
+launch entries in the rewind inventory point to this test. The older
+December 1 test names above describe historical checks. This test starts
+at the auto-walk and leaves entry into the fight to the route recordings.
+
+## Fresh camera at the Marathon Hill handoff (2026-12-02)
+
+`TestSonic3kLevelStartCamera#freshMhzCameraScrollClearsThePreviousLevelsLookUpBias`
+starts the next level with the finale's high look-up bias. It checks the
+first native tracking pass after `Get_LevelSizeStart`
+(sonic3k.asm:38108-38134) resets `Distance_from_top`. The Launch Base
+slice observes that camera Y on the first Marathon Hill load row.
+
+## Offscreen spin launcher contact (2026-12-03)
+
+`TestSolidObjectManager#offscreenLbzSpinLauncherStillLaunchesCpuSidekick`
+drives the normal object and solid pass with a retained clear render bit on
+both the launcher and CPU sidekick. `loc_28E28` (sonic3k.asm:56549-56556)
+calls `sub_1DD24` directly. The fresh-contact entry `loc_1DECE`
+(sonic3k.asm:41360-41394) reads the slope and classifies the overlap
+regardless of visibility. `sub_28E76` (sonic3k.asm:56583-56604) then
+launches Tails from the exit, preserving the position fractions.
+The regression checks the exit position, both fractions, speeds, and
+rolling state. Route, presentation, and donor obligations remain open.
+
+## Rolling drum catch with standing radii (2026-12-03)
+
+`TestLbzRollingDrumInstance#airborneRollingLandingRunsPlayerTouchFloorBeforeRide`
+covers airborne rolling captures with either rolling or standing radii.
+`RideObject_SetRide` (sonic3k.asm:42067-42088) zeroes the player's angle
+and calls `Player_TouchFloor` (sonic3k.asm:24375-24403). The reset uses
+the incoming radius for the Y adjustment when clearing the rolling bit.
+The witness checks the adjustment, standing radii, and position fractions.
+The Sonic+Tails segment reaches the standing-radius case when Sonic jumps
+between drums. Wider route, presentation, and donor obligations remain open.
+
+## Super Sonic's second transformation (2026-12-03)
+
+`TestSonic3kSuperStateRewind#sonicRetransformsWithTheRevertedPaletteCursor`
+checks control release on pass 26 of a fresh transformation and pass 16
+after reversion, then rewinds through the second release. The shipped
+`SuperHyper_PalCycle_Revert` (sonic3k.asm:4697-4722) leaves the palette
+cursor at `$00FA`. `Sonic_Transform` (sonic3k.asm:23521-23539) sets the
+timer and keeps the cursor. `SuperHyper_PalCycle_FadeIn`
+(sonic3k.asm:4665-4692) writes `$0100` and releases control before player
+movement. The standalone Sonic+Tails replay observes this release in Act 2
+after Sonic's earlier reversion in Act 1.
+
+## Passing above the launcher
+
+Knuckles can cross the launcher's X range above the arena.
+`Check_CameraInRange` (sonic3k.asm:180524-180554) skips the setup,
+collision and drawing on this path. `Delete_Sprite_If_Not_In_Range`
+(sonic3k.asm:37341-37356) still keeps the object while its X is in
+the coarse window. In the Knuckles Act 2 recording the launcher
+holds slot 6 while the lightning shield draws in rings.
+
+`TestOrdinaryBossCamera#launchBaseStaysDormantUntilItsCameraWindowAdmitsIt`
+loads the layout at camera X $3900. With the camera at Y $40C the boss
+leaves the palette alone. At Y $5A0 it sets up its cockpit and tower
+once. The test restores both states with fresh objects, then checks
+removal beyond the horizontal range. It covers this approach at
+320 pixels. The recording checks the upper bypass. The older test
+names in the next two entries describe the checks at the time of
+the original runs.
+
+## Spike-ball launcher's first camera gate (2026-12-03)
+
+`TestLbzEndBossInstance#initialDispatchKeepsTheLiveCameraBoundsUntilTheGateRuns`
+checks both sides of the dispatch boundary. `loc_73906`
+(sonic3k.asm:153440-153456) prepares the arena bounds and its music timer.
+`loc_7395A` (sonic3k.asm:153459-153460) runs the gate on the next
+object dispatch, publishing the new bounds after Tails' movement.
+`Tails_Check_Screen_Boundaries` (sonic3k.asm:28447-28490) reads the
+bounds in Tails' own slot. The boss gate completion witness also checks
+the countdown before the runner and platforms can spawn.
+
+`TestLbzEndBossInstance#runnerInitializesOnAllocationPassAndMovesOnNextDispatch`
+checks that the runner stays at its spawn position on the allocation pass
+and moves on the next dispatch. `CreateChild1_Normal`
+(sonic3k.asm:177015-177032) allocates the runner after the boss, and the
+same `sub_1AAFC` sweep (sonic3k.asm:36024-36032) reaches its setup
+routine. Both the standalone and the slice record this order before
+the pan toward the launcher begins.
+
+## Rewinding the launcher countdown
+
+`TestOrdinaryBossCamera#launchBaseResumesCameraGateAndWaitAfterRewindRestore`
+rebuilds the placed launcher just after admission, with only Y locked and
+again after the runner appears. The test drives the camera to each bound
+and checks each update against uninterrupted play. The arena reaches both
+bounds by update 40 in this approach. The launcher still has to wait
+through update 120. `loc_85CA4` and `sub_85D6A` (sonic3k.asm:180575-180664)
+keep the timer alongside the lock. On update 121, `loc_73960`
+(sonic3k.asm:153462-153468) starts one runner and four platforms.
+The check covers the approach and the beginning of the fight. The routes
+above retain responsibility for the fight and launch.
+
+## Spike-ball launcher platform release (2026-12-03)
+
+`TestLbzEndBossInstance#defeatedPlatformCarriesTailsBeforeReleasingAndReplacingItsSlot`
+checks the final solid pass with Tails riding a follower platform. The
+pass seats Tails at the platform's final surface with his Y fraction
+intact, releases his support, clears his roll-jump flag, and leaves
+debris at the platform's position in the same slot.
+
+`loc_73D56` (sonic3k.asm:153838-153848) moves the follower through
+`sub_73FCE` (sonic3k.asm:154075-154083), which calls `SolidObjectTop`
+with the X from before movement. `loc_74098` and `loc_740AA`
+(sonic3k.asm:154146-154167) then convert the platform to `MoveChkDel`
+and call `Displace_PlayerOffObject` (sonic3k.asm:180142-180159)
+to release its riders. The Sonic+Tails segment observes this order
+when the launcher takes its last hit.
+
+## Floating capsule children
+
+`TestS3kFloatingCapsuleRelease` checks this capsule's opening order,
+the animals' initial motion and the explosion controller's use of
+the shared random sequence. See the [shared release checks](s3k-mgz-act2.md#the-floating-capsules-release-order)
+for slot limits and rewind coverage. Approach routes, teams and
+viewport coverage remain as recorded above.
+
+## Restoring the laser and exhaust
+
+`TestLbzGateLaserObjectInstance` checks both halves of a falling laser
+through a restore, including the harmful half's touch and expiry.
+`TestAutomaticTunnelObjectInstance` checks the side exit's spray against
+an uninterrupted run and restores two ages of the continuous exhaust.
+These object tests do not drive a player through the full tunnel.
+
+## Big Arm's floor and camera limits
+
+When the floor settles, `loc_74DA4` (sonic3k.asm:155271-155284)
+allocates seven explosion parts, writes the camera targets and creates
+`Child1_Act2LevelSize` (sonic3k.asm:180699-180706). The three objects
+move the right, upper and lower boundaries in that order. Each starts
+later in the same pass. The lower limit has a strict overshoot test,
+so reaching it exactly leaves the object in its slot for one more turn.
+
+`TestS3kChild1Act2LevelSizeWorkers` checks the three boundaries,
+partial allocation and restoring the workers after they have gone.
+`TestS3kKnucklesLbz2BigArmTraceReplay` checks slots 20–22 at row 6000
+of the recorded Knuckles ending and the random state on rows 6040 and
+6041. With the slots occupied, only one explosion gets space on the
+latter update. Updating the camera outside the object table allowed
+three and left 248 random samples out of step while player motion
+still matched. This check covers the recorded ending at 320 pixels.
+It does not extend the entry or viewport matrix.

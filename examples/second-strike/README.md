@@ -117,8 +117,14 @@ The phase-2 pair and solo recipes record the earlier, gentler prototype. Their
 full-route movies do not certify the five-ring/multi-hit revision. A fast native
 kill may legitimately finish the boss before its extra attack is scheduled.
 
-The packaged example uses the supported candidate Mod API, with no unsupported
+The packaged example uses the supported Mod API, with no unsupported
 engine-reference warnings. Creator-kit builds pair the engine fatjar and SDK
 classifier from the same source; the SDK classifier contains tools/templates and
 is not a standalone runtime. Exported walkthroughs are ROM-free, and native
 creator tests require your original locked-on ROM (`--s3k`).
+
+## Translations
+
+Mod metadata and title badge strings live in `src/main/resources/i18n/source/second-strike.arb`
+with translations for all 19 OpenGGF languages under `src/main/resources/i18n/locales/`. See the
+[translation guide](../../docs/guide/contributing/translations.md#translate-a-mod).

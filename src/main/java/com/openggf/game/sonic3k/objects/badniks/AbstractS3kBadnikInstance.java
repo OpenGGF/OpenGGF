@@ -234,11 +234,13 @@ abstract class AbstractS3kBadnikInstance extends AbstractBadnikInstance
         }
         if (planePriority) {
             renderer.drawFrameIndexForcedPriority(
-                    mappingFrame, getRenderAnchorX(), getRenderAnchorY(), !facingLeft, false, -1, true);
+                    mappingFrame, getRenderAnchorX(), getRenderAnchorY(), !facingLeft, renderFlippedY(), -1, true);
         } else {
-            renderer.drawFrameIndex(mappingFrame, getRenderAnchorX(), getRenderAnchorY(), !facingLeft, false);
+            renderer.drawFrameIndex(mappingFrame, getRenderAnchorX(), getRenderAnchorY(), !facingLeft, renderFlippedY());
         }
     }
+
+    protected boolean renderFlippedY() { return false; }
 
     /**
      * Body anchor used by touch collision and all gameplay interactions.

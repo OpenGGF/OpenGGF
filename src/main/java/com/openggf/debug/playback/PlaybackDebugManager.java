@@ -36,7 +36,7 @@ public final class PlaybackDebugManager {
     private int lastAppliedMask;
     private boolean lastAppliedStart;
     private int previousActionMask;
-    private boolean previousStartPressed;
+    private boolean startPressedBeforePoll;
     private int pendingP1ActionPressMask;
     private boolean currentForcedStartPress;
     private GameMode lastObservedMode = GameMode.LEVEL;
@@ -230,6 +230,7 @@ public final class PlaybackDebugManager {
             lastAppliedStart = false;
             pendingP1ActionPressMask = 0;
             currentForcedStartPress = false;
+            startPressedBeforePoll = false;
             return LogicalInputSnapshot.neutral();
         }
         if (!timeline.isPlaying()) {
@@ -237,6 +238,7 @@ public final class PlaybackDebugManager {
             lastAppliedStart = false;
             pendingP1ActionPressMask = 0;
             currentForcedStartPress = false;
+            startPressedBeforePoll = false;
             return LogicalInputSnapshot.neutral();
         }
         prepareCurrentFrame();
@@ -282,10 +284,7 @@ public final class PlaybackDebugManager {
                             + " for validation row " + cursor);
         }
         Bk2FrameInput applied = movie.getFrame(appliedIndex);
-        Bk2FrameInput predecessor = appliedIndex > 0
-                && movie.systemAction(appliedIndex - 1) == Bk2SystemAction.NONE
-                ? movie.getFrame(appliedIndex - 1)
-                : null;
+        Bk2FrameInput predecessor = previousPoll(appliedIndex);
         preparedCursor = cursor;
         preparedValidationFrame = validation;
         preparedAppliedFrame = applied;
@@ -296,8 +295,14 @@ public final class PlaybackDebugManager {
         pendingP1ActionPressMask |= pressed;
         boolean previousStart = predecessor != null && predecessor.p1StartPressed();
         currentForcedStartPress = applied.p1StartPressed() && !previousStart;
+        Bk2FrameInput earlier = previousStart ? previousPoll(appliedIndex - 1) : null;
+        startPressedBeforePoll = previousStart && (earlier == null || !earlier.p1StartPressed());
         previousActionMask = applied.p1ActionMask();
-        previousStartPressed = applied.p1StartPressed();
+    }
+
+    private Bk2FrameInput previousPoll(int index) {
+        return index > 0 && movie.systemAction(index - 1) == Bk2SystemAction.NONE
+                ? movie.getFrame(index - 1) : null;
     }
 
     /**
@@ -324,6 +329,15 @@ public final class PlaybackDebugManager {
         return currentForcedStartPress;
     }
 
+    /** Start visible before the selected controller poll. Reading it consumes no input. */
+    synchronized boolean wasStartPressedBeforePoll() {
+        return startPressedBeforePoll;
+    }
+
+    synchronized void clearPendingActionPress() {
+        pendingP1ActionPressMask = 0;
+    }
+
     /**
      * Consumes a pending playback action edge after the level gameplay body
      * actually ran. Input-only rows may advance the movie cursor without
@@ -331,7 +345,7 @@ public final class PlaybackDebugManager {
      * callback.
      */
     public synchronized void onCurrentGameplayTickExecuted() {
-        pendingP1ActionPressMask = 0;
+        clearPendingActionPress();
     }
 
     /**
@@ -581,7 +595,6 @@ public final class PlaybackDebugManager {
         timeline.seekAndPlay(frame, playing);
         int cursor = timeline.getCursorFrame();
         previousActionMask = cursor > 0 ? movie.getFrame(cursor - 1).p1ActionMask() : 0;
-        previousStartPressed = cursor > 0 && movie.getFrame(cursor - 1).p1StartPressed();
         lastAppliedMask = 0;
         lastAppliedStart = false;
         pendingP1ActionPressMask = 0;
@@ -596,7 +609,7 @@ public final class PlaybackDebugManager {
         pendingP1ActionPressMask = 0;
         currentForcedStartPress = false;
         previousActionMask = 0;
-        previousStartPressed = false;
+        startPressedBeforePoll = false;
     }
 
     private void clearPreparedFrame() {
@@ -609,6 +622,7 @@ public final class PlaybackDebugManager {
         preparedVblankAdvanceCount = 0;
         currentTickSuppressed = false;
         currentForcedStartPress = false;
+        startPressedBeforePoll = false;
     }
 
     private static int validationInputMask(Bk2FrameInput frame) {
@@ -760,11 +774,7 @@ public final class PlaybackDebugManager {
         if (path.isAbsolute()) {
             return path.normalize();
         }
-        String userDir = System.getProperty("user.dir");
-        if (userDir == null || userDir.isBlank()) {
-            return path.normalize();
-        }
-        return Path.of(userDir).resolve(path).normalize();
+        return com.openggf.platform.PlatformRuntime.storage().userPath(path).normalize();
     }
 
     private static String formatInput(int mask, boolean start) {

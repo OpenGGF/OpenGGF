@@ -1,5 +1,7 @@
 package com.openggf.stageplay.route;
 
+import com.openggf.serialization.EngineMappers;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
@@ -18,7 +20,7 @@ public final class StageplayRouteProtocol {
     public static final int MAX_REQUEST_CHARS = 16 * 1024;
     public static final int MAX_RESULT_CHARS = 16 * 1024 * 1024;
     private static final JsonMapper JSON =
-            JsonMapper.builder(
+            EngineMappers.jsonBuilder(
                             JsonFactory.builder()
                                     .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                                     .streamReadConstraints(
@@ -175,7 +177,7 @@ public final class StageplayRouteProtocol {
                     source.puppets().stream()
                             .filter(p -> p.actorId().equals(request.actorId()))
                             .findFirst()
-                            .orElseThrow(() -> new IOException("Route performer is not a Puppet"));
+                            .orElseThrow(() -> new IOException("Route performer is not a Live player"));
             var changed =
                     stripped.puppets().stream()
                             .filter(p -> p.actorId().equals(request.actorId()))
@@ -199,12 +201,7 @@ public final class StageplayRouteProtocol {
             if (!expectedTracks.equals(stripped.inputTracks()))
                 throw new IOException("Route changed unrelated frozen input tracks");
             stripped = stripped.withInputTracks(source.inputTracks());
-            var restored =
-                    new StageplayDocument.PuppetTrack(
-                            changed.actorId(),
-                            changed.snapToFloor(),
-                            changed.collisionPath(),
-                            original.commands());
+            var restored = changed.withCommands(original.commands());
             stripped =
                     stripped.withPuppets(
                             stripped.puppets().stream()

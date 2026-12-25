@@ -9,6 +9,7 @@ import com.openggf.level.objects.PerObjectRewindSnapshot;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Composite snapshot of ObjectManager state — slot inventory + per-slot captured
@@ -59,11 +60,15 @@ public record ObjectManagerSnapshot(
          */
         int dynamicObjectIdCounter,
         CollisionResponseState collisionResponseState,
-        int sineCosineInputFraction
+        int sineCosineInputFraction,
+        long[] overflowUsedSlotsBits,
+        Map<Integer, Integer> pendingAnimationSteps
 ) {
     public ObjectManagerSnapshot {
         sineCosineInputFraction &= 0xFFFF;
         usedSlotsBits = usedSlotsBits == null ? new long[0] : Arrays.copyOf(usedSlotsBits, usedSlotsBits.length);
+        overflowUsedSlotsBits = overflowUsedSlotsBits == null ? new long[0] : overflowUsedSlotsBits.clone();
+        pendingAnimationSteps = Map.copyOf(pendingAnimationSteps);
         slots = List.copyOf(slots);
         childSpawns = List.copyOf(childSpawns);
         dynamicObjects = List.copyOf(dynamicObjects);
@@ -76,6 +81,21 @@ public record ObjectManagerSnapshot(
                 ? TouchResponseOverlapState.empty() : touchResponseOverlap;
         collisionResponseState = collisionResponseState == null
                 ? CollisionResponseState.empty() : collisionResponseState;
+    }
+
+    /** Compatibility for snapshots predating overflow slot occupancy. */
+    public ObjectManagerSnapshot(long[] usedSlotsBits, List<PerSlotEntry> slots,
+            int frameCounter, int vblaCounter, int currentExecSlot, int peakSlotCount,
+            boolean bucketsDirty, List<ChildSpawnEntry> childSpawns,
+            List<DynamicObjectEntry> dynamicObjects, PlacementSnapshot placement,
+            List<SolidContactRidingEntry> solidContactRiding, SolidContactState solidContactState,
+            PlaneSwitcherSnapshot planeSwitchers, TouchResponseOverlapState touchResponseOverlap,
+            int dynamicObjectIdCounter, CollisionResponseState collisionResponseState,
+            int sineCosineInputFraction) {
+        this(usedSlotsBits, slots, frameCounter, vblaCounter, currentExecSlot, peakSlotCount,
+                bucketsDirty, childSpawns, dynamicObjects, placement, solidContactRiding,
+                solidContactState, planeSwitchers, touchResponseOverlap, dynamicObjectIdCounter,
+                collisionResponseState, sineCosineInputFraction, null, Map.of());
     }
 
     /** Compatibility for snapshots predating the fractional arithmetic input. */
@@ -246,6 +266,15 @@ public record ObjectManagerSnapshot(
         }
     }
 
+    /** Structural adoption evidence. A known null parent was absent from the captured population;
+     * an unknown family came through an uninstrumented admission. Null metadata on an entry
+     * is reserved for legacy snapshots and retains their historical FIFO compatibility. */
+    public record ConstructionFamily(boolean known, ObjectRefId parentId) {
+        public ConstructionFamily {
+            if (!known && parentId != null) throw new IllegalArgumentException("Unknown family has a parent id");
+        }
+    }
+
     public record DynamicObjectEntry(
             String className,
             ObjectSpawn spawn,
@@ -262,8 +291,18 @@ public record ObjectManagerSnapshot(
             String ownerModId,
             boolean rewindableAuxiliary,
             /** Captured registered player role; null retains the legacy unregistered-owner reference. */
-            PlayerRefId playerOwnerId
+            PlayerRefId playerOwnerId,
+            ConstructionFamily constructionFamily
     ) {
+        /** Preserve the former canonical constructor ABI and its legacy semantics. */
+        public DynamicObjectEntry(String className, ObjectSpawn spawn, int slotIndex,
+                                  PerObjectRewindSnapshot state, PlayableEntity playerOwner,
+                                  ObjectRefId objectId, String ownerModId, boolean rewindableAuxiliary,
+                                  PlayerRefId playerOwnerId) {
+            this(className, spawn, slotIndex, state, playerOwner, objectId, ownerModId,
+                    rewindableAuxiliary, playerOwnerId, null);
+        }
+
         public DynamicObjectEntry(String className, ObjectSpawn spawn, int slotIndex,
                                   PerObjectRewindSnapshot state, PlayableEntity playerOwner,
                                   ObjectRefId objectId, String ownerModId, boolean rewindableAuxiliary) {
@@ -314,15 +353,59 @@ public record ObjectManagerSnapshot(
             List<ObjectRefId> currentCollisionBuildObjectIds,
             boolean usePreviousCollisionList,
             int currentCollisionBuildCursor,
-            CollisionBuildStage collisionBuildStage
+            CollisionBuildStage collisionBuildStage,
+            List<AttractedRingTouchEntry> previousAttractedRingEntries,
+            List<AttractedRingTouchEntry> currentAttractedRingEntries,
+            List<Integer> previousCollisionSlots,
+            List<Integer> currentCollisionSlots,
+            boolean slotAddressed
     ) {
+        /**
+         * A slot-addressed list stores each entry as the SST slot its word names,
+         * in place of object ids: Touch_Loop dereferences the word, not an object
+         * (sonic3k.asm:20694-20699), so restore resolves each slot to whatever
+         * occupies it, and a slot freed after listing resolves to nothing.
+         */
         public CollisionResponseState {
+            previousCollisionSlots = previousCollisionSlots == null
+                    ? List.of() : List.copyOf(previousCollisionSlots);
+            currentCollisionSlots = currentCollisionSlots == null
+                    ? List.of() : List.copyOf(currentCollisionSlots);
             previousCollisionObjectIds = previousCollisionObjectIds == null
                     ? List.of() : List.copyOf(previousCollisionObjectIds);
             currentCollisionBuildObjectIds = currentCollisionBuildObjectIds == null
                     ? List.of() : List.copyOf(currentCollisionBuildObjectIds);
             collisionBuildStage = collisionBuildStage == null
                     ? CollisionBuildStage.IDLE : collisionBuildStage;
+            previousAttractedRingEntries = previousAttractedRingEntries == null
+                    ? List.of() : List.copyOf(previousAttractedRingEntries);
+            currentAttractedRingEntries = currentAttractedRingEntries == null
+                    ? List.of() : List.copyOf(currentAttractedRingEntries);
+        }
+
+        public CollisionResponseState(
+                List<ObjectRefId> previousCollisionObjectIds,
+                List<ObjectRefId> currentCollisionBuildObjectIds,
+                boolean usePreviousCollisionList,
+                int currentCollisionBuildCursor,
+                CollisionBuildStage collisionBuildStage,
+                List<AttractedRingTouchEntry> previousAttractedRingEntries,
+                List<AttractedRingTouchEntry> currentAttractedRingEntries) {
+            this(previousCollisionObjectIds, currentCollisionBuildObjectIds,
+                    usePreviousCollisionList, currentCollisionBuildCursor, collisionBuildStage,
+                    previousAttractedRingEntries, currentAttractedRingEntries,
+                    List.of(), List.of(), false);
+        }
+
+        public CollisionResponseState(
+                List<ObjectRefId> previousCollisionObjectIds,
+                List<ObjectRefId> currentCollisionBuildObjectIds,
+                boolean usePreviousCollisionList,
+                int currentCollisionBuildCursor,
+                CollisionBuildStage collisionBuildStage) {
+            this(previousCollisionObjectIds, currentCollisionBuildObjectIds,
+                    usePreviousCollisionList, currentCollisionBuildCursor, collisionBuildStage,
+                    List.of(), List.of());
         }
 
         public CollisionResponseState(
@@ -341,6 +424,9 @@ public record ObjectManagerSnapshot(
                     List.of(), List.of(), false, 0, CollisionBuildStage.IDLE);
         }
     }
+
+    /** A subsystem-owned SST at its original position among ordinary publishers. */
+    public record AttractedRingTouchEntry(int slot, int precedingObjects) { }
 
     public enum CollisionBuildStage {
         IDLE,
@@ -378,12 +464,20 @@ public record ObjectManagerSnapshot(
             int frameCounter,
             List<SolidContactRidingEntry> riding,
             List<SolidContactLatchEntry> standingBits,
-            List<SolidContactLatchEntry> pushingBits
+            List<SolidContactLatchEntry> pushingBits,
+            List<SolidContactRidingEntry> pushTargets
     ) {
         public SolidContactState {
             riding = riding == null ? List.of() : List.copyOf(riding);
             standingBits = standingBits == null ? List.of() : List.copyOf(standingBits);
             pushingBits = pushingBits == null ? List.of() : List.copyOf(pushingBits);
+            pushTargets = pushTargets == null ? List.of() : List.copyOf(pushTargets);
+        }
+
+        /** State without push targets (only the re-evaluating solid family writes them). */
+        public SolidContactState(int frameCounter, List<SolidContactRidingEntry> riding,
+                List<SolidContactLatchEntry> standingBits, List<SolidContactLatchEntry> pushingBits) {
+            this(frameCounter, riding, standingBits, pushingBits, List.of());
         }
 
         public static SolidContactState empty() {
@@ -452,6 +546,7 @@ public record ObjectManagerSnapshot(
             long[] stayActiveBits,
             long[] destroyedInWindowBits,
             long[] dormantBits,
+            long[] destroyedForPresentationBits,
             int cursorIndex,
             int lastCameraX,
             int lastCameraChunk,
@@ -492,6 +587,8 @@ public record ObjectManagerSnapshot(
                     ? new long[0] : Arrays.copyOf(destroyedInWindowBits, destroyedInWindowBits.length);
             dormantBits = dormantBits == null
                     ? new long[0] : Arrays.copyOf(dormantBits, dormantBits.length);
+            destroyedForPresentationBits = destroyedForPresentationBits == null
+                    ? new long[0] : destroyedForPresentationBits.clone();
             objState = objState == null ? new byte[0] : Arrays.copyOf(objState, objState.length);
             spawnCounters = List.copyOf(spawnCounters);
             pendingCursorLoadBits = pendingCursorLoadBits == null
@@ -528,6 +625,7 @@ public record ObjectManagerSnapshot(
                     stayActiveBits,
                     destroyedInWindowBits,
                     dormantBits,
+                    new long[0],
                     cursorIndex,
                     lastCameraX,
                     lastCameraChunk,

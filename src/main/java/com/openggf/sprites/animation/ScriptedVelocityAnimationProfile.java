@@ -1,6 +1,7 @@
 package com.openggf.sprites.animation;
 
 import com.openggf.game.AnimationId;
+import com.openggf.game.CanonicalAnimation;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.managers.PlayableSpriteAnimation;
@@ -11,6 +12,13 @@ import com.openggf.sprites.playable.SidekickCpuController;
  * Chooses animation script IDs based on simple movement state.
  */
 public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile {
+    private static final CanonicalAnimation[] FLIGHT_POSES = {
+            CanonicalAnimation.TAILS_FLY, CanonicalAnimation.TAILS_FLY_ASCEND,
+            CanonicalAnimation.TAILS_FLY_CARRY, CanonicalAnimation.TAILS_FLY_CARRY_ASCEND,
+            CanonicalAnimation.TAILS_FLY_TIRED, CanonicalAnimation.TAILS_SWIM,
+            CanonicalAnimation.TAILS_SWIM_ASCEND, CanonicalAnimation.TAILS_SWIM_CARRY,
+            CanonicalAnimation.TAILS_SWIM_TIRED
+    };
     private int idleAnimId;
     // S2 impatient-wait interrupt anims (Obj01_MdNormal_Checks); -1 = game has none.
     private int blinkAnimId = -1;
@@ -23,6 +31,12 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
     // Some character-specific $FF Walk handlers select the push script from
     // Status_Push without replacing the public raw animation byte.
     private boolean pushUsesWalkSpecialHandler;
+    // A script flag below $FD ($80-$FC) shows the mapping at the current
+    // anim_frame without advancing it and zeroes the timer: Sonic CD's
+    // PlayerAnimateStaticFrame (scddisasm src/objects/player.asm:2732-2737,
+    // objects/r6/player.asm:3047-3052), which its hang-bar and rotating-pole
+    // scripts ($FC) reach after the push test. Off: the plain-script path.
+    private boolean staticFrameScriptFlags;
     // Reload-timer shift for the $FF Walk handler's push sub-branch:
     // ROM Animate_Sonic/loc_12A72 uses lsr.w #6 (sonic3k.asm:25233), while
     // Animate_Knuckles/loc_17ECC uses lsr.w #8 (sonic3k.asm:33256). Defaults
@@ -69,12 +83,21 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
     // AniTails1F/HaulAss tier at $700).
     private int highSpeedWalkRunAnimId = -1;
     private int highSpeedWalkRunThreshold;
-    // Zero retains the legacy script-length-derived slope stride.
+    // Zero derives the native stride from script length; negative disables offsets.
     private int walkSlopeFrameStride;
     private int runSlopeFrameStride;
     private int highSpeedSlopeFrameStride;
+    // Pseudo-3D ramp tiers (Sonic CD ObjSonic_Animate, scddisasm src/Level/_Objects/
+    // Sonic/Main.asm:2737-2771, 2819-2830): on a ramp the $FF handler always draws
+    // the ramp run script at eight angle steps, and the $FE handler draws the fast roll
+    // or, climbing, the ramp roll script. -1 leaves both handlers unchanged.
+    private int pseudo3dRampRunAnimId = -1;
+    private int pseudo3dRampRollAnimId = -1;
     private boolean doubleWalkRunAnimationSpeedWhenSliding;
-    // Tumble/rotation frame base: S2 = 0x5F (s2.asm:38216), S3K = 0x31 (sonic3k.asm:24995).
+    /** {@link #setTumbleFrameBase} value for a character whose mappings have no tumble frames. */
+    public static final int NO_TUMBLE_FRAMES = -1;
+    // Tumble/rotation frame base: S2 = 0x5F (s2.asm:38216), S3K = 0x31 (sonic3k.asm:24995),
+    // S1 = NO_TUMBLE_FRAMES.
     private int tumbleFrameBase = 0x5F;
     // Optional native flip_type-indexed tumble bases. S3K uses
     // byte_1286E={0,$3D,$49,$49} for types 0-3.
@@ -85,6 +108,8 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
 
     public ScriptedVelocityAnimationProfile setIdleAnimId(int idleAnimId) { this.idleAnimId = idleAnimId; return this; }
     public ScriptedVelocityAnimationProfile setIdleAnimId(AnimationId id) { return setIdleAnimId(id.id()); }
+    public ScriptedVelocityAnimationProfile setBlinkAnimId(int id) { this.blinkAnimId = id; return this; }
+    public ScriptedVelocityAnimationProfile setGetUpAnimId(int id) { this.getUpAnimId = id; return this; }
     public ScriptedVelocityAnimationProfile setBlinkAnimId(AnimationId id) { this.blinkAnimId = id.id(); return this; }
     public ScriptedVelocityAnimationProfile setGetUpAnimId(AnimationId id) { this.getUpAnimId = id.id(); return this; }
     public ScriptedVelocityAnimationProfile setWalkAnimId(int walkAnimId) { this.walkAnimId = walkAnimId; return this; }
@@ -98,6 +123,24 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
     public ScriptedVelocityAnimationProfile setPushAnimId(int pushAnimId) { this.pushAnimId = pushAnimId; return this; }
     public ScriptedVelocityAnimationProfile setPushAnimId(AnimationId id) { return setPushAnimId(id.id()); }
     public ScriptedVelocityAnimationProfile setPushUsesWalkSpecialHandler(boolean value) { this.pushUsesWalkSpecialHandler = value; return this; }
+    /**
+     * A shrunk form with its own scripts (Sonic CD's {@code miniSonic}): while {@code active} holds for the
+     * player, every animation ID reads the script {@code scriptMap} gives ({@code PlayerAnimateMapAnimation},
+     * scddisasm src/objects/player.asm:2791-2860), the walk/run handler is {@code PlayerAnimateShrunkDynamic}
+     * (:2740-2789: facing-only flips, no slope frames, a steep slope curls the player into its roll with the
+     * standing radii), and the roll and push handlers use the form's scripts (:2663-2665, :2717-2721).
+     */
+    public record MiniForm(java.util.function.Predicate<com.openggf.sprites.playable.AbstractPlayableSprite> active,
+                           java.util.function.IntUnaryOperator scriptMap, int walkAnimId, int runAnimId,
+                           int rollAnimId, int pushAnimId) { }
+
+    private MiniForm miniForm;
+
+    public ScriptedVelocityAnimationProfile setMiniForm(MiniForm form) { this.miniForm = form; return this; }
+    public MiniForm getMiniForm() { return miniForm; }
+
+    public ScriptedVelocityAnimationProfile setStaticFrameScriptFlags(boolean value) { this.staticFrameScriptFlags = value; return this; }
+    public boolean isStaticFrameScriptFlags() { return staticFrameScriptFlags; }
     public ScriptedVelocityAnimationProfile setPushDelayShift(int shift) { this.pushDelayShift = shift; return this; }
     public int getPushDelayShift() { return pushDelayShift; }
     public ScriptedVelocityAnimationProfile setDuckReleasePublishesWalk(boolean value) { this.duckReleasePublishesWalk = value; return this; }
@@ -195,6 +238,8 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
     public ScriptedVelocityAnimationProfile setWalkSlopeFrameStride(int value) { this.walkSlopeFrameStride = value; return this; }
     public ScriptedVelocityAnimationProfile setRunSlopeFrameStride(int value) { this.runSlopeFrameStride = value; return this; }
     public ScriptedVelocityAnimationProfile setHighSpeedSlopeFrameStride(int value) { this.highSpeedSlopeFrameStride = value; return this; }
+    public ScriptedVelocityAnimationProfile setPseudo3dRampRunAnimId(int value) { this.pseudo3dRampRunAnimId = value; return this; }
+    public ScriptedVelocityAnimationProfile setPseudo3dRampRollAnimId(int value) { this.pseudo3dRampRollAnimId = value; return this; }
     public ScriptedVelocityAnimationProfile setDoubleWalkRunAnimationSpeedWhenSliding(boolean value) { this.doubleWalkRunAnimationSpeedWhenSliding = value; return this; }
     public ScriptedVelocityAnimationProfile setTumbleFrameBase(int tumbleFrameBase) { this.tumbleFrameBase = tumbleFrameBase; return this; }
     public ScriptedVelocityAnimationProfile setTumbleTypeFrameBases(int... values) {
@@ -260,9 +305,15 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
                 || (getUpAnimId >= 0 && interruptAnim == getUpAnimId)) {
             return null;
         }
-        // Drowning uses its own animation (0x17) throughout both pre-death and dead phases
         if (sprite.isDrowningDeath() && drownAnimId >= 0) {
-            return drownAnimId;
+            // PlayerBubblesObject_0_RoutineA (objects/r4/player_bubbles.asm:215-237) writes Drown once.
+            // After an object clears the movement gate, PlayerFallState (objects/player.asm:673-696)
+            // can replace it with Walk. The regular animation rules then apply during the sink.
+            var rules = sprite.getGameRules();
+            if (rules == null || rules.playerAnimation() == null
+                    || !rules.playerAnimation().fallingAirStateRestoresWalk()) {
+                return drownAnimId;
+            }
         }
         SidekickCpuController cpu = sprite.getCpuController();
         boolean cpuDeadDispatch = sprite.isCpuControlled() && cpu != null
@@ -275,7 +326,7 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
             // animates. A later SolidObject_TestClearPush word remains authoritative,
             // just as for Hurt below (S3K loc_1E0A2; retail FixBugs=0).
             // S1 Sonic_Death (_incObj/01 Sonic.asm:1967-1987) and S2
-            // Obj01_Dead/Obj02_Dead (s2.asm:38255,41131) likewise never write anim.
+            // Obj01_Dead (s2.asm:38255-38269) and Obj02_Dead (s2.asm:41131-41137) likewise never write anim.
             return sprite.getAnimationId() == deathAnimId ? deathAnimId : null;
         }
         // Hurt state uses separate hurt animation (animation 0x19).
@@ -310,8 +361,7 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         // animation owner. Spring objects write anim explicitly on the launch
         // frame, and variants may instead write Walk for a twirl/horizontal
         // launch. Reasserting Spring for the whole synthetic lock overwrites
-        // those later/native bytes (S2 Obj41: s2.asm:33732-33752,
-        // 33867-33915,34023-34043).
+        // those later bytes (loc_189CA, s2.asm:33925-33947; loc_18B1C, s2.asm:34030-34049).
         // The spindash flag is state, not a continuous animation owner. CheckSpindash
         // writes Spindash on entry, and UpdateSpindash writes it again only on a
         // fresh charge press (S2 Tails: s2.asm:40470-40483,40568-40587). Between
@@ -349,9 +399,8 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
             // External object releases can place the player in the air without
             // writing a fresh jump/roll anim byte. S2 Obj80 moving vines release
             // with Status_Roll still set, but leave AniIDSonAni_Hang2 active until
-            // Sonic_ResetOnFloor lands and rewrites Walk (s2.asm:56761-56775,
-            // 38120-38160). Preserve those object-written bytes before applying
-            // the generic airborne roll rule.
+            // Sonic_ResetOnFloor (s2.asm:38123-38154) lands and rewrites Walk.
+            // Preserve those object-written bytes before applying the generic airborne roll rule.
             // The ROM anim byte stays AniIDSonAni_Roll for the airborne arc of an
             // actual roll/jump: Sonic_Jump writes anim=Roll + sets status.rolling
             // together (s2.asm:37387-37388), Sonic_RollJump only sets the
@@ -434,6 +483,34 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
             // frames; it does not keep externally-set animations like Float2 active
             // once Sonic is actively rolling/jumping.
             if (sprite.getFlipAngle() != 0) {
+                return null;
+            }
+            // Tails_Control clears double_jump_flag under object control,
+            // leaving anim intact. On release MdAir does not select Walk
+            // solely because jumping is still set (sonic3k.asm:26250-26269,
+            // 27594-27609). A subsequent landing can select a ground pose.
+            if (!sprite.getRolling() && sprite.getSecondaryAbility() == SecondaryAbility.FLY) {
+                for (CanonicalAnimation pose : FLIGHT_POSES) {
+                    if (sprite.getAnimationId() == sprite.resolveAnimationId(pose)) {
+                        return null;
+                    }
+                }
+            }
+            // A status-only roll clear does not publish Walk or restore the
+            // standing radii. Keep the existing jump animation until a real
+            // animation write (loc_768D2 and Knux_Stand_Freespace,
+            // sonic3k.asm:157755-157764,30698-30713).
+            if (!sprite.getRolling() && sprite.getAnimationId() == rollAnimId
+                    && sprite.getYRadius() == sprite.getRollYRadius()) {
+                return null;
+            }
+            if (!sprite.getRolling() && airModeOwnsWalkRestore(sprite)) {
+                // The un-rolled air mode owns this byte: it writes Walk when the
+                // player falls and keeps the bubble pose (Sonic CD ObjSonic_MdAir,
+                // scddisasm src/Level/_Objects/Sonic/Main.asm:713-721), applied by
+                // the movement owner before this runs. A jumping player whose roll
+                // bits an object cleared (Tidal Tempest's boss bubble, loc_2074B6,
+                // r4/player_object_collide.asm:363-371) keeps that object's byte.
                 return null;
             }
             return sprite.getRolling() ? rollAnimId : airAnimId;
@@ -535,7 +612,10 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
             // At zero inertia Move has already replaced Duck with Wait, and
             // the later comparison therefore performs no write
             // (sonic3k.asm:23282-23300,28498-28522).
-            if (duckReleasePublishesWalk && !sprite.getCrouching() && duckAnimId >= 0
+            // loc_14FAA is reached only when logical Down is released.
+            // A rider may keep an earlier Duck without a new crouch write
+            // on this dispatch (sonic3k.asm:28498-28525).
+            if (duckReleasePublishesWalk && !sprite.isDownPressed() && duckAnimId >= 0
                     && sprite.getAnimationId() == duckAnimId) {
                 return walkAnimId;
             }
@@ -596,6 +676,9 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         }
         return Math.min(fallbackFrame, frameCount - 1);
     }
+
+    public boolean isDuckReleasePublishesWalk() { return duckReleasePublishesWalk; }
+    public boolean isAirborneSlidePreservesPublishedAnimation() { return airborneSlidePreservesPublishedAnimation; }
 
     public int getBlinkAnimId() {
         return blinkAnimId;
@@ -738,6 +821,14 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         return highSpeedSlopeFrameStride;
     }
 
+    public int getPseudo3dRampRunAnimId() {
+        return pseudo3dRampRunAnimId;
+    }
+
+    public int getPseudo3dRampRollAnimId() {
+        return pseudo3dRampRollAnimId;
+    }
+
     public boolean isDoubleWalkRunAnimationSpeedWhenSliding() {
         return doubleWalkRunAnimationSpeedWhenSliding;
     }
@@ -746,21 +837,41 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         return tumbleFrameBase;
     }
 
+    public boolean hasTumbleFrames() {
+        return tumbleFrameBase != NO_TUMBLE_FRAMES;
+    }
+
     public int getTumbleTypeFrameBase(int flipType) {
         return flipType >= 0 && flipType < tumbleTypeFrameBases.length
                 ? tumbleTypeFrameBases[flipType]
                 : -1;
     }
 
+    int[] copyTumbleTypeFrameBases() {
+        return tumbleTypeFrameBases.clone();
+    }
+
+    @Override
+    public java.util.Optional<SpriteAnimationProfile> withVelocityAnimation(VelocityAnimationEdit edit) {
+        java.util.Objects.requireNonNull(edit, "edit");
+        if (this.runSpeedThreshold == edit.runSpeedThreshold()) {
+            return java.util.Optional.of(this);
+        }
+        return java.util.Optional.of(withRunSpeedThreshold(edit.runSpeedThreshold()));
+    }
+
     public ScriptedVelocityAnimationProfile withRunSpeedThreshold(int newThreshold) {
         ScriptedVelocityAnimationProfile copy = new ScriptedVelocityAnimationProfile();
         copy.idleAnimId = this.idleAnimId;
+        copy.blinkAnimId = this.blinkAnimId;
+        copy.getUpAnimId = this.getUpAnimId;
         copy.walkAnimId = this.walkAnimId;
         copy.runAnimId = this.runAnimId;
         copy.rollAnimId = this.rollAnimId;
         copy.roll2AnimId = this.roll2AnimId;
         copy.pushAnimId = this.pushAnimId;
         copy.pushUsesWalkSpecialHandler = this.pushUsesWalkSpecialHandler;
+        copy.pushDelayShift = this.pushDelayShift;
         copy.duckReleasePublishesWalk = this.duckReleasePublishesWalk;
         copy.airborneSlidePreservesPublishedAnimation = this.airborneSlidePreservesPublishedAnimation;
         copy.duckAnimId = this.duckAnimId;
@@ -792,9 +903,20 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         copy.walkSlopeFrameStride = this.walkSlopeFrameStride;
         copy.runSlopeFrameStride = this.runSlopeFrameStride;
         copy.highSpeedSlopeFrameStride = this.highSpeedSlopeFrameStride;
+        copy.pseudo3dRampRunAnimId = this.pseudo3dRampRunAnimId;
+        copy.pseudo3dRampRollAnimId = this.pseudo3dRampRollAnimId;
         copy.doubleWalkRunAnimationSpeedWhenSliding = this.doubleWalkRunAnimationSpeedWhenSliding;
         copy.tumbleFrameBase = this.tumbleFrameBase;
         copy.tumbleTypeFrameBases = this.tumbleTypeFrameBases.clone();
+        copy.staticFrameScriptFlags = this.staticFrameScriptFlags;
+        copy.miniForm = this.miniForm;
         return copy;
+    }
+
+    /** The game's un-rolled air mode writes Walk itself ({@code PlayerAnimationRules.fallingAirStateRestoresWalk}). */
+    private static boolean airModeOwnsWalkRestore(AbstractPlayableSprite sprite) {
+        var rules = sprite.getGameRules();
+        return rules != null && rules.playerAnimation() != null
+                && rules.playerAnimation().fallingAirStateRestoresWalk();
     }
 }

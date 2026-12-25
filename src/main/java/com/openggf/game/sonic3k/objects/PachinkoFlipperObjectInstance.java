@@ -10,6 +10,7 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SlopedSolidProvider;
 import com.openggf.level.objects.SolidContact;
@@ -19,6 +20,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.physics.TrigLookupTable;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
@@ -32,7 +34,15 @@ import java.util.List;
  * the surface, and launches them when jump is pressed.
  */
 public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
-        implements S3kSlopedTopSolidProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.PlacementSource {
+        implements S3kSlopedTopSolidProvider, SolidObjectListener, RomObjectCodePointerProvider,
+        SpawnRewindRecreatable, ObjectVisualFacing.PlacementSource {
+
+    @Override
+    public int romObjectCodePointerHighWord() {
+        // Obj_PachinkoFlipper installs loc_49C8A (sonic3k.asm:96416-96425).
+        // sub_13EFC compares this word on the next offscreen P2 ride dispatch.
+        return 0x0004;
+    }
 
     @Override
     public ObjectVisualFacing.Basis nativeFacing() {
@@ -167,6 +177,7 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
         boolean newlyLocked = lockedFor(player) != player;
         lockPlayer(player);
         if (newlyLocked) {
+            enterLockedRoll(player);
             // ROM sub_49CFE (sonic3k.asm:96462-96480): on a NEW lock (a3 byte was
             // 0), the routine locks control, sets roll radii/Status_Roll, and
             // conditionally lifts y_pos, then returns via locret_49D3A WITHOUT
@@ -221,6 +232,15 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public void onSolidContactCleared(PlayableEntity player, int frameCounter) {
+        // loc_49C8A (sonic3k.asm:96425-96440) runs the solid helper before
+        // loc_49D48 (sonic3k.asm:96483-96492) releases each detached rider.
+        if (player instanceof AbstractPlayableSprite rider && lockedFor(rider) == rider) {
+            releaseLockedPlayer(rider);
+        }
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (lockedPlayer != null && (!contactThisFrame || lockedPlayer.getAir() || lockedPlayer.isDebugMode())) {
             releaseLockedPlayer(lockedPlayer);
@@ -242,10 +262,12 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
 
     private void lockPlayer(AbstractPlayableSprite player) {
         setLockedFor(player, player);
-        player.setControlLocked(true);
         player.setPinballMode(true);
-        // ROM sub_49CFE's newly-locked branch (a3 byte == 0, sonic3k.asm:96422-96434)
-        // sets object_control(a1) bit 0. From the next frame on, the player's own
+        // sub_49CFE (sonic3k.asm:96462-96477) sets object_control bit 0.
+        // loc_10BF0 (sonic3k.asm:22003-22012) still copies the live pad
+        // before honoring that bit, so the flipper and Tails' delayed input
+        // history see the launch press on the same logical-pad sample.
+        // From the next frame on, the player's own
         // control routine sees that bit and skips Sonic_Modes ENTIRELY
         // (sonic3k.asm:22009 btst #0,object_control(a0) / beq.s loc_10C0C): the
         // locked player never runs RollRepel/RollSpeed, its ground-wall check
@@ -271,10 +293,19 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
         // never runs) but is retained so a hurt/dead frame that bypasses the
         // movement gate still avoids the roll-stop pinball snap.
         player.setPinballSpeedLock(true);
-        if (!player.getRolling()) {
+    }
+
+    private void enterLockedRoll(AbstractPlayableSprite player) {
+        // sub_49CFE (sonic3k.asm:96469-96477) writes the same radii for both
+        // players and adds 5 to native y_pos only when setting Status_Roll.
+        int centreY = player.getCentreY();
+        boolean wasRolling = player.getRolling();
+        if (!wasRolling) {
             player.setRolling(true);
-            player.applyRollingRadii(false);
-            player.setY((short) (player.getY() + player.getRollHeightAdjustment()));
+        }
+        player.applyCustomRadii(7, 0xE);
+        if (!wasRolling) {
+            NativePositionOps.writeYPosPreserveSubpixel(player, centreY + 5);
         }
     }
 
@@ -459,7 +490,6 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
         // trace at the launch frame (pachinko1 f454: expected g_speed=0x0200,
         // engine produced 0x0000) and cascaded into x/y position and status_byte
         // on every frame after.
-        player.setControlLocked(false);
         player.setPinballMode(false);
         player.setPinballSpeedLock(false);
         // ROM sub_49D72 clears object_control(a1) (sonic3k.asm:96551); drop the
@@ -498,7 +528,6 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
             return;
         }
         AbstractPlayableSprite lockedPlayer = lockedFor(player);
-        lockedPlayer.setControlLocked(false);
         lockedPlayer.setPinballMode(false);
         lockedPlayer.setPinballSpeedLock(false);
         // ROM loc_49D48 (sonic3k.asm:96490) clears object_control(a1) when the
@@ -530,6 +559,18 @@ public class PachinkoFlipperObjectInstance extends AbstractObjectInstance
         } catch (Exception e) {
             // Keep gameplay logic independent from audio state.
         }
+    }
+
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        return true;
+    }
+
+    @Override
+    public boolean isCustomOutOfRange(int cameraX) {
+        // loc_49B22 (sonic3k.asm:96333-96349) runs after this object's
+        // contact and animation dispatch, and clears the placement latch.
+        return PachinkoVerticalBand.isOutsideBand(this, tryServices());
     }
 
     @Override

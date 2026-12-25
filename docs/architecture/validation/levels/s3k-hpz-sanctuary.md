@@ -1,5 +1,11 @@
 # S3K Hidden Palace sanctuary coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+On return from the special stage the small emerald and teleporter jobs can
+cross the segment boundary. The successor’s first two matching module events
+identify the outstanding pair. Both jobs still have to complete in the
+engine.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -25,6 +31,7 @@ viewport/donor/team, native-pixel or cold-route certificate.
 | Obligation + spot | Contract / oracle | Test binding | Implementation | Result | Gap / action |
 | --- | --- | --- | --- | --- | --- |
 | ENTRY: `$1701` resources, bounds, camera, no title card | Custom `HPZ_RESOURCES`; fresh `Get_LevelSizeStart` camera Y `$320`, native320 X `$15A0`; wider free-camera focus uses resolved half-width. The results backdrop separately writes Y `$240` | `TestSonic3kNonlinearHpzProfile#sanctuaryDescriptorSelectsRom1701Resources`, `TestSonic3kLevelLoading#superEmeraldSanctuaryLoadsRom1701LayoutBoundsAndObjectSet`, `TestS3kHpzSanctuaryLifecycleProduction` | implemented | Finite fresh-ceremony qualification below | All140 supported local inlet/exit products are qualified below; cold-route and native result presentation remain separate |
+| ENTRY ART — Small Emeralds and teleporter | `Obj_HPZSSEntryControl` (sonic3k.asm:197849-197855) queues Small Emeralds to `$9580`, then the teleporter to `$9100`, on its first dispatch | `TestS3kHpzSanctuaryHeadless#initialSanctuaryDispatchQueuesBothNativeArtArchivesInOrder`, seven Knuckles `Dez23` r7 sanctuary visits | B5 uses the shared physical and timing queue path | Two native visits confirm both submissions before the first ordinary loop and retirement during rows 0–3 | The Tails sanctuary captures do not report queue state. Results backdrop visual coverage is tracked below. |
 | OBJECT: controller, Master Emerald, pedestals, teleporter | `Obj_HPZSSEntryControl`, `Obj_HPZMasterEmerald`, `Obj_HPZSuperEmerald` (states 1 and 2 selectable, `loc_907A8`); native literal character tables use persistent character identity for physical P1/P2 | `TestHpzSanctuaryObjects` (33), `TestS3kHpzSanctuaryHeadless` (4 on `$17`), `TestS3kHpzSanctuaryLifecycleProduction` | implemented; state-1 selectability corrected `365ac485b`; native-pose presentation and P2 aliases corrected in this slice | Both fresh ceremony branches qualify across the finite products below | All980 supported placed-pedestal products enter their matching Super stages; all140 real origin/exit products are qualified below. All420 configured outcomes through actual Saved2 origin return and420 direct-scene fallbacks are qualified below; no shipped-menu sanctuary entry is claimed |
 | PRESENT: `AnPal_HPZ`, `AniPLC_HPZ` | OffsAnPal / Offs_AniFunc entry 47 | `TestS3kHpzPatternAnimation` (`$17` row), `TestHpzZoneRuntimeStatePaletteCycle#masterEmeraldDelayHoldsTheCycleFor8000Passes` | implemented `362771221` | pass | Five genuine native320 NTSC fresh-ceremony snapshots and matched engine state/pose samples inspected; before/after art comparison has explicit nonzero pixel residuals. Actual current/target palette publication is qualified below; repaired pictures include one released native320 NTSC logical-color match, with earlier publication/effect residuals. Full native scene parity remains separate |
 | REWIND: controller graph, initial countdown, natural crystal expiry, released ceremony | Identity-table child recreation; entire registered-world equality twice, including deleted-child recreation and reversible native presentation lifetime | `TestS3kHpzGraphRewind#sanctuaryGraphRestoresFreshAndRelinksEveryControllerOwnedChild`, `TestS3kHpzSanctuaryLifecycleProduction` | implemented | Finite fresh-ceremony qualification below | Two eight-tick whole-world cycles cover native short pedestal selection; each actual special-stage entry retires hub history. Results retain their non-rewindable load boundary; all980 released incoming special-world products and all140 local origin exit/load products now have two45-tick cycles. All420 configured result/origin products are qualified below; results themselves remain non-rewindable |
@@ -882,3 +889,35 @@ boundary guards. Every physical selection checks the live grounded standing
 owner through two forced-recreation eight-tick replay cycles. Ordinary
 jump-off still becomes airborne and retires its old ride. The inherited
 route/configuration/presentation and initial-camera gaps above remain open.
+
+## Special stage saves and the falling crystal (2026-12-16)
+
+`TestS3kSpecialStageSave` boots the locked-on cartridge, opens Data Select
+and starts a new file or No Save. The results cases place the player at
+the edge of each ring cell. They check the last pickup, entry to the tally,
+return to the level and a load from the slot in a new session. They use
+controlled grids and do not measure an uninterrupted Blue Sphere route.
+
+| Case | At the results boundary | After returning |
+| --- | --- | --- |
+| Active file, clear | Six lives in play. The slot keeps five and records 99 Continues. | The new session restores five lives, 99 Continues, stage index one and the first Emerald. |
+| Active file, failure | The slot keeps five lives and records two Continues. | The new session restores five lives, two Continues and index one without the Emerald. |
+| No Save, clear | Six lives and 100 Continues in play. | The slot stays empty. |
+
+The separate crystal test makes the saved and running levels different.
+A full save in Angel Island sets the destination to Hydrocity. The player
+enters a placed giant ring of subtype `$81` with one Chaos Emerald.
+At `loc_90EFC` (sonic3k.asm:198378-198392) that crystal changes from
+state one to two. The active file must keep Hydrocity, its progress code
+and four lives, record ring mask two and store the new Emerald state.
+Five lives remain in play. The Continue count used to stay at 100.
+It now becomes 99 in play and on disk. No Save still keeps 100 in play.
+
+`SaveGame_SpecialStage` (sonic3k.asm:15966-16004) runs before results
+art at `loc_2DF8C` (sonic3k.asm:63072-63099). A second save on return
+would overwrite progress with counters deliberately changed during the
+tally. `SaveGame_LivesContinues` (sonic3k.asm:16011-16037) updates only
+the two counters. Replacing the whole record at either point used to
+send the player back to Angel Island. `TestSaveManager` covers a preceding
+queued write, mutation after submission, read failure, altered checksum
+and deletion. The test file lives in a temporary save root.

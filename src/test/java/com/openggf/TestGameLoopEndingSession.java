@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.AudioManager;
 import com.openggf.camera.Camera;
 import com.openggf.control.InputHandler;
@@ -45,7 +46,7 @@ class TestGameLoopEndingSession {
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
         TestEnvironment.resetPerTest();
         module = mock(GameModule.class);
-        when(module.getRules()).thenReturn(GameRules.SONIC_2);
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT));
         when(module.createRuntimeArtCoordinator(any())).thenReturn(RuntimeArtCoordinator.NONE);
         when(module.rngFlavour()).thenReturn(GameRng.Flavour.S1_S2);
         SessionManager.clear();
@@ -95,7 +96,7 @@ class TestGameLoopEndingSession {
         verify(first).saveReasonOnEndingStart();
         verify(first, never()).initialize();
         var secondModule = mock(GameModule.class);
-        when(secondModule.getRules()).thenReturn(GameRules.SONIC_2);
+        when(secondModule.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT));
         when(secondModule.rngFlavour()).thenReturn(GameRng.Flavour.S1_S2);
         when(secondModule.createRuntimeArtCoordinator(any())).thenReturn(RuntimeArtCoordinator.NONE);
         when(secondModule.getEndingProvider()).thenReturn(provider);
@@ -238,6 +239,41 @@ class TestGameLoopEndingSession {
         verify(player, never()).setControlLocked(anyBoolean());
     }
 
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void nativeDemoLoopOwnsItsClockAndOmitsWaterAndEventsDuringFade(boolean frozen) throws Exception {
+        provider = mock(EndingProvider.class, withSettings().extraInterfaces(
+                com.openggf.game.internal.NativeEndingVBlank.class));
+        installProvider();
+        var events = mock(LevelEventProvider.class);
+        when(module.getLevelEventProvider()).thenReturn(events);
+        when(provider.shouldRunDemoGameplay()).thenReturn(true);
+        when(provider.isScrollFrozen()).thenReturn(frozen);
+        when(levels.advanceWaterLevelBeforePlayerPhysics()).thenReturn(true);
+        endingCall("updateEndingCreditsDemo");
+        var order = inOrder(levels, sprites);
+        // Level_MainLoop (sonic.asm:2998-3006) owns the early clock increment;
+        // Level_FDLoop (sonic.asm:3073-3090) omits that increment and water/events.
+        if (!frozen) order.verify(levels).advanceLevelFrameCounter();
+        order.verify(sprites).publishHeldInputForLevelEvents(input);
+        if (!frozen) {
+            order.verify(levels).updateZoneFeaturesPrePhysics();
+            order.verify(levels).advanceWaterLevelBeforePlayerPhysics();
+            order.verify(levels).advanceDynamicWaterLevel();
+        }
+        order.verify(sprites).update(input);
+        order.verify(levels).updateObjectPositionsPostPhysicsWithoutTouches(null, !frozen);
+        verify(levels, never()).updateObjectPositionsPostPhysicsWithoutTouches();
+        if (frozen) {
+            verifyNoInteractions(camera, events);
+            verify(levels, never()).advanceLevelFrameCounter();
+            verify(levels, never()).updateZoneFeaturesPrePhysics();
+            verify(levels, never()).advanceDynamicWaterLevel();
+        } else {
+            verify(levels, times(1)).advanceLevelFrameCounter();
+            verify(events).update();
+        }
+    }
+
     @Test void providerCallbackRebindsLiveInputSpritesAndLevelBeforeDemoWork() throws Exception {
         installProvider();
         var rebound = mock(SpriteManager.class);
@@ -340,6 +376,24 @@ class TestGameLoopEndingSession {
         verify(reboundSprites).setInputSuppressed(false);
         verify(reboundLevels).setLevelInactiveForTransition(false);
         verify(reboundFade).startFadeFromBlack(any());
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void aRunningDemoAcknowledgesItsReturnOnlyAfterTheNativeBody(boolean nativeLoop) throws Exception {
+        if (nativeLoop) provider = mock(EndingProvider.class, withSettings().extraInterfaces(
+                com.openggf.game.internal.NativeEndingVBlank.class));
+        installProvider();
+        when(provider.shouldRunDemoGameplay()).thenReturn(true);
+        when(provider.hasTextReturnRequest()).thenReturn(true);
+        endingCall("updateEndingCreditsDemo");
+        var order = inOrder(sprites, levels, provider);
+        order.verify(sprites).update(input);
+        order.verify(provider).hasTextReturnRequest();
+        order.verify(provider).consumeTextReturnRequest();
+        order.verify(sprites).setInputSuppressed(false);
+        order.verify(levels).setForceHudSuppressed(false);
+        order.verify(provider).onReturnToText();
+        assertEquals(GameMode.CREDITS_TEXT, loop.getCurrentGameMode());
     }
 
     @Test void requestsAreAcknowledgedBeforeReturnCleanupAndPostCreditsExitShortCircuits() throws Exception {

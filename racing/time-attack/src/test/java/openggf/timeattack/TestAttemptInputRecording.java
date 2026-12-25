@@ -19,14 +19,55 @@ class TestAttemptInputRecording {
     void checkedDecoderRejectsNoncanonicalUtfBeforeHashingCanThrowUncheckedIo() throws Exception {
         var bytes=new java.io.ByteArrayOutputStream();
         try(var output=new java.io.DataOutputStream(bytes)) {
+            output.writeByte(AttemptInputRecording.FORMAT_VERSION);
             output.writeUTF("s3k");output.writeByte(0);output.writeByte(0);output.writeUTF("sonic");
             // DataInputStream accepts raw NUL bytes, but canonical modified UTF needs twice the bytes.
             // Re-encoding this decoded value would exceed writeUTF's unsigned-short limit.
-            output.writeShort(40000);output.write(new byte[40000]);output.writeInt(0);
+            output.writeShort(40000);output.write(new byte[40000]);
+            output.writeUTF("ACT");output.writeUTF("TIME_ATTACK");output.writeUTF("NORMAL");
+            output.writeUTF("FAST_FROM_START");output.writeBoolean(false);output.writeInt(0);output.writeByte(0);
         }
         assertTrue(bytes.size()<AttemptInputRecording.MAX_ENCODED_BYTES);
         assertThrows(java.io.IOException.class,()->AttemptInputRecording.decodeChecked(bytes.toByteArray()));
     }
+    @Test
+    void arenaOptionsAreRecordedAndHashedWhileVersionThreeStillDecodes() throws Exception {
+        java.util.function.IntFunction<AttemptInputRecording> arena = laps -> {
+            var rec = new AttemptInputRecording(new AttemptStartDescriptor("s3k", 4, 0, "sonic", "fp",
+                    com.openggf.mods.run.TrackKind.ARENA, CompetitionRoomSettings.Mode.COMPETITION,
+                    com.openggf.game.arena.MonitorRule.OFF,
+                    com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT, false,
+                    new com.openggf.game.arena.ArenaOptions(com.openggf.game.arena.ArenaMode.MATCH_RACE, laps)));
+            rec.appendFrame(3, false);
+            return rec;
+        };
+        var seven = arena.apply(7);
+        var decoded = AttemptInputRecording.decodeChecked(seven.encode());
+        assertEquals(seven.start(), decoded.start());
+        assertEquals(7, decoded.start().arenaOptions().laps());
+        assertFalse(java.util.Arrays.equals(seven.sha256(), arena.apply(5).sha256()), "the lap total is hashed");
+        // A version 3 recording (no arena options) decodes as the native default and re-encodes unchanged.
+        var bytes = new java.io.ByteArrayOutputStream();
+        try (var out = new java.io.DataOutputStream(bytes)) {
+            out.writeByte(3); out.writeUTF("s3k"); out.writeByte(0); out.writeByte(0); out.writeUTF("sonic");
+            out.writeUTF("fp"); out.writeUTF("ARENA"); out.writeUTF("COMPETITION"); out.writeUTF("COMPETITION_ITEMS");
+            out.writeUTF("FAST_FROM_CHECKPOINT"); out.writeBoolean(false); out.writeInt(1); out.writeByte(0);
+            out.writeShort(0);
+        }
+        var legacy = AttemptInputRecording.decodeChecked(bytes.toByteArray());
+        assertEquals(com.openggf.game.arena.ArenaOptions.DEFAULT, legacy.start().arenaOptions());
+        assertArrayEquals(bytes.toByteArray(), legacy.encode());
+    }
+
+    @Test
+    void actAttemptsCarryNoArenaOptions() {
+        assertThrows(IllegalArgumentException.class, () -> new AttemptStartDescriptor("s3k", 0, 0, "sonic", "fp",
+                com.openggf.mods.run.TrackKind.ACT, CompetitionRoomSettings.Mode.TIME_ATTACK,
+                com.openggf.game.arena.MonitorRule.NORMAL,
+                com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_START, false,
+                new com.openggf.game.arena.ArenaOptions(com.openggf.game.arena.ArenaMode.MATCH_RACE, 3)));
+    }
+
     private static AttemptStartDescriptor start() {
         return new AttemptStartDescriptor("s3k", 0, 0, "sonic", "0.6:cafe1234");
     }
@@ -77,7 +118,7 @@ class TestAttemptInputRecording {
         rec.appendFrame(0x08, false);
         byte[] encoded = rec.encode();
         // The frame-count int is the 4 bytes immediately before the single mask byte.
-        int lengthOffset = encoded.length - 1 - 4;
+        int lengthOffset = encoded.length - 1 - 1 - 4;
         encoded[lengthOffset] = (byte) 0x7F; // claim ~2 billion frames
         assertThrows(java.io.UncheckedIOException.class, () -> AttemptInputRecording.decode(encoded));
     }

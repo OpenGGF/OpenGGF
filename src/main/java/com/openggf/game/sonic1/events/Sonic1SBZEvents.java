@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.events;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FZBossInstance;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance;
 import com.openggf.game.sonic1.objects.bosses.Sonic1ScrapEggmanInstance;
@@ -246,8 +247,12 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
         // ROM: clr.b (v_lastlamp).w - checkpoint cleared by requestZoneAndAct
         // ROM: move.w #(id_SBZ<<8)+2,(v_zone).w - FZ is zone 6 act 0 in our engine
         // ROM: move.w #1,(f_restart).w - restart level
-        levelManager().requestZoneAndAct(
-                Sonic1ZoneConstants.ZONE_FZ, 0);
+        // DLE_SBZ3 (_inc/DynamicLevelEvents.asm:271-283) is SBZ3's exit; an isolated act
+        // completes here instead of restarting into FZ.
+        LevelManager lm = levelManager();
+        com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(
+                lm.getObjectManager().getObjectServices(),
+                () -> lm.requestZoneAndAct(Sonic1ZoneConstants.ZONE_FZ, 0));
     }
 
     // ---- Final Zone (DLE_FZ) ----
@@ -273,7 +278,11 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
      * patterns and advances to routine 2. Always locks left boundary.
      */
     private void updateFZMain() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = NativeViewportFraming.nativeX(camera()) & 0xFFFF;
+
+        // DLE_FZ_Main through DLE_FZ_Arena (_inc/DynamicLevelEvents.asm:763-801)
+        // leave a small range between the final ratchet and the act limit.
+        NativeViewportFraming.approachArena(camera(), BOSS_FZ_X, camera().getMaxX());
 
         // cmpi.w #boss_fz_x-$308,(v_screenposx).w = 0x2148
         if (camX >= (BOSS_FZ_X - 0x308)) {
@@ -283,7 +292,7 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
         }
 
         // loc_72F4: bra.s loc_72C2 - lock left boundary
-        lockLeftBoundary();
+        camera().setMinX(bossWallX());
     }
 
     /**
@@ -292,7 +301,7 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
      * boss and locks the camera(). Always locks left boundary.
      */
     private void updateFZBoss() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = NativeViewportFraming.nativeX(camera()) & 0xFFFF;
 
         // cmpi.w #boss_fz_x-$150,(v_screenposx).w = 0x2300
         if (camX >= (BOSS_FZ_X - 0x150)) {
@@ -309,12 +318,12 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
 
             // ROM: move.b #1,(f_lockscreen).w — prevents right boundary from
             // extending further, but does NOT cap it to current camera X.
-            // The lockLeftBoundary() call already creates a one-way rightward
+            // The left boundary already creates a one-way rightward
             // scroll, and the level's natural right boundary constrains the camera().
         }
 
         // bra.s loc_72C2 - lock left boundary
-        lockLeftBoundary();
+        camera().setMinX(bossWallX());
     }
 
     /**
@@ -323,7 +332,7 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
      * Always locks left boundary.
      */
     private void updateFZEnd() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = NativeViewportFraming.nativeX(camera()) & 0xFFFF;
 
         // cmpi.w #boss_fz_x,(v_screenposx).w
         if (camX >= BOSS_FZ_X) {
@@ -332,7 +341,7 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
         }
 
         // loc_7320: bra.s loc_72C2 - lock left boundary
-        lockLeftBoundary();
+        camera().setMinX(bossWallX());
     }
 
     /**
@@ -340,14 +349,14 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
      */
     private void updateFZEnd2() {
         // bra.s loc_72C2
-        lockLeftBoundary();
+        camera().setMinX(bossWallX());
     }
 
     // ---- Shared helpers ----
 
     /**
      * loc_72C2: Lock left camera boundary to current position.
-     * Shared by SBZ2 routines 4/6 and all FZ routines (0, 2, 4, 8).
+     * Used by the SBZ2 cutscene. Final Zone reads the native boss camera.
      * ROM: move.w (v_screenposx).w,(v_limitleft2).w
      */
     private void lockLeftBoundary() {

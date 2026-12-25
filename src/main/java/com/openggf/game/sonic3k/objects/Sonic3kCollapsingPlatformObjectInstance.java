@@ -10,6 +10,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractFallingFragment;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DormantObjectPresentationAccess;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
@@ -65,7 +66,7 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
     @Override
     public int romObjectCodePointerHighWord() {
         // Obj_CollapsingPlatform / loc_20594 are in ROM bank 0x0002
-        // (sonic3k.asm:44824,44854).
+        // (sonic3k.asm:44829-44859).
         return 0x0002;
     }
 
@@ -150,7 +151,7 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
     private int x;
     private int y;
 
-    // State machine: 0=normal, 1=collapsing(timer), 2=solid-stay(invisible but solid),
+    // State machine: 0=normal, 1=collapsing(timer), 2=solid first fragment,
     //                3=falling(gravity, offscreen destroy)
     // ROM flow: loc_20594 (states 0-1) -> loc_205DE (state 2) -> loc_20620 (state 3)
     private int state;
@@ -162,7 +163,7 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
     private boolean fragmented;
 
     // Post-fragment solid-stay timer: ROM reuses $38 with first delay table entry.
-    // The parent remains solid and invisible for this many frames after fragments spawn,
+    // The first fragment remains solid for this many frames after the break,
     // then releases the player. (ROM: loc_205DE countdown -> sub_205FC release)
     private int solidStayTimer;
     private boolean releasePending;
@@ -177,7 +178,6 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
      * already given them on that dispatch.
      */
     private boolean releaseDispatchActive;
-    private boolean releaseSolidPassExposed;
 
     /** This dispatch is the native CreateFragments dispatch, which skips {@code sub_205B6}. */
     private boolean transitionFrameSlopeSkip;
@@ -185,28 +185,6 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
     // Post-fragment parent fall state
     private int velY;
     private int yFrac;
-
-    // ROM Sprite_OnScreen_Test (sonic3k.asm:37302) reads Camera_X_pos_coarse_back,
-    // which Load_Sprites (sonic3k.asm:37585 loc_1B7F2) sets at the START of each
-    // frame's level loop -- BEFORE Process_Sprites (sonic3k.asm:7925 -> 7894).
-    // Camera_X_pos_coarse_back therefore reflects {@code Camera_X_pos} at the
-    // start of frame N, which equals end-of-frame-N-1 (camera moves during
-    // DeformBgLayer at sonic3k.asm:7929, AFTER Process_Sprites). In the engine
-    // {@link com.openggf.LevelFrameStep} runs object execution (step 4) BEFORE
-    // the camera tracking step (step 5: {@code camera.updatePosition()}), so
-    // {@code services().camera().getX()} read at the start of this object's
-    // {@code update()} already corresponds to the same start-of-frame value
-    // ROM saw at its Load_Sprites. No additional caching is required: the
-    // engine's frame-step ordering already mirrors ROM's by-construction.
-    //
-    // (Round 13 attempted to mirror ROM by caching the previous frame's value,
-    // under the mistaken premise that Load_Sprites runs AFTER Process_Sprites.
-    // The disassembly (sonic3k.asm:7925 jsr Load_Sprites; 7894 jsr
-    // Process_Sprites; 7897 jsr DeformBgLayer) shows the order is in fact
-    // Load_Sprites -> Process_Sprites -> DeformBgLayer, so the round-13 cache
-    // pulled cam_X from too far in the past and let the platform's destruction
-    // lag ROM by one frame, which in turn delayed the AIZ trace F6255 sidekick
-    // freed-slot despawn by one frame.)
 
     public Sonic3kCollapsingPlatformObjectInstance(ObjectSpawn spawn) {
         super(spawn, "CollapsingPlatform");
@@ -333,11 +311,8 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
      */
     @Override
     public boolean defersAirborneRiderUnseatThisFrame(PlayableEntity player) {
-        // Also true before this frame's update() has run, for the dispatch that
-        // is about to fragment: loc_20594's `tst.b $38 / beq.w
-        // ObjPlatformCollapse_CreateFragments` (sonic3k.asm:44862-44863) takes
-        // the branch when the countdown has already reached zero, so
-        // state 1 with an exhausted timer IS the CreateFragments dispatch.
+        // loc_20594 (sonic3k.asm:44859-44864) branches to fragment
+        // creation when the countdown has already reached zero.
         return transitionFrameSlopeSkip || (state == 1 && collapseTimer <= 0);
     }
 
@@ -352,17 +327,9 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
     }
 
     /**
-     * Opt out of {@code ObjectManager.unloadCounterBasedOutOfRange()} so this
-     * platform's lifecycle is governed exclusively by ROM's
-     * {@code Sprite_OnScreen_Test} analog inside {@link #update}. The two
-     * checks share the same 0x280 threshold but differ by one frame:
-     * {@code unloadCounterBasedOutOfRange} compares against the CURRENT
-     * frame's camera_x, while ROM's S3K {@code Sprite_OnScreen_Test} reads
-     * {@code Camera_X_pos_coarse_back} which {@code Load_Sprites} updates
-     * AFTER {@code Process_Sprites} (sonic3k.asm:37585 loc_1B7F2). Letting
-     * the engine destroy the platform with the eager current-frame value
-     * collapses it one frame too early relative to ROM, which was the
-     * blocker preventing the F6255 freed-slot despawn analog from firing.
+     * While solid, sub_205B6 (sonic3k.asm:44875-44881) checks the coarse range.
+     * After release, loc_20620 (sonic3k.asm:44924-44928) owns the lifetime,
+     * including deletion from the prior render pass before the next movement.
      */
     @Override
     public boolean isPersistent() {
@@ -379,7 +346,6 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
             // releases the player. The engine's separate solid pass is the
             // matching point to clear ride state after the no-movement frame.
             state = 3;
-            releaseSolidPassExposed = false;
             releaseDispatchActive = true;
             player.setAir(true);
             player.setOnObject(false);
@@ -453,11 +419,7 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
                 else if (readStandingTrigger()) {
                     triggered = true;
                 }
-                // ROM loc_20594 falls through to sub_205B6 -> Sprite_OnScreen_Test
-                // every frame in pre-collapse and standing-trigger states. Mirror
-                // that off-screen delete here so the platform vanishes at the
-                // ROM-correct frame when the camera scrolls past it (sonic3k.asm:
-                // 44814 loc_20594, 44830 sub_205B6, 37262 Sprite_OnScreen_Test).
+                // loc_20594 (sonic3k.asm:44859-44881) falls through to the solid pass.
                 if (!spriteOnScreenTestPasses()) {
                     setDestroyedByOffscreen();
                 }
@@ -469,109 +431,65 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
                 } else {
                     collapseTimer--;
                 }
-                // Same per-frame off-screen delete as state 0 -- ROM does not
-                // skip Sprite_OnScreen_Test while $38 counts down (sonic3k.asm:
-                // 44830 sub_205B6 -> 37262 Sprite_OnScreen_Test).
+                // Only the dispatch that creates fragments skips the solid pass.
                 if (state != 2 && !spriteOnScreenTestPasses()) {
                     setDestroyedByOffscreen();
                 }
             }
             case 2 -> {
-                // Solid-stay: parent is invisible but still solid (ROM: loc_205DE).
-                // Player continues standing on the invisible platform while fragments
-                // fall away beneath them. ROM calls sub_205B6 before decrementing
-                // $38, so the normal solid pass must still see this object as solid.
                 if (releasePending) {
-                    if (releaseSolidPassExposed) {
-                        // ROM loc_205DE (sonic3k.asm:44895-44899) performs
-                        // sub_205B6 before rewriting the action pointer and
-                        // clearing any rider in sub_205FC. Expose one engine
-                        // post-update solid pass first; if no contact consumed
-                        // it, promote here on the next update so abandoned
-                        // platforms cannot remain invisible solids forever.
-                        state = 3;
-                        releasePending = false;
-                        releaseSolidPassExposed = false;
-                    } else {
-                        releaseSolidPassExposed = true;
-                    }
+                    // loc_205DE (sonic3k.asm:44895-44904) already ran the final
+                    // solid pass on the dispatch that exhausted $38. Without a
+                    // rider callback, the same slot must still fall on this pass.
+                    state = 3;
+                    releasePending = false;
+                    advanceFallingParent();
                     break;
                 }
-                solidStayTimer--;
-                if (solidStayTimer <= 0) {
-                    releasePending = true;
-                    releaseSolidPassExposed = false;
-                }
-                // ROM loc_205DE entry-point begins with `bsr.w sub_205B6` which
-                // re-runs the SolidObjectTopSloped2 + Sprite_OnScreen_Test pair
-                // each frame (sonic3k.asm:44891). Off-screen delete remains
-                // active during solid-stay countdown so the platform exits
-                // cleanly when the camera scrolls past during fragment fall.
+                if (--solidStayTimer == 0) releasePending = true;
+                // loc_205DE (sonic3k.asm:44895-44899) still runs the solid
+                // pass and its coarse range check on the last countdown tick.
                 if (!spriteOnScreenTestPasses()) {
                     setDestroyedByOffscreen();
                 }
             }
             case 3 -> {
                 releasePending = false;
-                releaseSolidPassExposed = false;
                 advanceFallingParent();
             }
         }
     }
 
     private void advanceFallingParent() {
-        // Post-fragment: parent falls with gravity, destroy when offscreen.
-        // When the release is finalized at the start of this update, run the
-        // first loc_20620 step immediately so keeping releasePending live for
-        // both player callbacks does not delay the parent by one frame.
-        velY += GRAVITY;
+        // loc_20620 (sonic3k.asm:44924-44928) tests the last render bit
+        // before MoveSprite, using the same box as the other fragments.
+        if (!isWithinSolidContactBounds()) {
+            setDestroyedByOffscreen();
+            return;
+        }
+        // MoveSprite (sonic3k.asm:36072-36081) adds the old velocity.
         int y32 = (y << 16) | (yFrac & 0xFFFF);
-        y32 += ((int) (short) velY) << 8;
+        y32 += (short) velY << 8;
+        velY += GRAVITY;
         y = y32 >> 16;
         yFrac = y32 & 0xFFFF;
+    }
 
-        if (!isOnScreen(128)) {
-            // ROM ObjPlatformCollapse_CreateFragments clears the respawn table
-            // bit before the falling parent reaches loc_20620
-            // (sonic3k.asm:45475-45478).
-            setDestroyedByOffscreen();
-        }
+    @Override
+    public int getOnScreenHalfWidth() {
+        return config.halfWidth;
+    }
+
+    @Override
+    public int getOnScreenHalfHeight() {
+        return config.halfHeight;
     }
 
     /**
-     * ROM Sprite_OnScreen_Test (sonic3k.asm:37302):
-     * <pre>
-     *   move.w  x_pos(a0),d0
-     *   andi.w  #$FF80,d0
-     *   sub.w   (Camera_X_pos_coarse_back).w,d0
-     *   cmpi.w  #$280,d0
-     *   bhi.w   loc_1B5A0    ; off-screen -> Delete_Current_Sprite
-     * </pre>
-     * {@code Camera_X_pos_coarse_back} = {@code (Camera_X_pos - $80) & $FF80},
-     * recomputed by {@code Load_Sprites} (sonic3k.asm:37512-37518) at the
-     * START of the level loop -- BEFORE {@code Process_Sprites} runs the
-     * platform's solid pass (sonic3k.asm:7925 jsr Load_Sprites; 7894 jsr
-     * Process_Sprites; 7897 jsr DeformBgLayer). So during ROM
-     * {@code Process_Sprites} of frame N, {@code Camera_X_pos_coarse_back}
-     * reflects {@code Camera_X_pos} at the start of frame N (i.e. the same
-     * cam_X the camera held at the end of frame N-1, since
-     * {@code DeformBgLayer} -- the per-frame camera-tracker -- runs only
-     * AFTER {@code Process_Sprites}).
-     *
-     * <p>The engine's {@link com.openggf.LevelFrameStep} mirrors that order
-     * exactly: object execution (where this method runs) is step 4, while
-     * {@code camera.updatePosition()} is step 5. So
-     * {@code services().camera().getX()} read inside this method is already
-     * the start-of-frame cam_X, equal to the end-of-frame-N-1 cam_X, equal to
-     * ROM's {@code Camera_X_pos_coarse_back} input.
-     *
-     * <p>The arithmetic is unsigned 16-bit: a platform that has scrolled
-     * BEHIND the camera underflows the subtraction into the high $FFxx range,
-     * which exceeds $280 and triggers the {@code bhi} delete branch.
-     *
-     * @return true if the platform passes the test (stays alive); false if
-     *         the camera has scrolled far enough that ROM would
-     *         {@code Delete_Current_Sprite} this slot
+     * Sprite_OnScreen_Test (sonic3k.asm:37302-37308) uses unsigned word
+     * subtraction from the coarse back edge set by loc_1B7F2
+     * (sonic3k.asm:37590-37598). LevelLoop (sonic3k.asm:7925-7929) loads
+     * placements before object dispatch and moves the camera afterwards.
      */
     private boolean spriteOnScreenTestPasses() {
         int currentCameraX = services().camera().getX() & 0xFFFF;
@@ -591,13 +509,15 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
             return;
         }
         fragmented = true;
+        // FragmentsDrawAndPlaySfx (sonic3k.asm:45477-45483) clears the
+        // respawn bit. The original platform stays gone until another load.
+        DormantObjectPresentationAccess.recordBreakup(services().objectManager(), this);
 
-        // Enter solid-stay state: parent remains invisible but solid while fragments fall.
+        // The original slot keeps supporting riders while the other fragments fall.
         // ROM: ObjPlatformCollapse_SmashObject writes collapseDelays[0] into the parent's $38,
         // and loc_205DE counts it down while still calling SolidObjectTopSloped2.
         state = 2;
         releasePending = false;
-        releaseSolidPassExposed = false;
         // ROM ObjPlatformCollapse_CreateFragments (sonic3k.asm:45439) does NOT
         // fall through to sub_205B6 -- it jmps to Play_SFX. So the slope
         // sample / y_pos write is skipped on the ROM transition frame.
@@ -652,13 +572,7 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
             spawnDynamicObject(fragment);
         }
 
-        // ROM uses Delete_Current_Sprite (not Remember_Sprite), so the platform
-        // respawns when the player scrolls away and returns. The Placement system
-        // handles this: state 3's setDestroyed cleans up the falling parent, and
-        // the destroyedInWindow latch clears once the spawn leaves the window.
-
-        // Do NOT release the player here - they continue riding the invisible solid
-        // platform until solidStayTimer expires (handled in state 2 update).
+        // The final solid pass releases riders when solidStayTimer expires.
     }
 
     // ===== Rendering =====
@@ -676,15 +590,13 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
             return;
         }
 
-        if (fragmented && state == 2) {
-            // ROM: static_mappings mode — parent renders only piece 0 from the
-            // fragment frame while providing invisible collision during solid-stay.
+        if (fragmented) {
+            // Piece zero stays in the original slot through its fall.
             int fragmentFrameIndex = mappingFrame + config.fragmentFrameOffset;
             renderer.drawFramePieceByIndex(fragmentFrameIndex, 0, x, y, hFlip, false);
-        } else if (!fragmented) {
+        } else {
             renderer.drawFrameIndex(mappingFrame, x, y, hFlip, false);
         }
-        // state 3 (falling): parent is off-screen heading down, no need to render
     }
 
     @Override

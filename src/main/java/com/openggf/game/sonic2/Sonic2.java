@@ -18,16 +18,21 @@ import com.openggf.level.animation.AnimatedPaletteProvider;
 import com.openggf.level.animation.AnimatedPatternManager;
 import com.openggf.level.animation.AnimatedPatternProvider;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.resources.DeferredLevelResourceTracker;
 import com.openggf.level.resources.LevelResourcePlan;
+import com.openggf.level.resources.PreparableLevelLoader;
+import com.openggf.level.resources.PreparedLevelBuild;
+import com.openggf.level.render.PreparedRunwayBackground;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.sprites.art.SpriteArtSet;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 
-public class Sonic2 extends Game implements PlayerSpriteArtProvider, SpindashDustArtProvider,
-        AnimatedPatternProvider, AnimatedPaletteProvider {
+public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf.game.internal.PoweredAnimationProvider, SpindashDustArtProvider,
+        AnimatedPatternProvider, AnimatedPaletteProvider, PreparableLevelLoader {
 
     private final Rom rom;
     private RomByteReader romReader;
@@ -52,7 +57,7 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, SpindashDus
 
     @Override
     public Rom getRom() {
-        return rom;
+        return com.openggf.data.RomBorrowedViewAccess.borrowedViewUnchecked(rom);
     }
 
     @Override
@@ -136,16 +141,133 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, SpindashDus
         return buildLevel(levelIdx, true);
     }
 
+    @Override
+    public Callable<PreparedLevelBuild> prepareLevelBuildTask(int levelIndex, String mutationKey) {
+        return prepareHostedEncounter(levelIndex, false);
+    }
+
+    @Override
+    public Callable<PreparedLevelBuild> prepareHostedEncounter(int levelIndex, boolean preview) {
+        // Patched games can override the synchronous placement and palette sources.
+        if (getClass() != Sonic2.class) {
+            return null;
+        }
+        final RomByteReader source;
+        try {
+            source = RomByteReader.fromRom(rom);
+        } catch (IOException failure) {
+            return () -> { throw failure; };
+        }
+        return () -> {
+            try (Rom buildRom = Rom.fromReader(source, "Sonic 2 prepared level")) {
+                // Own the placement and ring-art helpers on the worker as well.
+                Sonic2 game = new Sonic2(buildRom);
+                Sonic2Level level = game.buildLevel(levelIndex, false);
+                PreparedRunwayBackground background = preview
+                        ? Sonic2RunwayBackground.prepare(buildRom, source, level) : null;
+                return new PreparedSonic2LevelBuild(levelIndex, level, source, background);
+            }
+        };
+    }
+
+    static void linkHostedEntryTypes() {
+        // Dispatch queues and global reset owners are normally first touched on
+        // the title screen or a level fade. Hosted entry has neither.
+        com.openggf.level.resources.HostedEntryLinkage.prepare(
+                Sonic2Level.class, Sonic2ZoneFeatureProvider.class, Sonic2PlcLoader.class,
+                Sonic2ObjectArtProvider.class, Sonic2ObjectArt.class, Sonic2PlayerArt.class,
+                Sonic2PatternAnimator.class, Sonic2PaletteCycler.class,
+                com.openggf.game.sonic2.audio.Sonic2AudioProfile.class,
+                com.openggf.game.sonic2.audio.smps.Sonic2SmpsLoader.class,
+                com.openggf.game.sonic2.audio.Sonic2SoundRequestService.class,
+                com.openggf.game.sonic2.audio.Sonic2SoundRequestPipeline.class,
+                com.openggf.game.sonic2.audio.smps.Sonic2PsgEnvelopes.class,
+                com.openggf.game.sonic2.resources.Sonic2RuntimePlcPublisher.class,
+                Sonic2ObjectArtProvider.PreparedPlc.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2EHZBossInstance.class,
+                com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance.class,
+                com.openggf.game.sonic2.objects.OOZLauncherObjectInstance.class,
+                com.openggf.game.sonic2.objects.Sonic2BreakPieceObjectInstance.class,
+                com.openggf.game.sonic2.objects.MTZLongPlatformObjectInstance.class);
+    }
+
+    @Override
+    public PreparedLevelBuild buildHostedEntry(int levelIndex, String character, EntryUse use) throws Exception {
+        linkHostedEntryTypes();
+        var task = prepareLevelBuildTask(levelIndex, null);
+        return task == null ? null : task.call();
+    }
+
+    @Override
+    public boolean isActTransitionBuildReadyOnly() {
+        return true;
+    }
+
+    @Override
+    public boolean transitionInputsStillMatch(PreparedLevelBuild build, DeferredLevelResourceTracker resources) {
+        if (!(build instanceof PreparedSonic2LevelBuild prepared) || resources.hasExplicitPolicy()) {
+            return false;
+        }
+        try {
+            return prepared.source() == RomByteReader.fromRom(rom);
+        } catch (IOException unavailable) {
+            return false;
+        }
+    }
+
+    @Override
+    public Level installPreparedLevel(PreparedLevelBuild build) {
+        if (!(build instanceof PreparedSonic2LevelBuild prepared)) {
+            throw new IllegalArgumentException("Expected a Sonic 2 prepared level build");
+        }
+        prepared.level().finishPreparedLoad(rom);
+        return prepared.level();
+    }
+
+    private record PreparedSonic2LevelBuild(int levelIndex, Sonic2Level level, RomByteReader source,
+                                            PreparedRunwayBackground runwayBackground)
+            implements PreparedLevelBuild {
+        @Override
+        public boolean hasPostMutationLayout() {
+            return false;
+        }
+    }
+
     /** Detached stock decode with no live graphics or cross-game palette settings. */
     public Sonic2Level buildDetachedLevel(int levelIdx) throws IOException {
-        Sonic2Level level = buildLevel(levelIdx, false);
+        ZoneAct zoneAct = getZoneAct(levelIdx);
+        if (Sonic2LevelResourcePlans.hasCustomPlan(zoneAct.zone())
+                || zoneAct.zone() == Sonic2Constants.ZONE_WING_FORTRESS) {
+            throw new IllegalArgumentException("Detached pictures do not support resource-plan levels");
+        }
+        Sonic2Level level = buildLevel(zoneAct, false, false);
         level.primeDetachedAnimation(Sonic2PatternAnimator.readScriptsForZone(
                 RomByteReader.fromRom(rom), level.getZoneIndex()));
         return level;
     }
 
+    protected Sonic2NativeLevelProgram nativeLevelProgram() throws IOException {
+        var reader = RomByteReader.fromRom(rom);
+        if (com.openggf.data.RetailRomRevision.detect(reader) != com.openggf.data.RetailRomRevision.S2_REV01) return null;
+        return Sonic2NativeLevelProgram.stock(reader);
+    }
+
+    /** Reads the title's ROM palette and camera limits before the tile and terrain banks. */
+    Sonic2Level loadFreshLevelPrefix(int levelIndex, boolean separateMapLoad) throws IOException {
+        var level = buildLevel(levelIndex, true, true);
+        level.publishTitlePalette(rom, getCharacterPaletteAddr(), separateMapLoad);
+        return level;
+    }
+
     private Sonic2Level buildLevel(int levelIdx, boolean publishGraphics) throws IOException {
-        ZoneAct zoneAct = getZoneAct(levelIdx);
+        return buildLevel(levelIdx, publishGraphics, false);
+    }
+
+    private Sonic2Level buildLevel(int levelIdx, boolean publishGraphics, boolean deferTerrain) throws IOException {
+        return buildLevel(getZoneAct(levelIdx), publishGraphics, deferTerrain);
+    }
+
+    private Sonic2Level buildLevel(ZoneAct zoneAct, boolean publishGraphics, boolean deferTerrain) throws IOException {
         ensurePlacementHelpers();
         int characterPaletteAddr = getCharacterPaletteAddr();
         Palette characterPaletteOverride = characterPaletteOverride();
@@ -166,15 +288,12 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, SpindashDus
         // Check if this zone requires custom resource plan loading (e.g., HTZ overlays)
         LevelResourcePlan resourcePlan = Sonic2LevelResourcePlans.getPlanForZone(zoneAct.zone());
 
-        if (!publishGraphics && (resourcePlan != null || zoneAct.zone() == Sonic2Constants.ZONE_WING_FORTRESS)) {
-            throw new IllegalArgumentException("Detached pictures do not support resource-plan levels");
-        }
         if (resourcePlan != null) {
             // Zone uses custom resource plan with overlay composition
             return new Sonic2Level(rom, zoneAct.zone(), characterPaletteAddr, levelPalettesAddr, levelPalettesSize,
                     resourcePlan, mapAddr, solidTileHeightsAddr, solidTileWidthsAddr,
                     solidTileAngleAddr, objectSpawns, ringSpawns, ringSpriteSheet, levelBoundariesAddr,
-                    characterPaletteOverride);
+                    characterPaletteOverride, publishGraphics, deferTerrain);
         }
 
         // Standard loading via ROM directory tables
@@ -194,7 +313,7 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, SpindashDus
             return new Sonic2Level(rom, zoneAct.zone(), characterPaletteAddr, levelPalettesAddr, levelPalettesSize,
                     wfzPlan, mapAddr, solidTileHeightsAddr, solidTileWidthsAddr,
                     solidTileAngleAddr, objectSpawns, ringSpawns, ringSpriteSheet, levelBoundariesAddr,
-                    characterPaletteOverride);
+                    characterPaletteOverride, publishGraphics, deferTerrain);
         }
 
         return new Sonic2Level(rom, zoneAct.zone(), characterPaletteAddr, levelPalettesAddr, levelPalettesSize,
@@ -202,7 +321,7 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, SpindashDus
                 chunksAddr,
                 blocksAddr, mapAddr, collisionAddr, altCollisionAddr, solidTileHeightsAddr, solidTileWidthsAddr,
                 solidTileAngleAddr, objectSpawns, ringSpawns, ringSpriteSheet, levelBoundariesAddr,
-                characterPaletteOverride, publishGraphics);
+                characterPaletteOverride, publishGraphics, deferTerrain);
     }
 
     /**
@@ -346,6 +465,26 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, SpindashDus
     }
 
     @Override
+    public com.openggf.game.internal.PoweredAnimationSource loadPoweredAnimations(com.openggf.game.PlayerCharacter archetype) throws IOException {
+        if (archetype != com.openggf.game.PlayerCharacter.TAILS_ALONE) return loadPoweredAnimations();
+        var nativeArt = loadPlayerSpriteArt("tails");
+        var profile = (com.openggf.sprites.animation.ScriptedVelocityAnimationProfile) nativeArt.animationProfile();
+        var families = new Sonic2GameModule().getDonorCapabilities()
+                .forPlayableCharacter(archetype).getAnimationFamilies();
+        // Tails has no alternate Super Sonic movement table. Keep his own ROM clocks.
+        return new com.openggf.game.internal.PoweredAnimationSource(nativeArt.animationSet(), families,
+                profile.getWalkSlopeFrameStride() * 2, profile.getRunSlopeFrameStride() * 2, 0, 0, 0);
+    }
+
+    @Override
+    public com.openggf.game.internal.PoweredAnimationSource loadPoweredAnimations() throws IOException {
+        loadPlayerSpriteArt("sonic");
+        var families = new java.util.HashMap<>(new Sonic2GameModule().getDonorCapabilities().getAnimationFamilies());
+        families.put(33, new com.openggf.game.AnimationFamilies.Binding(null, com.openggf.game.CanonicalAnimation.WAIT, java.util.List.of(6)));
+        return new com.openggf.game.internal.PoweredAnimationSource(playerArt.loadSuperSonicAnimationSet(), families, 8, 1, 3, 0x20, 0xB5);
+    }
+
+    @Override
     public SpriteArtSet loadPlayerSpriteArt(String characterCode) throws IOException {
         ensurePlacementHelpers();
         if (playerArt == null) {
@@ -435,6 +574,10 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, SpindashDus
     @Override
     public boolean save(int levelIdx, Level level) {
         return false;
+    }
+
+    int nativeTitleZone(int levelIndex) throws IOException {
+        return getZoneAct(levelIndex).zone();
     }
 
     private ZoneAct getZoneAct(int levelIdx) throws IOException {

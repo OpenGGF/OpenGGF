@@ -18,13 +18,6 @@ import java.nio.file.Path;
  * {@link TestS3kKnucklesSuperEmeraldRunChain} (Knuckles, super emeralds) and
  * the multi-bonus runs. It is the first to carry a sidekick across the whole
  * playthrough, so it exercises sidekick lifetime over every zone transition.
- *
- * <p><b>This is a new end-to-end frontier harness and is expected RED.</b> S3K
- * parity work is incomplete, so the honest expectation is that it stops early;
- * it was added deliberately, to say WHERE, rather than as a regression. Nothing
- * here is weakened, tolerance-fitted or trimmed to reach a green. See the entry
- * in {@code docs/status/trace-frontier-log.md} for the current stop point and
- * first error.
  */
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kSonicTailsCompleteEmeraldRunChain extends AbstractRunChainTest {

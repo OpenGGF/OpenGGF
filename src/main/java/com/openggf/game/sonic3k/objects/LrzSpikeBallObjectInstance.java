@@ -23,48 +23,48 @@ import java.util.List;
 
 /**
  * ROM object {@code Obj_LRZSpikeBall} -- object id {@code $22} in the {@code SKL} pointer set
- * (sonic3k.asm:88884-89116, ROM {@code $436E8}; {@code Map_LRZSpikeBall} at ROM {@code $43A8E}).
+ * (sonic3k.asm:88884-89116, ROM {@code $4379E}; {@code Map_LRZSpikeBall} at ROM {@code $43A8E}).
  * The {@code S3KL} set spends the same id on {@code Obj_LBZAlarm}.
  *
  * <p>Two shapes, chosen by {@code tst.b subtype(a0)} at init (:88895). Lava Reef act 1 places five
  * of subtype {@code 0} and one of subtype {@code $C0}; act 2 places none.
  *
- * <h2>Subtype 0 -- the grinding boulder ({@code loc_4397E}, :89024-89042)</h2>
- * <p>Not static: {@code angle(a0)} counts DOWN by two a frame ({@code subq.b #2}, :89062) and
+ * <h2>Subtype 0 -- the grinding boulder ({@code loc_4397E}, :89032-89065)</h2>
+ * <p>Not static: {@code angle(a0)} counts DOWN by two a frame ({@code subq.b #2}, :89063) and
  * {@code x_pos} is {@code $44(a0) + (cos(angle) asr 2)}, so the boulder grinds 64 pixels either
  * side of its placed X on a 128-frame cycle while {@code ObjCheckFloorDist} keeps it on the
  * terrain. {@code collision_flags} is {@code $8F} and the priority bit is set for the whole life
  * (:88898-88899). {@code sfx_MechaLand} plays whenever the boulder was drawn last frame and
- * {@code Level_frame_counter+1 & $F} is zero (:89031-89036).
+ * {@code Level_frame_counter+1 & $F} is zero (:89044-89050).
  *
- * <h2>Subtype {@code $C0} -- the swinging boulder that breaks loose ({@code loc_437FE}, :88909)</h2>
+ * <h2>Subtype {@code $C0} -- the swinging boulder that breaks loose ({@code loc_437FE}, :88906)</h2>
  * <ul>
  *   <li>Every frame it takes the same {@code cos(angle) asr 2} X, then clears
  *       {@code collision_flags} and the priority bit and puts BOTH back only while
- *       {@code angle} is negative, i.e. bit 7 set (:88910-88916). It is harmless for half the
+ *       {@code angle} is negative, i.e. bit 7 set (:88912-88917). It is harmless for half the
  *       sweep.</li>
- *   <li>{@code loc_43830} (:88918-88930) arms {@code $30(a0)} when Player 1 is within
+ *   <li>{@code loc_43830} (:88919-88931) arms {@code $30(a0)} when Player 1 is within
  *       {@code $40} pixels above or below {@code $46(a0)} -- the {@code addi.w #$40} /
  *       {@code cmpi.w #$80} unsigned window -- AND to the LEFT of {@code $44(a0)}, which is what
  *       the {@code bcc} after {@code sub.w $44(a0),d0} tests, and debug placement mode is off.</li>
- *   <li>{@code loc_4385C} (:88932-88938): once armed, the frame {@code angle} equals the subtype
+ *   <li>{@code loc_4385C} (:88933-88941): once armed, the frame {@code angle} equals the subtype
  *       ({@code $C0}) it switches to {@code loc_4389E} with {@code x_vel = -$400}, {@code y_vel}
  *       zero. Starting from {@code angle} 0 that is the thirty-third update.</li>
  * </ul>
  *
- * <h2>Rolling ({@code loc_4389E}, :88942-89010)</h2>
+ * <h2>Rolling ({@code loc_4389E}, :88956-89029)</h2>
  * <p>Grounded: {@code MoveSprite2} (no gravity), a left-wall probe {@code $20} pixels ahead that
  * stops the roll and DISARMS {@code $30} on a hit, then {@code ObjCheckFloorDist}. A floor
  * distance of {@code $E} or less re-seats the boulder, zeroes {@code y_vel} and makes
  * {@code x_vel} four units more negative each frame -- it accelerates downhill -- and throws a
  * chip; a larger distance sets {@code status} bit 1 and the boulder falls under
  * {@code MoveSprite}'s gravity until {@code ObjCheckFloorDist} turns negative again
- * (:88991-89003). The three-frame, three-entry animation runs in both states (:89005-89011).
+ * (:89003-89010). The three-frame, three-entry animation runs in both states (:89012-89019).
  *
  * <p>Both shapes end at {@code loc_1B666} (Sprite_CheckDeleteTouch3's tail, sonic3k.asm:37412),
  * which unloads the object when {@code ($44(a0) & $FF80) - Camera_X_pos_coarse_back} exceeds
  * {@code $280} -- the PLACED X, not the swung one -- except while the boulder is rolling with
- * {@code $30} set, when the ROM draws it unconditionally (:88938-88940, :89012-89018).
+ * {@code $30} set, when the ROM draws it unconditionally (:88943-88953, :89021-89025).
  */
 public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable, RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
@@ -75,21 +75,21 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x0280);
     /** {@code move.b #$20,width_pixels/height_pixels/x_radius/y_radius(a0)} (:88888-88893). */
     private static final int RADIUS = 0x20;
-    /** {@code move.b #$8F,collision_flags(a0)} (:88898, :88915). */
+    /** {@code move.b #$8F,collision_flags(a0)} (:88898, :88917). */
     private static final int COLLISION_FLAGS = 0x8F;
-    /** {@code subq.b #2,angle(a0)} (:88925, :89062). */
+    /** {@code subq.b #2,angle(a0)} (:88944, :89063). */
     private static final int ANGLE_STEP = 2;
-    /** {@code move.w #-$400,x_vel(a0)} (:88936). */
+    /** {@code move.w #-$400,x_vel(a0)} (:88940). */
     private static final int BREAK_LOOSE_X_VEL = -0x400;
-    /** {@code subi.w #4,x_vel(a0)} (:88959). */
+    /** {@code subi.w #4,x_vel(a0)} (:88984). */
     private static final int ROLL_ACCELERATION = 4;
-    /** {@code cmpi.w #$E,d1 / bgt} (:88947-88948). */
+    /** {@code cmpi.w #$E,d1 / bgt} (:88971-88972). */
     private static final int GROUND_REACH = 0x0E;
-    /** {@code moveq #-$20,d3 / add.w x_pos(a0),d3} (:88944-88945, :88965-88966). */
+    /** {@code moveq #-$20,d3 / add.w x_pos(a0),d3} (:88960-88961, :88995-88996). */
     private static final int LEFT_PROBE_OFFSET = -0x20;
-    /** {@code addi.w #$40,d0 / cmpi.w #$80,d0 / bhs} (:88921-88923). */
+    /** {@code addi.w #$40,d0 / cmpi.w #$80,d0 / bhs} (:88923-88925). */
     private static final int ARM_Y_WINDOW = 0x40;
-    /** {@code move.b #3,anim_frame_timer(a0)} and {@code cmpi.b #3,mapping_frame} (:88997-89002). */
+    /** {@code move.b #3,anim_frame_timer(a0)} and {@code cmpi.b #3,mapping_frame} (:89015-89019). */
     private static final int ANIM_RELOAD = 3;
     private static final int ANIM_FRAMES = 3;
 
@@ -115,8 +115,12 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
     /** ROM {@code anim_frame_timer(a0)} / {@code mapping_frame(a0)}. */
     private int animTimer;
     private int mappingFrame;
-    /** ROM {@code render_flags(a0)} bit 7 as the previous frame's render pass left it. */
-    private boolean renderedLastFrame;
+    /**
+     * False until the first pass. The initializer's {@code move.b #4,render_flags(a0)}
+     * (sonic3k.asm:88887) clears bit 7 and falls straight into the routine, so that first
+     * {@code sub_439EC} sees the bit clear.
+     */
+    private boolean initialised;
 
     private final SubpixelMotion.State motion;
 
@@ -127,7 +131,7 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
         this.subtype = spawn.subtype() & 0xFF;
         this.motion = new SubpixelMotion.State(baseX, baseY, 0, 0, 0, 0);
         if (subtype == 0) {
-            // ori.w #high_priority,art_tile / move.b #$8F,collision_flags / loc_4397E (:88897-88901).
+            // Obj_LRZSpikeBall (sonic3k.asm:88884-88900) starts in the high-priority grinding routine.
             this.routine = Routine.GRIND;
             this.collisionFlags = COLLISION_FLAGS;
             this.highPriority = true;
@@ -140,7 +144,7 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
 
     /**
      * {@code Obj_LRZSpikeBall} is installed from the SKL object pointer table at ROM
-     * {@code $000436E8} (sonic3k.lst); its whole code block lies in one bank, so the high word
+     * {@code $0004379E} (sonic3k.lst); its whole code block lies in one bank, so the high word
      * {@code sub_13EFC} latches into {@code Tails_CPU_interact} is {@code $0004}.
      */
     @Override
@@ -156,8 +160,11 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        boolean wasRendered = renderedLastFrame;
-        renderedLastFrame = isOnScreen();
+        // tst.b render_flags(a0) (sonic3k.asm:89074) reads bit 7 as the previous Render_Sprites
+        // pass published it: the $20 width_pixels/height_pixels box (sonic3k.asm:88888-88889)
+        // against that pass's camera copy, not the centre point.
+        boolean wasRendered = initialised && isWithinSolidContactBounds();
+        initialised = true;
         switch (routine) {
             case GRIND -> grind(vIntRunCount, wasRendered);
             case SWING -> swing(playerEntity);
@@ -166,7 +173,7 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
         updateDynamicSpawn(motion.x, motion.y);
     }
 
-    /** {@code loc_4397E} (sonic3k.asm:89024-89064). */
+    /** {@code loc_4397E} (sonic3k.asm:89032-89065). */
     private void grind(int vIntRunCount, boolean wasRendered) {
         motion.x = swungX();
         // btst #1,status(a0) / bne: nothing in this branch ever sets the bit, so the boulder
@@ -186,17 +193,17 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
         angle = (byte) (angle - ANGLE_STEP);
     }
 
-    /** {@code loc_437FE} (sonic3k.asm:88904-88940). */
+    /** {@code loc_437FE} (sonic3k.asm:88906-88953). */
     private void swing(PlayableEntity playerEntity) {
         motion.x = swungX();
         // move.b #0,collision_flags / andi.w #drawing_mask,art_tile, then both restored only while
-        // angle is negative (:88909-88916).
+        // angle is negative (:88912-88917).
         boolean harmful = (angle & 0x80) != 0;
         collisionFlags = harmful ? COLLISION_FLAGS : 0;
         highPriority = harmful;
 
-        // loc_43830 (:88918-88930): Player 1 only; the ROM reads (Player_1).w directly.
-        if (!armed && playerEntity != null) {
+        // loc_43830 (sonic3k.asm:88919-88931) checks Player 1 and Debug_placement_mode.
+        if (!armed && playerEntity != null && !playerEntity.isDebugMode()) {
             int dy = ((playerEntity.getCentreY() - baseY) + ARM_Y_WINDOW) & 0xFFFF;
             if (dy < 2 * ARM_Y_WINDOW) {
                 // sub.w $44(a0),d0 / bcc: the carry is set only when the subtraction borrows,
@@ -208,23 +215,23 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
             }
         }
 
-        // loc_4385C (:88932-88938): the compare uses the angle BEFORE this frame's subq.b.
+        // loc_4385C (:88933-88941): the compare uses the angle BEFORE this frame's subq.b.
         if (armed && (angle & 0xFF) == subtype) {
             routine = Routine.ROLL;
             motion.xVel = BREAK_LOOSE_X_VEL;
             motion.yVel = 0;
-            return;
         }
+        // loc_4387E (sonic3k.asm:88943-88948) also runs on the release turn.
         angle = (byte) (angle - ANGLE_STEP);
     }
 
-    /** {@code loc_4389E} (sonic3k.asm:88942-89010). */
+    /** {@code loc_4389E} (sonic3k.asm:88956-89029). */
     private void roll(int vIntRunCount, boolean wasRendered) {
         if (!airborne) {
             SubpixelMotion.moveSprite2(motion);
             if (probeLeftWall()) {
                 motion.xVel = 0;
-                // move.b #0,$30(a0) (:88954): a boulder stopped by a wall stops being drawn
+                // move.b #0,$30(a0) (:88967): a boulder stopped by a wall stops being drawn
                 // unconditionally and goes back to the loc_1B666 unload test.
                 armed = false;
             }
@@ -232,7 +239,7 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
                     ObjectTerrainUtils.checkFloorDist(motion.x, motion.y, RADIUS);
             int distance = floor.foundSurface() ? floor.distance() : Integer.MAX_VALUE;
             if (distance > GROUND_REACH) {
-                // bset #1,status(a0) (:88953).
+                // bset #1,status(a0) (:88990).
                 airborne = true;
             } else {
                 motion.y = (motion.y + distance) & 0xFFFF;
@@ -247,7 +254,7 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
             if (probeLeftWall()) {
                 motion.xVel = 0;
             }
-            // jsr (MoveSprite): the airborne branch is the one that applies gravity (:88974).
+            // loc_43928 (sonic3k.asm:89003-89010) applies gravity in the airborne branch.
             SubpixelMotion.moveSprite(motion, SubpixelMotion.S3K_GRAVITY);
             TerrainCheckResult floor =
                     ObjectTerrainUtils.checkFloorDist(motion.x, motion.y, RADIUS);
@@ -262,11 +269,14 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
 
     /**
      * {@code moveq #-$20,d3 / add.w x_pos(a0),d3 / ObjCheckLeftWallDist_Part2 / tst.w d1 / bpl}
-     * (:88944-88955). A negative distance is an overlap: the boulder is pushed back out of it.
+     * (:88960-88967). A negative distance is an overlap: the boulder is pushed back out of it.
      */
     private boolean probeLeftWall() {
-        TerrainCheckResult wall = ObjectTerrainUtils.checkLeftWallDist(
-                (motion.x + LEFT_PROBE_OFFSET) & 0xFFFF, motion.y);
+        // Both paths call ObjCheckLeftWallDist_Part2 (sonic3k.asm:20611-20625)
+        // with raw X, bypassing the low-nibble flip in ObjCheckLeftWallDist
+        // (sonic3k.asm:20607-20609). Cancel the helper's flip at this entry.
+        int probeX = (motion.x + LEFT_PROBE_OFFSET) & 0xFFFF;
+        TerrainCheckResult wall = ObjectTerrainUtils.checkLeftWallDist(probeX ^ 0x0F, motion.y);
         if (!wall.foundSurface() || wall.distance() >= 0) {
             return false;
         }
@@ -280,32 +290,25 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
         return (baseX + (TrigLookupTable.cosHex(angle & 0xFF) >> 2)) & 0xFFFF;
     }
 
-    /** {@code sub_439EC} (sonic3k.asm:89044-89096). */
+    /** {@code sub_439EC} (sonic3k.asm:89070-89101). */
     private void throwChip(int vIntRunCount, boolean wasRendered) {
         // move.w (Level_frame_counter).w,d0 / andi.w #3,d0: the WORD, every fourth level frame.
         if ((levelFrameCounter(vIntRunCount) & 3) != 0 || !wasRendered) {
             return;
         }
-        int random;
-        try {
-            random = services().rng().nextRaw();
-        } catch (Exception e) {
+        // sub_439EC (sonic3k.asm:89070-89088) allocates after the boulder's slot.
+        // The chip starts at the boulder's X and Y + $20.
+        LrzRockDebrisInstance chip = spawnChild(() -> new LrzRockDebrisInstance(
+                motion.x, (motion.y + 0x20) & 0xFFFF, 0, 0));
+        if (chip == null || chip.getSlotIndex() < 0) {
+            // No free slot: the ROM returns before Random_Number, so no draw is consumed.
             return;
         }
-        // andi.w #$1FF,d0 / subi.w #$100,d0 (:89079-89081).
-        int xVel = (short) ((random & 0x1FF) - 0x100);
-        // asr.w #4,d0 / add.w d0,x_pos(a1) (:89082-89083): the same draw, before the swap.
-        final int chipX = ((motion.x + (xVel >> 4)) & 0xFFFF);
-        // addi.w #$20,y_pos(a1) (:89069).
-        final int chipY = (motion.y + 0x20) & 0xFFFF;
-        // swap d0 / andi.w #$1FF,d0 / addi.w #-$400,d0 (:89084-89087).
-        final int yVel = (short) (((random >>> 16) & 0x1FF) - 0x400);
-        final int xv = xVel;
-        // AllocateObjectAfterCurrent (:89065).
-        spawnChild(() -> new LrzRockDebrisInstance(chipX, chipY, xv, yVel));
+        // One shared draw supplies both velocity words after the slot is reserved.
+        chip.launch(services().rng().nextRaw());
     }
 
-    /** {@code subq.b #1,anim_frame_timer(a0)} etc. (sonic3k.asm:88994-89003). */
+    /** {@code subq.b #1,anim_frame_timer(a0)} etc. (sonic3k.asm:89012-89019, :89054-89060). */
     private void stepAnimation() {
         animTimer = (byte) (animTimer - 1);
         if (animTimer >= 0) {
@@ -345,9 +348,8 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
     }
 
     /**
-     * {@code loc_1B666} tests {@code $44(a0)}, the PLACED X, not the swung one (:89063-89064,
-     * :88926-88927), and the rolling boulder with {@code $30} set skips the test entirely
-     * (:88938, :89012-89017).
+     * {@code loc_439DE} (sonic3k.asm:89062-89065) and {@code loc_4387E}
+     * (sonic3k.asm:88943-88948) use the placed X in {@code $44(a0)}.
      */
     @Override
     public int getOutOfRangeReferenceX() {
@@ -356,7 +358,9 @@ public final class LrzSpikeBallObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isCustomOutOfRange(int cameraX) {
-        if (routine == Routine.ROLL && armed) {
+        // loc_4387E (sonic3k.asm:88943-88953) and loc_43966 (sonic3k.asm:89021-89029)
+        // both skip the range check while $30 is set, including the pre-release swing.
+        if (armed) {
             return false;
         }
         // loc_1B666 (sonic3k.asm:37412-37417) subtracts the coarse-back camera,

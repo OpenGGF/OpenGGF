@@ -1,7 +1,9 @@
 package com.openggf;
 
-import com.openggf.sprites.art.PlayerSpriteArtProvider;
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SimulationViewport;
 import com.openggf.game.GameServices;
+import com.openggf.game.MenuChrome;
 import com.openggf.ghost.GhostFrame;
 import com.openggf.graphics.AppearancePalettes;
 import com.openggf.graphics.GraphicsManager;
@@ -11,6 +13,7 @@ import com.openggf.level.Palette;
 import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.PixelCanvas;
 import com.openggf.net.identity.PlayerAppearance;
+import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.ghost.GhostArtBankAllocator;
 import com.openggf.sprites.ghost.GhostOpacityCalculator;
@@ -39,6 +42,9 @@ import java.util.logging.Logger;
  * ({@link AppearancePalettes}) and keeps its colours, fading only with distance.
  */
 public final class GhostRenderer {
+    @com.openggf.game.rewind.RewindTransient(reason="Draw-scope palette projection, never simulation authority")
+    private boolean paletteFlash;
+    public void setPaletteFlash(boolean enabled) { paletteFlash=enabled; }
     private static final Logger LOGGER = Logger.getLogger(GhostRenderer.class.getName());
     private static final int FULL_OPACITY_DISTANCE = 32;
 
@@ -62,6 +68,12 @@ public final class GhostRenderer {
                         int textTop, int textRgb) { }
     private final Map<String, Nameplate> pendingNameplates = new LinkedHashMap<>();
     private int frame;
+    private com.openggf.game.arena.GhostArtSource artSource;
+
+    void setArtSource(com.openggf.game.arena.GhostArtSource source) {
+        clearSlots();
+        artSource = source;
+    }
 
     public static boolean layerMatches(GhostFrame frame, int bucket, boolean highPriority) {
         return frame.priorityBucket() == bucket && frame.highPriority() == highPriority;
@@ -92,10 +104,11 @@ public final class GhostRenderer {
                 continue;
             }
             boolean colour = applyLook(slot, ghost.appearance(), localCharacter);
-            if (frame.mappingFrame() < slot.lastMappingFrame) {
+            int artFrame = artSource == null ? frame.mappingFrame() : artSource.artFrame(slot.code, frame.mappingFrame());
+            if (artFrame < slot.lastMappingFrame) {
                 slot.renderer.invalidateDplcCache(); // backwards jump (retry snap): force fresh DPLC
             }
-            slot.lastMappingFrame = frame.mappingFrame();
+            slot.lastMappingFrame = artFrame;
             GraphicsManager graphics = GameServices.graphics();
             graphics.flushPatternBatch();
             boolean previousHighPriority = graphics.getCurrentSpriteHighPriority();
@@ -103,7 +116,8 @@ public final class GhostRenderer {
             graphics.beginGhostRenderEffect(alpha, colour);
             graphics.beginPatternBatch();
             try {
-                slot.renderer.drawFrame(frame.mappingFrame(), frame.x(), frame.y(),
+                slot.renderer.drawFrame(artFrame, artSource == null ? frame.x() : artSource.frameScreenX(slot.code, frame),
+                        artSource == null ? frame.y() : artSource.frameScreenY(slot.code, frame),
                         frame.hFlip(), frame.vFlip());
             } finally {
                 graphics.flushPatternBatch();
@@ -111,8 +125,11 @@ public final class GhostRenderer {
                 graphics.setCurrentSpriteHighPriority(previousHighPriority);
             }
             var camera = GameServices.cameraOrNull();
-            if (camera != null) {
-                queueNameplate(ghost, camera.getXWithShake(), camera.getYWithShake(), alpha);
+            if (artSource != null) {
+                queueNameplateAt(ghost, artSource.screenX(frame.x()), artSource.screenY(frame.y()), alpha);
+            } else if (camera != null) {
+                queueNameplate(ghost, CameraPresentationAccess.leftWithShake(camera),
+                        camera.getYWithShake(), alpha);
             }
         }
     }
@@ -120,16 +137,19 @@ public final class GhostRenderer {
     // Sprite rendering only prepares commands. Immediate drawing here would be
     // overwritten when those world commands execute later in the frame.
     void queueNameplate(ActiveGhost ghost, int cameraX, int cameraY, float alpha) {
+        queueNameplateAt(ghost, ghost.frame().x() - cameraX, ghost.frame().y() - cameraY, alpha);
+    }
+
+    private void queueNameplateAt(ActiveGhost ghost, int screenX, int screenY, float alpha) {
         if (ghost.nameplate() == null || ghost.nameplate().isBlank()) {
             return;
         }
         pendingNameplates.put(ghost.slotId(), new Nameplate(ghost.nameplate(),
-                ghost.frame().x() - cameraX, ghost.frame().y() - cameraY - NAMEPLATE_LIFT, alpha,
-                ghost.appearance().nameArgb() & 0xFFFFFF));
+                screenX, screenY - NAMEPLATE_LIFT, alpha, ghost.appearance().nameArgb() & 0xFFFFFF));
     }
 
     /** Draw only labels collected by the sprite pass, after the world and before the host HUD. */
-    void drawNameplates(PixelCanvas canvas) {
+    void drawNameplates(PixelCanvas canvas, int hudOriginX) {
         // Called once per drawn frame: the clock that retires idle ghosts' palette rows.
         frame++;
         releaseIdlePalettes();
@@ -137,7 +157,7 @@ public final class GhostRenderer {
             return;
         }
         try {
-            for (NameplateTag tag : layoutNameplates(canvas.width(), canvas.height())) {
+            for (NameplateTag tag : layoutNameplates(canvas.width(), canvas.height(), hudOriginX)) {
                 int fillAlpha = Math.round(NAMEPLATE_FILL_ALPHA * tag.alpha());
                 int textAlpha = Math.round(0xFF * tag.alpha());
                 canvas.fill(tag.x(), tag.y(), tag.width(), tag.height(), (fillAlpha << 24) | NAMEPLATE_FILL_RGB);
@@ -152,7 +172,7 @@ public final class GhostRenderer {
      * Places pending tags above their ghosts. Lower tags keep their anchor and higher
      * overlapping tags step upward, so a bunched pack reads as a short stack, not a smear.
      */
-    List<NameplateTag> layoutNameplates(int viewportWidth, int viewportHeight) {
+    List<NameplateTag> layoutNameplates(int viewportWidth, int viewportHeight, int hudOriginX) {
         List<Nameplate> visible = new ArrayList<>();
         for (Nameplate nameplate : pendingNameplates.values()) {
             if (nameplate.alpha() > 0f && nameplate.centreX() >= 0 && nameplate.centreX() < viewportWidth
@@ -184,6 +204,12 @@ public final class GhostRenderer {
                 }
             }
             int top = Math.max(1, y);
+            // Leave the native composition intact at 320. In widescreen a tag can pass through
+            // either side of the HUD column; hide it while it would obscure the readouts.
+            if (viewportWidth > SimulationViewport.NATIVE_WIDTH && top < 64
+                    && x < hudOriginX + MenuChrome.GAMEPLAY_HUD_RIGHT + 4 && x + width > hudOriginX) {
+                continue;
+            }
             placed.add(new NameplateTag(text, x, top, width, height, Math.min(1f, nameplate.alpha()),
                     top - extent[0], nameplate.textRgb()));
         }
@@ -205,11 +231,11 @@ public final class GhostRenderer {
      */
     private boolean applyLook(Slot slot, PlayerAppearance look, String localCharacter) {
         slot.lastUsedFrame = frame;
-        String key = look.encode();
+        String key = paletteFlash ? "native-white-flash" : look.encode();
         if (!key.equals(slot.lookKey)) {
             slot.releasePalette();
             slot.lookKey = key;
-            if (!look.isStock()) {
+            if (!paletteFlash && !look.isStock()) {
                 slot.palette = acquirePalette(slot.code, look, localCharacter);
                 if (slot.palette == null && releaseIdlePalettes(frame) > 0) {
                     slot.palette = acquirePalette(slot.code, look, localCharacter);
@@ -221,16 +247,17 @@ public final class GhostRenderer {
         return context != null;
     }
 
-    private static AppearancePalettes.Block acquirePalette(String code, PlayerAppearance look, String localCharacter) {
+    private AppearancePalettes.Block acquirePalette(String code, PlayerAppearance look, String localCharacter) {
         LevelManager level = GameServices.levelOrNull();
-        if (level == null || !(level.getGame() instanceof PlayerSpriteArtProvider artProvider)) {
-            return null;
-        }
-        Palette stock = artProvider.loadCharacterPalette(code);
+        if (level == null) return null;
+        var artProvider = level.getGame() instanceof PlayerSpriteArtProvider provider ? provider : null;
+        if (artSource == null && artProvider == null) return null;
+        Palette stock = artSource != null ? artSource.palette(code) : artProvider.loadCharacterPalette(code);
         if (stock == null) {
             return null;
         }
-        Palette local = localCharacter == null ? null : artProvider.loadCharacterPalette(localCharacter);
+        Palette local = localCharacter == null ? null : artSource != null
+                ? artSource.palette(localCharacter) : artProvider.loadCharacterPalette(localCharacter);
         // The level's line 0 holds the local character's stock line. A ghost that shares it (Tails
         // beside Sonic) recolours the live line, so palette cycles show; another character
         // (Knuckles in a Sonic race) is composed from its own stock colours.
@@ -266,11 +293,11 @@ public final class GhostRenderer {
             return existing;
         }
         LevelManager level = GameServices.levelOrNull();
-        if (level == null || !(level.getGame() instanceof PlayerSpriteArtProvider artProvider)) {
-            return null;
-        }
+        if (level == null) return null;
+        var artProvider = level.getGame() instanceof PlayerSpriteArtProvider provider ? provider : null;
+        if (artSource == null && artProvider == null) return null;
         try {
-            SpriteArtSet sourceArt = artProvider.loadPlayerSpriteArt(code);
+            SpriteArtSet sourceArt = artSource != null ? artSource.art(code) : artProvider.loadPlayerSpriteArt(code);
             if (sourceArt == null || sourceArt.isEmpty() || sourceArt.bankSize() <= 0) {
                 return null;
             }
@@ -279,7 +306,7 @@ public final class GhostRenderer {
             Slot slot = new Slot(new PlayerSpriteRenderer(ghostArt), code);
             slots.put(key, slot);
             return slot;
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException e) {
             LOGGER.log(Level.WARNING, "Failed to create ghost slot for " + characterCode, e);
             return null;
         }

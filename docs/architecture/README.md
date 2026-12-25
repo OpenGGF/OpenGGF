@@ -14,7 +14,17 @@ milestones. Its [dated audit](audits/2026-10-27-project-source-atlas.md) records
 the snapshot and limits; the [generator](../../tools/project_atlas/README.md)
 updates it on demand.
 
+## Android port tooling
+
+- [Package the engine for Android](../../tools/android/package_engine.py) assembles the runtime JAR and rewrites Java calls for API 34.
+- [Check Android portability](../../tools/android/check_portability.py) checks D8 conversion, API 34 signatures, and ES 3.0 shaders.
+
 ## Dated artifacts
+
+- [Contributor complexity and source readability](audits/2026-11-06-ai-code-climb.md)
+  defines the working hill-climbing rubric, six static task assessments and
+  bounded refactoring candidates. Scores are inspection hypotheses, not a
+  repository-wide grade or measured onboarding performance.
 
 - [Quantitative stock-game parity](designs/2026-10-29-quantitative-stock-parity.md)
   defines original-behavior obligations, evidence authority and measured-scope
@@ -40,6 +50,13 @@ directory.
 
 Domain subfolders may group related artifacts within a category, but a topic
 must not replace classification by purpose.
+
+## Cleanup blueprints
+
+[S3K zone event publication](designs/2026-11-14-s3k-zone-event-publication-blueprint.md)
+moves each S3K zone's scroll, collision and screen-shake state to one producer,
+one rewind payload and a projection-only scroll handler, following HCZ. It is a
+proposed programme with per-zone waves, not delivered work.
 
 ## Mod and challenge blueprints
 

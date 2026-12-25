@@ -48,20 +48,24 @@ public interface RecordedCompletionAuthority {
             String submissionFingerprint);
 
     /**
-     * Admits a loop-tail completion whose visibility was recorded on a
-     * suppressed held-counter row after that row's VInt service.
+     * Admits a prepared loop tail deferred until after the current VInt.
+     * The replay port proves either a suppressed held-counter row or the
+     * paired final child and parent of an interrupted ordinary loop.
      *
      * <p>This capability bypasses only the ordinary last-serviced-boundary
      * equality. The replay port must prove a compiled current-row
      * {@link HardwareServiceBoundary#PRE_MAIN_LOOP} edge before invoking it.
      */
-    void admitRecordedSuppressedRowCompletion(
+    void admitRecordedDeferredCompletion(
             HardwareServiceBoundary boundary,
             HardwareWorkKind kind,
             long ordinal,
             String submissionFingerprint);
 
     List<PendingRecordedSubmission> pendingSubmissions();
+
+    /** Transfers pending exports to their matched destination edges without releasing readiness. */
+    void retainPendingExports(List<PendingRecordedSubmission> exports);
 
     void endRecordedAdmission();
 
@@ -72,12 +76,9 @@ public interface RecordedCompletionAuthority {
      * authority while production crosses a movie frame with no represented row,
      * and its contract is that "production hardware work may continue, but no
      * recorded completion edge may be applied until the next beginRawFrame"
-     * (HardwareTimingReplayPort:120-126). Work submitted inside such a span can
-     * never be matched -- the recorder discards anything observed before a
-     * segment's first row, so a level load's own arming reaches no trace file
-     * (tools/tracechaser/bizhawk-headless/src/Recording/S1PlcHardwareTimingObserver.cs:80-83)
-     * -- so holding it against recorded readiness deadlocks by construction.
-     * Default {@code true} keeps every existing implementer unchanged.
+     * (HardwareTimingReplayPort:120-126). A gap job normally uses native
+     * readiness. A pending production export can instead transfer to a
+     * matching destination edge on handoff.
      */
     default void setRecordedRowRepresentation(boolean representingRecordedRow) {
     }

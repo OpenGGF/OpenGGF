@@ -12,11 +12,68 @@ import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
-import static org.lwjgl.opengl.GL11.GL_LINES;
+import static com.openggf.platform.gl.GL.GL_LINES;
 
 /** Native render-slot composition kept outside the creator ObjectManager contract. */
 public final class ObjectDrawInternalAccess {
     private ObjectDrawInternalAccess() { }
+    /** Semantic capability supplied only by a world that owns native display publication. */
+    public interface NativeDisplayOwner { boolean owns(ObjectInstance owner); }
+    public static final NativeDisplayOwner NATIVE_DISPLAY_OWNER = owner -> true;
+
+    static boolean nativeDisplayOwned(ObjectInstance owner,ObjectServices services) {
+        var module=services==null ? null : services.gameModule();
+        var display=module==null ? null : module.getGameService(NativeDisplayOwner.class);
+        return display!=null && display.owns(owner);
+    }
+
+    /** Commit BuildSprites' result after object execution, for the following object's pass. */
+    public static void commitNativeDisplayVisibility(AbstractObjectInstance owner,boolean onScreen) {
+        Class<?> caller=com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
+        if(caller.getClassLoader()!=ObjectDrawInternalAccess.class.getClassLoader())
+            throw new SecurityException("Native display publication belongs to the engine renderer");
+        java.util.Objects.requireNonNull(owner);
+        if(nativeDisplayOwned(owner,owner.tryServices())) owner.captureNativeDisplayVisibility(onScreen);
+    }
+
+    /** ROM {@code render_flags.on_screen} as the completed sprite pass left it. */
+    public static boolean completedSpritePassOnScreen(AbstractObjectInstance owner) {
+        return java.util.Objects.requireNonNull(owner).wasVisibleInCompletedSpritePass();
+    }
+
+    /** Initializes an object's retained visibility from its native object data. */
+    public static void seedObjectRenderVisibility(AbstractObjectInstance owner) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
+        if (caller.getClassLoader() != ObjectDrawInternalAccess.class.getClassLoader()) {
+            throw new SecurityException("Native object initialization belongs to the engine");
+        }
+        owner.captureNativeDisplayVisibility(true);
+    }
+
+    /** An explicit render flag clear takes effect before the next sprite pass. */
+    public static void clearObjectRenderVisibility(AbstractObjectInstance owner) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
+        if (caller.getClassLoader() != ObjectDrawInternalAccess.class.getClassLoader()) {
+            throw new SecurityException("Native display publication belongs to the engine");
+        }
+        owner.clearRetainedRenderFlagOnScreen();
+    }
+
+    /** Completed star display inputs, read without advancing their owner. */
+    public static int[] invincibilityStarsDisplayPose(InvincibilityStarsObjectInstance owner) {
+        Class<?> caller=com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
+        if(caller.getClassLoader()!=ObjectDrawInternalAccess.class.getClassLoader())
+            throw new SecurityException("Native display publication belongs to the engine renderer");
+        return java.util.Objects.requireNonNull(owner).nativeDisplayPose();
+    }
+    public record SkidDustDisplayPose(int frame,String parentCode,int cursor,int timer) { }
+    /** Actual detached dust frame and parent identity, without invoking its renderer. */
+    public static SkidDustDisplayPose skidDustDisplayPose(SkidDustObjectInstance owner) {
+        Class<?> caller=com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
+        if(caller.getClassLoader()!=ObjectDrawInternalAccess.class.getClassLoader())
+            throw new SecurityException("Native display observation belongs to the engine renderer");
+        return java.util.Objects.requireNonNull(owner).nativeDisplayPose();
+    }
     public static void drawBucket(ObjectManager manager, int bucket, GraphicsManager graphics,
                                   List<SpriteSlotEmission> external) {
         Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
@@ -24,6 +81,43 @@ public final class ObjectDrawInternalAccess {
             throw new SecurityException("Native slot composition belongs to the engine renderer");
         }
         manager.drawBucketWithSlotEmissions(bucket, graphics, external);
+    }
+
+    /** One caller check for a whole sprite-table pass instead of one stack walk per bucket. */
+    public static BucketPass bucketPass(ObjectManager manager, GraphicsManager graphics) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
+        if (caller.getClassLoader() != ObjectDrawInternalAccess.class.getClassLoader()) {
+            throw new SecurityException("Native slot composition belongs to the engine renderer");
+        }
+        return new BucketPass(java.util.Objects.requireNonNull(manager), graphics);
+    }
+    /** Admitted engine pass; hold it only in the renderer's locals or engine-private fields. */
+    public static final class BucketPass {
+        private final ObjectManager manager;
+        private final GraphicsManager graphics;
+        private BucketPass(ObjectManager manager, GraphicsManager graphics) {
+            this.manager = manager; this.graphics = graphics;
+        }
+        public boolean boundTo(ObjectManager manager, GraphicsManager graphics) {
+            return this.manager == manager && this.graphics == graphics;
+        }
+        public void draw(int bucket, List<SpriteSlotEmission> external) {
+            manager.drawBucketWithSlotEmissions(bucket, graphics, external);
+        }
+    }
+
+    public interface NativeDisplayOrderVisitor {
+        void admission(int bucket, int slot, ObjectInstance owner, boolean nativeSubmission);
+    }
+
+    /** Read-only unified bucket/FIFO order, with the ordinary SAT path's slot suppression. */
+    public static void visitNativeDisplayOrder(ObjectManager manager, NativeDisplayOrderVisitor visitor) {
+        Class<?> caller = com.openggf.util.EngineCallerAccess.callerOutside(ObjectDrawInternalAccess.class);
+        if (caller.getClassLoader() != ObjectDrawInternalAccess.class.getClassLoader()) {
+            throw new SecurityException("Native display observation belongs to the engine renderer");
+        }
+        java.util.Objects.requireNonNull(visitor);
+        java.util.Objects.requireNonNull(manager).nativeDisplayDrawing().visitNativeDisplayOrder(visitor);
     }
 
     /** Manager-owned presentation collaborator; all lists and callbacks retain their identity. */
@@ -40,6 +134,8 @@ public final class ObjectDrawInternalAccess {
         private final Runnable ensureBuckets;
         private final IntFunction<AbstractObjectInstance> currentOwner;
         private final Supplier<IntFunction<SpriteSlotEmission>> externalResolver;
+        /** Checked once per render host; this engine collaborator is always the caller it admits. */
+        private PresentationGraphicsAccess.Batch presentation;
 
         Drawing(ObjectManager manager, GraphicsManager graphicsManager, Camera camera, ObjectServices objectServices,
                 ObjectCallbackRouter objectCallbacks, List<GLCommand> renderCommands,
@@ -62,10 +158,37 @@ public final class ObjectDrawInternalAccess {
             this.externalResolver = externalResolver;
         }
 
+        /** Rebuilt per population; nothing in it survives into simulation or rewind state. */
+        private final ObjectNativeSstOverwrite.OwnerIndex ownerIndex = new ObjectNativeSstOverwrite.OwnerIndex();
+        private final IntFunction<AbstractObjectInstance> indexedOwner = ownerIndex::owner;
+
         void populateBuckets(Collection<ObjectInstance> active, List<ObjectInstance> dynamic,
                 NativeSpriteSubmissionQueue queue) {
-            ObjectRenderParts.populateBuckets(active, dynamic, queue, currentOwner, externalResolver,
-                    manager.stageplayDirection, unifiedBuckets, lowPriorityBuckets, highPriorityBuckets);
+            // Population is a read-only presentation pass: no object moves slot or is destroyed
+            // while queued slots resolve, so one index answers exactly like a scan per slot.
+            IntFunction<AbstractObjectInstance> owners = currentOwner;
+            if (queue.size() > 0) {
+                ownerIndex.rebuild(active, dynamic, objectCallbacks);
+                owners = indexedOwner;
+            }
+            ObjectRenderParts.populateBuckets(active, dynamic, queue, owners, externalResolver,
+                    manager.stageplayDirection, manager::suppressesLegacyDeathPassDraw,
+                    unifiedBuckets, lowPriorityBuckets, highPriorityBuckets);
+        }
+
+        void visitNativeDisplayOrder(NativeDisplayOrderVisitor visitor) {
+            ensureBuckets.run();
+            var nativeSlots = new java.util.HashSet<Integer>();
+            var queue = manager.nativeSpriteSubmissions();
+            for (int ordinal = 0; ordinal < queue.size(); ordinal++) nativeSlots.add(queue.slotAt(ordinal));
+            for (int bucket = RenderPriority.MIN; bucket <= RenderPriority.MAX; bucket++) {
+                var entries = unifiedBuckets[bucket - RenderPriority.MIN];
+                for (int i = entries.size() - 1; i >= 0; i--) {
+                    var entry = entries.get(i);
+                    if (!entry.nativeSubmission() && nativeSlots.contains(entry.slot())) continue;
+                    visitor.admission(bucket, entry.slot(), entry.instance(), entry.nativeSubmission());
+                }
+            }
         }
 
         void drawLowPriority() {
@@ -111,8 +234,7 @@ public final class ObjectDrawInternalAccess {
                     if (callback != null) {
                         callback.beforeDraw(entry.instance(), entry.high());
                     }
-                    objectCallbacks.run(entry.instance(),
-                            () -> ObjectRenderParts.appendRenderCommands(entry, renderCommands, bucket, objectServices));
+                    objectCallbacks.run(entry.instance(), this, entry, bucket, APPEND_ENTRY);
                 }
 
                 if (!renderCommands.isEmpty()) {
@@ -135,19 +257,28 @@ public final class ObjectDrawInternalAccess {
             // (The InstancedPatternRenderer bakes priority per-instance and doesn't
             // need the flush, but it's harmless — empty flushes are no-ops.)
 
-            drawBucketInstancesWithPriority(unifiedBuckets[idx], idx + RenderPriority.MIN, gfx);
+            int target = idx + RenderPriority.MIN;
+            drawBucketInstancesWithPriority(unifiedBuckets[idx], target, gfx,
+                    manager.dormantLayer.withDormantEmissions(target, gfx, List.of()));
         }
 
         void drawBucketWithSlotEmissions(int bucket, GraphicsManager graphics,
                 List<com.openggf.level.render.SpriteSlotEmission> external) {
             ensureBuckets.run();
             int index = RenderPriority.clamp(bucket) - RenderPriority.MIN;
-            drawBucketInstancesWithPriority(unifiedBuckets[index], index + RenderPriority.MIN, graphics, external);
+            int target = index + RenderPriority.MIN;
+            drawBucketInstancesWithPriority(unifiedBuckets[index], target, graphics,
+                    manager.dormantLayer.withDormantEmissions(target, graphics, external));
         }
 
         private void drawBucketInstancesWithPriority(List<ObjectRenderParts.RenderEntry> entries, int bucket,
                                                      GraphicsManager gfx) {
             drawBucketInstancesWithPriority(entries, bucket, gfx, List.of());
+        }
+
+        private boolean maskIsPerInstance(GraphicsManager gfx) {
+            if (presentation == null || !presentation.boundTo(gfx)) presentation = PresentationGraphicsAccess.batch(gfx);
+            return presentation.maskIsPerInstance();
         }
 
         void drawBucketInstancesWithPriority(List<ObjectRenderParts.RenderEntry> entries, int bucket,
@@ -156,13 +287,19 @@ public final class ObjectDrawInternalAccess {
 
             // Native queue entries already resolve reserved ring slots through the live resolver.
             // Legacy anchoring cannot emit those slots twice or sort an explicit FIFO by SST.
-            var nativeSlots = new java.util.HashSet<Integer>();
+            // Reused per pass (a nested pass takes a fresh set): this runs for
+            // every bucket every frame.
+            var nativeSlots = nativeSlotScratch != null ? nativeSlotScratch : new java.util.HashSet<Integer>();
+            nativeSlotScratch = null;
+            nativeSlots.clear();
             var queue = manager.nativeSpriteSubmissions();
             for (int ordinal = 0; ordinal < queue.size(); ordinal++) nativeSlots.add(queue.slotAt(ordinal));
-            if (!nativeSlots.isEmpty()) {
+            if (!nativeSlots.isEmpty() && !external.isEmpty()) {
                 external = external.stream().filter(emission -> !nativeSlots.contains(emission.slot())).toList();
             }
 
+            GraphicsManager outerPriorityGraphics = priorityGraphics;
+            priorityGraphics = gfx;
             enableVerticalWrapIfNeeded();
             try {
                 renderCommands.clear();
@@ -179,7 +316,7 @@ public final class ObjectDrawInternalAccess {
                             ? !entry.nativeSubmission() && next.slot() < entry.slot()
                             : entry.nativeSubmission() || next.slot() > entry.slot()))) {
                         if (gfx.getCurrentSpriteTileOcclusionPaletteMask() != next.tileOcclusionPaletteMask()) {
-                            boolean perInstance = PresentationGraphicsAccess.maskIsPerInstance(gfx);
+                            boolean perInstance = maskIsPerInstance(gfx);
                             if (!perInstance) gfx.flushPatternBatch();
                             gfx.setCurrentSpriteTileOcclusionPaletteMask(next.tileOcclusionPaletteMask());
                             if (!perInstance) gfx.beginPatternBatch();
@@ -192,16 +329,7 @@ public final class ObjectDrawInternalAccess {
                     // A queued pointer owns this slot's presentation even when conversion/reuse
                     // changes the current object's inferred bucket. Preserve every native repeat.
                     if (!entry.nativeSubmission() && nativeSlots.contains(entry.slot())) continue;
-                    objectCallbacks.run(entry.instance(), () -> {
-                        int mask = ObjectRenderParts.tileOcclusionPaletteMask(entry);
-                        if (gfx.getCurrentSpriteTileOcclusionPaletteMask() != mask) {
-                            boolean perInstance = PresentationGraphicsAccess.maskIsPerInstance(gfx);
-                            if (!perInstance) gfx.flushPatternBatch();
-                            gfx.setCurrentSpriteTileOcclusionPaletteMask(mask);
-                            if (!perInstance) gfx.beginPatternBatch();
-                        }
-                        ObjectRenderParts.appendRenderCommands(entry, renderCommands, bucket, objectServices);
-                    });
+                    objectCallbacks.run(entry.instance(), this, entry, bucket, DRAW_PRIORITY_ENTRY);
                 }
 
                 if (!renderCommands.isEmpty()) {
@@ -211,7 +339,34 @@ public final class ObjectDrawInternalAccess {
                 }
             } finally {
                 graphicsManager.disableVerticalWrapAdjust();
+                priorityGraphics = outerPriorityGraphics;
+                nativeSlots.clear();
+                nativeSlotScratch = nativeSlots;
             }
+        }
+
+        /** Graphics of the innermost priority pass; read by {@link #DRAW_PRIORITY_ENTRY}. */
+        private GraphicsManager priorityGraphics;
+        /** Idle native-slot set, reused by the next priority pass. */
+        private java.util.HashSet<Integer> nativeSlotScratch;
+
+        // Non-capturing per-entry draws: a native object binds no lambda per frame.
+        private static final ObjectCallbackRouter.BoundCallback<Drawing, ObjectRenderParts.RenderEntry>
+                APPEND_ENTRY = (drawing, entry, bucket) -> ObjectRenderParts.appendRenderCommands(
+                        entry, drawing.renderCommands, bucket, drawing.objectServices);
+        private static final ObjectCallbackRouter.BoundCallback<Drawing, ObjectRenderParts.RenderEntry>
+                DRAW_PRIORITY_ENTRY = Drawing::drawPriorityEntry;
+
+        private void drawPriorityEntry(ObjectRenderParts.RenderEntry entry, int bucket) {
+            GraphicsManager gfx = priorityGraphics;
+            int mask = ObjectRenderParts.tileOcclusionPaletteMask(entry);
+            if (gfx.getCurrentSpriteTileOcclusionPaletteMask() != mask) {
+                boolean perInstance = maskIsPerInstance(gfx);
+                if (!perInstance) gfx.flushPatternBatch();
+                gfx.setCurrentSpriteTileOcclusionPaletteMask(mask);
+                if (!perInstance) gfx.beginPatternBatch();
+            }
+            ObjectRenderParts.appendRenderCommands(entry, renderCommands, bucket, objectServices);
         }
 
         private void enableVerticalWrapIfNeeded() {

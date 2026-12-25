@@ -8,6 +8,7 @@ import com.openggf.physics.Direction;
 
 import static com.openggf.sprites.managers.TailsTailPose.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.render.PlayerResidentBanks.Pose;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 /**
@@ -21,7 +22,6 @@ import com.openggf.sprites.render.PlayerSpriteRenderer;
  *
  * ROM reference: s2.asm Obj05 (lines 41278-41414)
  */
-@com.openggf.game.ModApi
 public class TailsTailsController {
     private final AbstractPlayableSprite sprite;
     private final PlayerSpriteRenderer renderer;
@@ -200,7 +200,9 @@ public class TailsTailsController {
         // against TailsTails_LastLoadedDPLC (s2.asm:41631-41638). It runs every frame,
         // but on a countdown frame mapping_frame is unchanged, so it queues nothing.
         if (dynamicArtDecisionOwner != null) {
-            dynamicArtDecisionOwner.observe(mappingFrame);
+            var tail = presentation();
+            dynamicArtDecisionOwner.observe(new Pose(mappingFrame,
+                    tail != null && tail.flipX(), tail != null && tail.flipY()));
         }
     }
 
@@ -222,7 +224,6 @@ public class TailsTailsController {
     }
 
     /** Native appendage presentation, including the animation's latched directional flips. */
-    @com.openggf.game.ModApi
     public record Presentation(int mappingFrame, boolean flipX, boolean flipY) { }
 
     /** Returns null when the native tail animation is blank. Does not advance animation. */

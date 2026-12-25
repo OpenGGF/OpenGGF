@@ -4,6 +4,8 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.audio.AudioManager;
 
+import java.util.Objects;
+import java.util.function.IntUnaryOperator;
 import java.util.logging.Logger;
 import com.openggf.game.GameServices;
 
@@ -111,10 +113,16 @@ public class CNZSlotMachineManager {
     private int lastDispatchedVint = -1;
 
     private final AudioManager audioManager;
+    private final IntUnaryOperator readUnmaskedTargetByte;
     private int frameCounter;
 
     public CNZSlotMachineManager() {
+        this(CNZSlotMachineManager::readSlotSequence1Unmasked);
+    }
+
+    public CNZSlotMachineManager(IntUnaryOperator readUnmaskedTargetByte) {
         this.audioManager = GameServices.audio();
+        this.readUnmaskedTargetByte = Objects.requireNonNull(readUnmaskedTargetByte);
     }
 
     /**
@@ -150,9 +158,50 @@ public class CNZSlotMachineManager {
                 reward & 0xFFFF, pos, speed, rout);
     }
 
+    /** Complete engine state, separate from the comparison-only ROM Snapshot. */
+    public record RewindState(int routine, int timer, int index,
+            java.util.List<Integer> indices, java.util.List<Integer> offsets,
+            java.util.List<Integer> speeds, java.util.List<Integer> subroutines,
+            int target1, int target23, int reward, boolean determined, boolean inUse,
+            int activationFrame, int completionFrame, int fineTuneSeed,
+            int dispatchedVint, int frameCounter) { }
+
+    public com.openggf.game.rewind.RewindSnapshottable<RewindState> rewindAdapter() {
+        return new com.openggf.game.rewind.RewindSnapshottable<>() {
+            @Override public String key() { return "sonic2_native_slot_machine"; }
+            @Override public RewindState capture() {
+                return new RewindState(routine, slotTimer, slotIndex,
+                        copy(slotIndices), copy(slotOffsets), copy(slotSpeeds), copy(slotSubroutines),
+                        slot1Target, slot23Target, reward, rewardDetermined, inUse,
+                        lastActivationFrame, lastCompletionFrame, lastFineTuneTimerSeed,
+                        lastDispatchedVint, CNZSlotMachineManager.this.frameCounter);
+            }
+            @Override public void restore(RewindState state) {
+                routine = state.routine(); slotTimer = state.timer(); slotIndex = state.index();
+                restoreArray(slotIndices, state.indices()); restoreArray(slotOffsets, state.offsets());
+                restoreArray(slotSpeeds, state.speeds()); restoreArray(slotSubroutines, state.subroutines());
+                slot1Target = state.target1(); slot23Target = state.target23();
+                reward = state.reward(); rewardDetermined = state.determined(); inUse = state.inUse();
+                lastActivationFrame = state.activationFrame(); lastCompletionFrame = state.completionFrame();
+                lastFineTuneTimerSeed = state.fineTuneSeed(); lastDispatchedVint = state.dispatchedVint();
+                CNZSlotMachineManager.this.frameCounter = state.frameCounter();
+            }
+        };
+    }
+
+    private static java.util.List<Integer> copy(int[] values) {
+        return java.util.Arrays.stream(values).boxed().toList();
+    }
+
+    private static void restoreArray(int[] destination, java.util.List<Integer> values) {
+        for (int i = 0; i < destination.length; i++) destination[i] = values.get(i);
+    }
+
     /**
      * Check if slot machine is available (inactive).
      */
+    public boolean isInUse() { return inUse; }
+
     public boolean isAvailable() {
         return routine == ROUTINE_INACTIVE && !inUse;
     }
@@ -184,6 +233,13 @@ public class CNZSlotMachineManager {
      * @return Positive value for rings, negative for bombs.
      */
     public int getReward() {
+        return reward;
+    }
+
+    /** loc_2BD4E (s2.asm:59307-59308): spend the GLOBAL ring word after allocation. */
+    public int consumeNativeRingReward() {
+        if (reward <= 0) throw new IllegalStateException("No native ring reward remains");
+        reward = (reward - 1) & 0xFFFF;
         return reward;
     }
 
@@ -365,14 +421,14 @@ public class CNZSlotMachineManager {
         // with the unmasked d0 byte (s2.asm:58915-58923). This can read past
         // SlotSequence1 into the following SlotSequence2/3 bytes; do not wrap.
         int fallbackSeed = seed & 0xFF;
-        slot1Target = readSlotSequence1Unmasked(fallbackSeed);
+        slot1Target = readUnmaskedTargetByte.applyAsInt(fallbackSeed);
         fallbackSeed = rotateRightByte(fallbackSeed, 3);
         int slot2Target = SLOT_SEQUENCE_2[fallbackSeed & 7];
         fallbackSeed = rotateRightByte(fallbackSeed, 3);
         slot23Target = (slot2Target << 4) | SLOT_SEQUENCE_3[fallbackSeed & 7];
     }
 
-    private int readSlotSequence1Unmasked(int index) {
+    private static int readSlotSequence1Unmasked(int index) {
         try {
             var rom = GameServices.rom().getRom();
             return rom.readByte(address(rom, SLOT_SEQUENCE_1_ROM_ADDR) + index) & 0xFF;

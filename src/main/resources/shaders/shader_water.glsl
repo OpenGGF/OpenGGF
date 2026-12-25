@@ -1,4 +1,3 @@
-#version 410 core
 
 // Standard inputs (from ShaderProgram/default shader)
 uniform sampler2D Palette;              // Texture Unit 0
@@ -31,14 +30,19 @@ out vec4 FragColor;
 uniform int GhostMode;
 uniform float GhostAlpha;
 
-uniform float PresentationHue = 0.0;
-uniform float PresentationOpacity = 1.0;
+uniform float PresentationHue;
+uniform float PresentationOpacity;
+// rgb tint and blend weight; zero weight keeps the rotated native colour.
+uniform vec4 PresentationTint;
 
 vec3 presentationColour(vec3 colour) {
     // Rotate colour around the neutral RGB axis; native palette textures remain untouched.
     vec3 axis = vec3(0.57735026919);
     float c = cos(PresentationHue), s = sin(PresentationHue);
-    return clamp(colour*c + cross(axis,colour)*s + axis*dot(axis,colour)*(1.0-c),0.0,1.0);
+    vec3 rotated = clamp(colour*c + cross(axis,colour)*s + axis*dot(axis,colour)*(1.0-c),0.0,1.0);
+    // A tint keeps the art's shading: dark pixels take a dark tint, bright pixels a bright one.
+    float luma = dot(colour, vec3(0.299, 0.587, 0.114));
+    return mix(rotated, clamp(PresentationTint.rgb * (0.3 + 0.9 * luma), 0.0, 1.0), PresentationTint.a);
 }
 
 void main()

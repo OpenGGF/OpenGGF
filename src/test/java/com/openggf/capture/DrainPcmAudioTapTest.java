@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
+import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -118,7 +119,7 @@ class DrainPcmAudioTapTest {
         byte[] pcm = rampPcm(4_000);
         Rom rom = mock(Rom.class);
         when(rom.readBytes(PCM_ADDRESS, pcm.length)).thenReturn(pcm);
-        audio.setAudioProfile(new RawPcmProfile(
+        installAudio(audio, new RawPcmProfile(
                 new SegaPcmSpec(PCM_ADDRESS, pcm.length, 48_000)));
         audio.setRom(rom);
         return audio;

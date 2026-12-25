@@ -100,9 +100,14 @@ constructor. `RouteFiles.writeNew` requires matching evidence.
 **Goals are data.** `GoalProgram(routeGuard, legs)`; each `Leg(goal, guard, hints, maxRows)`
 (graft from A). The goal is the completion test. The guard is enforced on every row of the leg,
 in search and in replay: hurt, death, ring loss, unexpected boundaries, overshoot. Goals are
-`Reach`, `Acquire`, `Maintain`, `WaitFor`, `Achieve`, `EnterBoundary` and `Follow`; `RouteGoals`
+`Reach`, `Acquire`, `Maintain`, `WaitFor`, `Achieve`, `TargetHit`, `Motion`, `EnterBoundary` and `Follow`; `RouteGoals`
 provides the user's words (`board`, `ride(until)`, `attach`, `hold(until)`, `awaitPhase`,
-`defeat`, `cross`). Steering numbers stay private to `NativeRouteSteering`.
+`hit`, `defeat`, `cross`). Steering numbers stay private to `NativeRouteSteering`.
+
+An airborne Motion leg without a takeoff window can try one directional
+jump press from observed object control or custody. The policy first clears
+any held action button. The same region, stance and speed checks certify
+the resulting motion. Explicit takeoff windows still require ground takeoff.
 
 **Objects.** Owning objects implement read-only capability interfaces (graft from A), found by
 `instanceof`: `AttachmentSource`, `PhaseSource` and `HitPointSource`. Facts are immutable copies
@@ -552,6 +557,10 @@ Recorded during implementation; each states what the sketch said, what was built
 - **Run advice dropped (step 3).** The old Stageplay search ran a diagnostic Run pass after a failed
   Walk search and appended "needs Run" advice. B rejects diagnostic second searches inside the
   core; the advice is gone. A front-end could restore it by submitting a second task.
+  *Restored 2026-12-10:* `StageplayRoutePlanner.runAdvice` is that front-end task. After a
+  stopped Walk (or a Run whose shot allows a longer window) it plans one bounded Run task on
+  the same probe and entry with a quarter of the count budgets, and reports the result as
+  advice only; the core still runs no diagnostic search and the rows are never applied.
 - **Shot obligations are front-end checks on the qualification replay (step 3).** Death, damage,
   timeout, set change, overshoot, skid under a gentle stop, the stroll cap and the end-of-window
   settle/facing/spindash checks run as a `RouteReplay.Observer` over the single qualification

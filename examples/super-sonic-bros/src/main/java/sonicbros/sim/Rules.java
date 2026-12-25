@@ -16,6 +16,8 @@ public final class Rules {
     public boolean teams;
     public boolean friendlyFire;
     public double damageRatio = 1.0;
+    /** Stage hazards: bumpers, bouncing platforms and rising water. Moving platforms move either way. */
+    public boolean stageHazards = true;
     /** Index into the stage list; -1 random. */
     public int stage = -1;
 
@@ -31,6 +33,7 @@ public final class Rules {
         r.teams = teams;
         r.friendlyFire = friendlyFire;
         r.damageRatio = damageRatio;
+        r.stageHazards = stageHazards;
         r.stage = stage;
         return r;
     }
@@ -48,7 +51,7 @@ public final class Rules {
     public String save() {
         return "mode=" + mode + "\nstocks=" + stocks + "\nminutes=" + minutes + "\nstamina=" + stamina
                 + "\nitems=" + itemFrequency + "\nitemMask=" + itemMask + "\ntapJump=" + tapJump + "\nteams=" + teams
-                + "\nfriendlyFire=" + friendlyFire + "\ndamageRatio=" + damageRatio + "\nstage=" + stage + "\n";
+                + "\nfriendlyFire=" + friendlyFire + "\ndamageRatio=" + damageRatio + "\nhazards=" + stageHazards + "\nstage=" + stage + "\n";
     }
 
     /** Reads what {@link #save} wrote, ignoring anything malformed. */
@@ -71,6 +74,7 @@ public final class Rules {
                     case "teams" -> teams = Boolean.parseBoolean(value);
                     case "friendlyFire" -> friendlyFire = Boolean.parseBoolean(value);
                     case "damageRatio" -> damageRatio = Math.max(0.5, Math.min(2.0, Double.parseDouble(value)));
+                    case "hazards" -> stageHazards = Boolean.parseBoolean(value);
                     case "stage" -> stage = Integer.parseInt(value);
                     default -> { }
                 }

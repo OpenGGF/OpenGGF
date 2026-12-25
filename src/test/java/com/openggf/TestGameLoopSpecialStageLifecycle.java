@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.audio.AudioRules;
 import com.openggf.audio.AudioManager;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
@@ -47,7 +48,7 @@ class TestGameLoopSpecialStageLifecycle {
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
         TestEnvironment.resetPerTest(); SessionManager.clear();
         module = mock(GameModule.class);
-        when(module.getRules()).thenReturn(GameRules.SONIC_2);
+        when(module.getPolicies()).thenReturn(new com.openggf.game.rules.GamePolicies(GameRules.SONIC_2, AudioRules.DEFAULT));
         when(module.rngFlavour()).thenReturn(GameRng.Flavour.S1_S2);
         when(module.createRuntimeArtCoordinator(any())).thenReturn(RuntimeArtCoordinator.NONE);
         SessionManager.openGameplaySession(module); context = TestEnvironment.activeGameplayMode();
@@ -118,6 +119,26 @@ class TestGameLoopSpecialStageLifecycle {
         if (!immediate) { assertNotNull(callback.get()); callback.get().run(); assertEquals(1, calls[0]); }
         verify(provider, never()).resetForResults();
     }
+    @Test void retryKeepsEntryCursorForObservationAndAwardsThePlayedStage() throws Exception {
+        when(provider.consumeStageIndexForEntry(any())).thenReturn(4);
+        when(provider.getCurrentStage()).thenReturn(4);
+        loop.enterSpecialStage();
+        verify(provider).initializeStage(4, SpecialStageStartupPolicy.FAST);
+        assertEquals(0, loop.recordedSpecialStageIdentity(GameMode.SPECIAL_STAGE));
+        assertNull(loop.recordedSpecialStageIdentity(GameMode.LEVEL));
+
+        immediate();
+        enterResults(true);
+        verify(provider).publishEmeraldReward(any(), eq(4), eq(EmeraldRewardKind.CHAOS_EMERALD));
+        verify(provider).createResultsScreen(anyInt(), eq(true), eq(4), anyInt());
+        assertEquals(0, loop.recordedSpecialStageIdentity(GameMode.SPECIAL_STAGE_RESULTS));
+
+        // A direct entry has no preceding stage request.
+        when(provider.getCurrentStage()).thenReturn(3);
+        loop.doEnterSpecialStage(provider, 3, false, SpecialStageStartupPolicy.FAST);
+        assertEquals(3, loop.recordedSpecialStageIdentity(GameMode.SPECIAL_STAGE));
+    }
+
     @Test void genuineFactoryDispatchCapturesRewardBeforeResetAndKeepsIdentity() throws Exception {
         stage(); immediate(); when(provider.getRingsCollected()).thenReturn(73); when(provider.getCurrentStage()).thenReturn(5);
         var screen = mock(ResultsScreen.class);
@@ -175,7 +196,7 @@ class TestGameLoopSpecialStageLifecycle {
     void resultsUpdateRereadsReboundScreenIncludingNullFailure(boolean toNull) throws Exception {
         mode(GameMode.SPECIAL_STAGE_RESULTS); var first = mock(ResultsScreen.class); var later = mock(ResultsScreen.class);
         write(loop, "resultsScreen", first); when(later.isComplete()).thenReturn(false);
-        doAnswer(c -> { write(loop, "resultsScreen", toNull ? null : later); return null; }).when(first).update(eq(1), isNull());
+        doAnswer(c -> { write(loop, "resultsScreen", toNull ? null : later); return null; }).when(first).update(eq(1), same(input)); // the results context is the loop's input handler
         if (toNull) assertThrows(NullPointerException.class, this::iteration); else { iteration(); verify(later).isComplete(); }
         verify(first, never()).isComplete(); assertEquals(1, read(loop, "resultsFrameCounter"));
     }

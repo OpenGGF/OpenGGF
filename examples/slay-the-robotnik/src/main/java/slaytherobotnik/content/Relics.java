@@ -8,6 +8,7 @@ import slaytherobotnik.core.Catalog;
 import slaytherobotnik.core.Combat;
 import slaytherobotnik.core.Creature;
 import slaytherobotnik.core.Enemy;
+import slaytherobotnik.core.Msg;
 import slaytherobotnik.core.Powers;
 import slaytherobotnik.core.Relic;
 import slaytherobotnik.core.RelicTier;
@@ -764,7 +765,7 @@ public final class Relics {
         c.addRelic(() -> new Relic("relic:shovel_claw", "Shovel Claw", RelicTier.RARE) {
             @Override
             public void addRestOptions(RunState run, List<RestOption> options) {
-                options.add(new RestOption("dig", "Dig", "Obtain a random relic.", true, () -> {
+                options.add(new RestOption("dig", Msg.of("rest.opt.dig"), Msg.of("rest.opt.dig.detail"), true, () -> {
                     String id = run.takeRelicFromPool(run.rollRelicTier(run.rngs().stream(RunRngs.RELICS)));
                     if (id != null) {
                         run.obtainRelic(id);
@@ -855,7 +856,7 @@ public final class Relics {
             @Override
             public void addRestOptions(RunState run, List<RestOption> options) {
                 options.replaceAll(o -> o.id().equals("smith")
-                        ? new RestOption(o.id(), o.label(), "The hammer is too heavy to tinker with.", false, o.action())
+                        ? new RestOption(o.id(), o.label(), Msg.of("rest.opt.smith.hammer_blocked"), false, o.action())
                         : o);
             }
 
@@ -1030,7 +1031,7 @@ public final class Relics {
         });
     }
 
-    private static void upgradeRandom(RunState run, String type, int count) {
+    private static void upgradeRandom(RunState run, CardType type, int count) {
         List<Card> pool = new ArrayList<>();
         for (Card card : run.upgradableCards()) {
             if (card.type().equals(type)) {

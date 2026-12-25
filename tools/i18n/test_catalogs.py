@@ -149,6 +149,11 @@ class CatalogToolTests(unittest.TestCase):
         self.write(self.root / 'source' / 'core.arb', self.source)
         self.assertNotEqual(0, self.command('check')[0])
         self.source['@item.count']['placeholders']['count']['type'] = 'int'
+        self.source['item.count'] = '{owner}: {count, plural, one {# item} other {# items}}'
+        self.source['@item.count']['placeholders'] = {'owner': {'type': 'text'}, 'count': {'type': 'int'}}
+        self.write(self.root / 'source' / 'core.arb', self.source)
+        self.assertNotEqual(0, self.command('check')[0], 'every placeholder is checked, not only the last')
+        self.source['@item.count']['placeholders']['owner']['type'] = 'String'
         self.write(self.root / 'source' / 'core.arb', self.source)
         path = self.init()
         path.write_bytes(b'{"@@locale":"fr","@@name":"\\ud800"}')
@@ -203,6 +208,82 @@ class CatalogToolTests(unittest.TestCase):
         self.assertEqual(0, code, error)
         self.assertIn('action.new', output)
         self.assertEqual(before, path.read_bytes())
+
+    def test_warn_gaps_applies_parent_fallback_and_emits_non_blocking_warnings(self):
+        es = self.init('es', 'Español')
+        self.translate(es, 'action.save', 'Guardar')
+        self.translate(es, 'item.count', '{count, plural, one {# elemento} other {# elementos}}')
+        es_419 = self.init('es-419', 'Español (Latinoamérica)')
+        doc = catalogs.read_json(es_419)
+        doc['@@parents'] = ['es']
+        doc['action.save'] = 'Grabar'
+        self.write(es_419, doc)
+        code, output, error = self.command('warn-gaps', '--ci-annotations')
+        self.assertEqual(0, code, error)
+        self.assertIn('::warning title=Translation gaps::', output)
+        # es-419 inherits item.count from es, so both only miss legal.notice (1 missing, not 2).
+        self.assertIn('es-419  :    2/3', output)
+        self.assertIn('missing=1', output)
+
+
+    def test_default_check_and_warn_gaps_also_cover_every_first_party_mod_catalog(self):
+        repo = Path(self.temp.name) / 'repo'
+        host = repo / 'src/main/resources/i18n'
+        self.write(host / 'source' / 'core.arb', self.source)
+        mod = repo / 'examples/ring-lab/src/main/resources/i18n'
+        self.write(mod / 'source' / 'mod.arb', {'@@locale': 'en', 'mod.name': 'Ring Lab'})
+        self.write(mod / 'locales' / 'de.arb', {'@@locale': 'de', '@@name': 'Deutsch', '@@quality': 'machine',
+                                                'unknown.id': 'x'})
+        (repo / 'examples/no-catalog/src').mkdir(parents=True)
+        # A bundled mod outside examples/ is found through pom.xml's openggf.bundled.mods list.
+        (repo / 'pom.xml').write_text('<openggf.bundled.mods>\n  racing/time-trial,\n  examples/ring-lab\n'
+                                      '</openggf.bundled.mods>', encoding='utf-8')
+        (repo / 'racing/unbundled/src/main/resources/i18n/source').mkdir(parents=True)
+        racing = repo / 'racing/time-trial/src/main/resources/i18n'
+        self.write(racing / 'source' / 'mod.arb', {'@@locale': 'en', 'mod.name': 'Time Trial'})
+        self.write(racing / 'locales' / 'fr.arb', {'@@locale': 'fr', '@@name': 'Français', '@@quality': 'machine',
+                                                   'unknown.lap': 'x'})
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(catalogs, 'REPO_ROOT', repo), mock.patch.object(catalogs, 'DEFAULT_ROOT', host), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            self.assertEqual(2, catalogs.main(['check']))
+            self.assertIn('unknown message unknown.id', stderr.getvalue())
+            self.assertIn(str(mod.resolve()), stdout.getvalue())
+            self.assertIn('unknown message unknown.lap', stderr.getvalue())
+            self.assertIn(str(racing.resolve()), stdout.getvalue())
+            self.assertNotIn('unbundled', stdout.getvalue())
+            self.write(racing / 'locales' / 'fr.arb', {'@@locale': 'fr', '@@name': 'Français', '@@quality': 'machine'})
+            self.write(mod / 'locales' / 'de.arb', {'@@locale': 'de', '@@name': 'Deutsch', '@@quality': 'machine'})
+            self.assertEqual(0, catalogs.main(['check']))
+            self.assertEqual(0, catalogs.main(['warn-gaps']))
+            # An explicit --root checks only that catalog.
+            self.assertEqual(0, catalogs.main(['--root', str(mod), 'check']))
+
+    def test_mods_without_a_language_are_reported_and_one_runtime_job_covers_every_catalog(self):
+        repo = Path(self.temp.name) / 'repo'
+        host, mod, bare = (repo / project / 'src/main/resources/i18n'
+                           for project in ('', 'examples/ring-lab', 'examples/new-mod'))
+        self.write(host / 'source' / 'core.arb', self.source)
+        for root, tags in ((host, ('de', 'fr')), (mod, ('de',))):
+            for tag in tags:
+                self.write(root / 'locales' / f'{tag}.arb', {'@@locale': tag, '@@name': tag, '@@quality': 'machine'})
+        for root in (mod, bare):
+            self.write(root / 'source' / 'mod.arb', {'@@locale': 'en', 'mod.name': 'Ring Lab'})
+        (repo / 'pom.xml').write_text('<project/>', encoding='utf-8')
+        stdout = io.StringIO()
+        with mock.patch.object(catalogs, 'REPO_ROOT', repo), mock.patch.object(catalogs, 'DEFAULT_ROOT', host), \
+                mock.patch.object(catalogs.subprocess, 'run', return_value=mock.Mock(returncode=0)) as run, \
+                contextlib.redirect_stdout(stdout):
+            self.assertEqual(0, catalogs.main(['warn-gaps', '--ci-annotations']))
+            self.assertEqual(0, catalogs.main(['check', '--runtime']))
+        self.assertIn('::warning title=Untranslated catalog::examples/ring-lab has no translation file '
+                      'for 1 of 2 languages: fr', stdout.getvalue())
+        self.assertIn('examples/new-mod has no translation file for 2 of 2 languages: de, fr', stdout.getvalue())
+        self.assertNotIn('OpenGGF has no translation file', stdout.getvalue())
+        run.assert_called_once()
+        arguments = next(argument for argument in run.call_args.args[0] if argument.startswith('-Dexec.args='))
+        for root in (host, mod, bare):
+            self.assertIn(f'"{root.resolve()}"', arguments)
 
 
 if __name__ == '__main__':

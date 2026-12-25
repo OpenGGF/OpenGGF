@@ -122,6 +122,11 @@ public final class HardwareTimingReplayPort
         lastAppliedBoundary = null;
     }
 
+    boolean holdsOrdinaryLevelModuleStep() {
+        return rawFrameLatch != null && !runComplete && !initializationGap
+                && schedule.levelLoopModuleHoldRows().contains(rawFrameLatch + 1);
+    }
+
     /**
      * Deactivates row authority while production crosses a movie frame that
      * has no represented trace row. Production hardware work may continue,
@@ -160,10 +165,29 @@ public final class HardwareTimingReplayPort
         enterUnrepresentedGap();
     }
 
+    boolean discWorkDue() {
+        var edge = nextEdge();
+        return rawFrameLatch != null && edge != null && edge.rawFrame() == rawFrameLatch
+                && edge.boundary().isDiscWork();
+    }
+
+    /** Finish the physical row before letting the CD run compare or move its cursor. */
+    public void verifyDiscWorkRow() {
+        requireActive();
+        if (discWorkDue()) {
+            reportUnconsumedEdge("at disc work boundary", nextEdge());
+        }
+    }
+
     public void apply(HardwareServiceBoundary boundary) {
         requireActive();
         Objects.requireNonNull(boundary, "boundary");
         if (rawFrameLatch == null) {
+            return;
+        }
+        if (boundary.isDiscWork()) {
+            dropEdgesBefore(rawFrameLatch);
+            consumeAtBoundary(boundary, false);
             return;
         }
         if (lastAppliedBoundary != null
@@ -217,6 +241,50 @@ public final class HardwareTimingReplayPort
         return true;
     }
 
+    /**
+     * A frame-end sample serializes POST before PRE. If the very same
+     * parent and its outstanding final child both retired, the prior PRE
+     * tail returned after VInt and before this iteration's POST. Reuse
+     * that child's edge once, leaving POST at its ordinary service point.
+     */
+    boolean resumeInterruptedChild(HardwareWorkHandle parent, HardwareWorkHandle child) {
+        requireActive();
+        if (rawFrameLatch == null || initializationGap
+                || lastAppliedBoundary != HardwareServiceBoundary.VINT_SERVICE
+                || parent.kind() != HardwareWorkKind.KOS_MODULE_QUEUE
+                || child.kind() != HardwareWorkKind.KOS_DECOMPRESSION_QUEUE
+                || edgeCursor + 1 >= schedule.edges().size()) {
+            return false;
+        }
+        HardwareCompletionEdge module = nextEdge();
+        HardwareCompletionEdge direct = schedule.edges().get(edgeCursor + 1);
+        if (!matchesCurrentEdge(module, HardwareServiceBoundary.POST_OBJECTS, parent)
+                || !matchesCurrentEdge(direct, HardwareServiceBoundary.PRE_MAIN_LOOP, child)
+                || consumedIdentities.contains(identity(direct))) {
+            return false;
+        }
+        authority.admitRecordedDeferredCompletion(
+                direct.boundary(), direct.kind(), direct.ordinal(), direct.submissionFingerprint());
+        consumedIdentities.add(identity(direct));
+        return true;
+    }
+
+    private boolean matchesCurrentEdge(HardwareCompletionEdge edge,
+                                       HardwareServiceBoundary boundary, HardwareWorkHandle handle) {
+        return edge.rawFrame() == rawFrameLatch && edge.boundary() == boundary
+                && edge.kind() == handle.kind() && edge.ordinal() == handle.ordinal()
+                && edge.submissionFingerprint().equals(handle.submissionFingerprint());
+    }
+
+    private void advanceCursor() {
+        edgeCursor++;
+        // Validation guarantees unique identities. Only an interrupted
+        // final child may already be consumed ahead of its parent.
+        if (nextEdge() != null && consumedIdentities.contains(identity(nextEdge()))) {
+            edgeCursor++;
+        }
+    }
+
     private void consumeAtBoundary(
             HardwareServiceBoundary boundary,
             boolean suppressedRow) {
@@ -232,7 +300,7 @@ public final class HardwareTimingReplayPort
             }
             try {
                 if (suppressedRow) {
-                    authority.admitRecordedSuppressedRowCompletion(
+                    authority.admitRecordedDeferredCompletion(
                             boundary,
                             next.kind(),
                             next.ordinal(),
@@ -245,6 +313,10 @@ public final class HardwareTimingReplayPort
                             next.submissionFingerprint());
                 }
             } catch (UnmatchedRecordedCompletionException failure) {
+                if (boundary.isDiscWork()) {
+                    consumedIdentities.remove(identity);
+                    throw failure;
+                }
                 // Severity demotion only. An unmatched recorded completion is
                 // ambiguous: in a converged run it is a contract violation, in
                 // a diverged run it is a downstream symptom of the engine
@@ -259,7 +331,8 @@ public final class HardwareTimingReplayPort
                 consumedIdentities.remove(identity);
                 throw failure;
             }
-            edgeCursor++;
+            advanceCursor();
+            if (boundary.isDiscWork()) return;
         }
     }
 
@@ -365,6 +438,9 @@ public final class HardwareTimingReplayPort
             consumedIdentities.addAll(interstitialIdentities);
         }
 
+        if (!pending.isEmpty()) {
+            authority.retainPendingExports(pending);
+        }
         schedule = checkedNext;
         initializationGap = false;
         initializationGapLoad = null;
@@ -586,10 +662,13 @@ public final class HardwareTimingReplayPort
      * {@link #requireNoUndrainedUnmatchedCompletions()}. It cannot vanish.
      */
     private void reportUnconsumedEdge(String where, HardwareCompletionEdge edge) {
+        if (edge.boundary().isDiscWork()) {
+            throw new IllegalStateException("Unconsumed disc readiness " + where + ": " + describe(edge));
+        }
         unmatchedCompletions.add(
                 describe(edge) + ": unconsumed hardware completion edge "
                         + where + "; " + productionStateFor(edge));
-        edgeCursor++;
+        advanceCursor();
     }
 
     /**

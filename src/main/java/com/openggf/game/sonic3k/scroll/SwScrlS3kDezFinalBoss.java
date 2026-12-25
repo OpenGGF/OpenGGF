@@ -14,7 +14,16 @@ public final class SwScrlS3kDezFinalBoss extends SwScrlS3kDefault {
                 ? dez : null;
         if (state == null) return;
         int inset = NativeViewportFraming.inset(GameServices.camera().getWidth());
-        render(buffer, cameraX, state, inset);
+        if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) {
+            resetScrollTracking();
+            foregroundY = (short) cameraY;
+            vscrollFactorBG = (short) state.screenY();
+            backgroundX = cameraX & 0x1FF;
+            java.util.Arrays.fill(buffer, (-cameraX << 16) | inset & 0xFFFF);
+            trackOffset((short) -cameraX, (short) inset);
+        } else {
+            render(buffer, cameraX, state, inset);
+        }
     }
 
     void render(int[] buffer, int cameraX, DezFinalBossZoneRuntimeState state) {

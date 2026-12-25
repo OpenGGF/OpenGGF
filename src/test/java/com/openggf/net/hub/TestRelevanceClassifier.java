@@ -1,6 +1,9 @@
 package com.openggf.net.hub;
 
+import com.openggf.net.protocol.GhostPackets;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -42,6 +45,44 @@ class TestRelevanceClassifier {
         classifier.updatePosition(1, 1000 + RelevanceClassifier.NEAR_ENTER_PX + 10, 500);
         classifier.rebucket();
         assertTrue(classifier.nearSetFor(0).isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {320, 352, 400, 528, 800})
+    void classifiesTheDrawnRightEdgeAndAppliesSeparateExitMargin(int width) {
+        RelevanceClassifier classifier = new RelevanceClassifier();
+        GhostPackets.Viewport viewport = new GhostPackets.Viewport(1100, 140, width, 224);
+        int right = viewport.left() + width;
+        classifier.updatePosition(0, 1000, 200);
+        classifier.updatePosition(1, right - 1, 363);
+        classifier.updatePosition(2, right + 32, 240);
+        classifier.rebucket();
+        assertArrayEquals(new int[] {1}, classifier.nearSlotsFor(0, viewport));
+
+        classifier.updatePosition(1, right + 63, 240);
+        classifier.rebucket();
+        assertArrayEquals(new int[] {1}, classifier.nearSlotsFor(0, viewport));
+        classifier.updatePosition(1, right + 64, 240);
+        classifier.rebucket();
+        assertArrayEquals(new int[0], classifier.nearSlotsFor(0, viewport));
+        classifier.updatePosition(1, right + 32, 240);
+        classifier.rebucket();
+        assertArrayEquals(new int[0], classifier.nearSlotsFor(0, viewport));
+        classifier.updatePosition(1, right + 31, 240);
+        classifier.rebucket();
+        assertArrayEquals(new int[] {1}, classifier.nearSlotsFor(0, viewport));
+    }
+
+    @Test
+    void onScreenEdgeTakesPrecedenceOverCloserMarginCandidatesAtTheCap() {
+        RelevanceClassifier classifier = new RelevanceClassifier();
+        GhostPackets.Viewport viewport = new GhostPackets.Viewport(1000, 500, 800, 224);
+        for (int slot = 1; slot <= 8; slot++) {
+            classifier.updatePosition(slot, 1400 + slot, 499);
+        }
+        classifier.updatePosition(9, 1799, 611);
+        classifier.rebucket();
+        assertArrayEquals(new int[] {9, 1, 2, 3, 4, 5, 6, 7}, classifier.nearSlotsFor(0, viewport));
     }
 
     @Test

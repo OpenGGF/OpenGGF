@@ -118,7 +118,10 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
     // This synchronous attempt state is always drained or cleared before a frame checkpoint.
     private final List<NativeSpriteSubmissionAccess.Admission> pendingActorDraws = new ArrayList<>();
     private int newRecordIndex = -1;
+    /** A run host owns this arena: no cartridge records, native menus or results. */
+    private boolean hostedRun;
     private boolean stepping, closeRequested, closing;
+    private S3kArenaFullSizeArt fullSizeArt;
 
     /** Production composition receives its admitted iteration through the shared native loop scope. */
     public S3kCompetitionNativeHost(EngineContext engine, GameModule rootModule, InputHandler input,
@@ -138,14 +141,35 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
         this.binding = Objects.requireNonNull(binding); rom = engine.roms().getRom();
         S3kCompetitionRuntimeModule.requireS3kModule(rootModule, "S3K module required");
         resources = S3kCompetitionResources.identify(rom);
-        assets = new S3kCompetitionAssets(rom,resources); art = new S3kCompetitionArtProvider(assets);
+        assets = new S3kCompetitionAssets(rom,resources);
+        var selected=new java.util.ArrayList<String>();
+        selected.add(com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(engine.configuration()));
+        selected.addAll(com.openggf.game.session.ActiveGameplayTeamResolver.resolveSidekicks(engine.configuration()));
+        var slots=S3kCompetitionCharacterArt.slots(rootModule.getPlayableCharacterRegistry(),selected);
+        art = new S3kCompetitionArtProvider(assets,S3kCompetitionCharacterArt.load(slots));
         spritePages = new S3kCompetitionSpritePages(art);
-        menus = new S3kCompetitionMenuScene(rom, assets); animator = S3kMiniatureAnimation.fromRom(rom,resources);
+        var menuPresentations = new java.util.HashMap<Integer, com.openggf.game.CharacterPresentation>();
+        for (var entry : slots.entrySet()) {
+            var d = entry.getValue();
+            if (d.presentationSupplier() == null) continue;
+            var p = d.presentationSupplier().load(d.key().persisted(), com.openggf.game.GameId.S3K);
+            if (p != null) menuPresentations.put(entry.getKey().ordinal(), p);
+        }
+        menus = new S3kCompetitionMenuScene(rom, assets, menuPresentations); animator = S3kMiniatureAnimation.fromRom(rom,resources);
         cameras = new Camera[]{new Camera(engine.configuration()), new Camera(engine.configuration())};
         screen = new S3kCompetitionScreen(this);
     }
 
     public S3kCompetitionScreen screen() { return screen; }
+    public Views views() { return views; }
+    /** Presentation-only main-game art and pose map for the hosted zoomed view, decoded on first use. */
+    public S3kArenaFullSizeArt fullSizeArt() {
+        if (fullSizeArt == null) {
+            try { fullSizeArt = new S3kArenaFullSizeArt(rom, resources, animator.bank(), assets); }
+            catch (IOException failure) { throw new java.io.UncheckedIOException("Cannot decode full-size player art", failure); }
+        }
+        return fullSizeArt;
+    }
     public NativeCompetitionWorld world() { return world; }
     public S3kCompetitionSession session() { return session; }
     public S3kCompetitionScroll scroll() { return scroll; }
@@ -158,6 +182,16 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
     public S3kCompetitionPaletteAnimator palettes() { return palettes; }
     public S3kCompetitionPause pause() { return pause; }
     public int newRecordIndex() { return newRecordIndex; }
+    /**
+     * Hand the arena to a run host before its first open. Time Attack then never saves a
+     * cartridge record (sub_37430) or offers the pause B exit to the native selection;
+     * the run host owns exit.
+     */
+    public void enterHostedRun() {
+        if (session != null) throw new IllegalStateException("Hosted ownership precedes the first arena");
+        hostedRun = true;
+    }
+    public boolean hostedRun() { return hostedRun; }
     @Override public List<S3kCompetitionPlayer> players() { return players; }
     @Override public AbstractPlayableSprite player(int slot) {
         return slot >= 0 && slot < players.size() ? players.get(slot).sprite() : null;
@@ -237,7 +271,8 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
             world.context().getRng().setSeed(0); OscillationManager.reset();
             // Core parallax construction may query its handler before the later
             // camera-mirror step. Native BackgroundInit runs exactly once here.
-            scroll = new S3kCompetitionScroll(rom, arena.arena(),0, S3kCompetitionSession.TOTAL_LAPS,resources);
+            // CGZ_BackgroundInit reads the Competition_total_laps byte (s3.asm:69343-69357).
+            scroll = new S3kCompetitionScroll(rom, arena.arena(),0, session.totalLaps(),resources);
             scroll.initializeFromPlayers(players.getFirst(), players.size() == 2 ? players.get(1) : null);
             terrain = null; patterns = null; palettes = null; planes = null;
             spritePages = new S3kCompetitionSpritePages(art); closeRequested = false;
@@ -271,7 +306,7 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
         if (supplied.size() != players.size()) throw new IllegalStateException("Native load roster changed");
         level().resetLevelGamestate(levelStates[0]);
         terrain = new S3kCompetitionTerrain(level(), scroll.profile().yWrapMask(), () -> session,
-                () -> scroll.view(0).camera().y());
+                () -> scroll.cameraY(0));
         var registry = world.context().getRewindRegistry();
         registry.deregister(pause.key());
         registry.register(new RewindSnapshottable<S3kCompetitionPause.State>() {
@@ -304,16 +339,17 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
             camera.setMinX((short) bounds.minimumX()); camera.setMaxX((short) bounds.maximumX());
             camera.setMinY((short) bounds.minimumY()); camera.setMaxY((short) bounds.maximumY());
         }
-        mirrorCamera(scroll.view(0)); mirrorCamera(scroll.view(1));
+        mirrorCamera(0, scroll.cameraX(0), scroll.cameraY(0));
+        mirrorCamera(1, scroll.cameraX(1), scroll.cameraY(1));
         // Publish the already initialized native handler for LF0 snapshots.
         // Its init is intentionally inert: no second native scroll/camera pass.
         world.context().getParallaxManager().initZone(arena.arena().zoneId(), 0,
                 cameras[0].getX(), cameras[0].getY());
     }
-    private void mirrorCamera(S3kCompetitionScroll.View view) {
-        Camera camera = cameras[view.slot()];
-        camera.setX((short) view.camera().x()); camera.setY((short) view.camera().y());
-        camera.setXCopy((short) view.camera().x()); camera.setYCopy((short) view.camera().y());
+    private void mirrorCamera(int slot, int x, int y) {
+        Camera camera = cameras[slot];
+        camera.setX((short) x); camera.setY((short) y);
+        camera.setXCopy((short) x); camera.setYCopy((short) y);
     }
 
     @Override public void allocateInitialPlacements(LevelLoadContext context, S3kCompetitionArenaDefinition arena) {
@@ -398,7 +434,7 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
         var p1 = nativeInput(logical.player1());
         var cheats = rootModule.getGameService(Sonic3kCheatFlags.class);
         pause.acceptSample(p1.held(), p1.pressed(), cheats != null && cheats.isSlowMotionEnabled(),
-                session.config().mode() == S3kCompetitionSession.Mode.TIME_ATTACK);
+                !hostedRun && session.config().mode() == S3kCompetitionSession.Mode.TIME_ATTACK);
         syncPauseFlags();
     }
     private void syncPauseFlags() {
@@ -474,6 +510,7 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
     @Override public void requestArena(S3kCompetitionSession.Arena arena) { screen.requestArena(arena); }
     @Override public void requestResults(S3kCompetitionSession.Result result) { screen.requestResults(result); }
     @Override public void saveTimeAttackRecord(S3kCompetitionSession.PlayerResult result, S3kCompetitionSession.Arena arena) {
+        if (hostedRun) return; // Hosted Time Attack keeps mod-owned bests, never cartridge records.
         newRecordIndex = records.insert(arena, S3kCompetitionRecords.packCentiseconds(result.totalCentiseconds()), result.character());
         if (newRecordIndex >= 0) saveRecords.accept(records.encode());
     }

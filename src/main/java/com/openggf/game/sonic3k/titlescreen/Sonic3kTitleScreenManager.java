@@ -1,11 +1,17 @@
 package com.openggf.game.sonic3k.titlescreen;
 
+import com.openggf.game.presentation.TitleCharacterPresentation;
+import com.openggf.game.CharacterPresentation.Host;
+import com.openggf.game.CharacterPresentation.TitlePart;
+
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.TitleAttractDemo;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.sonic3k.S3kFrontendPaletteUploader;
+import com.openggf.game.sonic3k.Sonic3kCheatFlags;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
@@ -33,9 +39,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
-import static org.lwjgl.opengl.GL11.glClearColor;
+import static com.openggf.platform.gl.GL.glClearColor;
 
 import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPressed;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 
 /**
  * Main state machine for the Sonic 3&amp;K title screen.
@@ -57,7 +65,19 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
  *
  * <p>Singleton pattern, following the same approach as S2's {@code TitleScreenManager}.
  */
-public class Sonic3kTitleScreenManager implements TitleScreenProvider {
+public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openggf.control.NativeTouchMenu, TitleAttractDemo.TitleClock {
+    @Override public boolean showsChoices() { return standaloneTitle == null ? phase == Phase.INTERACTIVE : standaloneTitle.menuReady(); }
+
+    private TitleCharacterPresentation titleLead;
+    private TitleCharacterPresentation titleSidekick;
+    private boolean titleCharactersResolved;
+    private void resolveTitleCharacters() {
+        if (titleCharactersResolved) return;
+        titleCharactersResolved = true;
+        titleLead = TitleCharacterPresentation.configured(Host.S3K, false);
+        titleSidekick = TitleCharacterPresentation.configured(Host.S3K, true);
+    }
+
     private static final Logger LOGGER = Logger.getLogger(Sonic3kTitleScreenManager.class.getName());
 
     private static Sonic3kTitleScreenManager instance;
@@ -90,6 +110,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
     private final Palette.Color backdropColor = new Palette.Color();
 
     private State state = State.INACTIVE;
+    private int attractTitleTicks;
 
     // Screen dimensions
     private static final int SCREEN_WIDTH = 320;
@@ -296,6 +317,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
      * land after the decode (sonic3k.asm:5878-5903), never piecemeal.
      */
     private int displayedAnimFrame = 1;
+    private boolean hideTrademarks;
 
     /**
      * ROM {@code Title_anim_delay} (sonic3k.constants.asm:977). Reloaded by
@@ -353,7 +375,29 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
     // -----------------------------------------------------------------------
 
     /** Menu item: 0 = "1 PLAYER", 1 = "COMPETITION". */
+    private static final int CHOICES_X = 112;
+    private static final int CHOICES_Y = 192;
+    private final RowTap rowTap = new RowTap();
+    private boolean touchSelectionChanged;
     private int menuSelection = 0;
+
+    @Override
+    public Tap tapChoice(int x, int y) {
+        if (!showsChoices() || standaloneTitle != null || selectionFrames == null) return Tap.IGNORED;
+        for (var piece : selectionFrames.get(selectionSprite.mappingFrame).pieces()) {
+            int left = xOffset() + CHOICES_X + piece.xOffset();
+            int top = CHOICES_Y + piece.yOffset();
+            if (x < left || x >= left + piece.widthTiles() * 8
+                    || y < top || y >= top + piece.heightTiles() * 8) continue;
+            int row = menuSelection == 2 ? 2 : piece.yOffset() / 16;
+            if (rowTap.confirms(row, menuSelection)) return Tap.CONFIRM_WITH_START;
+            touchSelectionChanged = row != menuSelection;
+            menuSelection = row;
+            return Tap.SELECTED;
+        }
+        return Tap.IGNORED;
+    }
+
 
     // -----------------------------------------------------------------------
     // Sprite state (lightweight, same pattern as S2 AnimatedSprite)
@@ -451,10 +495,27 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
     // -----------------------------------------------------------------------
 
     @Override
+    public void initializeDirectTitle() {
+        rowTap.clear();
+        touchSelectionChanged = false;
+        // Sega_Screen merely dispatches Title_Screen (sonic3k.asm:5419-5425).
+        // The logo and chant belong to Title_Screen in either case.
+        initialize();
+    }
+
+    @Override
+    public int attractTitleTicks() { return attractTitleTicks; }
+
+    @Override
     public void initialize() {
+        rowTap.clear();
+        touchSelectionChanged = false;
+        boolean japaneseGraphics = configService.getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS);
+        attractTitleTicks = 0;
+        titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         if (com.openggf.game.sonic3k.Sonic3kCartridgePolicy.isStandaloneSk()) {
             standaloneTitle = new SonicKnucklesTitleScreen(nativeTitleState);
-            standaloneTitle.initialize();
+            standaloneTitle.initialize(japaneseGraphics);
             return;
         }
         standaloneTitle = null;
@@ -470,6 +531,10 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
         if (!dataLoader.isDataLoaded()) {
             dataLoader.loadData();
         }
+
+        // Standalone Sonic 3 always draws its title marks.
+        // TitleSonic_LoadFrame (s3.asm:5210-5284) and Obj_TitleTM_Display (s3.asm:5447-5448).
+        hideTrademarks = japaneseGraphics && !dataLoader.profile().standaloneS3();
 
         // Force palette re-upload on next draw
         dataLoader.resetCache();
@@ -548,9 +613,21 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
             case SEGA_FADE_IN -> updateSegaFadeIn();
             case SEGA_HOLD -> updateSegaHold(input);
             case PAL_TRANSITION -> updatePalTransition(input);
-            case SONIC_ANIMATION -> updateSonicAnimation(input);
-            case WHITE_FLASH -> updateWhiteFlash(input);
-            case INTERACTIVE -> updateInteractive(input);
+            case SONIC_ANIMATION -> {
+                int stalled = stalledFrames;
+                updateSonicAnimation(input);
+                if (stalledFrames == stalled) attractTitleTicks++;
+            }
+            case WHITE_FLASH -> {
+                updateWhiteFlash(input);
+                // loc_4090 (sonic3k.asm:5578-5617) has two VInt_4
+                // waits. Additional flash frames are a presentation hold.
+                if (phaseTimer <= 2) attractTitleTicks++;
+            }
+            case INTERACTIVE -> {
+                updateInteractive(input);
+                attractTitleTicks++;
+            }
             case FADE_OUT -> updateFadeOut();
             case EXITING -> { }
         }
@@ -609,6 +686,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
 
     @Override
     public void reset() {
+        titleCharactersResolved = false; titleLead = null; titleSidekick = null;
         if (standaloneTitle != null) { standaloneTitle.reset(); return; }
         GameServices.audio().stopSegaPcm();
         endTitleLoopKosWork();
@@ -650,7 +728,11 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
     @Override
     public TitleScreenAction consumeExitAction() {
         if (standaloneTitle != null) return TitleScreenAction.ONE_PLAYER;
-        return menuSelection == 0 ? TitleScreenAction.ONE_PLAYER : TitleScreenAction.TWO_PLAYER;
+        return switch (menuSelection) {
+            case 0 -> TitleScreenAction.ONE_PLAYER;
+            case 1 -> TitleScreenAction.TWO_PLAYER;
+            default -> TitleScreenAction.LEVEL_SELECT; // loc_4270 (sonic3k.asm:5689-5691)
+        };
     }
 
     @Override
@@ -814,10 +896,28 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
         // Play title music
         if (!musicPlaying) {
             musicPlaying = true;
-            GameServices.audio().playMusic(dataLoader.profile().musicId(Sonic3kMusic.TITLE.id));
+            playTitleMusic();
         }
 
         LOGGER.fine("S3K title screen entered SONIC_ANIMATION phase");
+    }
+
+    private void playTitleMusic() {
+        resolveTitleCharacters();
+        var profile = dataLoader.profile();
+        playTitleMusic(profile.musicId(Sonic3kMusic.TITLE.id), false, titleLead);
+    }
+
+    /** The locked-on Sound Test requests the full song from the same title mascot. */
+    public static void playSoundTestTitle() {
+        playTitleMusic(Sonic3kMusic.TITLE.id, true,
+                TitleCharacterPresentation.configured(Host.S3K, false));
+    }
+
+    private static void playTitleMusic(int musicId, boolean soundTest,
+                                       TitleCharacterPresentation lead) {
+        TitleCharacterPresentation.playMusic(musicId, soundTest,
+                lead != null && lead.hasPlane(FINAL_FRAME_INDEX) ? lead : null);
     }
 
     /**
@@ -1046,28 +1146,33 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
 
     private void updateInteractive(InputHandler input) {
         int jumpKey = configService.getInt(SonicConfiguration.JUMP);
-        int upKey = configService.getInt(SonicConfiguration.UP);
-        int downKey = configService.getInt(SonicConfiguration.DOWN);
-
-        // Menu navigation
-        if ((nativeMenuKeyPressed(input, upKey) || input.logical().menuUp()) && menuSelection > 0) {
-            menuSelection--;
-            selectionSprite.mappingFrame = menuSelection;
-            GameServices.audio().playSfx(Sonic3kSfx.SWITCH.id);
+        // Obj_TitleSelection_Main (sonic3k.asm:6198-6234) wraps over two or three
+        // choices, applying Up then Down from both pads' combined edges.
+        var flags = GameServices.module().getGameService(Sonic3kCheatFlags.class);
+        int choices = dataLoader.levelSelectMapping() != null && flags != null && flags.isLevelSelectEnabled()
+                ? 3 : 2;
+        var buttons = input.logical();
+        int pressed = buttons.player1().pressedMask() | buttons.player2().pressedMask();
+        if ((pressed & INPUT_UP) != 0) {
+            menuSelection = Math.floorMod(menuSelection - 1, choices);
         }
-        if ((nativeMenuKeyPressed(input, downKey) || input.logical().menuDown()) && menuSelection < 1) {
-            menuSelection++;
-            selectionSprite.mappingFrame = menuSelection;
-            GameServices.audio().playSfx(Sonic3kSfx.SWITCH.id);
+        if ((pressed & INPUT_DOWN) != 0) {
+            menuSelection = (menuSelection + 1) % choices;
         }
+        boolean movedWithPad = (pressed & (INPUT_UP | INPUT_DOWN)) != 0;
+        if (movedWithPad) rowTap.clear();
+        if (movedWithPad || touchSelectionChanged) {
+            GameServices.audio().playSfx(Sonic3kSfx.SWITCH.id);
+            touchSelectionChanged = false;
+        }
+        selectionSprite.mappingFrame = menuSelection;
         nativeTitleState.setOption(menuSelection);
 
         // Start pressed - 1 PLAYER hands off through GameLoop routing, while the
         // competition path keeps the provider-owned fade sequence.
         if (confirmPressed(input, jumpKey)) {
-            if (menuSelection == 0) {
+            if (menuSelection != 1) {
                 state = State.EXITING;
-                LOGGER.info("S3K title screen handing off to GameLoop for 1 PLAYER");
                 return;
             }
             phase = Phase.FADE_OUT;
@@ -1153,7 +1258,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
         // Play title music if not already playing
         if (!musicPlaying) {
             musicPlaying = true;
-            GameServices.audio().playMusic(dataLoader.profile().musicId(Sonic3kMusic.TITLE.id));
+            playTitleMusic();
         }
 
         LOGGER.fine("S3K title screen entered WHITE_FLASH phase");
@@ -1183,8 +1288,8 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
         andKnucklesSprite.active = dataLoader.profile().hasAndKnuckles();
         andKnucklesSprite.mappingFrame = 0;
 
-        // TM symbol: positioned relative to banner
-        tmSprite.active = true;
+        // Obj_TitleTM_Display (sonic3k.asm:6106-6109)
+        tmSprite.active = !hideTrademarks;
         tmSprite.mappingFrame = 1; // TM frame in banner mappings
 
         // Selection menu
@@ -1459,6 +1564,10 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
             return;
         }
 
+        // TitleSonic_LoadFrame (sonic3k.asm:5896-5901, 5924-5929) clears two
+        // words at $3AC for indices 0..6. The loader numbers its frames from 1.
+        boolean hideSegaMark = hideTrademarks && displayedAnimFrame <= 7;
+        resolveTitleCharacters();
         int animPatternBase = dataLoader.getAnimPatternBase();
         // xOffset() is 0 at native 320 — byte-identical at native width.
         int ox = xOffset();
@@ -1471,6 +1580,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
                 if (idx >= nametable.length || idx >= mapSize) {
                     continue;
                 }
+                if (hideSegaMark && (idx == 0x3AC / 2 || idx == 0x3AC / 2 + 1)) continue;
                 int word = nametable[idx];
                 if (word == 0) {
                     continue;
@@ -1478,10 +1588,12 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
                 // Extract pattern fields from nametable word
                 int tileIndex = word & 0x7FF;
                 reusableDesc.set(word);
-                gm.renderPatternWithId(animPatternBase + tileIndex, reusableDesc, ox + col * 8, row * 8);
+                int masked = titleLead == null ? -1 : titleLead.maskedTile(displayedAnimFrame, idx, word, dataLoader.getAnimationPatterns(displayedAnimFrame));
+                gm.renderPatternWithId(masked < 0 ? animPatternBase + tileIndex : masked, reusableDesc, ox + col * 8, row * 8);
             }
         }
         gm.flushPatternBatch();
+        if (titleLead != null && titleLead.hasPlane(displayedAnimFrame)) drawMascotPlane(displayedAnimFrame, ox, 0);
     }
 
     /**
@@ -1491,7 +1603,8 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
         // Draw the final animation frame underneath
         int[] nametable = dataLoader.getAnimationMapping(FINAL_FRAME_INDEX);
         if (nametable != null && nametable.length > 0) {
-            int animPatternBase = dataLoader.getAnimPatternBase();
+            resolveTitleCharacters();
+        int animPatternBase = dataLoader.getAnimPatternBase();
             // xOffset() is 0 at native 320 — byte-identical at native width.
             int ox = xOffset();
             gm.beginPatternBatch();
@@ -1507,10 +1620,12 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
                     }
                     int tileIndex = word & 0x7FF;
                     reusableDesc.set(word);
-                    gm.renderPatternWithId(animPatternBase + tileIndex, reusableDesc, ox + col * 8, row * 8);
+                    int masked = titleLead == null ? -1 : titleLead.maskedTile(FINAL_FRAME_INDEX, idx, word, dataLoader.getAnimationPatterns(FINAL_FRAME_INDEX));
+                gm.renderPatternWithId(masked < 0 ? animPatternBase + tileIndex : masked, reusableDesc, ox + col * 8, row * 8);
                 }
             }
             gm.flushPatternBatch();
+        if (titleLead != null && titleLead.hasPlane(FINAL_FRAME_INDEX)) drawMascotPlane(FINAL_FRAME_INDEX, ox, 0);
         }
 
         // White flash overlay, fading out.
@@ -1588,10 +1703,13 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
 
         // Sonic finger wag — priority $180, drawn BEHIND the banner
         // VDP x=$148, y=($DC - vScroll); ox centres on the viewport.
-        if (sonicFingerSprite.active && sonicAnimRenderer != null && sonicAnimRenderer.isReady()) {
+        if (sonicFingerSprite.active && sonicAnimRenderer != null && sonicAnimRenderer.isReady()
+                && !(titleLead != null && titleLead.hasPlane(FINAL_FRAME_INDEX) && titleLead.owns(TitlePart.FINGER, 4))) {
             int fingerScreenX = ox + 0x148 - 128; // native: 200
             int fingerScreenY = 0xDC - vScroll - 128;
-            sonicAnimRenderer.drawFrameIndex(sonicFingerSprite.mappingFrame,
+            resolveTitleCharacters();
+            if (titleLead == null || !titleLead.draw(TitlePart.FINGER, sonicFingerSprite.mappingFrame, fingerScreenX, fingerScreenY))
+                sonicAnimRenderer.drawFrameIndex(sonicFingerSprite.mappingFrame,
                     fingerScreenX, fingerScreenY);
         }
 
@@ -1600,7 +1718,9 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
         if (sonicWinkSprite.active && sonicAnimRenderer != null && sonicAnimRenderer.isReady()) {
             int winkScreenX = ox + 0xF8 - 128; // native: 120
             int winkScreenY = 0xC8 - vScroll - 128;
-            sonicAnimRenderer.drawFrameIndex(sonicWinkSprite.mappingFrame,
+            resolveTitleCharacters();
+            if (titleLead == null || !titleLead.draw(TitlePart.WINK, sonicWinkSprite.mappingFrame, winkScreenX, winkScreenY))
+                sonicAnimRenderer.drawFrameIndex(sonicWinkSprite.mappingFrame,
                     winkScreenX, winkScreenY);
         }
 
@@ -1627,8 +1747,8 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
 
         // Menu selection — VDP x=$F0, y=$140
         if (selectionSprite.active && selectionRenderer != null && selectionRenderer.isReady()) {
-            int selScreenX = ox + 0xF0 - 128; // native: 112
-            int selScreenY = 0x140 - 128; // 192
+            int selScreenX = ox + CHOICES_X;
+            int selScreenY = CHOICES_Y;
             selectionRenderer.drawFrameIndex(selectionSprite.mappingFrame,
                     selScreenX, selScreenY);
         }
@@ -1754,12 +1874,23 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
      * Renders Plane A (final Sonic foreground) for the interactive phase.
      * Shifted up by vScroll to match the VDP V_scroll_value behaviour.
      */
+    /** A split authored resting hand replaces the static plane hand, including during the flash.
+     * The native finger controller still supplies every selector and delay. */
+    private void drawMascotPlane(int frame, int x, int y) {
+        titleLead.drawPlane(frame, x, y);
+        if (frame == FINAL_FRAME_INDEX && titleLead.owns(TitlePart.FINGER, 4)) {
+            int selector = sonicFingerSprite.active ? sonicFingerSprite.mappingFrame : 4;
+            titleLead.draw(TitlePart.FINGER, selector, x + 0x148 - 128, y + 0xDC - 128);
+        }
+    }
+
     private void renderPlaneA(GraphicsManager gm) {
         int[] fgMap = dataLoader.getAnimationMapping(FINAL_FRAME_INDEX);
         if (fgMap == null || fgMap.length == 0) {
             return;
         }
 
+        resolveTitleCharacters();
         int animPatternBase = dataLoader.getAnimPatternBase();
         // Center the foreground plane on the viewport.
         // xOffset() is 0 at native 320 — byte-identical at native width.
@@ -1779,10 +1910,12 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
                 }
                 int tileIndex = word & 0x7FF;
                 reusableDesc.set(word);
-                gm.renderPatternWithId(animPatternBase + tileIndex, reusableDesc, ox + col * 8, drawY);
+                int masked = titleLead == null ? -1 : titleLead.maskedTile(FINAL_FRAME_INDEX, idx, word, dataLoader.getAnimationPatterns(FINAL_FRAME_INDEX));
+                gm.renderPatternWithId(masked < 0 ? animPatternBase + tileIndex : masked, reusableDesc, ox + col * 8, drawY);
             }
         }
         gm.flushPatternBatch();
+        if (titleLead != null && titleLead.hasPlane(FINAL_FRAME_INDEX)) drawMascotPlane(FINAL_FRAME_INDEX, ox, -vScroll);
     }
 
     // -----------------------------------------------------------------------
@@ -1797,6 +1930,9 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider {
         bannerFrames = Sonic3kTitleScreenMappings.createBannerFrames();
         andKnucklesFrames = Sonic3kTitleScreenMappings.createAndKnucklesFrames();
         selectionFrames = Sonic3kTitleScreenMappings.createSelectionFrames();
+        if (dataLoader.levelSelectMapping() != null) {
+            selectionFrames.add(dataLoader.levelSelectMapping());
+        }
         copyrightFrames = Sonic3kTitleScreenMappings.createCopyrightFrame();
         sonicAnimFrames = Sonic3kTitleScreenMappings.createSonicAnimFrames();
         tailsPlaneFrames = Sonic3kTitleScreenMappings.createTailsPlaneFrames();

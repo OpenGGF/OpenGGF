@@ -11,10 +11,12 @@ import java.util.function.UnaryOperator;
  */
 public final class StageplayController {
     private static final int HISTORY_LIMIT = 128;
-    private final Deque<StageplayDocument> undo = new ArrayDeque<>();
-    private final Deque<StageplayDocument> redo = new ArrayDeque<>();
+    // Revisions are whole scenes, so props and holds share the document's undo, redo and dirty state.
+    private final Deque<StageplayScene> undo = new ArrayDeque<>();
+    private final Deque<StageplayScene> redo = new ArrayDeque<>();
+    private StageplayScene scene;
+    private StageplayScene savedScene;
     private StageplayDocument document;
-    private StageplayDocument savedDocument;
     private int frame;
     private boolean playing;
     private String selectedActorId = "";
@@ -24,15 +26,31 @@ public final class StageplayController {
         replace(document);
     }
 
+    public StageplayController(StageplayScene scene) {
+        replace(scene);
+    }
+
     public StageplayDocument document() { return document; }
+    /** Picture props and holds of the current revision. */
+    public StageplayStaging staging() { return scene.staging(); }
+    public StageplayScene scene() { return scene; }
 
     /** Monotonic authoring/transport identity, including changes later undone. */
     long generation() { return generation; }
 
     /** Loads a document as saved and starts a fresh authoring/transport session. */
     public void replace(StageplayDocument value) {
-        document = Objects.requireNonNull(value, "document");
-        savedDocument = value;
+        // Editing only the document of a scene with props would save it without them.
+        if (StageplayStore.leftStagingBehind(value))
+            throw new IllegalArgumentException("This scene has picture props or holds; open it with them (StageplayScene)");
+        replace(StageplayScene.of(Objects.requireNonNull(value, "document")));
+    }
+
+    /** Loads a scene, with its props and holds, as saved and starts a fresh session. */
+    public void replace(StageplayScene value) {
+        scene = Objects.requireNonNull(value, "scene");
+        document = value.document();
+        savedScene = value;
         undo.clear();
         redo.clear();
         frame = 0;
@@ -45,42 +63,61 @@ public final class StageplayController {
     public boolean edit(UnaryOperator<StageplayDocument> operation) {
         StageplayDocument next = Objects.requireNonNull(operation.apply(document), "edit result");
         if (next.equals(document)) return false;
-        push(undo, document);
+        // Holds naming a removed cast member, and keys past a shortened end, go with them.
+        return commit(new StageplayScene(next, scene.staging().reconciledWith(next)));
+    }
+
+    /** Edits props and holds (and the document, if needed) as one undo step. */
+    public boolean editScene(UnaryOperator<StageplayScene> operation) {
+        StageplayScene next = Objects.requireNonNull(operation.apply(scene), "edit result");
+        if (next.equals(scene)) return false;
+        return commit(next);
+    }
+
+    private boolean commit(StageplayScene next) {
+        push(undo, scene);
         redo.clear();
-        document = next;
+        set(next);
+        return true;
+    }
+
+    private void set(StageplayScene value) {
+        scene = value;
+        document = value.document();
         generation++;
         reconcile();
-        return true;
     }
 
     public boolean undo() {
         if (undo.isEmpty()) return false;
-        push(redo, document);
-        document = undo.removeLast();
-        generation++;
-        reconcile();
+        push(redo, scene);
+        set(undo.removeLast());
         return true;
     }
 
     public boolean redo() {
         if (redo.isEmpty()) return false;
-        push(undo, document);
-        document = redo.removeLast();
-        generation++;
-        reconcile();
+        push(undo, scene);
+        set(redo.removeLast());
         return true;
     }
 
     public boolean canUndo() { return !undo.isEmpty(); }
     public boolean canRedo() { return !redo.isEmpty(); }
-    public void markSaved() { savedDocument = document; }
+    public void markSaved() { savedScene = scene; }
     /** An imported source has no saved canonical counterpart; history and transport stay untouched. */
-    public void markUnsaved() { savedDocument = null; }
-    public boolean dirty() { return !document.equals(savedDocument); }
+    public void markUnsaved() { savedScene = null; }
+    public boolean dirty() { return !scene.equals(savedScene); }
     /** Host resource roots must remain valid for every reachable undo/redo revision. */
     public boolean anyRevision(java.util.function.Predicate<StageplayDocument> predicate) {
         Objects.requireNonNull(predicate);
-        return predicate.test(document) || undo.stream().anyMatch(predicate) || redo.stream().anyMatch(predicate);
+        return predicate.test(document) || undo.stream().map(StageplayScene::document).anyMatch(predicate)
+                || redo.stream().map(StageplayScene::document).anyMatch(predicate);
+    }
+    /** As {@link #anyRevision}, over whole scenes (prop pictures are relative assets too). */
+    public boolean anySceneRevision(java.util.function.Predicate<StageplayScene> predicate) {
+        Objects.requireNonNull(predicate);
+        return predicate.test(scene) || undo.stream().anyMatch(predicate) || redo.stream().anyMatch(predicate);
     }
     public int frame() { return frame; }
     public void seek(int value) {
@@ -133,7 +170,7 @@ public final class StageplayController {
                 && document.objectActors().stream().noneMatch(actor -> actor.id().equals(selectedActorId))) selectedActorId = "";
     }
 
-    private static void push(Deque<StageplayDocument> history, StageplayDocument value) {
+    private static void push(Deque<StageplayScene> history, StageplayScene value) {
         if (history.size() == HISTORY_LIMIT) history.removeFirst();
         history.addLast(value);
     }

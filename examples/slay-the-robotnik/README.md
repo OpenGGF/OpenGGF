@@ -1,6 +1,6 @@
 # Slay the Robotnik — a Sonic deck-building roguelike
 
-A code mod for OpenGGF's JVM build: a complete *Slay the Spire*-style deck-builder played
+A code mod for OpenGGF: a complete *Slay the Spire*-style deck-builder played
 on top of **Sonic 3 & Knuckles**. Choose Sonic, Tails or Knuckles, fly the Tornado to
 Angel Island, and climb four acts of branching zone maps — fights against the zones'
 badniks, elites and bosses, "?" events, the Egg Robo's shop, Starposts to rest at and
@@ -14,8 +14,7 @@ The jar holds only code and text files.
 
 ## Requirements
 
-- The OpenGGF JVM build (code mods don't load in native builds) from the `develop`
-  line, which carries the Mod API 0.7 candidate.
+- A native or Java build of OpenGGF matching the SDK.
 - Your **Sonic 3 & Knuckles** (locked-on) ROM, set up as for the stock game.
 
 ## Build and run
@@ -44,7 +43,7 @@ If you know *Slay the Spire*, you know the rules; the names are Sonic's.
 |---|---|
 | Gold | Rings |
 | Potions | Item monitors (three slots) |
-| Energy | Energy (shown as a Chaos Emerald) |
+| Energy | Energy (one Chaos Emerald per point, set in a gold ring) |
 | Neow | The Tornado's cargo hold at the start of each act |
 | Merchant | The Egg Robo ("Don't tell Robotnik, ya hear?!") |
 | Campfire | Starpost: rest (heal 30%) or smith (upgrade a card) |
@@ -174,7 +173,7 @@ calls, so gameplay and target layout must be prepared independently of rendering
 records the remediation. `CombatLayout` prepares target bounds during logic updates;
 drawing emits the same prepared sprite geometry without changing targeting.
 
-**The engine boundary is the candidate Mod API.** `GgfMod` and `ModContext` register
+**The mod uses the public Mod API.** `GgfMod` and `ModContext` register
 the scene; the scene services provide input, canvas, supplied-ROM art, audio and
 storage. Slay also uses the [shared creator helpers](../../docs/modding/guides/creator-helpers.md),
 including `AtlasFont`, `SceneArtCache`, `SpriteAnchors` and animation sampling.
@@ -194,7 +193,10 @@ Game rules remain plain Java. The pictures come from the ROM through `SceneRomAr
 - `scene/LevelStages` stands each room on a stretch of the act's real floor (`levelStages`,
   `levelForeground`);
 - `scene/Backdrops`, `scene/MapView` and `scene/TitleCard` use the zone backgrounds, the
-  level overview and the act title cards.
+  level overview and the act title cards;
+- `ui/Lettering` loads the game's own lettering through `NativeLettering.load(SceneRomArt, Face)`:
+  the HUD's RINGS label and digits, the title-card letters behind `scene/TitleWords` headings and
+  turn banners, and the level-select font for menus and buttons.
 
 See the [mod scene guide](../../docs/modding/guides/mod-scenes.md) for the API itself.
 
@@ -249,13 +251,26 @@ and `*Keyword*` colour text, and keywords get tips. `ContentIntegrityTest` and
   `TestSlayTheRobotnikScene` (needs the S3K ROM) opens every fight and event through the
   real scene and checks nothing faults.
 - `SlayScene.debugJump` (the scene's `DebuggableScene` entry) jumps straight into any room,
-  fight, event or compendium tab; its Javadoc has the command grammar.
+  fight, event or compendium tab, optionally with a set-up deck and relics and at a floor of an
+  act; its Javadoc has the command grammar.
 - The engine's `ExampleModCapture` records the scene headless to PNGs, an MP4 and a WAV from
   an input script, using those jumps
   (`--jump "tails:7:fight:hcz:big_shaker" --script "150:enter +30:enter"`); see the
   [mod scene guide](../../docs/modding/guides/mod-scenes.md#6-testing-a-scene).
 - `ggfmod sprites` draws every frame of a ROM sprite (or a character) into one numbered PNG,
   for choosing frames and checking `RomSprites` entries.
+
+## Languages
+
+Every player-visible string authored by the mod — menus, HUD, cards, relics, monitors, enemies,
+intents, events, shop, Starpost and Tornado choices — is stored in
+`src/main/resources/i18n/source/slay-the-robotnik.arb` (English) and translated in
+`src/main/resources/i18n/locales/<tag>.arb` across all 19 OpenGGF locales (`ar`, `bn`, `de`,
+`es`, `es-419`, `fr`, `hi`, `id`, `it`, `ja`, `ko`, `pl`, `pt-BR`, `pt-PT`, `ru`, `th`, `ur`,
+`zh-Hans`, `zh-Hant`). Switching language in OpenGGF Settings updates the open scene live;
+`SmallFont` uses the mod's ASCII bitmap font when it covers a string and falls back to
+`SceneCanvas.text` with `BreakIterator` line wrapping for accented Latin, Cyrillic, CJK,
+Arabic/Urdu, Devanagari, Bengali and Thai.
 
 ## Known gaps
 
@@ -266,7 +281,7 @@ and `*Keyword*` colour text, and keywords get tips. `ContentIntegrityTest` and
 
 ## Use matching creator artifacts
 
-The mutable 0.7 Mod API is unpublished. See [candidate setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
+See [setup](../../docs/modding/getting-started.md) for Java 25 and matching engine/SDK jar paths. From this checkout the shared launcher supports artifact-only builds and explicit ROM paths:
 
 ```sh
 python3 examples/build_example.py slay-the-robotnik --engine /absolute/engine.jar --sdk /absolute/sdk.jar --run --s3k /absolute/own-s3k.gen

@@ -10,6 +10,7 @@ import com.openggf.net.protocol.GhostPackets;
 import openggf.racing.server.master.MasterServer;
 import openggf.racing.server.master.ControlledMasterServer;
 import openggf.racing.server.master.TestMasterServer;
+import openggf.timeattack.mp.RoomCloseNotice;
 import com.openggf.net.protocol.ControlMessage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -98,8 +99,13 @@ class TestMasterEndToEnd {
         host.sendControl(new ControlMessage.StandingsPageRequest(0));
         ControlMessage.StandingsPage page = (ControlMessage.StandingsPage)
                 awaitControl(host, ControlMessage.StandingsPage.class, 10_000);
-        assertTrue(page.rows().isEmpty());
-        assertEquals(0, page.totalPages());
+        assertEquals(4,page.rows().size());
+        // "Times shared in this room · Unverified": members see every racer's name and time.
+        assertEquals(java.util.Set.of("HOST", "G1", "G2", "G3"), page.rows().stream()
+                .map(ControlMessage.StandingsRow::displayName)
+                .collect(java.util.stream.Collectors.toSet()));
+        assertTrue(page.rows().stream().allMatch(row -> "UNVERIFIED".equals(row.verifyState())));
+        assertEquals(1, page.totalPages());
 
         guest3.close();
         await(host, event -> event instanceof RaceClient.Control control
@@ -120,7 +126,11 @@ class TestMasterEndToEnd {
                 "sanctioning the attacker must not disturb healthy racers");
 
         host.close();
-        await(guest1, RaceClient.Disconnected.class::isInstance, 10_000);
+        RaceClient.Disconnected dissolved = (RaceClient.Disconnected)
+                await(guest1, RaceClient.Disconnected.class::isInstance, 10_000);
+        // The relay closes with the room's reason, so a guest reads it as the host leaving.
+        assertEquals(RoomCloseNotice.RELAY_HOST_LEFT_REASON, dissolved.reason());
+        assertEquals(RoomCloseNotice.HOST_LEFT, RoomCloseNotice.notice(dissolved.reason()));
         MasterClient after = connect(
                 PlayerIdentity.loadOrCreate(dir.resolve("after")), "AFTER");
         assertTrue(after.listRooms("s3k", 0).get(10, TimeUnit.SECONDS).rooms().isEmpty());

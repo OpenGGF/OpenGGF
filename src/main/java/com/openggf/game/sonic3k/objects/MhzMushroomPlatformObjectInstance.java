@@ -6,6 +6,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectAnimationState;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -13,6 +14,8 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
+import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.StationaryPlatform;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.animation.SpriteAnimationEndAction;
@@ -30,7 +33,7 @@ import java.util.List;
  * {@code MoveSprite2 + addi.w #$28,y_vel}.
  */
 public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInstance
-        implements S3kSlopedTopSolidProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, StationaryPlatform, S3kSlopedTopSolidProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
 
     // Native flips orient a sloped geometric surface, not a logical horizontal-facing performer.
     private static final int ANIM_IDLE = 0;
@@ -69,6 +72,19 @@ public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInsta
     }
 
     @Override
+    public void placeStationaryX(int centreX) {
+        motion.x = centreX;
+        updateDynamicSpawn(motion.x, motion.y);
+    }
+
+    // Map_MHZMushroomPlatform_Frame0 (Levels/MHZ/Misc Object Data/Map - Mushroom Platform.asm:5-22)
+    // The crown compresses from -24 to -22 to -20 without moving the stem.
+    @Override
+    public int deckDisplacement() {
+        return mappingFrame * 2;
+    }
+
+    @Override
     public int getX() {
         return motion.x;
     }
@@ -87,9 +103,6 @@ public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInsta
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (fallingArmed) {
             updateFalling();
-        } else if (fallingSubtype && standingContact) {
-            fallingArmed = true;
-            dropDelay = DROP_DELAY;
         }
         if (standingContact) {
             animationState.setAnimId(ANIM_PRESSED);
@@ -104,6 +117,12 @@ public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInsta
     public void onSolidContact(PlayableEntity player, SolidContact contact, int frameCounter) {
         if (contact.standing()) {
             standingContact = true;
+            // loc_3F3CC (sonic3k.asm:83852-83867) arms the timer after
+            // SolidObjectTopSloped2, in the same pass that establishes the ride.
+            if (fallingSubtype && !fallingArmed) {
+                fallingArmed = true;
+                dropDelay = DROP_DELAY;
+            }
             if (player != null && !standingPlayers.contains(player)) {
                 standingPlayers.add(player);
             }
@@ -146,6 +165,19 @@ public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInsta
     }
 
     @Override
+    public boolean allowsObjectControlledSolidContacts() {
+        // loc_3F3CC calls SolidObjectTopSloped2. Its loc_1E45A entry
+        // accepts a parachute's positive object_control when the landing
+        // changes the held velocity (sonic3k.asm:83852-83857,42116-42136,42043-42059).
+        return true;
+    }
+
+    @Override
+    public boolean rejectsBit7ObjectControlNewSolidContact(PlayableEntity player) {
+        return true;
+    }
+
+    @Override
     public boolean usesPlatformObjectLandingSnap() {
         return false;
     }
@@ -157,7 +189,17 @@ public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInsta
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_MUSHROOM_PLATFORM);
+        draw(Sonic3kObjectArtKeys.MHZ_MUSHROOM_PLATFORM);
+    }
+
+    @Override
+    public void drawStationary() {
+        draw(services().currentAct() == 0 ? Sonic3kObjectArtKeys.MHZ_EXIT_PLATFORM
+                : Sonic3kObjectArtKeys.MHZ_MUSHROOM_PLATFORM);
+    }
+
+    private void draw(String key) {
+        PatternSpriteRenderer renderer = getRenderer(key);
         if (renderer != null) {
             renderer.drawFrameIndex(mappingFrame, motion.x, motion.y, hFlip, vFlip);
         }
@@ -172,30 +214,29 @@ public final class MhzMushroomPlatformObjectInstance extends AbstractObjectInsta
             dropDelay--;
             return;
         }
-        int previousY = motion.y;
         SubpixelMotion.moveSprite2(motion);
         motion.yVel += GRAVITY;
-        if (motion.y != previousY) {
-            releaseStandingPlayers();
-        }
+        // loc_3F3AE (sonic3k.asm:83844-83850) probes the floor every falling
+        // pass before the top solid can re-seat riders on the moving surface.
+        checkStandingPlayersForFloor();
         if (!isOnScreen()) {
             motion.x = OFFSCREEN_SENTINEL_X;
         }
     }
 
-    private void releaseStandingPlayers() {
+    private void checkStandingPlayersForFloor() {
         if (standingPlayers.isEmpty()) {
             return;
         }
         ObjectServices objectServices = tryServices();
-        for (PlayableEntity player : List.copyOf(standingPlayers)) {
-            player.setOnObject(false);
-            player.setAir(true);
-            if (objectServices != null && objectServices.objectManager() != null) {
-                objectServices.objectManager().clearRidingObject(player);
+        ObjectManager objects = objectServices != null ? objectServices.objectManager() : null;
+        if (objects != null) {
+            for (PlayableEntity player : standingPlayers) {
+                if (objects.hasObjectStandingBit(player, this)) {
+                    objects.checkPlayerReleaseFromObjectFloor(player);
+                }
             }
         }
-        standingPlayers.clear();
     }
 
     private static SpriteAnimationSet buildAnimationSet() {

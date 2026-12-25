@@ -19,7 +19,9 @@ public final class SeamlessLevelTransitionRequest {
         PERSISTENT_ONLY,
         /** Carry only persistent occupants, retaining their exact native SST slots. */
         PERSISTENT_EXACT_SST,
-        ALL_LIVE_SST
+        ALL_LIVE_SST,
+        /** Discard source-level objects and rebind player-owned power-up effects. */
+        CLEAN_ENTRY
     }
 
     @com.openggf.game.ModApi
@@ -249,6 +251,11 @@ public final class SeamlessLevelTransitionRequest {
     }
 
     public ObjectSurvivalPolicy objectSurvivalPolicy() { return objectSurvivalPolicy; }
+
+    boolean usesExactObjectSlots() {
+        return objectSurvivalPolicy != ObjectSurvivalPolicy.PERSISTENT_ONLY
+                && objectSurvivalPolicy != ObjectSurvivalPolicy.CLEAN_ENTRY;
+    }
 
     public ObjectOffsetPolicy objectOffsetPolicy() { return objectOffsetPolicy; }
 

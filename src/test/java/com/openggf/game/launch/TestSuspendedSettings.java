@@ -10,12 +10,42 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 
 import static com.openggf.game.MasterTitleScreen.GameEntry.SONIC_2;
+import static com.openggf.game.MasterTitleScreen.GameEntry.SONIC_3K;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestSuspendedSettings {
     @TempDir Path directory;
+
+    @Test
+    void hostedResumeTakesLivePreferencesAndPinsLaunchStateWithoutACartridgeProfile() throws Exception {
+        var config = SonicConfigurationService.createStandalone(directory);
+        config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.AUDIO_ENABLED, true);
+        var paused = SuspendedSettings.suspend(config);
+        save(config, SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9");
+        save(config, SonicConfiguration.DEBUG_VIEW_ENABLED, "true");
+        save(config, SonicConfiguration.AUDIO_ENABLED, "false");
+        paused.resume(config, com.openggf.game.MasterTitleEntry.Hosted.of(com.openggf.game.GameId.SCD), true);
+        assertEquals(400, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
+        assertTrue(config.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED));
+        assertTrue(config.getBoolean(SonicConfiguration.AUDIO_ENABLED), "backend stays as launched");
+        assertEquals("sonic", config.getString(SonicConfiguration.MAIN_CHARACTER_CODE));
+        config.clearSessionOverrides();
+        assertFalse(config.getBoolean(SonicConfiguration.AUDIO_ENABLED), "next launch uses the saved value");
+    }
+
+    @Test
+    void hostedScreensKeepTheirEntryAspectUntilTheNextLevel() throws Exception {
+        var config = SonicConfigurationService.createStandalone(directory);
+        config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9");
+        config.resolveDisplayAspect();
+        var paused = SuspendedSettings.suspend(config);
+        paused.resume(config, com.openggf.game.MasterTitleEntry.Hosted.of(com.openggf.game.GameId.SCD), false);
+        assertEquals(400, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
+    }
 
     @Test
     void hubRunsOnSavedPreferencesWhileTheGameIsSuspended() {
@@ -35,12 +65,39 @@ class TestSuspendedSettings {
         SuspendedSettings paused = SuspendedSettings.suspend(config);
 
         save(config, SonicConfiguration.AUDIO_ENABLED, Boolean.toString(!audioBefore));
+        save(config, SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, "true");
         paused.resume(config, SONIC_2, true);
 
+        assertFalse(config.getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS));
         assertEquals(audioBefore, config.getBoolean(SonicConfiguration.AUDIO_ENABLED),
                 "the audio backend was built at launch, so the resumed game keeps its value");
         config.clearSessionOverrides(); // the next launch, as MasterTitleLaunchCoordinator.prepareExit does
         assertEquals(!audioBefore, config.getBoolean(SonicConfiguration.AUDIO_ENABLED));
+        assertTrue(config.getBoolean(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS));
+    }
+
+    @Test
+    void soundtrackEditsWaitForANewGameInBothDirections() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var store = new LaunchProfileStore(config);
+        var launch = new MasterTitleLaunchCoordinator(config);
+        launch.prepareExit(SONIC_3K.gameId, false);
+        for (boolean selectSonic3 : new boolean[]{true, false}) {
+            var paused = SuspendedSettings.suspend(config);
+            var edited = store.load(SONIC_3K).withNext(LaunchProfile.Row.SOUNDTRACK, SONIC_3K);
+            store.save(SONIC_3K, edited);
+            store.save(SONIC_2, LaunchProfile.stockFor(SONIC_2));
+            var saved = new LaunchProfileStore(SonicConfigurationService.createStandalone(directory));
+            assertEquals(selectSonic3, saved.load(SONIC_3K).sonic3Music());
+            assertFalse(saved.load(SONIC_2).sonic3Music());
+            paused.resume(config, SONIC_3K, true);
+            assertEquals(!selectSonic3, config.getBoolean(SonicConfiguration.S3K_USE_SONIC_3_MUSIC));
+            launch.prepareExit(SONIC_3K.gameId, true);
+            assertFalse(config.getBoolean(SonicConfiguration.S3K_USE_SONIC_3_MUSIC),
+                    "Programmatic launches skip Game Setup");
+            launch.prepareExit(SONIC_3K.gameId, false);
+            assertEquals(selectSonic3, config.getBoolean(SonicConfiguration.S3K_USE_SONIC_3_MUSIC));
+        }
     }
 
     @Test

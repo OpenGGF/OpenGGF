@@ -83,6 +83,11 @@ final class OwnerAwareStandaloneModule {
         }
 
         private Object validateOwnedReturn(Method method, Object value) {
+            if (method.getName().equals("freshLevelStartPosition")
+                    && (!(value instanceof java.util.Optional<?> position)
+                    || position.isPresent() && !(position.orElseThrow() instanceof com.openggf.game.LevelStartPosition))) {
+                throw new IllegalArgumentException("freshLevelStartPosition must return Optional<LevelStartPosition>");
+            }
             if (method.getName().equals("createObjectRegistry")) {
                 if (!(value instanceof com.openggf.level.objects.ObjectRegistry registry))
                     throw new IllegalArgumentException("Standalone object registry returned null");

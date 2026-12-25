@@ -89,6 +89,9 @@ public class SongFadeTransitionInstance extends AbstractObjectInstance implement
                                       boolean deferCountdownOnFadeStart,
                                       boolean deferSameFrameUpdateAfterSpawn) {
         super(new ObjectSpawn(0, 0, 0, 0, 0, false, 0), "SongFadeTransition");
+        // Obj_Song_Fade_ToLevelMusic (sonic3k.asm:180401-180411) and Obj_Song_Fade_Transition
+        // (sonic3k.asm:180414-180426) never set render_flags bit 2.
+        setRomWorldPositioned(false);
         // The deferred constructors came from the frame-duration implementation:
         // callers pass the number of post-init countdown ticks. Convert that to
         // the signed native wait word used by the merged implementation.

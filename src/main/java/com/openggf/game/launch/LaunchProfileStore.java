@@ -3,6 +3,7 @@ package com.openggf.game.launch;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.ConfigurationPersistence;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.game.patch.ResolutionContext;
@@ -91,6 +92,12 @@ public class LaunchProfileStore {
     }
 
 
+    /** Saved choice for a fresh launch or the hub's independent title preview. */
+    public static boolean usesSonic3Music(String gameId, SonicConfigurationService config) {
+        return MasterTitleScreen.GameEntry.SONIC_3K.gameId.equals(gameId)
+                && "s3".equals(config.getString(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK));
+    }
+
     public LaunchProfile load(MasterTitleScreen.GameEntry entry) {
         Keys keys = keysFor(entry);
         String crossGameSource = configService.getString(keys.crossGameSource());
@@ -99,14 +106,23 @@ public class LaunchProfileStore {
                     + "; replacing with off.");
             crossGameSource = "off";
         }
-        return new LaunchProfile(
+        var profile = new LaunchProfile(
                 LaunchToggle.parse(configService.getString(keys.rewind())),
                 crossGameSource,
                 LaunchToggle.parse(configService.getString(keys.debugTools())),
                 configService.getString(keys.aspect()),
                 configService.getString(keys.mainCharacter()),
-                configService.getString(keys.sidekick()))
-                .sanitizedFor(entry, patchMainCharacters(entry));
+                configService.getString(keys.sidekick()),
+                usesSonic3Music(entry.gameId, configService));
+        if (DonationPlan.CUSTOM.equals(crossGameSource)) {
+            try {
+                profile = profile.withDonations(DonationPlan.parse(com.openggf.game.GameId.fromCode(entry.gameId),
+                        profile.teamCodes(), configService.getString(keys.donations())));
+            } catch (IllegalArgumentException invalid) {
+                LOGGER.warning("Invalid custom team for " + entry.gameId + ": " + invalid.getMessage());
+            }
+        }
+        return profile.sanitizedFor(entry, patchMainCharacters(entry));
     }
 
     /**
@@ -117,14 +133,17 @@ public class LaunchProfileStore {
         Objects.requireNonNull(profile, "profile");
         Keys keys = keysFor(entry);
         LaunchProfile sanitized = sanitize(profile, entry);
-        // Keep sanitization with the launch-profile owner; publish all six values together.
-        Map<SonicConfiguration, Object> values = Map.of(
-                keys.rewind(), sanitized.rewind().persisted(),
-                keys.crossGameSource(), sanitized.crossGameSource(),
-                keys.debugTools(), sanitized.debugTools().persisted(),
-                keys.aspect(), sanitized.aspect(),
-                keys.mainCharacter(), sanitized.mainCharacter(),
-                keys.sidekick(), sanitized.sidekick());
+        Map<SonicConfiguration, Object> values = new EnumMap<>(SonicConfiguration.class);
+        values.put(keys.rewind(), sanitized.rewind().persisted());
+        values.put(keys.crossGameSource(), sanitized.crossGameSource());
+        values.put(keys.donations(), sanitized.donations() == null ? "" : sanitized.donations().encode());
+        values.put(keys.debugTools(), sanitized.debugTools().persisted());
+        values.put(keys.aspect(), sanitized.aspect());
+        values.put(keys.mainCharacter(), sanitized.mainCharacter());
+        values.put(keys.sidekick(), sanitized.sidekick());
+        if (entry == MasterTitleScreen.GameEntry.SONIC_3K) {
+            values.put(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, sanitized.sonic3Music() ? "s3" : "s3k");
+        }
         try {
             ConfigurationPersistence.apply(configService, values);
         } catch (IOException e) {
@@ -139,14 +158,27 @@ public class LaunchProfileStore {
 
     public LaunchProfile withNext(LaunchProfile profile, LaunchProfile.Row row,
             MasterTitleScreen.GameEntry entry) {
-        return Objects.requireNonNull(profile, "profile")
-                .withNext(row, entry, patchMainCharacters(entry));
+        return applyDefaultTeam(profile, Objects.requireNonNull(profile, "profile")
+                .withNext(row, entry, patchMainCharacters(entry)), row, entry);
     }
 
     public LaunchProfile withPrevious(LaunchProfile profile, LaunchProfile.Row row,
             MasterTitleScreen.GameEntry entry) {
-        return Objects.requireNonNull(profile, "profile")
-                .withPrevious(row, entry, patchMainCharacters(entry));
+        return applyDefaultTeam(profile, Objects.requireNonNull(profile, "profile")
+                .withPrevious(row, entry, patchMainCharacters(entry)), row, entry);
+    }
+
+    private LaunchProfile applyDefaultTeam(LaunchProfile before, LaunchProfile after,
+            LaunchProfile.Row row, MasterTitleScreen.GameEntry entry) {
+        if (row != LaunchProfile.Row.MAIN_CHARACTER || before.mainCharacter().equals(after.mainCharacter())) return after;
+        var sidekick = defaultSidekick(entry, CharacterKey.parsePersisted(after.mainCharacter()));
+        return sidekick == null ? after : sanitize(after.withSidekicks(sidekick.persisted()), entry);
+    }
+
+    public CharacterKey defaultSidekick(MasterTitleScreen.GameEntry entry, CharacterKey character) {
+        return patchCharacterRegistries.getOrDefault(entry, com.openggf.game.PlayableCharacterRegistry.empty())
+                .find(character).map(com.openggf.game.CharacterDefinition::defaultSidekick)
+                .filter(key -> patchMainCharacters(entry).contains(key.persisted())).orElse(null);
     }
 
     public boolean isNonStandard(LaunchProfile profile, LaunchProfile.Row row,
@@ -159,6 +191,27 @@ public class LaunchProfileStore {
             MasterTitleScreen.GameEntry entry) {
         return Objects.requireNonNull(profile, "profile")
                 .isCharacterPairStandard(entry, patchMainCharacters(entry));
+    }
+
+    /** Donated built-ins and available creator characters. Only a leader can activate a host patch. */
+    public List<String> teamChoices(MasterTitleScreen.GameEntry entry) {
+        var choices = new java.util.ArrayList<>(DonationPlan.stockCharacters(com.openggf.game.GameId.S3K));
+        patchMainCharacters(entry).stream().filter(code -> code.contains(":")).forEach(choices::add);
+        return List.copyOf(choices);
+    }
+
+    public boolean nativeMainAvailable(MasterTitleScreen.GameEntry entry, String character) {
+        return patchMainCharacters(entry).contains(character);
+    }
+
+    public List<String> sidekickChoices(LaunchProfile profile, MasterTitleScreen.GameEntry entry) {
+        return profile.sidekickValues(entry, patchMainCharacters(entry)).stream()
+                .filter(code -> !"none".equals(code)).toList();
+    }
+
+    public String characterName(String code, MasterTitleScreen.GameEntry entry) {
+        return LaunchProfile.characterLabel(code, patchCharacterRegistries.getOrDefault(entry,
+                com.openggf.game.PlayableCharacterRegistry.empty()));
     }
 
     public String displayValue(LaunchProfile profile, LaunchProfile.Row row,
@@ -197,12 +250,31 @@ public class LaunchProfileStore {
             Map<MasterTitleScreen.GameEntry, com.openggf.game.PlayableCharacterRegistry> registries) {
     }
 
+    /** The persisted per-game sidekick team that a hub launch applies as a session override. */
+    public static SonicConfiguration sidekickKey(MasterTitleScreen.GameEntry entry) {
+        return keysFor(entry).sidekick();
+    }
+
+    /** The persisted per-game main character that a hub launch applies as a session override. */
+    public static SonicConfiguration mainCharacterKey(MasterTitleScreen.GameEntry entry) {
+        return keysFor(entry).mainCharacter();
+    }
+
+    static SonicConfiguration sourceKey(MasterTitleScreen.GameEntry entry) {
+        return keysFor(entry).crossGameSource();
+    }
+
+    static SonicConfiguration donationsKey(MasterTitleScreen.GameEntry entry) {
+        return keysFor(entry).donations();
+    }
+
     private static Keys keysFor(MasterTitleScreen.GameEntry entry) {
         Objects.requireNonNull(entry, "entry");
         return switch (entry) {
             case SONIC_1 -> new Keys(
                     SonicConfiguration.LAUNCH_S1_REWIND,
                     SonicConfiguration.LAUNCH_S1_CROSS_GAME_SOURCE,
+                    SonicConfiguration.LAUNCH_S1_DONATIONS,
                     SonicConfiguration.LAUNCH_S1_DEBUG_TOOLS,
                     SonicConfiguration.LAUNCH_S1_ASPECT,
                     SonicConfiguration.LAUNCH_S1_MAIN_CHARACTER,
@@ -210,13 +282,20 @@ public class LaunchProfileStore {
             case SONIC_2 -> new Keys(
                     SonicConfiguration.LAUNCH_S2_REWIND,
                     SonicConfiguration.LAUNCH_S2_CROSS_GAME_SOURCE,
+                    SonicConfiguration.LAUNCH_S2_DONATIONS,
                     SonicConfiguration.LAUNCH_S2_DEBUG_TOOLS,
                     SonicConfiguration.LAUNCH_S2_ASPECT,
                     SonicConfiguration.LAUNCH_S2_MAIN_CHARACTER,
                     SonicConfiguration.LAUNCH_S2_SIDEKICK);
+            case SONIC_CD -> new Keys(
+                    SonicConfiguration.LAUNCH_CD_REWIND, SonicConfiguration.LAUNCH_CD_CROSS_GAME_SOURCE,
+                    SonicConfiguration.LAUNCH_CD_DONATIONS,
+                    SonicConfiguration.LAUNCH_CD_DEBUG_TOOLS, SonicConfiguration.LAUNCH_CD_ASPECT,
+                    SonicConfiguration.LAUNCH_CD_MAIN_CHARACTER, SonicConfiguration.LAUNCH_CD_SIDEKICK);
             case SONIC_3K -> new Keys(
                     SonicConfiguration.LAUNCH_S3K_REWIND,
                     SonicConfiguration.LAUNCH_S3K_CROSS_GAME_SOURCE,
+                    SonicConfiguration.LAUNCH_S3K_DONATIONS,
                     SonicConfiguration.LAUNCH_S3K_DEBUG_TOOLS,
                     SonicConfiguration.LAUNCH_S3K_ASPECT,
                     SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER,
@@ -227,6 +306,7 @@ public class LaunchProfileStore {
     private record Keys(
             SonicConfiguration rewind,
             SonicConfiguration crossGameSource,
+            SonicConfiguration donations,
             SonicConfiguration debugTools,
             SonicConfiguration aspect,
             SonicConfiguration mainCharacter,

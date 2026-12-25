@@ -1,0 +1,41 @@
+package com.openggf.game.internal;
+
+/**
+ * Optional zone event capability for a hosted encounter which starts partway
+ * through an act. Restore the results of earlier terrain and boundary events
+ * before the first draw. The normal player and camera gates still start combat.
+ * A prepared entry runs on the loader thread with the destination world bound.
+ */
+public interface HostedEncounterEntry {
+    void prepareEncounterEntry(int apparentAct, int centreX, int centreY);
+
+    /** Restore scenery resources displaced by arena objects when the
+     * departure resumes an earlier view of the same level. */
+    default void restoreRunwayArt() { }
+
+    /** A moving platform can travel past the finite layout. Its solid
+     * lives on an object, its art on the indicated repeating plane. */
+    default java.util.OptionalInt scrollingPlatformLayer() {
+        return java.util.OptionalInt.empty();
+    }
+
+    /**
+     * The native defeat can outlive the hit which decided the fight, or pass
+     * to another object before it finishes. Only the current presentation
+     * owners hold the exit, never the presence of a capsule or a boss ID.
+     */
+    interface DefeatPresentation {
+        boolean playingDefeat();
+    }
+
+    /** Platform floors stay resident when the arena's other objects retire. */
+    interface Support {
+        boolean supportsRunway();
+    }
+
+    /** A scripted walk or launch takes control on the first live pass. Its
+     * support is an object, so there is no terrain column to duplicate. */
+    default java.util.OptionalInt scriptedApproachFloor() {
+        return java.util.OptionalInt.empty();
+    }
+}

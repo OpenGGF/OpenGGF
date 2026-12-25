@@ -55,6 +55,23 @@ public record GameRules(
                 drowningBubble, DynamicArtDmaServiceModel.EVERY_CLAIM);
     }
 
+    /** Returns an immutable copy with {@code powerUp} replaced and all other components preserved. */
+    public GameRules withPowerUp(PowerUpRules powerUp) {
+        return new GameRules(
+                playerMovement,
+                playerCapability,
+                collision,
+                playerAnimation,
+                camera,
+                ring,
+                objectInteraction,
+                sidekickCpu,
+                powerUp,
+                drowningBubble,
+                dynamicArtDmaService,
+                paletteWhiteFade);
+    }
+
     public static final GameRules SONIC_1 = new GameRules(
             new PlayerMovementRules(
                     true,
@@ -91,6 +108,8 @@ public record GameRules(
                     false,
                     false,
                     null,
+                    false,
+                    false,
                     false
             ),
             new CollisionRules(
@@ -120,7 +139,9 @@ public record GameRules(
                     true,
                     false,
                     false,
-                    TailsTailPushDetection.UNSUPPORTED
+                    TailsTailPushDetection.UNSUPPORTED,
+                    false,
+                    false
             ),
             new CameraRules(
                     (short) 0,
@@ -151,6 +172,7 @@ public record GameRules(
                     false, // sidekickDespawnUsesInteractCodeWordChange (S3K-only)
                     false,
                     false,
+                    true, // touchScanRequiresObjectRenderBit
                     true,
                     false,
                     false,
@@ -193,7 +215,8 @@ public record GameRules(
                     false,
                     -1,
                     -1,
-                    true
+                    true,
+                    1
             ),
             new DrowningBubbleRules(
                     60,
@@ -241,6 +264,8 @@ public record GameRules(
                     false,
                     false,
                     new short[]{0x0B00, 0x0B80, 0x0C00, 0x0C80, 0x0D00, 0x0D80, 0x0E00, 0x0E80, 0x0F00},
+                    false,
+                    false,
                     false
             ),
             new CollisionRules(
@@ -277,7 +302,9 @@ public record GameRules(
                     // frame therefore publishes fresh angles for either character,
                     // the same shape S3K already models.
                     true,
-                    TailsTailPushDetection.STATUS_BIT_ONLY
+                    TailsTailPushDetection.STATUS_BIT_ONLY,
+                    false,
+                    false
             ),
             new CameraRules(
                     (short) 120,
@@ -308,6 +335,7 @@ public record GameRules(
                     false, // sidekickDespawnUsesInteractCodeWordChange (S3K-only)
                     true,
                     false,
+                    false, // touchScanRequiresObjectRenderBit
                     false,
                     false,
                     true,
@@ -350,7 +378,8 @@ public record GameRules(
                     true,
                     132,
                     133,
-                    true
+                    true,
+                    1
             ),
             new DrowningBubbleRules(
                     0,
@@ -367,13 +396,18 @@ public record GameRules(
                     false,
                     false,
                     true,
-                    new PlayerGroundPoseRules((short) 256, false, false),
-                    new PlayerAirMovementRules(true, false, true, false, true),
+                    // Knuckles's edge turn writes anim/prev_anim, cursor 4 and timer 0
+                    // at loc_1728C (sonic3k.asm:31920-31925).
+                    new PlayerGroundPoseRules((short) 256, false, true),
+                    // Sonic_ShieldMoves, Tails_Test_For_Flight and Knux_Test_For_Glide
+                    // read Ctrl_*_pressed_logical (sonic3k.asm:23435, 28666, 32582): a
+                    // fresh A/B/C edge counts while another jump button is still held.
+                    new PlayerAirMovementRules(true, false, true, true, true),
                     true,
                     false,
                     true,
                     new PlayerLandingRules(true, true, true, false, true),
-                    new PlayerLevelBoundaryRules(true, true, false, false, false, false, false),
+                    new PlayerLevelBoundaryRules(true, true, false, false, false, false, false, 24, 0x40, true),
                     false,
                     true,
                     false,
@@ -398,7 +432,9 @@ public record GameRules(
                     true,
                     true,
                     new short[]{0x0B00, 0x0B80, 0x0C00, 0x0C80, 0x0D00, 0x0D80, 0x0E00, 0x0E80, 0x0F00},
-                    true
+                    true,
+                    false,
+                    false
             ),
             new CollisionRules(
                     CollisionModel.DUAL_PATH,
@@ -428,7 +464,9 @@ public record GameRules(
                     false,
                     true,
                     true,
-                    TailsTailPushDetection.STATUS_BIT_AND_PUSH_MAPPING_FRAMES
+                    TailsTailPushDetection.STATUS_BIT_AND_PUSH_MAPPING_FRAMES,
+                    false,
+                    false
             ),
             new CameraRules(
                     (short) 120,
@@ -441,7 +479,8 @@ public record GameRules(
             ),
             new RingRules(
                     7,
-                    4,
+                    // loc_1A75C (sonic3k.asm:35664-35675) reads the live V-int byte.
+                    0,
                     true,
                     true,
                     0,
@@ -459,6 +498,7 @@ public record GameRules(
                     true, // sidekickDespawnUsesInteractCodeWordChange (S3K sub_13EFC word compare)
                     true,
                     true,
+                    true, // touchScanRequiresObjectRenderBit
                     false,
                     true,
                     false,
@@ -468,7 +508,7 @@ public record GameRules(
                     true,
                     ObjectInteractionRules.NO_DUCK_TOUCH_BOX, // S3K removed the duck touch-box shrink
                     ObjectInteractionRules.NO_DUCK_TOUCH_BOX, // bossDuckTouchBoxMappingFrame
-                    false
+                    true // Touch_Enemy ends active Knuckles glide after an ordinary boss hit
             ),
             new SidekickCpuRules(
                     48,
@@ -501,7 +541,8 @@ public record GameRules(
                     true,
                     98,
                     99,
-                    true
+                    true,
+                    8
             ),
             new DrowningBubbleRules(
                     60,

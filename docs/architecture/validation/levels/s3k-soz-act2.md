@@ -1,5 +1,12 @@
 # S3K Sandopolis Act 2 coverage matrix
 
+[Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
+A powered bird can hit the sand cork without a second playable character. The
+cork publishes the break pass and its debris leaves the collision list. The
+boss wall checks the player after moving. The Sandworm warning and splashes
+run to their individual exits. Follow the fading ghosts' slots through the
+boss and results allocation on the Knuckles route.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -1006,3 +1013,222 @@ loses this wrap and leaves the pulley blank. Both acts share this art builder.
 The existing `TestSozSwingAndWireProduction` covers placed wires in both acts,
 including extension, ratcheting and graph recreation/forward replay. This local
 art regression does not close inherited viewport, donor or native pixel coverage.
+
+## Screen-event shake maintenance (2026-11-15)
+
+The [five-zone audit](../../audits/2026-11-15-s3k-low-zone-event-publication.md)
+records the bounded CNZ death-output witness and SOZ ROM-table/publication plus
+runtime restore/forward checks. These use the default fixture viewport/character;
+whole-route, donor/team breadth, native pixels and full-world lifecycle coverage
+remain inherited obligations. The shake owner change does not certify this act.
+
+## Hyudoro capsule edge landing (2026-12-01)
+
+`TestSozLightAndGhostsProduction#capsuleTopLandingUsesItsNativeWidthByte`
+drives Sonic onto the capsule at an offset of `$25` from its centre. It
+checks that the solid pass installs the ride, clears airborne state and zeroes
+vertical speed. `sub_89D9C` (`sonic3k.asm:187278-187284`) passes the full-solid
+width `$2B`. The landing branch `loc_1E154` (`sonic3k.asm:41651-41661`) reads
+the capsule's `$30` width from `SOZHyudoroCapsule_InitTbl`
+(`sonic3k.asm:196179-196183`). This check covers Sonic's landing at the standard
+viewport. The route matrix tracks further donor and viewport qualification.
+
+## Bridge collapse rider release (2026-12-01)
+
+`TestS3kCollapsingBridgeParity#collapseConversionKeepsAnOutOfBoundsRiderUntilTheWaveDispatch`
+starts a collapse with Sonic at the bridge's exclusive right edge. It checks
+that the conversion pass preserves the ride and standing bit, then that the
+next object pass clears them and sets Sonic airborne. The test drives the
+normal inline solid dispatcher on the shared collapsing-bridge family.
+`loc_209A0` (`sonic3k.asm:45170-45194`) branches to fragmentation.
+`Obj_PlatformCollapseWaitHandlePlayer` (`sonic3k.asm:45373-45389`)
+calls `Check_CollapsePlayerRelease` (`sonic3k.asm:45394-45424`)
+on the following dispatch. The SOZ2 wire route observes this boundary on a
+placed bridge. The route matrix tracks broader viewport and donor coverage.
+
+## Cold movement and lost rings (2026-12-16)
+
+The five old recordings are failed attempts to finish the level. Four
+use the cartridge width. On `acc9650853725f66aa8cbbafdcc04da42b338b48`
+with the unmodified inputs, Sonic and Tails died on input 6,097. They
+survive to 15,103 on the cartridge. A death earlier on a route that
+also fails on the original game still needs explaining.
+
+### What changed
+
+The first different movement was Tails on 1,865. Sonic first differed
+on 3,409. A spring vine left slot 5 in Tails's interaction field. When
+he was on a loop the slot held quicksand. The CPU saved `$0003` on
+1,435. By 1,864 the occupant was an invisible path switch, code
+`$0001CD8A`. The loop set the on-object bit without replacing the old
+pointer. On 1,865 the cartridge went through `sub_13EFC`, `loc_13F24`
+and `loc_13ECA` (sonic3k.asm:26856-26885). Tails left the screen at
+`($7F00,13)` in catch-up flight. The engine had kept the old word
+through both replacements. The sand, marker, prison and button now
+expose their live routine banks. Slot reads follow current occupants
+even when a different object supports the player.
+
+The remaining 37 movement differences were all Tails, on 4,282–4,318.
+On 4,281 a closing door moved his centre from 3,049 to 3,037. With
+ground speed directed away, the side contact kept X speed −296 and
+set the push bit for one step. `loc_41C16` calls the full solid routine
+(sonic3k.asm:87054-87064). Its edge branch returns to `loc_1E042`
+(sonic3k.asm:41630-41639,41513-41545). That bit prevents an extra
+one-pixel move on the next step.
+
+Knuckles lost rings at 1,811. On a declared fresh start with presentation
+skipped, the engine used to place the ghost controller after deleting the object
+in slot 8. `loc_2D86E` allocates before deletion
+(sonic3k.asm:62303-62312,62335-62342). The live owner now retires the
+pending handoff in its own turn. The controller goes in 9 and the
+first ghost in 10 on input 34. The four lost rings occupy 4, 10, 11
+and 18. All 843 moving ring states on 1,811–2,050 match by slot,
+both coordinates, fractions and speeds. The first ring returns at 1,985.
+No card duration changed.
+
+### What the cartridge established
+
+At 320 pixels, start the act with native movement, no donor and no
+checkpoint. Use `soz2-cold-<roster>.bk2` from the repository's
+`src/test/resources/routes/s3k`. Count the initial post-setup sample as
+−1 and press the first pad on input zero. The figures include the first
+death. They exclude later inputs.
+
+| Roster | Death input | Samples per player | Players checked |
+| --- | ---: | ---: | ---: |
+| sonic | 6,815 | 6,817 | 1 |
+| tails | 6,612 | 6,614 | 1 |
+| sonic-tails | 15,103 | 15,105 | 2 |
+| knuckles | 11,787 | 11,789 | 1 |
+
+Both centre coordinates, their 16-bit fractions, X and Y speed, ground
+speed, angle, air and rolling match at all 55,430 player samples. The
+camera and low seven status bits agree throughout. All three solo ring
+counts match. In all four cases the ghost hits an unprotected player
+at maximum darkness. The old 800-pixel Knuckles run first died at 23,478
+on the base. Its inputs at 320 die at 9,074. It supplies no wide-screen
+cartridge reference. The boss approaches use separate starting points.
+
+### Repeat these checks
+
+Build the [controller observer](../../../../tools/bizhawk/README.md#fixed-controller-movement-from-a-declared-start)
+with BizHawk 2.11. After setting up the same host, issue the following
+commands in its allocation. Use an empty output directory.
+
+```bash
+for pair in sonic:1 tails:2 sonic-tails:0 knuckles:3; do
+    roster=${pair%:*}
+    movie="$root/src/test/resources/routes/s3k/soz2-cold-$roster.bk2"
+    code=0
+    mono "$out/Observe.exe" "$ROM" "$sync_movie" "$movie" "${pair#*:}" 0 soz2 80 \
+        > "$out/$roster.log" || code=$?
+    test "$code" = 2
+    grep '^DEATH ' "$out/$roster.log"
+done
+```
+
+Use the observer's digest command with first index −1, the count
+in the table and the number of players. The
+[Java test](../../../../src/test/java/com/openggf/tools/TestSozColdMovement.java) uses the same digests.
+Run `python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestSozColdMovement test`.
+The test also forces object recreation before and after the live
+quicksand bank change and across the ghost, spill, loop and push.
+It compares complete snapshots on restore and after replay. It uses
+no render or audio oracle.
+
+### Where the team still differs
+
+The team movie has no hardware timing stream. On the cartridge, with
+80 menu waits, all 320 moving ring states on 8,779–8,788 agree. The
+first extra interrupt occurs during the spill on 8,780. On 8,789
+the cartridge entered `loc_1A75C` (sonic3k.asm:35664-35683) in slot
+44 with Y 1,383, Y speed 44, D7 65 and interrupt count 9,479.
+The sum of the last two values is divisible by eight. The floor check
+produced Y 1,351 and speed −51. The engine had the same slot, phase,
+Y and speed before the test. Its count was 8,790. It skipped the
+floor and finished with speed 68.
+
+The first ring count difference is 4 against 3 on 8,895. Across the
+whole attempt 5,577 counts differ. Varying only the menu wait from
+80 through 87 changed the pickup history but left both players' movement
+and death unchanged. Keep the original comparison. Do not invent a
+hold from an end-of-frame counter or move a clock read to match a ring.
+An interrupt-qualified trace is needed for a separate timed check.
+
+## Sandworm slot reuse and Tails recovery (2026-12-02)
+
+The retired `TestS3kLiveInteractSlotProduction` pointed Tails' retained
+interaction slot at a placed Sandworm's live warning.
+The production CPU latches its word, keeps it while Tails is off-object
+and enters catch-up flight after the warning is gone and Tails again has
+the on-object bit. `loc_8EBE2` (`sonic3k.asm:195076-195112`) keeps the
+live warning's code in bank `$0008`. `sub_13EFC`
+(`sonic3k.asm:26856-26883`) reads the current slot occupant on each
+eligible pass. The scenario checks Sonic and Tails at the default viewport.
+
+## Rappel wire rider ring collection (2026-12-02)
+
+`TestRingManager#testCpuSidekickHeldByNativeObjectCanCollectPlacedRing`
+checks that a CPU sidekick held under `$03` object control collects a ring
+at the lower edge of his touch box. The recovery and bit-7 cases check
+suppression. The wire rider setup in `loc_4B13E`
+(`sonic3k.asm:98158-98194`) gives Tails `$03` object control.
+The Tails dispatch in `loc_138E4` (`sonic3k.asm:26302-26309`) admits
+`TouchResponse` for that control byte. `TouchResponse`
+(`sonic3k.asm:20646-20649`) runs the placed-ring scan before the object touch
+scan. The Sonic and Tails segment observes this phase at four rappel pickups.
+
+## Seamless fade release clock — 2026-12-02
+
+`loc_56324` and `loc_56366` (`sonic3k.asm:114434-114470`) test the low bit of
+`Level_frame_counter`. The last odd pass releases both controller locks.
+`LevelLoop` (`sonic3k.asm:7916-7930`) runs player objects and scrolls the camera
+before `ScreenEvents`, so the player first consumes unlocked input on the next
+iteration.
+
+In the solo Tails route, the engine's level and event counters were `$471C`
+and `$0063` at row 18208. The event counter had restarted on the act reload,
+so the fade released control on an even level frame. The retained level clock
+puts the release on row 18209, after the player and camera passes. Tails reads
+Down on row 18210. The title overlay owns neither controller lock during the
+sampled window.
+
+`TestSozScreenEvents#seamlessEntryReleasesControlOnTheOddLevelClock` supplies
+opposite clock parities and checks that the even level frame preserves the
+fade timer and lock, then the odd level frame advances the background routine
+and unlocks control. This check covers the seamless fade release. The broader
+viewport, donor and team obligations remain open.
+
+## Fixed inputs from the arena to Lava Reef (2026-12-16)
+
+The December rerun of the retired `TestSozEndBossInputRoute` exposed
+three failures in the old adaptive controller. Knuckles at 800 died
+at frame 306. Tails at 400 and Tails with Sonic 2 movement at 800 died
+at 1,342 after seven hits. Those attempts remain failures. The three
+fixed inputs below establish a playable path for each launch.
+
+`TestSozBossExitRoutes` starts a solo player at centre `$51C0,$0620` with
+99 rings. Each movie under `src/test/resources/routes/s3k/` uses only
+Left, Right and Jump through the release of results. No controller
+decision depends on where the boss or the player has moved.
+
+| Movie | Inputs | Outcome |
+| --- | ---: | --- |
+| `soz2-knuckles-800-off-boss-exit.bk2` | 2,905 | Playable LRZ1 |
+| `soz2-tails-400-off-boss-exit.bk2` | 3,345 | Playable LRZ1 |
+| `soz2-tails-800-s2-boss-exit.bk2` | 2,561 | Playable LRZ1 |
+
+All three earn eight separate hits and see all eight background
+revisions. At each new milestone, including shell opening, capsule,
+results and walk release, the test disables in-place object restore.
+It compares the registered world after restoration and again after
+replaying that input. Neutral input in `GameLoop` then carries the
+forced walk and level replacement through unlocked control. The test
+checks the destination character, donor, width, renderer, animation
+and lives.
+
+`python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit -Dtest=TestSozBossExitRoutes test`
+passed all three cases with no skips on `acc9650853` plus these tests.
+This covers the positioned approaches only. Cold starts, other launch
+combinations, cartridge movement and matching pixels require separate
+checks.

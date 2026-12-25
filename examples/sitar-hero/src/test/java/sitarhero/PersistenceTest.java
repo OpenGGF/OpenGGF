@@ -42,7 +42,7 @@ class PersistenceTest {
         Object scene = scene("sitar-hero", "sitarhero.SitarScene"); SceneContext ctx = context(storage);
         call(scene, "enter", ctx); call(field(scene, "settings"), "inputOffsetMs", 37);
         call(scene, "saveSettings");
-        assertTrue(field(scene, "notice").toString().contains("could not"));
+        assertEquals("notice.save_failed", field(scene, "noticeKey"));
         call(scene, "exit", ctx);
         assertTrue(storage.files.getOrDefault("settings.txt", "").contains("input=37"));
     }
@@ -123,6 +123,92 @@ class PersistenceTest {
         }
     }
 
+    @Test void mixedPlayersSeeTheirOwnRemapsRegardlessOfWhichPlayerPressedLast() {
+        var first = new sitarhero.controls.ControlSettings(0);
+        var second = new sitarhero.controls.ControlSettings(1);
+        first.bind(false, true, 0, new sitarhero.controls.PhysicalBinding('B', 0, PhysicalGamepad.BUTTON_Y, 1));
+        second.bind(false, false, 4, new sitarhero.controls.PhysicalBinding('K', -1, SceneKeys.V, 1));
+        var p1 = new sitarhero.controls.MappedControls(first);
+        var p2 = new sitarhero.controls.MappedControls(second);
+        p1.reset(PhysicalInput.neutral(), false);
+        p2.reset(PhysicalInput.neutral(), false);
+        var input = new PhysicalInput(4, List.of(SceneKeys.V),
+                List.of(new PhysicalGamepad(0, "Xbox", null, null)),
+                List.of(new PhysicalInputEvent(1, 1, PhysicalInputEvent.Kind.BUTTON, 0, PhysicalGamepad.BUTTON_Y, 1),
+                        new PhysicalInputEvent(2, 2, PhysicalInputEvent.Kind.KEY, -1, SceneKeys.V, 1)), 0);
+        p1.accept(input);
+        p2.accept(input);
+        assertEquals("Y LB RB RT A", p1.laneHints(input, false));
+        assertEquals("J K L ; V", p2.laneHints(input, true));
+    }
+
+    @Test void promptsFollowPlayableEdgesAndIgnoreMovementOnAHeldStick() {
+        var settings = new sitarhero.controls.ControlSettings();
+        int axis = PhysicalGamepad.AXIS_LEFT_Y;
+        settings.bind(false, true, sitarhero.controls.ControlSettings.STRUM_UP,
+                new sitarhero.controls.PhysicalBinding('A', 0, axis, -1));
+        var controls = new sitarhero.controls.MappedControls(settings);
+        controls.reset(PhysicalInput.neutral(), false);
+        var strum = new PhysicalInput(1, List.of(),
+                List.of(new PhysicalGamepad(0, "Xbox", null, new float[]{0, -.6f})),
+                List.of(new PhysicalInputEvent(1, 1, PhysicalInputEvent.Kind.AXIS, 0, axis, -.6f)), 0);
+        assertTrue(controls.accept(strum).getFirst().strum());
+        assertEquals("LT LB RB RT A", controls.laneHints(strum, false));
+
+        var keys = new PhysicalInput(3, List.of(SceneKeys.S),
+                List.of(new PhysicalGamepad(0, "Xbox", null, new float[]{0, -.8f})),
+                List.of(new PhysicalInputEvent(2, 2, PhysicalInputEvent.Kind.KEY, -1, SceneKeys.S, 1),
+                        new PhysicalInputEvent(3, 3, PhysicalInputEvent.Kind.AXIS, 0, axis, -.8f)), 0);
+        assertTrue(controls.accept(keys).stream().noneMatch(sitarhero.controls.MappedControls.Frame::strum));
+        assertEquals("A S D F G", controls.laneHints(keys, true));
+    }
+
+    @Test void calibrationCanUseStartOrBackAsKickAndStillFinishOnThePad() throws Exception {
+        for (int kick : new int[]{PhysicalGamepad.BUTTON_START, PhysicalGamepad.BUTTON_B}) {
+            var storage = new MemoryStorage();
+            var scene = new SitarScene();
+            scene.enter(context(storage));
+            scene.settings.bind(true, true, 4, new sitarhero.controls.PhysicalBinding('B', 0, kick, 1));
+            scene.controls.reset(PhysicalInput.neutral(), true);
+            scene.screen = SitarScene.Screen.CALIBRATION;
+            scene.player = (SceneMusicPlayer) Proxy.newProxyInstance(SceneMusicPlayer.class.getClassLoader(),
+                    new Class<?>[]{SceneMusicPlayer.class}, (proxy, method, args) -> switch (method.getName()) {
+                        case "samplePositionAt" -> args[0];
+                        case "finished", "paused" -> false;
+                        default -> null;
+                    });
+            scene.prepared = new ScenePreparedMusic() {
+                public int sampleRate() { return 48000; }
+                public long lengthSamples() { return 48000; }
+                public List<SceneNoteEvent> notes() {
+                    return java.util.stream.LongStream.rangeClosed(1, 8).mapToObj(n ->
+                            new SceneNoteEvent(0, SceneNoteEvent.Kind.DAC, 0, 0, 0, n * 4000, 1)).toList();
+                }
+            };
+            for (int i = 1; i <= 8; i++) {
+                scene.context = padTap(storage, kick, 4000L * i + 480);
+                scene.update(scene.context);
+                assertEquals(SitarScene.Screen.CALIBRATION, scene.screen);
+            }
+            assertEquals(8, scene.calibration.size());
+            assertFalse(storage.files.containsKey("settings.txt"));
+            int save = kick == PhysicalGamepad.BUTTON_START ? PhysicalGamepad.BUTTON_X : PhysicalGamepad.BUTTON_START;
+            scene.context = padTap(storage, save, 36000);
+            scene.update(scene.context);
+            assertEquals(SitarScene.Screen.SETTINGS, scene.screen);
+            assertTrue(storage.files.get("settings.txt").contains("input=10\n"));
+        }
+    }
+
+    private static SceneContext padTap(MemoryStorage storage, int button, long time) {
+        SceneContext base = context(storage);
+        var input = new PhysicalInput(time + 1, List.of(), List.of(), List.of(
+                new PhysicalInputEvent(time, time, PhysicalInputEvent.Kind.BUTTON, 0, button, 1),
+                new PhysicalInputEvent(time + 1, time + 1, PhysicalInputEvent.Kind.BUTTON, 0, button, 0)), 0);
+        return (SceneContext) Proxy.newProxyInstance(SceneContext.class.getClassLoader(), new Class<?>[]{SceneContext.class},
+                (proxy, method, args) -> method.getName().equals("physicalInput") ? input : method.invoke(base, args));
+    }
+
     @Test void cancellingAnUnsavedSettingsChangeCannotPublishTheStaleValue() throws Exception {
         MemoryStorage storage = new MemoryStorage();
         storage.files.put("settings.txt", new sitarhero.controls.ControlSettings().encode());
@@ -148,7 +234,7 @@ class PersistenceTest {
         set(scene, "player", Proxy.newProxyInstance(SceneMusicPlayer.class.getClassLoader(), new Class<?>[]{SceneMusicPlayer.class},
                 (proxy, method, args) -> method.getReturnType() == boolean.class ? false : method.getReturnType() == long.class ? 0L : null));
         set(scene, "context", context(storage, SceneKeys.ENTER)); call(scene, "calibrate");
-        assertNotEquals("Calibration saved", field(scene, "notice"));
+        assertEquals("notice.calibration_unsaved", field(scene, "noticeKey"));
         assertEquals(1, storage.writes);
         assertFalse(storage.files.containsKey("settings.txt"));
     }

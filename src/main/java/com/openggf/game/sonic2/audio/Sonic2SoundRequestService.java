@@ -1,6 +1,8 @@
 package com.openggf.game.sonic2.audio;
 
+import com.openggf.audio.StreamedMusicPort.TrackRef;
 import com.openggf.audio.rewind.AudioCommand;
+import com.openggf.audio.presentation.AudioPresentationCommand;
 import com.openggf.audio.presentation.AudioPresentationForwardService;
 import com.openggf.audio.presentation.AudioRequestService;
 import com.openggf.audio.presentation.AudioPresentationCommandResolver.AppliedOutcome;
@@ -46,7 +48,12 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
 
     @Override
     public void submitMusic(int nativeRequestId, AudioCommand command) {
-        PendingRequest pending = new PendingRequest(nativeRequestId, command);
+        submitMusic(nativeRequestId, command, null);
+    }
+
+    @Override
+    public void submitMusic(int nativeRequestId, AudioCommand command, TrackRef packageTrack) {
+        PendingRequest pending = new PendingRequest(nativeRequestId, command, packageTrack);
         Sonic2SoundRequestPipeline.SourceSlot slot =
                 pipeline.snapshot().music0().requestByte() == 0
                         ? Sonic2SoundRequestPipeline.SourceSlot.MUSIC0
@@ -60,6 +67,18 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
         pipeline.submitSound(nativeRequestId, new PendingRequest(nativeRequestId, command));
         pendingSubmissionEvents.add(new SubmissionTemplate(
                 Sonic2SoundRequestPipeline.SourceSlot.SFX0, nativeRequestId));
+    }
+
+    @Override
+    public boolean deferMusicFade(AudioCommand.FadeOutMusic fade) {
+        // The host can start the next menu song in this same frame. Keep its
+        // synchronous fade ordering when the driver is ready.
+        if (pipeline.readyForRequest()) return false;
+        // TitleScreen_Loop (s2.asm:4530-4531) and LevelSelect_StartZone
+        // (s2.asm:12579-12580) use PlaySound. A busy zCycleQueue
+        // (s2.sounddriver.asm:1496-1499) leaves the fade behind the ring.
+        submitSound(0xF9, fade);
+        return true;
     }
 
     public void submitSound2(int nativeRequestId, AudioCommand command) {
@@ -91,6 +110,11 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
         }
         forwardOpen = true;
         return new ForwardBoundary(snapshot());
+    }
+
+    @Override
+    public void onMusicOverrideRestored() {
+        pipeline.onOneUpRestored();
     }
 
     @Override
@@ -130,9 +154,12 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
 
     public final class ForwardBoundary implements AudioPresentationForwardService.ForwardBoundary {
         private final Snapshot before;
+        private boolean sfxBlocked;
         private final List<EventTemplate> stagedEvents = new ArrayList<>();
         private boolean serviced;
         private AudioCommand stagedConsequence;
+        private TrackRef packageTrack;
+        private int sfxHeaderTranspose;
         private OutcomeReservation outcomeReservation;
         private AppliedOutcome appliedOutcome;
         private boolean prepared;
@@ -143,6 +170,15 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
 
         private ForwardBoundary(Snapshot before) {
             this.before = before;
+        }
+
+        @Override
+        public void setSfxBlockedBeforeDispatch(boolean blocked) {
+            requireOpen();
+            if (serviced) {
+                throw new IllegalStateException("Sonic 2 request boundary was already serviced");
+            }
+            sfxBlocked = blocked;
         }
 
         @Override
@@ -189,17 +225,30 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
             }
 
             Sonic2SoundRequestPipeline.DispatchResult<PendingRequest> dispatch =
-                    pipeline.dispatchQueuedRequest();
+                    pipeline.dispatchQueuedRequest(sfxBlocked);
             if (dispatch.kind() != Sonic2SoundRequestPipeline.DispatchKind.NOTHING_TO_DISPATCH) {
                 stagedEvents.add(new DispatchTemplate(dispatch.originalRequestByte(),
                         dispatch.selectedRequestByte(), dispatch.kind()));
                 AudioCommand consequence = consequence(dispatch);
                 if (consequence != null) {
                     stagedConsequence = consequence;
+                    packageTrack = dispatch.payload().packageTrack();
+                    // zPlaySound_CheckSpindash (s2.sounddriver.asm:2152-2175)
+                    // selects the index for this request. zPlaySound adds it to
+                    // each copied header key independently of pitch (:2297-2307).
+                    sfxHeaderTranspose = dispatch.spindashTransposeOffset();
                     commandSink.accept(consequence);
                 }
             }
             pipeline.finishDriverInvocation();
+        }
+
+        @Override
+        public TrackRef packageTrack() { return packageTrack; }
+
+        @Override
+        public int sfxHeaderTranspose() {
+            return sfxHeaderTranspose;
         }
 
         @Override
@@ -248,15 +297,18 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
                 return;
             }
             if (stagedConsequence instanceof AudioCommand.PlayMusic music) {
-                // Shipped FixDriverBugs=0 stops SFX before the one-up save;
-                // its misplaced priority clear occurs after the saved value.
-                // s2.sounddriver.asm:1667-1724.
                 if (music.musicId() == EXTRA_LIFE_MUSIC) {
+                    // Retail zPlayMusic calls zStopSoundEffects before it saves,
+                    // so even the saved priority is zero (s2.sounddriver.asm:1667-1676,
+                    // 1706-1722,2344-2347). The fixed branch clears directly before saving.
+                    pipeline.onStopAllSfx();
                     pipeline.onOneUpStarted();
                 } else {
-                    pipeline.onOrdinaryMusicStarted();
+                    pipeline.clearMusicState();
                 }
-                pipeline.onMusicPlaybackInitialized();
+                pipeline.onMusicPlaybackInitialized(voiceTablePointer(outcome));
+            } else if (stagedConsequence instanceof AudioCommand.RetainGlobalStop) {
+                pipeline.clearMusicState();
             } else if (stagedConsequence instanceof AudioCommand.StopAllSfx) {
                 pipeline.onStopAllSfx();
             }
@@ -375,32 +427,59 @@ public final class Sonic2SoundRequestService implements AudioRequestService,
         }
     }
 
+    /** Read the applied song's header. The same batch also stops the old sound effects. */
+    private static int voiceTablePointer(AppliedOutcome outcome) {
+        for (var command : outcome.commands()) {
+            var voice = switch (command) {
+                case AudioPresentationCommand.ReplaceMusic replace -> replace.music().voiceDescriptor();
+                case AudioPresentationCommand.PushMusicOverride override -> override.music().voiceDescriptor();
+                default -> null;
+            };
+            if (voice instanceof AudioPresentationCommand.SmpsVoiceDescriptor smps && smps.activation() != null) {
+                return smps.activation().incomingMusic().smpsData().getVoicePtr();
+            }
+        }
+        return 0;
+    }
+
     private static AudioCommand consequence(
             Sonic2SoundRequestPipeline.DispatchResult<PendingRequest> dispatch) {
-        if (dispatch.kind() == Sonic2SoundRequestPipeline.DispatchKind.SUPPRESSED_GLOOP
+        if (dispatch.kind() == Sonic2SoundRequestPipeline.DispatchKind.REFUSED_ONE_UP_OR_FADE_IN
+                || dispatch.kind() == Sonic2SoundRequestPipeline.DispatchKind.SUPPRESSED_GLOOP
                 || dispatch.kind() == Sonic2SoundRequestPipeline.DispatchKind.IGNORED_UNDEFINED_ID) {
             return null;
         }
         AudioCommand command = dispatch.payload().command();
+        // Only the driver's own substitution (the alternating ring) rewrites
+        // the payload. A donor sound can have a different ID from its request.
         if (command instanceof AudioCommand.PlaySfx sfx
-                && dispatch.selectedRequestByte() != sfx.sfxId()) {
+                && dispatch.selectedRequestByte() != dispatch.originalRequestByte()) {
             return new AudioCommand.PlaySfx(dispatch.selectedRequestByte(), sfx.sfxName(),
                     sfx.route(), sfx.pitch(), sfx.donorGameId());
         }
         return command;
     }
 
+    // Resolve the mailbox's decision table when the service is initialised.
+    // A first request (including the native music fade) only reads it.
+    private static final java.util.Map<Sonic2SoundRequestPipeline.DecisionKind, DecisionReason> REASONS =
+            java.util.Map.of(
+                    Sonic2SoundRequestPipeline.DecisionKind.PROMOTED_MUSIC, DecisionReason.PROMOTED_MUSIC,
+                    Sonic2SoundRequestPipeline.DecisionKind.PROMOTED_COMMAND, DecisionReason.PROMOTED_COMMAND,
+                    Sonic2SoundRequestPipeline.DecisionKind.ACCEPTED_SFX, DecisionReason.ACCEPTED_PRIORITY,
+                    Sonic2SoundRequestPipeline.DecisionKind.REJECTED_SFX, DecisionReason.REJECTED_PRIORITY);
+
     private static DecisionReason reason(Sonic2SoundRequestPipeline.DecisionKind kind) {
-        return switch (kind) {
-            case PROMOTED_MUSIC -> DecisionReason.PROMOTED_MUSIC;
-            case PROMOTED_COMMAND -> DecisionReason.PROMOTED_COMMAND;
-            case ACCEPTED_SFX -> DecisionReason.ACCEPTED_PRIORITY;
-            case REJECTED_SFX -> DecisionReason.REJECTED_PRIORITY;
-            case IDLE, BUSY -> throw new IllegalArgumentException("idle/busy has no queue decision");
-        };
+        DecisionReason reason = REASONS.get(kind);
+        if (reason == null) throw new IllegalArgumentException("idle/busy has no queue decision");
+        return reason;
     }
 
-    public record PendingRequest(int nativeRequestId, AudioCommand command) {
+    public record PendingRequest(int nativeRequestId, AudioCommand command, TrackRef packageTrack) {
+        public PendingRequest(int nativeRequestId, AudioCommand command) {
+            this(nativeRequestId, command, null);
+        }
+
         public PendingRequest {
             if (nativeRequestId < 0 || nativeRequestId > 0xFF) {
                 throw new IllegalArgumentException("native request id must be an unsigned byte");

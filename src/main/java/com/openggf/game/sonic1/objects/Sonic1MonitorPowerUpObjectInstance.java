@@ -35,7 +35,7 @@ public final class Sonic1MonitorPowerUpObjectInstance extends AbstractMonitorObj
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        updateDynamicSpawn(spawn.x(), iconSubY >> 8);
+        updateDynamicSpawn(getX(), iconSubY >> 8);
         updateIcon();
     }
 
@@ -89,6 +89,6 @@ public final class Sonic1MonitorPowerUpObjectInstance extends AbstractMonitorObj
         if (isDestroyed()) {
             return;
         }
-        drawMonitorIcon(subtype + ICON_FRAME_OFFSET, spawn.x(), iconSubY >> 8);
+        drawMonitorIcon(subtype + ICON_FRAME_OFFSET, getX(), iconSubY >> 8);
     }
 }

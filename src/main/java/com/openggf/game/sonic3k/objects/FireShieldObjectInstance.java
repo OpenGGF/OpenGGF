@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.internal.CarriedShieldAnimation;
 import com.openggf.game.GameModule;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.ObjectArtProvider;
@@ -13,7 +14,6 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ import java.util.List;
  * Fire Shield visual object for S3K.
  * Uses DPLC-driven ROM art with animation scripts from Ani_FireShield.
  */
-public class FireShieldObjectInstance extends ShieldObjectInstance {
+public class FireShieldObjectInstance extends ShieldObjectInstance implements CarriedShieldAnimation {
     private static final int REAR_FRAME_THRESHOLD = 0x0F;
 
     private final ShieldAnimationArtLifecycle animationLifecycle = new ShieldAnimationArtLifecycle(0);
@@ -63,14 +63,13 @@ public class FireShieldObjectInstance extends ShieldObjectInstance {
             return;
         }
         animationLifecycle.ensureArtLoaded(this::loadShieldArt);
-        PlayerSpriteRenderer dplcRenderer = animationLifecycle.renderer();
-        if (dplcRenderer != null) {
+        if (animationLifecycle.hasArt()) {
             AbstractPlayableSprite player = ((AbstractPlayableSprite) getPlayer());
             if (player == null) return;
             int cx = player.getCentreX();
             int cy = player.getCentreY();
             boolean hFlip = player.getDirection() == Direction.LEFT;
-            dplcRenderer.drawFrame(animationLifecycle.mappingFrame(), cx, cy, hFlip, shieldRenderVFlip());
+            animationLifecycle.draw(cx, cy, hFlip, shieldRenderVFlip());
             return;
         }
         if (hasRenderer()) {
@@ -106,7 +105,31 @@ public class FireShieldObjectInstance extends ShieldObjectInstance {
         return RenderPriority.clamp(animationLifecycle.mappingFrame() >= REAR_FRAME_THRESHOLD ? 4 : 1);
     }
 
+    @Override public Cursor shieldCursor() {
+        return animationLifecycle.captureRewindStateValue();
+    }
+
+    @Override public void resumeShield(Cursor cursor) {
+        animationLifecycle.restoreRewindStateValue((ShieldAnimationArtLifecycle.RewindState) cursor);
+    }
+
+    @Override public Playback detachedPlayback() {
+        var override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.FIRE_SHIELD);
+        var art = override != null ? override.streamed()
+                : getS3kArtProvider().getShieldArtSet(Sonic3kObjectArtKeys.FIRE_SHIELD);
+        return animationLifecycle.detachedPlayback(art, REAR_FRAME_THRESHOLD, true);
+    }
+
+    @Override public Pose shieldPose() {
+        var player = (AbstractPlayableSprite) getPlayer();
+        if (!isShieldVisible() || ShieldAnimationArtLifecycle.elementalAnimationFrozen(player)) return null;
+        animationLifecycle.ensureArtLoaded(this::loadShieldArt);
+        return animationLifecycle.pose(animationLifecycle.mappingFrame() >= REAR_FRAME_THRESHOLD, player.getDirection() == Direction.LEFT, shieldRenderVFlip());
+    }
+
     private ShieldAnimationArtLifecycle.Art loadShieldArt() {
+        StreamedArtOverride override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.FIRE_SHIELD);
+        if (override != null) return new ShieldAnimationArtLifecycle.Art(override);
         Sonic3kObjectArtProvider artProvider = getS3kArtProvider();
         if (artProvider == null) {
             return null;
@@ -122,7 +145,7 @@ public class FireShieldObjectInstance extends ShieldObjectInstance {
         GameModule module = services().gameModule();
         if (module == null) return null;
         ObjectArtProvider provider = module.getObjectArtProvider();
-        return (provider instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
+        return (Sonic3kObjectArtProvider.of(provider) instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
     }
 
     /**

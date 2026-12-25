@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -174,6 +175,13 @@ class Sonic2SpecialStagePreRollTest {
 
         assertEquals(Sonic2SpecialStageEmerald.EmeraldPhase.FAILED, emerald.getPhase());
         assertEquals(0x4F, emerald.captureRewindSnapshot().emeraldPhaseTimer());
+        // loc_36142 (s2.asm:72567-72573) prints phrase 6, NOT ENOUGH RINGS...
+        // byte_35DFC (s2.asm:72387) uses the shared letters without a winged hand.
+        var message = manager.getCheckpoint().nativeRenderStates();
+        assertEquals(List.of(5, 8, 2,  1, 5, 8, 10, 0, 11,  3, 4, 5, 0, 6,  18, 18, 18),
+                message.stream().map(Sonic2SpecialStageSlotPool.RenderState::mappingFrame).toList());
+        assertTrue(message.stream().allMatch(letter -> letter.visible()
+                && emerald.getNativeHandle().equals(letter.identity().parent())));
         assertEquals(6, emerald.getDepth(),
                 "loc_36142 returns through loc_36022's movement tail in the failure pass");
         assertEquals(7, emerald.getAnimIndex(),
@@ -190,6 +198,7 @@ class Sonic2SpecialStagePreRollTest {
         manager.getTrackAnimator().setSpeedFactor(12);
         manager.restoreRewindSnapshot(pendingFailure);
         assertEquals(12, manager.captureComparisonState().speedFactor());
+        assertEquals(message, manager.getCheckpoint().nativeRenderStates());
 
         manager.update();
 

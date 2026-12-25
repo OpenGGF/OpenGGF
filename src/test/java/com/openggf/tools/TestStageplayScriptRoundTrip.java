@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.stageplay.StageplayDocument;
+import com.openggf.stageplay.StageplayScene;
 import com.openggf.stageplay.StageplayStore;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -35,13 +36,19 @@ class TestStageplayScriptRoundTrip {
             files = paths.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".stageplay")
                     || p.toString().endsWith(".screenplay.json") || p.toString().endsWith(".script.json")).sorted().toList();
         }
-        assertEquals(9, files.stream().filter(p -> p.toString().endsWith(".stageplay")).count());
-        assertEquals(9, files.stream().filter(p -> p.toString().endsWith(".json")).count());
+        assertEquals(11, files.stream().filter(p -> p.toString().endsWith(".stageplay")).count());
+        assertEquals(11, files.stream().filter(p -> p.toString().endsWith(".json")).count());
         return files.stream().map(path -> DynamicTest.dynamicTest(EXAMPLES.relativize(path).toString(), () -> {
             byte[] bytes = Files.readAllBytes(path);
-            StageplayDocument document = path.toString().endsWith(".stageplay")
-                    ? StageplayStore.decode(bytes) : StageplayScriptCompiler.compile(bytes);
+            StageplayScene scene = path.toString().endsWith(".stageplay")
+                    ? StageplayStore.decodeScene(bytes) : StageplayScriptCompiler.compileScene(bytes);
+            StageplayDocument document = scene.document();
+            assertFalse(new String(StageplayStore.encode(document), java.nio.charset.StandardCharsets.UTF_8)
+                    .contains("\"font\""), "scenes that choose no dialogue font encode exactly as before");
+            assertFalse(new String(StageplayScriptDecompiler.decompile(document), java.nio.charset.StandardCharsets.UTF_8)
+                    .contains("\"font\""), "nor do they decompile with one");
             roundTrip(document);
+            roundTrip(scene);
         }));
     }
 
@@ -93,10 +100,53 @@ class TestStageplayScriptRoundTrip {
     }
 
     @Test void rejectsUnsupportedScreenplayVersionsWithoutMigration() throws Exception {
-        for (int version : new int[]{0, 1, 2, 3, 4, 5, 6, 8}) {
+        for (int version : new int[]{0, 1, 2, 3, 4, 5, 6, 9}) {
             var script = minimalTwoShots(version);
             assertThrows(IOException.class, () -> compile(script));
         }
+    }
+
+    @Test void liveAndPosedSwitchesSurviveTheScreenplayAsKeyModes() throws Exception {
+        var document = refinedDocument();
+        var actors = new ArrayList<>(document.actors());
+        actors.replaceAll(a -> !a.id().equals(A) ? a : new Actor(A, a.name(), a.gameId(), a.character(), List.of(
+                new ActorKey(0, 30, 144, 0, -1, Facing.RIGHT, true, 1, Interpolation.HOLD),
+                new ActorKey(20, 50.5, 120.25, 3, 7, Facing.LEFT, true, 1.5, Interpolation.LINEAR),
+                new ActorKey(30, 70, 110, 2, -1, Facing.LEFT, true, 1, Interpolation.SMOOTH),
+                new ActorKey(40, 80, 140, 0, -1, Facing.LEFT, true, 1, Interpolation.HOLD),
+                new ActorKey(60, 35, 145, 0, -1, Facing.LEFT, true, 1, Interpolation.HOLD),
+                new ActorKey(120, 40, 146, 0, -1, Facing.RIGHT, true, 1, Interpolation.HOLD),
+                new ActorKey(150, 90, 100, 5, 2, Facing.RIGHT, true, 1, Interpolation.HOLD))));
+        var tracks = new ArrayList<>(document.puppets());
+        tracks.replaceAll(t -> !t.actorId().equals(A) ? t : t.withCommands(List.of(
+                new PuppetCommand(id("moveA"), 1, PuppetCommandKind.MOVE_TO, 125.75, 145.25, .75, 0),
+                new PuppetCommand(id("jumpA"), 61, PuppetCommandKind.JUMP, 0, 0, 0, 12)))
+                .withModes(List.of(new PlayerModeKey(20, PlayerMode.POSED), new PlayerModeKey(40, PlayerMode.LIVE),
+                        new PlayerModeKey(150, PlayerMode.POSED))));
+        var d = document;
+        var switched = new StageplayDocument(d.version(), d.name(), d.durationFrames(), d.width(), d.height(), d.set(),
+                actors, d.camera(), d.captions(), d.audio(), d.cameraEffects(), d.sceneChanges(), d.dialogueTypers(),
+                d.dialogueSkins(), d.dialogue(), tracks, d.objectActors(), d.worldCommands(), d.voices(), d.inputTracks());
+        byte[] screenplay = roundTrip(switched);
+        var tree = (ObjectNode) JSON.readTree(screenplay);
+        var firstShot = shot(tree, 0).path("actors").path(A);
+        assertEquals("POSED", firstShot.get(1).path("mode").textValue());
+        assertEquals("LIVE", firstShot.get(3).path("mode").textValue());
+        assertTrue(firstShot.get(2).path("mode").isMissingNode(), "Only switch keys carry a mode");
+        assertEquals("POSED", shot(tree, 2).path("actors").path(A).get(1).path("mode").textValue());
+
+        var legacy = (ObjectNode) JSON.readTree(screenplay);
+        legacy.put("version", StageplayScriptCompiler.PREVIOUS_VERSION);
+        assertThrows(IOException.class, () -> compile(legacy), "Version 7 screenplays have no mode switches");
+        var unknown = (ObjectNode) JSON.readTree(screenplay);
+        ((ObjectNode) shot(unknown, 0).path("actors").path(A).get(1)).put("mode", "PUPPET");
+        assertThrows(IOException.class, () -> compile(unknown));
+    }
+
+    @Test void versionSevenScreenplaysStillCompile() throws Exception {
+        var root = recipe();
+        root.put("version", StageplayScriptCompiler.PREVIOUS_VERSION);
+        assertEquals(refinedDocument(), compile(root));
     }
 
     private static byte[] roundTrip(StageplayDocument document) throws Exception {
@@ -107,6 +157,15 @@ class TestStageplayScriptRoundTrip {
         assertArrayEquals(screenplay, second, "A second round must produce the same source bytes");
         assertEquals(document, StageplayScriptCompiler.compile(second));
         return screenplay;
+    }
+    /** Props and holds survive the screenplay round trip too; scenes without them are unaffected. */
+    private static void roundTrip(StageplayScene scene) throws Exception {
+        byte[] screenplay = StageplayScriptDecompiler.decompile(scene);
+        StageplayScene compiled = StageplayScriptCompiler.compileScene(screenplay);
+        assertEquals(scene, compiled);
+        assertArrayEquals(screenplay, StageplayScriptDecompiler.decompile(compiled));
+        if (scene.staging().isEmpty())
+            assertArrayEquals(StageplayScriptDecompiler.decompile(scene.document()), screenplay);
     }
     private static DynamicTest reject(String name, Consumer<ObjectNode> edit) {
         return DynamicTest.dynamicTest(name, () -> {

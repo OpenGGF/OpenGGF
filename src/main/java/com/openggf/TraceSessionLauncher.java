@@ -11,6 +11,10 @@ import com.openggf.configuration.GlfwKeyNameResolver;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameMode;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModule;
+import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.BonusStageType;
 import com.openggf.game.GameServices;
 import com.openggf.game.MasterTitleScreen;
@@ -18,6 +22,7 @@ import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.SpecialStageStartupPolicy;
 import com.openggf.game.resources.DynamicArtDiagnosticsSnapshot;
 import com.openggf.game.resources.DynamicArtLifecycleService;
+import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.ScheduledPlaybackInputOps;
@@ -55,6 +60,7 @@ import com.openggf.trace.catalog.TraceEntry;
 import com.openggf.trace.catalog.TraceCatalog;
 import com.openggf.trace.live.LiveTraceComparator;
 import com.openggf.trace.replay.TraceReplayDriver;
+import com.openggf.trace.replay.CdStageReplaySession;
 import com.openggf.trace.replay.TraceGhostHook;
 import com.openggf.trace.replay.TraceReplayFixture;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
@@ -180,6 +186,7 @@ public final class TraceSessionLauncher {
             runCoordinatorTranscript = new ArrayList<>();
     private long runAdmittedStepOrdinal;
     private long runLevelLoadGeneration;
+    private RunLevelLoadTracker.PendingStart preparedGapLoad;
     private int runForwardedBoundarySegment = -1;
     private TraceRunSpecialStageRows runSpecialRows;
     private TraceRunSpecialStageRowDriver runSpecialRowDriver;
@@ -203,7 +210,7 @@ public final class TraceSessionLauncher {
     private int runSpecialObservationRow = -1;
     private TraceRunReplayWalker.TerminalMovieTailPlan runTerminalTail;
     private boolean runTerminalRowAdvanced;
-    private boolean runTerminalMovieEndReached;
+    private boolean runTerminalWindowEndReached;
     private boolean runTerminalTailCompared;
     /** True once the terminal-tail action has opened the final source gap. */
     private boolean runTerminalGapOpened;
@@ -374,6 +381,9 @@ public final class TraceSessionLauncher {
                     "A master-title fade is already in progress");
             return false;
         }
+        if (GameId.SCD.code().equals(entry.gameId())) {
+            return launchCdStage(entry, loop);
+        }
         // Snapshot the user's gameplay config BEFORE prepareConfiguration
         // mutates it, so teardown can restore the team / cross-game /
         // S3K_SKIP_INTROS preferences the user actually had.
@@ -419,6 +429,114 @@ public final class TraceSessionLauncher {
             // resumes with their preferences intact.
             restoreFailedLaunch(configSnapshot, configMutated);
             return false;
+        }
+    }
+
+    private static boolean launchCdStage(TraceEntry entry, GameLoop loop) {
+        if (entry.isRun()) {
+            TraceLaunchStatus.record(entry, "Continuous Sonic CD runs are unavailable");
+            return false;
+        }
+        var host = GameModuleRegistry.createStockModule(GameId.SCD);
+        try {
+            var availability = HostedGameMedia.of(host).probe(GameServices.configuration());
+            if (!availability.available()) {
+                TraceLaunchStatus.record(entry, availability.detail());
+                return false;
+            }
+            var replay = CdStageReplaySession.prepare(TraceData.load(entry.dir()), entry.bk2Path(), host);
+            clearLaunchSessionOverridesBeforeTraceSnapshot(GameServices.configuration());
+            var snapshot = TraceReplaySessionBootstrap.snapshotGameplayConfig();
+            var session = new TraceSessionLauncher(entry, replay.trace(), replay.movie(), snapshot);
+            loop.fadeOutTo(() -> session.finishCdStageLaunch(loop, host, replay));
+            return true;
+        } catch (IOException | IllegalArgumentException | IllegalStateException e) {
+            TraceLaunchStatus.record(entry, e);
+            LOGGER.log(java.util.logging.Level.WARNING, "Could not prepare Sonic CD trace " + entry.dir(), e);
+            return false;
+        }
+    }
+
+    private void finishCdStageLaunch(GameLoop loop, GameModule host, CdStageReplaySession replay) {
+        try {
+            TraceReplaySessionBootstrap.prepareConfiguration(trace, trace.metadata());
+            GameplayTeamBootstrapContext.registryOnly().loadHostedTrace(loop, EngineServices.current(), host, replay);
+            loop.setGameMode(GameMode.LEVEL);
+            GameServices.level().consumeTitleCardRequest();
+            GameServices.level().consumeInLevelTitleCardRequest();
+            comparator = LiveTraceComparator.forCdStage(replay, loop::getMainPlayableSprite, null, null);
+            var hud = new TraceHudOverlay(comparator);
+            hud.setPlaybackStatusSupplier(() -> new com.openggf.testmode.TracePlaybackStatus(
+                    entry.bk2Path().getFileName().toString(), GameMode.LEVEL.name(),
+                    Math.max(0, comparator.cursor() - 1), trace.frameCount() - 1, playbackRateDisplay()));
+            overlay = hud;
+            var playback = GameServices.playbackDebug();
+            playback.startSession(replay.movie(), replay.movieOffset());
+            // The load has already executed row zero. Its first scheduling
+            // admission moves only the movie cursor, even on the launch frame.
+            playback.setFrameObserver(new CdStagePlaybackObserver(replay));
+            becomeActiveSession();
+            launchPhase.markActive();
+            GameServices.fade().startFadeFromBlack(null);
+        } catch (IOException failure) {
+            abortLaunchFailure(failure, "visual Sonic CD trace launch failed", loop,
+                    "Failed to finish trace launch for " + entry.dir());
+        } catch (RuntimeException | Error failure) {
+            abortIncompleteSession(failure, "visual Sonic CD trace launch failed", loop);
+            throw failure;
+        }
+    }
+
+    /**
+     * Adapts standalone hosted rows to the live level scheduler. The run driver
+     * retains ownership of continuous segments and their physical movie cursor.
+     */
+    private final class CdStagePlaybackObserver implements PlaybackDebugManager.PlaybackFrameObserver {
+        private final CdStageReplaySession replay;
+        private CdStageReplaySession.Row row;
+
+        private CdStagePlaybackObserver(CdStageReplaySession replay) {
+            this.replay = replay;
+        }
+
+        @Override
+        public void prepareFrame(Bk2FrameInput input) {
+            if (!replay.isComplete()) {
+                row = replay.prepareNextRow();
+                if (!row.input().equals(input)) {
+                    throw new IllegalStateException("Sonic CD movie cursor disagrees with trace row " + row.index());
+                }
+            }
+        }
+
+        @Override
+        public boolean shouldSkipGameplayTick(Bk2FrameInput input) {
+            return replay.isComplete() || prepareAdmission(input) != CdStageReplaySession.Admission.MAIN_LOOP;
+        }
+
+        private CdStageReplaySession.Admission prepareAdmission(Bk2FrameInput input) {
+            prepareFrame(input);
+            return row.admission();
+        }
+
+        @Override
+        public int vblankAdvanceCountOnSkippedTick(Bk2FrameInput input) {
+            return !replay.isComplete() && row.admission() == CdStageReplaySession.Admission.VBLANK_ONLY ? 1 : 0;
+        }
+
+        @Override
+        public void afterFrameAdvanced(Bk2FrameInput input, boolean skipped) {
+            if (replay.isComplete()) return;
+            if (row == null || skipped != (row.admission() != CdStageReplaySession.Admission.MAIN_LOOP)) {
+                throw new IllegalStateException("Sonic CD playback advanced without the matching row admission");
+            }
+            comparator.acceptCdStageRow(replay.commitRow(row, LiveFixture.toReplayValidationMask(input)));
+            row = null;
+            if (replay.isComplete()) {
+                // Keep the observer installed to hold the world during the completion plate.
+                var playback = GameServices.playbackDebug();
+                playback.seekSessionFrame(playback.getCursorFrame(), false);
+            }
         }
     }
 
@@ -609,9 +727,11 @@ public final class TraceSessionLauncher {
 
     void configureStandaloneSpecialStageAudio() throws IOException {
         var audio = GameServices.audio();
-        var profile = GameServices.module().getAudioProfile();
+        var module = GameServices.module();
+        var profile = module.getAudioProfile();
         var rom = GameServices.rom().getRom();
-        com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(audio, rom, profile);
+        com.openggf.audio.AudioManagerInternalAccess.installMatchedSource(
+                audio, rom, profile, module.getPolicies().audio());
         audio.setSoundMap(profile.getSoundMap());
         audio.resetRingSound();
     }
@@ -662,7 +782,8 @@ public final class TraceSessionLauncher {
     }
 
     interface TitleCardPresentation {
-        void prepareLevel() throws Exception;
+        /** True when production requested an initial title card. */
+        boolean prepareLevel() throws Exception;
 
         void enterTitleCard() throws Exception;
     }
@@ -671,7 +792,10 @@ public final class TraceSessionLauncher {
     void beginTitleCardPresentation(TitleCardPresentation presentation)
             throws Exception {
         Objects.requireNonNull(presentation, "presentation");
-        presentation.prepareLevel();
+        if (!presentation.prepareLevel()) {
+            finishPreparedReplayLaunch(Engine.currentGameLoop());
+            return;
+        }
         launchPhase.beginTitleCardPresentation();
         becomeActiveSession();
         presentation.enterTitleCard();
@@ -704,17 +828,25 @@ public final class TraceSessionLauncher {
         try {
             beginTitleCardPresentation(new TitleCardPresentation() {
                 @Override
-                public void prepareLevel() throws Exception {
+                public boolean prepareLevel() throws Exception {
                     TraceReplaySessionBootstrap.resetLevelSubsystemsForReplay();
                     GameplayTeamBootstrap.registerActiveTeam(
                             GameServices.module(),
                             GameServices.sprites(),
                             GameServices.configuration());
-                    GameServices.level().loadZoneAndActForFreshRuntime(
-                            entry.zone(), entry.act());
+                    // Use the same origin as TraceReplayDriver. A fresh plane
+                    // entrance can bypass the locked wait entirely (loc_6248
+                    // and loc_62B6, sonic3k.asm:7731-7740,7762-7769).
+                    var level = GameServices.level();
+                    var initial = isRunSession() ? activeRunTrace(0) : trace;
+                    com.openggf.level.LevelEntryInitialization.declareNextLoad(
+                            level, TraceReplayBootstrap.entryProvenanceForTraceReplay(initial));
+                    level.loadZoneAndActWithTitleCard(entry.zone(), entry.act());
                     loop.setGameMode(GameMode.LEVEL);
-                    GameServices.level().consumeTitleCardRequest();
-                    GameServices.level().consumeInLevelTitleCardRequest();
+                    boolean requested = level.consumeTitleCardRequest();
+                    level.consumeInLevelTitleCardRequest();
+                    if (!requested) level.consumePendingInitialProcessSpritesPass();
+                    return requested;
                 }
 
                 @Override
@@ -807,85 +939,87 @@ public final class TraceSessionLauncher {
         beginTitleCardPresentationAfterGameBootstrap();
     }
 
-    private void finishRunReplayLaunch(GameLoop loop) {
-        PlaybackDebugManager playback = GameServices.playbackDebug();
-        try {
-            TraceData seg0Trace = activeRunTrace(0);
-            this.fixture = new LiveFixture(playback, loop);
-            installDynamicArtSegments(fixture.gameplayMode());
-            this.runExternalDiagnostics =
-                    new TraceRunExternalDiagnostics(loop::toggleUserPause);
-            TraceReplayDriver driver = new TraceReplayDriver(
-                    seg0Trace, movie, fixture, loop, loop::getMainPlayableSprite,
-                    loop::toggleUserPause,
-                    TraceRunReplayWalker.hasDescriptorHardwareTimingStream(
-                            runSegments),
-                    runExternalDiagnostics::acceptDisplayed);
-            driver.startPreparedLevel();
-
-            this.comparator = driver.comparator();
-            comparator.setVisualRowObserver(ghostRenderer::synchronizeVisualRows);
-            runExternalDiagnostics.acceptBootstrap(
-                    comparator.bootstrapDivergences());
-            this.runHardwareTiming =
-                    new TraceRunReplayWalker.HardwareTimingCoordinator(
-                            fixture,
-                            TraceRunReplayWalker
-                                    .descriptorHardwareTimingSegments(runSegments),
-                            com.openggf.trace.timing
-                                    .HardwareTimingInterstitialStreamLoader
-                                    .load(entry.runDir()),
-                            com.openggf.trace.timing.InitializationTimingStreamLoader.loadRun(
-                                    entry.runDir(), entry.runManifest(), movie.getFrameCount()),
-                            com.openggf.trace.timing.InitializationHardwareTimingStream.loadRun(
-                                    entry.runDir(), entry.runManifest(), movie.getFrameCount()));
-            this.runCoordinator = TraceRunPlaybackCoordinator.fromDescriptors(
-                    entry.runManifest(),
-                    GameServices.module().getTracePlaybackProfile(),
-                    movie.getFrameCount(), runSegments);
-            this.runFrameDriver = new TraceRunFrameDriver();
-            fixture.gameplayMode().installTraceRunFrameDriver(runFrameDriver);
-            this.runVblankClock = new TraceRunVblankClock(
-                    GameServices.module().getTracePlaybackProfile());
-            this.runBoundaryProbe = createRunBoundaryProbe(loop);
-            runBoundaryProbe.setDelegate(comparator);
-            playback.setFrameObserver(runBoundaryProbe);
-            this.runLevelLoadGeneration =
-                    GameServices.level().getCompletedProductionLoadGeneration();
-            runCoordinatorTranscript.addAll(runCoordinator.activateInitialLevel(
-                    captureRunObservation(loop.getCurrentGameMode(), 0, false)));
-            fixture.gameplayMode().runLevelLoads()
-                    .prime(GameServices.level());
-            armCurrentRunBoundary();
-            this.cameraFocusController = new TraceCameraFocusController(
-                    comparator,
-                    loop::getMainPlayableSprite,
-                    () -> {
-                        var sprites = GameServices.spritesOrNull();
-                        if (sprites == null) return null;
-                        var sks = sprites.getSidekicks();
-                        return sks.isEmpty() ? null : sks.get(0);
-                    },
-                    GameServices::camera,
-                    GameServices.configuration(),
-                    loop::isPaused);
-            loop.setTraceCameraFocusController(cameraFocusController);
-            this.overlay = new TraceHudOverlay(createRunHudModel(comparator),
-                    () -> cameraFocusController.currentLabel(),
-                    this::rewindStatusLabel);
-            // TraceReplayDriver.startPreparedLevel already attached the
-            // comparator as the playback frame observer. No
-            // installTraceRewindController call here — see method javadoc.
-            becomeActiveSession();
-            TraceGhostHook.set(ghostHook);
-            launchPhase.markActive();
-        } catch (Throwable launchFailure) {
-            abortLaunchFailure(
-                    launchFailure,
-                    "visual trace run launch failed",
-                    loop,
-                    "Failed to finish trace run launch for " + entry.dir());
+    private void finishPreparedReplayLaunch(GameLoop loop) throws Exception {
+        if (isRunSession()) {
+            finishRunReplayLaunch(loop);
+        } else {
+            finishStandaloneReplayLaunch(loop);
         }
+    }
+
+    private void finishRunReplayLaunch(GameLoop loop) throws Exception {
+        PlaybackDebugManager playback = GameServices.playbackDebug();
+        TraceData seg0Trace = activeRunTrace(0);
+        this.fixture = new LiveFixture(playback, loop);
+        installDynamicArtSegments(fixture.gameplayMode());
+        this.runExternalDiagnostics =
+                new TraceRunExternalDiagnostics(loop::toggleUserPause);
+        TraceReplayDriver driver = new TraceReplayDriver(
+                seg0Trace, movie, fixture, loop, loop::getMainPlayableSprite,
+                loop::toggleUserPause,
+                TraceRunReplayWalker.hasDescriptorHardwareTimingStream(
+                        runSegments),
+                runExternalDiagnostics::acceptDisplayed);
+        driver.startPreparedRunLevel();
+
+        this.comparator = driver.comparator();
+        comparator.setVisualRowObserver(ghostRenderer::synchronizeVisualRows);
+        runExternalDiagnostics.acceptBootstrap(
+                comparator.bootstrapDivergences());
+        this.runHardwareTiming =
+                new TraceRunReplayWalker.HardwareTimingCoordinator(
+                        fixture,
+                        TraceRunReplayWalker
+                                .descriptorHardwareTimingSegments(runSegments),
+                        com.openggf.trace.timing
+                                .HardwareTimingInterstitialStreamLoader
+                                .load(entry.runDir()),
+                        com.openggf.trace.timing.InitializationTimingStreamLoader.loadRun(
+                                entry.runDir(), entry.runManifest(), movie.getFrameCount()),
+                        com.openggf.trace.timing.InitializationHardwareTimingStream.loadRun(
+                                entry.runDir(), entry.runManifest(), movie.getFrameCount()),
+                        com.openggf.trace.timing.InitializationTimingStreamLoader.loadSpecialStageRun(
+                                entry.runDir(), entry.runManifest(), movie.getFrameCount()));
+        this.runCoordinator = TraceRunPlaybackCoordinator.fromDescriptors(
+                entry.runManifest(),
+                GameServices.module().getTracePlaybackProfile(),
+                movie.getFrameCount(), runSegments);
+        this.runFrameDriver = new TraceRunFrameDriver();
+        fixture.gameplayMode().installTraceRunFrameDriver(runFrameDriver);
+        this.runVblankClock = new TraceRunVblankClock(
+                GameServices.module().getTracePlaybackProfile());
+        this.runBoundaryProbe = createRunBoundaryProbe(loop);
+        runBoundaryProbe.setDelegate(comparator);
+        playback.setFrameObserver(runBoundaryProbe);
+        this.runLevelLoadGeneration =
+                GameServices.level().getCompletedProductionLoadGeneration();
+        runCoordinatorTranscript.addAll(runCoordinator.activateInitialLevel(
+                captureRunObservation(loop.getCurrentGameMode(), 0, false)));
+        fixture.gameplayMode().runLevelLoads()
+                .prime(GameServices.level());
+        armCurrentRunBoundary();
+        this.cameraFocusController = new TraceCameraFocusController(
+                comparator,
+                loop::getMainPlayableSprite,
+                () -> {
+                    var sprites = GameServices.spritesOrNull();
+                    if (sprites == null) return null;
+                    var sks = sprites.getSidekicks();
+                    return sks.isEmpty() ? null : sks.get(0);
+                },
+                GameServices::camera,
+                GameServices.configuration(),
+                loop::isPaused);
+        loop.setTraceCameraFocusController(cameraFocusController);
+        this.overlay = new TraceHudOverlay(createRunHudModel(comparator),
+                () -> cameraFocusController.currentLabel(),
+                this::rewindStatusLabel);
+        // TraceReplayDriver.startPreparedLevel already attached the
+        // comparator as the playback frame observer. No
+        // installTraceRewindController call here — see method javadoc.
+        becomeActiveSession();
+        TraceGhostHook.set(ghostHook);
+        launchPhase.markActive();
     }
 
     private TraceRunReplayWalker.BoundaryProbe createRunBoundaryProbe(GameLoop loop) {
@@ -1167,11 +1301,15 @@ public final class TraceSessionLauncher {
      * sessions.
      */
     public void advanceSpecialStageTraceCursorIfActive(InputHandler input) {
+        advanceSpecialStageTraceCursorIfActive(input, true);
+    }
+
+    void advanceSpecialStageTraceCursorIfActive(InputHandler input, boolean usePreservedClockFallback) {
         if (input != null) {
             input.clearLogicalOverride();
         }
         if (runSpecialInputApplied) {
-            applyRunSpecialPreservedVblankPolicy();
+            if (usePreservedClockFallback) applyRunSpecialPreservedVblankPolicy();
             runSpecialInputApplied = false;
             runSpecialObservationPasses = List.of();
             runSpecialObservationPassesBound = false;
@@ -1344,7 +1482,12 @@ public final class TraceSessionLauncher {
         if (segmentIndex >= 0 && segmentIndex < runSegments.size()) {
             TraceRunManifest.Segment segment =
                     runSegments.get(segmentIndex).segment();
-            if ("special_stage".equals(segment.kind())) {
+            // A completed special-stage row stream stops at its last object
+            // pass. Results, the exit fade and the return load consume the
+            // shared movie in the gap. The exit belongs to that live clock.
+            if ("special_stage".equals(segment.kind())
+                    && (runCoordinator == null
+                    || runCoordinator.phase() != TraceRunPlaybackCoordinator.Phase.TRANSITION_GAP)) {
                 return Math.addExact(
                         segment.bk2FrameOffset(), currentRunSpecialRow());
             }
@@ -1489,11 +1632,7 @@ public final class TraceSessionLauncher {
             return true;
         }
         try {
-            if (isRunSession()) {
-                finishRunReplayLaunch(loop);
-            } else {
-                finishStandaloneReplayLaunch(loop);
-            }
+            finishPreparedReplayLaunch(loop);
         } catch (Throwable launchFailure) {
             abortLaunchFailure(
                     launchFailure,
@@ -1547,6 +1686,13 @@ public final class TraceSessionLauncher {
         int rowsConsumed = destinationRowsConsumedForAdmission();
         RunPlaybackObservation currentObservation = captureRunObservation(
                 mode, rowsConsumed, isLagOnlySameLevelContinuation());
+        // A fade can select the destination during this iteration. Its title
+        // already owns the new act, but the load generation is still the
+        // source's. Report the pending title before checking that first row.
+        var context = SessionManager.getCurrentGameplayMode();
+        if (context != null && context.runLevelLoads().holdsTitleRow(GameServices.level())) {
+            context.runLevelLoads().reportHeldLoad(runCoordinator, GameServices.level(), currentObservation);
+        }
         int observationSegmentIndex = runCoordinator.currentSegmentIndex();
         applyRunCoordinatorActions(runCoordinator.beforeAdmission(
                 currentObservation));
@@ -2194,33 +2340,21 @@ public final class TraceSessionLauncher {
             return;
         }
         int sourceIndex = entryBoundary.fromSegment();
-        // Deliberately a literal 1, NOT receipt.rowsConsumed(). The budget now
-        // carries the consumed-row term, but this production admission is not
-        // reached by any test today -- the chain harness runs its own anchor and
-        // never this one, and the visual harness self-pauses in the results
-        // screen well before the return -- so the count this receipt carries
-        // here has never been observed. One is the value the budget hardcoded
-        // before the term existed, so passing it preserves this path's behaviour
-        // exactly while the derivation itself becomes layout-independent.
-        // Substituting the receipt's real count is the correct end state and
-        // should be done once the path is reachable and the value measured;
-        // until then it would be an unverified behaviour change, and a count of
-        // 0 would now throw where it previously produced a silent answer.
+        // A completed load can be admitted before its first gameplay row.
+        // Budget only the rows already consumed, as for level-to-level loads.
         runVblankClock.uncomparedInteriorReturnTarget(
                 sourceIndex,
                 runSegments.get(sourceIndex).segment(),
                 destination,
-                1).ifPresent(objects::initVblaCounter);
+                receipt.rowsConsumed()).ifPresent(objects::initVblaCounter);
     }
 
     /**
      * Seeds the object VBlank clock a special stage's results-screen bridge
-     * plays on. Nothing on that bridge runs a level loop, so the production
-     * counter is frozen for the whole of it and the level after it would
-     * otherwise inherit an anchor short by the stage interior and the bridge
-     * together. The seed derives only from the level that entered the stage and
-     * the manifest's movie-row distance; the bridge's own tail is derived by
-     * {@link TraceRunVblankClock} from the game's profiled non-advancing rows.
+     * plays on, accounting for the shortened stage interior. The seed derives
+     * from the level that entered the stage and the manifest's movie-row
+     * distance. The destination budget stays anchored to that seed so it
+     * includes each bridge wait once.
      */
     private void applyRunPresentationBridgeVblankAdmission(
             int destinationIndex,
@@ -2390,12 +2524,9 @@ public final class TraceSessionLauncher {
         AbstractPlayableSprite sprite = Engine.currentGameLoop()
                 .getMainPlayableSprite();
         TraceRunBoundaryComparator.ExpectedBoundary expected =
-                new TraceRunBoundaryComparator.ExpectedBoundary(
+                TraceRunBoundaryComparator.ExpectedBoundary.fromDescriptors(
                         interior.entryBoundary(), interior.exitBoundary(),
-                        preEntry.segment(), destination.segment(),
-                        destination.openingFrame(), resolvedZone,
-                        destination.metadata().startX() & 0xFFFF,
-                        destination.metadata().startY() & 0xFFFF);
+                        preEntry, destination, resolvedZone);
         TraceRunBoundaryComparator.ActualBoundary actual =
                 new TraceRunBoundaryComparator.ActualBoundary(
                         sprite != null ? (int) sprite.getCentreX() : null,
@@ -2413,7 +2544,7 @@ public final class TraceSessionLauncher {
         ingestRunUndisplayedComparison(
                 TraceRunBoundaryComparator.compare(
                         interior.exitBoundary().modeChangeBk2Frame(),
-                        expected, actual),
+                        expected, actual, interior),
                 destinationComparator);
     }
 
@@ -2439,7 +2570,7 @@ public final class TraceSessionLauncher {
         }
         runTerminalTail = plan;
         runTerminalRowAdvanced = false;
-        runTerminalMovieEndReached = false;
+        runTerminalWindowEndReached = false;
         runTerminalTailCompared = false;
         if (!plan.shouldReplay()) {
             compareRunTerminalDynamicArtTail();
@@ -2453,8 +2584,8 @@ public final class TraceSessionLauncher {
             return;
         }
         runTerminalRowAdvanced = false;
-        if (runTerminalMovieEndReached) {
-            runTerminalMovieEndReached = false;
+        if (runTerminalWindowEndReached) {
+            runTerminalWindowEndReached = false;
             compareRunTerminalDynamicArtTail();
             applyRunCoordinatorActions(runCoordinator.finishTerminalTail(mode));
         }
@@ -2534,7 +2665,14 @@ public final class TraceSessionLauncher {
             com.openggf.level.LevelManager levelManager) {
         GameplayModeContext context = SessionManager.getCurrentGameplayMode();
         if (context != null) {
-            context.runLevelLoads().observeSeamlessAdvance(levelManager);
+            var loads = context.runLevelLoads();
+            long before = loads.seamlessAdvanceOrdinal();
+            loads.observeSeamlessAdvance(levelManager);
+            TraceSessionLauncher session = active();
+            if (session != null && session.runCoordinator != null
+                    && before != loads.seamlessAdvanceOrdinal()) {
+                loads.seamlessAdvance().ifPresent(session.runCoordinator::observeInLevelAdvance);
+            }
         }
     }
 
@@ -2547,7 +2685,27 @@ public final class TraceSessionLauncher {
     }
 
     static void markNextRunInteriorReturnLoad() {
+        // Both callers have committed to leaving a special or bonus stage.
+        // Publish that exit before the load can synchronously report its
+        // destination. Admission still needs the new generation and identity.
+        observeRunStageExitIfActive();
         markNextRunLevelLoadCause(RunLevelLoadCause.INTERIOR_RETURN);
+    }
+
+    static void markNextRunBonusReturnLoad(int zone, int act) {
+        markNextRunInteriorReturnLoad();
+        var session = active();
+        if (session != null && session.runCoordinator != null && session.runProductionOwnerObservation != null) {
+            session.runCoordinator.observeBonusReturn(session.runProductionOwnerObservation, zone, act);
+        }
+    }
+
+    static void observeRunBonusEntryIfActive(BonusStageType request) {
+        var session = active();
+        if (session != null && session.runCoordinator != null && session.runBoundaryProbe != null) {
+            session.runBoundaryProbe.observeSignal(new RunBoundarySignal.BonusRequest(
+                    session.currentRunBoundaryBk2Frame(), request));
+        }
     }
 
     /** Records the native special/bonus-stage exit before any return load starts. */
@@ -2579,6 +2737,24 @@ public final class TraceSessionLauncher {
         action.load();
     }
 
+    private void rememberPendingGapLoad(TraceRunFrameDriver.Step row) {
+        if (row.disposition() != TraceRunFrameDriver.Disposition.SHARED_GAP
+                || runHardwareTiming == null || !runHardwareTiming.hasInitializationTiming()) return;
+        int source = currentRunSegmentIndex();
+        if (source < 0 || source + 1 >= runSegments.size()) return;
+        var exit = runSegments.get(source).exitBoundary();
+        if (exit == null || !("level_advance".equals(exit.entryKind())
+                || "death_restart".equals(exit.entryKind()))) return;
+        var manager = GameServices.level();
+        if (!com.openggf.level.NativeLevelLoadAccess.isPending(manager)) return;
+        var level = manager.getCurrentLevel();
+        if (level != null && (preparedGapLoad == null || preparedGapLoad.level() != level
+                || preparedGapLoad.source() != source)) {
+            preparedGapLoad = new RunLevelLoadTracker.PendingStart(
+                    source, runLevelLoadGeneration, level, row.movieRow());
+        }
+    }
+
     /** Reports a completed level load before any pending playback bridge activates. */
     public static void beforeRunLevelLoadPlaybackActivationIfActive() {
         var level = GameServices.level();
@@ -2597,6 +2773,13 @@ public final class TraceSessionLauncher {
         }
         session.runLevelLoadGeneration = receipt.identity().loadGeneration();
         int frame = session.currentRunBoundaryBk2Frame();
+        if (session.preparedGapLoad != null) {
+            if (session.preparedGapLoad.completedBy(session.currentRunSegmentIndex(),
+                    session.runLevelLoadGeneration, level.getCurrentLevel())) {
+                frame = session.preparedGapLoad.movieRow();
+            }
+            session.preparedGapLoad = null;
+        }
         RunPlaybackObservation.LevelIdentity identity = receipt.identity();
         RunLevelLoadCause cause = receipt.cause();
         RunBoundarySignal.LevelLoaded signal =
@@ -2777,6 +2960,13 @@ public final class TraceSessionLauncher {
                         loop.getCurrentGameMode(), 0,
                         isLagOnlySameLevelContinuation())
                 : null;
+        if (runProductionOwnerObservation != null) {
+            GameplayModeContext context = SessionManager.getCurrentGameplayMode();
+            if (context != null) {
+                context.runLevelLoads().reportHeldLoad(runCoordinator,
+                        GameServices.level(), runProductionOwnerObservation);
+            }
+        }
         var objects = GameServices.level().getObjectManager();
         runProductionOwnerVblank = runCoordinator != null && objects != null
                 ? objects.getVblaCounter()
@@ -2830,7 +3020,11 @@ public final class TraceSessionLauncher {
                 && isRunFrameDriverActive()
                 && !allowsRunLogicalGameplayInput()
                 && !isSourceLoadRow()
-                && !hasRunDisposition(TraceRunFrameDriver.Disposition.TERMINAL_TAIL);
+                && !isTerminalTailRow();
+    }
+
+    static boolean isTerminalTailRow() {
+        return hasRunDisposition(TraceRunFrameDriver.Disposition.TERMINAL_TAIL);
     }
 
     static boolean isSourceLoadRow() {
@@ -3169,6 +3363,7 @@ public final class TraceSessionLauncher {
                                     SessionManager.getCurrentGameplayMode()::updateFade);
                         } else {
                             productionIteration.run();
+                            rememberPendingGapLoad(row);
                         }
                     }
 
@@ -3186,7 +3381,7 @@ public final class TraceSessionLauncher {
                         if (row.disposition()
                                 == TraceRunFrameDriver.Disposition.TERMINAL_TAIL) {
                             runTerminalRowAdvanced = true;
-                            runTerminalMovieEndReached =
+                            runTerminalWindowEndReached =
                                     row.terminalSegmentRow();
                         }
                     }
@@ -3264,6 +3459,10 @@ public final class TraceSessionLauncher {
                 GameServices.playbackDebug().getCursorFrame());
         TraceRunPlaybackCoordinator.Phase phase = runCoordinator.phase();
         int segmentIndex = runCoordinator.currentSegmentIndex();
+        if (phase == TraceRunPlaybackCoordinator.Phase.TRANSITION_GAP) {
+            return TraceRunFrameDriver.gapStep(runSegments.get(segmentIndex).exitBoundary(),
+                    runSegments.get(segmentIndex + 1).segment().bk2FrameOffset(), movieRow);
+        }
         TraceRunReplayWalker.SegmentExecutionPolicy policy =
                 segmentIndex >= 0 && segmentIndex < runSegments.size()
                         ? runSegments.get(segmentIndex).executionPolicy()
@@ -3302,7 +3501,7 @@ public final class TraceSessionLauncher {
             terminalRow = localRow == plan.segment().traceFrameCount() - 1;
         } else if (phase
                 == TraceRunPlaybackCoordinator.Phase.TERMINAL_TAIL) {
-            terminalRow = movieRow == movie.getFrameCount() - 1;
+            terminalRow = movieRow == runTerminalTail.endExclusive() - 1;
         }
         TraceRunFrameDriver.Disposition disposition =
                 TraceRunFrameDriver.selectDisposition(
@@ -3322,7 +3521,11 @@ public final class TraceSessionLauncher {
         return new TraceRunFrameDriver.Step(
                 disposition, movieRow, terminalRow,
                 deferBoundaryCommit, commitDeferredBoundaryAfterClosure,
-                observedVblankCounterAdvance);
+                observedVblankCounterAdvance,
+                disposition == TraceRunFrameDriver.Disposition.TERMINAL_TAIL
+                        && entry != null && entry.runManifest() != null
+                        && entry.runManifest().terminalRowIsLagged(runTerminalTail.tailStart(),
+                                movie.getFrameCount(), movieRow));
     }
 
     private void prepareRunFrameHardwareTiming(
@@ -3532,6 +3735,19 @@ public final class TraceSessionLauncher {
         }
     }
 
+    private boolean runDriverOwnsLoadRow() {
+        if (activeRunDisposition == TraceRunFrameDriver.Disposition.SOURCE_LOAD_ROW) {
+            return true;
+        }
+        // A level member can include the next title card before its last
+        // physical row. The frame driver has already installed that row's
+        // queue events. A locked title runs its own object and queue pass.
+        // Only an actual uncovered interval can discard that schedule.
+        return (activeRunDisposition == TraceRunFrameDriver.Disposition.SHARED_GAP
+                || activeRunDisposition == TraceRunFrameDriver.Disposition.GAMEPLAY_SHARED)
+                && runHardwareTiming != null && runHardwareTiming.representsInitializationRow();
+    }
+
     /**
      * Selects represented hardware-timing authority before iteration
      * admission, so paused VBlank service and transition/title-card scans
@@ -3541,9 +3757,7 @@ public final class TraceSessionLauncher {
         if (fixture == null) {
             return;
         }
-        if (activeRunDisposition == TraceRunFrameDriver.Disposition.SOURCE_LOAD_ROW
-                || (activeRunDisposition == TraceRunFrameDriver.Disposition.SHARED_GAP
-                    && runHardwareTiming != null && runHardwareTiming.representsInitializationRow())) {
+        if (runDriverOwnsLoadRow()) {
             // The physical driver prepared this source row before production.
             // Re-beginning it here would reset service-boundary ordering.
             return;
@@ -3612,10 +3826,7 @@ public final class TraceSessionLauncher {
     }
 
     public void deactivateHardwareTimingForAdmission() {
-        if (fixture != null
-                && activeRunDisposition != TraceRunFrameDriver.Disposition.SOURCE_LOAD_ROW
-                && !(activeRunDisposition == TraceRunFrameDriver.Disposition.SHARED_GAP
-                    && runHardwareTiming != null && runHardwareTiming.representsInitializationRow())) {
+        if (fixture != null && !runDriverOwnsLoadRow()) {
             fixture.enterHardwareTimingGap();
         }
     }

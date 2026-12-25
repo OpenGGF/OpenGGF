@@ -26,10 +26,9 @@ Keyboard B and C action bindings are intentionally unbound by default. All
 three Mega Drive actions act as jump buttons during platforming gameplay when
 bound.
 
-In Sonic 2, these Player 2 bindings control the configured sidekick/manual-input
-path; they do not enable the ROM's native two-player/competition mode. Human-P2
-competition gameplay, including its monitor-break branch, is not currently
-available.
+In Sonic 2, outside Competition, these Player 2 bindings control the configured
+sidekick/manual-input path. In Competition (2 PLAYER on the title) they control
+Tails.
 
 ## Continue screens
 
@@ -76,8 +75,71 @@ connected pad:
 | North face button | Y | Triangle | Toggle debug movement mode (`debug.keys.debugMode`) when `debug.flags.debugView` is enabled |
 | Left bumper | LB | L1 | Hold to rewind live gameplay (`rewind.liveKey`) |
 | Right bumper | RB | R1 | Advance one frame while paused (`debug.keys.frameStep`) |
+| Left trigger | LT | L2 | [Heroes mode](#heroes-mode): take control of the previous team member |
+| Right trigger | RT | R2 | [Heroes mode](#heroes-mode): take control of the next team member |
 | Back button | View | Select | Open/close the per-game options panel on the main menu (stands in for `Tab` in that flow only) |
 | Start | Start | Options | Pause / unpause (`input.pause`, same as Enter -- shows the top-right `PAUSE` plate and halts audio). Keyboard Player 1 Start uses this same pause. |
+
+## Level select
+
+On the **Sonic 1** title screen, press **Up, Down, Left, Right**. REV01
+also accepts the Japanese code, **Up, Down, Down, Down, Left, Right**.
+Release Down between taps. When you hear the ring, hold **A** and press
+**Start**.
+
+In **Sonic 2**, go to **Options → Sound Test**. Play **19, 65, 09, 17**
+in order with **B** or **C**. The ring sounds when you play **17**.
+Press **Start** on the Sound Test row to return to the title, then hold
+**A** and press **Start** on **1 Player**. In Level Select, play
+**04, 01, 02, 06** on the Sound Test row for all seven emeralds. The
+emerald jingle confirms the code.
+
+If you play **01, 01, 02, 04** for 15 continues first, Oil Ocean keeps
+playing until reset, just as on the cartridge. You can still unlock
+level select, but you won't hear the ring.
+
+In **Sonic 3 & Knuckles**, the bundled **MICA and TALON** mod includes the
+full version of *Run Into the Sunshine*. Enable the mod, set MICA or TALON
+as your default leader and open Level Select. With debug tools enabled,
+press **F9** during a level. Press **Up** from the first row to reach
+**Sound Test**. From **00**, tap **A** twice and **Right** five times to
+reach **25**, then press **C**. The title screen plays a shorter version.
+
+These are Mega Drive buttons. On the keyboard, A defaults to Space and
+Start to Enter. Bind B or C to play sounds, or use a [gamepad](#gamepads).
+
+[Knuckles in Sonic 2](#knuckles-in-sonic-2-title-and-sound-test-codes)
+has its own title code.
+
+## ROM item placement
+
+In **Sonic 2** Level Select, play `01, 09, 09, 02, 01, 01, 02, 04` in
+the Sound Test. For chip-backed Knuckles in Sonic 2, play
+`01, 09, 09, 04, 01, 00, 01, 08`.
+A ring confirms either code. Debug stays unlocked for the session.
+Hold Genesis A through a level load to arm placement. In the act, B enters
+and exits placement, A cycles items and C places one. Tap a direction to
+nudge the cursor, or hold it to accelerate after a short delay. Hold A and
+press C to cycle backward.
+
+In **Sonic 1**, tap Genesis C twice at the title, then press Up, Down, Left,
+Right. Hold A as the level loads to arm placement. The
+[level select codes](#level-select) work without the C presses.
+
+In **Sonic 3 & Knuckles**, tap Left three times, Right three times, then Up
+three times while hanging from the Angel Island Act 1 vine. Repeat the code
+on a Mushroom Hill pulley lift to unlock debug. Hold A through a subsequent
+level load. Sonic 1 and Sonic 3 & Knuckles use the same placement buttons as
+Sonic 2.
+
+In **Sonic CD**, press Down, Down, Down, Left, Right, A at the title to open
+the Sound Test. Enter FM 40, PCM 12, DA 11 and press Start. Once back in a stage, B enters or leaves placement, A advances the selection
+and C places the current item. The cursor accelerates from the first held
+direction frame. The debug controller also reads Start to cycle back when
+Start unpauses a stage.
+
+**Level debug mode** defaults to **ROM placement**. Choose **Engine free-fly**
+to use the existing D or north face button shortcut with **Debug tools** enabled.
 
 ## Rewind
 
@@ -93,6 +155,45 @@ Visual Trace Test Mode uses the same default key through `debug.traceRewind.key`
 | Shift + R | Rewind at double speed |
 
 Either left or right modifier works; holding both restores normal rewind speed.
+
+## Heroes mode
+
+Turn on **Heroes mode** in **Settings → Gameplay** (`characters.heroesMode`).
+With a sidekick team, you can then take control of another team member during a
+level. The member you leave behind follows as a CPU sidekick.
+
+| Key | Gamepad | Action |
+|-----|---------|--------|
+| A | Left trigger (LT/L2) | Take control of the previous team member (`characters.heroesSwitchBackKey`) |
+| S | Right trigger (RT/R2) | Take control of the next team member (`characters.heroesSwitchForwardKey`) |
+
+Heroes mode needs sidekicks. Sonic 2 and Sonic 3&K have their own; Sonic 1 and
+Sonic CD need **Borrow from** in Game Setup or a mod that adds characters. Settings
+greys the switch out when the selected game has no sidekicks. Switching is off
+during trace replay and recording, in Competition and Time Attack, and in special
+and bonus stages.
+
+A switch skips members that cannot take over right now, such as one that is hurt,
+respawning or riding an object. If nobody can, the press waits about a third of a
+second and then gives up with the game's error sound. The camera pans to the new
+leader, or cuts when it is far away.
+
+Rings, lives and score belong to the team. The HUD's life icon shows the member
+you control when the game has an icon for that character: Sonic, Tails and
+Knuckles in Sonic 3&K, and Sonic and Tails in Sonic 2. Other characters keep the
+icon of the character you started with. A shield moves to the member you
+control; invincibility and speed shoes stay with the member who collected them.
+Air countdowns follow their bodies when you switch.
+
+When the member you control turns Super, the whole team does; a CPU follower
+cannot start it. Every member takes its own Super or Hyper form when its
+emeralds allow it, with its own colours. A member without a form, such as Tails
+with only the Chaos Emeralds, gets Super invincibility and a gold shield.
+Everyone reverts together when the rings run out. If switching stops, as in a
+bonus stage or when a recording starts, the members you are not controlling
+leave their Super state and the one you control keeps its own form.
+
+Changing the setting applies from the next game.
 
 ## Zone Navigation
 
@@ -177,6 +278,7 @@ five seconds for accepted writes to finish.
 |-----|--------|
 | D | Toggle free-fly debug mode (move camera freely with arrow keys) |
 | C | Reload at the furthest-right checkpoint in this act, initializing destination events without losing a life. |
+| *(unbound)* | Flip `audio.fmCore` between `fast` and `accurate` live for A/B listening (`debug.keys.fmCoreToggle`; requires **Debug tools**, honours configured chords, does not overwrite `config.yaml`) |
 
 The `D` mode is the engine's free-fly debug movement capability. It is not Sonic
 2's native `Debug_placement_mode`: ring/item placement and the other level-wide
@@ -256,9 +358,13 @@ the engine tabs. Settings and text editors expose full manually scrollable Detai
 the north controller button. Numeric values use a numeric keypad; Up from a path
 field opens the file browser. Mods requires explicit Apply to save drafts.
 
+### Returning to the master title
+
 During a game, tap **Escape** to see the *Hold to return to games* toast at the top
 of the screen; hold it for one second to return to the master title. At the
 master title Escape is Back: it returns to the game card, then opens **Quit OpenGGF?**.
+
+### Paused games
 
 Sonic 1, Sonic 2 and Sonic 3 & Knuckles games are paused rather than closed: the game
 freezes and smoothly shrinks into a **Paused** card, showing the moment you left,
@@ -291,6 +397,8 @@ example, to open their own pause menu). While one is running, a tap reaches the 
 and shows no toast; the toast appears once Escape has been held for a quarter of a
 second, and the full one-second hold still returns to the master title.
 
+### Editor command menu
+
 The experimental level editor opens its command menu with F1 or controller
 Menu (Start/Options). The north button opens the brush library. Directions choose
 a command, Confirm executes it, and Back closes the menu. It includes placement, hierarchy/focus, library/filter,
@@ -310,4 +418,4 @@ On the sound-test row, A increments the sound number; B or C plays it. Play
 **1, 6, 7, 7, 7, 2, 1, 6** to enable all seven emeralds for the selected gameplay
 start. Super Knuckles still requires at least 50 rings and a fresh jump-button
 press while airborne. A second jump button can be pressed while the first is held.
-Native ROM debug placement and its code are not implemented.
+The placement code is listed under [ROM item placement](#rom-item-placement).
