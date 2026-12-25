@@ -180,6 +180,8 @@ matching area heading; see the
   game in the downloaded packages.
 - Custom levels show spikes, springs and badniks in Sonic 2 and Sonic 3 & Knuckles
   with their usual colours.
+- The questions of the setup guide can be answered with the keys or a controller
+  while the mouse rests on them.
 - Accented capital letters are as tall as plain ones in menus.
 - Custom Sonic 3 & Knuckles levels keep their score labels and terrain colours
   when they load while another level is still fading in.

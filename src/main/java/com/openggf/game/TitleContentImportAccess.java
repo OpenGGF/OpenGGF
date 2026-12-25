@@ -14,6 +14,11 @@ public final class TitleContentImportAccess {
         return screen != null && screen.acceptsContentDrop();
     }
 
+    /** Whether the title itself is still to come, behind its first fade or the setup guide. */
+    public static boolean acceptsDropLater(MasterTitleScreen screen) {
+        return screen == null || screen.acceptsContentDropLater();
+    }
+
     public static void openMods(MasterTitleScreen screen) { Objects.requireNonNull(screen).openModManager(); }
 
     public static void openModFile(MasterTitleScreen screen, java.nio.file.Path file) {

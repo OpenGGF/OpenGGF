@@ -698,7 +698,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					public void closed() { if (!contentImportShutdown && editorQuitView == null) editorProjects.restoreView(); }
 				});
 		this.contentImportWindow = new ContentImportWindowBridge(files -> { if (!spriteStudio.drop(files)) contentImportScreen.drop(files); },
-				this::contentImportBlockedReason, message -> {
+				this::contentImportBlockedReason, this::titleAhead, message -> {
 					LOGGER.info(message);
 					levelEditorController.setStatus(message);
 				});
@@ -5059,6 +5059,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN && takesFilesAtTitle()
 				&& TitleContentImportAccess.acceptsDrop(masterTitleScreen)) return null;
 		return com.openggf.i18n.UiMessages.text("import.blocked.other_screen");
+	}
+
+	/** The legal notice and the setup guide of a first start: a level that a friend sent is dropped there as well. */
+	private boolean titleAhead() {
+		return takesFilesAtTitle() && (getCurrentGameMode() == GameMode.LEGAL_DISCLAIMER
+				|| getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
+				&& (graphicsManager.getFadeManager().isActive() || TitleContentImportAccess.acceptsDropLater(masterTitleScreen)));
 	}
 
 	private boolean globalShortcutInputClaimed() {

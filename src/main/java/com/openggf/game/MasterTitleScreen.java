@@ -3596,6 +3596,10 @@ public class MasterTitleScreen {
                 && playbackBrowser == null && catalogLoad == null;
     }
 
+    boolean acceptsContentDropLater() {
+        return state == State.INACTIVE || state == State.FADE_IN || setupGuide != null;
+    }
+
     public interface ModManagerView {
         default void close() { }
         default Image screenshot() { return null; }

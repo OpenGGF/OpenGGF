@@ -619,6 +619,20 @@ class TestMenuSetupGuide {
                 "the second row, below Automatic, is the first catalog language");
     }
 
+    @Test void aRestingPointerOnAPromptLeavesTheKeysInCharge() {
+        var config = config();
+        var guide = guide(config, new SetupGuideSession(false), false);
+        var input = keyboard(config);
+        key(guide, input, GLFW_KEY_ESCAPE);
+        for (int press : new int[] {GLFW_KEY_DOWN, GLFW_KEY_ENTER}) {
+            guide.render(new TestHubDialogGeometry.Recorder().font, 320);
+            guide.pointer(160, 115, false, false, false, 0);
+            key(guide, input, press);
+        }
+        assertNotNull(guide.outcome(), "The middle of the window is on the first choice");
+        assertEquals(MenuSetupGuide.Exit.SKIPPED, guide.outcome().exit());
+    }
+
     @Test void keptProgressRestoresTheStepByNameIncludingTheLanguageStep() {
         available.put("s2", dir.resolve("s2.gen"));
         var config = config();
