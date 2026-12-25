@@ -6,7 +6,6 @@ import com.openggf.data.RomFingerprint;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomIdentityTable;
 import com.openggf.data.RomImageCatalogue;
-import com.openggf.game.GameId;
 import com.openggf.io.ModAssetSnapshot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.ModLimitExceededException;
@@ -54,12 +53,8 @@ record WorkerPayload(boolean hub, SessionSettings settings, List<ModDescriptor> 
                 var read = mod.containsCode() ? null : ContentImportService.readPackage(
                         mod.jarPath(), mod.manifest(), source, ModInputLimits.production());
                 if (read != null && read.sharedLevel()
-                        && SessionPlan.GAMES.stream().anyMatch(game -> game.name().equalsIgnoreCase(mod.manifest().baseGame()))) {
-                    var info = read.shareInfo();
-                    card = new SharedLevelCard(mod.sha256(), mod.manifest().id(), GameId.fromCode(mod.manifest().baseGame()),
-                            info.title(), info.author(), info.description(), read.campaignLevelCount(),
-                            info.remixAllowed() && info.remixProjectEntry() != null, read.cover());
-                }
+                        && SessionPlan.GAMES.stream().anyMatch(game -> game.name().equalsIgnoreCase(mod.manifest().baseGame())))
+                    card = read.card();
             }
             answer = card == null ? SessionWire.LevelAnswer.OTHER_PACKAGE : SessionWire.LevelAnswer.LEVEL;
         } catch (IOException refused) {

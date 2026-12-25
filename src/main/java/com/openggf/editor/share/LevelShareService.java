@@ -606,25 +606,22 @@ public final class LevelShareService {
         }
     }
 
-    /** Inspects {@code share-info.json} from an already-validated package. */
-    public Optional<ShareInfo> inspectShareInfo(com.openggf.io.SnapshotModAssetRoot assets) throws IOException {
+    /** Inspects {@code share-info.json} from an already-validated {@link PackedModAssetRoot}. */
+    public Optional<ShareInfo> inspectShareInfo(PackedModAssetRoot assets) throws IOException {
         Objects.requireNonNull(assets, "assets");
-        if (!assets.validatedEntryNames().contains(SHARE_INFO_ENTRY)) {
-            return Optional.empty();
-        }
-        byte[] bytes = assets.readBounded(SHARE_INFO_ENTRY, ModInputLimits.production().maxMetadataBytes());
-        return Optional.of(parseShareInfo(bytes));
+        return assets.validatedEntryNames().contains(SHARE_INFO_ENTRY) ? Optional.of(readShareInfo(assets)) : Optional.empty();
     }
 
-    /** Reads the embedded {@code cover.png} inside a shared mod JAR if present. */
-    public Optional<PixelImage> readCover(com.openggf.io.SnapshotModAssetRoot assets) throws IOException {
-        Objects.requireNonNull(assets, "assets");
-        if (!assets.validatedEntryNames().contains(COVER_ENTRY)) {
-            return Optional.empty();
-        }
+    /** Reads the {@code share-info.json} that the package holds. */
+    public ShareInfo readShareInfo(ModAssetRoot assets) throws IOException {
+        return parseShareInfo(assets.readBounded(SHARE_INFO_ENTRY, ModInputLimits.production().maxMetadataBytes()));
+    }
+
+    /** Reads the {@code cover.png} that the package holds. */
+    public PixelImage readCover(ModAssetRoot assets) throws IOException {
         byte[] bytes = assets.readBounded(COVER_ENTRY, SpritePictures.MAX_PNG_BYTES);
         SpritePictures.inspectHeader(bytes);
-        return Optional.of(PngCodec.decode(bytes));
+        return PngCodec.decode(bytes);
     }
 
     /**

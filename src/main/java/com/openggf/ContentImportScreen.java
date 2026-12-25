@@ -31,10 +31,10 @@ import java.util.concurrent.Executor;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_UP;
+import static com.openggf.platform.Keys.GLFW_KEY_DOWN;
+import static com.openggf.platform.Keys.GLFW_KEY_LEFT;
+import static com.openggf.platform.Keys.GLFW_KEY_RIGHT;
+import static com.openggf.platform.Keys.GLFW_KEY_UP;
 
 /**
  * Shared import landing page. The host queues GLFW drops and calls this screen on
@@ -665,7 +665,7 @@ public final class ContentImportScreen implements AutoCloseable {
                 : pending != null ? UiMessages.text("menu.contentimportscreen.inspecting_content")
                 : conflictNonEditor ? UiMessages.text("share.import.conflict_non_editor")
                 : unplayable ? UiMessages.text("share.import.no_isolation")
-                : missingMedia ? SharedLevels.needsRom(selectedGame)
+                : missingMedia ? ContentImportService.needsRom(selectedGame)
                 : updateAvailable ? UiMessages.text("share.import.replaces_older")
                 : sameBytes ? UiMessages.text("share.import.already_in_mods")
                 : candidate != null ? UiMessages.text("menu.contentimportscreen.from") + singleLine(candidate.source().getFileName() == null

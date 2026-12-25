@@ -69,7 +69,7 @@ public final class ContentImportService {
     public static final class ImportException extends IOException implements ShareUserMessages.LocalizableFailure {
         public enum Kind {
             WRONG_FILE, SYMLINK, DAMAGED_ARCHIVE, MISSING_MANIFEST, INVALID_MANIFEST,
-            ALREADY_INSTALLED, MOD_LIMIT_REACHED, TOO_BIG, AUDIO_DAMAGED, AUDIO_TOO_BIG, ZIPPED_MOD
+            ALREADY_INSTALLED, MOD_LIMIT_REACHED, TOO_BIG, AUDIO_DAMAGED, AUDIO_TOO_BIG, ZIPPED_MOD, WITHDRAWN
         }
 
         private final Kind kind;
@@ -100,6 +100,7 @@ public final class ContentImportService {
                 case AUDIO_DAMAGED -> messages.text("share.error.audio_damaged");
                 case AUDIO_TOO_BIG -> messages.text("share.error.audio_too_big");
                 case ZIPPED_MOD -> messages.text("share.error.import_zipped_mod");
+                case WITHDRAWN -> messages.text("menu.isolated.rejected");
             };
         }
     }
@@ -269,11 +270,26 @@ public final class ContentImportService {
                 read.campaignLocalKey(), read.campaignLevelCount(), sharedStatus);
     }
 
+    /** Names the missing ROM and the folder that is searched for it. */
+    public static String needsRom(GameId game) {
+        return UiMessages.text("share.import.needs_rom", Map.of("game", LevelShareCheck.localizedGameName(game),
+                "folder", com.openggf.data.RomImageCatalogue.scannedDirectory(
+                        com.openggf.game.GameServices.configuration()).toString()));
+    }
+
     /** A package that passed every check an import makes. The last three say something of a level without code only. */
     public record ReadPackage(ModDescriptor descriptor, LevelShareService.ShareInfo shareInfo,
                               com.openggf.platform.image.PixelImage cover,
                               String campaignLocalKey, int campaignLevelCount) {
         public boolean sharedLevel() { return campaignLocalKey != null; }
+
+        /** What a player sees of a shared level. */
+        public SharedLevelCard card() {
+            var manifest = descriptor.manifest();
+            return new SharedLevelCard(descriptor.sha256(), manifest.id(), GameId.fromCode(manifest.baseGame()),
+                    shareInfo.title(), shareInfo.author(), shareInfo.description(), campaignLevelCount,
+                    shareInfo.remixAllowed() && shareInfo.remixProjectEntry() != null, cover);
+        }
     }
 
     /** Checks an opened package. Also runs in the worker that reads a shared level for a player. */
@@ -309,8 +325,8 @@ public final class ContentImportService {
         com.openggf.platform.image.PixelImage cover = null;
         if (names.contains(LevelShareService.SHARE_INFO_ENTRY)) {
             var shareService = new LevelShareService();
-            shareInfo = shareService.inspectShareInfo(assets).orElse(null);
-            cover = shareService.readCover(assets).orElse(null);
+            shareInfo = shareService.readShareInfo(assets);
+            if (names.contains(LevelShareService.COVER_ENTRY)) cover = shareService.readCover(assets);
         }
         // Decide "no code" strictly from validated package contents and manifest entrypoint, never from share-info.
         if (code || manifest.entrypoint() != null || shareInfo == null || manifest.campaign() == null)

@@ -1,5 +1,6 @@
 package com.openggf.isolation;
 
+import com.openggf.ContentImportService;
 import com.openggf.ModManagerScreenHost;
 import com.openggf.ModManagerScreenHost.Pointer;
 import com.openggf.audio.AudioManager;
@@ -435,7 +436,7 @@ public final class SessionScreen implements MasterTitleScreen.ModManagerView {
             if (availableGames().contains(card.game().romGame().identity())) play(entry, card);
             else locateRom = card.game().code();
         });
-        if (!availableGames().contains(card.game().romGame().identity())) message = SharedLevels.needsRom(card.game());
+        if (!availableGames().contains(card.game().romGame().identity())) message = ContentImportService.needsRom(card.game());
         if (library.removable(entry)) {
             action(UNINSTALL, () -> confirm(REMOVE_LEVEL, () -> change(() -> library.uninstall(entry), STORE_FAILED)));
         }
