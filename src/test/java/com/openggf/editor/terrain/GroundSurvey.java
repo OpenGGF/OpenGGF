@@ -31,9 +31,12 @@ import org.junit.jupiter.params.provider.EnumSource;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -177,7 +180,8 @@ final class GroundSurvey {
         Path directory = directory("acts");
         visit(game, (zone, act, level) -> {
             int size = level.getBlockPixelSize(), columns = 2048 / size, wide = level.getMap().getWidth(), high = level.getMap().getHeight();
-            for (int from = 0; from < wide; from += columns) {
+            // The pictures take far longer than the acts.
+            IntStream.range(0, (wide + columns - 1) / columns).map(part -> part * columns).parallel().forEach(from -> {
                 var picture = LevelPicture.scaled(LevelPicture.of(level, from * size, 0, columns * size, high * size, BACKDROP), 2);
                 for (var ring : level.getRings()) dot(picture, ring.x() / 2 - from * size / 2, ring.y() / 2, 0xFFE040);
                 for (var object : level.getObjects()) {
@@ -190,8 +194,9 @@ final class GroundSurvey {
                     for (int i = 0; i < size / 2; i += 4) { dot1(picture, x * size / 2 + i, y * size / 2); dot1(picture, x * size / 2, y * size / 2 + i); }
                     LevelPicture.label(picture, (from + x) + "," + y, x * size / 2 + 1, y * size / 2 + 1);
                 }
-                ImageIO.write(picture, "png", directory.resolve("%s-%02d-%d-%03d.png".formatted(game.code(), zone, act, from)).toFile());
-            }
+                try { ImageIO.write(picture, "png", directory.resolve("%s-%02d-%d-%03d.png".formatted(game.code(), zone, act, from)).toFile()); }
+                catch (IOException unwritten) { throw new UncheckedIOException(unwritten); }
+            });
         });
     }
 

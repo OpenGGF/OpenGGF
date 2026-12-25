@@ -31,9 +31,11 @@ final class EditorGroundSurvey {
         assumeTrue(rom != null, "needs the " + game.code() + " ROM");
         Path output = Path.of(System.getProperty("openggf.survey.dir", "target/ground-survey"), "editor").toAbsolutePath();
         try (var screen = new EditorCanvasScreen(rom.toPath(), 0, 0, 1280, 720, false, output)) {
-            var create = EditorProjectWorkspace.class.getDeclaredMethod("createFromStarter", GameId.class, EditorStarterTemplates.Template.class, String.class);
+            var create = EditorProjectWorkspace.class.getDeclaredMethod("createFromStarter", GameId.class, EditorStarterTemplates.Template.class, String.class,
+                    java.util.function.Consumer.class);
             create.setAccessible(true);
-            create.invoke(screen.engine.getEditorProjectWorkspace(), game, EditorStarterTemplates.Template.FLAT_GROUND, "Ground");
+            create.invoke(screen.engine.getEditorProjectWorkspace(), game, EditorStarterTemplates.Template.FLAT_GROUND, "Ground",
+                    (java.util.function.Consumer<String>) org.junit.jupiter.api.Assertions::fail);
             screen.engine.getEditorProjectWorkspace().tour().pause();
             assertNotNull(screen.engine.getEditorProjectWorkspace().document(), screen.controller.statusText());
             for (int[] window : new int[][] {{1280, 720}, {640, 448}, {320, 224}}) {
