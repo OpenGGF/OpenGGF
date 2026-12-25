@@ -208,7 +208,7 @@ public class MCZRotPformsObjectInstance extends AbstractObjectInstance
         // Zone determines which table, y_radius, and gating behavior to use.
         // s2.asm:53696 -- cmpi.b #mystic_cave_zone,(Current_Zone).w
         // services().currentZone() returns the ROM zone id.
-        int zoneId = services().currentZone();
+        int zoneId = com.openggf.level.AuthoredRules.homeZone(services());
         this.isMtz = (zoneId != Sonic2ZoneConstants.ROM_ZONE_MCZ);
 
         if (isMtz) {

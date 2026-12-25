@@ -352,7 +352,9 @@ class TestCreationRuntime {
             var manager=GameServices.level();
             int zone=manager.getGameModule().getZoneRegistry().resolveZoneKey(ZoneKey.mod("arena-test","arena")).orElseThrow();
             manager.loadZoneAndAct(zone,0,LevelLoadMode.PREVIEW_CAPTURE);
-            assertEquals(rules,com.openggf.level.AuthoredRules.settings(manager.getCurrentLevel()));
+            // A shared level also names the stage it was made from.
+            assertEquals(doc.playSettings(),com.openggf.level.AuthoredRules.settings(manager.getCurrentLevel()));
+            rules=doc.playSettings();
             assertEquals(20,session.player().getRingCount());
             assertFalse(com.openggf.level.AuthoredRules.tryGoal(manager.getObjectManager().getObjectServices()));
             assertFalse(manager.getLevelGamestate().isTimerPaused());

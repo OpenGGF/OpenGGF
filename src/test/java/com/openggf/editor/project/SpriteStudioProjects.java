@@ -21,8 +21,26 @@ public final class SpriteStudioProjects {
         return EditorProjectDocument.cloneLevel(TestEditorProjects.metadata(game, level), level);
     }
 
-    /** A project copied from a level of a running game. */
-    public static EditorProjectDocument copy(GameId game, Level level) { return EditorProjectDocument.cloneLevel(TestEditorProjects.metadata(game, level), level); }
+    /** A project copied from the level of the running game, with its moving tiles. */
+    public static EditorProjectDocument copy(GameId game, Level level) {
+        var manager = com.openggf.game.GameServices.level();
+        return EditorProjectDocument.cloneLevel(TestEditorProjects.metadata(game, level).withSettings(
+                SourceStages.settings(manager.getGameModule(), level, manager.getCurrentZone(), manager.getCurrentAct(), true)), level);
+    }
+
+    /** A place of the level where the game redraws a tile in play, the nearest to the left edge, or null. */
+    public static int[] movingPlace(EditorProjectDocument document) {
+        var moving = SourceStages.movingTiles(document.metadata().gameId(), document.metadata().settings().source());
+        var level = document.level();
+        int side = level.getChunksPerBlockSide();
+        for (int x = 0; x < level.getMap().getWidth() * side; x++) for (int y = 0; y < level.getMap().getHeight() * side; y++) {
+            int block = Byte.toUnsignedInt(level.getMap().getValue(0, x / side, y / side));
+            if (block >= level.getBlockCount()) continue;
+            var chunk = level.getChunk(level.getBlock(block).getChunkDesc(x % side, y % side).getChunkIndex());
+            for (int i = 0; i < 4; i++) if (moving.get(chunk.getPatternDesc(i & 1, i >> 1).getPatternIndex())) return new int[] {x * 16 + (i & 1) * 8 + 4, y * 16 + (i >> 1) * 8 + 4};
+        }
+        return null;
+    }
 
     private static final class Roomy extends TestEditorProjects.Fixture {
         Roomy(GameId game) {

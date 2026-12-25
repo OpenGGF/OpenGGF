@@ -33,7 +33,9 @@ import com.openggf.level.rings.RingSpawn;
 import com.openggf.level.rings.RingSpriteSheet;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Path;
 import java.util.List;
 
 import static com.openggf.control.PhysicalGamepad.*;
@@ -51,6 +53,8 @@ abstract class EditorCanvasTestBase {
     EditorInputHandler editor;
     EditorHud hud;
     InputHandler input;
+    /** Projects and the progress of the tour: what an earlier run left behind must not be on screen here. */
+    @TempDir Path home;
 
     @BeforeEach
     void setUp() {
@@ -61,7 +65,7 @@ abstract class EditorCanvasTestBase {
         controller = new LevelEditorController();
         // As in the engine: the cursor goes anywhere on the map, not only where the camera's corner does.
         controller.setCanvasNavigationSupplier(() -> true);
-        projects = new EditorProjectWorkspace(new Host(controller));
+        projects = new EditorProjectWorkspace(new Host(controller), home);
         controller.setProjects(projects);
         var level = new CanvasLevel();
         document = EditorProjectDocument.create(new EditorProjectMetadata(GameId.S2, "Canvas", 0, 0, "canvas-test", 64, 64,

@@ -5,6 +5,7 @@ import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.ground.GroundSession;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
+import com.openggf.editor.project.SourceStages;
 import com.openggf.game.GameId;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.MutableLevel;
@@ -188,6 +189,8 @@ public final class SpriteStudioWorkspace {
         if (spot != null) {
             // The tool, the colour and the choices in hand stay from one visit to the next.
             if (ground == null) ground = new GroundSession(document.level(), document.metadata().gameId() != GameId.S1, document.importedPatternSlots(), host.ground(), clipboard);
+            var stage = document.metadata().settings().source();
+            ground.moving(SourceStages.movingTiles(document.metadata().gameId(), stage), stage != null && stage.movingTiles());
             ground.open(spot[0], spot[1], spot[2]);
             return;
         }

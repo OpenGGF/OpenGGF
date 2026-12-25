@@ -1,11 +1,13 @@
 package com.openggf.mods.code;
 
+import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import com.openggf.game.modzone.ModPaletteClaim;
 import com.openggf.game.modzone.ModZoneHostMetadata;
 import com.openggf.game.modzone.ModZoneLevelData;
 import com.openggf.game.modzone.ModZoneRegistrationException;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.Sonic3kModZoneAdapter;
 import org.junit.jupiter.api.Test;
@@ -61,21 +63,28 @@ class TestS3kModZoneAdapter {
                 hostData(definition(2, null, claims))));
     }
 
-    /** What the editor can draw with art of its own shows in any level; the pieces of a stage's tiles do not. */
+    /** Springs work in every level; scenery drawn with a stage's own tiles only in a level made from an act that has them. */
     @Test
-    void sceneryDrawnWithItsStagesTilesIsKnown() {
-        var adapter = new Sonic3kModZoneAdapter(new com.openggf.game.sonic3k.Sonic3kGameModule());
-        for (var half : ModObjectZoneSet.values()) {
-            for (int spring : new int[] {0x07, 0x08, 0x01}) assertTrue(adapter.isDrawnOutsideItsStage(half, object(spring)));
-            for (int scenery : new int[] {0x2F, 0x2A, 0x51, 0x3C}) assertFalse(adapter.isDrawnOutsideItsStage(half, object(scenery)));
-        }
-        // $41 is Carnival Night's balloon in one half of the game and Sandopolis's light switch in the other.
-        assertTrue(adapter.isDrawnOutsideItsStage(ModObjectZoneSet.S3KL, object(0x41)));
-        assertFalse(adapter.isDrawnOutsideItsStage(ModObjectZoneSet.SKL, object(0x41)));
+    void sceneryDrawnWithItsStagesTilesNeedsThatStage() {
+        for (int zone = Sonic3kZoneIds.ZONE_AIZ; zone <= Sonic3kZoneIds.ZONE_DEZ; zone++)
+            for (int spring : new int[] {0x07, 0x08, 0x01}) assertTrue(works(zone, 1, spring), "zone " + zone + ", object " + spring);
+        // Angel Island's scenery and falling logs, and Hydrocity's doors.
+        assertTrue(works(Sonic3kZoneIds.ZONE_AIZ, 1, 0x2F));
+        assertFalse(works(Sonic3kZoneIds.ZONE_AIZ, 0, 0x2F));
+        assertTrue(works(Sonic3kZoneIds.ZONE_AIZ, 0, 0x2D));
+        assertFalse(works(Sonic3kZoneIds.ZONE_CNZ, 0, 0x2D));
+        assertTrue(works(Sonic3kZoneIds.ZONE_HCZ, 0, 0x3C));
+        assertFalse(works(Sonic3kZoneIds.ZONE_MGZ, 0, 0x3C));
+        // $41 is Carnival Night's balloon in one half of the game and the light switch of Sandopolis 2 in the other.
+        assertTrue(works(Sonic3kZoneIds.ZONE_CNZ, 0, 0x41));
+        assertFalse(works(Sonic3kZoneIds.ZONE_AIZ, 0, 0x41));
+        assertTrue(works(Sonic3kZoneIds.ZONE_SOZ, 1, 0x41));
+        assertFalse(works(Sonic3kZoneIds.ZONE_SOZ, 0, 0x41));
     }
 
-    private static com.openggf.level.objects.ObjectSpawn object(int id) {
-        return new com.openggf.level.objects.ObjectSpawn(0, 0, id, 0, 0, false, 0);
+    private static boolean works(int zone, int act, int id) {
+        return new Sonic3kModZoneAdapter(new com.openggf.game.sonic3k.Sonic3kGameModule()).runsOutsideItsStage(
+                ModObjectZoneSet.valueOf(S3kZoneSet.forZone(zone).name()), new ModLevelSettings.SourceStage(zone, act, false), id);
     }
 
     @Test

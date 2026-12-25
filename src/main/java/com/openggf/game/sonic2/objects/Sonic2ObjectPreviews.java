@@ -67,14 +67,14 @@ final class Sonic2ObjectPreviews {
             case Sonic2ObjectIds.GRABBER -> "grabber";
             case Sonic2ObjectIds.CHOP_CHOP -> "chopchop";
             case Sonic2ObjectIds.SPIKER -> "spiker";
-            case Sonic2ObjectIds.REXON -> "rexon";
+            case Sonic2ObjectIds.REXON, Sonic2ObjectIds.REXON2 -> "rexon";
             case Sonic2ObjectIds.SOL -> "sol";
             case Sonic2ObjectIds.WHISP -> "whisp";
             case Sonic2ObjectIds.GROUNDER_IN_WALL -> "grounder";
             case Sonic2ObjectIds.NEBULA -> "nebula";
             case Sonic2ObjectIds.TURTLOID -> "turtloid";
             case Sonic2ObjectIds.BALKIRY -> "balkiry";
-            case Sonic2ObjectIds.CLUCKER -> "clucker";
+            case Sonic2ObjectIds.CLUCKER, Sonic2ObjectIds.CLUCKER_BASE -> "clucker";
             case Sonic2ObjectIds.CRAWL -> "crawl";
             case Sonic2ObjectIds.BUTTON -> "button";
             case Sonic2ObjectIds.BREAKABLE_BLOCK -> "breakable_block";

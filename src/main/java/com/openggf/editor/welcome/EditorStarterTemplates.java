@@ -5,6 +5,7 @@ import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectLevel;
 import com.openggf.editor.project.EditorProjectMetadata;
 import com.openggf.editor.project.EditorProjectRuntimeModule;
+import com.openggf.editor.project.SourceStages;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
@@ -12,7 +13,6 @@ import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.game.modzone.ModLevelSettingsProvider;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import com.openggf.game.modzone.ModZoneRegistrationException;
-import com.openggf.game.modzone.ModZoneStockObjects;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
 import com.openggf.i18n.UiMessages;
@@ -157,12 +157,13 @@ public final class EditorStarterTemplates {
         int startX = 96;
         int startY = template == Template.EMPTY ? Math.min(256, maxY) : FLOOR_Y - 32;
 
-        ModLevelSettings settings = resolveStarterSettings(module, zone, act);
+        ModLevelSettings settings = SourceStages.settings(module, authoringLib, zone, act, false);
         EditorProjectMetadata metadata = new EditorProjectMetadata(
                 game, resolvedName, zone, act, sourceFingerprint,
                 startX, startY, 0, maxX, 0, maxY,
                 exportMusic(module.getZoneRegistry().getMusicReference(zone, act)), family, settings);
 
+        SourceStages.settleColors(blank, metadata);
         EditorProjectDocument document = EditorProjectDocument.create(metadata, blank);
         MutableLevel level = document.level();
         int emptyBlock = Byte.toUnsignedInt(level.getMap().getValue(0, 0, 0));
@@ -211,7 +212,7 @@ public final class EditorStarterTemplates {
         Objects.requireNonNull(authoringLib, "authoringLib");
         Objects.requireNonNull(target, "target");
         Objects.requireNonNull(metadata, "metadata");
-        ModLevelSettings settings = resolveStarterSettings(module, zone, act);
+        ModLevelSettings settings = SourceStages.settings(module, authoringLib, zone, act, false);
         int emptyBlock = Byte.toUnsignedInt(target.getMap().getValue(0, 0, 0));
         boolean s3kHost = metadata.objectZoneSet() != null;
         // Raw blank levels ("New blank level") must retain every native pattern untouched and keep
@@ -223,7 +224,7 @@ public final class EditorStarterTemplates {
     }
 
     /** Selects the chosen zone's own stock scroll handler when the host's custom-level settings support it. */
-    static ModLevelSettings resolveStarterSettings(GameModule module, int zone, int act) {
+    public static ModLevelSettings resolveStarterSettings(GameModule module, int zone, int act) {
         var provider = module.getModLevelSettingsProvider();
         if (provider == null) return ModLevelSettings.DEFAULT;
         List<ModLevelSettingsProvider.StockScrollOption> options = provider.stockScrollSources();
@@ -251,7 +252,7 @@ public final class EditorStarterTemplates {
      * and "Make a project from the level on screen" ({@code EditorProjectWorkspace.adoptLevelOnScreen}):
      * clones the stock act strictly (preserving {@link EditorProjectLevel#copyOf}'s rejection of
      * native-only mechanics such as Sonic 1 loop-flag collision remaps), drops stock objects that
-     * only work in their original stage ({@link ModZoneStockObjects}), and validates playability
+     * only work in their original stage ({@link SourceStages#works}), and validates playability
      * through {@link EditorProjectRuntimeModule#prepare}. Acts that cannot run outside their
      * original game (such as Sonic 1 Green Hill / Star Light loops) become a fresh playable flat
      * starter level in the same zone's style, tiles, palettes, background, and scroll.
@@ -273,8 +274,7 @@ public final class EditorStarterTemplates {
             int[] start = source instanceof com.openggf.game.internal.NativeProjectLevel nativeLevel
                     ? nativeLevel.nativeProjectStart() : zones.getStartPosition(zone, act);
             ModObjectZoneSet family = objectFamily(module.getGameId(), source);
-            ModLevelSettings settings = source instanceof com.openggf.game.internal.NativeProjectLevel
-                    ? ModLevelSettings.DEFAULT : resolveStarterSettings(module, zone, act);
+            ModLevelSettings settings = SourceStages.settings(module, source, zone, act, true);
             var metadata = new EditorProjectMetadata(module.getGameId(), resolvedName, zone, act, fingerprint,
                     start[0], start[1], source.getMinX(), source.getMaxX(), source.getMinY(), source.getMaxY(),
                     exportMusic(zones.getMusicReference(zone, act)), family, settings);
@@ -283,9 +283,8 @@ public final class EditorStarterTemplates {
             copy.setLooks(LevelCreations.looks(source));
             StockCopyOutcome outcome = StockCopyOutcome.COPIED;
             if (!(source instanceof com.openggf.game.internal.NativeProjectLevel)) {
-                if (module.getModZoneAdapter() instanceof ModZoneStockObjects stock
-                        && copy.leaveOut(spawn -> spawn.objectKey() == null
-                                && !stock.runsOutsideItsStage(family, spawn.objectId()))) {
+                if (copy.leaveOut(spawn -> spawn.objectKey() == null
+                        && !SourceStages.works(module, family, settings.source(), spawn.objectId()))) {
                     outcome = StockCopyOutcome.TRIMMED;
                 }
                 EditorProjectRuntimeModule.prepare(module, copy, copy.metadata().startX(), copy.metadata().startY());
@@ -293,6 +292,8 @@ public final class EditorStarterTemplates {
             return new StockCopyResult(copy, outcome);
         } catch (IllegalArgumentException | ModZoneRegistrationException needsItsOwnGame) {
             var fresh = build(module, rawLibrary, zone, act, fingerprint, Template.FLAT_GROUND, resolvedName);
+            // It stands in for the stage, so what is built from the stage's tiles moves as it does there.
+            fresh.setMetadata(fresh.metadata().withSettings(SourceStages.settings(module, rawLibrary, zone, act, true)));
             return new StockCopyResult(fresh, StockCopyOutcome.FRESH);
         }
     }

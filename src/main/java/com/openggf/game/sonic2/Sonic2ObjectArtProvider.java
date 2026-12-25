@@ -1064,7 +1064,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.g
         }
 
         // Only register for HTZ
-        int zoneIndex = level.getZoneIndex();
+        int zoneIndex = com.openggf.level.AuthoredRules.homeZone(level);
         if (zoneIndex != Sonic2ZoneConstants.ROM_ZONE_HTZ) {
             return;
         }
@@ -1088,7 +1088,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.g
             return;
         }
 
-        int zoneIndex = level.getZoneIndex();
+        int zoneIndex = com.openggf.level.AuthoredRules.homeZone(level);
         if (zoneIndex != Sonic2ZoneConstants.ROM_ZONE_MTZ
                 && zoneIndex != 0x05) {
             return;

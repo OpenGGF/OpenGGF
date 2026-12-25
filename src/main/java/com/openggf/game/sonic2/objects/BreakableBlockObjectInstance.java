@@ -232,7 +232,7 @@ public class BreakableBlockObjectInstance extends BoxObjectInstance
         if (ctx == null || ctx.currentLevel() == null) {
             return CPZ_HALF_WIDTH;
         }
-        int zoneId = ctx.currentLevel().getZoneIndex();
+        int zoneId = com.openggf.level.AuthoredRules.homeZone(ctx.currentLevel());
         return zoneId == Sonic2Constants.ZONE_CHEMICAL_PLANT
                 ? CPZ_HALF_WIDTH
                 : HTZ_HALF_WIDTH;
