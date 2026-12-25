@@ -127,7 +127,8 @@ public final class EditorHud {
         boolean first = !library.seeded();
         library.offer(indices);
         var entries = controller.objectPalette().entries();
-        hotbar.retain(LibraryKind.OBJECT, value -> controller.isPlaceableObject(entries.get(value)));
+        // The first picture of another project comes before its own bar, and that project may have fewer sprites.
+        hotbar.retain(LibraryKind.OBJECT, value -> value < entries.size() && controller.isPlaceableObject(entries.get(value)));
         // A sprite deleted in the studio leaves the hand as well.
         if (!first && !controller.isPlaceableObject(entries.get(currentBrush(LibraryKind.OBJECT))))
             for (int slot : hotbar.slots(LibraryKind.OBJECT)) if (slot >= 0) { applyBrush(LibraryKind.OBJECT, slot); break; }
