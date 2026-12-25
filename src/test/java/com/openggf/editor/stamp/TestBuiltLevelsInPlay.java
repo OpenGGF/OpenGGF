@@ -25,6 +25,7 @@ import com.openggf.level.LevelObjectArt;
 import com.openggf.level.RecordedArt;
 import com.openggf.level.metadata.ObjectPreview;
 import com.openggf.level.metadata.ObjectPreviewProvider;
+import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
 import com.openggf.sprites.NativePositionOps;
@@ -251,6 +252,8 @@ class TestBuiltLevelsInPlay {
             var art = RecordedArt.install();
             String outcome = run(session, course, start, speed);
             var missing = art.take(own());
+            // Sonic 3's shields look for the plain one of the other games before they take their own pictures.
+            missing.remove(ObjectArtKeys.SHIELD);
             if (!missing.isEmpty()) return "has no picture for " + missing;
             if (outcome.startsWith("through")) return outcome + (speed == DASHING ? " after a spin dash" : "") + (tried.isEmpty() ? "" : ", not " + tried);
             tried.add(outcome);
