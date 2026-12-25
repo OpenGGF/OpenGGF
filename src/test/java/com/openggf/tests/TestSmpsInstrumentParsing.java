@@ -39,6 +39,26 @@ public class TestSmpsInstrumentParsing {
 
     @Test
     @RequiresRom(SonicGame.SONIC_2)
+    void aChangedSoundDriverStillLoadsMusicAndEffects() throws IOException {
+        byte[] image;
+        try (Rom source = new Rom()) {
+            assertTrue(source.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
+            image = source.readAllBytes();
+        }
+        // A rebuilt driver has another packed size in DecompressSoundDriver's MOVE.W #size,D7.
+        image[0xec051] ^= 0x10;
+        try (var rom = Rom.fromReader(RomByteReader.fromBytes(image), "changed Sonic 2 driver")) {
+            var loader = new Sonic2SmpsLoader(rom);
+            var song = loader.loadMusic(Sonic2Music.EXTRA_LIFE.id);
+            var effect = loader.loadSfx(Sonic2Sfx.LEAVES.id);
+            assertAll(
+                    () -> assertEquals(0, song.psgEnvelopeLength(5)),
+                    () -> assertEquals(0, effect.psgEnvelopeLength(6)));
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
     void musicAndEffectsResolvePsgTonesInDriverPointerOrder() {
         try (Rom rom = new Rom()) {
             assertTrue(rom.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
