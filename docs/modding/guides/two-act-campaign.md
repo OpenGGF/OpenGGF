@@ -5,7 +5,7 @@ without Java. Save each `.ogfproject`, open **Campaign levels**, append the rela
 project paths in order, and choose **Export playable campaign**. The generated
 manifest/JSON registers the existing multi-act runtime. **Play** in **Mods** starts
 it, and the final act leads back to the OpenGGF title. All acts share one host game and required team. See the
-[level editor guide](../../guide/creating/level-editor.md#campaigns-and-art-import)
+[level editor guide](../../guide/creating/level-editor-reference.md#campaigns-and-art-import)
 and [data-only manifest contract](../ggfmod.md#data-only-editor-campaigns).
 
 Place `openggf:authored-goal` in every act to use its native signpost/results

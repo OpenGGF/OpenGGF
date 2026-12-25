@@ -350,7 +350,7 @@ file through the content importer and saving it again preserves the reference;
 reopening/playtesting still requires the matching USA disc. The reference contains no media path or payload. Saved authoring snapshots can
 contain ROM-derived pixels; their original redistribution rights still apply. Zone, act and period selection creates a native stage copy.
 
-Use [Export native project](../guide/creating/level-editor.md#sonic-cd-native-projects)
+Use [Export native project](../guide/creating/level-editor-reference.md#sonic-cd-native-projects)
 to share source-backed edits in a folder or ZIP. The recipient opens the package in
 the content importer and supplies the matching disc. Packages carry `native-project.json`
 and load as editor projects. Separately authored CD zones use the flat mod level

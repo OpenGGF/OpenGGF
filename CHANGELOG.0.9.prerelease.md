@@ -164,14 +164,17 @@ matching area heading; see the
     Enemies walk on your blocks and turn at them. Pick what each sprite sounds like
     from a list you can listen to.
   - Give characters, enemies and objects a new look by drawing over them.
-  - Paint the ground and pull its shape up or down by hand, or use ready slopes.
+  - Draw ground that joins up by itself and looks like its zone, with slopes or
+    ledges. Place loops, hills, bridges and other ready-made pieces, or paint the
+    ground and pull its shape up or down by hand.
   - Set goals and rules for a level, such as a time limit, rings or enemies
     needed to finish, weather, darkness and low gravity.
-  - Drag, resize and box-select objects and rings directly on the level. Lay
-    rings in shapes, save stamps to reuse, and pick from a library of pictures.
-    Undo now also covers camera limits and resizing.
-  - Start from a template, follow a short tour, and recover unsaved work after
-    a crash.
+  - Drag, resize and box-select objects and rings directly on the level, and lock
+    or hide what's in the way. Lay rings in shapes, save stamps to reuse, and pick
+    from a library of pictures. Undo now also covers camera limits and resizing.
+  - See the whole level as a map, and where you ran in your last test play.
+  - Start from a template or one of the game's levels, and follow a short tour. The
+    project hub keeps your last five saves and recovers unsaved work after a crash.
   - Share a level as one file with a cover picture. A friend drops it on the
     window and plays; later it starts from **Play** in **Mods**, and New Game
     stays the original game. Bundle several levels into a campaign, add your own music,
