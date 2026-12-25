@@ -1549,6 +1549,12 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         paletteTimer = 3;
     }
 
+    /** Whether this player's form colours go to level line 0 rather than to a palette of their own. */
+    public boolean recoloursLevelLine() {
+        PaletteTarget target = resolvePaletteTarget(SONIC_PALETTE_INDEX);
+        return target != null && target.gpuLine() == SONIC_PALETTE_INDEX;
+    }
+
     @Override
     protected void updatePostRevertEffects() {
         if (paletteState == 2) {
