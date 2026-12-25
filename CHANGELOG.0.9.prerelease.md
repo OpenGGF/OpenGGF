@@ -173,9 +173,10 @@ matching area heading; see the
     or hide what's in the way. Lay rings in shapes, save stamps to reuse, and pick
     from a library of pictures. Undo now also covers camera limits and resizing.
   - See the whole level as a map, and where you ran in your last test play.
-  - Start from a template or one of the game's levels, and follow a short tour. The
-    project hub keeps your last five saves and recovers unsaved work after a crash.
-    Copied Sonic 1 and Sonic 2 levels keep their moving tiles.
+  - Start from a template in the look of any zone, or from a copy of one of the game's
+    levels, and follow a short tour. The new level has the zone's own scrolling
+    background, and a copy keeps its moving tiles. The project hub keeps your last five
+    saves and recovers unsaved work after a crash.
   - Share a level as one file with a cover picture. A friend drops it on the
     window and plays, for now only in the Linux download, where it runs in a
     protected process. Later it starts from **Play** in **Mods**, and New Game stays

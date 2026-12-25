@@ -187,8 +187,8 @@ An optional `source` names the stock stage the level's tiles come from:
 
 `zone` is the number the game's own level data has for the zone, and `act` counts from
 0. The host loads the pictures of that stage's objects, and they behave as they do
-there. With `movingTiles`, Sonic 1 and Sonic 2 also run the stage's tile animations and
-colour cycles. `steadyColors` lists the colours to leave out of those cycles, each as
+there. With `movingTiles`, the stage's tile animations and
+colour cycles run too. `steadyColors` lists the colours to leave out of those cycles, each as
 palette line × 16 + colour (0 to 63).
 Unknown members, coercions and unsupported sources fail. Default settings preserve flat/dry,
 unrestricted launches. Explicit runtime factories cannot also own scroll/water

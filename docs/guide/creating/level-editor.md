@@ -35,9 +35,9 @@ flowchart LR
 
 1. **Open the editor.** On the OpenGGF title, choose **Advanced**, then **Editor
    projects**. In a narrow window, **Advanced** is called **More**.
-2. **Pick a starting point.** Choose **New project**, pick a game, then pick
-   **Flat ground**. Press `F2` if you want to change the name. Then choose
-   **Start building**.
+2. **Pick a starting point.** Choose **New project**, then pick a game, a **Zone** you
+   like the look of, and **Flat ground**. Press `F2` if you want to change the name. Then
+   choose **Start building**.
 3. **Follow the tour.** It shows one small step at a time and moves on when you've
    done it. You can pause or skip it, and start it again later from the menu (`F1`).
 4. **Draw some ground.** Press `G`. Hold the left mouse button and drag to draw.
@@ -57,20 +57,20 @@ things out. You can't break anything.
 | Starting point | What you get |
 | --- | --- |
 | **Flat ground** | Easy flat ground with rings and a goal |
-| **Hills** | Rolling slopes made from the game's own blocks |
+| **Hills** | Rolling slopes, or steps to hop up where the zone has no slopes |
 | **Sky platforms** | Floating islands with rings and a goal |
 | **Loop run** | A fast run into a loop, then a goal (not in Sonic 1) |
 | **Empty** | Nothing yet |
 | **Copy a level from the game** | One of the game's own levels, to change as you like |
 
-The first five use the art of the game's first zone. For the look of another zone,
-copy one of its levels, or make a
-[new blank level](level-editor-reference.md#new-blank-level) from inside the editor.
+The **Zone** you choose gives your level its ground, objects, music and moving
+background. The pictures on the page show what you'll get. If a zone has no loop, **Loop
+run** gives you hills instead, and the page says so.
 
 Some levels can't be copied, such as the Sonic 1 ones with loops. The editor then
 offers **Start fresh in this style**: a new flat level with the same look and music.
-A copy keeps the look of its stage. In Sonic 1 and Sonic 2 its waterfalls and flowers keep
-moving, too. A few objects that can't work in a level of your own are left out.
+A copy keeps the look of its stage, and its waterfalls and flowers keep moving, too. A few
+objects that can't work in a level of your own are left out.
 
 ## Build
 
