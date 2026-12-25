@@ -450,7 +450,7 @@ public final class EditorProjectWorkspace {
         menu.showCustom(UiMessages.text("editor.welcome.hub.title"),
                 new ProjectHubScreen(recent, recoveries, trashCount, new ProjectHubScreen.Callbacks() {
                     @Override public void onNewProject() { beforeReplace(EditorProjectWorkspace.this::openNewProjectWizard); }
-                    @Override public void onOpenFile() { beforeReplace(EditorProjectWorkspace.this::openProjectForm); }
+                    @Override public void onOpenFile() { beforeReplace(() -> openProjectForm(EditorProjectWorkspace.this::openHub)); }
                     @Override public void onOpenProject(ProjectHubIndex.ProjectEntry entry) {
                         beforeReplace(() -> openFromHub(entry));
                     }
@@ -705,7 +705,7 @@ public final class EditorProjectWorkspace {
             actions.add(importLevel);
         }
         actions.add(action(UiMessages.text("editor.editor_project_workspace.new_blank_level_12gxxco"), UiMessages.text("editor.menu.editor_project_workspace.choose_a_game_zone_and_act_to_start_from"), () -> beforeReplace(this::chooseGame)));
-        actions.add(action(UiMessages.text("editor.editor_project_workspace.open_project_10m6ezn"), UiMessages.text("editor.menu.editor_project_workspace.load_a_saved_ogfproject_file"), () -> beforeReplace(this::openProjectForm)));
+        actions.add(action(UiMessages.text("editor.editor_project_workspace.open_project_10m6ezn"), UiMessages.text("editor.menu.editor_project_workspace.load_a_saved_ogfproject_file"), () -> beforeReplace(() -> openProjectForm(null))));
         if (document == null) actions.add(importLevel);
         if (document == null && host.nativeLayoutAvailable())
             actions.add(action(UiMessages.text("editor.editor_project_workspace.clone_native_layout_as_project_1yhjycb"), UiMessages.text("editor.menu.editor_project_workspace.copy_the_level_on_screen_into_a_new_project"), () -> io(host::cloneNativeLayout)));
@@ -850,12 +850,14 @@ public final class EditorProjectWorkspace {
                         source.metadata().withName(values.get("name"))))));
     }
 
-    private void openProjectForm() {
+    /** {@code onBack}: the page to return to without a file, or null to close. */
+    private void openProjectForm(Runnable onBack) {
         menu.showForm(UiMessages.text("editor.editor_project_workspace.open_editor_project_ewokws"), List.of(path("path", UiMessages.text("editor.editor_project_workspace.project_mexp15"), "projects/")), UiMessages.text("editor.editor_project_workspace.open_1gtii"), values -> io(() -> {
             var candidate = store.open(Path.of(values.get("path")));
             publishProject(candidate);
         }));
         menu.setFileChoice("path", FileDialogs.Kind.OPEN, UiMessages.text("editor.desktop.files.projects"), "ogfproject");
+        menu.onBack(onBack);
         menu.chooseNow("path");
     }
 

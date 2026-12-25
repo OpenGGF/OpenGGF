@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.openggf.editor.project.TestEditorProjectLifecycle.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /** Actual ROM documents with deterministic host I/O faults; gameplay is never mocked. */
 @Isolated
@@ -488,6 +489,28 @@ class TestEditorProjectWorkspace {
             choose(workspace, fixture.input, 0);
             assertEquals(EditorProjectMenu.Tone.ERROR, workspace.menu().actionView().tone());
             assertSame(opened, workspace.document());
+        } finally {
+            workspace.close();
+        }
+    }
+
+    @Test
+    void theHubIsStillThereWhenNoFileWasChosen() throws Exception {
+        var workspace = new EditorProjectWorkspace(start(GameId.S2), temporary);
+        var windows = new com.openggf.editor.FileWindowsForTests();
+        workspace.menu().useFileDialogs(() -> windows);
+        workspace.menu().onShow(shown -> { });
+        try {
+            workspace.openHub();
+            // Up to the row of buttons, whose last one opens a file.
+            pressMenu(workspace, fixture.input, GLFW_KEY_UP);
+            pressMenu(workspace, fixture.input, GLFW_KEY_LEFT);
+            pressMenu(workspace, fixture.input, GLFW_KEY_ENTER);
+            assertTrue(windows.waiting());
+            assertNull(workspace.menu().customPage());
+            windows.none(com.openggf.editor.FileDialogs.None.CANCELLED);
+            assertTrue(workspace.menu().isOpen());
+            assertInstanceOf(com.openggf.editor.welcome.ProjectHubScreen.class, workspace.menu().customPage());
         } finally {
             workspace.close();
         }

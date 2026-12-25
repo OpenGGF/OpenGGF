@@ -18,7 +18,7 @@ public final class EditorCanvasNavigation {
     private int nativeHeight = 224;
     private Frame frame;
     private boolean fullView;
-    private double pendingX, pendingY;
+    private double pendingX, pendingY, slid;
 
     public record Pan(double dx, double dy) {
         public boolean moved() { return dx != 0 || dy != 0; }
@@ -108,6 +108,14 @@ public final class EditorCanvasNavigation {
         requireFinite(screenDx, screenDy);
         pendingX += screenDx / zoom();
         pendingY += screenDy / zoom();
+        slid += Math.abs(screenDx) + Math.abs(screenDy);
+    }
+
+    /** How far the view was slid since the last call, in whole logical screen pixels. Zooming is not sliding. */
+    int consumeSlide() {
+        int whole = (int) slid;
+        slid -= whole;
+        return whole;
     }
 
     /** Steps through the supported scales while keeping the pointer's world point stationary. */
@@ -138,7 +146,7 @@ public final class EditorCanvasNavigation {
 
     public void reset() {
         zoomIndex = NATIVE_ZOOM_INDEX;
-        pendingX = pendingY = 0;
+        pendingX = pendingY = slid = 0;
     }
 
     private static void requireFinite(double x, double y) {
