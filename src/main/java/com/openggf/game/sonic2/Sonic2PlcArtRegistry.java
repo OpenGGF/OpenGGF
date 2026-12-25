@@ -174,6 +174,8 @@ public final class Sonic2PlcArtRegistry {
                 Sonic2ObjectArtKeys.OOZ_LAUNCHER_HORIZ, Sonic2ObjectArt::loadOOZLauncherHorizSheet);
         reg(Sonic2Constants.ART_NEM_OOZ_COLLAPSING_PLATFORM_ADDR,
                 Sonic2ObjectArtKeys.OOZ_COLLAPSING_PLATFORM, Sonic2ObjectArt::loadOOZCollapsingPlatformSheet);
+        reg(Sonic2Constants.ART_NEM_OOZ_SWING_PLAT_ADDR,
+                Sonic2ObjectArtKeys.OOZ_SWINGING_PLATFORM, Sonic2ObjectArt::loadOOZSwingPlatformSheet);
         reg(Sonic2Constants.ART_NEM_SPIKY_THING_ADDR,
                 Sonic2ObjectArtKeys.OOZ_SLIDING_SPIKE, Sonic2ObjectArt::loadOOZSlidingSpikeSheet);
         reg(Sonic2Constants.ART_NEM_PUSH_SPRING_ADDR,

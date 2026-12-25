@@ -10,6 +10,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.sonic2.S2SpriteDataLoader;
+import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
@@ -639,20 +640,14 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
 
         // Render anchor/base at pivot point (frame 2)
         if (mappings.size() > 2) {
-            SpriteMappingFrame anchorFrame = mappings.get(2);
-            if (anchorFrame != null && !anchorFrame.pieces().isEmpty()) {
-                renderPieces(graphicsManager, anchorFrame.pieces(), baseX, baseY, hFlip, vFlip);
-            }
+            renderFrame(mappings, 2, graphicsManager, baseX, baseY, hFlip, vFlip);
         }
 
         // Render chain links (frame 1) at calculated positions
         // Note: displayOnly flag affects behavior state, not rendering - chains still render
         if (mappings.size() > 1) {
-            SpriteMappingFrame chainFrame = mappings.get(1);
-            if (chainFrame != null && !chainFrame.pieces().isEmpty()) {
-                for (int i = 0; i < chainCount; i++) {
-                    renderPieces(graphicsManager, chainFrame.pieces(), chainX[i], chainY[i], hFlip, vFlip);
-                }
+            for (int i = 0; i < chainCount; i++) {
+                renderFrame(mappings, 1, graphicsManager, chainX[i], chainY[i], hFlip, vFlip);
             }
         }
 
@@ -662,10 +657,23 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
     private void renderPlatformFrame(List<SpriteMappingFrame> mappings, GraphicsManager graphicsManager,
                                      boolean hFlip, boolean vFlip) {
         if (mappings.size() > platformMappingFrame) {
-            SpriteMappingFrame platformFrame = mappings.get(platformMappingFrame);
-            if (platformFrame != null && !platformFrame.pieces().isEmpty()) {
-                renderPieces(graphicsManager, platformFrame.pieces(), x, y, hFlip, vFlip);
+            renderFrame(mappings, platformMappingFrame, graphicsManager, x, y, hFlip, vFlip);
+        }
+    }
+
+    private void renderFrame(List<SpriteMappingFrame> mappings, int index, GraphicsManager graphicsManager,
+                             int drawX, int drawY, boolean hFlip, boolean vFlip) {
+        // Obj15_Init (s2.asm:22466-22484): Oil Ocean points at its own art; the others at the level's tiles.
+        if (zoneConfig == ZoneConfig.OOZ && behaviorMode != BehaviorMode.TRAP) {
+            var renderer = getRenderer(Sonic2ObjectArtKeys.OOZ_SWINGING_PLATFORM);
+            if (renderer != null) {
+                renderer.drawFrameIndex(index, drawX, drawY, hFlip, vFlip);
             }
+            return;
+        }
+        SpriteMappingFrame frame = mappings.get(index);
+        if (frame != null && !frame.pieces().isEmpty()) {
+            renderPieces(graphicsManager, frame.pieces(), drawX, drawY, hFlip, vFlip);
         }
     }
 
