@@ -148,6 +148,7 @@ public final class EditorProjectLevel extends AbstractLevel implements RingObjec
         EditorProjectState base = EditorProjectState.capture(library);
         byte[] resized = resizeMap(base.map(), base.layers(), new LayoutSize(base.width(), base.height()),
                 new LayoutSize(width, height), (byte) emptyBlock);
+        if (base.layers() > 1) continueBackground(base.map(), base.layers(), new LayoutSize(base.width(), base.height()), resized, new LayoutSize(width, height));
         int pixelWidth = width * source.getBlockPixelSize(), pixelHeight = height * source.getBlockPixelSize();
         Set<Integer> removedObjects = new HashSet<>(), removedRings = new HashSet<>();
         if (shrinking && allowCrop) {
@@ -168,6 +169,24 @@ public final class EditorProjectLevel extends AbstractLevel implements RingObjec
     }
 
     record LayoutSize(int width, int height) { }
+
+    /** New places behind the level go on with the pattern of the background instead of showing nothing. */
+    private static void continueBackground(byte[] source, int layers, LayoutSize from, byte[] target, LayoutSize to) {
+        int across = 1, down = 1;
+        while (across < from.width() && !repeats(source, layers, from, across, 0)) across++;
+        while (down < from.height() && !repeats(source, layers, from, 0, down)) down++;
+        for (int y = 0; y < to.height(); y++) for (int x = 0; x < to.width(); x++) {
+            if (x < from.width() && y < from.height()) continue;
+            int sx = x < from.width() ? x : x % across, sy = y < from.height() ? y : y % down;
+            target[(y * layers + 1) * to.width() + x] = source[(sy * layers + 1) * from.width() + sx];
+        }
+    }
+
+    private static boolean repeats(byte[] map, int layers, LayoutSize size, int right, int down) {
+        for (int y = down; y < size.height(); y++) for (int x = right; x < size.width(); x++)
+            if (map[(y * layers + 1) * size.width() + x] != map[((y - down) * layers + 1) * size.width() + x - right]) return false;
+        return true;
+    }
 
     /** Copy the overlapping top-left rectangle of each plane at its new row stride. */
     static byte[] resizeMap(byte[] source, int layers, LayoutSize from, LayoutSize to, byte emptyBlock) {
