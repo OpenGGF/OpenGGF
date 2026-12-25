@@ -22,7 +22,10 @@ import com.openggf.game.modzone.ModZoneStockObjects;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.level.Level;
 import com.openggf.level.LevelObjectArt;
+import com.openggf.level.RecordedArt;
+import com.openggf.level.metadata.ObjectPreview;
 import com.openggf.level.metadata.ObjectPreviewProvider;
+import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
 import com.openggf.sprites.NativePositionOps;
@@ -270,28 +273,24 @@ class TestBuiltLevelsInPlay {
         var tried = new ArrayList<String>();
         for (int speed : game == GameId.S1 || course.flat() > 0 ? new int[] {RUNNING} : new int[] {RUNNING, DASHING}) for (int[] start : course.starts()) {
             GameServices.level().loadZoneAndAct(zone, act, LevelLoadMode.FULL);
-            if (tried.isEmpty()) {
-                var missing = missingArt();
-                if (!missing.isEmpty()) return "has no picture for " + missing;
-            }
+            var art = RecordedArt.install();
             String outcome = run(session, course, start, speed);
+            var missing = art.take(own());
+            // Sonic 3's shields look for the plain one of the other games before they take their own pictures.
+            missing.remove(ObjectArtKeys.SHIELD);
+            if (!missing.isEmpty()) return "has no picture for " + missing;
             if (outcome.startsWith("through")) return outcome + (speed == DASHING ? " after a spin dash" : "") + (tried.isEmpty() ? "" : ", not " + tried);
             tried.add(outcome);
         }
         return String.join("; ", tried);
     }
 
-    /** Rings have a painter of their own, and this platform cuts its picture out of the level. */
-    private static final java.util.Set<String> DRAWN_ELSEWHERE = java.util.Set.of("ring", "platform");
-
-    /** Objects of the level that are drawn with art the level did not load. */
-    private static java.util.Set<String> missingArt() {
-        var missing = new java.util.TreeSet<String>();
-        var registry = GameServices.level().getGameModule().createObjectRegistry();
-        var art = GameServices.level().getObjectRenderManager();
-        if (registry instanceof ObjectPreviewProvider previews) for (var object : GameServices.level().getCurrentLevel().getObjects())
-            for (var part : previews.objectPreview(object).parts()) if (!DRAWN_ELSEWHERE.contains(part.artKey()) && art.getRenderer(part.artKey()) == null) missing.add(registry.getPrimaryName(object.objectId()) + ": " + part.artKey());
-        return missing;
+    /** The art that the level loads for the sake of what is placed in it. */
+    private static java.util.Set<String> own() {
+        var level = GameServices.level();
+        if (!(level.getGameModule().createObjectRegistry() instanceof ObjectPreviewProvider previews)) return java.util.Set.of();
+        return level.getCurrentLevel().getObjects().stream().flatMap(object -> previews.objectPreview(object).parts().stream())
+                .map(ObjectPreview.Part::artKey).collect(java.util.stream.Collectors.toSet());
     }
 
     /** Runs right and jumps whenever nothing moves forward. */

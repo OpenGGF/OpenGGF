@@ -69,7 +69,8 @@ copy one of its levels, or make a
 
 Some levels can't be copied, such as the Sonic 1 ones with loops. The editor then
 offers **Start fresh in this style**: a new flat level with the same look and music.
-In every copy, objects that only work in their own level are left out.
+A copy keeps the look of its stage. In Sonic 1 and Sonic 2 its waterfalls and flowers keep
+moving, too. A few objects that can't work in a level of your own are left out.
 
 ## Build
 
@@ -247,7 +248,9 @@ Press `Ctrl+S` to save. Your level is one `.ogfproject` file. It shows up under
 | You threw a level away | Open **Trash** and put it back |
 | You want to try something wild | Press `F2` on the project and choose **Duplicate** |
 
-Getting old work back never replaces your saved file until you save.
+Getting old work back never replaces your saved file until you save. Scenes you make in
+[Stageplay](stageplay.md) are backed up the same way, and Stageplay offers them when you
+open it again.
 
 To leave, choose **Exit to title** in the menu. If you haven't saved, it asks first.
 

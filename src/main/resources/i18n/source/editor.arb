@@ -7213,6 +7213,18 @@
       }
     }
   },
+  "editor.hud.command_failed": "That did not work. Your project is still open.",
+  "@editor.hud.command_failed": {
+    "description": "Editor status line when a command from the editor's menu or tool wheel could not be carried out and gave no reason of its own. The project stays open."
+  },
+  "editor.level_settings.moving_tiles": "Moving tiles",
+  "@editor.level_settings.moving_tiles": {
+    "description": "Level setting, On or Off: whether the waterfalls, flowers and colour changes of the stage a level was copied from go on moving in play"
+  },
+  "editor.palette.changes_in_play": "Changes in play. Pick another colour and it stays that way.",
+  "@editor.palette.changes_in_play": {
+    "description": "Note beside a colour in the level palette that the game keeps changing in play, such as the shades of a waterfall. A colour the creator picks instead no longer changes"
+  },
   "editor.host.project_error": "Project error: {error}",
   "@editor.host.project_error": {
     "description": "Editor status line when an editor project operation failed. error is the exact diagnostic and stays untranslated.",

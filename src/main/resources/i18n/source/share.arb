@@ -687,10 +687,6 @@
   "@share.error.png_too_big": {
     "description": "User error when a PNG exceeds dimension, pixel count, or file size limits"
   },
-  "share.error.png_interlaced": "That kind of PNG can't be read. Save it again without interlacing.",
-  "@share.error.png_interlaced": {
-    "description": "User error when a user tries to import an Adam7 interlaced PNG"
-  },
   "share.error.png_damaged": "That PNG is damaged. Save it again and try once more.",
   "@share.error.png_damaged": {
     "description": "User error when a PNG file has corrupt chunks or truncated data"
@@ -840,7 +836,7 @@
       }
     }
   },
-  "share.result.friend_hint": "Your friend drops this file on the OpenGGF window and plays.",
+  "share.result.friend_hint": "Your friend drops this file on OpenGGF and plays.",
   "@share.result.friend_hint": {
     "description": "One-line instruction on the Share result page telling the creator what their friend does with the file"
   },
@@ -1163,6 +1159,24 @@
         "type": "int"
       },
       "after": {
+        "type": "int"
+      }
+    }
+  },
+  "share.import.picture_facts_same": "{width}x{height}, {frames, plural, one {{frames} frame} other {{frames} frames}}, {colors, plural, one {{colors} colour} other {{colors} colours}}",
+  "@share.import.picture_facts_same": {
+    "description": "Short fact line on the import screen for a dropped PNG picture that keeps all its colours: size, frames and number of colours",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "frames": {
+        "type": "int"
+      },
+      "colors": {
         "type": "int"
       }
     }

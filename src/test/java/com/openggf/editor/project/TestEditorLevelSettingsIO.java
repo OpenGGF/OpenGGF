@@ -126,6 +126,9 @@ class TestEditorLevelSettingsIO {
             "{\"background\":{\"zone\":0,\"act\":256}}",
             "{\"waterHeight\":\"100\"}", "{\"waterHeight\":1.5}", "{\"waterHeight\":32768}",
             "{\"waterHeight\":-32769}", "{\"waterHeight\":4294967296}",
+            "{\"source\":7}", "{\"source\":{\"zone\":0}}", "{\"source\":{\"zone\":0,\"act\":0,\"tiles\":true}}",
+            "{\"source\":{\"zone\":256,\"act\":0}}", "{\"source\":{\"zone\":0,\"act\":0,\"movingTiles\":1}}",
+            "{\"source\":{\"zone\":0,\"act\":0,\"movingTiles\":true,\"steadyColors\":[64]}}",
             "{\"team\":[]}", "{\"team\":{\"main\":\"sonic\",\"sidekicks\":\"tails\"}}",
             "{\"team\":{\"main\":false,\"sidekicks\":[]}}",
             "{\"team\":{\"main\":\"unqualified-unknown\",\"sidekicks\":[]}}",
@@ -151,7 +154,8 @@ class TestEditorLevelSettingsIO {
     @Test
     void bakedSettingsRoundTripThroughExportParserAndHostDataTransfer() throws Exception {
         var settings = new ModLevelSettings(new ModLevelSettings.StockScrollSource(0, 1), 192,
-                new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS)));
+                new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS)))
+                .withSource(new ModLevelSettings.SourceStage(4, 1, true, List.of(35, 18)));
         var document = document(settings);
         Path output = directory.resolve("baked");
         var request = EditorProjectRuntimeModule.request(document, output, 64, 64);

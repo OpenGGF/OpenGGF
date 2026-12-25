@@ -47,18 +47,8 @@ public final class EditorStockObjectPalette {
     /** Where the creator's own sprites begin in {@link #entries()}. */
     public int ownSprites() { return own; }
 
-    /** The game's objects this level has no pictures for. */
-    private final java.util.BitSet unseen = new java.util.BitSet();
-
-    /** Offers only those of the game's objects that can be seen in the level. */
-    void offerOnly(java.util.function.Predicate<ObjectSpawn> seen) {
-        unseen.clear();
-        for (Entry entry : entries) if (entry.stockObjectId() != null && !seen.test(previewSpawn(entry, 0, 0))) unseen.set(entry.stockObjectId());
-    }
-
-    /** Whether this can be chosen: not the unnamed record behind every sprite, nor one since deleted, nor what would not show. */
+    /** Whether this can be chosen: not the unnamed record behind every sprite, nor one since deleted. */
     public boolean offers(Entry entry) {
-        if (entry.stockObjectId() != null) return !unseen.get(entry.stockObjectId());
         return entry.creationId() == null ? !CREATION.equals(entry.objectKey()) : sprites.find(entry.creationId()) != null;
     }
 

@@ -854,6 +854,34 @@
   "@editor.welcome.check.goal_unreachable_guide": {
     "description": "Level check guidance when the goal cannot be reached from the start"
   },
+  "editor.welcome.check.needs_stage_title": "{label} only works in its own stage",
+  "@editor.welcome.check.needs_stage_title": {
+    "description": "Level check finding title when a placed object of the game needs the original stage around it and can't be shared in a creator's level",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Lava Tag"
+      }
+    }
+  },
+  "editor.welcome.check.needs_stage_guide": "Remove it to play and share your level.",
+  "@editor.welcome.check.needs_stage_guide": {
+    "description": "Level check guidance for an object that needs the original stage of the game around it"
+  },
+  "editor.welcome.check.needs_place_title": "{label} only works where the game has it",
+  "@editor.welcome.check.needs_place_title": {
+    "description": "Level check finding title when a placed object of the game, such as a tunnel, follows a way that is fixed in the original stage, and is not at one of its original places",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Automatic Tunnel"
+      }
+    }
+  },
+  "editor.welcome.check.needs_place_guide": "Move it back or remove it.",
+  "@editor.welcome.check.needs_place_guide": {
+    "description": "Level check guidance for an object that only works at its original place in the stage"
+  },
   "editor.welcome.check.missing_art_title": "Missing picture for {label}",
   "@editor.welcome.check.missing_art_title": {
     "description": "Level check finding title when a placed object has no art in this level",

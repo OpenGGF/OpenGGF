@@ -180,7 +180,8 @@ public final class ModLevelDefinitionParser {
         object(node, "start"); only(node, START, "start");
         int x = ranged(required(node, "x"), 0, 0xFFFF, "start.x");
         int y = ranged(required(node, "y"), Short.MIN_VALUE, Short.MAX_VALUE, "start.y");
-        if (x < bounds.minX() || x > bounds.maxX() || y < bounds.minY() || y > bounds.maxY()) {
+        // The bounds are the camera's: the player may start anywhere in the last picture, as in several of the games' stages.
+        if (x < bounds.minX() || x >= bounds.maxX() + 320 || y < bounds.minY() || y >= bounds.maxY() + 224) {
             fail("start must lie within bounds");
         }
         return new ModLevelDefinition.Start(x, y);

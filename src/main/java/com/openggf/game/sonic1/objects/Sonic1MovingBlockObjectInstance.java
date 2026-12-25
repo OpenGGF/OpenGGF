@@ -137,7 +137,9 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     // Type 0A state: whether moving back to origin (objoff_36)
     private boolean shuttleReturning;
 
-    public Sonic1MovingBlockObjectInstance(ObjectSpawn spawn) {
+    public Sonic1MovingBlockObjectInstance(ObjectSpawn spawn) { this(spawn, -1); }
+
+    Sonic1MovingBlockObjectInstance(ObjectSpawn spawn, int zone) {
         super(spawn, "MovingBlock");
 
         int fullSubtype = spawn.subtype() & 0xFF;
@@ -147,6 +149,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
         if (varIndex >= MBLOCK_VAR.length) {
             varIndex = 0;
         }
+        varIndex = drawnSize(varIndex, zone);
         this.activeWidth = MBLOCK_VAR[varIndex][0];
         this.mappingFrame = MBLOCK_VAR[varIndex][1];
 
@@ -167,19 +170,32 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     }
 
     /**
+     * {@code size}, or the nearest one when the zone has no tiles for it. The ROM's own layouts only ask for sizes with
+     * tiles (MZ 0, 1 and 4, LZ and SBZ3 0, SBZ 2 and 3); a creator may place any.
+     */
+    private static int drawnSize(int size, int zone) {
+        return switch (zone) {
+            case Sonic1Constants.ZONE_MZ -> size == 2 ? 1 : size == 3 ? 4 : size;
+            case Sonic1Constants.ZONE_LZ -> 0;
+            case Sonic1Constants.ZONE_SBZ -> size == 3 ? 3 : 2;
+            default -> size;
+        };
+    }
+
+    /**
      * Selects the correct art key based on zone and subtype.
      * <p>
      * MZ: Nem_MzBlock -> MZ_MOVING_BLOCK (same art as push/smash blocks)
      * LZ: Nem_LzBlock3 -> LZ_MOVING_BLOCK (separate art)
-     * SBZ $28: Nem_Stomper -> SBZ_MOVING_BLOCK_SHORT
+     * SBZ $28 (the ROM's only one of size 2): Nem_Stomper -> SBZ_MOVING_BLOCK_SHORT
      * SBZ other: Nem_SlideFloor -> SBZ_MOVING_BLOCK_LONG
      */
-    private static String selectArtKey(int zoneIndex, int fullSubtype) {
+    private static String selectArtKey(int zoneIndex, int size) {
         if (zoneIndex == Sonic1Constants.ZONE_LZ) {
             return ObjectArtKeys.LZ_MOVING_BLOCK;
         }
         if (zoneIndex == Sonic1Constants.ZONE_SBZ) {
-            if (fullSubtype == 0x28) {
+            if (size == 2) {
                 return ObjectArtKeys.SBZ_MOVING_BLOCK_SHORT;
             }
             return ObjectArtKeys.SBZ_MOVING_BLOCK_LONG;
@@ -258,7 +274,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         // A held short block can be drawn before its first movement step.
-        PatternSpriteRenderer renderer = getRenderer(selectArtKey(services().romZoneId(), spawn.subtype() & 0xFF));
+        PatternSpriteRenderer renderer = getRenderer(selectArtKey(com.openggf.level.AuthoredRules.homeZone(services()), mappingFrame));
         if (renderer == null) return;
 
         renderer.drawFrameIndex(mappingFrame, x, y, false, false);

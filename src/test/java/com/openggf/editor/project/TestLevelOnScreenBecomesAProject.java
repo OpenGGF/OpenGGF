@@ -7,13 +7,14 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.editor.EditorCommand;
+import com.openggf.editor.EditorPlacementIdAllocator;
 import com.openggf.editor.EditorSpawnEditMode;
+import com.openggf.editor.EditorSpawnFactory;
 import com.openggf.editor.LevelEditorController;
 import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
-import com.openggf.game.modzone.ModZoneStockObjects;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.SessionManager;
@@ -32,6 +33,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.EnumMap;
+import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -70,7 +73,6 @@ class TestLevelOnScreenBecomesAProject {
         GameplaySessionFactory.attachManagers(session, EngineServices.current());
         var levels = session.getLevelManager();
         var made = new EnumMap<Adoption, Integer>(Adoption.class);
-        int unseen = 0;
         int bonusStages = game == GameId.S3K ? 13 : module.getZoneRegistry().getZoneCount();
         for (int zone = 0; zone < bonusStages; zone++)
             for (int act = 0; act < module.getZoneRegistry().getActCount(zone); act++) {
@@ -83,41 +85,43 @@ class TestLevelOnScreenBecomesAProject {
                 var project = workspace.document();
                 EditorProjectRuntimeModule.prepare(module, project, project.metadata().startX(), project.metadata().startY());
                 made.merge(adoption, 1, Integer::sum);
-                if (tellsWhatHasNoPicture(module, project)) unseen++;
+                holdsOnlyWhatWorks(module, workspace);
                 workspace.close();
             }
         assertTrue(made.keySet().stream().anyMatch(kind -> kind != Adoption.FRESH), "no stage could be copied");
-        // Only Sonic 3 & Knuckles draws scenery with the tiles of its stage.
-        assertEquals(game == GameId.S3K, unseen > 0, "acts with such scenery: " + unseen);
     }
 
-    /** A copied act keeps scenery that only shows in its own stage, the level check says so without holding the level back, and no more of it is offered. */
-    private static boolean tellsWhatHasNoPicture(GameModule module, EditorProjectDocument project) {
-        var stock = ModZoneStockObjects.of(module);
-        var family = project.metadata().objectZoneSet();
-        var held = project.level().getObjects().stream().filter(object -> !stock.isDrawnOutsideItsStage(family, object)).toList();
-        var said = EditorLevelCheck.check(project, module).findings().stream()
-                .filter(finding -> finding.code() == EditorLevelCheck.Code.OBJECTS_WITHOUT_PICTURE).toList();
-        assertEquals(held.isEmpty() ? 0 : 1, said.size());
-        if (held.isEmpty()) return false;
-        assertEquals(EditorLevelCheck.Severity.WARNING, said.getFirst().severity());
-        assertFalse(said.getFirst().affectsSharing());
-        assertEquals(held.getFirst().x(), said.getFirst().jumpX());
+    /** A copy holds nothing that needs another stage. When something of that kind is put in all the same, the level check names it and no more of it can be placed. */
+    private static void holdsOnlyWhatWorks(GameModule module, EditorProjectWorkspace workspace) {
+        var project = workspace.document();
+        assertEquals(List.of(), needingTheirStage(project, module));
+        var factory = new EditorSpawnFactory(module.getObjectPlacementEncoding(), new EditorPlacementIdAllocator(project.level()));
+        int foreign = IntStream.range(1, 256).filter(id -> factory.canCreateObject(id)
+                && !SourceStages.works(module, project.metadata().objectZoneSet(), SourceStages.of(project), id)).findFirst().orElseThrow();
+        project.level().addObjectSpawn(factory.createObjectSpawn(40, 40, foreign, 0, 0, false));
+        var said = needingTheirStage(project, module);
+        assertEquals(1, said.size());
+        assertTrue(said.getFirst().affectsSharing());
+        assertEquals(40, said.getFirst().jumpX());
 
         var controller = new LevelEditorController();
         controller.attachLevel(project.level());
+        controller.setProjects(workspace);
         controller.configureSpawnEditing(module.createObjectRegistry(), module.getObjectPlacementEncoding());
-        controller.offerOnly(object -> stock.isDrawnOutsideItsStage(family, object));
         controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
-        int objects = project.level().getObjects().size();
-        controller.objectPalette().eyedrop(held.getFirst());
+        int held = project.level().getObjects().size();
+        controller.objectPalette().setObjectId(foreign);
         assertFalse(controller.isPlaceableObject(controller.objectPalette().entries().get(controller.objectPalette().selectedIndex())));
         controller.placeObjectSpawnAtCursor();
-        assertEquals(objects, project.level().getObjects().size(), "it is not placed again");
-        controller.objectPalette().setObjectId(Sonic3kObjectIds.SPRING);
+        assertEquals(held, project.level().getObjects().size(), "it is not placed again");
+        controller.objectPalette().setObjectId(module.getGameId() == GameId.S3K ? Sonic3kObjectIds.SPRING : 0x41);
         controller.placeObjectSpawnAtCursor();
-        assertEquals(objects + 1, project.level().getObjects().size(), "a spring still is");
-        return true;
+        assertEquals(held + 1, project.level().getObjects().size(), "a spring still is");
+    }
+
+    private static List<EditorLevelCheck.Finding> needingTheirStage(EditorProjectDocument project, GameModule module) {
+        return EditorLevelCheck.check(project, module).findings().stream()
+                .filter(finding -> finding.code() == EditorLevelCheck.Code.OBJECT_NEEDS_ITS_STAGE).toList();
     }
 
     private static final class OnScreen implements EditorProjectWorkspace.Host {

@@ -17,6 +17,7 @@ candidate Mod API.
 | Several levels, your own tiles | [Campaigns](#campaigns), [Import art](#import-art) |
 | What a save or a playtest does | [Saves](#saves), [Playtests](#playtests) |
 | Recorded routes | [Edit route tapes](#edit-route-tapes) |
+| The desktop app | [OpenGGF Editor on the desktop](#openggf-editor-on-the-desktop) |
 | Files for mods | [Export a level](#export-a-level), [Sonic CD native projects](#sonic-cd-native-projects) |
 
 Every key is listed under [level editor controls](../playing/controls.md#experimental-level-editor).
@@ -48,12 +49,14 @@ With a stock level open, **Clone native layout as project** makes a strict copy 
 layout and placements. With a project open, **Clone this layout** makes a named copy of
 the project.
 
-Both give you an authored level with a fresh runtime. The stock zone's events, terrain
-swaps, animations, water programs and PLC scripts don't come along. A strict clone fails
+Both give you an authored level with a fresh runtime. The level remembers the stage it was
+made from. That stage's objects keep their pictures and behaviour, and in Sonic 1 and
+Sonic 2 its [moving tiles](#moving-tiles) keep moving. The stock zone's events, terrain
+swaps, water programs and PLC scripts don't come along. A strict clone fails
 with an explanation if the layout remaps its collision, as Sonic 1 loops do, or if a
 placed chunk has missing art. A chunk that isn't placed keeps its index and collision,
-and its missing tiles are transparent. An object that doesn't fit an authored level can
-stop a playtest or an export until you replace it.
+and its missing tiles are transparent. An object that doesn't work in an authored level
+stops a playtest or an export until you remove it.
 
 ### Edit a stock layout
 
@@ -194,12 +197,14 @@ not on terrain. Hiding is only a view: hidden things still play, save and share.
 There are 48 ready-made pieces: 11 for Sonic 1, 19 for Sonic 2 and 18 for Sonic 3 &
 Knuckles. The loop from Angel Island 1 needs a spin dash.
 
-The library shows the objects that can be placed and whose art is available. Some Sonic 3 &
-Knuckles scenery is drawn with the tiles of its own stage, so the list leaves it out. If you
-copy an act that has some, it stays, and the level check tells you where it is. It shows as
-a plain box or not at all, so you can keep it or take it out. `X` also
-shows internal ones and those that need a different level. Pictures come from your ROM
-while you work. Projects and exports hold no copies of stock sprites.
+The library shows what works in your level. Scenery drawn with a stage's own tiles is
+offered in levels made from that stage. If your level holds something that needs another
+stage, the level check names it, and you remove it before sharing. A few objects only work
+where the game has them, and the level check tells you if you moved one. `X` also shows
+internal objects.
+
+Pictures come from your ROM while you work. Projects and exports hold no copies of stock
+sprites.
 
 ### Object properties
 
@@ -295,6 +300,7 @@ all use it.
 | Weather | Clear, rain, snow, leaves, embers or fog, in three strengths. Rain and snow can have wind |
 | Moves | Spin dash, shield moves, flying, gliding and super form: as in the game, off, or on where the game can |
 | Mood | Darkness and low gravity |
+| Moving tiles | On or off, in Sonic 1 and Sonic 2 levels whose stage has them (below) |
 
 Only some stock backgrounds can scroll by themselves in an authored level: Sonic 1 Green
 Hill 1–3 and Final Zone, Sonic 2 Emerald Hill 1–2, and Sonic 3 & Knuckles Flying Battery 1
@@ -305,6 +311,16 @@ Water uses underwater colours from your ROM: those of Labyrinth, Aquatic Ruin or
 Hydrocity 1. In Sonic CD they come from Tidal Tempest on your disc. The stock water events
 don't run.
 
+#### Moving tiles
+
+Many stages have tiles and colours that change in play, such as waterfalls and flowers. A
+copied Sonic 1 or Sonic 2 level keeps them. **Moving tiles** in **Level settings** switches
+them off, or on in a level you started another way. In Sonic 3 & Knuckles they stand still
+and show their first picture.
+
+You can [paint over a moving tile](sprite-studio.md#paint-the-ground) in one place, and it
+stands still there. To change one everywhere, switch **Moving tiles** off first.
+
 ### Palette colours
 
 **Level palette (Genesis colors)** in the menu shows four lines of sixteen colours. Choose
@@ -313,7 +329,8 @@ or **255**, the values the Mega Drive can show. Every change is one undo step.
 
 Line 0 belongs to the character. In Sonic 3 & Knuckles some cells also belong to the score
 display. The editor locks both. An older colour that isn't a Mega Drive colour stays as it
-is until you change it.
+is until you change it. The editor tells you when a colour changes in play. Pick another
+one for it, and it stays that way.
 
 ## Campaigns and art import
 
@@ -357,6 +374,8 @@ objects, rings, sprites, looks, music, settings and campaign order. It can be up
   the mod on, or change the object, before you play.
 - After you restore unsaved work, the first save asks whether to replace the file or save
   a new level. The replaced one stays under **Saved versions**.
+- Stageplay scenes you haven't saved get recovery copies too. Stageplay offers them the next
+  time you open it.
 - The hub shows a project on a disconnected drive as **Not reachable**. Try again, open a
   saved version, or take it off the list.
 
@@ -476,11 +495,23 @@ in `.zip`. It holds one `native-project.json` with the stage reference and your 
 unchanged terrain, art and placements stay on the disc. To edit it elsewhere, drop it on
 the window and open it with the same verified disc, then save it as a new `.ogfproject`.
 
+## OpenGGF Editor on the desktop
+
+[OpenGGF Editor](https://github.com/OpenGGF/OpenGGF-Editor) is an optional app for mouse and
+keyboard. When you install it, it replaces the built-in interface. Projects, undo, saves,
+playtests and sharing are the same.
+
+- Your first project starts a short tour. The **Help** menu brings it back.
+- Files open in your computer's own file window, in the folder you used last.
+- Panels come back as you left them. **View → Reset layout** puts them where they started.
+- If something breaks inside the app, it keeps a copy of your unsaved project and scene
+  before it closes, and offers them the next time.
+
 ## Known limits
 
 - The editor doesn't change the games' own cutscenes, events or boss scripts.
 - The names of stock objects are in English in every language.
 - Panels aren't mirrored for languages that are read from right to left. Their text is.
-- The optional desktop app, [OpenGGF Editor](https://github.com/OpenGGF/OpenGGF-Editor),
-  replaces the built-in interface when you install it. It has no controller support and
-  can't edit route tapes.
+- In Sonic 3 & Knuckles levels, moving tiles stand still.
+- [OpenGGF Editor](#openggf-editor-on-the-desktop) has no controller support and can't edit
+  route tapes.

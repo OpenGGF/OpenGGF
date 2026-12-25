@@ -93,6 +93,7 @@ public final class EditorProjectDocument {
     public static EditorProjectDocument cloneLevel(EditorProjectMetadata metadata, Level source) {
         if (source instanceof com.openggf.game.internal.NativeProjectLevel) return create(metadata, source);
         var copy = EditorProjectLevel.withSpareSlots(EditorProjectLevel.copyOf(source));
+        SourceStages.settleColors(copy, metadata);
         return create(bounded(metadata, copy, copy.getMinX(), copy.getMaxX(), copy.getMinY(), copy.getMaxY()), copy);
     }
 
@@ -313,6 +314,12 @@ public final class EditorProjectDocument {
         assets = value;
     }
 
+    /** The settings the level is played and shared with, which name the stage its tiles and its things' pictures come from. */
+    public com.openggf.game.modzone.ModLevelSettings playSettings() {
+        var stage = SourceStages.of(this);
+        return metadata.settings().withSource(stage == null || !stage.movingTiles() ? stage : stage.withSteadyColors(SourceStages.steadyColors(this, stage)));
+    }
+
     /** Duplicate authored assets, including unused transparent imported tiles, without a savepoint. */
     public EditorProjectDocument duplicate(EditorProjectMetadata value) {
         var candidate = restore(value, level, nativeSource);
@@ -336,7 +343,10 @@ public final class EditorProjectDocument {
         Objects.requireNonNull(refreshArt, "refreshArt");
         MutableLevel target = level;
         EditorProjectAssets previous = assets;
-        var prepared = EditorArtImport.prepare(folder, png, sheet, target, previous.slots(), importPalette,
+        // The game would draw over new art in the slots of its moving tiles.
+        var taken = SourceStages.movingTiles(metadata.gameId(), metadata.settings().source());
+        taken.or(previous.slots());
+        var prepared = EditorArtImport.prepare(folder, png, sheet, target, taken, importPalette,
                 editablePaletteCell, refreshPalette);
         EditorProjectAssets replacement = previous.plus(prepared.patternIndices());
         EditorCommand command = new EditorCommand() {

@@ -1320,7 +1320,12 @@ final class EditorHudPainter implements AutoCloseable {
         c.rect(x + 13, py + 1, sample - 2, sample - 2, value, 1);
         boolean editable = hud.controller().isPaletteCellEditable(line, color);
         c.text(UiMessages.text("editor.menu.palette.color_of_line", Map.of("color", Integer.toString(color), "line", Integer.toString(line))), x + 62, py + 2, Size.SMALL, TEXT, 1);
-        c.text(editable ? UiMessages.text("editor.menu.editor_hud_painter.editable") : UiMessages.text("editor.menu.editor_hud_painter.host_owned_read_only"), x + 62, py + 14, Size.SMALL, editable ? TEXT_DIM : GOLD, 1);
+        var projects = hud.controller().projects();
+        // A colour that moves says so below the channels; a narrow window has no room there.
+        boolean moves = editable && projects != null && projects.colorMoves(line, color);
+        if (moves) c.text(com.openggf.game.MenuStyle.pageText(UiMessages.text("editor.palette.changes_in_play"), (int) w - (narrow ? 74 : 24), Size.SMALL.scale, (int) hud.tick),
+                x + (narrow ? 62 : 12), py + (narrow ? 14 : 52), Size.SMALL, SpriteStudioGroundView.MOVES, 1);
+        if (!moves || !narrow) c.text(editable ? UiMessages.text("editor.menu.editor_hud_painter.editable") : UiMessages.text("editor.menu.editor_hud_painter.host_owned_read_only"), x + 62, py + 14, Size.SMALL, editable ? TEXT_DIM : GOLD, 1);
         var entry = level.getPalette(line).getColor(color);
         int[] components = {Byte.toUnsignedInt(entry.r), Byte.toUnsignedInt(entry.g), Byte.toUnsignedInt(entry.b)};
         String[] names = {UiMessages.text("editor.editor_hud_painter.red_1rap"), UiMessages.text("editor.editor_hud_painter.green_154c0z"), UiMessages.text("editor.editor_hud_painter.blue_18g3e")};
