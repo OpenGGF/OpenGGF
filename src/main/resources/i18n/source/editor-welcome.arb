@@ -979,5 +979,41 @@
   "editor.welcome.error.rename_failed": "That didn't work. The file may be in use.",
   "@editor.welcome.error.rename_failed": {
     "description": "Friendly error shown when renaming or duplicating a project fails"
+  },
+  "editor.welcome.stock_copy.fresh_title": "Start a fresh level in this style?",
+  "@editor.welcome.stock_copy.fresh_title": {
+    "description": "Confirmation heading shown before replacing an uncopyable stock act (such as a Sonic 1 loop act) with a fresh flat starter level in the same zone's style"
+  },
+  "editor.welcome.stock_copy.fresh_subtitle": "{stage} has loops that can't be copied as-is.",
+  "@editor.welcome.stock_copy.fresh_subtitle": {
+    "description": "Short plain-language explanation shown at the top of the confirmation screen before replacing an uncopyable stock act with a fresh flat starter level",
+    "placeholders": {
+      "stage": {
+        "type": "String",
+        "example": "Green Hill Zone 1"
+      }
+    }
+  },
+  "editor.welcome.stock_copy.fresh_confirm": "Start fresh in this style",
+  "@editor.welcome.stock_copy.fresh_confirm": {
+    "description": "Primary action button accepting a fresh flat starter level in the chosen act's visual style"
+  },
+  "editor.welcome.stock_copy.fresh_confirm_note": "New flat level using {stage}'s look and music",
+  "@editor.welcome.stock_copy.fresh_confirm_note": {
+    "description": "Consequence note under Start fresh in this style",
+    "placeholders": {
+      "stage": {
+        "type": "String",
+        "example": "Green Hill Zone 1"
+      }
+    }
+  },
+  "editor.welcome.stock_copy.fresh_choose_other": "Pick a different act",
+  "@editor.welcome.stock_copy.fresh_choose_other": {
+    "description": "Secondary action button going back to choose another act from the game"
+  },
+  "editor.welcome.stock_copy.fresh_choose_other_note": "Go back without creating a level yet",
+  "@editor.welcome.stock_copy.fresh_choose_other_note": {
+    "description": "Consequence note under Pick a different act"
   }
 }

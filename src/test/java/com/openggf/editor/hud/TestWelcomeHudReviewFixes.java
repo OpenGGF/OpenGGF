@@ -132,6 +132,7 @@ class TestWelcomeHudReviewFixes {
         try {
             EditorProjectDocument doc = TestProjectSafetyAndHub.samplePlayableDocument("Studio Autosave", GameId.S2);
             ws.openProject(doc);
+            statuses.clear();
             doc.setCreations(doc.creations().with(TestProjectSafetyAndHub.customRedSprite("studio-gem", "Studio Gem")));
             // Simulate EditorHudRuntime ticking autosave while user is in Sprite Studio (not stroking).
             ws.tickWelcome(controller.editGeneration(), false);

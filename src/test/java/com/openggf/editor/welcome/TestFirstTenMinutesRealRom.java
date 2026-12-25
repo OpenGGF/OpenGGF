@@ -184,7 +184,9 @@ class TestFirstTenMinutesRealRom {
                 GraphicsManager.getInstance().initHeadless();
                 Level rawCd = loadStockLevel(cdModule, disc, 0, 0);
                 Level cdArt = LevelObjectArt.authoringLibrary(rawCd, cdModule.getObjectArtProvider());
-                int[] start = cdModule.getZoneRegistry().getStartPosition(0, 0);
+                int[] start = rawCd instanceof com.openggf.game.internal.NativeProjectLevel nativeCd
+                        ? nativeCd.nativeProjectStart()
+                        : cdModule.getZoneRegistry().getStartPosition(0, 0);
                 var meta = new EditorProjectMetadata(GameId.SCD, cdModule.getZoneRegistry().getZoneName(0), 0, 0, "real-cd",
                         start[0], start[1], cdArt.getMinX(), cdArt.getMaxX(), cdArt.getMinY(), cdArt.getMaxY(),
                         new FullLevelExporter.ExportMusic.Stock(0), null);
@@ -262,14 +264,15 @@ class TestFirstTenMinutesRealRom {
                     assertEquals(chosen.intValue(), Byte.toUnsignedInt(doc.level().getMap().getValue(0, 1, 1)));
                 }
                 // Verify supported stock scroll setting is chosen whenever the host supports this zone.
+                final int zoneIndex = z;
                 boolean hostSupportsZoneScroll = module.getModLevelSettingsProvider().stockScrollSources()
-                        .stream().anyMatch(o -> o.source().zone() == z);
+                        .stream().anyMatch(o -> o.source().zone() == zoneIndex);
                 assertEquals(hostSupportsZoneScroll, doc.metadata().settings().background() != null,
-                        () -> game + " zone " + z + " (" + module.getZoneRegistry().getZoneName(z)
+                        () -> game + " zone " + zoneIndex + " (" + module.getZoneRegistry().getZoneName(zoneIndex)
                                 + ") scroll setting mismatch");
 
                 // Export to disk and reload through the real ModLevelDefinitionParser + ModZoneAdapter!
-                Path exportDir = temp.resolve("exp-" + game.code() + "-z" + z + "-" + tpl.name());
+                Path exportDir = temp.resolve("exp-" + game.code() + "-z" + zoneIndex + "-" + tpl.name());
                 var m = doc.metadata();
                 var req = new FullLevelExporter.ExportRequest(exportDir, m.name(), 0x40, 0x400,
                         m.startX(), m.startY(), m.music(), game, m.objectZoneSet(), m.settings());
@@ -282,7 +285,7 @@ class TestFirstTenMinutesRealRom {
                 }
                 ModZoneLevelData hostData = ModZoneLoader.prepareHostData(def);
                 assertTrue(hostData.backgroundMap().isPresent(),
-                        () -> game + " z" + z + " " + tpl + " exported level missing bg-map.bin");
+                        () -> game + " z" + zoneIndex + " " + tpl + " exported level missing bg-map.bin");
                 Level loaded = module.getModZoneAdapter().load("editor", hostData);
 
                 boolean bgHasVisibleArt = levelBackgroundHasVisiblePixels(loaded);
@@ -291,7 +294,7 @@ class TestFirstTenMinutesRealRom {
                         || Byte.toUnsignedInt(backdrop.g) > 0
                         || Byte.toUnsignedInt(backdrop.b) > 0;
                 assertTrue(bgHasVisibleArt || backdropNotBlack,
-                        () -> game + " z" + z + " (" + module.getZoneRegistry().getZoneName(z) + ") " + tpl
+                        () -> game + " z" + zoneIndex + " (" + module.getZoneRegistry().getZoneName(zoneIndex) + ") " + tpl
                                 + " exported level has neither visible background tiles nor a non-black sky!");
             }
         }
@@ -365,6 +368,41 @@ class TestFirstTenMinutesRealRom {
         assertTrue(ghzResult.document().isStartedFromTemplate());
         assertNotNull(ghzResult.document().metadata().settings().background(),
                 "Fresh GHZ-styled fallback must keep GHZ's real parallax scroll");
+
+        // 1B. Creator-facing confirmation: picking GHZ Act 1 via "Copy a level from the game" MUST tell the
+        //     player in plain words BEFORE replacing it with a fresh flat level, and capture pictures at 1280 & 320!
+        Path outDir = picturesDir();
+        Files.createDirectories(outDir);
+        engine = new Engine();
+        injectTempWorkspace(engine, temp.resolve("s1-copy-projects"), temp.resolve("s1-copy-hub"));
+        var ws = engine.getEditorProjectWorkspace();
+        ws.openHub();
+        // Quick-pick STOCK_COPY on Sonic 1 through the New Project / Hub flow:
+        var chooseMethod = EditorProjectWorkspace.class.getDeclaredMethod("chooseStockCopySource", GameId.class, String.class);
+        chooseMethod.setAccessible(true);
+        chooseMethod.invoke(ws, GameId.S1, "Green Hill Copy");
+        assertTrue(ws.menu().isOpen());
+        ws.menu().runAction(0); // Zone 0: Green Hill Zone
+        ws.menu().runAction(0); // Act 1 -> MUST stop and explain BEFORE replacing with a fresh flat level!
+        assertNull(ws.document(), "Loop act must NOT be replaced before the creator confirms");
+        assertEquals(com.openggf.i18n.UiMessages.text("editor.welcome.stock_copy.fresh_title"), ws.menu().title());
+        assertTrue(ws.menu().detailsText().toLowerCase(java.util.Locale.ROOT).contains("green hill"),
+                () -> "Notice must name the chosen stage, got: " + ws.menu().detailsText());
+        try (var ctx1280 = PresentationOffscreenTestContext.openConfigured(1280, 720,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            EditorProjectMenuRenderer r = new EditorProjectMenuRenderer();
+            try { captureMenu(r, ws, outDir.resolve("stock-copy-ghz1-notice-1280x720.png"), 1280, 720); }
+            finally { r.close(); }
+        }
+        try (var ctx320 = PresentationOffscreenTestContext.openConfigured(320, 224,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            EditorProjectMenuRenderer r = new EditorProjectMenuRenderer();
+            try { captureMenu(r, ws, outDir.resolve("stock-copy-ghz1-notice-320x224.png"), 320, 224); }
+            finally { r.close(); }
+        }
+        ws.menu().runAction(0); // Confirm "Start fresh in this style"
+        assertNotNull(ws.document(), "Confirming the notice must open the fresh GHZ-styled level");
+        assertTrue(ws.document().isStartedFromTemplate());
 
         // 2. Loop-free Sonic 1 act (Marble Zone Act 1) copies cleanly without falling back to FRESH.
         Level rawMz1 = loadStockLevel(module, dataSource, 1, 0);
@@ -534,9 +572,9 @@ class TestFirstTenMinutesRealRom {
                 input.update();
                 assertEquals(EditorGuidedTour.Step.PAINT_GROUND, workspace.tour().currentStep());
 
-                // Step 4 (Tour Step 2): Paint a ground block -> advances to Step 3 (PLACE_ENEMY).
+                // Step 4 (Tour Step 2): Paint a ground block beyond the goal -> advances to Step 3 (PLACE_ENEMY).
                 controller.selectBlock(1);
-                doc.level().setBlockInMap(0, 1, doc.level().getMap().getHeight() - 1, 1);
+                doc.level().setBlockInMap(0, doc.level().getMap().getWidth() - 1, doc.level().getMap().getHeight() - 1, 1);
                 workspace.tour().recordTerrainPainted();
                 assertEquals(EditorGuidedTour.Step.PLACE_ENEMY, workspace.tour().currentStep());
 
@@ -560,10 +598,19 @@ class TestFirstTenMinutesRealRom {
                 assertEquals(EditorGuidedTour.Step.DRAW_SPRITE, workspace.tour().currentStep());
                 captureHud(hud, levelPreview, journeyDir.resolve("05-tour-step4-sprite.png"));
 
-                // Step 6 (Tour Step 4): Add a drawn custom sprite -> advances to Step 5 (PLAYTEST).
-                doc.setCreations(CreationLibrary.EMPTY.with(TestProjectSafetyAndHub.customRedSprite("hero-gem", "Ruby Gem")));
-                doc.level().addObjectSpawn(new ObjectSpawn(doc.metadata().startX() + 64, doc.metadata().startY(),
-                        0, 0, 0, false, doc.metadata().startY(), 99,
+                // Step 6 (Tour Step 4): Add a drawn custom sprite (ruby scenery gem) -> advances to Step 5 (PLAYTEST).
+                int[] rubyWords = new int[16];
+                rubyWords[1] = 0x002E; // bright Sega Genesis ruby red
+                var rubyPal = new com.openggf.level.objects.creation.CreationPalette("Ruby", rubyWords);
+                var enemyGem = TestProjectSafetyAndHub.customRedSprite("hero-gem", "Ruby Gem");
+                var sceneryGem = new com.openggf.level.objects.creation.CreationDefinition(
+                        enemyGem.id(), enemyGem.name(), enemyGem.width(), enemyGem.height(),
+                        com.openggf.level.objects.creation.CreationDefinition.CUSTOM_PALETTE,
+                        enemyGem.frames(), enemyGem.animations(), enemyGem.hitbox(),
+                        new com.openggf.level.objects.creation.CreationBehaviour.Scenery(false));
+                doc.setCreations(new CreationLibrary(List.of(rubyPal), List.of(sceneryGem)));
+                doc.level().addObjectSpawn(new ObjectSpawn(doc.metadata().startX() + 64, doc.metadata().startY() - 24,
+                        0, 0, 0, false, doc.metadata().startY() - 24, 99,
                         "openggf", "openggf:creation", new AuthoredObjectProperties.Creation(16, 16, "hero-gem")));
                 workspace.tour().recordSpriteStudioEdited();
                 assertEquals(EditorGuidedTour.Step.PLAYTEST, workspace.tour().currentStep());
@@ -677,38 +724,46 @@ class TestFirstTenMinutesRealRom {
     private static void assertRenderedSkyHasRealBackground(RgbaImage img, String label) {
         int w = img.width();
         int h = img.height();
-        Set<Integer> skyColors = new HashSet<>();
+        java.util.Map<Integer, Integer> skyCounts = new java.util.HashMap<>();
         int total = 0;
         int pureBlack = 0;
-        // Sample the upper sky/background band above the ground, skipping the top-left HUD counter box.
-        for (int y = 20; y < Math.min(110, h); y++) {
-            for (int x = 0; x < w; x++) {
-                if (y < 52 && x < 116) continue;
-                int argb = img.argb(x, y);
-                int rgb = argb & 0xFFFFFF;
+        // Sample the upper-right sky/background band above the ground, clear of both the HUD and Sonic.
+        for (int y = 16; y < Math.min(108, h); y++) {
+            for (int x = 180; x < w; x++) {
+                int rgb = img.argb(x, y) & 0xFFFFFF;
                 total++;
                 if (rgb == 0) pureBlack++;
-                else skyColors.add(rgb);
+                else skyCounts.merge(rgb, 1, Integer::sum);
             }
         }
-        int nonBlackColors = skyColors.size();
+        int nonBlackColors = skyCounts.size();
         int blackPct = total == 0 ? 100 : (int) ((pureBlack * 100L) / total);
+        int dominantCount = skyCounts.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        int dominantPct = total == 0 ? 100 : (int) ((dominantCount * 100L) / total);
         assertTrue(blackPct < 35,
                 () -> label + " exported starter background is too black (" + blackPct + "% pure black in sky band)");
         assertTrue(nonBlackColors >= 4,
                 () -> label + " exported starter background looks flat/bare (only " + nonBlackColors + " non-black sky colors)");
+        assertTrue(dominantPct < 88,
+                () -> label + " exported starter background is mostly one flat color (" + dominantPct + "% dominant color)");
     }
 
     private static void captureMenu(EditorProjectMenuRenderer renderer, EditorProjectWorkspace ws, Path target) throws Exception {
+        captureMenu(renderer, ws, target, 1280, 720);
+    }
+
+    private static void captureMenu(EditorProjectMenuRenderer renderer, EditorProjectWorkspace ws, Path target,
+                                    int width, int height) throws Exception {
         float[] proj = new float[16];
-        OrthoMatrix.ortho2D(proj, 0, 426, 0, 224);
-        glViewport(0, 0, 1280, 720);
+        int logicalW = width <= 320 ? 320 : 426;
+        OrthoMatrix.ortho2D(proj, 0, logicalW, 0, 224);
+        glViewport(0, 0, width, height);
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glClearColor(0.02f, 0.04f, 0.12f, 1f);
         glClear(GL_COLOR_BUFFER_BIT);
-        renderer.renderResponsive(ws.menu(), proj, 426, 1280, 720);
-        RgbaImage img = ScreenshotCapture.captureFramebuffer(1280, 720);
+        renderer.renderResponsive(ws.menu(), proj, logicalW, width, height);
+        RgbaImage img = ScreenshotCapture.captureFramebuffer(width, height);
         ScreenshotCapture.savePNG(img, target);
     }
 

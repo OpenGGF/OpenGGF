@@ -416,10 +416,10 @@ public final class ProjectSafetyService implements AutoCloseable {
             // 3. Render thumbnail best-effort; failure never invalidates the recovery bundle.
             try {
                 thumbnailWriter.write(write.snapshot(), write.objectPalette(), thumbTarget);
-            } catch (IOException | RuntimeException thumbFailure) {
+            } catch (IOException | IllegalArgumentException | IllegalStateException thumbFailure) {
                 LOGGER.warning("Editor autosave thumbnail skipped (recovery is safe): " + thumbFailure.getMessage());
             }
-        } catch (IOException | RuntimeException failure) {
+        } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
             consecutiveFailuresBySlot.merge(write.slotId(), 1, Integer::sum);
             failureNoticePending.set(true);
             LOGGER.warning("Editor autosave failed (will retry): " + failure.getMessage());

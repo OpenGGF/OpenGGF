@@ -207,7 +207,7 @@ class TestLevelShareAndBundle {
         }
         IOException lockedErr = assertThrows(IOException.class,
                 () -> shareService.openRemix(lockedJar, remixWorkspace));
-        assertTrue(lockedErr.getMessage().contains("did not allow remixing"), lockedErr.getMessage());
+        assertTrue(lockedErr.getMessage().contains("does not want it edited"), lockedErr.getMessage());
     }
 
     @Test
@@ -325,7 +325,7 @@ class TestLevelShareAndBundle {
         IOException overErr = assertThrows(IOException.class, () -> shareService.shareLevel(doc,
                 new LevelShareService.ShareRequest("Limit Test", "Ada", "Too big", true, outputJar, tight), host));
         assertTrue(overErr.getMessage().contains("audio/big.wav"), overErr.getMessage());
-        assertTrue(overErr.getMessage().contains("over the"), overErr.getMessage());
+        assertTrue(overErr.getMessage().contains("more than the"), overErr.getMessage());
         assertArrayEquals(originalBytes, Files.readAllBytes(outputJar), "Failed share must leave the existing JAR untouched");
     }
 

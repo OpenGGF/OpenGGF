@@ -628,7 +628,7 @@ public class TestProjectSafetyAndHub {
             var originalRecovery = ws.safety().listRecoveries().stream()
                     .filter(r -> crashedSlotId.equals(r.slotId())).findFirst().orElseThrow();
             var restoredOriginal = ws.safety().restoreRecovery(originalRecovery);
-            assertTrue(restoredOriginal.creations().find("crash-gem").isPresent(),
+            assertNotNull(restoredOriginal.creations().find("crash-gem"),
                     "Original crashed recovery must still contain crash-gem intact");
         } finally {
             ws.close();
@@ -808,8 +808,8 @@ public class TestProjectSafetyAndHub {
         Path projectFile = projectDir.resolve("musical.ogfproject");
 
         EditorProjectDocument doc = samplePlayableDocument("Musical Recovery", GameId.S2);
-        doc.setMedia(new EditorProjectMedia(List.of(
-                new EditorProjectMedia.CustomTrack("boss-theme", "Boss Theme", "theme.wav", true)), List.of()));
+        doc.setMedia(EditorProjectMedia.EMPTY.withTrack(
+                new EditorProjectMedia.CustomTrack("boss-theme", "theme.wav", true)));
         doc.setMetadata(doc.metadata().withMusic(
                 new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "boss-theme")));
         new EditorProjectStore().save(projectFile, doc);
@@ -823,9 +823,13 @@ public class TestProjectSafetyAndHub {
             assertNull(restored.path(), "Restored recovery starts unsaved");
             assertEquals(projectDir.toAbsolutePath().normalize(), restored.assetDirectory());
 
-            var prepared = com.openggf.EditorProjectMusicPlayer.prepareForProject(restored, "s2", 44100);
-            assertNotNull(prepared);
-            assertFalse(prepared.musicTracks().isEmpty(), "Restored recovery must resolve its custom WAV track");
+            try (var prepared = com.openggf.EditorProjectMusicPlayer.prepareForProject(restored, "s2", 44100)) {
+                assertNotNull(prepared);
+                assertTrue(prepared.streamedMusicPort().hasTrack(
+                        new com.openggf.audio.StreamedMusicPort.TrackRef(
+                                EditorProjectMedia.PROJECT_MUSIC_OWNER, "boss-theme")),
+                        "Restored recovery must resolve its custom WAV track");
+            }
         }
     }
 

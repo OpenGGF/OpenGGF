@@ -212,7 +212,7 @@ public final class EditorStarterTemplates {
         int emptyBlock = Byte.toUnsignedInt(target.getMap().getValue(0, 0, 0));
         boolean hasUsableBg = populateBackgroundLayer(rawLibrary, authoringLib, target, emptyBlock,
                 settings.background() != null);
-        if (module.getGameId() == GameId.S3K) {
+        if (metadata.objectZoneSet() != null) {
             sanitizeS3kReachablePalettes(target);
         }
         ensureFriendlyBackdrop(target, hasUsableBg);
@@ -672,67 +672,134 @@ public final class EditorStarterTemplates {
         int srcBgH = Math.min(srcMap.getHeight(), Math.max(1, rawLibrary.getLayerHeightBlocks(1)));
         int[] blockMap = matchCompactedBlocks(authoringLib, target);
 
+        int[] blockPixels = new int[target.getBlockCount()];
+        int[] blockColors = new int[target.getBlockCount()];
         boolean[] blockVisible = new boolean[target.getBlockCount()];
+        boolean anyMultiColor = false;
         for (int tb = 0; tb < target.getBlockCount(); tb++) {
-            blockVisible[tb] = tb != emptyBlock && blockHasVisiblePixels(target, tb);
+            if (tb != emptyBlock) {
+                int[] stats = measureBlockArt(target, tb);
+                blockPixels[tb] = stats[0];
+                blockColors[tb] = stats[1];
+                blockVisible[tb] = stats[0] > 0;
+                if (stats[1] >= 2) anyMultiColor = true;
+            }
         }
 
-        // Find the first column with visible BG art and the contiguous non-empty BG column span.
-        int firstCol = -1;
-        for (int c = 0; c < srcBgW && firstCol < 0; c++) {
+        int colBase;
+        int colSpan;
+        int rowBase;
+        int lastVisibleRow;
+
+        if (hasNativeScroll) {
+            // Native scroll handlers index from (col 0, row 0); preserve exact stock origin and span.
+            int firstCol = -1;
+            for (int c = 0; c < srcBgW && firstCol < 0; c++) {
+                for (int r = 0; r < srcBgH; r++) {
+                    int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, r));
+                    int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
+                    if (blockVisible[tb]) { firstCol = c; break; }
+                }
+            }
+            if (firstCol < 0) return false;
+            colBase = 0;
+            colSpan = 0;
+            for (int c = 0; c < srcBgW; c++) {
+                boolean colHasArt = false;
+                boolean colHasNonZero = false;
+                for (int r = 0; r < srcBgH; r++) {
+                    int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, r));
+                    if (sb != 0) colHasNonZero = true;
+                    int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
+                    if (blockVisible[tb]) { colHasArt = true; break; }
+                }
+                if (colHasArt || colHasNonZero) {
+                    colSpan = c + 1;
+                } else if (c >= firstCol) {
+                    break;
+                }
+            }
+            if (colSpan <= 0) return false;
+            rowBase = 0;
+            lastVisibleRow = -1;
             for (int r = 0; r < srcBgH; r++) {
-                int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, r));
-                int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
-                if (blockVisible[tb]) { firstCol = c; break; }
+                for (int c = 0; c < colSpan; c++) {
+                    int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, r));
+                    int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
+                    if (blockVisible[tb]) { lastVisibleRow = r; break; }
+                }
             }
-        }
-        if (firstCol < 0) {
-            return false;
-        }
-        // Native scroll handlers index from column 0; keep column 0 as origin when native scroll is active.
-        int colBase = hasNativeScroll ? 0 : firstCol;
-        int colSpan = 0;
-        for (int c = colBase; c < srcBgW; c++) {
-            boolean colHasArt = false;
-            boolean colHasNonZero = false;
+            if (lastVisibleRow < 0) return false;
+        } else {
+            // Flat scroll displays BG pixels starting at (0, 0) (vscrollFactorBG = 0). Pick the
+            // richest multi-color window in the source BG so the sky directly behind the player
+            // (row 0) shows real zone scenery (e.g. AIZ1's jungle/waterfalls, not solid-color sky
+            // fill blocks whose non-zero pixels are all one palette index).
+            int blockPx = Math.max(16, target.getBlockPixelSize());
+            int winCols = Math.min(srcBgW, Math.max(2, 512 / blockPx));
+            int winRows = Math.min(srcBgH, blockPx >= 256 ? 1 : 2);
+            int bestRow = -1;
+            int bestCol = -1;
+            long bestScore = 0;
             for (int r = 0; r < srcBgH; r++) {
-                int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, r));
-                if (sb != 0) colHasNonZero = true;
-                int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
-                if (blockVisible[tb]) { colHasArt = true; break; }
+                for (int c = 0; c <= srcBgW - winCols; c++) {
+                    long topScore = 0;
+                    long lowerScore = 0;
+                    int topRichCols = 0;
+                    for (int dc = 0; dc < winCols; dc++) {
+                        int sb0 = Byte.toUnsignedInt(srcMap.getValue(1, c + dc, r));
+                        int tb0 = isMapped(blockMap, sb0) ? blockMap[sb0] : emptyBlock;
+                        long s0 = blockBgRichness(blockPixels[tb0], blockColors[tb0], anyMultiColor);
+                        topScore += s0;
+                        if (s0 > 0) topRichCols++;
+                        if (winRows > 1 && r + 1 < srcBgH) {
+                            int sb1 = Byte.toUnsignedInt(srcMap.getValue(1, c + dc, r + 1));
+                            int tb1 = isMapped(blockMap, sb1) ? blockMap[sb1] : emptyBlock;
+                            lowerScore += blockBgRichness(blockPixels[tb1], blockColors[tb1], anyMultiColor);
+                        }
+                    }
+                    if (topScore == 0 && lowerScore == 0) continue;
+                    // Strongly prefer windows whose top row (directly behind the player) is richly filled
+                    // across all visible columns.
+                    long score = topScore * 4L + lowerScore + topRichCols * 8192L;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestRow = r;
+                        bestCol = c;
+                    }
+                }
             }
-            if (colHasArt || (hasNativeScroll && colHasNonZero)) {
-                colSpan = (c - colBase) + 1;
-            } else if (c >= firstCol) {
-                break;
+            if (bestRow < 0) return false;
+            rowBase = bestRow;
+            colBase = bestCol;
+            // Extend horizontally across contiguous columns that have visible art in the visible rows.
+            colSpan = winCols;
+            for (int c = colBase + winCols; c < srcBgW; c++) {
+                boolean hasArt = false;
+                for (int dr = 0; dr < winRows && rowBase + dr < srcBgH; dr++) {
+                    int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, rowBase + dr));
+                    int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
+                    if (blockBgRichness(blockPixels[tb], blockColors[tb], anyMultiColor) > 0) {
+                        hasArt = true;
+                        break;
+                    }
+                }
+                if (!hasArt) break;
+                colSpan++;
             }
-        }
-        if (colSpan <= 0) {
-            return false;
+            lastVisibleRow = rowBase;
+            for (int r = rowBase; r < srcBgH; r++) {
+                boolean rowHasArt = false;
+                for (int c = colBase; c < colBase + colSpan; c++) {
+                    int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, r));
+                    int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
+                    if (blockVisible[tb]) { rowHasArt = true; break; }
+                }
+                if (rowHasArt) lastVisibleRow = r;
+                else if (r > rowBase) break;
+            }
         }
 
-        int firstVisibleRow = -1;
-        int lastVisibleRow = -1;
-        for (int r = 0; r < srcBgH; r++) {
-            boolean rowVisible = false;
-            for (int c = colBase; c < colBase + colSpan; c++) {
-                int sb = Byte.toUnsignedInt(srcMap.getValue(1, c, r));
-                int tb = isMapped(blockMap, sb) ? blockMap[sb] : emptyBlock;
-                if (blockVisible[tb]) { rowVisible = true; break; }
-            }
-            if (rowVisible) {
-                if (firstVisibleRow < 0) firstVisibleRow = r;
-                lastVisibleRow = r;
-            }
-        }
-        if (firstVisibleRow < 0) {
-            return false;
-        }
-
-        // Preserve exact row 0 alignment for native scroll handlers (GHZ/EHZ/FBZ/DEZ). Under flat
-        // scroll (vscrollFactorBG = 0), start at firstVisibleRow so the top of the screen always
-        // shows real background art instead of empty rows above it.
-        int rowBase = hasNativeScroll ? 0 : firstVisibleRow;
         int rowSpan = Math.max(1, lastVisibleRow - rowBase + 1);
         int targetW = target.getMap().getWidth();
         int targetH = target.getMap().getHeight();
@@ -754,19 +821,45 @@ public final class EditorStarterTemplates {
         return placedVisible > 0;
     }
 
-    private static boolean blockHasVisiblePixels(MutableLevel level, int blockIndex) {
-        if (blockIndex < 0 || blockIndex >= level.getBlockCount()) return false;
+    private static long blockBgRichness(int pixels, int distinctColors, boolean requireMultiColor) {
+        if (pixels <= 0) return 0L;
+        if (requireMultiColor && distinctColors < 2) return 0L;
+        return (long) pixels * Math.max(1, distinctColors);
+    }
+
+    /** Returns {sampledNonZeroPixels, distinctNonZeroPaletteColors} for a target block. */
+    private static int[] measureBlockArt(MutableLevel level, int blockIndex) {
+        if (blockIndex < 0 || blockIndex >= level.getBlockCount()) return new int[]{0, 0};
         Block blk = level.getBlock(blockIndex);
         int side = blk.getGridSide();
+        int visible = 0;
+        long seenColors = 0L; // 64-bit bitmask over 4 palette lines x 16 indices
         for (int cy = 0; cy < side; cy++) {
             for (int cx = 0; cx < side; cx++) {
                 int ci = blk.getChunkDesc(cx, cy).getChunkIndex();
-                if (ci >= 0 && ci < level.getChunkCount() && hasVisiblePixels(level, ci)) {
-                    return true;
+                if (ci < 0 || ci >= level.getChunkCount()) continue;
+                Chunk chunk = level.getChunk(ci);
+                for (int py = 0; py < 2; py++) {
+                    for (int px = 0; px < 2; px++) {
+                        PatternDesc pd = chunk.getPatternDesc(px, py);
+                        int pi = pd.getPatternIndex();
+                        if (pi < 0 || pi >= level.getPatternCount()) continue;
+                        int lineShift = (pd.getPaletteIndex() & 3) << 4;
+                        Pattern pat = level.getPattern(pi);
+                        for (int iy = 0; iy < 8; iy += 2) {
+                            for (int ix = 0; ix < 8; ix += 2) {
+                                int col = pat.getPixel(ix, iy) & 15;
+                                if (col != 0) {
+                                    visible++;
+                                    seenColors |= (1L << (lineShift | col));
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-        return false;
+        return new int[]{visible, Long.bitCount(seenColors)};
     }
 
     private static boolean[] reservedBlocksFor(MutableLevel level, int emptyBlock) {
@@ -918,25 +1011,38 @@ public final class EditorStarterTemplates {
 
     private static int chooseS3kTargetLine(MutableLevel level, Pattern pat, int srcLine, boolean[][] legalUsed) {
         if (srcLine == 1) return 1; // Keep line 1 for non-reserved pixels; remap only reserved indices on line 1.
-        // For line 0 patterns, prefer line 2 or 3 (zero HUD reservations), whichever has more free slots or closer colors.
+        // For line 0 patterns, pick whichever legal line (2, 3, or 1) already holds the closest RGB
+        // colors without modifying any stock palette entry (so stock objects/rings keep exact colors).
+        Palette srcPal = level.getPalette(srcLine);
         int bestLine = 2;
-        int bestScore = Integer.MAX_VALUE;
+        long bestTotalDist = Long.MAX_VALUE;
         for (int candidate : new int[]{2, 3, 1}) {
-            int freeSlots = 0;
-            for (int s = 1; s < 16; s++) {
-                if (!isS3kReserved(candidate, s) && !legalUsed[candidate][s]) freeSlots++;
-            }
-            int distinctNeeded = 0;
+            Palette dstPal = level.getPalette(candidate);
+            long totalDist = 0;
             boolean[] seen = new boolean[16];
             for (int y = 0; y < 8; y++) {
                 for (int x = 0; x < 8; x++) {
                     int col = Byte.toUnsignedInt(pat.getPixel(x, y));
-                    if (col != 0 && !seen[col]) { seen[col] = true; distinctNeeded++; }
+                    if (col == 0 || seen[col]) continue;
+                    seen[col] = true;
+                    Palette.Color wanted = srcPal.getColor(col);
+                    int wr = Byte.toUnsignedInt(wanted.r);
+                    int wg = Byte.toUnsignedInt(wanted.g);
+                    int wb = Byte.toUnsignedInt(wanted.b);
+                    int minDist = Integer.MAX_VALUE;
+                    for (int s = 1; s < 16; s++) {
+                        if (isS3kReserved(candidate, s)) continue;
+                        Palette.Color c = dstPal.getColor(s);
+                        int dr = Byte.toUnsignedInt(c.r) - wr;
+                        int dg = Byte.toUnsignedInt(c.g) - wg;
+                        int db = Byte.toUnsignedInt(c.b) - wb;
+                        int dist = dr * dr + dg * dg + db * db;
+                        if (dist < minDist) minDist = dist;
+                    }
+                    totalDist += minDist;
                 }
             }
-            int deficit = Math.max(0, distinctNeeded - freeSlots);
-            int score = deficit * 10000 + (candidate == 1 ? 50 : 0) - freeSlots;
-            if (score < bestScore) { bestScore = score; bestLine = candidate; }
+            if (totalDist < bestTotalDist) { bestTotalDist = totalDist; bestLine = candidate; }
         }
         return bestLine;
     }
@@ -961,39 +1067,8 @@ public final class EditorStarterTemplates {
                 int wr = Byte.toUnsignedInt(wanted.r);
                 int wg = Byte.toUnsignedInt(wanted.g);
                 int wb = Byte.toUnsignedInt(wanted.b);
-                // 1. Reuse an existing legal color with exact RGB match.
-                int exact = -1;
-                for (int s = 1; s < 16; s++) {
-                    if (isS3kReserved(dstLine, s)) continue;
-                    Palette.Color existing = dstPal.getColor(s);
-                    if (Byte.toUnsignedInt(existing.r) == wr
-                            && Byte.toUnsignedInt(existing.g) == wg
-                            && Byte.toUnsignedInt(existing.b) == wb) {
-                        exact = s;
-                        break;
-                    }
-                }
-                if (exact >= 0) {
-                    map[col] = exact;
-                    legalUsed[dstLine][exact] = true;
-                    continue;
-                }
-                // 2. Claim an unused legal slot and copy the exact original Genesis RGB into it!
-                int freeSlot = -1;
-                for (int s = 1; s < 16; s++) {
-                    if (!isS3kReserved(dstLine, s) && !legalUsed[dstLine][s]) {
-                        freeSlot = s;
-                        break;
-                    }
-                }
-                if (freeSlot >= 0) {
-                    dstPal.setColor(freeSlot, new Palette.Color(wanted.r, wanted.g, wanted.b));
-                    legalUsed[dstLine][freeSlot] = true;
-                    map[col] = freeSlot;
-                    continue;
-                }
-                // 3. Fallback: nearest legal color already on dstLine by squared RGB distance.
-                int nearest = 1;
+                // Remap to the closest existing legal color on dstLine without mutating stock palette entries.
+                int nearest = 2;
                 int bestDist = Integer.MAX_VALUE;
                 for (int s = 1; s < 16; s++) {
                     if (isS3kReserved(dstLine, s)) continue;

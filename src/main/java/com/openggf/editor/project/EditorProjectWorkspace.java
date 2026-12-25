@@ -484,7 +484,7 @@ public final class EditorProjectWorkspace {
                             openHubCardOptions(entry);
                             return;
                         }
-                        beforeReplace(() -> openSavedProjectWithRecoveryCheck(entry.path(), EditorProjectWorkspace.this::openHub));
+                        beforeReplace(() -> openSavedProjectWithRecoveryCheck(entry.path(), EditorProjectWorkspace.this::openHub, true));
                     }
                     @Override public void onCardOptions(ProjectHubIndex.ProjectEntry entry) { openHubCardOptions(entry); }
                     @Override public void onOpenTrash() { openHubTrash(); }
@@ -500,7 +500,7 @@ public final class EditorProjectWorkspace {
                 }));
     }
 
-    private void openSavedProjectWithRecoveryCheck(Path projectFile, Runnable onBack) {
+    private void openSavedProjectWithRecoveryCheck(Path projectFile, Runnable onBack, boolean friendlyErrors) {
         Path abs = projectFile.toAbsolutePath().normalize();
         var pendingRecovery = safety.findRecoveryForPath(abs);
         if (pendingRecovery.isPresent()) {
@@ -515,22 +515,27 @@ public final class EditorProjectWorkspace {
                             })),
                     action(UiMessages.text("editor.welcome.recovery.prompt_open_saved"),
                             UiMessages.text("editor.welcome.recovery.prompt_open_saved_note"),
-                            () -> openSavedProjectDirectly(abs))));
+                            () -> openSavedProjectDirectly(abs, friendlyErrors))));
             menu.setSubtitle(UiMessages.text("editor.welcome.recovery.prompt_subtitle",
                     Map.of("name", info.projectName(), "when", when)));
             menu.onBack(onBack);
             return;
         }
-        openSavedProjectDirectly(abs);
+        openSavedProjectDirectly(abs, friendlyErrors);
     }
 
-    private void openSavedProjectDirectly(Path abs) {
-        welcomeIo("editor.welcome.error.open_failed", () -> {
+    private void openSavedProjectDirectly(Path abs, boolean friendlyErrors) {
+        IoAction work = () -> {
             var opened = store.open(abs);
             publishProject(opened);
             hubIndex.recordOpened(opened, abs, currentObjectPalette());
             tour.ensureStartedForNewSession();
-        });
+        };
+        if (friendlyErrors) {
+            welcomeIo("editor.welcome.error.open_failed", work);
+        } else {
+            io(work);
+        }
     }
 
     private void openHubCardOptions(ProjectHubIndex.ProjectEntry entry) {
@@ -540,7 +545,7 @@ public final class EditorProjectWorkspace {
             actions.add(action(UiMessages.text("editor.welcome.hub.unreachable_retry"),
                     UiMessages.text("editor.welcome.hub.card_open_note"), () -> {
                         if (Files.isRegularFile(entry.path())) {
-                            beforeReplace(() -> openSavedProjectWithRecoveryCheck(entry.path(), this::openHub));
+                            beforeReplace(() -> openSavedProjectWithRecoveryCheck(entry.path(), this::openHub, true));
                         } else {
                             openHubCardOptions(entry);
                             menu.setStatusLine(UiMessages.text("editor.welcome.hub.unreachable_subtitle"), EditorProjectMenu.Tone.WARNING);
@@ -560,7 +565,7 @@ public final class EditorProjectWorkspace {
         }
         actions.add(action(UiMessages.text("editor.welcome.hub.card_open"),
                 UiMessages.text("editor.welcome.hub.card_open_note"),
-                () -> beforeReplace(() -> openSavedProjectWithRecoveryCheck(entry.path(), () -> openHubCardOptions(entry)))));
+                () -> beforeReplace(() -> openSavedProjectWithRecoveryCheck(entry.path(), () -> openHubCardOptions(entry), true))));
         actions.add(action(UiMessages.text("editor.welcome.hub.card_rename"),
                 UiMessages.text("editor.welcome.hub.card_rename_note"), () -> renameHubProject(entry)));
         actions.add(action(UiMessages.text("editor.welcome.hub.card_duplicate"),
@@ -750,10 +755,27 @@ public final class EditorProjectWorkspace {
                     ? UiMessages.text("editor.editor_project_workspace.act_1ffngk1", Map.of("value0", String.valueOf(a + 1)))
                     : nativeHost.stageLabel(zone, act);
             choices.add(action(label, () -> io(() -> {
-                EditorProjectDocument created = EditorStarterTemplates.build(
-                        module, host.loadLibrary(zone, act), zone, act, host.sourceFingerprint(),
-                        EditorStarterTemplates.Template.STOCK_COPY, name);
-                replaceDocument(created);
+                var result = EditorStarterTemplates.buildPlayableStockCopy(
+                        module, host.loadLibrary(zone, act), zone, act, host.sourceFingerprint(), name);
+                if (result.outcome() == EditorStarterTemplates.StockCopyOutcome.FRESH) {
+                    String stage = adoptedName(module, zone, act);
+                    menu.showActions(UiMessages.text("editor.welcome.stock_copy.fresh_title"), List.of(
+                            action(UiMessages.text("editor.welcome.stock_copy.fresh_confirm"),
+                                    UiMessages.text("editor.welcome.stock_copy.fresh_confirm_note", Map.of("stage", stage)),
+                                    () -> io(() -> {
+                                        replaceDocument(result.document());
+                                        menu.close();
+                                        tour.ensureStartedForNewSession();
+                                    })),
+                            action(UiMessages.text("editor.welcome.stock_copy.fresh_choose_other"),
+                                    UiMessages.text("editor.welcome.stock_copy.fresh_choose_other_note"),
+                                    () -> chooseStockCopyAct(module, zone, name))));
+                    menu.setSubtitle(UiMessages.text("editor.welcome.stock_copy.fresh_subtitle", Map.of("stage", stage)));
+                    menu.onBack(() -> chooseStockCopyAct(module, zone, name));
+                    return;
+                }
+                replaceDocument(result.document());
+                menu.close();
                 tour.ensureStartedForNewSession();
             })));
         }
@@ -958,7 +980,7 @@ public final class EditorProjectWorkspace {
 
     private void openProjectForm() {
         menu.showForm(UiMessages.text("editor.editor_project_workspace.open_editor_project_ewokws"), List.of(path("path", UiMessages.text("editor.editor_project_workspace.project_mexp15"), "projects/")), UiMessages.text("editor.editor_project_workspace.open_1gtii"), values ->
-                openSavedProjectWithRecoveryCheck(Path.of(values.get("path")), this::openProjectForm));
+                openSavedProjectWithRecoveryCheck(Path.of(values.get("path")), this::openProjectForm, false));
     }
 
     /** Opens an already validated import through the same unsaved-document barrier as the project menu. */
