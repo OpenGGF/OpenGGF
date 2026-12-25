@@ -97,8 +97,9 @@ The S3K host owns all of line 0 for the selected character and reserves the actu
 palette cells used by the lives HUD under `host:s3k-hud`; creator claims cannot
 replace either. The bridge submits only those used HUD cells, so every other line
 1-3 cell remains available to sparse creator claims. HUD cells use the host's lives
-palette override when present and otherwise use the character palette. This
-ownership composition is also applied after editor resume and rewind restore.
+palette override when present and otherwise use the character palette. Terrain may
+use the HUD's own cells on line 1 without a claim, and shows the game's colours
+there. This ownership composition is also applied after editor resume and rewind restore.
 
 The host runtime profile defaults to flat scroll with no inherited stock-zone
 animation channels, PLC loads, features or events. Unsupported nonempty host

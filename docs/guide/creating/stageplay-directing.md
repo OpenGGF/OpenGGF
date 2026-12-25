@@ -166,7 +166,7 @@ step. While you play that shot, the line stays visible and a white cross follows
 the character so you can compare.
 
 Input rows show in the key and cue list as **Inputs** for their actor. **Edit
-input rows** opens them in the route tape timeline ([Edit route tapes](level-editor.md#edit-route-tapes)):
+input rows** opens them in the route tape timeline ([Edit route tapes](level-editor-reference.md#edit-route-tapes)):
 toggle buttons on P1's tracks, insert or delete rows, then **Apply to scene** to
 bring them back as one undo step, or go back without changes. Playing the scene
 is the check for edited rows. Commands cannot drive the same actor while its rows

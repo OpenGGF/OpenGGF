@@ -4,6 +4,7 @@ import com.openggf.control.MenuRepeat;
 import com.openggf.editor.EditorHierarchyDepth;
 import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.canvas.CanvasText;
+import com.openggf.editor.canvas.EditorReach;
 import com.openggf.editor.hud.EditorHud.Modal;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.AfterEach;
@@ -93,6 +94,53 @@ class TestEditorHudPointer extends EditorCanvasTestBase {
     }
 
     @Test
+    void theSignOfHiddenAndLockedThingsStaysUntilAClickBringsThemBack() {
+        place(MONITOR, 200, 100);
+        draw();
+        assertTrue(hud.hits.stream().noneMatch(hit -> hit.kind() == EditorHud.HIT_BAR && hit.index() == EditorHud.Bar.BRING_BACK.ordinal()));
+        chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_L);
+        press(GLFW_KEY_X);
+        assertEquals(Modal.WHEEL, hud.modal);
+        click(EditorHud.HIT_WHEEL, 2);
+        assertEquals(Modal.WHEEL, hud.modal, "Several kinds can be hidden one after the other");
+        click(EditorHud.HIT_WHEEL, 3);
+        outside();
+        assertEquals(java.util.Set.of(EditorReach.Kind.RINGS, EditorReach.Kind.MARKS), controller.reach().hidden());
+
+        press(GLFW_KEY_F);
+        find(EditorHud.HIT_BAR, EditorHud.Bar.BRING_BACK.ordinal());
+        press(GLFW_KEY_F);
+        hover(EditorHud.HIT_BAR, EditorHud.Bar.BRING_BACK.ordinal());
+        draw();
+        String words = EditorCanvasInfo.line(hud).text();
+        assertTrue(words.contains("Rings, Level marks") && words.contains("1 thing"), words);
+        bar(EditorHud.Bar.BRING_BACK);
+        assertFalse(controller.reach().limited());
+        controller.undo();
+        assertEquals(1, controller.reach().lockedCount(), "Unlocking everything is a step like any other");
+        assertTrue(controller.reach().hidden().isEmpty());
+    }
+
+    @Test
+    void theToolsNeverLieOnEachOtherInTheSmallestWindow() {
+        place(MONITOR, 200, 100);
+        for (var mode : EditorSpawnEditMode.values()) {
+            controller.setSpawnEditMode(mode);
+            if (mode == EditorSpawnEditMode.OBJECTS) controller.selectAllPlacements();
+            hud.openWheel(false);
+            draw(320, 224);
+            var tools = hud.hits.stream().filter(hit -> hit.kind() == EditorHud.HIT_WHEEL).map(EditorHud.Hit::rect).toList();
+            assertEquals(hud.wheelItems.size(), tools.size());
+            for (var tool : tools) {
+                assertTrue(tool.x() >= 0 && tool.x() + tool.w() <= 320, mode + " " + tool);
+                for (var other : tools) assertTrue(tool == other || tool.x() + tool.w() <= other.x() || other.x() + other.w() <= tool.x()
+                        || tool.y() + tool.h() <= other.y() || other.y() + other.h() <= tool.y(), mode + " " + tool + " " + other);
+            }
+            outside();
+        }
+    }
+
+    @Test
     void levelSettingsAndObjectSettingsChangeAndCloseByMouse() {
         int liquid = 1, rings = 5;
         hud.openSettings();
@@ -149,6 +197,23 @@ class TestEditorHudPointer extends EditorCanvasTestBase {
         press(GLFW_KEY_ENTER);
         assertEquals(64, controller.worldCursor().x());
         assertEquals(64, controller.worldCursor().y());
+    }
+
+    @Test
+    void whatIsHiddenWhileBuildingIsNotOnTheMapEither() {
+        ring(700, 200);
+        press(GLFW_KEY_W);
+        assertTrue(ringsOnTheMap());
+        controller.reach().toggle(EditorReach.Kind.RINGS);
+        assertFalse(ringsOnTheMap());
+        controller.reach().bringBack();
+        assertTrue(ringsOnTheMap());
+    }
+
+    private boolean ringsOnTheMap() {
+        draw();
+        var picture = com.openggf.graphics.ScreenshotCapture.captureFramebuffer(WIDTH, HEIGHT);
+        return java.util.Arrays.stream(picture.pixels()).anyMatch(pixel -> (pixel & 0xFFFFFF) == 0xFFE27A);
     }
 
     @Test
@@ -245,11 +310,13 @@ class TestEditorHudPointer extends EditorCanvasTestBase {
 
     // ------------------------------------------------------------------ the mouse
 
-    private void draw() {
+    private void draw() { draw(WIDTH, HEIGHT); }
+
+    private void draw(int width, int height) {
         var layout = controller.depth() == EditorHierarchyDepth.WORLD
-                ? EditorHudLayout.world(WIDTH, HEIGHT, 320, 224, EditorHudPainter.barWidth(hud, WIDTH), hud.chromeHidden())
-                : EditorHudLayout.of(WIDTH, HEIGHT, 320, 224, true);
-        canvas.begin(WIDTH, HEIGHT, 1);
+                ? EditorHudLayout.world(width, height, 320, 224, EditorHudPainter.barWidth(hud, width), hud.chromeHidden())
+                : EditorHudLayout.of(width, height, 320, 224, true);
+        canvas.begin(width, height, 1);
         try { painter.draw(canvas, layout, hud); } finally { canvas.end(); }
     }
 

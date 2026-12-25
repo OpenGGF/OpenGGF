@@ -98,6 +98,19 @@ class TestGroundBrush {
     }
 
     @Test
+    void aStrokeThroughSomethingLockedLeavesItAndItsLock() {
+        var spring = new ObjectSpawn(20 * 16, 16 * 16, 0x41, 0, 0, false, 16 * 16, 3);
+        controller.executeCommand(new com.openggf.editor.commands.PlaceObjectSpawnCommand(level, spring));
+        controller.selectPlacements(com.openggf.editor.selection.PlacementSelection.ofObject(3));
+        controller.reach().toggleLock();
+        stroke(false, 8, 16, 32, 16);
+        stroke(true, 18, 16, 22, 16);
+        assertFalse(ground(20, 16));
+        assertEquals(List.of(spring), level.getObjects());
+        assertTrue(controller.reach().locked(spring));
+    }
+
+    @Test
     void blocksPlacedByHandChangeOnlyWhereTheStrokeShowsIt() {
         int block = 7;
         for (int y = 0; y < SIDE; y++) for (int x = 0; x < SIDE; x++) level.setChunkInBlock(block, x, y, new ChunkDesc(0x3000 | number(255)));

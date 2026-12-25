@@ -16,6 +16,7 @@ import com.openggf.editor.EditorInputHandler.Action;
 import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.LevelEditorController;
+import com.openggf.editor.canvas.EditorReach;
 import com.openggf.editor.commands.StrokeCommand;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.level.Block;
@@ -49,7 +50,10 @@ public final class EditorHud {
     record Prompt(Glyph glyph, String key, String label, Runnable action) {
         Prompt(Glyph glyph, String key, String label) { this(glyph, key, label, null); }
     }
-    record WheelItem(String label, String detail, Runnable action) { }
+    /** A tool on the wheel; one that {@code stays} switches something and leaves the wheel open for the next. */
+    record WheelItem(String label, String detail, Runnable action, boolean stays) {
+        WheelItem(String label, String detail, Runnable action) { this(label, detail, action, false); }
+    }
     /** A pad control for a menu row: a drawn glyph, or a stick press named in a keycap (L3, R3). */
     record PadCap(Glyph glyph, String text) { }
     /** A menu row: its label, keyboard shortcut ("" for none), pad control (null for none) and action (null for a caption). */
@@ -103,7 +107,7 @@ public final class EditorHud {
     static final int HIT_MAP = 24;
 
     /** The parts of the top bar that can be clicked; the place names lead back up to that view. */
-    enum Bar { MENU, WORLD, BLOCK, SAVE, MODE, LAYER, COLLISION, ZOOM, SHOW_BARS }
+    enum Bar { MENU, WORLD, BLOCK, SAVE, MODE, LAYER, COLLISION, ZOOM, SHOW_BARS, BRING_BACK }
     private static final float CURSOR_SPEED = 7f;
     private static final float FAST_CURSOR_SPEED = 20f;
     /** Status messages stay readable for three seconds at 60 frames per second. */
@@ -158,6 +162,8 @@ public final class EditorHud {
     // Wheel
     List<WheelItem> wheelItems = List.of();
     int wheelSlot = -1;
+    /** The wheel shows what can be hidden and locked instead of the tools. */
+    boolean reachWheel;
     private boolean wheelChosenByStick;
     private boolean wheelOpenedByHold;
     // Menu
@@ -198,6 +204,8 @@ public final class EditorHud {
     private float cursorRemainderX;
     private float cursorRemainderY;
     boolean contentChanged;
+    /** The pointer is on the sign that something is hidden or locked. */
+    boolean pointerOnLimits;
     /** Whether the window has room for the small map, as last drawn. */
     boolean roomy;
 
@@ -221,7 +229,7 @@ public final class EditorHud {
 
     /** True while a level-view brush stroke or drag gesture is actively in progress. */
     boolean isStroking() {
-        return stroke != null || padGesture || controller.canvas().active();
+        return stroke != null || padGesture || controller.canvas().active() || controller.groundBrush().drawing();
     }
 
     /**
@@ -308,6 +316,7 @@ public final class EditorHud {
             case COLLISION -> act(Action.TOGGLE_COLLISION_PATH);
             case ZOOM -> act(right ? Action.ZOOM_OUT : Action.ZOOM_IN);
             case SHOW_BARS -> act(Action.TOGGLE_FULL_VIEW);
+            case BRING_BACK -> act(Action.BRING_EVERYTHING_BACK);
         }
     }
 
@@ -421,6 +430,7 @@ public final class EditorHud {
         if (input.isKeyPressed(GLFW_KEY_F1)) { openMenu(); return true; }
         boolean control = input.isKeyDown(GLFW_KEY_LEFT_CONTROL) || input.isKeyDown(GLFW_KEY_RIGHT_CONTROL);
         if (input.isKeyPressed(GLFW_KEY_Q) && !control) { openWheel(false); return true; }
+        if (input.isKeyPressed(GLFW_KEY_X) && !control && controller.depth() == EditorHierarchyDepth.WORLD) { openReachWheel(); return true; }
         if (input.isKeyPressed(GLFW_KEY_D) && !control) { controller.pictures().paintGround(); return true; }
         // Ctrl+0 resets the zoom (EditorInputHandler); only a plain digit picks a hotbar slot.
         for (int slot = 0; slot < EditorHudHotbar.SLOTS && !control; slot++) {
@@ -640,7 +650,13 @@ public final class EditorHud {
 
     // ------------------------------------------------------------------ wheel
 
-    void openWheel(boolean byHold) {
+    void openWheel(boolean byHold) { openWheel(byHold, false); }
+
+    /** The second wheel: what is hidden from the view and what is locked in place. */
+    void openReachWheel() { finishPendingEdits(); openWheel(false, true); }
+
+    private void openWheel(boolean byHold, boolean reach) {
+        reachWheel = reach;
         wheelItems = wheelItems();
         // Nothing is chosen until the stick, arrows or pointer pick a tool, so a stray tap is harmless.
         wheelSlot = -1;
@@ -676,19 +692,47 @@ public final class EditorHud {
             return;
         }
         if (pad.pressed(EAST) || pad.pressed(VIEW) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_Q)
-                || (click && hit == null)) {
+                || reachWheel && input.isKeyPressed(GLFW_KEY_X) || (click && hit == null)) {
             closeModal();
         }
     }
 
     private void useTool() {
         if (wheelSlot < 0 || wheelSlot >= wheelItems.size()) return;
-        closeModal();
+        if (!wheelItems.get(wheelSlot).stays()) closeModal();
         wheelItems.get(wheelSlot).action().run();
         contentChanged = true;
     }
 
+    /** What each kind of thing in the level view is called. */
+    static String name(EditorReach.Kind kind) {
+        return switch (kind) {
+            case OBJECTS -> UiMessages.text("editor.editor_hud.objects_2z9is");
+            case RINGS -> UiMessages.text("editor.editor_hud.rings_1b0ieb");
+            case MARKS -> UiMessages.text("editor.canvas.wheel.marks");
+        };
+    }
+
+    private List<WheelItem> reachItems() {
+        var reach = controller.reach();
+        var items = new ArrayList<WheelItem>(5);
+        items.add(controller.placementSelection().isEmpty() && controller.canvas().lockedHere() != null
+                ? new WheelItem(UiMessages.text("editor.canvas.wheel.unlock"), UiMessages.text("editor.canvas.wheel.unlock_detail"), () -> act(Action.TOGGLE_LOCK))
+                : new WheelItem(UiMessages.text("editor.canvas.wheel.lock"), UiMessages.text("editor.canvas.wheel.lock_detail"), () -> act(Action.TOGGLE_LOCK)));
+        for (var kind : EditorReach.Kind.values()) {
+            if (kind == EditorReach.Kind.MARKS && controller.levelMarks() == null) continue;
+            items.add(new WheelItem(name(kind), UiMessages.text(reach.shows(kind) ? "editor.canvas.wheel.shown" : "editor.canvas.wheel.hidden"), () -> act(switch (kind) {
+                case OBJECTS -> Action.SHOW_OR_HIDE_OBJECTS;
+                case RINGS -> Action.SHOW_OR_HIDE_RINGS;
+                case MARKS -> Action.SHOW_OR_HIDE_MARKS;
+            }), true));
+        }
+        items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.bring_back"), UiMessages.text("editor.canvas.wheel.bring_back_detail"), () -> act(Action.BRING_EVERYTHING_BACK)));
+        return List.copyOf(items);
+    }
+
     List<WheelItem> wheelItems() {
+        if (reachWheel) return reachItems();
         List<WheelItem> items = new ArrayList<>(8);
         items.add(new WheelItem(UiMessages.text("editor.editor_hud.undo_1klxg"), UiMessages.text("editor.editor_hud.last_edit_1tgvghg"), () -> act(Action.UNDO)));
         items.add(new WheelItem(UiMessages.text("editor.editor_hud.redo_1iiam"), "", () -> act(Action.REDO)));
@@ -713,15 +757,18 @@ public final class EditorHud {
             placementItems(items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.flip_1azrh"), UiMessages.text("editor.editor_hud.selected_krx2nv"), () -> act(Action.TOGGLE_H_FLIP)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.rings_1b0ieb"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.RINGS)));
+            items.add(reachItem());
         } else if (controller.spawnEditMode() == EditorSpawnEditMode.RINGS) {
             placementItems(items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.terrain_3zm3o5"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.TILES)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.objects_2z9is"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.OBJECTS)));
+            items.add(reachItem());
             items.add(playtestItem());
         } else if (controller.groundBrush().active()) {
             EditorGroundHud.wheelItems(this, items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.collision_1scywwi"), onOff(controller.isCollisionOverlayEnabled()),
                     () -> act(Action.TOGGLE_COLLISION_OVERLAY)));
+            items.add(reachItem());
             items.add(playtestItem());
         } else {
             EditorGroundHud.wheelItems(this, items);
@@ -735,9 +782,14 @@ public final class EditorHud {
             paintItem(items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.objects_2z9is"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.OBJECTS)));
             items.add(stampItem(controller.regionSelection() != null));
+            items.add(reachItem());
             items.add(playtestItem());
         }
         return List.copyOf(items);
+    }
+
+    private WheelItem reachItem() {
+        return new WheelItem(UiMessages.text("editor.canvas.wheel.reach"), UiMessages.text("editor.canvas.wheel.reach_detail"), this::openReachWheel);
     }
 
     /** Paints the terrain here pixel by pixel, where that can be done. */
@@ -1444,7 +1496,8 @@ public final class EditorHud {
         if (lastStatus != null) text.append("\n").append(lastStatus).append("\n");
         for (var prompt : prompts()) text.append(prompt.key()).append(" / ").append(prompt.glyph()).append("  ").append(prompt.label()).append("\n");
         if (controller.depth() == EditorHierarchyDepth.WORLD) text.append("\n").append(controllerPrompts
-                ? UiMessages.text("editor.canvas.help.view_pad") : UiMessages.text("editor.canvas.help.view")).append("\n");
+                ? UiMessages.text("editor.canvas.help.view_pad") : UiMessages.text("editor.canvas.help.view")).append("\n").append(controllerPrompts
+                ? UiMessages.text("editor.canvas.help.reach_pad") : UiMessages.text("editor.canvas.help.reach")).append("\n");
         text.append("\n").append(UiMessages.text("editor.editor_hud_painter.up_down_field_left_right_change_esc_close_1ebst2p"))
                 .append("\n").append(UiMessages.text("editor.editor_hud_painter.each_change_is_undoable_playtest_applies_the_environmen_zaxdlv"))
                 .append("\n").append(UiMessages.text("editor.editor_hud_painter.bumpers_color_up_down_channel_left_right_value_tophpt"));
