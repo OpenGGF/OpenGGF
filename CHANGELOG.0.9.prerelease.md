@@ -7,6 +7,10 @@ matching area heading; see the
 
 ## Gameplay and presentation
 
+- With interpolation on, shields, invincibility stars and other player effects
+  move with the player on every draw path. The picture shows whole frames while the
+  Angel Island Act 2 battleship or the fire curtain is on screen, so the ship,
+  its propellers and its bombs stay together.
 - Mix characters from different games in **Game Setup → Team**. Try Sonic 2
   Tails with Sonic 3&K Knuckles, or switch between four versions of Sonic in
   Heroes mode. Pick a game for each player, then adjust sprites, moves and

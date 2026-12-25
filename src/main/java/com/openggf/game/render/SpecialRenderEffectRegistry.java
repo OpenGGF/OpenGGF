@@ -79,6 +79,16 @@ public final class SpecialRenderEffectRegistry
         }
     }
 
+    boolean permitsMotion(SpecialRenderEffectContext context) {
+        for (var effects : effectsByStage.values()) {
+            for (var effect : effects) {
+                if (effect instanceof SpecialRenderMotionPolicy policy
+                        && !policy.permitsMotion(context)) return false;
+            }
+        }
+        return true;
+    }
+
     // ── RewindSnapshottable ───────────────────────────────────────────────
 
     @Override

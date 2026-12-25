@@ -10,6 +10,7 @@ import com.openggf.game.render.AdvancedRenderModeContext;
 import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectContext;
 import com.openggf.game.render.SpecialRenderEffectStage;
+import com.openggf.game.render.SpecialRenderMotionPolicy;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.events.FireCurtainRenderState;
 import com.openggf.game.sonic3k.runtime.AizZoneRuntimeState;
@@ -24,7 +25,7 @@ import com.openggf.level.LevelManager;
  * - post-burn foreground heat haze gating
  * - post-sprite fire curtain draw during the AIZ1 miniboss fake-out transition
  */
-public final class AizTransitionRenderFeature implements SpecialRenderEffect, AdvancedRenderMode {
+public final class AizTransitionRenderFeature implements SpecialRenderEffect, AdvancedRenderMode, SpecialRenderMotionPolicy {
     private static final java.util.logging.Logger LOG =
             java.util.logging.Logger.getLogger(AizTransitionRenderFeature.class.getName());
 
@@ -74,6 +75,13 @@ public final class AizTransitionRenderFeature implements SpecialRenderEffect, Ad
     @Override
     public SpecialRenderEffectStage stage() {
         return SpecialRenderEffectStage.AFTER_SPRITES;
+    }
+
+    @Override
+    public boolean permitsMotion(SpecialRenderEffectContext context) {
+        var state = getAizState();
+        int height = configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
+        return state == null || !state.getFireCurtainRenderState(height).active();
     }
 
     @Override
