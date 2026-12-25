@@ -61,8 +61,9 @@ class TestModTestKitDistributionGuard {
         Node assemblyPlugin = one(pom, "/project/build/plugins/plugin[artifactId='maven-assembly-plugin']");
         Path assemblyPath = Path.of(text(assemblyPlugin, "configuration/descriptors/descriptor"));
         Node assembly = xml(assemblyPath);
+        // A second set brings back the few SDK classes that the level editor uses; ModSdkArtifactVerifier checks them.
         Node engineFiles = one(assembly, "/assembly/fileSets/fileSet["
-                + "directory='${project.build.outputDirectory}']");
+                + "directory='${project.build.outputDirectory}' and excludes]");
         assertEquals(".", text(engineFiles, "outputDirectory"));
         assertEquals("false", text(assembly, "/assembly/dependencySets/dependencySet/useProjectArtifact"));
         List<String> fatExcludes = texts(engineFiles, "excludes/exclude");
@@ -161,8 +162,10 @@ class TestModTestKitDistributionGuard {
     }
 
     private static boolean excluded(String entry, List<String> excludes) {
-        return excludes.stream().anyMatch(pattern -> java.nio.file.FileSystems.getDefault()
-                .getPathMatcher("glob:" + pattern).matches(Path.of(entry)));
+        // Maven's own form for a regular expression over the whole path; everything else is a glob.
+        return excludes.stream().anyMatch(pattern -> pattern.startsWith("%regex[")
+                ? entry.matches(pattern.substring("%regex[".length(), pattern.length() - 1))
+                : java.nio.file.FileSystems.getDefault().getPathMatcher("glob:" + pattern).matches(Path.of(entry)));
     }
 
     private static Node xml(Path path) throws Exception {

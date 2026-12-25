@@ -29,6 +29,8 @@ import com.openggf.game.titlecard.TitleCardSpriteRenderer;
 import com.openggf.level.Pattern;
 import com.openggf.util.PatternDecompressor;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.logging.Level;
@@ -1048,15 +1050,16 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         if (exitPlcsQueued) {
             return;
         }
+        if (ownCard.of(currentZone, currentAct) != null) {
+            queueOwnActExitPlc();
+            return;
+        }
         try {
             Sonic2PlcService plcService = GameServices.module().getGameService(Sonic2PlcService.class);
             if (plcService != null) {
-                var water = Sonic2PlcService.appendOperation(Sonic2Constants.PLC_STD_WATER);
-                // Animal_PLCTable has no entry for a creator's act, whose animals came with its own art.
-                Sonic2PlcService.Operation[] transaction = ownCard.of(currentZone, currentAct) != null
-                        ? new Sonic2PlcService.Operation[] {water}
-                        : new Sonic2PlcService.Operation[] {water,
-                                Sonic2PlcService.appendOperation(animalPlcForZone(currentZone))};
+                Sonic2PlcService.Operation[] transaction = {
+                        Sonic2PlcService.appendOperation(Sonic2Constants.PLC_STD_WATER),
+                        Sonic2PlcService.appendOperation(animalPlcForZone(currentZone))};
                 if (GameServices.module().getObjectArtProvider() instanceof Sonic2ObjectArtProvider artProvider
                         && GameServices.levelOrNull() != null) {
                     Sonic2RuntimePlcPublisher.transact(artProvider, plcService,
@@ -1070,6 +1073,25 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
             // The presentation renderer also runs without a gameplay module in focused tests.
             LOGGER.log(Level.FINE, "Title card exit PLCs not queued", e);
         }
+    }
+
+    /** Animal_PLCTable has no entry for a creator's act, whose animals came with its own art. */
+    private void queueOwnActExitPlc() {
+        Sonic2PlcService plcService = GameServices.module().getGameService(Sonic2PlcService.class);
+        if (plcService == null) return;
+        var water = Sonic2PlcService.appendOperation(Sonic2Constants.PLC_STD_WATER);
+        try {
+            if (GameServices.module().getObjectArtProvider() instanceof Sonic2ObjectArtProvider artProvider
+                    && GameServices.levelOrNull() != null) {
+                Sonic2RuntimePlcPublisher.transact(artProvider, plcService,
+                        GameServices.levelOrNull()::refreshObjectArtPatterns, water);
+            } else {
+                plcService.transact(water);
+            }
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException("Cannot load the art that follows the title card", unreadable);
+        }
+        exitPlcsQueued = true;
     }
 
     private static int animalPlcForZone(int zone) {
