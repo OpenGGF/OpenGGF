@@ -61,8 +61,9 @@ class TestModTestKitDistributionGuard {
         Node assemblyPlugin = one(pom, "/project/build/plugins/plugin[artifactId='maven-assembly-plugin']");
         Path assemblyPath = Path.of(text(assemblyPlugin, "configuration/descriptors/descriptor"));
         Node assembly = xml(assemblyPath);
+        // A second set brings back the few SDK classes that the level editor uses; ModSdkArtifactVerifier checks them.
         Node engineFiles = one(assembly, "/assembly/fileSets/fileSet["
-                + "directory='${project.build.outputDirectory}']");
+                + "directory='${project.build.outputDirectory}' and excludes]");
         assertEquals(".", text(engineFiles, "outputDirectory"));
         assertEquals("false", text(assembly, "/assembly/dependencySets/dependencySet/useProjectArtifact"));
         List<String> fatExcludes = texts(engineFiles, "excludes/exclude");
