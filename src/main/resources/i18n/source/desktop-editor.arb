@@ -571,5 +571,33 @@
   "editor.desktop.sprites.game_objects": "From the game",
   "@editor.desktop.sprites.game_objects": {
     "description": "Heading over the game's own objects in the level editor's list, below the heading \"Your sprites\""
+  },
+  "editor.desktop.stamps_help": "Click a stamp, then click in the level to place it. Right-click a stamp to rename or delete it.",
+  "@editor.desktop.stamps_help": {
+    "description": "Help over the level editor's pictures of stamps. A stamp is a piece of a level kept to be placed again"
+  },
+  "editor.desktop.sprites.change_look": "Change how it looks",
+  "@editor.desktop.sprites.change_look": {
+    "description": "Button in the level editor for the chosen object of the game: opens its pictures in the Sprite Studio, where they can be drawn over"
+  },
+  "editor.desktop.sprites.ground_tip": "Opens the spot under the cursor. Change its picture, its colours and its slopes.",
+  "@editor.desktop.sprites.ground_tip": {
+    "description": "Tooltip of the button \"Paint the ground\" in the level editor"
+  },
+  "editor.desktop.sprites.find_look": "Find a character or object",
+  "@editor.desktop.sprites.find_look": {
+    "description": "Hint in the empty search field over the characters and objects whose pictures can be changed"
+  },
+  "editor.desktop.sprites.drop_hint": "You can also drop a file onto this window.",
+  "@editor.desktop.sprites.drop_hint": {
+    "description": "Under the list of files to open a picture or shared sprite from. Dropping means dragging a file here from another program"
+  },
+  "editor.desktop.sprites.no_pictures": "No pictures or sprites in this folder.",
+  "@editor.desktop.sprites.no_pictures": {
+    "description": "Shown in the list of files while a folder has no picture and no shared sprite to open"
+  },
+  "editor.desktop.sprites.nothing": "Nothing",
+  "@editor.desktop.sprites.nothing": {
+    "description": "The first choice where a creator picks which sprite an enemy throws or a machine sends out: it sends nothing"
   }
 }

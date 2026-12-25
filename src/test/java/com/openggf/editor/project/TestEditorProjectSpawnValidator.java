@@ -1,6 +1,7 @@
 package com.openggf.editor.project;
 
 import com.openggf.game.GameId;
+import com.openggf.game.session.EditorCursorState;
 import com.openggf.level.Level;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,6 +23,24 @@ class TestEditorProjectSpawnValidator {
                 () -> EditorProjectSpawnValidator.validate(level, 8, 8));
         assertTrue(failure.getMessage().contains("solid terrain"));
         assertDoesNotThrow(() -> EditorProjectSpawnValidator.validate(level, 64, 64));
+    }
+
+    @Test
+    void aPlaytestFromACursorInTheGroundStartsStraightAboveIt() {
+        Level level = level(GameId.S2, 0x3001);
+        level.getBlock(0).setChunkDesc(0, 0, new com.openggf.level.ChunkDesc(0));
+        level.getBlock(0).setChunkDesc(0, 3, new com.openggf.level.ChunkDesc(0x3001));
+        Arrays.fill(level.getSolidTile(1).heights, (byte) 16);
+        var free = new EditorCursorState(8, 20);
+        assertEquals(free, EditorProjectSpawnValidator.clearOfGround(level, free));
+        var start = EditorProjectSpawnValidator.clearOfGround(level, new EditorCursorState(8, 56));
+        assertEquals(new EditorCursorState(8, 31), start, "feet on the solid row that begins at 48");
+        assertDoesNotThrow(() -> EditorProjectSpawnValidator.validate(level, start.x(), start.y()));
+        level.getBlock(0).setChunkDesc(0, 0, new com.openggf.level.ChunkDesc(0x3001));
+        level.getBlock(0).setChunkDesc(0, 1, new com.openggf.level.ChunkDesc(0x3001));
+        level.getBlock(0).setChunkDesc(0, 2, new com.openggf.level.ChunkDesc(0x3001));
+        assertEquals(new EditorCursorState(8, 80), EditorProjectSpawnValidator.clearOfGround(level, new EditorCursorState(8, 56)),
+                "solid all the way up: the first room below");
     }
 
     @Test

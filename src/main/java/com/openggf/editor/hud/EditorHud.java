@@ -177,7 +177,6 @@ public final class EditorHud {
         tick++;
         pad.sample(input.capturePhysicalInput().gamepads());
         controllerPrompts = MenuInput.controller(input);
-        if (controller.projects() != null) controller.projects().tickWelcome(controller.editGeneration());
         trackStatus();
         if (reader.isOpen()) { reader.update(input, pad); return true; }
         if (modal != Modal.NONE && (input.isKeyPressed(GLFW_KEY_F1) || pad.pressed(R3))) {

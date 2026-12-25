@@ -1718,7 +1718,9 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
                             <excludes>
                                 <exclude>i18n/**/*.arb</exclude>
                                 <exclude>i18n/catalogs.list</exclude>
-                                <exclude>com/openggf/tools/modsdk/**</exclude>
+                                <!-- The level editor packages, checks and imports with these five; the rest of the SDK stays
+                                     out. ModSdkArtifactVerifier.SHARED_WITH_ENGINE holds the same list. -->
+                                <exclude>%regex[com[\\/]openggf[\\/]tools[\\/]modsdk[\\/](?!(ArtConverter|BakedSheetWriter|JarPackager|ModJarValidator|NoClobberPublisher)(\$[^\\/]*)?\.class$).*]</exclude>
                                 <exclude>com/openggf/tools/modtestkit/**</exclude>
                                 <exclude>com/openggf/mods/testing/**</exclude>
                                 <exclude>META-INF/openggf-mod-sdk/**</exclude>
