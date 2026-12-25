@@ -62,7 +62,7 @@ public final class SpritePictures {
 
     /** Typed picture-import failure carrying a localized creator-facing explanation. */
     public static final class PictureException extends IOException implements ShareUserMessages.LocalizableFailure {
-        public enum Kind { WRONG_FILE, TOO_BIG, INTERLACED, DAMAGED, TOO_MANY_FRAMES, FRAME_TOO_LARGE }
+        public enum Kind { WRONG_FILE, TOO_BIG, DAMAGED, TOO_MANY_FRAMES, FRAME_TOO_LARGE }
 
         private final Kind kind;
 
@@ -83,7 +83,6 @@ public final class SpritePictures {
             return switch (kind) {
                 case WRONG_FILE -> messages.text("share.error.png_wrong_file");
                 case TOO_BIG -> messages.text("share.error.png_too_big");
-                case INTERLACED -> messages.text("share.error.png_interlaced");
                 case DAMAGED -> messages.text("share.error.png_damaged");
                 case TOO_MANY_FRAMES -> messages.text("share.error.png_too_many_frames",
                         Map.of("max", CreationDefinition.MAX_FRAMES));
@@ -263,11 +262,8 @@ public final class SpritePictures {
             throw new PictureException(PictureException.Kind.TOO_BIG, "PNG image has " + pixels + " pixels, exceeding the "
                     + MAX_SOURCE_PIXELS + "-pixel limit");
         }
-        if (compression != 0 || filter != 0) {
-            throw new PictureException(PictureException.Kind.DAMAGED, "Unsupported PNG compression or filter method");
-        }
-        if (interlace != 0) {
-            throw new PictureException(PictureException.Kind.INTERLACED, "Interlaced PNGs are not supported; save as non-interlaced PNG");
+        if (compression != 0 || filter != 0 || interlace > 1) {
+            throw new PictureException(PictureException.Kind.DAMAGED, "Unsupported PNG compression, filter or interlace method");
         }
         // Walk every chunk header before allocating any pixel buffer to reject truncated or crafted files.
         boolean sawIdat = false;

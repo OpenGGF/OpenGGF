@@ -701,11 +701,15 @@ public final class ContentImportService {
             String title = fileName.toLowerCase(Locale.ROOT).endsWith(".png")
                     ? fileName.substring(0, fileName.length() - 4) : fileName;
             return new PreparedImport(Kind.PICTURE, source, title,
-                    UiMessages.text("share.import.picture_facts", Map.of(
-                            "width", preview.frameWidth(), "height", preview.frameHeight(),
-                            "frames", preview.frames().size(),
-                            "before", preview.distinctSourceColors(),
-                            "after", preview.paletteColorsUsed())),
+                    preview.distinctSourceColors() == preview.paletteColorsUsed()
+                            ? UiMessages.text("share.import.picture_facts_same", Map.of(
+                                    "width", preview.frameWidth(), "height", preview.frameHeight(),
+                                    "frames", preview.frames().size(), "colors", preview.paletteColorsUsed()))
+                            : UiMessages.text("share.import.picture_facts", Map.of(
+                                    "width", preview.frameWidth(), "height", preview.frameHeight(),
+                                    "frames", preview.frames().size(),
+                                    "before", preview.distinctSourceColors(),
+                                    "after", preview.paletteColorsUsed())),
                     UiMessages.text("share.import.picture_detail"),
                     null, null, null, null, null, null, preview, null, null, 0,
                     SharedInstallStatus.NEW, preview.renderFrame(0), null);
