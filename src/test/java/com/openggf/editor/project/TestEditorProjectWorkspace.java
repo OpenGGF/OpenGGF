@@ -488,6 +488,40 @@ class TestEditorProjectWorkspace {
         }
     }
 
+    @Test
+    void openingAndSavingACopyAskTheComputersOwnWindow() throws Exception {
+        var host = start(GameId.S2);
+        var workspace = host.workspace;
+        var windows = new com.openggf.editor.FileWindowsForTests();
+        workspace.menu().useFileDialogs(() -> windows);
+        Path first = temporary.resolve("first.ogfproject"), second = temporary.resolve("second.ogfproject");
+        workspace.saveAs();
+        windows.choose(first);
+        assertFalse(workspace.menu().isOpen());
+        assertEquals(first, workspace.document().path());
+        // The window has asked about replacing a file, so the page does not ask again.
+        Files.writeString(second, "something else");
+        workspace.saveAs();
+        assertEquals("first.ogfproject", windows.last().fileName());
+        windows.choose(second);
+        assertFalse(workspace.menu().isOpen());
+        assertEquals(second, workspace.document().path());
+        // A path that was typed is asked about.
+        workspace.saveAs();
+        windows.none(com.openggf.editor.FileDialogs.None.LEFT);
+        workspace.menu().setValue("path", first.toString());
+        workspace.menu().submit();
+        assertEquals("Replace existing project?", workspace.menu().title());
+        workspace.menu().close();
+
+        workspace.openMenu();
+        choose(workspace, fixture.input, 1);
+        assertEquals(java.util.List.of("ogfproject"), windows.last().endings());
+        windows.choose(first);
+        assertNull(workspace.menu().error());
+        assertEquals(first, workspace.document().path());
+    }
+
     /** Faults are at the host I/O boundary; all document libraries, codecs and validation are real. */
     private static final class FaultingHost implements EditorProjectWorkspace.Host {
         final Fixture fixture;

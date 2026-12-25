@@ -89,6 +89,9 @@ public interface EditorWindowChrome extends AutoCloseable {
     /**
      * True when the chrome reads the gamepads itself; while it is active the engine's Genesis and
      * menu mappings, debug buttons and rewind then see a neutral pad.
+    /** The computer's own windows for finding files; null leaves that to the engine's pages. */
+    default FileDialogs fileDialogs() { return null; }
+
      */
     default boolean ownsGamepads() { return false; }
 

@@ -728,6 +728,13 @@ public final class StageplayWorkspace {
 
     private void openForm() {
         menu.showForm(EditorProjectMenu.PresentationKind.OPEN_SCENE, UiMessages.text("editor.stageplay_workspace.open_stageplay_z1fduk"), List.of(file("path", UiMessages.text("editor.stageplay_workspace.scene_1bgajw"), "projects/")), UiMessages.text("editor.stageplay_workspace.open_1gtii"), values -> io(() -> open(Path.of(values.get("path")))));
+        choose(com.openggf.editor.FileDialogs.Kind.OPEN, UiMessages.text("editor.desktop.files.scenes"), "stageplay");
+    }
+
+    /** These forms ask for one file and nothing else. */
+    private void choose(com.openggf.editor.FileDialogs.Kind kind, String files, String ending) {
+        menu.setFileChoice("path", kind, files, ending);
+        menu.chooseNow("path");
     }
 
     public void open(Path source) throws IOException {
@@ -745,6 +752,7 @@ public final class StageplayWorkspace {
         menu.showForm(EditorProjectMenu.PresentationKind.IMPORT_SCREENPLAY, UiMessages.text("editor.stageplay_workspace.import_screenplay_zvmokb"), List.of(file("path", UiMessages.text("editor.stageplay_workspace.screenplay_json_1y3whfs"), assetRoot.toString())),
                 UiMessages.text("editor.stageplay_workspace.import_10a9v45"), values -> io(() -> importScreenplay(Path.of(values.get("path")))));
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.read_a_shot_local_screenplay_as_a_new_unsaved_scene_exi_jv65rv"));
+        choose(com.openggf.editor.FileDialogs.Kind.OPEN, UiMessages.text("editor.desktop.files.screenplays"), "json");
     }
 
     /** Parse completely before stopping playback, releasing a live lease or replacing authoring state. */
@@ -774,6 +782,7 @@ public final class StageplayWorkspace {
         menu.showForm(EditorProjectMenu.PresentationKind.EXPORT_SCREENPLAY, UiMessages.text("editor.stageplay_workspace.export_screenplay_1ukin3g"), List.of(file("path", UiMessages.text("editor.stageplay_workspace.new_screenplay_json_93aevc"), suggested.toString())),
                 UiMessages.text("editor.stageplay_workspace.export_yk542c"), values -> io(() -> exportScreenplay(Path.of(values.get("path")))));
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.writes_a_new_screenplay_without_replacing_files_or_chan_1g4d73z"));
+        choose(com.openggf.editor.FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.screenplays"), "json");
     }
 
     /** Export the current authored preview without moving its assets or marking the scene saved. */
@@ -806,10 +815,11 @@ public final class StageplayWorkspace {
             if (!target.getFileName().toString().endsWith(".stageplay")) target = target.resolveSibling(target.getFileName() + ".stageplay");
             Path destination = target;
             Runnable write = () -> io(() -> { saveTo(destination); if (next != null) next.run(); });
-            if (Files.exists(target) && !target.equals(path)) menu.showActions(UiMessages.text("editor.stageplay_workspace.replace_existing_scene_f4v4d8"), List.of(
+            if (Files.exists(target) && !target.equals(path) && !menu.mayReplace(target)) menu.showActions(UiMessages.text("editor.stageplay_workspace.replace_existing_scene_f4v4d8"), List.of(
                     new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_workspace.replace_10l95tb", Map.of("value0", target.getFileName().toString())), UiMessages.text("editor.menu.stageplay_workspace.overwrites_the_existing_file"), write), action(UiMessages.text("editor.stageplay_workspace.cancel_x9d2fu"), () -> { })));
             else write.run();
         });
+        choose(com.openggf.editor.FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.scenes"), "stageplay");
     }
 
     public void saveTo(Path destination) throws IOException {
@@ -1991,11 +2001,14 @@ public final class StageplayWorkspace {
     }
 
     private void exportForm() {
-        save(() -> menu.showForm(UiMessages.text("editor.stageplay_workspace.export_stageplay_film_16sk7mm"),List.of(file("out",UiMessages.text("editor.stageplay_workspace.new_mkv_file_zhuldw"),assetRoot.resolve(slug(controller.document().name())+".mkv").toString())),UiMessages.text("editor.stageplay_workspace.export_yk542c"),v->io(()->{
+        save(() -> { menu.showForm(UiMessages.text("editor.stageplay_workspace.export_stageplay_film_16sk7mm"),List.of(file("out",UiMessages.text("editor.stageplay_workspace.new_mkv_file_zhuldw"),assetRoot.resolve(slug(controller.document().name())+".mkv").toString())),UiMessages.text("editor.stageplay_workspace.export_yk542c"),v->io(()->{
             host.validate(controller.document(),assetRoot);
             host.useStaging(controller.staging()); host.export(controller.document(),path,Path.of(v.get("out")).toAbsolutePath().normalize());
             status=UiMessages.text("editor.stageplay_workspace.film_export_started_in_a_separate_process_see_the_expor_t4an3i");
-        })));
+        }));
+            menu.setFileChoice("out", com.openggf.editor.FileDialogs.Kind.SAVE, "", "mkv");
+            menu.chooseNow("out");
+        });
     }
 
     /**

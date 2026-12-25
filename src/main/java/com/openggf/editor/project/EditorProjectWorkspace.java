@@ -8,6 +8,7 @@ import java.util.Map;
 
 
 import com.openggf.control.InputHandler;
+import com.openggf.editor.FileDialogs;
 import com.openggf.editor.EditorCommand;
 import com.openggf.editor.EditorCommandPalette;
 import com.openggf.editor.persistence.FullLevelExporter;
@@ -390,14 +391,20 @@ public final class EditorProjectWorkspace {
                     menu.close();
                 }));
         menu.setSubtitle(UiMessages.text("editor.editor_project_workspace.png_and_sheet_yaml_must_both_be_inside_the_chosen_folde_1wj2uyj"));
+        menu.setFileChoice("folder", FileDialogs.Kind.FOLDER, "");
+        menu.setFileChoice("png", FileDialogs.Kind.OPEN, UiMessages.text("editor.desktop.files.pictures"), "png");
+        menu.setFileChoice("sheet", FileDialogs.Kind.OPEN, "", "yaml", "yml");
     }
 
     /** A shared import can stage another host before validation; cancellation restores this document's view. */
     public void restoreView() { if (!menu.isOpen()) host.menuClosed(document); }
 
-    public boolean update(InputHandler input) {
+    public boolean update(InputHandler input) { return watching(() -> menu.update(input)); }
+
+    /** Runs a step that may close the page, and gives the level its view back when it does. */
+    public boolean watching(java.util.function.BooleanSupplier step) {
         boolean wasOpen = menu.isOpen();
-        boolean owned = menu.update(input);
+        boolean owned = step.getAsBoolean();
         if (wasOpen && !menu.isOpen()) host.menuClosed(document);
         return owned;
     }
@@ -845,6 +852,8 @@ public final class EditorProjectWorkspace {
             var candidate = store.open(Path.of(values.get("path")));
             publishProject(candidate);
         }));
+        menu.setFileChoice("path", FileDialogs.Kind.OPEN, UiMessages.text("editor.desktop.files.projects"), "ogfproject");
+        menu.chooseNow("path");
     }
 
     /** Opens an already validated import through the same unsaved-document barrier as the project menu. */
@@ -936,6 +945,8 @@ public final class EditorProjectWorkspace {
                     }
                     host.status(UiMessages.text("editor.editor_project_workspace.imported_save_it_as_a_new_editor_project_15lojpa", Map.of("value0", String.valueOf(supplied))));
                 }));
+        menu.setFileChoice("path", FileDialogs.Kind.OPEN, "", "json");
+        menu.chooseNow("path");
     }
 
     private void replaceDocument(EditorProjectDocument candidate) throws IOException {
@@ -999,12 +1010,14 @@ public final class EditorProjectWorkspace {
         }
         menu.showForm(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), List.of(path("path", UiMessages.text("editor.editor_project_workspace.project_file_hacc3n"), initial)), UiMessages.text("editor.editor_project_workspace.save_1j2ql"), values -> {
             Path target = projectPath(values.get("path"));
-            if (Files.exists(target) && !target.equals(current.path())) {
+            if (Files.exists(target) && !target.equals(current.path()) && !menu.mayReplace(target)) {
                 menu.showActions(UiMessages.text("editor.editor_project_workspace.replace_existing_project_1euwzan"), List.of(action(UiMessages.text("editor.editor_project_workspace.choose_another_path_160r4a3"), UiMessages.text("editor.menu.editor_project_workspace.keep_the_existing_file"), () -> saveAsThen(next)),
                         action(UiMessages.text("editor.editor_project_workspace.replace_this_file_1t15oaa"), UiMessages.text("editor.menu.editor_project_workspace.overwrites_the_existing_file"), () -> persist(target, current, next))));
                 menu.setSubtitle(target.toString());
             } else persist(target, current, next);
         });
+        menu.setFileChoice("path", FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.projects"), "ogfproject");
+        menu.chooseNow("path");
     }
 
     private void persist(Path path, EditorProjectDocument current, Runnable next) {
@@ -1098,6 +1111,8 @@ public final class EditorProjectWorkspace {
             recordLevelShared();
             host.status(UiMessages.text("editor.editor_project_workspace.exported_6a0trk", Map.of("value0", String.valueOf(result.directory()))));
         }));
+        menu.setNewFolderChoice("path", slug(current.metadata().name()));
+        menu.chooseNow("path");
     }
 
     private void exportNativeProject(EditorProjectDocument current) {
@@ -1111,6 +1126,8 @@ public final class EditorProjectWorkspace {
             host.status(UiMessages.text("editor.editor_project_workspace.exported_6a0trk",
                     Map.of("value0", destination.toString())));
         }));
+        menu.setFileChoice("path", FileDialogs.Kind.SAVE, "", "zip");
+        menu.chooseNow("path");
     }
 
     public void applyCampaign(EditorProjectDocument expected, EditorCampaign value) {
@@ -1129,12 +1146,18 @@ public final class EditorProjectWorkspace {
         var current = requireDocument();
         var actions = new ArrayList<EditorProjectMenu.Action>();
         var paths = current.metadata().campaign().projectPaths();
-        actions.add(action(UiMessages.text("editor.editor_project_workspace.add_level_to_sequence_1wfny2z"), () -> menu.showForm(UiMessages.text("editor.editor_project_workspace.add_campaign_level_2sku7n"), List.of(
-                path("level", UiMessages.text("editor.editor_project_workspace.relative_project_path_kcm5j4"), current.path() == null ? "level.ogfproject" : current.path().getFileName().toString())),
-                UiMessages.text("editor.editor_project_workspace.append_level_75vry"), values -> {
-                    var list = new ArrayList<>(paths); list.add(values.get("level"));
-                    applyCampaign(current, new EditorCampaign(list)); campaign();
-                })));
+        actions.add(action(UiMessages.text("editor.editor_project_workspace.add_level_to_sequence_1wfny2z"), () -> {
+            menu.showForm(UiMessages.text("editor.editor_project_workspace.add_campaign_level_2sku7n"), List.of(
+                    path("level", UiMessages.text("editor.editor_project_workspace.relative_project_path_kcm5j4"), current.path() == null ? "level.ogfproject" : current.path().getFileName().toString())),
+                    UiMessages.text("editor.editor_project_workspace.append_level_75vry"), values -> {
+                        var list = new ArrayList<>(paths); list.add(values.get("level"));
+                        applyCampaign(current, new EditorCampaign(list)); campaign();
+                    });
+            if (current.path() == null) return;
+            // Levels of a campaign are named from the folder of this project.
+            menu.setFileChoiceFrom(current.path().toAbsolutePath().normalize().getParent(), "level",
+                    UiMessages.text("editor.desktop.files.projects"), "ogfproject");
+        }));
         for (int i = 0; i < paths.size(); i++) { int index = i;
             actions.add(action((i + 1) + ". " + paths.get(i), () -> campaignLevel(current, index)));
         }
@@ -1214,6 +1237,7 @@ public final class EditorProjectWorkspace {
                     host.status(UiMessages.text("editor.editor_project_workspace.exported_campaign_levels_to_jy6a7q", Map.of("value0", String.valueOf(result.levels()), "value1", String.valueOf(result.outputJar()))));
                 }));
         menu.setSubtitle(UiMessages.text("editor.editor_project_workspace.other_projects_use_their_saved_state_every_level_must_u_i7hggm"));
+        menu.setFileChoice("path", FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.shared"), "jar");
     }
 
     public void requestClose() { beforeReplace(() -> { var closing = document; host.closeDocument(); safety.clearRecoveryFor(closing); playtestTrail.clear(); document = null; }); }

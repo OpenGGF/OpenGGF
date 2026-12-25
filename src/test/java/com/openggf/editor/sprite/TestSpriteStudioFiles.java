@@ -164,5 +164,12 @@ class TestSpriteStudioFiles {
         assertTrue(back.sheet());
         assertEquals(frog.frames().size(), back.sprite().frames().size());
         assertTrue(Files.size(SpriteStudioFiles.save(studio, Kind.PICTURE, folder.resolve("one.png"))) > 0);
+
+        byte[] shared = Files.readAllBytes(file);
+        for (Kind kind : Kind.values()) {
+            Path taken = Files.writeString(folder.resolve("taken" + kind + kind.extension), "something else");
+            assertEquals(taken, SpriteStudioFiles.save(studio, kind, taken, true));
+        }
+        assertArrayEquals(shared, Files.readAllBytes(folder.resolve("takenSPRITE" + Kind.SPRITE.extension)), "the creator agreed to replace it");
     }
 }

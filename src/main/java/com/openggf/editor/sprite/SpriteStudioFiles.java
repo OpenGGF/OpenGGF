@@ -64,11 +64,14 @@ public final class SpriteStudioFiles {
         return file;
     }
 
-    /** Writes the open sprite and returns the file. */
-    public static Path save(SpriteStudioSession session, Kind kind, Path to) throws IOException {
+    /** Writes the open sprite and returns the file. No file is ever replaced. */
+    public static Path save(SpriteStudioSession session, Kind kind, Path to) throws IOException { return save(session, kind, to, false); }
+
+    /** The same, over a file that is already there when the creator has said so. */
+    public static Path save(SpriteStudioSession session, Kind kind, Path to, boolean replace) throws IOException {
         Path file = ends(to, kind.extension) ? to : to.resolveSibling(to.getFileName() + kind.extension);
         file = file.toAbsolutePath().normalize();
-        if (Files.exists(file)) throw new FileAlreadyExistsException(file.toString());
+        if (!replace && Files.exists(file)) throw new FileAlreadyExistsException(file.toString());
         session.settle();
         var sprite = session.creation();
         var colors = new CreationPalette(sprite.name(), session.colors());
