@@ -130,6 +130,23 @@ class TestProjectSafetyAndHub {
         }
     }
 
+    /** What the program does before a fault takes it down: the copy is on disk when the call returns. */
+    @Test
+    void rescueKeepsUnsavedWorkRightNow() throws Exception {
+        Path hubRoot = temp.resolve(".openggf-hub");
+        EditorProjectDocument doc = samplePlayableDocument("Emerald Run", GameId.S2);
+        try (var safety = new ProjectSafetyService(hubRoot, 10_000L)) {
+            new EditorProjectStore().save(temp.resolve("emerald-run.ogfproject"), doc);
+            assertFalse(safety.rescue(doc, 1_700_000_000_000L), "Nothing unsaved");
+            assertFalse(safety.rescue(null, 1_700_000_000_000L));
+            doc.setMetadata(doc.metadata().withName("First draft"));
+            assertTrue(safety.autosaveBeforePlaytest(doc, 1, 1_700_000_000_000L));
+            doc.setMetadata(doc.metadata().withName("Last draft"));
+            assertTrue(safety.rescue(doc, 1_700_000_000_000L));
+            assertEquals("Last draft", new ProjectSafetyService(hubRoot, 10_000L).restoreRecovery().metadata().name());
+        }
+    }
+
     @Test
     void savedVersionsRetainOnlyTheLatestFiveBackups() throws Exception {
         Path hubRoot = temp.resolve("hub");

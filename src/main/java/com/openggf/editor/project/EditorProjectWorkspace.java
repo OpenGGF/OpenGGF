@@ -409,6 +409,9 @@ public final class EditorProjectWorkspace {
         return owned;
     }
 
+    /** Keeps the open project's unsaved work in a recovery copy right now. Returns false when there is some and it could not be kept. */
+    public boolean rescue() { return document == null || !document.isModified() || safety.rescue(document, System.currentTimeMillis()); }
+
     /** Every project command, including its own two playtest entry points. */
     public List<EditorCommandPalette.HostCommand> commands() {
         var commands = new java.util.ArrayList<>(fileCommands());
