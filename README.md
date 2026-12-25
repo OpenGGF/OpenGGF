@@ -77,7 +77,7 @@ things the original developers never had to plan for.
 - Widescreen modes, as well as the original 4:3 picture.
 - Features borrowed between games.
 - Video capture, and recording and playback of your button presses.
-- A level editor for all three games.
+- A level editor for all three games, with a [pixel editor](docs/guide/creating/sprite-studio.md) for your own sprites.
 - Stageplay, for making short films and cutscenes.
 - Mods, from music packs to completely new games.
 - Time Attack, with ghosts of your best runs and online racing.
@@ -289,6 +289,7 @@ goal is finishing and testing the three original games. See the
 
 | Release | Status | Main themes |
 |---|---|---|
+| 0.9 | In development | Making levels of your own: a new level editor with a built-in pixel editor, sprites that do things without code, and levels you can send to a friend as one file. All of it in 20 languages. See the [0.9 changelog](CHANGELOG.0.9.prerelease.md). |
 | 0.8 | In development | Graduating the features added in 0.7: publishing the Mod API, qualifying the native packages and network services, and finishing the Sonic 3 & Knuckles character routes and full-run trace chains that 0.7 shipped without. It also adds Sonic CD as a development preview, run from your own disc image. See the [0.8 changelog](CHANGELOG.0.8.prerelease.md) and [roadmap](docs/project/v0.8-roadmap.md). |
 | [0.7.20261105](docs/changelog/v0.7-release-summary.md) | Latest release | Most of Sonic 3 & Knuckles playable as Sonic, Tails and Knuckles through to the native endings, as a beta still being tested route by route. Knuckles in Sonic 2, a new start screen, widescreen, smoother frame pacing, the level editor for all three games, Stageplay, a rewind budget and Time Attack with online racing. Mods are included as a preview; the mod interface is published in 0.8. See the [0.7 changelog](CHANGELOG.0.7.md). |
 | [0.6.20260917](docs/changelog/v0.6-release-summary.md) | Released | Accurate play through Sonic 3 & Knuckles from Angel Island to Hydrocity, and most of Sonic 1 and 2. More accurate sound, a faster sound chip emulator, continue screens, rewind, and video capture. 0.6.20260917 is 0.6.20260911 with a fix for the native packages. See the [0.6 changelog](CHANGELOG.0.6.md). |
