@@ -182,6 +182,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private Path stageplayInitialAssetRoot;
 	private final EditorProjectMenuRenderer editorProjectMenuRenderer = new EditorProjectMenuRenderer();
 	private final EditorProjectMusicPlayer editorProjectMusic = new EditorProjectMusicPlayer();
+	/** Levels from others in the player's own build, or null where this process may open them itself. */
+	private final com.openggf.isolation.SharedLevels sharedLevels;
+	/** Set in a process that was started for a shared level, which ends with the level. */
+	private boolean ownLevelsOnly;
 	private final ContentImportScreen contentImportScreen;
 	private final ContentImportScreenRenderer contentImportRenderer = new ContentImportScreenRenderer();
 	private final MediaCheckRenderer mediaCheckRenderer = new MediaCheckRenderer();
@@ -526,6 +530,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			@Override public void playAsFriend(Path installedJar, String modId, String localKey) throws IOException {
 				playSharedLevelFromEditor(modId, localKey);
 			}
+			@Override public boolean sharesIsolated() { return sharedLevels != null; }
+			@Override public boolean canPlayIsolated() { return sharedLevels.available(); }
+			@Override public void openIsolated(Path sharedJar, boolean play) { contentImportScreen.openShared(sharedJar, play); }
 			@Override public void previewStockMusic(int engineId) {
 				editorProjectMusic.stopPreview(audioManager);
 				EditorProjectMusicPlayer.previewStock(audioManager, engineId);
@@ -640,6 +647,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				com.openggf.level.objects.creation.CreationSounds.hear(GameServices.module(), audioManager, sprite, moment);
 			}
 		});
+		this.sharedLevels = com.openggf.isolation.SharedLevels.forPlayer(PlatformRuntime.host(), romManager);
 		levelEditorController.pictures().joinSpriteStudio(spriteStudio::activateOn, spriteStudio::activateNew);
 		levelEditorController.pictures().joinLooks(spriteStudio::activateLooks);
 		levelEditorController.pictures().joinGround(new com.openggf.editor.EditorPictures.GroundPainter() {
@@ -650,7 +658,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				ModSubsystem.current().processCatalog().scanned().stream()
 						.filter(com.openggf.mods.ModDescriptor.class::isInstance)
 						.map(com.openggf.mods.ModDescriptor.class::cast)
-						.map(descriptor -> descriptor.manifest().id()).collect(java.util.stream.Collectors.toSet())),
+						.map(descriptor -> descriptor.manifest().id()).collect(java.util.stream.Collectors.toSet()),
+				com.openggf.io.ModInputLimits.production(), sharedLevels),
 				new ContentImportScreen.Host() {
 					public void openProject(EditorProjectDocument candidate) { editorProjects.openProject(candidate); }
 					@Override public void openNativeProject(com.openggf.editor.project.NativeEditorProjectPackage candidate) {
@@ -669,14 +678,26 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						editorProjects.openDroppedMusic(source);
 					}
 					public boolean allowedToInstallMods() {
-						return getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
+						// The player's library is read when it is opened, so it takes a level at any time.
+						return sharedLevels != null || getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
 								&& ModSubsystem.current().policy().mayImportMods();
+					}
+					@Override public void openMod(Path source) {
+						if (getCurrentGameMode() != GameMode.MASTER_TITLE_SCREEN) throw new IllegalStateException(
+								com.openggf.i18n.UiMessages.text("import.ui.install_mods_and_mutators_from_the_title_screen_this_editor_session_stays_open"));
+						TitleContentImportAccess.openModFile(masterTitleScreen, source);
+					}
+					@Override public void playIsolated(Path file, com.openggf.isolation.SharedLevelCard card) {
+						contentImportScreen.show(sharedLevels.play(contentImportRenderer.font(), audioManager, file, card));
 					}
 					@Override public boolean isGameMediaAvailable(GameId game) {
 						return SharedLevelLauncher.isGameMediaConfigured(game, configService);
 					}
 					@Override public void sharedLevelAdded(Path installed) {
-						reloadExternalContentAtTitle();
+						if (sharedLevels == null) reloadExternalContentAtTitle();
+						else if (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN)
+							TitleContentImportAccess.showInMods(masterTitleScreen, installed.getFileName().toString());
+						else editorProjects.shareFlow().sharedLevelAdded();
 					}
 					@Override public void playSharedLevel(Path installed, String modId, String localKey, GameId game) {
 						SharedLevelLauncher.launchFromTitle(sharedTitleLaunchHost(), modId, game);
@@ -688,7 +709,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					public void closed() { if (!contentImportShutdown && editorQuitView == null) editorProjects.restoreView(); }
 				});
 		this.contentImportWindow = new ContentImportWindowBridge(files -> { if (!spriteStudio.drop(files)) contentImportScreen.drop(files); },
-				this::contentImportBlockedReason, message -> {
+				this::contentImportBlockedReason, this::titleAhead, message -> {
 					LOGGER.info(message);
 					levelEditorController.setStatus(message);
 				});
@@ -755,7 +776,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private boolean updateEditorProjectMenus(InputHandler input) {
 		if (crashBoundary.update(input)) return true;
-		if (contentImportScreen.isOpen()) return contentImportScreen.update(input);
+		if (contentImportScreen.takesInput() && contentImportScreen.update(input)) return true;
 		if (stageplay.menu().isOpen()) {
 			if (!updateFileDialog(input)) {
 				if (editorChromeActive && chromeOwnsStageplayMenu()) editorChrome.update(input);
@@ -1001,7 +1022,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void focused(boolean focused) {
 				observeWindowActivation();
 				if (!focused) cancelTouch();
-				if (!focused && masterTitleScreen != null) masterTitleScreen.suspendModSession();
+				if (!focused) suspendIsolatedGame();
 				if (textInputWindow != null) textInputWindow.focus(focused);
 				if (editorChrome != null) editorChrome.focus(focused);
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
@@ -1011,7 +1032,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			public void iconified(boolean iconified) {
 				observeWindowActivation();
-				if (iconified && masterTitleScreen != null) masterTitleScreen.suspendModSession();
+				if (iconified) suspendIsolatedGame();
 				if (textInputWindow != null) textInputWindow.focus(!iconified && window.focused());
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
 				paused = applyWindowActivation(!iconified || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
@@ -1041,6 +1062,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			public void lifecycle(HostWindow.Lifecycle event) { handleHostLifecycle(event); }
 		};
+	}
+
+	private void suspendIsolatedGame() {
+		if (masterTitleScreen != null) masterTitleScreen.suspendModSession();
+		if (contentImportScreen.session() != null) contentImportScreen.session().suspend();
 	}
 
 	private TouchControlContext syncTouchContext() {
@@ -1244,7 +1270,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		boolean suspending = event == HostWindow.Lifecycle.PAUSE || !wasSuspended && hostSuspended();
 		if (suspending) {
 			cancelTouch();
-			if (masterTitleScreen != null) masterTitleScreen.suspendModSession();
+			suspendIsolatedGame();
 			if (liveFrames != null) liveFrames.suspendOutput();
 			if (inputHandler != null) inputHandler.clearKeyState();
 			if (textInputWindow != null) textInputWindow.focus(false);
@@ -2333,6 +2359,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * the next frame.
 	 */
 	void returnToMasterTitleScreen() {
+		if (ownLevelsOnly) ((WorkerHost) PlatformRuntime.host()).levelsOver();
 		clearEditorPlaytestMusic();
 		editorProjectMusic.clearCache();
 		touchPause = null;
@@ -2682,10 +2709,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					com.openggf.game.dataselect.DataSelectActionType.NO_SAVE_START, -1, zone, 0,
 					new com.openggf.game.save.SelectedTeam(setup.mainCharacter(), setup.sidekicks())));
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
+			if (ownLevelsOnly) throw rejected;
 			showTeamArtCapacityError(rejected);
 			return;
 		} catch (com.openggf.mods.code.ModRegistrationException | com.openggf.game.modzone.ModZoneRegistrationException
 				| java.io.UncheckedIOException | IllegalStateException | IllegalArgumentException failure) {
+			if (ownLevelsOnly) throw failure; // The player's own process says that the level failed.
 			LOGGER.log(java.util.logging.Level.WARNING, "The levels of " + modId + " could not be opened", failure);
 			gameLoop.returnToMasterTitle();
 			showSharedLevelLaunchError(gameCode, modId);
@@ -2968,14 +2997,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		screen.setPlaybackSelectionMemory(playbackSelection);
 		if (PlatformRuntime.capabilities().editors()) screen.setEditorProjectsOpenHandler(editorProjects::openHub);
 		suspension.installCard(screen, suspensionEffects);
-		if (ModSubsystem.current().policy().mayImportMods())
-			TitleContentImportAccess.bind(screen, this::openContentImport);
+		if (takesFilesAtTitle()) TitleContentImportAccess.bind(screen, this::openContentImport);
 		screen.setEnabledModsByGame(enabledTitleModsByGame());
 		screen.setModSettingsHostSupplier(() -> ModSubsystem.current().modSettingsHost());
 		com.openggf.game.MasterTitleCatalog.bind(screen, this::masterTitleEntries);
 		boolean modsAtBoot = ModSubsystem.current().policy().mayScanAtBoot();
 		if (ModSubsystem.isPlayer(PlatformRuntime.host()) && !configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)) {
-			screen.setModManagerScreenFactory(font -> new com.openggf.isolation.SessionScreen(font, romManager, audioManager));
+			screen.setModManagerScreenFactory(font -> new com.openggf.isolation.SessionScreen(font, romManager, audioManager,
+					sharedLevels == null ? null : file -> contentImportScreen.drop(List.of(file))));
 		} else if (modsAtBoot && !(PlatformRuntime.host() instanceof WorkerHost)) {
 			screen.setModManagerScreenFactory(font -> ModSubsystem.current().createManager(font));
 			screen.setModManagerApplyHandler(() -> {
@@ -3174,6 +3203,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			String game = GameServices.module().getGameId().code();
 			var levels = ModSubsystem.current().ownLevelsFor(game);
 			if (levels.isPresent()) {
+				ownLevelsOnly = PlatformRuntime.host() instanceof WorkerHost;
 				startOwnLevels(levels.orElseThrow(), game);
 				return;
 			}
@@ -4997,6 +5027,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (quitAfterContentInstall && !contentImportScreen.installing()) requestApplicationExit();
 	}
 
+	ContentImportScreen contentImportScreen() { return contentImportScreen; }
+
+	private boolean takesFilesAtTitle() {
+		return sharedLevels != null || ModSubsystem.current().policy().mayImportMods();
+	}
+
 	private void openContentImport() {
 		editorInputHandler.finishPendingEdits();
 		contentImportScreen.open();
@@ -5007,15 +5043,23 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			return com.openggf.i18n.UiMessages.text("import.blocked.project_dialog");
 		if (displayShaderPickerController != null && displayShaderPickerController.isOpen())
 			return com.openggf.i18n.UiMessages.text("import.blocked.shader_picker");
+		if (contentImportScreen.session() != null) return com.openggf.i18n.UiMessages.text("import.blocked.other_screen");
 		if (contentImportScreen.isOpen()) return null;
 		if (graphicsManager.getFadeManager().isActive()) return com.openggf.i18n.UiMessages.text("import.blocked.transition");
 		if (getCurrentGameMode() == GameMode.EDITOR) {
 			editorInputHandler.finishPendingEdits();
 			return null;
 		}
-		if (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN && ModSubsystem.current().policy().mayImportMods()
+		if (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN && takesFilesAtTitle()
 				&& TitleContentImportAccess.acceptsDrop(masterTitleScreen)) return null;
 		return com.openggf.i18n.UiMessages.text("import.blocked.other_screen");
+	}
+
+	/** The legal notice and the setup guide of a first start: a level that a friend sent is dropped there as well. */
+	private boolean titleAhead() {
+		return takesFilesAtTitle() && (getCurrentGameMode() == GameMode.LEGAL_DISCLAIMER
+				|| getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
+				&& (graphicsManager.getFadeManager().isActive() || TitleContentImportAccess.acceptsDropLater(masterTitleScreen)));
 	}
 
 	private boolean globalShortcutInputClaimed() {

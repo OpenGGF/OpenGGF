@@ -73,6 +73,13 @@ public final class ShareMenuFlow {
         default void playAsFriend(Path installedJar, String modId, String localKey) throws IOException {
             throw new UnsupportedOperationException("Play as friend is unavailable");
         }
+        /** Whether this build opens files from others, and so a finished level, only outside its own process. */
+        default boolean sharesIsolated() { return false; }
+        default boolean canPlayIsolated() { return false; }
+        /** Plays the file, or adds it to the mods, on the page that a friend sees. */
+        default void openIsolated(Path sharedJar, boolean play) {
+            throw new UnsupportedOperationException("This host opens packages itself");
+        }
         default int[] currentViewCenter() { return null; }
         default void previewStockMusic(int engineId) { }
         default void previewCustomMusic(Path audioFile, boolean loop) throws IOException { }
@@ -97,6 +104,8 @@ public final class ShareMenuFlow {
     private final LevelShareService shareService;
     private final BooleanSupplier canShowFile;
     private final Predicate<Path> revealFile;
+    /** The finished level on the result page, where {@link Host#openIsolated} can add it to the mods. */
+    private LevelShareService.ShareResult shown;
 
     public ShareMenuFlow(Host host) {
         this(host, new LevelShareService(), LevelShareService::canShowFile, LevelShareService::showFile);
@@ -293,16 +302,20 @@ public final class ShareMenuFlow {
     public void showShareResult(LevelShareService.ShareResult result, boolean installed) {
         EditorProjectMenu menu = host.menu();
         List<EditorProjectMenu.Action> actions = new ArrayList<>();
-        if (host.canPlayAsFriend()) {
+        boolean isolated = host.sharesIsolated(), playable = !isolated || host.canPlayIsolated();
+        shown = isolated ? result : null;
+        if (playable && (isolated || host.canPlayAsFriend())) {
             actions.add(new EditorProjectMenu.Action(
                     UiMessages.text("share.result.play_as_friend"),
                     UiMessages.text("share.result.play_as_friend_note"),
-                    () -> installSharedResult(result, false, true)));
+                    () -> useSharedResult(result, installed, true)));
         }
-        actions.add(new EditorProjectMenu.Action(
-                UiMessages.text("share.result.add_to_mods"),
-                UiMessages.text("share.result.add_to_mods_note"),
-                () -> installSharedResult(result, false, false)));
+        if (playable) {
+            actions.add(new EditorProjectMenu.Action(
+                    UiMessages.text("share.result.add_to_mods"),
+                    UiMessages.text("share.result.add_to_mods_note"),
+                    () -> useSharedResult(result, installed, false)));
+        }
         if (canShowFile.getAsBoolean()) {
             actions.add(new EditorProjectMenu.Action(
                     UiMessages.text("share.result.show_file"),
@@ -332,10 +345,24 @@ public final class ShareMenuFlow {
         String gameName = LevelShareCheck.localizedGameName(result.info().game());
         if (installed) {
             menu.setStatusLine(UiMessages.text("share.result.status_installed"), EditorProjectMenu.Tone.SUCCESS);
+        } else if (!playable) {
+            menu.setStatusLine(UiMessages.text("share.result.not_playable_here"), EditorProjectMenu.Tone.INFO);
         } else {
             menu.setStatusLine(UiMessages.text("share.result.friend_hint"), EditorProjectMenu.Tone.SUCCESS);
         }
         menu.setDetailsContent(buildResultDetails(result, gameName));
+    }
+
+    private void useSharedResult(LevelShareService.ShareResult result, boolean installed, boolean play) {
+        if (!host.sharesIsolated()) { installSharedResult(result, false, play); return; }
+        host.openIsolated(result.outputJar(), play);
+        showShareResult(result, installed); // It waits behind the level, for when that is over.
+    }
+
+    /** The level that {@link Host#openIsolated} was asked to add is among the mods now. */
+    public void sharedLevelAdded() {
+        host.status(UiMessages.text("share.result.status_installed"));
+        if (shown != null && host.menu().isOpen()) showShareResult(shown, true);
     }
 
     private void installSharedResult(LevelShareService.ShareResult result, boolean allowReplaceDifferent,

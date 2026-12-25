@@ -1151,6 +1151,27 @@ class TestArchUnitRules {
         assertTrue(violations.isEmpty(),"Native scan/selection ownership: " + String.join("\n",violations));
     }
 
+    /** The downloads leave the creator kit out, except for the classes that the assembly puts back. */
+    @ArchTest
+    static void shipped_classes_need_no_class_that_the_downloads_leave_out(JavaClasses classes) throws Exception {
+        String assembly = Files.readString(Path.of("src/assembly/openggf-jar-with-dependencies.xml"));
+        var left = java.util.regex.Pattern.compile("<exclude>(com/openggf/[\\w/]+)/\\*\\*</exclude>").matcher(assembly).results()
+                .map(match -> match.group(1).replace('/', '.') + ".").toList();
+        var back = java.util.regex.Pattern.compile("<include>(com/openggf/[\\w/]+)\\*\\.class</include>").matcher(assembly).results()
+                .map(match -> match.group(1).replace('/', '.')).toList();
+        assertTrue(left.contains("com.openggf.tools.modsdk."), left::toString);
+        java.util.function.Predicate<String> leftOut = name -> left.stream().anyMatch(name::startsWith)
+                && back.stream().noneMatch(kept -> name.equals(kept) || name.startsWith(kept + "$"));
+        Set<String> violations = new TreeSet<>();
+        for (JavaClass origin : classes) {
+            if (leftOut.test(origin.getName())) continue;
+            for (Dependency dependency : origin.getDirectDependenciesFromSelf())
+                if (leftOut.test(dependency.getTargetClass().getBaseComponentType().getName()))
+                    violations.add(dependency.getDescription());
+        }
+        assertTrue(violations.isEmpty(), () -> "These would crash the packaged game:\n" + String.join("\n", violations));
+    }
+
     @ArchTest
     static void engine_code_uses_only_the_sdk_classes_its_jar_carries(JavaClasses classes) {
         String sdk = "com.openggf.tools.modsdk";

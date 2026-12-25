@@ -378,6 +378,27 @@ class TestEditorLibrary extends EditorCanvasTestBase {
         assertEquals(bar, hud.hotbar.value(LibraryKind.OBJECT));
     }
 
+    /** The first picture after a change of project is drawn while the bar still has the numbers of the old one. */
+    @Test
+    void theBarOfAProjectWithOwnSpritesSurvivesTheNextProject(@TempDir Path folder) throws Exception {
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        hud.setObjectLibrary(objectNumbers());
+        draw(sprite("bush", "Bush", new CreationBehaviour.Scenery(false)));
+        controller.selectCreationBrush("bush");
+        tick();
+        int bush = hud.currentBrush(LibraryKind.OBJECT);
+        assertTrue(java.util.Arrays.stream(hud.hotbar.slots(LibraryKind.OBJECT)).anyMatch(slot -> slot == bush));
+        new EditorProjectStore().save(folder.resolve("bush.ogfproject"), document);
+        projects.openProject(com.openggf.editor.project.EditorProjectDocument.create(document.metadata(), new CanvasLevel()));
+        assertEquals(bush, objectNumbers().size(), "The next project has no sprite with that number");
+        hud.setObjectLibrary(objectNumbers());
+        assertTrue(java.util.Arrays.stream(hud.hotbar.slots(LibraryKind.OBJECT)).allMatch(slot -> slot < bush));
+    }
+
+    private List<Integer> objectNumbers() {
+        return java.util.stream.IntStream.range(0, controller.objectPalette().entries().size()).boxed().toList();
+    }
+
     @Test
     void terrainOpensForPaintingWhereTheCreatorIsLooking() {
         var opened = new java.util.ArrayList<String>();

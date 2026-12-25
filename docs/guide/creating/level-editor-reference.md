@@ -15,7 +15,7 @@ candidate Mod API.
 | Objects | [Library and stamps](#library-and-stamps), [Object properties](#object-properties), [Areas](#areas), [Goals](#goals) |
 | The level itself | [Properties and resizing](#properties-and-resizing), [Level settings](#level-settings), [Palette colours](#palette-colours) |
 | Several levels, your own tiles | [Campaigns](#campaigns), [Import art](#import-art) |
-| What a save or a playtest does | [Saves](#saves), [Playtests](#playtests) |
+| What a save or a playtest does | [Saves](#saves), [Playtests](#playtests), [Title card](#title-card) |
 | Recorded routes | [Edit route tapes](#edit-route-tapes) |
 | The desktop app | [OpenGGF Editor on the desktop](#openggf-editor-on-the-desktop) |
 | Files for mods | [Export a level](#export-a-level), [Sonic CD native projects](#sonic-cd-native-projects) |
@@ -392,6 +392,15 @@ goes back into the project, and nothing is written to your game saves.
 `Shift+Tab` needs a free spot at the cursor, inside the camera limits. The last stretch
 beyond the right camera limit isn't a valid place to start. For a stock level, the whole
 terrain counts. `F5` always uses the start.
+
+### Title card
+
+The game's own letters write the name of your level when the game has every letter of it.
+Otherwise OpenGGF writes the whole name in its own lettering, so digits, accents and other
+alphabets work too. A long name takes two lines.
+
+In a campaign or bundle, levels with the same name are the acts of one zone and show their
+act number. A level that is alone with its name shows none.
 
 ## Edit route tapes
 

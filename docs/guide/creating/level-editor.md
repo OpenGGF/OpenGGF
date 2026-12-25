@@ -230,6 +230,9 @@ your project first.
 Playing never changes your level. When you come back, everything is where you left it,
 and you can still undo. You also come back when you finish the level or get a GAME OVER.
 
+The title card shows the name of your level. Any letters and digits work, in any
+language. The [reference](level-editor-reference.md#title-card) has the details.
+
 Back in the editor, a line shows where you ran. It marks where you jumped, got hurt or
 lost a life. To turn it off, choose **Show where you ran** in the menu.
 
@@ -265,8 +268,13 @@ To leave, choose **Exit to title** in the menu. If you haven't saved, it asks fi
    file** to find it.
 
 Give the file to your friend any way you like. They need OpenGGF and their own copy of
-the same game. They drop the file on the OpenGGF window and choose **Play now**. To play
-it again, they open **Mods**, find your level and choose **Play**.
+the same game. They drop the file on the OpenGGF window and choose **Play now**, or **Add
+to my mods** to keep it for later. To play it again, they open **Mods**, find your level
+and choose **Play**. It keeps no save.
+
+OpenGGF plays files from other people in a protected process of its own. For now only
+the Linux download has it. On another system the page says so when the file is dropped,
+and your friend can still open the level in the editor if you let others edit it.
 
 The file holds your level, sprites and music, but no code. Your friend's **New Game**
 still starts the normal game. Only share music and pictures that you made or have
@@ -285,7 +293,7 @@ You can put several levels in one file and play them in a row.
 3. Add the levels, including the open one, and put them in order.
 4. Save, then choose **Share bundle** in **Projects and files**.
 
-After the last level, the player is back at the OpenGGF title.
+After the last level, the player is back where they started the bundle.
 
 ## Where next?
 

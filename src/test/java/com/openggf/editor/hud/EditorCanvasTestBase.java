@@ -165,7 +165,7 @@ abstract class EditorCanvasTestBase {
     }
 
     /** Eight by four blocks of 128 pixels: block 1 stands in column 1, everything else is empty. */
-    private static final class CanvasLevel extends AbstractLevel {
+    static final class CanvasLevel extends AbstractLevel {
         CanvasLevel() {
             super(0);
             patternCount = 2;

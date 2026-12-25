@@ -3,6 +3,8 @@ package com.openggf;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.RomManager;
 import com.openggf.game.session.EngineContext;
+import com.openggf.isolation.PlayerPlatform;
+import com.openggf.isolation.SessionLauncher;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PcmDevice;
@@ -49,6 +51,15 @@ public final class LiveEngineScript {
 
     /** Runs {@code script} against a fresh engine whose files all live in {@code data}. */
     public static void play(Path data, int width, int height, Consumer<SonicConfigurationService> settings, Script script) {
+        play(data, width, height, null, settings, script);
+    }
+
+    /**
+     * The same in the build that players have, which leaves every package of others to {@code workers}. Without
+     * {@code workers} it is the author's build.
+     */
+    public static void play(Path data, int width, int height, SessionLauncher workers,
+                            Consumer<SonicConfigurationService> settings, Script script) {
         var live = new LiveEngineScript(width, height);
         Thread thread = new Thread(() -> {
             live.scriptTurn.acquireUninterruptibly();
@@ -64,7 +75,7 @@ public final class LiveEngineScript {
         thread.start();
         RomManager.getInstance().setRom(null);
         try {
-            Engine.run(live.new Host(data), () -> {
+            Engine.run(workers == null ? live.new Host(data) : live.new Player(data, workers), () -> {
                 var base = EngineContext.fromLegacySingletonsForBootstrap();
                 var config = SonicConfigurationService.createStandalone(data);
                 settings.accept(config);
@@ -84,6 +95,15 @@ public final class LiveEngineScript {
     // ------------------------------------------------------------------ for the script
 
     public Engine engine() { return Engine.getInstance(); }
+
+    /** The page that opened with the last dropped file. */
+    public ContentImportScreen importPage() { return engine().contentImportScreen(); }
+
+    /** Drops files on the window. */
+    public void drop(Path... files) {
+        events.filesDropped(java.util.Arrays.stream(files).map(Path::toString).toList());
+        frames(2);
+    }
 
     /** Lets the engine play and present one frame. */
     public void frame() {
@@ -158,7 +178,16 @@ public final class LiveEngineScript {
 
     // ------------------------------------------------------------------ the host the engine sees
 
-    private final class Host implements PlatformHost {
+    private final class Player extends Host implements PlayerPlatform {
+        private final SessionLauncher workers;
+
+        private Player(Path data, SessionLauncher workers) { super(data); this.workers = workers; }
+
+        @Override public SessionLauncher sessionLauncher() { return workers; }
+        @Override public boolean acceptsExternalPackages() { return true; }
+    }
+
+    private class Host implements PlatformHost {
         private final StorageLocations storage;
 
         private Host(Path data) { storage = StorageLocations.rootedAt(data); }
