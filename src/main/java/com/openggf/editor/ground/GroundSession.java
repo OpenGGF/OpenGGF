@@ -54,6 +54,8 @@ public final class GroundSession implements SpriteStudioCanvas {
     /** Why the last edit did nothing, for the front end to say in words. */
     public enum Refusal {
         NO_TILES, NO_CHUNKS, NO_BLOCKS, NO_SHAPES, COLORS, NOTHING_THERE, NOTHING_COPIED, GAME_ART, NOTHING_MARKED,
+        /** The game redraws this tile in play, so it can be painted in one place but not everywhere. */
+        MOVING,
         /** The edit was made, in the closest colours the level has, or without the game's own part of a look. */
         COLORS_MATCHED, ONLY_DRAWN;
 
@@ -71,6 +73,8 @@ public final class GroundSession implements SpriteStudioCanvas {
     private final MutableLevel level;
     private final Editor editor;
     private final BitSet importedPictures;
+    /** Pictures the game may redraw, which are never free, and those of them it does redraw in this level. */
+    private BitSet stage = new BitSet(), moving = new BitSet();
     private final boolean twoTracks;
     private final int blockCells;
 
@@ -168,6 +172,13 @@ public final class GroundSession implements SpriteStudioCanvas {
         this.importedPictures = importedPictures;
         blockCells = level.getChunksPerBlockSide();
         color = firstColor();
+    }
+
+    /** Pictures that the game redraws, over whatever the level has there, in a level that keeps the moving tiles of its stage. */
+    public void moving(BitSet pictures, boolean kept) {
+        stage = (BitSet) pictures.clone();
+        moving = kept ? stage : new BitSet();
+        touch();
     }
 
     // ------------------------------------------------------------------ where the window is
@@ -382,6 +393,15 @@ public final class GroundSession implements SpriteStudioCanvas {
         return tile == null || GroundPlan.blank(picture(tile.picture())) ? -1 : tile.picture();
     }
 
+    /** Whether the game redraws the tile at a pixel of the window in play. */
+    public boolean moves(int x, int y) {
+        if (moving.isEmpty() || mode == Mode.SHAPE) return false;
+        int picture = thing(x, y);
+        return picture >= 0 && moving.get(picture);
+    }
+    /** Whether the game redraws any tile of this level in play. */
+    public boolean anyMoves() { return !moving.isEmpty(); }
+
     /** In how many places of the level a {@link #thing} stands. */
     public int places(int thing) { count(); return thing < 0 ? 0 : mode == Mode.SHAPE ? chunkUses[thing] : pictureUses[thing]; }
 
@@ -409,7 +429,7 @@ public final class GroundSession implements SpriteStudioCanvas {
             for (int i = 0; i < Chunk.PATTERNS_PER_CHUNK; i++) { pictureUses[state[i] & GroundPlan.PICTURE] += chunkUses[chunk]; drawn.set(state[i] & GroundPlan.PICTURE); }
         }
         for (int index = 1; index < Math.min(pictureUses.length, level.getPatternCount()); index++)
-            if (!drawn.get(index) && !importedPictures.get(index) && GroundPlan.blank(picture(index))) freePictures++;
+            if (!drawn.get(index) && !importedPictures.get(index) && !stage.get(index) && GroundPlan.blank(picture(index))) freePictures++;
         room = Math.min(1, Math.min(freePictures / 256f, Math.min(freeChunks / 64f, freeBlocks / 16f)));
     }
 
@@ -795,6 +815,7 @@ public final class GroundSession implements SpriteStudioCanvas {
     /** Lays pixels over one tile, in the row of colours that suits them best when nothing else is left on it. */
     private void lay(int tileX, int tileY, Tile tile, int[] wanted) {
         if (reach == Reach.EVERYWHERE) {
+            if (moving.get(tile.picture())) { refusal = Refusal.MOVING; return; }
             byte[] everywhere = shared.get(tile.picture());
             if (everywhere == null && !GroundPlan.blank(picture(tile.picture()))) shared.put(tile.picture(), everywhere = picture(tile.picture()));
             if (everywhere != null) {
@@ -914,6 +935,7 @@ public final class GroundSession implements SpriteStudioCanvas {
         if (painted == null) {
             Tile tile = tile(tileX, tileY);
             if (tile == null) { refusal = Refusal.NOTHING_THERE; return; }
+            if (reach == Reach.EVERYWHERE && moving.get(tile.picture())) { refusal = Refusal.MOVING; return; }
             byte[] pixels = shared.get(tile.picture());
             boolean blank = pixels == null && GroundPlan.blank(pixels = picture(tile.picture()));
             if (reach == Reach.EVERYWHERE && !blank) {
@@ -1179,7 +1201,7 @@ public final class GroundSession implements SpriteStudioCanvas {
     }
 
     private void run(Work work) {
-        var plan = new GroundPlan(level, new GroundPlan.Held(editor.heldBlocks(), editor.heldChunks(), editor.keptBlocks(), importedPictures));
+        var plan = new GroundPlan(level, new GroundPlan.Held(editor.heldBlocks(), editor.heldChunks(), editor.keptBlocks(), importedPictures, stage));
         try {
             work.plan(plan);
         } catch (GroundPlan.Full full) {

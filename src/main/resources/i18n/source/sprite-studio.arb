@@ -1622,6 +1622,18 @@
   "@editor.sprite_studio.ground.refusal.colors": {
     "description": "Shown when a tile is drawn in colours a creator may not use; nothing has changed"
   },
+  "editor.sprite_studio.ground.moving.here": "This tile moves in play. Where you paint it, it stands still.",
+  "@editor.sprite_studio.ground.moving.here": {
+    "description": "Side panel of the ground painter while the pointer is on a tile that the game keeps redrawing, such as a waterfall or a flower, and edits change one place only. Replaces the line that says in how many places the tile is"
+  },
+  "editor.sprite_studio.ground.moving.everywhere": "This tile moves in play. You can paint it in one place, but not everywhere.",
+  "@editor.sprite_studio.ground.moving.everywhere": {
+    "description": "Side panel of the ground painter while the pointer is on a tile that the game keeps redrawing, such as a waterfall or a flower, and edits would change every place"
+  },
+  "editor.sprite_studio.ground.refusal.moving": "This tile moves in play, so it can't be changed everywhere. Change it only here, or turn off Moving tiles in the level settings.",
+  "@editor.sprite_studio.ground.refusal.moving": {
+    "description": "Shown when a creator paints a tile that the game keeps redrawing while edits change every place; the tile stays as it was. 'Moving tiles' is the name of a level setting (editor.level_settings.moving_tiles)"
+  },
   "editor.sprite_studio.ground.refusal.nothing_there": "You can't paint on this spot.",
   "@editor.sprite_studio.ground.refusal.nothing_there": {
     "description": "Shown when a place in the level has no piece to paint on"

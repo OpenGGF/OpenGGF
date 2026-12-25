@@ -29,8 +29,13 @@ final class GroundPlan {
         Full(GroundSession.Refusal refusal) { super(refusal.name(), null, false, false); this.refusal = refusal; }
     }
 
-    /** Pieces that something outside the level still points at, such as the clipboard; {@code kept} ones may change but are not free. */
-    record Held(Set<Integer> blocks, Set<Integer> chunks, Set<Integer> kept, BitSet pictures) { }
+    /**
+     * Pieces that something outside the level still points at, such as the clipboard; {@code kept} ones may change but are
+     * not free. The game may redraw the {@code moving} pictures in play, so nothing new may take their slots or be shown with them.
+     */
+    record Held(Set<Integer> blocks, Set<Integer> chunks, Set<Integer> kept, BitSet pictures, BitSet moving) {
+        boolean takes(int picture) { return pictures.get(picture) || moving.get(picture); }
+    }
 
     static final int CHUNK = 0x3FF, ACROSS = 0x400, DOWN = 0x800;
     static final int ACROSS_TILE = 0x800, DOWN_TILE = 0x1000;
@@ -183,16 +188,17 @@ final class GroundPlan {
 
     /** The index of a tile that shows {@code pixels}, with the turns that make it do so. */
     private int pictureLike(int now, byte[] pixels, boolean own) {
+        if (held.moving().get(now) && Arrays.equals(picture(now), pixels)) return now;
         if (known == null) {
             known = new HashMap<>();
-            for (int index = 0; index < patternCount(); index++) know(index, picture(index));
+            for (int index = 0; index < patternCount(); index++) if (!held.moving().get(index)) know(index, picture(index));
         }
         Integer same = known.get(ByteBuffer.wrap(pixels));
         if (same != null && Arrays.equals(turned(picture(same & PICTURE), (same & ACROSS_TILE) != 0, (same & DOWN_TILE) != 0), pixels)) return same;
         int[] uses = pictureUses();
-        int slot = own && now != 0 && uses[now] == 1 && !held.pictures().get(now) ? now : -1;
+        int slot = own && now != 0 && uses[now] == 1 && !held.takes(now) ? now : -1;
         for (int index = 1; slot < 0 && index < patternCount(); index++)
-            if (uses[index] == 0 && !held.pictures().get(index) && blank(picture(index))) slot = index;
+            if (uses[index] == 0 && !held.takes(index) && blank(picture(index))) slot = index;
         if (slot < 0) throw new Full(GroundSession.Refusal.NO_TILES);
         pictures.put(slot, pixels);
         know(slot, pixels);

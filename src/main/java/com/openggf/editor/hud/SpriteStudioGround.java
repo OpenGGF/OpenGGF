@@ -33,13 +33,14 @@ final class SpriteStudioGround {
     private int pause;
     /** What was last pointed at; it stays while the pointer is on the panel. */
     private int thing = -1, line = -1;
+    private boolean moves;
 
     SpriteStudioGround(SpriteStudioHud hud) { this.hud = hud; }
 
     /** A new visit starts at the spot it was opened on. */
     void enter() { fresh = true; restart(); }
 
-    void restart() { ball = null; pause = 0; thing = line = -1; }
+    void restart() { ball = null; pause = 0; thing = line = -1; moves = false; }
 
     void build(SpriteStudioUi target, EditorHudLayout layout) {
         ui = target;
@@ -52,7 +53,7 @@ final class SpriteStudioGround {
         var stage = new Rect(rail, top, w - rail - side, bottom - top - dock);
         hud.view.place(stage, ui.scale, ground.width(), ground.height(), GroundSession.MAX_WIDTH, GroundSession.MAX_HEIGHT, hud::scrollX, hud::scrollY);
         if (fresh) { fresh = false; hud.view.focus(ground.focusX() + .5, ground.focusY() + .5, 0); hud.aim(ground.focusX(), ground.focusY()); }
-        if (hud.pointed()) { thing = ground.thing(hud.cellX, hud.cellY); line = ground.line(hud.cellX, hud.cellY); }
+        if (hud.pointed()) { thing = ground.thing(hud.cellX, hud.cellY); line = ground.line(hud.cellX, hud.cellY); moves = ground.moves(hud.cellX, hud.cellY); }
         if (ui.drawing()) canvas(stage);
         hud.screen.topBar(new Rect(0, 0, w, top));
         rail(new Rect(0, top, rail, bottom - top), cell, shape);
@@ -233,12 +234,22 @@ final class SpriteStudioGround {
         }
         // The line keeps its place, so nothing below jumps while the pointer moves.
         String own = UiMessages.text("editor.sprite_studio.ground.own_colors");
-        if (line >= 0 && ground.color() != 0 && ground.color() / COLORS != line) ui.wrapped(own, x, y + 2, w, GOLD);
-        y += SpriteStudioUi.rows(own, w) * (SpriteStudioUi.line() + 2) + 5;
+        if (compact && moves && ground.anyMoves()) ui.wrapped(moving(ground.reach()), x, y + 2, w, MOVES);
+        else if (line >= 0 && ground.color() != 0 && ground.color() / COLORS != line) ui.wrapped(own, x, y + 2, w, GOLD);
+        y += Math.max(SpriteStudioUi.rows(own, w), compact ? movingRows(w) : 0) * (SpriteStudioUi.line() + 2) + 5;
         String[] edits = {"edit.cut", "edit.copy", "edit.paste", "edit.clear"};
         float each = (float) Math.floor((w + 2) / edits.length), height = compact ? 15 : 20;
         for (int i = 0; i < edits.length; i++) hud.screen.command(edits[i], new Rect(x + i * each, y, each - 2, height), null);
         return y + height + 5;
+    }
+
+    private static String moving(Reach reach) {
+        return reach == Reach.HERE ? UiMessages.text("editor.sprite_studio.ground.moving.here") : UiMessages.text("editor.sprite_studio.ground.moving.everywhere");
+    }
+
+    /** The room that the words about moving tiles take; none in a level without them. */
+    private int movingRows(float w) {
+        return ground.anyMoves() ? Math.max(SpriteStudioUi.rows(moving(Reach.HERE), w), SpriteStudioUi.rows(moving(Reach.EVERYWHERE), w)) : 0;
     }
 
     private void pick(int value) {
@@ -276,12 +287,17 @@ final class SpriteStudioGround {
     /** How far an edit reaches, with how many places that is, and how much more can be painted. */
     private float reach(float x, float y, float w, boolean shape) {
         int places = ground.places(thing);
-        String now = places == 0 ? UiMessages.text("editor.sprite_studio.ground.nothing") : shape
+        boolean moving = !shape && moves && ground.anyMoves();
+        String now = moving ? moving(ground.reach()) : places == 0 ? UiMessages.text("editor.sprite_studio.ground.nothing") : shape
                 ? UiMessages.text("editor.sprite_studio.ground.piece_places", Map.of("count", places)) : UiMessages.text("editor.sprite_studio.ground.tile_places", Map.of("count", places));
         ui.rect(x, y, w, 1, LINE, 1);
-        ui.wrapped(now, x, y + 5, w, TEXT);
-        int rows = Math.max(2, SpriteStudioUi.rows(now, w));
-        y += 7 + rows * (SpriteStudioUi.line() + 2);
+        // With little room the number of places stands on the button below, and moving tiles are explained under the colours.
+        if (shape || !compact || !ground.anyMoves()) {
+            ui.wrapped(now, x, y + 5, w, moving ? MOVES : TEXT);
+            // Whatever is pointed at, the panel below stays where it is.
+            int rows = Math.max(Math.max(2, SpriteStudioUi.rows(now, w)), shape ? 0 : movingRows(w));
+            y += 7 + rows * (SpriteStudioUi.line() + 2);
+        }
         if (!compact) {
             y = choice("panel.here", x, y, w, UiMessages.text("editor.sprite_studio.ground.here"), ground.reach() == Reach.HERE, Reach.HERE);
             y = choice("panel.everywhere", x, y, w, UiMessages.text("editor.sprite_studio.ground.everywhere"), ground.reach() == Reach.EVERYWHERE, Reach.EVERYWHERE);
@@ -329,6 +345,7 @@ final class SpriteStudioGround {
         int top = Math.max(0, view.cellY(area.y())), bottom = Math.min(ground.height() - 1, view.cellY(area.bottom()));
         if (view.grid) grid(left, top, right, bottom, x, y, w, h);
         if (ground.shaped() && (shape || ground.guide())) outline(left, top, right, bottom, shape);
+        if (!shape && ground.anyMoves()) moving(left, top, right, bottom);
         if (ground.reach() == Reach.EVERYWHERE) others(left, top, right, bottom, shape ? CELL : TILE);
         if (ground.carriedArea() != null) view.ants(ui, ground.carriedArea());
         if (shape && ground.chosen() && !ground.stroking()) chosen();
@@ -337,7 +354,8 @@ final class SpriteStudioGround {
         ui.unclip();
     }
 
-    private static final int TILE_BACK = EditorHudTheme.TILE;
+    /** What the game redraws in play, on the canvas and in words. */
+    private static final int TILE_BACK = EditorHudTheme.TILE, MOVES = 0xFF9AD8;
 
     private void grid(int left, int top, int right, int bottom, float x, float y, float w, float h) {
         var view = hud.view;
@@ -401,6 +419,20 @@ final class SpriteStudioGround {
     }
 
     private void edge(float x, float y, float w, float h, boolean strong) { ui.rect(x, y, w, h, strong ? TEXT : 0x9CC8FF, strong ? 1 : .75f); }
+
+    /** Frames the areas that the game redraws in play. */
+    private void moving(int left, int top, int right, int bottom) {
+        var view = hud.view;
+        float span = TILE * view.cell(), thin = Math.max(1f / ui.scale, .75f);
+        for (int y = top / TILE * TILE; y <= bottom; y += TILE) for (int x = left / TILE * TILE; x <= right; x += TILE) {
+            if (!ground.moves(x, y)) continue;
+            float at = view.x(x), down = view.y(y);
+            if (!ground.moves(x, y - TILE)) ui.rect(at, down, span, thin, MOVES, 1);
+            if (!ground.moves(x, y + TILE)) ui.rect(at, down + span - thin, span, thin, MOVES, 1);
+            if (!ground.moves(x - TILE, y)) ui.rect(at, down, thin, span, MOVES, 1);
+            if (!ground.moves(x + TILE, y)) ui.rect(at + span - thin, down, thin, span, MOVES, 1);
+        }
+    }
 
     /** Frames every other place in sight that changes together with the one pointed at. */
     private void others(int left, int top, int right, int bottom, int size) {

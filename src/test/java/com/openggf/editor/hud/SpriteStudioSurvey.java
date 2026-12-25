@@ -185,6 +185,25 @@ class SpriteStudioSurvey {
             b.point(b.layout.width() * .62, b.layout.height() * .4);
             b.ticks(60);
         });
+        int[] moving = SpriteStudioProjects.movingPlace(bench.document);
+        if (moving != null) {
+            shot(canvas, prefix + "moving", bench, b -> {
+                b.workspace.paintGround(moving[0], moving[1], 0);
+                b.ticks(2);
+                b.click("ground.picture");
+                b.hud.view.fit();
+                b.pointAt(moving[0] - b.workspace.ground().originX(), moving[1] - b.workspace.ground().originY());
+                b.ticks(2);
+            });
+            shot(canvas, prefix + "moving-everywhere", bench, b -> {
+                b.click("panel.everywhere");
+                b.pointAt(moving[0] - b.workspace.ground().originX(), moving[1] - b.workspace.ground().originY());
+                b.mouse(GLFW_MOUSE_BUTTON_LEFT, true);
+                b.mouse(GLFW_MOUSE_BUTTON_LEFT, false);
+                b.ticks(4);
+            });
+            bench.click("panel.here");
+        }
         shot(canvas, prefix + "menu", bench, b -> b.click("top.menu"));
         shot(canvas, prefix + "help", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.key(GLFW_KEY_SLASH, GLFW_KEY_LEFT_SHIFT); });
         shot(canvas, prefix + "pad", bench, b -> { b.key(GLFW_KEY_ESCAPE); b.pad(com.openggf.control.PhysicalGamepad.BUTTON_DPAD_RIGHT); });
