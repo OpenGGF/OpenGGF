@@ -427,6 +427,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
             text.add(UiMessages.text("editor.sprite_studio.delete.used", Map.of("names", names, "name", name, "count", users.size())));
         }
         if (placed > 0) text.add(UiMessages.text("editor.sprite_studio.delete.placed", Map.of("name", name, "count", placed)));
+        if (workspace.locked(creation.id())) text.add(UiMessages.text("editor.sprite_studio.delete.locked"));
         question = new Question(UiMessages.text("editor.sprite_studio.delete.title", Map.of("name", name)), String.join(" ", text),
                 placed > 0 ? UiMessages.text("editor.sprite_studio.delete.yes") : UiMessages.text("editor.sprite_studio.command.delete"), UiMessages.text("editor.sprite_studio.delete.no"), Icon.DELETE, run, () -> { });
         open(Page.CONFIRM);

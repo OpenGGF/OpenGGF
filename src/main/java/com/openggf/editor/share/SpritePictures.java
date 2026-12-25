@@ -1077,7 +1077,7 @@ public final class SpritePictures {
         return Math.max(CreationDefinition.MIN_SIZE, rounded);
     }
 
-    private static byte[] readBoundedPng(Path file) throws IOException {
+    public static byte[] readBoundedPng(Path file) throws IOException {
         Path normalized = Objects.requireNonNull(file, "file").toAbsolutePath().normalize();
         if (Files.notExists(normalized, LinkOption.NOFOLLOW_LINKS)) {
             throw new java.nio.file.NoSuchFileException(normalized.toString());

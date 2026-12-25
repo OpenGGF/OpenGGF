@@ -72,7 +72,7 @@ public final class GroundSession implements SpriteStudioCanvas {
 
     private final MutableLevel level;
     private final Editor editor;
-    private final BitSet importedPictures;
+    private BitSet importedPictures;
     /** Pictures the game may redraw, which are never free, and those of them it does redraw in this level. */
     private BitSet stage = new BitSet(), moving = new BitSet();
     private final boolean twoTracks;
@@ -172,6 +172,12 @@ public final class GroundSession implements SpriteStudioCanvas {
         this.importedPictures = importedPictures;
         blockCells = level.getChunksPerBlockSide();
         color = firstColor();
+    }
+
+    /** Pictures that were brought in from files keep their slots, even while nothing shows them. */
+    public void imported(BitSet pictures) {
+        importedPictures = pictures;
+        touch();
     }
 
     /** Pictures that the game redraws, over whatever the level has there, in a level that keeps the moving tiles of its stage. */

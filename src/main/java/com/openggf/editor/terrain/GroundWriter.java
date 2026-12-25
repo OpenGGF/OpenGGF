@@ -47,7 +47,7 @@ final class GroundWriter {
             for (int[] block : blocks) for (int word : block) chunkUses[word & CHUNK]++;
             var map = level.getMap();
             for (int layer = 0; layer < map.getLayerCount(); layer++) for (int y = 0; y < map.getHeight(); y++) for (int x = 0; x < map.getWidth(); x++)
-                blockUses[Byte.toUnsignedInt(map.getValue(layer, x, y))]++;
+                blockUses[block(map, layer, x, y)]++;
             int none = -1, clear = -1;
             for (int i = 0; i < chunks.length && none < 0; i++) if (blank(level, chunks[i])) none = i;
             for (int i = 0; i < blocks.length && clear < 0; i++) {
@@ -57,6 +57,13 @@ final class GroundWriter {
             }
             empty = Math.max(0, none);
             emptyBlock = clear;
+        }
+
+        /** The block a cell of the map shows. A map may mark a block with its highest bit, as loops do. */
+        int block(com.openggf.level.Map map, int layer, int x, int y) {
+            int block = Byte.toUnsignedInt(map.getValue(layer, x, y));
+            if (block >= blocks.length) block &= 0x7F;
+            return block < blocks.length ? block : 0;
         }
 
         private static boolean blank(MutableLevel level, int[] chunk) {
@@ -145,7 +152,7 @@ final class GroundWriter {
         });
         wanted.entrySet().removeIf(entry -> Arrays.equals(entry.getValue(), library.blocks[block(entry.getKey())]));
         int[] uses = library.blockUses.clone();
-        for (Cell at : wanted.keySet()) uses[Byte.toUnsignedInt(map.getValue(at.layer(), at.x(), at.y()))]--;
+        for (Cell at : wanted.keySet()) uses[block(at)]--;
         var same = new HashMap<List<Integer>, Integer>();
         // Ready blocks first, so that none of them is taken for a new one.
         var placed = new TreeMap<Cell, Integer>();
@@ -165,12 +172,7 @@ final class GroundWriter {
         return new Change(Map.of(), Map.of(), newChunks, newBlocks, placed);
     }
 
-    private int block(Cell at) {
-        int block = Byte.toUnsignedInt(level.getMap().getValue(at.layer(), at.x(), at.y()));
-        // A map may mark a block with its highest bit.
-        if (block >= library.blocks.length) block &= 0x7F;
-        return block < library.blocks.length ? block : 0;
-    }
+    private int block(Cell at) { return library.block(level.getMap(), at.layer(), at.x(), at.y()); }
 
     /** How many more blocks could be made after this change. */
     int room() { return room; }

@@ -1232,6 +1232,7 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
      */
     public void reset() {
         cancelDeferredInitialSetup();
+        ownCard.reset();
         state = TitleCardState.COMPLETE;
         stateTimer = 0;
         frameCounter = 0;

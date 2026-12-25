@@ -19,7 +19,11 @@ import java.util.Set;
  */
 public final class GroundBrush {
     /** Where ground can be learned from for the open level, besides the level itself. */
-    public interface Lessons { GroundKit ground(); }
+    public interface Lessons {
+        GroundKit ground();
+        /** Whether the game lets ground use a palette line; asked when the level itself is the lesson. */
+        default boolean groundMayUse(int paletteLine) { return true; }
+    }
 
     public static final int LARGEST = 4;
     /** With fewer free blocks than this the creator hears how many are left. */
@@ -63,7 +67,7 @@ public final class GroundBrush {
             level = now;
             drawn = new DrawnGround();
             kit = lessons.ground();
-            if (kit == null) kit = GroundKit.learn(new ExampleAct(now));
+            if (kit == null) kit = GroundKit.learn(new ExampleAct(now, lessons::groundMayUse));
             size = Math.clamp(4 / Math.max(kit.stepX(), kit.stepY()), 1, LARGEST);
         }
         if (kit.skill() == GroundKit.Skill.NONE) throw new IllegalStateException(UiMessages.text("editor.ground.error.nothing_to_learn"));

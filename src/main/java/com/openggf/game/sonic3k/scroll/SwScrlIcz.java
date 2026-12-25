@@ -50,11 +50,19 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
     private final ScrollValueTable icz2InTable = ScrollValueTable.ofLength(9);
 
     private int lastBgCameraX = Integer.MIN_VALUE;
+    private boolean detachedPresentation;
     // Foreground plane-A vertical scroll, published to the renderer with the
     // screen-shake offset folded in so the level tiles shake with the sprites
     // and background (ROM ShakeScreen_Setup adds Screen_shake_offset to
     // Camera_Y_pos_copy, the vscroll source for both planes and the sprites).
     private short foregroundVscroll;
+
+    /** Moves as it does while no event of the act runs, whatever game is open meanwhile. */
+    public static SwScrlIcz detachedPresentation() {
+        var scroll = new SwScrlIcz();
+        scroll.detachedPresentation = true;
+        return scroll;
+    }
 
     @Override
     public void init(int actId, int cameraX, int cameraY) {
@@ -121,17 +129,12 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
      * rendering, so reading it multiple times in one frame is stable.
      */
     private int resolveShakeOffsetY() {
-        if (!GameServices.hasRuntime()) {
-            return 0;
-        }
-        return GameServices.zoneRuntimeRegistry()
-                .currentAs(IczZoneRuntimeState.class)
-                .map(IczZoneRuntimeState::screenShakeOffsetY)
-                .orElse(0);
+        var state = state();
+        return state == null ? 0 : state.screenShakeOffsetY();
     }
 
     private IczZoneRuntimeState state() {
-        return GameServices.hasRuntime() ? GameServices.zoneRuntimeRegistry()
+        return !detachedPresentation && GameServices.hasRuntime() ? GameServices.zoneRuntimeRegistry()
                 .currentAs(IczZoneRuntimeState.class).orElse(null) : null;
     }
 

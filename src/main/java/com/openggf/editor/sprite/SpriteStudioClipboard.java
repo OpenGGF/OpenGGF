@@ -26,6 +26,12 @@ public final class SpriteStudioClipboard {
 
     private boolean comesFrom(String key) { return look != null && look.equals(key); }
 
+    /** Another project opens, maybe of another game: only what the creator drew comes along. */
+    void leaveGameArt() {
+        copied = drawn;
+        look = null;
+    }
+
     public void clip(Clip copied) { this.copied = drawn = copied; look = null; }
 
     /** Keeps a piece of the look {@code key}, whose pixels are the game's own where they equal {@code original}. */

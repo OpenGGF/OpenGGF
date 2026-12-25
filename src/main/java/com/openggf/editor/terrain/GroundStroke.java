@@ -73,8 +73,9 @@ final class GroundStroke {
 
     private Mark mark(int cell) { return drawn.at(cell, word(cell % width, cell / width)); }
 
-    /** What stands in a cell; beside the map the level goes on as it ends. */
+    /** What stands in a cell; beside and below the map the level goes on as it ends, above it is open air. */
     private byte content(int x, int y) {
+        if (y < 0) return NOTHING;
         int cell = Math.clamp(y, 0, height - 1) * width + Math.clamp(x, 0, width - 1);
         if (contents[cell] < 0) contents[cell] = mark(cell) != null ? FROM_BRUSH : looks.computeIfAbsent(word(cell % width, cell / width), this::look);
         return contents[cell];
@@ -105,7 +106,7 @@ final class GroundStroke {
         return content(x, y) == FROM_BRUSH ? drawn.at(Math.clamp(y, 0, height - 1) * width + Math.clamp(x, 0, width - 1)).kind() : null;
     }
 
-    private Paint paint(int x, int y) { return painted.get(Math.clamp(y, 0, height - 1) * width + Math.clamp(x, 0, width - 1)); }
+    private Paint paint(int x, int y) { return y < 0 ? null : painted.get(Math.clamp(y, 0, height - 1) * width + Math.clamp(x, 0, width - 1)); }
 
     private final GroundShaper.Site before = new GroundShaper.Site() {
         @Override public boolean ground(int x, int y) { return wasGround(x, y); }

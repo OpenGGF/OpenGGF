@@ -189,6 +189,7 @@ public final class SpriteStudioWorkspace {
         if (spot != null) {
             // The tool, the colour and the choices in hand stay from one visit to the next.
             if (ground == null) ground = new GroundSession(document.level(), document.metadata().gameId() != GameId.S1, document.importedPatternSlots(), host.ground(), clipboard);
+            else ground.imported(document.importedPatternSlots());
             var stage = document.metadata().settings().source();
             ground.moving(SourceStages.movingTiles(document.metadata().gameId(), stage), stage != null && stage.movingTiles());
             ground.open(spot[0], spot[1], spot[2]);
@@ -216,8 +217,15 @@ public final class SpriteStudioWorkspace {
     /** The session for what is open. It carries on when something else changes the project's pictures. */
     public SpriteStudioSession session() {
         EditorProjectDocument open = host.document();
-        if (open == null || document != open) {
+        if (open != null && document != null && document != open && open.continues(document)) {
+            // The same project around a rebuilt level, such as a longer one: only what holds on to the old level goes.
             document = open;
+            ground = null;
+            lookable = null;
+            session.follow(subject.library(), look == null && subject.library() == completed);
+        } else if (open == null || document != open) {
+            document = open;
+            clipboard.leaveGameArt();
             stood.clear();
             sessions.clear();
             looks.clear();
@@ -293,7 +301,7 @@ public final class SpriteStudioWorkspace {
 
     /** The look of one thing from {@link #lookables}, whether or not it has been changed. */
     public SpriteStudioLook look(String key) {
-        return looks.computeIfAbsent(key, wanted -> new SpriteStudioLook(document,
+        return looks.computeIfAbsent(key, wanted -> new SpriteStudioLook(() -> document,
                 lookables().stream().filter(each -> each.key().equals(wanted)).findFirst().orElseThrow().name(), lookable.get(wanted)));
     }
 
@@ -341,6 +349,13 @@ public final class SpriteStudioWorkspace {
 
     /** How many copies of a sprite stand in the level. */
     public int placed(String id) { return document == null ? 0 : document.placedCreations(id); }
+
+    /** Whether a copy in the level is locked, which a question about deleting them should say. */
+    public boolean locked(String id) {
+        if (document == null) return false;
+        var locked = document.shelf().locked().objects();
+        return document.creationPlacements(id).stream().anyMatch(spawn -> locked.contains(spawn.layoutIndex()));
+    }
 
     /** The sprites that stand in the level and would be gone with {@code target}, such as after an undo. */
     public List<CreationDefinition> stranded(CreationLibrary target) {

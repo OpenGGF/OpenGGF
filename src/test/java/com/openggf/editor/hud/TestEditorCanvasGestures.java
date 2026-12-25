@@ -432,6 +432,82 @@ class TestEditorCanvasGestures extends EditorCanvasTestBase {
     }
 
     @Test
+    void theLockedEndOfAWarpKeepsItsDirection() {
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        controller.objectPalette().setObjectKey("openggf:warp");
+        for (int x = 160; x <= 320; x += 160) {
+            controller.setWorldCursor(new EditorCursorState(x, 96));
+            controller.placeSpawnAtCursor();
+        }
+        var before = objects();
+        assertEquals(2, before.size());
+        chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_L);
+        controller.selectPlacements(com.openggf.editor.selection.PlacementSelection.ofObject(before.getFirst().layoutIndex()));
+        assertThrows(IllegalArgumentException.class, () -> controller.setSelectedGizmoProperty("twoWay", true));
+        assertEquals(before, objects());
+        controller.reach().bringBack();
+        controller.selectPlacements(com.openggf.editor.selection.PlacementSelection.ofObject(before.getFirst().layoutIndex()));
+        controller.setSelectedGizmoProperty("twoWay", true);
+        assertNotEquals(before, objects());
+    }
+
+    @Test
+    void aMenuEndsADragThatDoesNotGoOnWhenItCloses() {
+        place(MONITOR, 200, 100);
+        point(200, 100);
+        mouse(GLFW_MOUSE_BUTTON_LEFT, true);
+        point(232, 100);
+        press(GLFW_KEY_F1);
+        assertEquals(EditorHud.Modal.MENU, hud.modal);
+        assertEquals(EditorCanvas.Gesture.NONE, controller.canvas().gesture());
+        assertAt(232, 100, objects().getFirst());
+        press(GLFW_KEY_ESCAPE);
+        assertEquals(EditorHud.Modal.NONE, hud.modal);
+        point(280, 100);
+        mouse(GLFW_MOUSE_BUTTON_LEFT, false);
+        assertAt(232, 100, objects().getFirst());
+        assertEquals(1, objects().size());
+    }
+
+    @Test
+    void theKeyboardMovesMarksToo() {
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        controller.setWorldCursor(new EditorCursorState(64, 64));
+        press(GLFW_KEY_G);
+        assertEquals(EditorCanvas.Gesture.LEVEL_MARK, controller.canvas().gesture());
+        press(GLFW_KEY_RIGHT);
+        press(GLFW_KEY_ENTER);
+        assertEquals(List.of(72, 64), start());
+        press(GLFW_KEY_G);
+        press(GLFW_KEY_DOWN);
+        press(GLFW_KEY_ESCAPE);
+        assertEquals(List.of(72, 64), start());
+    }
+
+    @Test
+    void aStampThatWasPutAwayBringsNoDrawingBack() {
+        var crab = com.openggf.level.objects.creation.CreationDefinition.blank("crab", "Crab", 16, 16, 0,
+                new com.openggf.level.objects.creation.CreationBehaviour.Hazard());
+        document.setCreations(com.openggf.level.objects.creation.CreationLibrary.EMPTY.with(crab));
+        controller.selectCreationBrush("crab");
+        controller.setWorldCursor(new EditorCursorState(96, 96));
+        controller.placeSpawnAtCursor();
+        var stamp = controller.selectionAsStamp("Crab");
+        press(GLFW_KEY_DELETE);
+        document.setCreations(document.creations().without("crab"));
+        controller.beginStamp(stamp);
+        assertEquals(stamp, controller.placingStamp());
+        place(MONITOR, 200, 100);
+        assertNull(controller.placingStamp());
+        controller.moveSelectedSpawn(232, 100);
+        assertNull(document.creations().find("crab"));
+        controller.beginStamp(stamp);
+        controller.dropGesture();
+        assertEquals(crab, document.creations().find("crab"), "Placing it does");
+        assertEquals(stamp, controller.placingStamp(), "and the next one follows");
+    }
+
+    @Test
     void aHiddenKindIsOutOfReachUntilItIsPlacedOrBroughtBackByPad() {
         ObjectSpawn monitor = place(MONITOR, 200, 60);
         ring(200, 60);

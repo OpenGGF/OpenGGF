@@ -223,8 +223,7 @@ public final class EditorInputHandler {
             controller.projects().tickWelcome(controller.editGeneration());
         }
         if (consumedByFrontEnd) {
-            finishActiveStroke();
-            liftGroundBrush();
+            endHeldButton();
             middleClicked = false;
             return;
         }
@@ -349,7 +348,10 @@ public final class EditorInputHandler {
             else handleAction(controller.isSpawnEditing() ? Action.EDIT_PICTURE : Action.DESCEND);
         }
         if (inputHandler.isKeyPressed(GLFW_KEY_ESCAPE)) {
-            if (controller.canvas().active()) controller.cancelGesture();
+            if (activeStroke != null) {
+                activeStroke = null;
+                controller.setStatus(UiMessages.text("editor.canvas.status.cancelled"));
+            } else if (controller.canvas().active()) controller.cancelGesture();
             else if (ground.drawing()) ground.cancel();
             else if (controller.isPastePreviewActive()) controller.cancelPastePreview();
             else if (controller.regionSelection() != null || !controller.placementSelection().isEmpty()) handleAction(Action.CLEAR_REGION);
@@ -373,6 +375,20 @@ public final class EditorInputHandler {
     }
 
     /** Ends what a key or the mouse was drawing; a stroke of the pad carries on. */
+    /** A menu or page took over: what a held button was doing ends here and does not go on when that closes. */
+    private void endHeldButton() {
+        finishActiveStroke();
+        liftGroundBrush();
+        if (mouseSelectingRegion) {
+            mouseSelectingRegion = false;
+            controller.finishRegionSelection();
+        }
+        if (mouseGesture) {
+            mouseGesture = false;
+            controller.releaseGesture();
+        }
+    }
+
     private void liftGroundBrush() {
         if (groundKey == 0 && groundButton == 0) return;
         groundKey = groundButton = 0;

@@ -98,6 +98,17 @@ class TestEditorRegionOperations {
     }
 
     @Test
+    void looseRingsGetTheObjectRecordTheGameStoresThemIn() {
+        var source = new FixtureLevel(5, 2);
+        source.placements(List.of(), List.of(new RingSpawn(24, 8, 11)));
+        MutableLevel level = MutableLevel.snapshot(source);
+        var operations = operations(level, new Sonic1ObjectPlacementEncoding());
+        operations.paste(operations.copy(0, new CellRectangle(1, 0, 1, 1)), 0, 3, 0).apply();
+        RingSpawn pasted = level.getRings().stream().filter(ring -> ring.placementId() != 11).findFirst().orElseThrow();
+        assertEquals(List.of(pasted), level.ringObjectPlacementMapping().get(level.ringBackingObject(pasted)));
+    }
+
+    @Test
     void invalidPasteAndGhostNeverPartiallyMutateOrAllocateIds() {
         var source = new FixtureLevel(4, 130);
         var encoding = new CommonObjectPlacementEncoding();

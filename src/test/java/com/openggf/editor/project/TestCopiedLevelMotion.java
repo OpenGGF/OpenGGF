@@ -28,6 +28,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** A copied stage, shared and played, redraws the same tiles and cycles the same colours as the stage of the game. */
 @Isolated
@@ -51,6 +52,7 @@ class TestCopiedLevelMotion {
     @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
     void copiesMoveLikeTheStageTheyWereMadeFrom(GameId game) throws Exception {
         var rom = rom(game);
+        assumeTrue(rom != null, game + " is not here");
         var stages = new ArrayList<Stage>();
         try (var session = new GameplayCaptureSession(SETTINGS)) {
             session.boot(rom.toPath(), 0, 0, SETTINGS);
@@ -108,6 +110,7 @@ class TestCopiedLevelMotion {
     @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
     void changedColoursStandStillAndRewindingTurnsTheMotionBack(GameId game) throws Exception {
         var rom = rom(game);
+        assumeTrue(rom != null, game + " is not here");
         var path = directory.resolve("changed.ogfproject");
         BitSet tiles;
         int[] cycled;

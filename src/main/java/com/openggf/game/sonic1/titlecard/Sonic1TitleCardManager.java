@@ -621,6 +621,7 @@ public class Sonic1TitleCardManager implements TitleCardProvider, com.openggf.ga
         state = Sonic1TitleCardState.COMPLETE;
         stateTimer = 0;
         elements.clear();
+        ownCard.reset();
     }
 
     @Override

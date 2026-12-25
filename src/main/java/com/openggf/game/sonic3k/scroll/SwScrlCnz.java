@@ -33,8 +33,17 @@ public class SwScrlCnz extends AbstractZoneScrollHandler
 
     private final ScrollEffectComposer composer;
 
+    private boolean detachedPresentation;
+
     public SwScrlCnz() {
         this(224);
+    }
+
+    /** Moves as it does while no event of the act runs, whatever game is open meanwhile. */
+    public static SwScrlCnz detachedPresentation() {
+        var scroll = new SwScrlCnz();
+        scroll.detachedPresentation = true;
+        return scroll;
     }
 
     private SwScrlCnz(int height) {
@@ -229,7 +238,7 @@ public class SwScrlCnz extends AbstractZoneScrollHandler
     }
 
     private CnzZoneRuntimeState cnzRuntimeState() {
-        if (!GameServices.hasRuntime()) {
+        if (detachedPresentation || !GameServices.hasRuntime()) {
             return null;
         }
         return GameServices.zoneRuntimeRegistry().currentAs(CnzZoneRuntimeState.class).orElse(null);

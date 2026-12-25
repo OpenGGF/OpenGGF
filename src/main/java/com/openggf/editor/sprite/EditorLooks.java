@@ -10,6 +10,7 @@ import com.openggf.level.render.SpriteMappingRasterizer.RasterizedFrame;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.function.Supplier;
 
 /** Transient, ROM-backed drawing canvases. Only differences from the original go into the document. */
 public final class EditorLooks {
@@ -59,16 +60,19 @@ public final class EditorLooks {
     public static boolean changes(EditorProjectDocument doc, String key) {
         var module = GameServices.worldSession().getGameModule();
         return module.getGameId() == doc.metadata().gameId() && LevelObjectArt.sheets(doc.level()).containsKey(key)
-                && drawable(module, key) && !chapters(doc, new Subject(key, key, 0, false)).isEmpty();
+                && drawable(module, key) && !chapters(() -> doc, new Subject(key, key, 0, false)).isEmpty();
     }
 
     private static void add(List<Subject> result, EditorProjectDocument doc, String key, String name, boolean character) {
         var subject = new Subject(key, name, 0, character);
-        int count = chapters(doc, subject).size();
+        int count = chapters(() -> doc, subject).size();
         for (int i = 0; i < count; i++) result.add(new Subject(key, name, i, character));
     }
 
-    public static Chapter open(EditorProjectDocument doc, Subject subject) {
+    public static Chapter open(EditorProjectDocument doc, Subject subject) { return open(() -> doc, subject); }
+
+    /** The same for a project whose document is replaced while it stays open, as when its level is resized. */
+    static Chapter open(Supplier<EditorProjectDocument> doc, Subject subject) {
         var pages = chapters(doc, subject);
         if (subject.chapter() < 0 || subject.chapter() >= pages.size())
             throw new IllegalArgumentException(UiMessages.text("editor.look.unavailable"));
@@ -78,7 +82,7 @@ public final class EditorLooks {
     public static CreationDefinition preview(EditorProjectDocument doc, String key) {
         var look = doc.looks().find(key);
         if (look == null) return null;
-        for (var chapter : chapters(doc, new Subject(key, key, 0, true))) {
+        for (var chapter : chapters(() -> doc, new Subject(key, key, 0, true))) {
             for (var group : chapter.groups) {
                 for (int i = 0; i < group.frames().size(); i++) {
                     if (!look.poses().isEmpty() && !look.poses().containsKey(group.frames().get(i).index())) continue;
@@ -93,14 +97,14 @@ public final class EditorLooks {
         return null;
     }
 
-    private static List<Chapter> chapters(EditorProjectDocument doc, Subject subject) {
+    private static List<Chapter> chapters(Supplier<EditorProjectDocument> doc, Subject subject) {
         var world = GameServices.worldSession();
         var module = world.getGameModule();
         var frames = new TreeMap<Integer, Frame>();
         LookArt.Catalogue catalogue;
         try {
             catalogue = LookArt.catalogue(module, world.getDataSource(), subject.key(),
-                    LevelObjectArt.sheets(doc.level()).get(subject.key()));
+                    LevelObjectArt.sheets(doc.get().level()).get(subject.key()));
         } catch (IOException unavailable) {
             return List.of();
         }
@@ -162,7 +166,7 @@ public final class EditorLooks {
     }
 
     public static final class Chapter {
-        private final EditorProjectDocument doc;
+        private final Supplier<EditorProjectDocument> doc;
         private final String key;
         private final List<Group> groups;
         private final int limit;
@@ -173,7 +177,7 @@ public final class EditorLooks {
         private record Reset(java.lang.ref.WeakReference<CreationLibrary> before, LookSet.Look look) { }
         private final List<Reset> resets = new ArrayList<>();
 
-        private Chapter(EditorProjectDocument doc, String key, List<Group> groups, int limit) {
+        private Chapter(Supplier<EditorProjectDocument> doc, String key, List<Group> groups, int limit) {
             this.doc = doc;
             this.key = key;
             this.groups = groups;
@@ -184,7 +188,7 @@ public final class EditorLooks {
             if (original == null) original = build(null);
             return original;
         }
-        public CreationLibrary library() { return build(doc.looks().find(key)); }
+        public CreationLibrary library() { return build(doc.get().looks().find(key)); }
 
         private CreationLibrary build(LookSet.Look look) {
             var palettes = look == null || look.colors() == null ? List.<CreationPalette>of() : List.of(look.colors());
@@ -218,7 +222,7 @@ public final class EditorLooks {
         public CreationLibrary restore(CreationLibrary edited, String id, int frame) {
             if (id == null) {
                 resets.removeIf(reset -> reset.before().get() == null);
-                resets.add(new Reset(new java.lang.ref.WeakReference<>(edited), doc.looks().find(key)));
+                resets.add(new Reset(new java.lang.ref.WeakReference<>(edited), doc.get().looks().find(key)));
                 return original();
             }
             var sprite = edited.find(id);
@@ -230,10 +234,10 @@ public final class EditorLooks {
 
         public void publish(CreationLibrary edited) {
             if (edited == original) {
-                doc.setLooks(doc.looks().with(key, null));
+                doc.get().setLooks(doc.get().looks().with(key, null));
                 return;
             }
-            var previous = doc.looks().find(key);
+            var previous = doc.get().looks().find(key);
             for (var reset : resets) if (reset.before().get() == edited) previous = reset.look();
             var changes = new TreeMap<Integer, LookSet.Pose>();
             if (previous != null) changes.putAll(previous.poses());
@@ -262,7 +266,7 @@ public final class EditorLooks {
                 }
             }
             try {
-                doc.setLooks(doc.looks().with(key, changes.isEmpty() && colors == null ? null : new LookSet.Look(changes, colors)));
+                doc.get().setLooks(doc.get().looks().with(key, changes.isEmpty() && colors == null ? null : new LookSet.Look(changes, colors)));
             } catch (IllegalArgumentException full) {
                 throw new IllegalArgumentException(UiMessages.text("editor.look.full"), full);
             }

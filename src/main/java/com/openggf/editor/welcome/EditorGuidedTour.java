@@ -5,11 +5,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.control.ControllerPromptStyle;
 import com.openggf.i18n.UiMessages;
 import com.openggf.serialization.EngineMappers;
+import com.openggf.util.AtomicFiles;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Logger;
@@ -324,7 +324,7 @@ public final class EditorGuidedTour {
             try {
                 Files.write(tmp, mapper.writeValueAsBytes(new PersistedState(
                         stepIndex, active, completed, paused, celebratedFirstClear)));
-                Files.move(tmp, stateFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                AtomicFiles.replace(tmp, stateFile);
             } finally {
                 Files.deleteIfExists(tmp);
             }

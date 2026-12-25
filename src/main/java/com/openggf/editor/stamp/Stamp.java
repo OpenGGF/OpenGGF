@@ -57,6 +57,13 @@ public record Stamp(String name, CellRectangle area, List<Integer> blocks, Map<I
             if (area.width() > MAX_SIDE || area.height() > MAX_SIDE) throw new IllegalArgumentException("Stamp area is too large");
             if (blocks.size() != area.width() * area.height() || !blockStates.keySet().equals(Set.copyOf(blocks)))
                 throw new IllegalArgumentException("Stamp terrain does not match its area");
+            // Tiles of a chunk, then its shape on each of the two tracks; a block is a square of chunks.
+            for (var state : chunkStates.values()) if (state.size() != Chunk.PATTERNS_PER_CHUNK + 2)
+                throw new IllegalArgumentException("Stamp chunk is incomplete");
+            for (var state : blockStates.values()) {
+                int side = (int) Math.sqrt(state.size());
+                if (side == 0 || side * side != state.size()) throw new IllegalArgumentException("Stamp block is incomplete");
+            }
             if (!artwork.keySet().equals(tiles(chunkStates.values()))) throw new IllegalArgumentException("Stamp tiles do not match its terrain");
         }
         var grouped = new HashSet<RingSpawn>();

@@ -38,6 +38,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -95,7 +96,10 @@ public final class LevelShareCheck {
         PACKAGE_TOO_LARGE,
         PREFLIGHT_FAILED,
         EMPTY_LEVEL,
-        BUNDLE_PROJECT_UNREADABLE
+        BUNDLE_PROJECT_UNREADABLE,
+        BUNDLE_TEAMS_DIFFER,
+        BUNDLE_MEDIA_DIFFERS,
+        BUNDLE_LOOKS_DIFFER
     }
 
     public record Issue(IssueCode code, Severity severity, String summary, String nextStep) {
@@ -342,9 +346,38 @@ public final class LevelShareCheck {
         List<Issue> combined = new ArrayList<>(issues);
         LinkedHashSet<CreationDefinition> distinctSprites = new LinkedHashSet<>();
         TreeMap<String, LookSet.Look> mergedLooks = new TreeMap<>();
+        boolean looksDiffer = false, mediaDiffers = false;
+        Map<Object, Object> replaced = new HashMap<>();
         for (EditorProjectDocument doc : documents) {
             distinctSprites.addAll(doc.creations().creations());
-            doc.looks().entries().forEach(mergedLooks::putIfAbsent);
+            for (var look : doc.looks().entries().entrySet()) {
+                var first = mergedLooks.putIfAbsent(look.getKey(), look.getValue());
+                looksDiffer |= first != null && !first.equals(look.getValue());
+            }
+            // The same music or picture of the game can be replaced only once in a file.
+            for (var track : doc.media().tracks()) if (track.overrideStockMusicId() != null) {
+                var first = replaced.putIfAbsent(track.overrideStockMusicId(), replacement(doc, track.assetPath()));
+                mediaDiffers |= first != null && !first.equals(replacement(doc, track.assetPath()));
+            }
+            for (var art : doc.media().artOverrides().entrySet()) {
+                var first = replaced.putIfAbsent(art.getKey(), replacement(doc, art.getValue()));
+                mediaDiffers |= first != null && !first.equals(replacement(doc, art.getValue()));
+            }
+        }
+        if (documents.stream().map(doc -> doc.metadata().settings().team()).distinct().count() > 1) {
+            combined.add(new Issue(IssueCode.BUNDLE_TEAMS_DIFFER, Severity.ERROR,
+                    messages.text("share.check.issue.bundle_teams.summary"),
+                    messages.text("share.check.issue.bundle_teams.next")));
+        }
+        if (mediaDiffers) {
+            combined.add(new Issue(IssueCode.BUNDLE_MEDIA_DIFFERS, Severity.ERROR,
+                    messages.text("share.check.issue.bundle_media.summary"),
+                    messages.text("share.check.issue.bundle_media.next")));
+        }
+        if (looksDiffer) {
+            combined.add(new Issue(IssueCode.BUNDLE_LOOKS_DIFFER, Severity.WARNING,
+                    messages.text("share.check.issue.bundle_looks.summary"),
+                    messages.text("share.check.issue.bundle_looks.next")));
         }
         try {
             new LookSet(mergedLooks);
@@ -354,6 +387,14 @@ public final class LevelShareCheck {
                     messages.text("share.check.issue.looks_too_large.next")));
         }
         return new Report(combined, distinctSprites.size(), mergedLooks.size());
+    }
+
+    /** What replaces something of the game: the file's contents, or its place when it can't be read. */
+    private static Object replacement(EditorProjectDocument document, String path) {
+        Path folder = document.assetDirectory();
+        if (folder == null) return path;
+        try { return java.nio.ByteBuffer.wrap(Files.readAllBytes(folder.resolve(path))); }
+        catch (IOException | SecurityException unreadable) { return folder.resolve(path); }
     }
 
     /** Builds a localized issue when a campaign bundle level file cannot be opened. */

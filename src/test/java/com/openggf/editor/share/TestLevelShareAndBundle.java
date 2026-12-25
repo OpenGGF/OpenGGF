@@ -552,6 +552,26 @@ class TestLevelShareAndBundle {
     }
 
     @Test
+    void aBundleSaysWhichPartsOfItsLevelsCannotGoTogether() throws Exception {
+        var one = createProject("One", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81), EditorProjectMedia.EMPTY, List.of());
+        var two = createProject("Two", GameId.S2, new FullLevelExporter.ExportMusic.Stock(0x81), EditorProjectMedia.EMPTY, List.of());
+        assertTrue(LevelShareCheck.bundleReport(List.of(one, two), List.of()).canShare());
+        var pose = new com.openggf.level.objects.creation.LookSet.Pose(-8, -8, 16, 16, "a".repeat(64), List.of((5 << 4) | 6));
+        var other = new com.openggf.level.objects.creation.LookSet.Pose(-8, -8, 16, 16, "a".repeat(64), List.of((5 << 4) | 7));
+        one.setLooks(com.openggf.level.objects.creation.LookSet.EMPTY.with("playable:sonic", new com.openggf.level.objects.creation.LookSet.Look(Map.of(0, pose), null)));
+        two.setLooks(com.openggf.level.objects.creation.LookSet.EMPTY.with("playable:sonic", new com.openggf.level.objects.creation.LookSet.Look(Map.of(0, other), null)));
+        var looks = LevelShareCheck.bundleReport(List.of(one, two), List.of());
+        assertTrue(looks.canShare(), "the first level's look is used, which is only worth a warning");
+        assertEquals(List.of(LevelShareCheck.IssueCode.BUNDLE_LOOKS_DIFFER), looks.issues().stream().map(LevelShareCheck.Issue::code).toList());
+        two.setLooks(one.looks());
+        var settings = two.metadata().settings();
+        two.setMetadata(two.metadata().withSettings(settings.withTeam(new com.openggf.game.GameplayLaunchTeam(com.openggf.game.CharacterKey.KNUCKLES, List.of()))));
+        var teams = LevelShareCheck.bundleReport(List.of(one, two), List.of());
+        assertFalse(teams.canShare());
+        assertEquals(List.of(LevelShareCheck.IssueCode.BUNDLE_TEAMS_DIFFER), teams.issues().stream().map(LevelShareCheck.Issue::code).toList());
+    }
+
+    @Test
     void editorPlaytestPreparesAndPlaysProjectCustomMusic() throws Exception {
         Path projDir = Files.createDirectories(tempDir.resolve("playtest-music"));
         Files.createDirectories(projDir.resolve("audio"));
@@ -941,7 +961,7 @@ class TestLevelShareAndBundle {
         for (var kind : ContentImportService.ImportException.Kind.values()) {
             errors.add(new ContentImportService.ImportException(kind, "raw-import-" + kind));
         }
-        errors.add(new LevelShareService.InstallConflictException(tempDir.resolve("a.jar"), "Title", "Author"));
+        errors.add(new LevelShareService.InstallConflictException(tempDir.resolve("a.jar"), "Title", "Author", true));
         errors.add(new LevelShareService.RemixRefusedException(true, "Title", "raw-remix"));
         errors.add(new LevelShareService.RemixRefusedException(false, "", "raw-remix-missing"));
         errors.add(new java.nio.file.NoSuchFileException("/secret/path/file.png"));

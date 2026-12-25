@@ -15,12 +15,12 @@ import com.openggf.editor.stamp.ProjectShelf;
 import com.openggf.editor.stamp.ProjectShelfJson;
 import com.openggf.game.GameId;
 import com.openggf.game.modzone.ModObjectZoneSet;
+import com.openggf.util.AtomicFiles;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -36,7 +36,7 @@ public final class EditorProjectStore {
     private final AtomicPublisher publisher;
 
     public EditorProjectStore() {
-        this((temporary, target) -> Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING));
+        this(AtomicFiles::replace);
     }
 
     EditorProjectStore(AtomicPublisher publisher) {

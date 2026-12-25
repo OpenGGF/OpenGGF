@@ -21,11 +21,11 @@ import com.openggf.level.objects.creation.CreationPalette;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
+import com.openggf.util.AtomicFiles;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -226,7 +226,7 @@ public final class ProjectThumbnailRenderer {
         Path tmp = Files.createTempFile(parent, ".thumb-", ".png.tmp");
         try {
             Files.write(tmp, PngCodec.encode(image));
-            Files.move(tmp, abs, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            AtomicFiles.replace(tmp, abs);
         } finally {
             Files.deleteIfExists(tmp);
         }

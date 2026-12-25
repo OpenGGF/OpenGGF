@@ -23,6 +23,7 @@ import com.openggf.level.TeamArtCapacityRejection;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.ModStateStore;
+import com.openggf.mods.code.ModRegistrationException;
 import com.openggf.mods.run.RunEndReason;
 
 import java.io.IOException;
@@ -167,7 +168,7 @@ final class SharedLevelLauncher {
         try {
             host.reloadExternalContent();
         } catch (IllegalStateException | IllegalArgumentException | UncheckedIOException
-                 | ModZoneRegistrationException failure) {
+                 | ModZoneRegistrationException | ModRegistrationException failure) {
             LOGGER.log(Level.WARNING, "Failed to reload mods before shared level launch", failure);
             host.showSharedLevelLaunchError(gameCode, modId);
             return;
@@ -215,7 +216,8 @@ final class SharedLevelLauncher {
                 try {
                     host.showEditorProject(document);
                     host.reportEditorStatus(reason);
-                } catch (IOException | IllegalStateException failure) {
+                } catch (IOException | UncheckedIOException | IllegalStateException | IllegalArgumentException
+                         | ModZoneRegistrationException | ModRegistrationException failure) {
                     host.reportEditorFailure(failure);
                 }
             });
@@ -234,7 +236,8 @@ final class SharedLevelLauncher {
             LOGGER.log(Level.WARNING, "Play as a friend failed: " + failure.getMessage(), failure);
             restoreEditorAfterFailure(host, document, failure);
             throw failure;
-        } catch (IOException | UncheckedIOException | IllegalStateException | IllegalArgumentException failure) {
+        } catch (IOException | UncheckedIOException | IllegalStateException | IllegalArgumentException
+                 | ModRegistrationException failure) {
             LOGGER.log(Level.WARNING, "Play as a friend failed", failure);
             restoreEditorAfterFailure(host, document, failure);
             throw new ShareUserMessages.UserFacingIOException(

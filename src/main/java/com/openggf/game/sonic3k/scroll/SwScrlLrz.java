@@ -91,6 +91,15 @@ public class SwScrlLrz extends SwScrlS3kDefault implements com.openggf.level.scr
 
     private final ScrollEffectComposer composer;
 
+    private boolean detachedPresentation;
+
+    /** Moves as it does while no event of the act runs, whatever game is open meanwhile. */
+    public static SwScrlLrz detachedPresentation() {
+        var scroll = new SwScrlLrz();
+        scroll.detachedPresentation = true;
+        return scroll;
+    }
+
     public SwScrlLrz() {
         this(224);
     }
@@ -299,7 +308,7 @@ public class SwScrlLrz extends SwScrlS3kDefault implements com.openggf.level.scr
 
     /** The Lava Reef runtime state, or {@code null} outside a gameplay runtime. */
     protected LrzZoneRuntimeState lrzState() {
-        if (!GameServices.hasRuntime()) {
+        if (detachedPresentation || !GameServices.hasRuntime()) {
             return null;
         }
         return S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElse(null);

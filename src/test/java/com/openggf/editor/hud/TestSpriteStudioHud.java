@@ -775,6 +775,22 @@ class TestSpriteStudioHud {
     }
 
     @Test
+    void anotherLevelSizeKeepsTheHistoryAndAnotherProjectStartsAfresh() {
+        withSprites("gem", "snail");
+        String snail = bench.session().creation().name();
+        bench.session().rename("Slow");
+        bench.document = SpriteStudioProjects.resized(bench.document, 6, 4);
+        assertTrue(bench.session().canUndo());
+        bench.workspace.undo();
+        assertEquals(snail, saved().creations().getLast().name(), "the step reaches the project as it is now");
+        bench.workspace.redo();
+        assertEquals("Slow", saved().creations().getLast().name());
+        bench.document = SpriteStudioProjects.open();
+        assertFalse(bench.session().canUndo());
+        assertTrue(saved().creations().isEmpty());
+    }
+
+    @Test
     void listsFollowTheLanguage() {
         try {
             UiMessages.selectLanguage("de");

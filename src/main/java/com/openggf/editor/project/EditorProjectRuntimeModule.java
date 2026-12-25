@@ -1,6 +1,7 @@
 package com.openggf.editor.project;
 
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
 import com.openggf.game.ZoneKey;
@@ -15,7 +16,9 @@ import com.openggf.level.MutableLevel;
 import com.openggf.mods.code.ModLevelExportStagingValidator;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
@@ -75,9 +78,22 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
                 .filter(properties -> properties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger)
                 .map(properties -> ((com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger)properties).resource()).distinct().toList();
         if (!resources.isEmpty() && document.assetDirectory() == null) throw new IOException("Save the project to resolve Stageplay resources");
-        var scenes = resources.isEmpty() ? null : com.openggf.mods.code.AuthoredStageplayServices.prepareForEditor(
-                document.assetDirectory(), metadata.gameId().code(), resources);
+        var scenes = resources.isEmpty() ? null : prepareScenes(document.assetDirectory(), metadata.gameId(), resources);
         return new EditorProjectRuntimeModule(base, metadata, data, spawnX, spawnY, scenes, useFallbackStockMusic);
+    }
+
+    /** Reads the scenes from a copy of just their own files; the project's folder may hold anything else. */
+    private static com.openggf.mods.code.AuthoredStageplayServices.Prepared prepareScenes(Path folder, GameId game, List<String> scenes)
+            throws IOException {
+        Path copy = Files.createTempDirectory("openggf-scenes-").toRealPath();
+        try {
+            EditorCampaignResources.copy(folder, copy, scenes);
+            return com.openggf.mods.code.AuthoredStageplayServices.prepareForEditor(copy, game.code(), scenes);
+        } finally {
+            try (var files = Files.walk(copy)) {
+                for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(file);
+            }
+        }
     }
 
     public static FullLevelExporter.ExportRequest request(EditorProjectDocument document, Path output,

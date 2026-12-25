@@ -238,10 +238,18 @@ public final class EditorCanvas {
 
     // ------------------------------------------------------------------ carried gestures
 
-    /** Picks up the selection, or the thing under the cursor when nothing is selected. */
+    /** Picks up the mark or handle under the cursor, else the selection, else the thing under the cursor. */
     public void grab(boolean duplicate) {
         int x = controller.worldCursor().x(), y = controller.worldCursor().y();
         CanvasHit under = hitAt(x, y);
+        if (!duplicate && under != null && !under.placement()) {
+            begin(Gesture.PRESSED, x, y);
+            pressed = under;
+            carried = true;
+            startDrag();
+            update();
+            return;
+        }
         boolean overSelection = under != null && under.placement() && controller.placementSelection().containsAll(selectionOf(under));
         if (controller.placementSelection().isEmpty() && under != null && under.placement()) {
             controller.selectPlacement(under);
@@ -343,6 +351,15 @@ public final class EditorCanvas {
 
     /** Puts everything back as it was. */
     public void cancel() { clear(); }
+
+    /** Another level is shown: nothing is in hand and rings are drawn one at a time again. */
+    public void reset() {
+        clear();
+        free = false;
+        ringTool = RingTool.ONE;
+        spacing = RingTool.DEFAULT_SPACING;
+        bend = RingTool.DEFAULT_BEND;
+    }
 
     /** Another command is about to run: a move in progress counts, a paste that was never placed does not. */
     public void settle() {
