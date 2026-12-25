@@ -113,7 +113,7 @@ final class GroundSurvey {
             long began = System.nanoTime();
             var example = new ExampleAct(level, ModZoneStockObjects.of(module)::groundMayUse);
             long read = System.nanoTime();
-            var kit = GroundKit.learn(example);
+            var kit = GroundKit.learn(example, module, zone, act);
             long learned = System.nanoTime();
             var document = EditorStarterTemplates.build(module, level, zone, act, "survey", EditorStarterTemplates.Template.EMPTY, "Survey");
             var controller = new LevelEditorController();

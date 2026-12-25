@@ -1,6 +1,8 @@
 package com.openggf.editor.terrain;
 
 import com.openggf.editor.terrain.ExampleAct.Face;
+import com.openggf.game.GameModule;
+import com.openggf.game.internal.ReadyMadePieces;
 
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -45,6 +47,19 @@ public final class GroundKit {
     /** How many ways to fill the ground are tried with everything around them. */
     private static final int FILLS = 6;
     static final int LONGEST_SLOPE = 24, STEEPEST = 0x28;
+    /** Pixels a surface may rise and fall where the act has no better one, and what that costs. */
+    private static final int WAVES = 2;
+    private static final double ROUGH = .04;
+    /** For a way to fill the ground that hardly has a colour the zone's ground is made of. */
+    private static final double FOREIGN = 3;
+    /** For a surface in the colours of the inside; from TELLS on it stands out well enough. */
+    private static final double DULL = .1, TELLS = .3;
+    /** For parts with a chunk that the game's own list names. */
+    private static final double LIKED = .15;
+    /** For a corner inside the ground with chunks that are nowhere else in it. */
+    private static final double ODD = .1;
+    /** How much the walls count beside the surface when a way to fill the ground is chosen. */
+    private static final double SIDES = .3;
 
     /** Cells cut from an act. The part's own corner is at 0,0; grass that grows on it is in row -1. */
     private record Swatch(int left, int top, int width, int height, int[] words) {
@@ -95,9 +110,15 @@ public final class GroundKit {
         boolean level(int x, int y) {
             if (!ground(x, y) || !open(x, y - 1)) return false;
             Face face = face(x, y);
-            return face.flat && face.height(false) == surfaceHeight && (face.mode & 1) != 0;
+            if ((face.mode & 1) == 0 || !usual(face.height(false)) || !usual(face.height(true))) return false;
+            if (face.flat) return true;
+            if (waves == 0) return false;
+            for (int column = 0; column < 16; column++) if (face.end[column] != 16 || !usual(16 - face.top[column])) return false;
+            return true;
         }
     }
+
+    private boolean usual(int height) { return Math.abs(height - surfaceHeight) <= waves; }
 
     private interface Fits { boolean at(View view, int x, int y); }
     /** The sides of a part that face the open. */
@@ -132,7 +153,14 @@ public final class GroundKit {
     private final View plain, mirror;
     private final Habit tops = new Habit(), bottoms = new Habit(), sides = new Habit();
     private int surfaceHeight = 16;
+    /** How far the surface may rise and fall and still be level ground, as snow does. */
+    private int waves;
+    private java.util.Set<Integer> liked = java.util.Set.of();
     private int[][] fill;
+    /** Whole blocks of the act that fit into the inside without a seam, each as often as the act shows it. */
+    private final List<int[]> instead = new ArrayList<>();
+    /** The chunks of the inside, the surfaces, the undersides and the walls, once they are chosen. */
+    private final java.util.BitSet familiar = new java.util.BitSet();
     private int across = 1, down = 1;
     /** Rows of the surface strip and the underside, columns of a wall. */
     private int depth = 1, soffit = 1, wall = 1;
@@ -167,8 +195,17 @@ public final class GroundKit {
     }
 
     /** Studies an act. */
-    public static GroundKit learn(ExampleAct act) {
+    public static GroundKit learn(ExampleAct act) { return learn(act, java.util.Set.of()); }
+
+    /** Studies one of a game's own acts, for which the game may name the chunks that make the best ground. */
+    public static GroundKit learn(ExampleAct example, GameModule module, int zone, int act) {
+        var shelf = module.getGameService(ReadyMadePieces.class);
+        return learn(example, shelf == null ? java.util.Set.of() : shelf.ground(zone, act));
+    }
+
+    static GroundKit learn(ExampleAct act, java.util.Set<Integer> liked) {
         var kit = new GroundKit(act);
+        kit.liked = liked;
         kit.learn();
         return kit;
     }
@@ -179,8 +216,8 @@ public final class GroundKit {
         if (skill == Skill.NONE) return skill.toString();
         double least = 1, walls = 0;
         for (int column = 0; column < across; column++) { double cost = left.wallPart(column).cost + right.wallPart(column).cost; least = Math.min(least, cost / 2); walls += cost / 2 / across; }
-        return "%s%s, squares %dx%d+%d+%d, fill %dx%d, depth %d wall %d, top at %d, surface %.2f, walls %.2f to %.2f".formatted(skill, hasSlopes() ? " with slopes" : "",
-                stepX, stepY, offsetX, offsetY, across, down, depth, wall, surfaceHeight, surface(offsetY).cost, least, walls);
+        return "%s%s, squares %dx%d+%d+%d, fill %dx%d, depth %d wall %d, top at %d, waves %d, surface %.2f, walls %.2f to %.2f".formatted(skill, hasSlopes() ? " with slopes" : "",
+                stepX, stepY, offsetX, offsetY, across, down, depth, wall, surfaceHeight, waves, surface(offsetY).cost, least, walls);
     }
     public ExampleAct act() { return act; }
     /** What the chunks are made of that only ever lie inside the ground. */
@@ -200,19 +237,26 @@ public final class GroundKit {
 
     private void learn() {
         if (plain.tops.isEmpty()) return;
-        surfaceHeight = usualHeight();
         Fill chosen = null;
         double least = Double.MAX_VALUE;
-        for (Fill next : fills()) {
+        int wavy = 0;
+        for (Fill next : fills()) for (int most : new int[] {0, WAVES}) {
+            waves = most;
+            surfaceHeight = usualHeight();
             use(next);
             double price = chooseDepth();
             if (price == Double.MAX_VALUE) continue;
-            price += .1 * -next.worth;
+            price += .1 * -next.worth + (most == 0 ? 0 : ROUGH) + (1 - Math.min(1, distinct() / TELLS)) * DULL;
+            if (price >= least - 1e-9) continue;
+            price += SIDES * chooseWall();
             if (price >= least - 1e-9) continue;
             least = price;
             chosen = next;
+            wavy = most;
         }
         if (chosen == null) return;
+        waves = wavy;
+        surfaceHeight = usualHeight();
         use(chosen);
         chooseDepth();
         chooseWall();
@@ -220,8 +264,14 @@ public final class GroundKit {
         left.findSlopes();
         right.findSlopes();
         // Every part is chosen now, so that no stroke has to wait for one.
+        findOthers();
+        for (int row = 0; row < down; row++) underside(row);
+        var parts = new ArrayList<>(surfaces.values());
+        parts.addAll(undersides.values());
+        for (int column = 0; column < across; column++) { parts.add(left.wallPart(column)); parts.add(right.wallPart(column)); }
+        for (Part part : parts) if (part != null && part.cells != null) for (int word : part.cells.words) familiar.set(word & ExampleAct.CHUNK);
+        for (int[] row : fill) for (int word : row) familiar.set(word & ExampleAct.CHUNK);
         for (int row = 0; row < down; row++) {
-            underside(row);
             for (int column = 0; column < across; column++) for (int type = 0; type < 4; type++) { left.corner(type, column, row); right.corner(type, column, row); }
         }
         skill = surface(offsetY).cost > .6 || !act.face(surface(offsetY).cells.at(0, 0)).solid ? Skill.PLAIN : Skill.FULL;
@@ -271,7 +321,8 @@ public final class GroundKit {
         return best;
     }
 
-    private void chooseWall() {
+    /** Finds how many columns belong to a wall, and the look every column of blocks should have; returns what that costs. */
+    private double chooseWall() {
         double best = Double.MAX_VALUE;
         int width = 1;
         for (int columns = 1; columns <= 3; columns++) {
@@ -294,10 +345,11 @@ public final class GroundKit {
         }
         left.forget();
         right.forget();
-        if (finest == null) return;
+        if (finest == null) return best;
         var looks = new ArrayList<Integer>();
         for (int y = 0; y < finest.cells.height; y++) for (int x = 0; x < finest.cells.width; x++) looks.add(finest.cells.at(x, y));
         sides.settle(looks);
+        return best;
     }
 
     /** The finest squares whose edges all fall where the act has a surface, or a wall, that fits. */
@@ -327,7 +379,8 @@ public final class GroundKit {
         int[] count = new int[17];
         for (int[] at : plain.tops) {
             Face face = plain.face(at[0], at[1]);
-            if (face.flat && (face.mode & 1) != 0) count[face.height(false)]++;
+            if ((face.mode & 1) != 0 && face.solid && (waves == 0 ? face.flat : Math.abs(face.height(true) - face.height(false)) <= waves))
+                count[(face.height(false) + face.height(true)) / 2]++;
         }
         int best = 16;
         for (int height = 1; height <= 16; height++) if (count[height] > count[best]) best = height;
@@ -342,6 +395,7 @@ public final class GroundKit {
     /** What is most often seen deep in the ground, best first. */
     private List<Fill> fills() {
         var fills = new ArrayList<Fill>();
+        double[] usual = coloursInside();
         for (int margin = 2; margin >= 0 && fills.isEmpty(); margin--) for (int size = act.side; size >= 1; size /= 2) {
             var seen = new HashMap<List<Integer>, int[]>();
             int total = 0;
@@ -359,7 +413,9 @@ public final class GroundKit {
                 double seams = 0;
                 for (int i = 0; i < size; i++) seams += seam(cells[i][size - 1], cells[i][0], false) + seam(cells[size - 1][i], cells[0][i], true);
                 double worth = entry.getValue()[0] / (double) total - 4 * seams / (2 * size) - 3 * (1 - drawn / (size * size))
-                        - (entry.getValue()[0] == 1 && size > 1 ? .2 : 0);
+                        - (entry.getValue()[0] == 1 && size > 1 ? .2 : 0)
+                        + (entry.getKey().stream().allMatch(this::liked) ? 30 * LIKED : 0)
+                        - FOREIGN * Math.max(0, apart(usual, colours(entry.getKey())) - .75);
                 int wide = size, high = size;
                 while (wide > 1 && repeats(cells, wide / 2, 0, wide, high)) wide /= 2;
                 while (high > 1 && repeats(cells, 0, high / 2, wide, high)) high /= 2;
@@ -374,6 +430,45 @@ public final class GroundKit {
             if (different.stream().noneMatch(other -> alike(next, other))) different.add(next);
         }
         return different;
+    }
+
+    /** How much of each colour some cells show, all together 1. */
+    private double[] colours(Iterable<Integer> words) {
+        double[] share = new double[64];
+        int drawn = 0;
+        for (int word : words) for (byte pixel : act.face(word).pixels) if ((pixel & 15) != 0) { share[pixel & 63]++; drawn++; }
+        for (int i = 0; i < 64; i++) share[i] /= Math.max(1, drawn);
+        return share;
+    }
+
+    private double[] coloursInside() {
+        var words = new ArrayList<Integer>();
+        for (int margin = 2; margin >= 0 && words.isEmpty(); margin--) for (int y = 0; y < act.height; y++) for (int x = 0; x < act.width; x++)
+            if (deep(x, y, 1, margin)) words.add(act.word(x, y));
+        return colours(words);
+    }
+
+    /** How different the best surface is from what lies under it. */
+    private double distinct() {
+        var inside = new ArrayList<Integer>();
+        for (int[] row : fill) for (int word : row) inside.add(word);
+        double[] below = colours(inside);
+        double best = 0;
+        for (int row = 0; row < down; row++) {
+            Part part = surface(row);
+            if (part == null) continue;
+            var strip = new ArrayList<Integer>();
+            for (int y = 0; y < depth; y++) for (int x = 0; x < part.cells.width; x++) strip.add(part.cells.at(x, y));
+            best = Math.max(best, apart(below, colours(strip)));
+        }
+        return best;
+    }
+
+    /** 0 for the same colours, 1 for entirely different ones. */
+    private static double apart(double[] first, double[] second) {
+        double same = 0;
+        for (int i = 0; i < 64; i++) same += Math.min(first[i], second[i]);
+        return 1 - same;
     }
 
     private static boolean alike(Fill a, Fill b) {
@@ -391,6 +486,39 @@ public final class GroundKit {
     private static boolean repeats(int[][] cells, int dx, int dy, int wide, int high) {
         for (int y = 0; y + dy < high; y++) for (int x = 0; x + dx < wide; x++) if (((cells[y][x] ^ cells[y + dy][x + dx]) & LOOK) != 0) return false;
         return true;
+    }
+
+    /** An inside as large as a block repeats for all to see, so other blocks of the act break it up where it has some. */
+    private void findOthers() {
+        int side = act.side;
+        if (across != side || down != side) return;
+        var seen = new java.util.LinkedHashMap<List<Integer>, List<int[]>>();
+        for (int top = 0; top + side <= act.height; top += side) for (int left = 0; left + side <= act.width; left += side) {
+            if (!deep(left, top, side, 0)) continue;
+            int[] words = new int[side * side];
+            for (int i = 0; i < words.length; i++) words[i] = act.word(left + i % side, top + i / side) & (LOOK | SOLID);
+            seen.computeIfAbsent(java.util.Arrays.stream(words).mapToObj(word -> word & LOOK).toList(), ignored -> new ArrayList<>()).add(words);
+        }
+        for (var same : seen.values()) {
+            int[] words = same.getFirst();
+            boolean fits = same.size() > 2, other = false;
+            int drawn = 0;
+            for (int i = 0; i < words.length; i++) {
+                other |= ((words[i] ^ fill(i % side, i / side)) & LOOK) != 0;
+                drawn += act.face(words[i]).drawn;
+            }
+            fits &= drawn > words.length * ExampleAct.PIXELS * .95;
+            for (int i = 0; i < side && fits; i++) fits = seam(fill(side - 1, i), words[i * side], false) + seam(words[i * side + side - 1], fill(0, i), false)
+                    + seam(fill(i, side - 1), words[i], true) + seam(words[(side - 1) * side + i], fill(i, 0), true) == 0;
+            if (fits && other) for (int[] ignored : same) instead.add(words);
+        }
+    }
+
+    /** What a block of the map shows in place of the usual inside, or null; never two next to each other. */
+    int[] instead(int x, int y) {
+        if (instead.isEmpty() || (x + y & 1) != 0) return null;
+        int chance = (x * 73 + y * 151 ^ x * y * 31) * 0x9E3779B1 >>> 8;
+        return chance % 5 < 2 ? instead.get(chance / 5 % instead.size()) : null;
     }
 
     int fill(int x, int y) { return fill[Math.floorMod(y, down)][Math.floorMod(x, across)]; }
@@ -434,8 +562,8 @@ public final class GroundKit {
 
     /** How much a part of {@code wide} by {@code high} cells stands out where it is put, less for common art. */
     private double cost(Around cells, int wide, int high, int firstRow, Around around, Edge edge, boolean repeatX, boolean repeatY) {
-        double seams = 0, worst = 0, common = 0, habit = 0;
-        int count = 0, edges = 0, unlike = 0, lastRow = firstRow + high - 1;
+        double seams = 0, worst = 0, common = 0, habit = 0, bonus = 0;
+        int count = 0, edges = 0, unlike = 0, odd = 0, lastRow = firstRow + high - 1;
         boolean side = edge != Edge.TOP && edge != Edge.BOTTOM && edge != Edge.NONE;
         for (int y = firstRow; y <= lastRow; y++) {
             double seam = seam(cells.at(wide - 1, y), repeatX ? cells.at(0, y) : around.at(wide, y), false);
@@ -453,25 +581,31 @@ public final class GroundKit {
             if (!repeatY) { seams += seam = seam(around.at(x, firstRow - 1), cells.at(x, firstRow), true); worst = Math.max(worst, seam); count++; }
             for (int y = firstRow; y <= lastRow; y++) {
                 common += Math.log(1 + uses[cells.at(x, y) & LOOK]);
+                if (!liked.isEmpty() && liked(cells.at(x, y)) && !inside(cells.at(x, y), ExampleAct.CHUNK)) bonus = LIKED;
+                if (edge == Edge.NONE && cells.at(x, y) != EMPTY && !familiar.get(cells.at(x, y) & ExampleAct.CHUNK)) odd++;
                 if (edge == Edge.SIDE && sides.unlike(cells.at(x, y))) unlike++;
             }
             if (edge == Edge.TOP || edge == Edge.TOP_CORNER) { habit += tops.cost(cells.at(x, firstRow)); edges++; }
             if (edge == Edge.BOTTOM || edge == Edge.BOTTOM_CORNER) { habit += bottoms.cost(cells.at(x, lastRow)); edges++; }
         }
-        double cost = seams / count + PLAINNESS * (1 - common / (wide * high * mostUsed)) + (edges == 0 ? 0 : habit / edges) + UNLIKE * unlike / (wide * high);
+        double cost = seams / count + PLAINNESS * (1 - common / (wide * high * mostUsed)) + (edges == 0 ? 0 : habit / edges) + (UNLIKE * unlike + ODD * odd) / (wide * high) - bonus;
         if (edge == Edge.TOP) return cost + (flush(cells, wide, firstRow) ? FLUSH : 0);
         return edge == Edge.BOTTOM ? cost : cost + WORST * Math.max(0, worst - .25);
     }
 
     /** Whether a surface looks just like the inside of the ground, so that nobody sees where it begins. */
     private boolean flush(Around cells, int wide, int row) {
-        for (int x = 0; x < wide; x++) {
-            boolean inside = false;
-            for (int i = 0; i < across * down && !inside; i++) inside = ((fill[i / across][i % across] ^ cells.at(x, row)) & LOOK) == 0;
-            if (!inside) return false;
-        }
+        for (int x = 0; x < wide; x++) if (!inside(cells.at(x, row), LOOK)) return false;
         return true;
     }
+
+    /** Whether the inside of the ground has a cell that is the same in some of its bits. */
+    private boolean inside(int word, int bits) {
+        for (int i = 0; i < across * down; i++) if (((fill[i / across][i % across] ^ word) & bits) == 0) return true;
+        return false;
+    }
+
+    private boolean liked(int word) { return word != EMPTY && liked.contains(word & ExampleAct.CHUNK); }
 
     private Swatch cut(View view, int x, int y, int[] area) {
         int[] words = new int[area[2] * area[3]];
@@ -540,6 +674,14 @@ public final class GroundKit {
             }
             return best != null && best.cost < CUT + GOOD ? best : new Part(null, CUT);
         });
+    }
+
+    /** Whether the lower edge at this row looks any different from the inside. */
+    boolean hasUnderside(int row) {
+        Part part = underside(row);
+        if (part.cells != null) for (int over = 0; over < soffit; over++) for (int x = 0; x < part.cells.width; x++)
+            if (((underside(row, x, over) ^ fill(x, row - over)) & LOOK) != 0) return true;
+        return false;
     }
 
     /** The cell {@code over} rows above an underside at {@code row}. */
@@ -652,7 +794,7 @@ public final class GroundKit {
                 }
                 for (int cx = 0; cx < wall; cx++) if (!view.open(x + cx, y - 1)) return false;
                 Face last = view.face(x + wall - 1, y);
-                return last.solid && last.end[15] == 16 && last.height(true) == surfaceHeight && (last.mode & 1) != 0;
+                return last.solid && last.end[15] == 16 && usual(last.height(true)) && (last.mode & 1) != 0;
             };
             return either((side, view, extra) -> choose(view, view.walls, px, py, new int[] {0, -1, wall, depth + 1}, wall, depth, 0, fits, side.aroundTop(px, py), Edge.TOP_CORNER, false, false, extra),
                     side -> side.plainPart((x, y) -> side.strip(py, px + x, y), wall, depth, 0, side.aroundTop(px, py), Edge.TOP_CORNER, SAWN));

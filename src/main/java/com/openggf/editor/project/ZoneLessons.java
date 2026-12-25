@@ -48,7 +48,7 @@ record ZoneLessons(Source source, ExampleAct example, CompletableFuture<GroundKi
         pieces.read(source.act(), art);
         var example = new ExampleAct(art, ModZoneStockObjects.of(module)::groundMayUse);
         // Studied while the project opens, so that the ground brush is ready when it is picked up.
-        return new Taught(own, new ZoneLessons(source, example, CompletableFuture.supplyAsync(() -> GroundKit.learn(example)), pieces.pieces()));
+        return new Taught(own, new ZoneLessons(source, example, CompletableFuture.supplyAsync(() -> GroundKit.learn(example, module, source.zone(), source.act())), pieces.pieces()));
     }
 
     /** An act in the art its projects are made with, which is not always what it shows while it starts. */

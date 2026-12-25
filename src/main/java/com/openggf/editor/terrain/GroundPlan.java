@@ -94,7 +94,7 @@ public final class GroundPlan {
             if (seen > most) { most = seen; fullest = chunk; }
         }
         if (most == 0 || act.fullShape == 0) return false;
-        var writer = new GroundWriter(level, act, drawn, NOTHING);
+        var writer = new GroundWriter(level, new GroundWriter.Library(level), act, drawn, NOTHING);
         int word = writer.word(fullest | ExampleAct.SOLID | GroundKit.WHOLE), width = level.getMap().getWidth() * level.getChunksPerBlockSide();
         Map<Integer, Integer> cells = new HashMap<>();
         for (Area area : areas) for (int y = area.top; y < area.bottom; y++) for (int x = area.left; x < area.right; x++) cells.put(y * width + x, word);
