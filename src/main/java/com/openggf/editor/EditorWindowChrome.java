@@ -57,6 +57,12 @@ public interface EditorWindowChrome extends AutoCloseable {
     int[] gameViewport(int windowWidth, int windowHeight, int framebufferWidth, int framebufferHeight,
                        int logicalWidth, int logicalHeight);
 
+    /**
+     * The part of the window the level view fills, asked for after {@link #gameViewport}; null draws the
+     * level in the game viewport at its native size, as every other picture is.
+     */
+    default EditorCanvasNavigation.Frame canvas() { return null; }
+
     /** Draws over the finished game frame. */
     void render(int windowWidth, int windowHeight, int framebufferWidth, int framebufferHeight);
 
@@ -85,6 +91,12 @@ public interface EditorWindowChrome extends AutoCloseable {
 
     /** Commit any edit in progress, e.g. before undo or save. */
     default void finishPendingEdits() { }
+
+    /** True when the chrome runs page-aware welcome/autosave ticks inside {@link #update}. */
+    default boolean ownsWelcomeTick() { return false; }
+
+    /** True while a drawing or painting stroke is in progress so autosave waits for release. */
+    default boolean isStroking() { return false; }
 
     /**
      * True when the chrome reads the gamepads itself; while it is active the engine's Genesis and

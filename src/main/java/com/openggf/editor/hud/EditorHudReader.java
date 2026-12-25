@@ -26,6 +26,7 @@ final class EditorHudReader {
 
     boolean isOpen() { return text != null; }
     void open(String value) { text = value; offset = 0; }
+    void close() { text = null; }
 
     void update(InputHandler input, EditorHudPad pad) {
         ticks++;

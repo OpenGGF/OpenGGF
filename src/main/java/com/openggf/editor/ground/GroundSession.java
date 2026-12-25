@@ -61,7 +61,7 @@ public final class GroundSession implements SpriteStudioCanvas {
         public boolean done() { return this == COLORS_MATCHED || this == ONLY_DRAWN; }
     }
 
-    /** The window is never larger than this; a small level makes it smaller. */
+    /** The largest window to begin with; see {@link #window}. A small level makes it smaller. */
     public static final int MAX_WIDTH = 448, MAX_HEIGHT = 288;
     public static final int CELL = GroundProfile.SIZE, TILE = Pattern.PATTERN_WIDTH;
     private static final int COLORS = 16, LINES = 4, NONE = Integer.MIN_VALUE;
@@ -74,7 +74,7 @@ public final class GroundSession implements SpriteStudioCanvas {
     private final boolean twoTracks;
     private final int blockCells;
 
-    private int layer, originX, originY, focusX, focusY;
+    private int layer, originX, originY, focusX, focusY, mostWidth = MAX_WIDTH, mostHeight = MAX_HEIGHT;
     private Mode mode = Mode.PICTURE;
     private Reach reach = Reach.HERE;
     private Tool tool = Tool.PENCIL;
@@ -177,15 +177,35 @@ public final class GroundSession implements SpriteStudioCanvas {
         putAway();
         cancelStroke();
         this.layer = Math.clamp(layer, 0, level.getMap().getLayerCount() - 1);
-        originX = held(worldX - width() / 2, levelWidth() - width());
-        originY = held(worldY - height() / 2, levelHeight() - height());
-        focusX = Math.clamp(worldX - originX, 0, width() - 1);
-        focusY = Math.clamp(worldY - originY, 0, height() - 1);
+        around(worldX, worldY);
         steps = undone = 0;
         chosenX = chosenY = -1;
         if (!shaped()) mode = Mode.PICTURE;
         changed();
     }
+
+    private void around(int worldX, int worldY) {
+        originX = held(worldX - width() / 2, levelWidth() - width());
+        originY = held(worldY - height() / 2, levelHeight() - height());
+        focusX = Math.clamp(worldX - originX, 0, width() - 1);
+        focusY = Math.clamp(worldY - originY, 0, height() - 1);
+    }
+
+    /** Lets a front end with more room see more of the level at once, in whole cells, around the spot it was opened on. */
+    public void window(int width, int height) {
+        width = Math.max(1, width / CELL) * CELL;
+        height = Math.max(1, height / CELL) * CELL;
+        if (width == mostWidth && height == mostHeight) return;
+        cancelStroke();
+        int worldX = originX + focusX, worldY = originY + focusY;
+        mostWidth = width;
+        mostHeight = height;
+        around(worldX, worldY);
+        changed();
+    }
+    /** The largest window this front end asked for. */
+    public int mostWidth() { return mostWidth; }
+    public int mostHeight() { return mostHeight; }
 
     private static int held(int origin, int most) { return Math.clamp(Math.floorDiv(origin + CELL / 2, CELL) * CELL, 0, Math.max(0, most)); }
 
@@ -214,8 +234,8 @@ public final class GroundSession implements SpriteStudioCanvas {
 
     private int levelWidth() { return level.getMap().getWidth() * blockCells * CELL; }
     private int levelHeight() { return level.getMap().getHeight() * blockCells * CELL; }
-    @Override public int width() { return Math.min(MAX_WIDTH, levelWidth()); }
-    @Override public int height() { return Math.min(MAX_HEIGHT, levelHeight()); }
+    @Override public int width() { return Math.min(mostWidth, levelWidth()); }
+    @Override public int height() { return Math.min(mostHeight, levelHeight()); }
     /** The level position of the window's top left pixel. */
     public int originX() { return originX; }
     public int originY() { return originY; }

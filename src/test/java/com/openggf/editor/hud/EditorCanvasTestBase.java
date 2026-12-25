@@ -59,6 +59,8 @@ abstract class EditorCanvasTestBase {
         graphics.setViewport(0, 0, 320, 224);
         var camera = new Camera(SonicConfigurationService.getInstance());
         controller = new LevelEditorController();
+        // As in the engine: the cursor goes anywhere on the map, not only where the camera's corner does.
+        controller.setCanvasNavigationSupplier(() -> true);
         projects = new EditorProjectWorkspace(new Host(controller));
         controller.setProjects(projects);
         var level = new CanvasLevel();
@@ -131,7 +133,7 @@ abstract class EditorCanvasTestBase {
     void chord(int modifier, int key) { key(modifier, true); press(key); key(modifier, false); }
     void press(Runnable down, Runnable up) { down.run(); tick(); up.run(); tick(); }
 
-    private static final class Host implements EditorProjectWorkspace.Host {
+    static final class Host implements EditorProjectWorkspace.Host {
         final LevelEditorController controller;
         final GameModule module = new Sonic2GameModule();
         Host(LevelEditorController controller) { this.controller = controller; }

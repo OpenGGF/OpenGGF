@@ -17,9 +17,17 @@ import static com.openggf.platform.gl.GL.glDeleteTextures;
 
 /**
  * Small pictures of stamps: the terrain is decoded once per stamp from its own definitions and the
- * level's tiles, objects and rings are drawn over it from the shared object pictures.
+ * level's tiles, objects and rings are drawn over it from the shared object pictures. The HUD and a
+ * desktop window both list stamps with them.
  */
-final class EditorStampPictures implements AutoCloseable {
+public final class EditorStampPictures implements AutoCloseable {
+    /** Where a picture is drawn; row 0 of a texture is at the top. */
+    public interface Target {
+        void image(int texture, float x, float y, float w, float h);
+        /** Marks something that has no picture of its own. */
+        void frame(float x, float y, float w, float h, int rgb);
+    }
+
     private static final int SIDE = 128, LIMIT = 64;
     /** Placements drawn on one picture; more would be specks. */
     private static final int MAX_SPRITES = 96;
@@ -35,7 +43,7 @@ final class EditorStampPictures implements AutoCloseable {
     private long art;
 
     /** Forgets pictures of another level or of tiles and colours that have changed. */
-    void refresh(Level current, long artVersion) {
+    public void refresh(Level current, long artVersion) {
         // The last frame's commands have been submitted by now.
         for (int texture : retired) glDeleteTextures(texture);
         retired.clear();
@@ -48,7 +56,21 @@ final class EditorStampPictures implements AutoCloseable {
     }
 
     void draw(EditorHudCanvas c, Stamp stamp, EditorObjectPreviewCache sprites, float x, float y, float w, float h) {
+        draw(new Target() {
+            @Override public void image(int texture, float left, float top, float width, float height) { c.image(texture, left, top, width, height, 0, 0, 1, 1, 1); }
+            @Override public void frame(float left, float top, float width, float height, int rgb) { c.frame(left, top, width, height, 1, rgb, 1); }
+        }, stamp, sprites, x, y, w, h);
+    }
+
+    /** Draws a stamp as large as fits in the box, at most at twice its size. */
+    public void draw(Target c, Stamp stamp, EditorObjectPreviewCache sprites, float x, float y, float w, float h) {
         if (level == null) return;
+        sprites.lend(stamp.sprites());
+        try { drawLent(c, stamp, sprites, x, y, w, h); }
+        finally { sprites.lend(null); }
+    }
+
+    private void drawLent(Target c, Stamp stamp, EditorObjectPreviewCache sprites, float x, float y, float w, float h) {
         int block = level.getBlockPixelSize();
         Frame frame = frames.computeIfAbsent(stamp, value -> frame(value, sprites, block));
         float scale = Math.min(2, Math.min(w / frame.width(), h / frame.height()));
@@ -64,7 +86,7 @@ final class EditorStampPictures implements AutoCloseable {
                     oldest.remove();
                 }
             }
-            c.image(picture.texture(), left, top, frame.width() * scale, frame.height() * scale, 0, 0, 1, 1, 1);
+            c.image(picture.texture(), left, top, frame.width() * scale, frame.height() * scale);
         }
         int drawn = 0;
         for (var object : stamp.visibleObjects()) {
@@ -72,15 +94,15 @@ final class EditorStampPictures implements AutoCloseable {
             float ox = left + (object.x() - frame.x()) * scale, oy = top + (object.y() - frame.y()) * scale;
             var sprite = sprites.sprite(object);
             if (sprite != null) c.image(sprite.texture(), ox - sprite.originX() * scale, oy - sprite.originY() * scale,
-                    sprite.width() * scale, sprite.height() * scale, 0, 0, 1, 1, 1);
-            else c.frame(ox - 3, oy - 3, 6, 6, 1, ACCENT, 1);
+                    sprite.width() * scale, sprite.height() * scale);
+            else c.frame(ox - 3, oy - 3, 6, 6, ACCENT);
         }
         var ring = sprites.ring();
         for (var spawn : stamp.rings()) {
             if (drawn++ == MAX_SPRITES) return;
             float size = Math.max(3, 16 * scale), rx = left + (spawn.x() - frame.x()) * scale - size / 2, ry = top + (spawn.y() - frame.y()) * scale - size / 2;
-            if (ring != null) c.image(ring.texture(), rx, ry, size, size, 0, 0, 1, 1, 1);
-            else c.frame(rx, ry, size, size, 1, GOLD, 1);
+            if (ring != null) c.image(ring.texture(), rx, ry, size, size);
+            else c.frame(rx, ry, size, size, GOLD);
         }
     }
 

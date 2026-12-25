@@ -140,13 +140,6 @@ public final class EditorProjectWorkspace {
                                                      EditorProjectMedia media) {
                 EditorProjectWorkspace.this.applyMusicAndMedia(current, music, media);
             }
-            @Override public void importSpriteFile(com.openggf.editor.share.SpriteFile spriteFile) throws IOException {
-                EditorProjectWorkspace.this.importSpriteFile(spriteFile);
-            }
-            @Override public void importPicture(com.openggf.editor.share.SpritePictures.ImportPreview preview,
-                                                String suggestedName) throws IOException {
-                EditorProjectWorkspace.this.importPicture(preview, suggestedName);
-            }
             @Override public void status(String message) { host.status(message); }
             @Override public void levelShared() { recordLevelShared(); }
             @Override public void modInstalled(Path installedJar) {
@@ -462,7 +455,6 @@ public final class EditorProjectWorkspace {
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.resize_level_qdn41k"), this::resize),
                 new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.command"), this::shareLevel),
                 new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.bundle_command"), this::shareBundle),
-                new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.sprites_command"), this::spriteFiles),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.campaign_levels_jo1x7j"), this::campaign),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.export_playable_campaign_e6xafq"), this::exportCampaign),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.import_art_1w396dk"), this::importArtForm),
@@ -484,20 +476,66 @@ public final class EditorProjectWorkspace {
                             openHubCardOptions(entry);
                             return;
                         }
-                        beforeReplace(() -> openSavedProjectWithRecoveryCheck(entry.path(), EditorProjectWorkspace.this::openHub, true));
+                        beforeReplace(() -> openFromHub(entry, EditorProjectWorkspace.this::openHub));
                     }
                     @Override public void onCardOptions(ProjectHubIndex.ProjectEntry entry) { openHubCardOptions(entry); }
                     @Override public void onOpenTrash() { openHubTrash(); }
                     @Override public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo info) {
-                        beforeReplace(() -> welcomeIo("editor.welcome.error.restore_failed", () -> restoreRecoverySnapshot(info)));
+                        beforeReplace(() -> welcomeIo("editor.welcome.error.restore_failed",
+                                problem -> hubProblem(info.projectName(), problem), () -> restoreRecoverySnapshot(info)));
                     }
                     @Override public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo info) {
                         confirmDiscardRecovery(info);
                     }
                     @Override public void onQuickCreateTemplate(GameId game, EditorStarterTemplates.Template template) {
-                        beforeReplace(() -> createFromStarter(game, template, template.defaultName()));
+                        beforeReplace(() -> createFromStarter(game, template, template.defaultName(),
+                                problem -> hubProblem(template.defaultName(), problem)));
                     }
                 }));
+    }
+
+    private void openFromHub(ProjectHubIndex.ProjectEntry entry, Runnable onBack) {
+        Path abs = entry.path().toAbsolutePath().normalize();
+        var pendingRecovery = safety.findRecoveryForPath(abs);
+        if (pendingRecovery.isPresent()) {
+            var info = pendingRecovery.get();
+            String when = ProjectHubIndex.formatRelativeTime(info.savedAtMillis(), System.currentTimeMillis());
+            menu.showActions(UiMessages.text("editor.welcome.recovery.prompt_title"), List.of(
+                    action(UiMessages.text("editor.welcome.recovery.prompt_restore"),
+                            UiMessages.text("editor.welcome.recovery.prompt_restore_note", Map.of("when", when)),
+                            () -> welcomeIo("editor.welcome.error.restore_failed",
+                                    problem -> hubProblem(info.projectName(), problem), () -> {
+                                restoreRecoverySnapshot(info);
+                                tour.ensureStartedForNewSession();
+                            })),
+                    action(UiMessages.text("editor.welcome.recovery.prompt_open_saved"),
+                            UiMessages.text("editor.welcome.recovery.prompt_open_saved_note"),
+                            () -> openSavedFromHubDirectly(entry, abs))));
+            menu.setSubtitle(UiMessages.text("editor.welcome.recovery.prompt_subtitle",
+                    Map.of("name", info.projectName(), "when", when)));
+            menu.onBack(onBack);
+            return;
+        }
+        openSavedFromHubDirectly(entry, abs);
+    }
+
+    private void openSavedFromHubDirectly(ProjectHubIndex.ProjectEntry entry, Path abs) {
+        welcomeIo("editor.welcome.error.open_failed", problem -> {
+            openHubCardOptions(entry);
+            menu.setStatusLine(problem, EditorProjectMenu.Tone.ERROR);
+        }, () -> {
+            var opened = store.open(abs);
+            publishProject(opened);
+            hubIndex.recordOpened(opened, abs, currentObjectPalette());
+            tour.ensureStartedForNewSession();
+        });
+    }
+
+    /** Says what went wrong on the hub, where a page of its own has no line for it. */
+    private void hubProblem(String name, String problem) {
+        menu.showActions(name, List.of(action(UiMessages.text("editor.welcome.hub.title"), this::openHub)));
+        menu.setStatusLine(problem, EditorProjectMenu.Tone.ERROR);
+        menu.onBack(this::openHub);
     }
 
     private void openSavedProjectWithRecoveryCheck(Path projectFile, Runnable onBack, boolean friendlyErrors) {
@@ -565,7 +603,7 @@ public final class EditorProjectWorkspace {
         }
         actions.add(action(UiMessages.text("editor.welcome.hub.card_open"),
                 UiMessages.text("editor.welcome.hub.card_open_note"),
-                () -> beforeReplace(() -> openSavedProjectWithRecoveryCheck(entry.path(), () -> openHubCardOptions(entry), true))));
+                () -> beforeReplace(() -> openFromHub(entry, () -> openHubCardOptions(entry)))));
         actions.add(action(UiMessages.text("editor.welcome.hub.card_rename"),
                 UiMessages.text("editor.welcome.hub.card_rename_note"), () -> renameHubProject(entry)));
         actions.add(action(UiMessages.text("editor.welcome.hub.card_duplicate"),
@@ -668,7 +706,8 @@ public final class EditorProjectWorkspace {
         }
         menu.showCustom(UiMessages.text("editor.welcome.hub.versions_title"),
                 new SavedVersionsScreen(entry.name(), entry.gameId(), versions,
-                        version -> beforeReplace(() -> welcomeIo("editor.welcome.error.restore_failed", () -> {
+                        version -> beforeReplace(() -> welcomeIo("editor.welcome.error.restore_failed",
+                                problem -> hubProblem(entry.name(), problem), () -> {
                             var restored = safety.openVersionAsUnsaved(version);
                             publishProject(restored);
                             host.status(UiMessages.text("editor.welcome.autosave.restored"));
@@ -705,17 +744,13 @@ public final class EditorProjectWorkspace {
         menu.showCustom(UiMessages.text("editor.welcome.new.title"), screenRef[0]);
     }
 
-    private void createFromStarter(GameId game, EditorStarterTemplates.Template template, String chosenName) {
-        createFromStarter(game, template, chosenName, null);
-    }
-
     private void createFromStarter(GameId game, EditorStarterTemplates.Template template, String chosenName,
             java.util.function.Consumer<String> onError) {
         if (template == EditorStarterTemplates.Template.STOCK_COPY) {
             chooseStockCopySource(game, chosenName);
             return;
         }
-        IoAction work = () -> {
+        welcomeIo("editor.welcome.error.create_failed", onError, () -> {
             var module = host.selectGame(game);
             Level rawLibrary = host.loadLibrary(0, 0);
             EditorProjectDocument created = EditorStarterTemplates.build(
@@ -723,12 +758,7 @@ public final class EditorProjectWorkspace {
             replaceDocument(created);
             menu.close();
             tour.ensureStartedForNewSession();
-        };
-        if (onError != null) {
-            welcomeIo("editor.welcome.error.create_failed", onError, work);
-        } else {
-            welcomeIo("editor.welcome.error.create_failed", work);
-        }
+        });
     }
 
     private void chooseStockCopySource(GameId game, String name) {
@@ -804,41 +834,39 @@ public final class EditorProjectWorkspace {
                 }));
     }
 
+    /** What is done most often comes first: keeping the level, sharing it, what goes into it, and only then other levels. */
     public void openMenu() {
         host.finishPendingEdits();
         var actions = new ArrayList<EditorProjectMenu.Action>();
+        var importLevel = action(UiMessages.text("editor.editor_project_workspace.import_exported_level_y9qo8i"), UiMessages.text("editor.menu.editor_project_workspace.bring_back_a_level_exported_from_the_editor"), () -> beforeReplace(this::chooseImportGame));
+        if (document != null) {
+            boolean shareable = document.nativeSource() == null;
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.save_project_1tfh0gm"), UiMessages.text("editor.menu.editor_project_workspace.write_changes_to_the_project_file"), this::save));
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), UiMessages.text("editor.menu.editor_project_workspace.save_to_a_new_file_and_keep_editing_it"), this::saveAs));
+            if (shareable) {
+                actions.add(action(UiMessages.text("share.menu.command"), UiMessages.text("share.menu.command_note"), this::shareLevel));
+                actions.add(action(UiMessages.text("share.menu.music_command"), UiMessages.text("share.menu.music_note"), this::levelMusic));
+                actions.add(action(UiMessages.text("share.menu.bundle_command"), UiMessages.text("share.menu.bundle_note"), this::shareBundle));
+            }
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.level_properties_j6i9nz"), UiMessages.text("editor.menu.editor_project_workspace.name_start_position_and_camera_limits"), this::properties));
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.resize_level_qdn41k"), UiMessages.text("editor.menu.editor_project_workspace.width_and_height_in_blocks_undo_restores_it"), this::resize));
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.campaign_levels_jo1x7j"), UiMessages.text("editor.menu.editor_project_workspace.order_the_levels_a_campaign_plays"), this::campaign));
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.export_playable_campaign_e6xafq"), UiMessages.text("editor.menu.editor_project_workspace.validate_and_package_the_campaign_as_a_mod_jar"), this::exportCampaign));
+            if (shareable) actions.add(action(UiMessages.text("editor.editor_project_workspace.export_level_zarsqg"),
+                    UiMessages.text("editor.menu.editor_project_workspace.validate_and_write_a_playable_level_folder"), this::export));
+            else actions.add(action(UiMessages.text("editor.project.export_native"),
+                    UiMessages.text("editor.project.export_native_description"), this::export));
+            actions.add(action(UiMessages.text("editor.editor_project_workspace.import_art_1w396dk"), UiMessages.text("editor.menu.editor_project_workspace.add_tiles_from_a_png_and_sheet_yaml"), this::importArtForm));
+            actions.add(importLevel);
+        }
         actions.add(action(UiMessages.text("editor.editor_project_workspace.new_blank_level_12gxxco"), UiMessages.text("editor.menu.editor_project_workspace.choose_a_game_zone_and_act_to_start_from"), () -> beforeReplace(this::chooseGame)));
         actions.add(action(UiMessages.text("editor.editor_project_workspace.open_project_10m6ezn"), UiMessages.text("editor.menu.editor_project_workspace.load_a_saved_ogfproject_file"), () -> beforeReplace(this::openProjectForm)));
-        actions.add(action(UiMessages.text("editor.editor_project_workspace.import_exported_level_y9qo8i"), UiMessages.text("editor.menu.editor_project_workspace.bring_back_a_level_exported_from_the_editor"), () -> beforeReplace(this::chooseImportGame)));
+        if (document == null) actions.add(importLevel);
         if (document == null && host.nativeLayoutAvailable())
             actions.add(action(UiMessages.text("editor.editor_project_workspace.clone_native_layout_as_project_1yhjycb"), UiMessages.text("editor.menu.editor_project_workspace.copy_the_level_on_screen_into_a_new_project"), () -> io(host::cloneNativeLayout)));
         if (document != null) {
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.save_project_1tfh0gm"), UiMessages.text("editor.menu.editor_project_workspace.write_changes_to_the_project_file"), this::save));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), UiMessages.text("editor.menu.editor_project_workspace.save_to_a_new_file_and_keep_editing_it"), this::saveAs));
             actions.add(action(UiMessages.text("editor.editor_project_workspace.clone_this_layout_1r5xy89"), UiMessages.text("editor.menu.editor_project_workspace.start_a_new_project_from_a_copy_of_this_one"), () -> beforeReplace(this::cloneCurrent)));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.level_properties_j6i9nz"), UiMessages.text("editor.menu.editor_project_workspace.name_start_position_and_camera_limits"), this::properties));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.resize_level_qdn41k"), UiMessages.text("editor.menu.editor_project_workspace.width_and_height_in_blocks_undo_restores_it"), this::resize));
-            if (document.nativeSource() == null) {
-                actions.add(action(UiMessages.text("editor.editor_project_workspace.export_level_zarsqg"),
-                        UiMessages.text("editor.menu.editor_project_workspace.validate_and_write_a_playable_level_folder"), this::export));
-            } else {
-                actions.add(action(UiMessages.text("editor.project.export_native"),
-                        UiMessages.text("editor.project.export_native_description"), this::export));
-            }
             actions.add(action(UiMessages.text("editor.editor_project_workspace.close_project_qnwtld"), UiMessages.text("editor.menu.editor_project_workspace.asks_to_save_unsaved_changes_first"), this::requestClose));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.campaign_levels_jo1x7j"), UiMessages.text("editor.menu.editor_project_workspace.order_the_levels_a_campaign_plays"), this::campaign));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.export_playable_campaign_e6xafq"), UiMessages.text("editor.menu.editor_project_workspace.validate_and_package_the_campaign_as_a_mod_jar"), this::exportCampaign));
-            actions.add(action(UiMessages.text("editor.editor_project_workspace.import_art_1w396dk"), UiMessages.text("editor.menu.editor_project_workspace.add_tiles_from_a_png_and_sheet_yaml"), this::importArtForm));
-            if (document.nativeSource() == null) {
-                actions.add(action(UiMessages.text("share.menu.command"),
-                        UiMessages.text("share.menu.command_note"), this::shareLevel));
-                actions.add(action(UiMessages.text("share.menu.bundle_command"),
-                        UiMessages.text("share.menu.bundle_note"), this::shareBundle));
-                actions.add(action(UiMessages.text("share.menu.music_command"),
-                        UiMessages.text("share.menu.music_note"), this::levelMusic));
-                actions.add(action(UiMessages.text("share.menu.sprites_command"),
-                        UiMessages.text("share.menu.sprites_note"), this::spriteFiles));
-            }
         }
         menu.showActions(UiMessages.text("editor.editor_project_workspace.editor_projects_stvulp"), actions);
         if (document != null) menu.setSubtitle((document.isModified() ? String.valueOf((String.valueOf((UiMessages.text("editor.editor_project_workspace.unsaved_changes_8hklc1", Map.of("value0", String.valueOf(document.metadata().name()))))))) : String.valueOf((String.valueOf((UiMessages.text("editor.editor_project_workspace.saved_1xvuzx3", Map.of("value0", String.valueOf(document.metadata().name())))))))));
@@ -1022,6 +1050,8 @@ public final class EditorProjectWorkspace {
             candidate.attachObjectPreviewLibrary(library);
         }
         replaceDocument(candidate);
+        // The hub and the saved versions are pages of their own; forms and lists close by themselves.
+        if (menu.customPage() != null) menu.close();
         host.status((candidate.path() == null ? UiMessages.text("editor.editor_project_workspace.opened_17wjsre", Map.of("value0", String.valueOf((candidate.metadata().name())))) : UiMessages.text("editor.editor_project_workspace.opened_17wjsre", Map.of("value0", String.valueOf((candidate.path()))))));
     }
 
@@ -1183,14 +1213,7 @@ public final class EditorProjectWorkspace {
                     number(values, "x"), number(values, "y"), number(values, "minX"), number(values, "maxX"),
                     number(values, "minY"), number(values, "maxY"), parseMusic(values.get("music")),
                     m.gameId() == GameId.S3K ? ModObjectZoneSet.valueOf(values.get("family").strip().toUpperCase(java.util.Locale.ROOT)) : null, m.settings(), m.campaign());
-            boolean newBounds = replacement.minX() != m.minX() || replacement.maxX() != m.maxX()
-                    || replacement.minY() != m.minY() || replacement.maxY() != m.maxY();
-            if (newBounds) {
-                var candidate = current.copyForReplacement();
-                candidate.setMetadata(replacement);
-                replaceUndoably(current, candidate);
-            }
-            else host.execute(new EditorCommand() {
+            host.execute(new EditorCommand() {
                 @Override public void apply() { changeMetadata(current, replacement); }
                 @Override public void undo() { changeMetadata(current, m); }
             });
@@ -1324,11 +1347,6 @@ public final class EditorProjectWorkspace {
         shareFlow.openShareBundle();
     }
     public void levelMusic() { shareFlow.openLevelMusic(); }
-    public void spriteFiles() { shareFlow.openSpriteFiles(); }
-    public void openPngImportPreview(Path pngFile) { shareFlow.openPngImportPreview(pngFile); }
-    public void openSpriteImportPreview(com.openggf.editor.share.SpriteFile spriteFile, String sourceName) {
-        shareFlow.openSpriteFilePreview(spriteFile, sourceName);
-    }
     public void openDroppedMusic(Path audioFile) { shareFlow.openDroppedMusic(audioFile); }
 
     /** Updates the level's selected music and attached project media as one undoable command. */
@@ -1347,58 +1365,6 @@ public final class EditorProjectWorkspace {
             @Override public void apply() { current.setMedia(nextMedia); changeMetadata(current, nextMeta); }
             @Override public void undo() { current.setMedia(previousMedia); changeMetadata(current, previousMeta); }
         });
-    }
-
-    /** Merges an imported {@code .ogfsprite} file into the open project's creation library. */
-    public com.openggf.editor.share.SpriteFile.MergeResult importSpriteFile(com.openggf.editor.share.SpriteFile spriteFile) throws IOException {
-        Objects.requireNonNull(spriteFile, "spriteFile");
-        if (document == null) throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
-        var current = document;
-        host.finishPendingEdits();
-        var previous = current.creations();
-        var merged = com.openggf.editor.share.SpriteFile.mergeInto(previous, spriteFile.library());
-        host.execute(new EditorCommand() {
-            private com.openggf.editor.share.SpriteFile.MergeResult added = merged;
-            @Override public void apply() {
-                requireSame();
-                if (current.creations() != previous) {
-                    try { added = com.openggf.editor.share.SpriteFile.mergeInto(current.creations(), spriteFile.library()); }
-                    catch (IOException full) { throw new IllegalStateException(full.getMessage(), full); }
-                }
-                current.setCreations(added.library());
-            }
-            // The Sprite Studio has its own history, so what was drawn since the import stays and goes on without these.
-            @Override public void undo() {
-                requireSame();
-                var library = current.creations();
-                if (library == added.library()) library = previous;
-                else for (String id : added.addedIds()) library = library.released(id).without(id);
-                current.setCreations(library);
-            }
-            private void requireSame() {
-                if (document != current) throw new IllegalStateException(UiMessages.text("editor.editor_project_workspace.the_edited_project_changed_101xm5h"));
-            }
-        });
-        host.status(UiMessages.text("share.sprites.imported_status", Map.of("count", merged.addedIds().size())));
-        return merged;
-    }
-
-    /** Imports a quantised PNG preview into the open project as a new custom sprite. */
-    public com.openggf.editor.share.SpriteFile.MergeResult importPicture(
-            com.openggf.editor.share.SpritePictures.ImportPreview preview, String suggestedName) throws IOException {
-        Objects.requireNonNull(preview, "preview");
-        if (document == null) throw new IllegalStateException(UiMessages.text("share.import.needs_project"));
-        String cleanName = (suggestedName == null || suggestedName.isBlank()) ? "Sprite" : suggestedName.strip();
-        if (cleanName.length() > com.openggf.level.objects.creation.CreationDefinition.MAX_NAME) {
-            cleanName = cleanName.substring(0, com.openggf.level.objects.creation.CreationDefinition.MAX_NAME);
-        }
-        String stem = com.openggf.editor.share.LevelShareService.sanitiseLocalKey(cleanName);
-        var creation = preview.toCreation(stem, cleanName,
-                com.openggf.level.objects.creation.CreationDefinition.CUSTOM_PALETTE,
-                new com.openggf.level.objects.creation.CreationBehaviour.Scenery(false));
-        var incoming = new com.openggf.level.objects.creation.CreationLibrary(
-                List.of(preview.palette()), List.of(creation));
-        return importSpriteFile(new com.openggf.editor.share.SpriteFile("", cleanName, incoming));
     }
 
     public void exportCampaign() {

@@ -1150,6 +1150,28 @@ class TestArchUnitRules {
     }
 
     @ArchTest
+    static void engine_code_uses_only_the_sdk_classes_its_jar_carries(JavaClasses classes) {
+        String sdk = "com.openggf.tools.modsdk";
+        var shared = com.openggf.tools.modsdk.ModSdkArtifactVerifier.SHARED_WITH_ENGINE;
+        Set<String> violations = new TreeSet<>();
+        for (JavaClass origin : classes) {
+            String name = origin.getName();
+            boolean packaged = !origin.getPackageName().startsWith("com.openggf.tools.mod")
+                    && !origin.getPackageName().startsWith("com.openggf.mods.testing")
+                    || shared.stream().anyMatch(type -> typeOrNested(name, sdk + "." + type));
+            if (!packaged) continue;
+            for (Dependency dependency : origin.getDirectDependenciesFromSelf()) {
+                JavaClass target = dependency.getTargetClass();
+                String used = (target.isArray() ? target.getBaseComponentType() : target).getName();
+                if (used.startsWith(sdk + ".") && shared.stream().noneMatch(type -> typeOrNested(used, sdk + "." + type))) {
+                    violations.add(name + " -> " + used);
+                }
+            }
+        }
+        assertTrue(violations.isEmpty(), "Missing from the packaged engine:\n" + String.join("\n", violations));
+    }
+
+    @ArchTest
     static void editor_host_data_dependencies_use_only_explicit_owners(JavaClasses classes) {
         // Admitting these data edges grants neither general editor consumers nor
         // creator execution/registration access, including from approved owners.

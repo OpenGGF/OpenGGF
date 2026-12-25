@@ -99,6 +99,31 @@ public final class SpriteStudioWorkspace {
     /** Counts openings, so a front end can start each visit on its first page. */
     public int visits() { return visits; }
 
+    /** Where a visit starts when the level or its library asked for one sprite or for a new one. */
+    public enum Start { USUAL, SPRITE, NEW }
+    private Start start = Start.USUAL;
+
+    /** Opens the studio on one of the project's sprites. */
+    public void activateOn(String id) {
+        activate();
+        if (session == null || session.library().find(id) == null) return;
+        session.open(id);
+        start = Start.SPRITE;
+    }
+
+    /** Opens the studio where a new sprite is started. */
+    public void activateNew() {
+        activate();
+        if (session != null) start = Start.NEW;
+    }
+
+    /** Where this visit starts, told once. */
+    public Start takeStart() {
+        Start asked = start;
+        start = Start.USUAL;
+        return asked;
+    }
+
     public Host host() { return host; }
 
     public void setPictureCommands(List<Command> commands) { pictureCommands = List.copyOf(commands); }
@@ -178,6 +203,8 @@ public final class SpriteStudioWorkspace {
         if (session != null) putDown();
         if (ground != null) ground.settle();
         active = false;
+        // The level editor shows the project's own sprites from the same session.
+        if (look != null) show(null);
     }
 
     /** The session for what is open. It carries on when something else changes the project's pictures. */
@@ -281,6 +308,9 @@ public final class SpriteStudioWorkspace {
     }
 
     private void putDown() { session.settle(); session.endChange(); }
+
+    /** Whether {@link #activateLooks} would open this thing's own look. */
+    public boolean hasLook(ObjectSpawn spawn) { return session() != null && lookOf(spawn) != null; }
 
     /** What this thing in the level is drawn with, if that can change. */
     private Lookable lookOf(ObjectSpawn spawn) {

@@ -49,6 +49,7 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
     private InputHandler lastInput;
     private int lastWidth = 320;
     private int lastHeight = 224;
+    private WelcomeChrome.Spot wayOut = WelcomeChrome.Spot.NONE;
 
     private record Rect(int x, int y, int w, int h, int index) { }
 
@@ -76,6 +77,10 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
     }
 
     private boolean isWide(int width) { return width >= 540; }
+
+    /** The name is typed on the shared text page, which is laid out for the game's own grid. */
+    @Override
+    public boolean nativeGrid() { return nameEditor != null; }
 
     @Override
     public boolean update(InputHandler input, int width) {
@@ -105,7 +110,8 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
         }
         MenuInput.consumeText(input);
 
-        if (MenuInput.back(input)) {
+        var pointer = MenuInput.pointer(input, lastWidth, lastHeight);
+        if (MenuInput.back(input) || wayOut.pressed(pointer) || pointer.inside() && pointer.rightPressed()) {
             MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
             if (onBack != null) onBack.run();
             return false;
@@ -129,7 +135,7 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
         int cols = isWide(lastWidth) ? 3 : 1;
 
         // Pointer interaction.
-        if (handlePointer(MenuInput.pointer(input, lastWidth, lastHeight))) {
+        if (handlePointer(pointer)) {
             return true;
         }
 
@@ -379,7 +385,7 @@ public final class NewProjectScreen implements EditorProjectMenu.CustomPage {
         hints.add(MenuChrome.hint("F2", UiMessages.text("editor.welcome.new.hint_rename")));
         hints.add(MenuChrome.hint("Tab", UiMessages.text("editor.welcome.new.hint_game")));
         hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), UiMessages.text("editor.menu.editor_project_menu.close")));
-        WelcomeChrome.footer(font, lastWidth, lastHeight, hints, WelcomeChrome.isController(lastInput), frame);
+        wayOut = WelcomeChrome.footer(font, lastWidth, lastHeight, hints, WelcomeChrome.isController(lastInput), frame);
     }
 
     private List<Rect> layoutGameTabs(int width) {

@@ -474,7 +474,7 @@ public final class ProjectThumbnailRenderer {
                 CreationPalette cp = library.palettes().get(customIdx);
                 int[] rgb = new int[CreationPalette.SIZE];
                 for (int i = 1; i < CreationPalette.SIZE; i++) {
-                    rgb[i] = CreationPalette.rgb(cp.color(i)) & 0xFFFFFF;
+                    rgb[i] = CreationPalette.rgb(cp.color(i));
                 }
                 return rgb;
             }

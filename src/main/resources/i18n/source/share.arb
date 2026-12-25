@@ -24,14 +24,6 @@
   "@share.menu.music_note": {
     "description": "Short consequence line shown under the Level music command in the project menu"
   },
-  "share.menu.sprites_command": "Sprite files",
-  "@share.menu.sprites_command": {
-    "description": "Editor command that imports or exports .ogfsprite and PNG sprite files"
-  },
-  "share.menu.sprites_note": "Import PNG or .ogfsprite files, or export sprites",
-  "@share.menu.sprites_note": {
-    "description": "Short consequence line shown under the Sprite files command in the project menu"
-  },
   "share.form.title": "Share level",
   "@share.form.title": {
     "description": "Page title of the form that creates a single-level shareable mod file"
@@ -1137,208 +1129,6 @@
       }
     }
   },
-  "share.sprites.title": "Sprite files",
-  "@share.sprites.title": {
-    "description": "Page title for importing PNG pictures, importing .ogfsprite files, and exporting sprites"
-  },
-  "share.sprites.import_png": "Import PNG picture",
-  "@share.sprites.import_png": {
-    "description": "Action opening the file browser to import a PNG picture or sprite sheet"
-  },
-  "share.sprites.import_png_note": "Preview frames, colours and dither before adding",
-  "@share.sprites.import_png_note": {
-    "description": "Consequence line under Import PNG picture"
-  },
-  "share.sprites.import": "Import sprite file",
-  "@share.sprites.import": {
-    "description": "Action opening the file browser to import an .ogfsprite file"
-  },
-  "share.sprites.import_note": "Browse for an .ogfsprite file and preview its sprites",
-  "@share.sprites.import_note": {
-    "description": "Consequence line under Import sprite file"
-  },
-  "share.sprites.export": "Export project sprites",
-  "@share.sprites.export": {
-    "description": "Action exporting the open project's custom sprites to an .ogfsprite file"
-  },
-  "share.sprites.export_note": "Save your sprites to share or reuse in another project",
-  "@share.sprites.export_note": {
-    "description": "Consequence line under Export project sprites"
-  },
-  "share.sprites.browse_png_title": "CHOOSE PNG PICTURE",
-  "@share.sprites.browse_png_title": {
-    "description": "All-caps title of the file browser when picking a PNG sprite picture"
-  },
-  "share.sprites.browse_png_hint": "Pick a PNG picture or sprite sheet to preview",
-  "@share.sprites.browse_png_hint": {
-    "description": "Instruction line in the file browser when picking a PNG picture"
-  },
-  "share.sprites.browse_sprite_title": "CHOOSE SPRITE FILE",
-  "@share.sprites.browse_sprite_title": {
-    "description": "All-caps title of the file browser when picking an .ogfsprite file"
-  },
-  "share.sprites.browse_sprite_hint": "Pick an .ogfsprite file to preview its sprites",
-  "@share.sprites.browse_sprite_hint": {
-    "description": "Instruction line in the file browser when picking an .ogfsprite file"
-  },
-  "share.sprites.preview_title": "Import sprites",
-  "@share.sprites.preview_title": {
-    "description": "Title of the .ogfsprite thumbnail preview page shown before merging into a project"
-  },
-  "share.sprites.preview_subtitle": "{count, plural, one {{count} sprite in {file}} other {{count} sprites in {file}}}",
-  "@share.sprites.preview_subtitle": {
-    "description": "Subtitle on the .ogfsprite preview page giving sprite count and file name",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "file": {
-        "type": "String"
-      }
-    }
-  },
-  "share.sprites.preview_add": "Add sprites to project",
-  "@share.sprites.preview_add": {
-    "description": "Primary confirm button on the .ogfsprite preview page"
-  },
-  "share.sprites.preview_cancel": "Cancel",
-  "@share.sprites.preview_cancel": {
-    "description": "Cancel button on the .ogfsprite preview page"
-  },
-  "share.sprites.field_name": "File name",
-  "@share.sprites.field_name": {
-    "description": "Form field for the exported .ogfsprite file name"
-  },
-  "share.sprites.export_submit": "Save sprite file",
-  "@share.sprites.export_submit": {
-    "description": "Primary submit button on the Export sprite file form"
-  },
-  "share.sprites.imported_status": "{count, plural, one {Imported {count} sprite} other {Imported {count} sprites}}",
-  "@share.sprites.imported_status": {
-    "description": "Editor status after merging sprites from a file into the project",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "share.sprites.exported_status": "Saved sprites to {file}",
-  "@share.sprites.exported_status": {
-    "description": "Editor status after exporting an .ogfsprite file",
-    "placeholders": {
-      "file": {
-        "type": "String"
-      }
-    }
-  },
-  "share.sprites.none_to_export": "Draw or import a sprite in Sprite Studio before exporting.",
-  "@share.sprites.none_to_export": {
-    "description": "Error shown when trying to export sprites from a project that has none"
-  },
-  "share.png.title": "Import picture",
-  "@share.png.title": {
-    "description": "Title of the PNG import preview screen shown before adding a sprite to the project"
-  },
-  "share.png.subtitle": "{frames, plural, one {{frames} frame, {foundWidth}x{foundHeight}, {before} to {after} colours} other {{frames} frames, {foundWidth}x{foundHeight}, {before} to {after} colours}}",
-  "@share.png.subtitle": {
-    "description": "Subtitle on the PNG import preview when the detected picture size matches the final sprite size",
-    "placeholders": {
-      "frames": {
-        "type": "int"
-      },
-      "foundWidth": {
-        "type": "int"
-      },
-      "foundHeight": {
-        "type": "int"
-      },
-      "before": {
-        "type": "int"
-      },
-      "after": {
-        "type": "int"
-      }
-    }
-  },
-  "share.png.subtitle_padded": "{frames, plural, one {{frames} frame, {foundWidth}x{foundHeight} (sprite {spriteWidth}x{spriteHeight}), {before} to {after} colours} other {{frames} frames, {foundWidth}x{foundHeight} (sprite {spriteWidth}x{spriteHeight}), {before} to {after} colours}}",
-  "@share.png.subtitle_padded": {
-    "description": "Subtitle on the PNG import preview when the final sprite size is padded up to an 8-pixel tile multiple",
-    "placeholders": {
-      "frames": {
-        "type": "int"
-      },
-      "foundWidth": {
-        "type": "int"
-      },
-      "foundHeight": {
-        "type": "int"
-      },
-      "spriteWidth": {
-        "type": "int"
-      },
-      "spriteHeight": {
-        "type": "int"
-      },
-      "before": {
-        "type": "int"
-      },
-      "after": {
-        "type": "int"
-      }
-    }
-  },
-  "share.png.field_name": "Sprite name",
-  "@share.png.field_name": {
-    "description": "Label for the custom sprite name field on the PNG import preview screen"
-  },
-  "share.png.field_cell": "Cell size",
-  "@share.png.field_cell": {
-    "description": "Label for the sheet cell size selector on the PNG import preview"
-  },
-  "share.png.field_scale": "Downscale",
-  "@share.png.field_scale": {
-    "description": "Label for the pixel downscale selector (1x to 4x) on the PNG import preview"
-  },
-  "share.png.field_dither": "Dither",
-  "@share.png.field_dither": {
-    "description": "Label for the ordered-dither on/off toggle on the PNG import preview"
-  },
-  "share.png.field_transparency": "Transparent",
-  "@share.png.field_transparency": {
-    "description": "Label for the transparency mode selector on the PNG import preview"
-  },
-  "share.png.cell_auto": "Auto",
-  "@share.png.cell_auto": {
-    "description": "Auto-detected cell size choice label on the PNG import preview"
-  },
-  "share.png.cell_single": "Whole image",
-  "@share.png.cell_single": {
-    "description": "Cell size choice treating the whole PNG as one single frame"
-  },
-  "share.png.trans_auto": "Alpha",
-  "@share.png.trans_auto": {
-    "description": "Transparency choice using PNG alpha transparency"
-  },
-  "share.png.trans_corner": "Top-left colour",
-  "@share.png.trans_corner": {
-    "description": "Transparency choice treating the top-left corner pixel colour as transparent"
-  },
-  "share.png.dither_off": "Off",
-  "@share.png.dither_off": {
-    "description": "Value when ordered dithering is disabled"
-  },
-  "share.png.dither_on": "On",
-  "@share.png.dither_on": {
-    "description": "Value when ordered dithering is enabled"
-  },
-  "share.png.submit": "Add to project",
-  "@share.png.submit": {
-    "description": "Primary confirm button on the PNG import preview screen"
-  },
-  "share.png.status_ready": "Preview ready. Adjust options or add to project.",
-  "@share.png.status_ready": {
-    "description": "Status line on the PNG import preview screen"
-  },
   "share.import.sprite_caps": "SPRITE FILE",
   "@share.import.sprite_caps": {
     "description": "All-caps badge tag on the drop/import screen for an .ogfsprite file"
@@ -1437,6 +1227,67 @@
   "share.import.play_now": "Play now",
   "@share.import.play_now": {
     "description": "Primary button on the drop screen for a no-code shared level that installs, enables, and launches it at once"
+  },
+  "share.import.already_in_mods": "Already in your mods",
+  "@share.import.already_in_mods": {
+    "description": "State label on the drop screen when the exact same shared level file is already installed in the mods folder"
+  },
+  "share.import.update_and_play": "Update and play",
+  "@share.import.update_and_play": {
+    "description": "Primary button on the drop screen when dropping a newer or different copy of an installed editor level, replacing the older copy and launching it"
+  },
+  "share.import.update_only": "Update",
+  "@share.import.update_only": {
+    "description": "Action button on the drop screen replacing the older installed copy of an editor level without launching it"
+  },
+  "share.import.replaces_older": "Replaces the older copy you have.",
+  "@share.import.replaces_older": {
+    "description": "Status notice on the drop screen explaining that updating replaces the older installed copy of this level"
+  },
+  "share.import.missing_game_file_update": "You need your {game} ROM to play it. Update replaces the older copy.",
+  "@share.import.missing_game_file_update": {
+    "description": "Status notice on the drop screen when updating an installed editor level whose required ROM or disc is missing",
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "share.import.conflict_non_editor": "You have a different mod with the same ID, so this one can't be added.",
+  "@share.import.conflict_non_editor": {
+    "description": "Warning notice on the drop screen when an existing code or non-editor mod already uses the same ID as a dropped shared level"
+  },
+  "share.launch.failed_detail": "This level can't be started. Switch it off if your games don't start normally.",
+  "@share.launch.failed_detail": {
+    "description": "Error detail on the title screen when launching a freshly installed shared level fails"
+  },
+  "share.launch.switch_off": "Switch this level off",
+  "@share.launch.switch_off": {
+    "description": "Button label on the title error page offering to disable a shared level that failed to load"
+  },
+  "share.launch.switch_off_caps": "SWITCH OFF",
+  "@share.launch.switch_off_caps": {
+    "description": "Short all-caps footer hint for disabling a shared level that failed to load"
+  },
+  "share.launch.switch_off_failed": "That didn't work. Switch the level off under Mods.",
+  "@share.launch.switch_off_failed": {
+    "description": "Fallback error detail on the title error page if writing modstate.json fails when switching a level off"
+  },
+  "share.play_as_friend.team_unavailable": "This level can't start, because its team isn't available.",
+  "@share.play_as_friend.team_unavailable": {
+    "description": "Message shown in the editor when Play it as a friend would fails because of an unavailable team or character"
+  },
+  "share.play_as_friend.zone_registration_failed": "The game didn't accept this level. Run the level check to see why.",
+  "@share.play_as_friend.zone_registration_failed": {
+    "description": "Message shown in the editor when Play it as a friend would fails during mod zone registration"
+  },
+  "share.play_as_friend.zone_missing": "The game can't find the level that was just added.",
+  "@share.play_as_friend.zone_missing": {
+    "description": "Message shown in the editor when Play it as a friend would cannot find the installed mod zone"
+  },
+  "share.play_as_friend.failed": "The finished file can't be started. Your project is still open.",
+  "@share.play_as_friend.failed": {
+    "description": "General message shown in the editor when Play it as a friend would fails and restores the editor"
   },
   "share.import.adding_please_wait": "Adding the level...",
   "@share.import.adding_please_wait": {

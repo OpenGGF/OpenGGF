@@ -10,16 +10,14 @@ public final class EditorHistory {
     private int revision;
     private boolean running;
 
-    public int revision() {
-        return revision;
-    }
+    /** Goes up with every edit, undo and redo. */
+    public int revision() { return revision; }
 
     public void execute(EditorCommand command) {
         EditorCommand nonNullCommand = Objects.requireNonNull(command, "command");
         run(nonNullCommand::apply);
         undoStack.push(nonNullCommand);
         redoStack.clear();
-        revision++;
     }
 
     public boolean undo() {
@@ -31,7 +29,6 @@ public final class EditorHistory {
         run(command::undo);
         undoStack.pop();
         redoStack.push(command);
-        revision++;
         return true;
     }
 
@@ -44,7 +41,6 @@ public final class EditorHistory {
         run(command::apply);
         redoStack.pop();
         undoStack.push(command);
-        revision++;
         return true;
     }
 
@@ -52,6 +48,7 @@ public final class EditorHistory {
         running = true;
         try { step.run(); }
         finally { running = false; }
+        revision++;
     }
 
     /**

@@ -22,7 +22,7 @@ public final class SszBossObjects implements CdBossFragment {
         registrar.object(0x08, "Null", (spawn, r) -> new CdNullObject(spawn));
         registrar.object(0x09, "Null", (spawn, r) -> new CdNullObject(spawn));
         registrar.object(SszBossBlock.ID, "Race gate block", (spawn, r) -> new SszBossBlock(spawn));
-        registrar.object(SszBossEggman.ID, "Stardust Speedway boss", (spawn, r) -> new SszBossEggman(spawn));
+        registrar.boss(SszBossEggman.ID, "Stardust Speedway boss", (spawn, r) -> new SszBossEggman(spawn));
         registrar.object(SszBossSpikes.ID, "Race spikes", (spawn, r) -> new SszBossSpikes(spawn));
         registrar.object(SszAmyRose.ID, "Amy Rose", (spawn, r) -> new SszAmyRose(spawn));
     }
