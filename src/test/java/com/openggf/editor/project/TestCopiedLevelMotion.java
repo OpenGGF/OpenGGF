@@ -76,9 +76,10 @@ class TestCopiedLevelMotion {
             var colors = new TreeSet<>(stage.motion().colors().keySet());
             var listedColors = new TreeSet<Integer>();
             for (int cell = 0; cell < 64; cell++) if ((stage.colors()[cell >> 4] & 1 << (cell & 15)) != 0) listedColors.add(cell);
-            // Some listed tiles look the same in every picture of their cycle. In Sonic 3 & Knuckles some wait for another part of the stage.
+            // Some listed tiles look the same in every picture of their cycle, and Hill Top's mountains wait for the view to move.
+            // In Sonic 3 & Knuckles more of them wait for another part of the stage.
             boolean all = game != GameId.S3K;
-            if (!listed.containsAll(tiles) || all && tiles.size() < listed.size() * 2 / 3) problems.add(stage + ": tiles " + ranges(tiles) + " move, " + ranges(listed) + " are listed");
+            if (!listed.containsAll(tiles) || all && tiles.size() < listed.size() / 3) problems.add(stage + ": tiles " + ranges(tiles) + " move, " + ranges(listed) + " are listed");
             if (all ? !colors.equals(listedColors) : !listedColors.containsAll(colors)) problems.add(stage + ": colours " + ranges(colors) + " cycle, " + ranges(listedColors) + " are listed");
         }
         for (int from = 0, part = 1; from < stages.size(); from += 6, part++) {
