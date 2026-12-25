@@ -59,7 +59,7 @@ final class StarterGround {
         side = level.getChunksPerBlockSide();
         width = level.getMap().getWidth() * side;
         height = level.getMap().getHeight() * side;
-        plan = new GroundPlan(level, GroundKit.learn(new ExampleAct(act, ModZoneStockObjects.of(module)::groundMayUse)));
+        plan = new GroundPlan(level, GroundKit.learn(new ExampleAct(act, ModZoneStockObjects.of(module)::groundMayUse), module, zone, number));
     }
 
     void flat() {
@@ -133,13 +133,13 @@ final class StarterGround {
 
     /**
      * The lowest place to stand in a column of the act: a way under a roof is the way in, not the roof.
-     * Deep ground is often hollow, so a player must be able to get there.
+     * Deep ground is often hollow behind its picture, so a player must be able to get there and be seen.
      */
     private int standing(int x, int top, int bottom) {
         int clear = 0, found = -1;
         for (int y = top; y < bottom; y++) {
             if (!EditorProjectSpawnValidator.insideTerrain(act, x, y)) { clear++; continue; }
-            if (clear >= HEADROOM && plan.reached(x / 16, y / 16 - 1)) found = y;
+            if (clear >= HEADROOM && plan.reached(x / 16, (y - HEADROOM / 2) / 16)) found = y;
             clear = 0;
         }
         return found;

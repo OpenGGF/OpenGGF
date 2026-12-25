@@ -25,7 +25,7 @@ public final class ExampleAct {
     private static final int SIZE = 16;
     static final int PIXELS = SIZE * SIZE;
     /** A cell behind the ground counts as ground when it is mostly drawn; an empty one says nothing. */
-    private static final int MOSTLY_DRAWN = PIXELS * 5 / 8;
+    static final int MOSTLY_DRAWN = PIXELS * 5 / 8;
 
     /** What one chunk looks like and where it is solid, turned as a cell turns it. */
     static final class Face {

@@ -57,8 +57,11 @@ public final class GroundPlan {
         return null;
     }
 
-    /** Whether a player can be at a cell of the act the zone's ground was learned from. */
-    public boolean reached(int x, int y) { return kit.act().kind(x, y) == ExampleAct.OPEN; }
+    /** Whether a player can be at a cell of the act the zone's ground was learned from, and is seen there. */
+    public boolean reached(int x, int y) {
+        ExampleAct act = kit.act();
+        return act.kind(x, y) == ExampleAct.OPEN && act.face(act.word(x, y)).drawn < ExampleAct.MOSTLY_DRAWN;
+    }
 
     /** Whether a cell of the front layer shows nothing and is not solid; places outside the level are open too. */
     public boolean open(int x, int y) {
