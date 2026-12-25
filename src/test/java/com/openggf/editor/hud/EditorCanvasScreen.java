@@ -98,6 +98,8 @@ final class EditorCanvasScreen implements AutoCloseable {
         engine.enterEditorFromCurrentPlayer(null, 640, 480);
         controller = engine.getLevelEditorController();
         if (project) engine.getEditorProjectWorkspace().adoptLoadedLevel(GameServices.module(), controller.currentLevel(), zone, act);
+        // The card of the tour would lie over the level, and take the clicks meant for it.
+        engine.getEditorProjectWorkspace().tour().pause();
         editor = new EditorInputHandler(controller, () -> SessionManager.getCurrentEditorMode().getCamera(), GameServices::graphics);
         editor.setFrontEnd(new EditorInputHandler.FrontEnd() {
             public boolean update(InputHandler in) { return hud.update(in); }

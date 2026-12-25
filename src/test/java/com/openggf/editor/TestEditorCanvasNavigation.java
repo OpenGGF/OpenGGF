@@ -244,7 +244,9 @@ class TestEditorCanvasNavigation {
     void slidingTheViewIsWhatTheTourAsksForAndZoomingIsNot(@TempDir Path folder) {
         var controller = new LevelEditorController();
         controller.attachLevel(MutableLevel.snapshot(level(64, 16)));
-        var projects = new EditorProjectWorkspace(mock(EditorProjectWorkspace.Host.class), folder);
+        var host = mock(EditorProjectWorkspace.Host.class);
+        when(host.stages()).thenCallRealMethod();
+        var projects = new EditorProjectWorkspace(host, folder);
         controller.setProjects(projects);
         try {
             var camera = new Camera(SonicConfigurationService.getInstance());
