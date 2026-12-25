@@ -236,10 +236,9 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         awaitingArena = true;
     }
 
-    void arenaTriggered() {
-        awaitingArena = false;
-        if (approach != null) approach.arenaTriggered();
-    }
+    void arenaTriggered() { awaitingArena = false; }
+    /** The arrival has yet to run its destination's arena trigger. */
+    boolean awaitingArena() { return awaitingArena; }
 
     LevelRunway(LevelManager manager) { this.manager = manager; }
 
