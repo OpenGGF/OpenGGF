@@ -1141,6 +1141,31 @@ class TestLevelShareAndBundle {
         flow.openShareLevel();
         assertTrue(menu.detailsText().contains("2 sprites, 1 look"), menu.detailsText());
 
+        // On a desktop the level goes where the creator says, and to the folder for shared levels when nobody can be asked.
+        var windows = new com.openggf.editor.FileWindowsForTests();
+        menu.useFileDialogs(() -> windows);
+        Path chosen = tempDir.resolve("desk").resolve("my-looks.jar"), usual = tempDir.resolve("exports/Looks-Single.jar");
+        for (boolean asks : new boolean[] {true, false}) {
+            flow.openShareLevel();
+            if (menu.formView() == null) pressEnter(menu);
+            menu.setValue("title", "Looks Single");
+            menu.setValue("author", "Sam");
+            windows.available = asks;
+            menu.submit();
+            assertNull(menu.error());
+            if (!asks) break;
+            assertTrue(menu.isOpen(), "The page stays while the window is open");
+            assertEquals(usual.getFileName().toString(), windows.last().fileName());
+            assertEquals(List.of("jar"), windows.last().endings());
+            assertFalse(Files.exists(usual));
+            Files.createDirectories(chosen.getParent());
+            windows.choose(chosen);
+            assertNull(menu.error());
+            assertTrue(Files.isRegularFile(chosen));
+            assertFalse(Files.exists(usual));
+        }
+        assertTrue(Files.isRegularFile(usual));
+
         // 2. Multi-level bundle with different looks AND colliding audio/theme.wav bytes (triggers clash rename!).
         Path dir1 = Files.createDirectories(tempDir.resolve("look-bundle-a"));
         Path dir2 = Files.createDirectories(tempDir.resolve("look-bundle-b"));
@@ -1199,6 +1224,13 @@ class TestLevelShareAndBundle {
         assertEquals(act2.looks(), remixedAct2.looks(),
                 "Clash-renamed remix act must preserve its redrawn looks");
         assertEquals(1, remixedAct2.creations().creations().size());
+    }
+
+    private static void pressEnter(com.openggf.editor.project.EditorProjectMenu menu) {
+        var input = new com.openggf.control.InputHandler();
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        input.refreshLogicalSnapshot();
+        menu.update(input);
     }
 
     @Test

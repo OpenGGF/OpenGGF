@@ -90,9 +90,7 @@ final class LevelLooks {
     }
 
     private static ObjectSpriteSheet redrawn(AbstractLevel level, ObjectSpriteSheet stock, LookSet.Look look, GraphicsManager graphics) {
-        int line = Math.max(0, stock.getPaletteIndex()) & 3;
-        if (stock.getFrameCount() > 0 && !stock.getFrame(0).pieces().isEmpty())
-            line = (line + stock.getFrame(0).pieces().getFirst().paletteIndex()) & 3;
+        int line = LevelObjectArt.line(stock);
         var context = level.lookResources().acquire(stock, graphics, null, level, line, look);
         return LookArt.sheet(stock, look, context == null ? 0 : context.getPaletteLineBase());
     }

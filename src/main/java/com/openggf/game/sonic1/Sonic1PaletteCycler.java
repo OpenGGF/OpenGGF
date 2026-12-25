@@ -10,6 +10,7 @@ import com.openggf.game.rewind.snapshot.PaletteColorSnapshot;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.AuthoredRules;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.Palette;
@@ -138,6 +139,18 @@ class Sonic1PaletteCycler implements AnimatedPaletteManager {
         };
     }
 
+    /** One mask of colour numbers for each palette line that the cycles of {@link #createCycles} write. */
+    static int[] cycledColors(int zoneIndex, int romAct) {
+        return switch (zoneIndex) {
+            case Sonic1Constants.ZONE_GHZ, Sonic1Constants.ZONE_ENDZ -> new int[] {0, 0, 0x0F00, 0};
+            case Sonic1Constants.ZONE_LZ -> new int[] {0, 0, 0x7800, 0x3800};
+            case Sonic1Constants.ZONE_SLZ -> new int[] {0, 0, 0x6800, 0};
+            case Sonic1Constants.ZONE_SYZ -> new int[] {0, 0, 0, 0x2F80};
+            case Sonic1Constants.ZONE_SBZ -> new int[] {0, 0, 0x7300, romAct == 0 ? 0xF380 : 0x7300};
+            default -> new int[4];
+        };
+    }
+
     // ===== GHZ =====
 
     /**
@@ -197,8 +210,9 @@ class Sonic1PaletteCycler implements AnimatedPaletteManager {
      * </ol>
      */
     private List<PaletteCycle> createSbzCycles() {
-        int act = GameServices.level().getCurrentAct();
-        int zone = GameServices.level().getCurrentZone();
+        var source = AuthoredRules.settings(level).source();
+        int act = source != null ? source.act() : GameServices.level().getCurrentAct();
+        int zone = source != null ? -1 : GameServices.level().getCurrentZone();
         List<PaletteCycle> list = new ArrayList<>();
 
         // FZ is engine zone 6 act 0, but maps to ROM zone SBZ act 2.
@@ -283,12 +297,21 @@ class Sonic1PaletteCycler implements AnimatedPaletteManager {
     }
 
     private int resolveFeatureZoneId() {
+        var source = AuthoredRules.settings(level).source();
+        // Scrap Brain Act 3 is Labyrinth's fourth act in the ROM's level data.
+        if (source != null) return isFourthLabyrinthAct(source) ? Sonic1Constants.ZONE_SBZ : source.zone();
         LevelManager manager = GameServices.level();
         int featureZone = manager.getFeatureZoneId();
         return featureZone >= 0 ? featureZone : level.getZoneIndex();
     }
 
+    private static boolean isFourthLabyrinthAct(com.openggf.game.modzone.ModLevelSettings.SourceStage source) {
+        return source.zone() == Sonic1Constants.ZONE_LZ && source.act() == 3;
+    }
+
     private int resolveFeatureActId() {
+        var source = AuthoredRules.settings(level).source();
+        if (source != null) return isFourthLabyrinthAct(source) ? 2 : source.act();
         LevelManager manager = GameServices.level();
         int featureAct = manager.getFeatureActId();
         return featureAct >= 0 ? featureAct : 0;

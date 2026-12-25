@@ -652,7 +652,7 @@ class TestEditorProjectLifecycle {
         pressMenu(workspace, input, GLFW_KEY_ENTER);
     }
 
-    private static void pressMenu(EditorProjectWorkspace workspace, InputHandler input, int key) {
+    static void pressMenu(EditorProjectWorkspace workspace, InputHandler input, int key) {
         input.handleKeyEvent(key, GLFW_PRESS);
         input.refreshLogicalSnapshot();
         assertTrue(workspace.update(input));

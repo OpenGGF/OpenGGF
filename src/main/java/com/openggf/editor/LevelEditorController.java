@@ -302,11 +302,9 @@ public final class LevelEditorController {
     public boolean createsObject(int id) { return spawnFactory != null && spawnFactory.canCreateObject(id); }
 
     public boolean isPlaceableObject(EditorStockObjectPalette.Entry entry) {
-        return (objectPalette == null || objectPalette.offers(entry)) && (entry.objectKey() != null || createsObject(entry.stockObjectId()));
+        return entry.objectKey() != null ? objectPalette == null || objectPalette.offers(entry)
+                : spawnFactory != null && spawnFactory.canCreateObject(entry.stockObjectId()) && works(entry.stockObjectId());
     }
-
-    /** Leaves out of the object list what the level has no pictures for. Objects it already holds stay as they are. */
-    public void offerOnly(java.util.function.Predicate<ObjectSpawn> seen) { objectPalette().offerOnly(seen); }
 
     private final EditorPictures pictures = new EditorPictures(this);
     /** Opens the drawing behind things in the level. */
@@ -325,6 +323,9 @@ public final class LevelEditorController {
     /** Selects one object, as a click on it does. */
     void selectObject(ObjectSpawn object) { selectPlacements(PlacementSelection.ofObject(object.layoutIndex())); }
 
+    /** Whether an object of the game works in the level that is open; a project of one's own does not have a whole stage around it. */
+    public boolean works(int objectId) { return projects == null || projects.works(objectId); }
+
     public void cycleSpawnEditMode() {
         setSpawnEditMode(switch (spawnEditMode) {
             case TILES -> EditorSpawnEditMode.OBJECTS;
@@ -342,9 +343,8 @@ public final class LevelEditorController {
             MenuFeedback.emit(MenuFeedback.Cue.ERROR);
             return;
         }
-        var brush = objectPalette().entries().get(objectPalette().selectedIndex());
-        if (brush.stockObjectId() != null && !objectPalette().offers(brush)) {
-            setStatus(UiMessages.text("editor.ground.object.only_in_its_stage"));
+        if (!objectPalette().selectedIsKeyed() && !works(objectPalette().selectedObjectId())) {
+            setStatus(UiMessages.text("editor.ground.object.not_in_this_level"));
             MenuFeedback.emit(MenuFeedback.Cue.ERROR);
             return;
         }
@@ -1287,6 +1287,10 @@ public final class LevelEditorController {
 
     public boolean hasUndoHistory() {
         return history.hasUndoEntries();
+    }
+
+    public boolean hasRedoHistory() {
+        return history.hasRedoEntries();
     }
 
     public void selectBlock(int blockIndex) {

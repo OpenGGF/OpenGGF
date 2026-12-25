@@ -8,6 +8,7 @@ import java.util.Map;
 
 
 import com.openggf.control.InputHandler;
+import com.openggf.editor.FileDialogs;
 import com.openggf.editor.EditorCommand;
 import com.openggf.editor.EditorCommandPalette;
 import com.openggf.editor.persistence.FullLevelExporter;
@@ -366,7 +367,34 @@ public final class EditorProjectWorkspace {
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.water_height_1lbg5tc"), (settings.waterHeight() == null ? UiMessages.text("editor.editor_project_workspace.disabled_5jsqzg") : settings.waterHeight().toString())),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.allowed_team_1v8wstx"), EditorLevelTeams.label(settings.team()))));
         for (Rule rule:Rule.values()) rows.add(new SettingRow(ruleLabel(rule),ruleValue(rule,settings.value(rule))));
+        // The last row, so the ones before it keep their places.
+        if (settings.source() != null && SourceStages.moves(document.metadata().gameId(), settings.source()))
+            rows.add(new SettingRow(UiMessages.text("editor.level_settings.moving_tiles"),
+                    settings.source().movingTiles() ? UiMessages.text("editor.creation.on") : UiMessages.text("editor.creation.off")));
         return rows;
+    }
+
+    private EditorProjectDocument asked;
+    private final java.util.BitSet working = new java.util.BitSet();
+
+    /** Whether a thing of the game works, with its picture, wherever it is placed in the open project when that is played and shared. */
+    public boolean works(int objectId) {
+        if (document == null || document.nativeSource() != null) return true;
+        if (asked != document) {
+            asked = document;
+            working.clear();
+            var stage = SourceStages.of(document);
+            for (int id = 0; id < 256; id++) working.set(id, SourceStages.worksAnywhere(host.currentModule(), document.metadata().objectZoneSet(), stage, id));
+        }
+        return working.get(objectId);
+    }
+
+    /** Whether the game cycles this colour of the open level in play. One that the creator changed stays as it is. */
+    public boolean colorMoves(int line, int color) {
+        if (document == null) return false;
+        int bit = 1 << color;
+        return (SourceStages.colorsInMotion(document.metadata().gameId(), document.metadata().settings())[line] & bit) != 0
+                && (com.openggf.level.LevelObjectArt.changedColors(document.level())[line] & bit) == 0;
     }
 
     public void stepSetting(int row, int direction) {
@@ -392,6 +420,10 @@ public final class EditorProjectWorkspace {
                 value = value.withTeam(choices.get(Math.floorMod(index + Integer.signum(direction), choices.size())).team());
             }
             default -> {
+                if (row - 4 == Rule.values().length) {
+                    value = value.withSource(value.source().withMovingTiles(!value.source().movingTiles()));
+                    break;
+                }
                 Rule rule=Rule.values()[row-4];
                 if (rule==Rule.WIND && value.value(Rule.WEATHER)!=1 && value.value(Rule.WEATHER)!=2) {
                     host.status(UiMessages.text("editor.creation.wind_needs_weather"));
@@ -435,17 +467,26 @@ public final class EditorProjectWorkspace {
                     menu.close();
                 }));
         menu.setSubtitle(UiMessages.text("editor.editor_project_workspace.png_and_sheet_yaml_must_both_be_inside_the_chosen_folde_1wj2uyj"));
+        menu.setFileChoice("folder", FileDialogs.Kind.FOLDER, "");
+        menu.setFileChoice("png", FileDialogs.Kind.OPEN, UiMessages.text("editor.desktop.files.pictures"), "png");
+        menu.setFileChoice("sheet", FileDialogs.Kind.OPEN, "", "yaml", "yml");
     }
 
     /** A shared import can stage another host before validation; cancellation restores this document's view. */
     public void restoreView() { if (!menu.isOpen()) host.menuClosed(document); }
 
-    public boolean update(InputHandler input) {
+    public boolean update(InputHandler input) { return watching(() -> menu.update(input)); }
+
+    /** Runs a step that may close the page, and gives the level its view back when it does. */
+    public boolean watching(java.util.function.BooleanSupplier step) {
         boolean wasOpen = menu.isOpen();
-        boolean owned = menu.update(input);
+        boolean owned = step.getAsBoolean();
         if (wasOpen && !menu.isOpen()) host.menuClosed(document);
         return owned;
     }
+
+    /** Keeps the open project's unsaved work in a recovery copy right now. Returns false when there is some and it could not be kept. */
+    public boolean rescue() { return document == null || !document.isModified() || safety.rescue(document, System.currentTimeMillis()); }
 
     /** Every project command, including its own two playtest entry points. */
     public List<EditorCommandPalette.HostCommand> commands() {
@@ -485,7 +526,7 @@ public final class EditorProjectWorkspace {
         menu.showCustom(UiMessages.text("editor.welcome.hub.title"),
                 new ProjectHubScreen(recent, recoveries, trashCount, new ProjectHubScreen.Callbacks() {
                     @Override public void onNewProject() { beforeReplace(EditorProjectWorkspace.this::openNewProjectWizard); }
-                    @Override public void onOpenFile() { beforeReplace(EditorProjectWorkspace.this::openProjectForm); }
+                    @Override public void onOpenFile() { beforeReplace(() -> openProjectForm(EditorProjectWorkspace.this::openHub)); }
                     @Override public void onOpenProject(ProjectHubIndex.ProjectEntry entry) {
                         if (!entry.reachable() && !Files.isRegularFile(entry.path())) {
                             openHubCardOptions(entry);
@@ -875,7 +916,7 @@ public final class EditorProjectWorkspace {
             actions.add(importLevel);
         }
         actions.add(action(UiMessages.text("editor.editor_project_workspace.new_blank_level_12gxxco"), UiMessages.text("editor.menu.editor_project_workspace.choose_a_game_zone_and_act_to_start_from"), () -> beforeReplace(this::chooseGame)));
-        actions.add(action(UiMessages.text("editor.editor_project_workspace.open_project_10m6ezn"), UiMessages.text("editor.menu.editor_project_workspace.load_a_saved_ogfproject_file"), () -> beforeReplace(this::openProjectForm)));
+        actions.add(action(UiMessages.text("editor.editor_project_workspace.open_project_10m6ezn"), UiMessages.text("editor.menu.editor_project_workspace.load_a_saved_ogfproject_file"), () -> beforeReplace(() -> openProjectForm(null))));
         if (document == null) actions.add(importLevel);
         if (document == null && host.nativeLayoutAvailable())
             actions.add(action(UiMessages.text("editor.editor_project_workspace.clone_native_layout_as_project_1yhjycb"), UiMessages.text("editor.menu.editor_project_workspace.copy_the_level_on_screen_into_a_new_project"), () -> io(host::cloneNativeLayout)));
@@ -945,7 +986,8 @@ public final class EditorProjectWorkspace {
                         ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(level.getZoneIndex())).name()) : null;
         var metadata = new EditorProjectMetadata(module.getGameId(), adoptedName(module, zone, act),
                 zone, act, host.sourceFingerprint(), start[0], start[1], level.getMinX(), level.getMaxX(),
-                level.getMinY(), level.getMaxY(), exportMusic(zones.getMusicReference(zone, act)), family);
+                level.getMinY(), level.getMaxY(), exportMusic(zones.getMusicReference(zone, act)), family,
+                SourceStages.settings(module, level, zone, act, true));
         var imported = EditorProjectDocument.cloneLevel(metadata, level);
         imported.setCreations(com.openggf.level.LevelCreations.library(level));
         imported.setLooks(com.openggf.level.LevelCreations.looks(level));
@@ -1010,7 +1052,9 @@ public final class EditorProjectWorkspace {
                     int maxY = Math.max(0, blank.getMap().getHeight() * blank.getBlockPixelSize() - 224);
                     var metadata = new EditorProjectMetadata(module.getGameId(), values.get("name"), zone, act,
                             host.sourceFingerprint(), Math.min(64, maxX), Math.min(64, maxY), 0, maxX, 0, maxY,
-                            exportMusic(module.getZoneRegistry().getMusicReference(zone, act)), family);
+                            exportMusic(module.getZoneRegistry().getMusicReference(zone, act)), family,
+                            SourceStages.settings(module, library, zone, act, false));
+                    SourceStages.settleColors(blank, metadata);
                     var doc = EditorProjectDocument.create(metadata, blank);
                     var updatedMeta = EditorStarterTemplates.applyZoneBackground(
                             module, rawLibrary, library, zone, act, doc.level(), doc.metadata());
@@ -1027,9 +1071,13 @@ public final class EditorProjectWorkspace {
                         source.metadata().withName(values.get("name"))))));
     }
 
-    private void openProjectForm() {
+    /** {@code onBack}: the page to return to without a file, or null to close. */
+    private void openProjectForm(Runnable onBack) {
         menu.showForm(UiMessages.text("editor.editor_project_workspace.open_editor_project_ewokws"), List.of(path("path", UiMessages.text("editor.editor_project_workspace.project_mexp15"), "projects/")), UiMessages.text("editor.editor_project_workspace.open_1gtii"), values ->
-                openSavedProjectWithRecoveryCheck(Path.of(values.get("path")), this::openProjectForm, false));
+                openSavedProjectWithRecoveryCheck(Path.of(values.get("path")), () -> openProjectForm(onBack), false));
+        menu.setFileChoice("path", FileDialogs.Kind.OPEN, UiMessages.text("editor.desktop.files.projects"), "ogfproject");
+        menu.onBack(onBack);
+        menu.chooseNow("path");
     }
 
     /** Opens an already validated import through the same unsaved-document barrier as the project menu. */
@@ -1123,6 +1171,8 @@ public final class EditorProjectWorkspace {
                     }
                     host.status(UiMessages.text("editor.editor_project_workspace.imported_save_it_as_a_new_editor_project_15lojpa", Map.of("value0", String.valueOf(supplied))));
                 }));
+        menu.setFileChoice("path", FileDialogs.Kind.OPEN, "", "json");
+        menu.chooseNow("path");
     }
 
     private boolean taught(EditorProjectDocument project) { return lessons != null && lessons.about(project); }
@@ -1189,12 +1239,14 @@ public final class EditorProjectWorkspace {
         }
         menu.showForm(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), List.of(path("path", UiMessages.text("editor.editor_project_workspace.project_file_hacc3n"), initial)), UiMessages.text("editor.editor_project_workspace.save_1j2ql"), values -> {
             Path target = projectPath(values.get("path"));
-            if (Files.exists(target) && !target.equals(current.path())) {
+            if (Files.exists(target) && !target.equals(current.path()) && !menu.mayReplace(target)) {
                 menu.showActions(UiMessages.text("editor.editor_project_workspace.replace_existing_project_1euwzan"), List.of(action(UiMessages.text("editor.editor_project_workspace.choose_another_path_160r4a3"), UiMessages.text("editor.menu.editor_project_workspace.keep_the_existing_file"), () -> saveAsThen(next)),
                         action(UiMessages.text("editor.editor_project_workspace.replace_this_file_1t15oaa"), UiMessages.text("editor.menu.editor_project_workspace.overwrites_the_existing_file"), () -> persist(target, current, next))));
                 menu.setSubtitle(target.toString());
             } else persist(target, current, next);
         });
+        menu.setFileChoice("path", FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.projects"), "ogfproject");
+        menu.chooseNow("path");
     }
 
     private void persist(Path path, EditorProjectDocument current, Runnable next) {
@@ -1296,6 +1348,8 @@ public final class EditorProjectWorkspace {
             recordLevelShared();
             host.status(UiMessages.text("editor.editor_project_workspace.exported_6a0trk", Map.of("value0", String.valueOf(result.directory()))));
         }));
+        menu.setNewFolderChoice("path", slug(current.metadata().name()));
+        menu.chooseNow("path");
     }
 
     private void exportNativeProject(EditorProjectDocument current) {
@@ -1309,6 +1363,8 @@ public final class EditorProjectWorkspace {
             host.status(UiMessages.text("editor.editor_project_workspace.exported_6a0trk",
                     Map.of("value0", destination.toString())));
         }));
+        menu.setFileChoice("path", FileDialogs.Kind.SAVE, "", "zip");
+        menu.chooseNow("path");
     }
 
     public void applyCampaign(EditorProjectDocument expected, EditorCampaign value) {
@@ -1327,12 +1383,18 @@ public final class EditorProjectWorkspace {
         var current = requireDocument();
         var actions = new ArrayList<EditorProjectMenu.Action>();
         var paths = current.metadata().campaign().projectPaths();
-        actions.add(action(UiMessages.text("editor.editor_project_workspace.add_level_to_sequence_1wfny2z"), () -> menu.showForm(UiMessages.text("editor.editor_project_workspace.add_campaign_level_2sku7n"), List.of(
-                path("level", UiMessages.text("editor.editor_project_workspace.relative_project_path_kcm5j4"), current.path() == null ? "level.ogfproject" : current.path().getFileName().toString())),
-                UiMessages.text("editor.editor_project_workspace.append_level_75vry"), values -> {
-                    var list = new ArrayList<>(paths); list.add(values.get("level"));
-                    applyCampaign(current, new EditorCampaign(list)); campaign();
-                })));
+        actions.add(action(UiMessages.text("editor.editor_project_workspace.add_level_to_sequence_1wfny2z"), () -> {
+            menu.showForm(UiMessages.text("editor.editor_project_workspace.add_campaign_level_2sku7n"), List.of(
+                    path("level", UiMessages.text("editor.editor_project_workspace.relative_project_path_kcm5j4"), current.path() == null ? "level.ogfproject" : current.path().getFileName().toString())),
+                    UiMessages.text("editor.editor_project_workspace.append_level_75vry"), values -> {
+                        var list = new ArrayList<>(paths); list.add(values.get("level"));
+                        applyCampaign(current, new EditorCampaign(list)); campaign();
+                    });
+            if (current.path() == null) return;
+            // Levels of a campaign are named from the folder of this project.
+            menu.setFileChoiceFrom(current.path().toAbsolutePath().normalize().getParent(), "level",
+                    UiMessages.text("editor.desktop.files.projects"), "ogfproject");
+        }));
         for (int i = 0; i < paths.size(); i++) { int index = i;
             actions.add(action((i + 1) + ". " + paths.get(i), () -> campaignLevel(current, index)));
         }
@@ -1412,6 +1474,7 @@ public final class EditorProjectWorkspace {
                     host.status(UiMessages.text("editor.editor_project_workspace.exported_campaign_levels_to_jy6a7q", Map.of("value0", String.valueOf(result.levels()), "value1", String.valueOf(result.outputJar()))));
                 }));
         menu.setSubtitle(UiMessages.text("editor.editor_project_workspace.other_projects_use_their_saved_state_every_level_must_u_i7hggm"));
+        menu.setFileChoice("path", FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.shared"), "jar");
     }
 
     public void requestClose() { beforeReplace(() -> { var closing = document; host.closeDocument(); safety.clearRecoveryFor(closing); playtestTrail.clear(); document = null; lessons = null; }); }

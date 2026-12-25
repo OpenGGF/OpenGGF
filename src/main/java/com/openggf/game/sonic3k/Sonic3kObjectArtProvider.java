@@ -21,6 +21,7 @@ import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlasRange;
+import com.openggf.level.AuthoredRules;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.Palette;
@@ -217,20 +218,10 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
         // Reuse the ROM-only, non-publishing builder already used by scene backdrops.
         // A project library is complete art, not the intro's temporary frontend VRAM residency.
         Rom rom = GameServices.rom().getRom();
-        Level library = new Sonic3k(rom).buildDetachedLevel(level.getZoneIndex(), currentActIndex, Sonic3kLoadBootstrap.Mode.SKIP_INTRO);
-        showAnimatedTiles(library, RomByteReader.fromRom(rom), level.getZoneIndex(), currentActIndex);
+        var library = new Sonic3k(rom).buildDetachedLevel(level.getZoneIndex(), currentActIndex,
+                Sonic3kLoadBootstrap.Mode.SKIP_INTRO);
+        library.primeDetachedAnimation(Sonic3kPatternAnimator.scriptsOf(RomByteReader.fromRom(rom), level.getZoneIndex(), currentActIndex));
         return library;
-    }
-
-    /** Animated tiles are only numbers in the zone's own art until their first frame takes their place, as it does on load. */
-    private static void showAnimatedTiles(Level library, RomByteReader reader, int zone, int act) {
-        int address = Sonic3kPatternAnimator.resolveAniPlcAddr(zone, act);
-        // Sandopolis never runs the list it is given.
-        if (address < 0 || zone == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_SOZ) return;
-        Pattern[] tiles = new Pattern[library.getPatternCount()];
-        for (int i = 0; i < tiles.length; i++) tiles[i] = library.getPattern(i);
-        for (var script : com.openggf.level.animation.AniPlcParser.parseScripts(reader, address)) script.primeInto(tiles);
-        for (int i = 0; i < tiles.length; i++) if (tiles[i] != library.getPattern(i)) library.getPattern(i).copyFrom(tiles[i]);
     }
     @Override public ObjectSpriteSheet loadLookSheet(String key) throws IOException {
         for (int zone = 0; zone < Sonic3kZoneIds.MAIN_ZONE_COUNT; zone++) {
@@ -317,7 +308,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
         loadInvincibilityStarArt();
 
         // Get act index from LevelManager (available during level load)
-        currentActIndex = GameServices.level().getCurrentAct();
+        currentActIndex = AuthoredRules.homeAct(GameServices.level());
         scheduleEnemyKosArt(zoneIndex, currentActIndex);
         issueRuntimeArtAdmissionLease(RuntimeArtAdmissionOwnerKind.TITLE_OWNER);
         Sonic3kPlcArtRegistry.ZoneArtPlan plan =
@@ -1321,7 +1312,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
 
     private void reloadStandaloneRegistryForActTransition(int zoneIndex) {
         // Refresh act index from LevelManager (act has changed since initial load)
-        currentActIndex = GameServices.level().getCurrentAct();
+        currentActIndex = AuthoredRules.homeAct(GameServices.level());
 
         // Get the new act's art plan and reload standalone entries.
         // Shared entries (explosion, monitor, shields, etc.) are already loaded
@@ -1428,7 +1419,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
 
         // Refresh act index from LevelManager — required for act transitions
         // (e.g. AIZ1→AIZ2 seamless reload) where the act changed after initial load.
-        currentActIndex = GameServices.level().getCurrentAct();
+        currentActIndex = AuthoredRules.homeAct(GameServices.level());
 
         PreparedLevelArt prepared = level instanceof Sonic3kLevel s3kLevel
                 ? s3kLevel.takePreparedLevelArt()

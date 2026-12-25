@@ -57,6 +57,8 @@ public final class EditorProjectStore {
     /** Everything a project file holds, captured so a background thread can write or draw it. */
     public record Snapshot(
             EditorProjectMetadata metadata,
+            /* The stage it was made from as it is played, with the colours that stay as they are; null for none. */
+            com.openggf.game.modzone.ModLevelSettings.SourceStage stage,
             EditorProjectLevel level,
             EditorProjectAssets assets,
             com.openggf.game.internal.NativeProjectSource nativeSource,
@@ -80,7 +82,7 @@ public final class EditorProjectStore {
     /** Captures an immutable snapshot on the calling thread without altering the document's save state. */
     public static Snapshot captureSnapshot(EditorProjectDocument document) {
         Objects.requireNonNull(document, "document");
-        return new Snapshot(document.metadata(), document.snapshot(), document.assets(),
+        return new Snapshot(document.metadata(), document.playSettings().source(), document.snapshot(), document.assets(),
                 document.nativeSource(), document.media(), document.creations(), document.looks(), document.shelf(), document.originPath());
     }
 
@@ -91,7 +93,11 @@ public final class EditorProjectStore {
 
     private byte[] encode(Snapshot snapshot) throws IOException {
         com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(snapshot.level().getObjects(), snapshot.creations());
-        Payload payload = new Payload(MetadataState.capture(snapshot.metadata()), EditorProjectState.capture(snapshot.level()),
+        // The colours that stay as they are go along: a project that is shared from its file has nothing to compare its own with.
+        var stage = snapshot.stage();
+        var metadata = stage == null || !stage.movingTiles() ? snapshot.metadata()
+                : snapshot.metadata().withSettings(snapshot.metadata().settings().withSource(stage));
+        Payload payload = new Payload(MetadataState.capture(metadata), EditorProjectState.capture(snapshot.level()),
                 snapshot.assets(), snapshot.nativeSource(),
                 snapshot.media().isEmpty() ? null : EditorProjectMedia.toJson(snapshot.media()),
                 snapshot.creations().isEmpty() ? null

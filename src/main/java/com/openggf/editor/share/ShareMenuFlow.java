@@ -1,5 +1,6 @@
 package com.openggf.editor.share;
 
+import com.openggf.editor.FileDialogs;
 import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.editor.project.EditorCampaignExportService;
 import com.openggf.editor.project.EditorProjectDocument;
@@ -219,22 +220,26 @@ public final class ShareMenuFlow {
             String author = values.get("author");
             String description = values.get("description");
             boolean allowRemix = yesValue.equals(values.get("remix"));
-            String fileName = LevelShareService.sanitiseFileName(title) + ".jar";
-            Path outputJar = host.exportsDirectory().resolve(fileName);
-            var request = new LevelShareService.ShareRequest(
-                    title, author, description, allowRemix, outputJar, coverRef.get());
-            try {
-                LevelShareService.ShareResult result = bundle
-                        ? shareService.shareBundle(bundleProjects, request, host.currentModule())
-                        : shareService.shareLevel(document, request, host.currentModule());
-                host.levelShared();
-                String savedSummary = description == null || description.isBlank() ? title.strip() : description.strip();
-                prefs.save(snapshot.remember(projectKey,
-                        new SharePreferences.Entry(title.strip(), author.strip(), savedSummary, allowRemix)));
-                showShareResult(result, false);
-            } catch (IOException failure) {
-                throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
-            }
+            Path usual = host.exportsDirectory().resolve(LevelShareService.sanitiseFileName(title) + ".jar");
+            java.util.function.Consumer<Path> share = outputJar -> {
+                var request = new LevelShareService.ShareRequest(
+                        title, author, description, allowRemix, outputJar, coverRef.get());
+                try {
+                    LevelShareService.ShareResult result = bundle
+                            ? shareService.shareBundle(bundleProjects, request, host.currentModule())
+                            : shareService.shareLevel(document, request, host.currentModule());
+                    host.levelShared();
+                    String savedSummary = description == null || description.isBlank() ? title.strip() : description.strip();
+                    prefs.save(snapshot.remember(projectKey,
+                            new SharePreferences.Entry(title.strip(), author.strip(), savedSummary, allowRemix)));
+                    showShareResult(result, false);
+                } catch (IOException failure) {
+                    throw new ShareUserMessages.UserFacingException(ShareUserMessages.toUserMessage(failure), failure);
+                }
+            };
+            // A desktop asks where the file goes; elsewhere it goes to the folder for shared levels.
+            var where = FileDialogs.Request.at(FileDialogs.Kind.SAVE, usual, true, UiMessages.text("editor.desktop.files.shared"), List.of("jar"));
+            if (!menu.askForFile(where, share, () -> share.accept(usual))) share.accept(usual);
         });
         menu.setValueLabels("remix", Map.of(
                 yesValue, UiMessages.text("share.form.yes"),
@@ -578,9 +583,9 @@ public final class ShareMenuFlow {
             Path startDir = current.path().toAbsolutePath().normalize().getParent();
             host.menu().openPathBrowser(
                     startDir.toString(),
-                    true,
                     UiMessages.text("share.music.browse_title"),
                     UiMessages.text("share.music.browse_hint"),
+                    UiMessages.text("editor.desktop.files.music"), List.of("wav", "ogg"),
                     picked -> openCustomTrackOptions(current, picked, null));
         });
     }

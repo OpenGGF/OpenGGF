@@ -360,11 +360,7 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
             return;
         }
 
-        // Offs_AniPLC names LRZ1 for both SOZ acts, but AnimateTiles_SOZ1/2
-        // return directly: neither invokes AnimateTiles_DoAniPLC. Loading that
-        // unused list would replace static SOZ art at $350-$357 with lava flames.
-        List<AniPlcScriptState> parsedScripts = zoneIndex == 0x08
-                ? List.of() : AniPlcParser.parseScripts(reader, aniPlcAddr);
+        List<AniPlcScriptState> parsedScripts = regularScriptsOf(reader, zoneIndex, actIndex);
         this.lbzRegularScriptCount = parsedScripts.size();
         if (zoneIndex == 0x06 && actIndex == 0) {
             List<AniPlcScriptState> specScripts = AniPlcParser.parseScripts(reader,
@@ -2409,7 +2405,24 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
         }
     }
 
-    /** {@code Offs_AniFunc}'s AniPLC list for a zone/act, or -1; also read by {@link Sonic3kZoneArt}. */
+    /** All the scripts that animate a stage's tiles; also read by {@link Sonic3kZoneArt}. */
+    static List<AniPlcScriptState> scriptsOf(RomByteReader reader, int zoneIndex, int actIndex) {
+        var scripts = new ArrayList<>(regularScriptsOf(reader, zoneIndex, actIndex));
+        if (zoneIndex == Sonic3kZoneIds.ZONE_LBZ && actIndex == 0) {
+            scripts.addAll(AniPlcParser.parseScripts(reader, Sonic3kConstants.ANIPLC_LBZ_SPEC_ADDR));
+        }
+        return scripts;
+    }
+
+    private static List<AniPlcScriptState> regularScriptsOf(RomByteReader reader, int zoneIndex, int actIndex) {
+        int addr = resolveAniPlcAddr(zoneIndex, actIndex);
+        // Offs_AniPLC names LRZ1 for both SOZ acts, but AnimateTiles_SOZ1/2
+        // return directly: neither invokes AnimateTiles_DoAniPLC. Loading that
+        // unused list would replace static SOZ art at $350-$357 with lava flames.
+        return addr < 0 || zoneIndex == Sonic3kZoneIds.ZONE_SOZ ? List.of() : AniPlcParser.parseScripts(reader, addr);
+    }
+
+    /** {@code Offs_AniFunc}'s AniPLC list for a zone/act, or -1. */
     static int resolveAniPlcAddr(int zoneIndex, int actIndex) {
         return switch (zoneIndex) {
             case 0 -> actIndex == 0

@@ -5,6 +5,7 @@ import com.openggf.serialization.EngineMappers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.openggf.editor.project.SourceStages;
 import com.openggf.game.ModKeySyntax;
 import com.openggf.game.GameId;
 import com.openggf.game.modzone.*;
@@ -19,6 +20,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
+import com.openggf.level.objects.creation.LookSet;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -199,6 +201,7 @@ public final class FullLevelExporter {
         int count=level.getChunkCount(); int[] primary=new int[count],secondary=new int[count];
         for(int i=0;i<count;i++) { primary[i]=level.getChunk(i).getSolidTileIndex(); secondary[i]=level.getChunk(i).getSolidTileAltIndex(); }
         boolean s3k=request.gameId()==GameId.S3K;
+        int[] moving=SourceStages.colorsInMotion(request.gameId(),request.settings());
         byte[][] lines=s3k ? new byte[0][] : new byte[4][32];
         if(!s3k) {
             byte[] paletteBytes=palettes(level);
@@ -212,7 +215,7 @@ public final class FullLevelExporter {
                 raw(profiles(level,true),12),raw(profiles(level,false),12),raw(angles(level),12),primary,secondary,
                 lines,s3k?Optional.of(new ModZoneHostMetadata(request.objectZoneSet())):Optional.empty(),
                 s3k?paletteClaims(level):List.of(),canonicalObjects(level),level.getRings(),
-                level.getPatternCount(),count,level.getBlockCount(),request.settings(),creationsInPlay(level,request.gameId()), com.openggf.level.LevelCreations.looks(level));
+                level.getPatternCount(),count,level.getBlockCount(),request.settings(),creationsInPlay(level,request.gameId(),moving), looksInPlay(level,moving));
         if(request.gameId()!=null) {
             ModZoneAdapter adapter = com.openggf.game.GameModuleRegistry
                     .createStockModule(request.gameId()).getModZoneAdapter();
@@ -268,7 +271,7 @@ public final class FullLevelExporter {
                     }
                 }
             }
-        for (var sprite : creationsInPlay(level,GameId.S3K).creations()) {
+        for (var sprite : creationsInPlay(level,GameId.S3K,NO_COLORS).creations()) {
             if (sprite.usesCustomPalette() || sprite.palette() == 0) continue;
             int colors = usedColors(sprite);
             for (int color = 1; color < 16; color++)
@@ -291,24 +294,22 @@ public final class FullLevelExporter {
         return List.copyOf(claims);
     }
 
+    private static final int[] NO_COLORS = new int[4];
+
     /**
-     * The level's sprites as an exported level has them. Sonic 3 & Knuckles keeps some colours of the second line
-     * for its score, so a sprite drawn with one of them takes a copy of the line along and looks as it was drawn.
+     * The level's sprites as an exported level has them. The game keeps some of the level's colours to itself: Sonic 3 &
+     * Knuckles needs some of the second line for its score, and a copied stage goes on cycling the colours in
+     * {@code moving}. A sprite drawn with one of them takes a copy of the line along and looks as it was drawn.
      */
-    private static CreationLibrary creationsInPlay(MutableLevel level, GameId game) {
+    private static CreationLibrary creationsInPlay(MutableLevel level, GameId game, int[] moving) {
         var library = com.openggf.level.LevelCreations.library(level);
-        if (game != GameId.S3K || library.creations().stream().noneMatch(FullLevelExporter::sharesScoreColors)) return library;
+        if (library.creations().stream().noneMatch(sprite -> sharesGameColors(sprite, game, moving))) return library;
         var palettes = new ArrayList<>(library.palettes());
         var used = library.usedPalettes();
         var sprites = new ArrayList<CreationDefinition>();
         for (var sprite : library.creations()) {
-            if (!sharesScoreColors(sprite)) continue;
-            int[] words = new int[CreationPalette.SIZE];
-            for (int color = 1; color < words.length; color++) {
-                Palette.Color c = level.getPalette(sprite.palette()).getColor(color);
-                words[color] = CreationPalette.nearest(Byte.toUnsignedInt(c.r) << 16 | Byte.toUnsignedInt(c.g) << 8 | Byte.toUnsignedInt(c.b));
-            }
-            int palette = CreationLibrary.takePalette(palettes, used, new CreationPalette("Level line " + (sprite.palette() + 1), words));
+            if (!sharesGameColors(sprite, game, moving)) continue;
+            int palette = CreationLibrary.takePalette(palettes, used, lineOf(level, sprite.palette()));
             // With every set in use it stays in the level's line, and the level check says what that means.
             if (palette >= 0) sprites.add(sprite.withPalette(palette));
         }
@@ -317,7 +318,43 @@ public final class FullLevelExporter {
 
     /** Sprites that show the score's colours in play because the project has no colour set left for them. */
     public static List<CreationDefinition> inScoreColors(MutableLevel level, GameId game) {
-        return game != GameId.S3K ? List.of() : creationsInPlay(level, game).creations().stream().filter(FullLevelExporter::sharesScoreColors).toList();
+        return game != GameId.S3K ? List.of() : creationsInPlay(level, game, NO_COLORS).creations().stream().filter(FullLevelExporter::sharesScoreColors).toList();
+    }
+
+    /** Those of the colours in {@code moving} that sprites are drawn with for which the project has no colour set left. */
+    public static int[] spriteColorsWithoutRoom(MutableLevel level, GameId game, int[] moving) {
+        int[] shared = new int[4];
+        for (var sprite : creationsInPlay(level, game, moving).creations())
+            if (sharesGameColors(sprite, null, moving)) shared[sprite.palette()] |= usedColors(sprite) & moving[sprite.palette()];
+        return shared;
+    }
+
+    private static boolean sharesGameColors(CreationDefinition sprite, GameId game, int[] moving) {
+        return game == GameId.S3K && sharesScoreColors(sprite)
+                || !sprite.usesCustomPalette() && moving[sprite.palette()] != 0 && (usedColors(sprite) & moving[sprite.palette()]) != 0;
+    }
+
+    /** A colour set of its own that looks like a line of the level. */
+    private static CreationPalette lineOf(MutableLevel level, int line) {
+        int[] words = new int[CreationPalette.SIZE];
+        for (int color = 1; color < words.length; color++) {
+            Palette.Color c = level.getPalette(line).getColor(color);
+            words[color] = CreationPalette.nearest(Byte.toUnsignedInt(c.r) << 16 | Byte.toUnsignedInt(c.g) << 8 | Byte.toUnsignedInt(c.b));
+        }
+        return new CreationPalette("Level line " + (line + 1), words);
+    }
+
+    /** The redrawn things of the game. One that was painted with a colour in {@code moving} is shown in a copy of its line, too. */
+    private static LookSet looksInPlay(MutableLevel level, int[] moving) {
+        var looks = com.openggf.level.LevelCreations.looks(level);
+        for (var entry : looks.entries().entrySet()) {
+            var sheet = LevelObjectArt.sheets(level).get(entry.getKey());
+            if (sheet == null || entry.getValue().colors() != null) continue;
+            int line = LevelObjectArt.line(sheet), used = 0;
+            for (var pose : entry.getValue().poses().values()) for (int change : pose.changes()) used |= 1 << (change & 15);
+            if ((used & moving[line]) != 0) looks = looks.with(entry.getKey(), new LookSet.Look(entry.getValue().poses(), lineOf(level, line)));
+        }
+        return looks;
     }
 
     private static boolean sharesScoreColors(CreationDefinition sprite) {
@@ -359,9 +396,10 @@ public final class FullLevelExporter {
 
     private ObjectNode metadata(MutableLevel level, ExportRequest r) {
         ObjectNode root = JSON.createObjectNode();
-        var looks = com.openggf.level.LevelCreations.looks(level);
+        int[] moving = SourceStages.colorsInMotion(r.gameId(), r.settings());
+        var looks = looksInPlay(level, moving);
         if (!looks.entries().isEmpty()) root.set("looks", com.openggf.level.objects.creation.LookJson.write(looks));
-        if (!com.openggf.level.LevelCreations.library(level).isEmpty()) root.set("creations", com.openggf.level.objects.creation.CreationLibraryJson.toJson(creationsInPlay(level,r.gameId())));
+        if (!com.openggf.level.LevelCreations.library(level).isEmpty()) root.set("creations", com.openggf.level.objects.creation.CreationLibraryJson.toJson(creationsInPlay(level,r.gameId(),moving)));
         if (!r.settings().equals(ModLevelSettings.DEFAULT))
             root.set("settings", ModLevelSettingsJson.toJson(r.settings()));
         root.put("formatVersion", r.gameId()==GameId.S3K ? 2 : 1); root.put("zoneName", r.zoneName());

@@ -563,6 +563,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				var project = editorProjects.document();
 				return project != null && project.path() != null ? project.path().toAbsolutePath().getParent() : PlatformRuntime.storage().projects().toAbsolutePath();
 			}
+			public Path recoveryFolder() { return editorProjects.hubIndex().hubRoot().resolve("scenes"); }
 			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
 			public void validate(com.openggf.stageplay.StageplayDocument document, Path root) throws IOException { stageplaySession.validate(document, root); }
 			public com.openggf.stageplay.StageplayTimeline.Frame resolvePreview(com.openggf.stageplay.StageplayDocument document, Path root, int frame) throws IOException { return stageplaySession.resolvePreview(document, root, frame); }
@@ -746,21 +747,37 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return roms;
 	}
 
+	/** While one of the computer's own file windows is open, the editor waits for it. */
+	private boolean updateFileDialog(InputHandler input) {
+		var windows = editorChrome == null ? null : editorChrome.fileDialogs();
+		return windows != null && windows.tick(input);
+	}
+
 	private boolean updateEditorProjectMenus(InputHandler input) {
 		if (crashBoundary.update(input)) return true;
 		if (contentImportScreen.isOpen()) return contentImportScreen.update(input);
 		if (stageplay.menu().isOpen()) {
-			if (editorChromeActive && chromeOwnsStageplayMenu()) editorChrome.update(input);
-			else stageplay.tick(input);
+			if (!updateFileDialog(input)) {
+				if (editorChromeActive && chromeOwnsStageplayMenu()) editorChrome.update(input);
+				else stageplay.tick(input);
+			}
 			if (!stageplay.menu().isOpen() && !editorProjects.menu().isOpen() && editorQuitView != null) restoreEditorQuitView();
 			return true;
 		}
 		if (routeTapes.menu().isOpen()) {
-			if (editorChromeActive && chromeOwnsRouteTapeMenu()) editorChrome.update(input);
-			else routeTapes.tick(input);
+			if (!updateFileDialog(input)) {
+				if (editorChromeActive && chromeOwnsRouteTapeMenu()) editorChrome.update(input);
+				else routeTapes.tick(input);
+			}
 			return true;
 		}
-		return editorProjects.update(input);
+		return editorProjects.watching(() -> updateFileDialog(input)) || editorProjects.update(input);
+	}
+
+	/** Keeps what the creator has not saved before a fault takes the editor down. Returns false when some of it could not be kept. */
+	private boolean rescueEditorWork() {
+		boolean project = editorProjects.rescue();
+		return stageplay.rescue() && project;
 	}
 
 	private com.openggf.stageplay.StageplayDocument initialStageplayDocument() {
@@ -2643,8 +2660,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		levelEditorController.configureSpawnEditing(registry, editorProjectBaseModule.getObjectPlacementEncoding(),
 				names);
-		var stock = com.openggf.game.modzone.ModZoneStockObjects.of(editorProjectBaseModule);
-		levelEditorController.offerOnly(object -> stock.isDrawnOutsideItsStage(table, object));
 	}
 
 	/** Play in the mod manager: starts the levels of the installed mod {@code modId}. */
@@ -3745,7 +3760,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Engine faults reach the crash page only in a window; tests and tools keep rethrowing. */
 	private Runnable captureEngineFault(RuntimeException failure) {
-		return window == null ? null : crashBoundary.capture(failure);
+		if (window == null) return null;
+		rescueEditorWork();
+		return crashBoundary.capture(failure);
 	}
 
 	private Map<String, java.util.function.Supplier<String>> crashSessionFacts() {
@@ -5195,11 +5212,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				public com.openggf.editor.stageplay.StageplayWorkspace stageplay() { return stageplay; }
 				public com.openggf.editor.route.RouteTapeWorkspace routeTapes() { return routeTapes; }
 				public com.openggf.editor.sprite.SpriteStudioWorkspace spriteStudio() { return spriteStudio; }
+				public boolean rescue() { return rescueEditorWork(); }
 				public void dispatch(EditorInputHandler.Action action) { editorInputHandler.handleAction(action); }
 				public java.util.List<com.openggf.editor.EditorCommandPalette.HostCommand> commands() {
 					return com.openggf.editor.EditorCommandPalette.forController(levelEditorController).extraCommands();
 				}
 			}, size.width() > 0 ? framebuffer.width() / (float) size.width() : 1f);
+			for (var menu : java.util.List.of(editorProjects.menu(), stageplay.menu(), routeTapes.menu()))
+				menu.useFileDialogs(() -> editorChrome == null ? null : editorChrome.fileDialogs());
 		} catch (Exception failure) {
 			throw new IllegalStateException("Editor window chrome failed to initialise", failure);
 		}

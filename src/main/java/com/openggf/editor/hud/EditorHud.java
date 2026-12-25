@@ -40,6 +40,7 @@ import static org.lwjgl.glfw.GLFW.*;
  * Q (tools), F1 (menu) and 1-0 (hotbar). All edits dispatch the existing controller actions.
  */
 public final class EditorHud {
+    private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(EditorHud.class.getName());
     public enum LibraryKind { BLOCK, CHUNK, PATTERN, OBJECT, STAMP, NONE }
     enum Modal { NONE, LIBRARY, WHEEL, MENU, PROPERTIES, PALETTE, SETTINGS, OVERVIEW }
 
@@ -294,7 +295,7 @@ public final class EditorHud {
         switch (hit.kind()) {
             case HIT_PROMPT -> {
                 Runnable action = hit.index() < shownPrompts.size() ? shownPrompts.get(hit.index()).action() : null;
-                if (action != null && !right) { action.run(); contentChanged = true; }
+                if (action != null && !right) { attempt(action); contentChanged = true; }
             }
             case HIT_DETAILS -> { if (!right) openDetails(); }
             case HIT_BAR -> pressBar(Bar.values()[hit.index()], right);
@@ -699,7 +700,7 @@ public final class EditorHud {
     private void useTool() {
         if (wheelSlot < 0 || wheelSlot >= wheelItems.size()) return;
         if (!wheelItems.get(wheelSlot).stays()) closeModal();
-        wheelItems.get(wheelSlot).action().run();
+        attempt(wheelItems.get(wheelSlot).action());
         contentChanged = true;
     }
 
@@ -1106,10 +1107,21 @@ public final class EditorHud {
         }
     }
 
+    /** A command that cannot be carried out says why, and the project stays open as it is. */
+    private void attempt(Runnable command) {
+        try { command.run(); }
+        catch (IllegalStateException | IllegalArgumentException | UnsupportedOperationException | java.io.UncheckedIOException
+                | com.openggf.game.modzone.ModZoneRegistrationException refused) {
+            LOGGER.log(java.util.logging.Level.WARNING, "Editor command refused", refused);
+            String reason = refused.getMessage();
+            controller.setStatus(reason == null || reason.isBlank() ? UiMessages.text("editor.hud.command_failed") : reason);
+        }
+    }
+
     private void runMenuItem() {
         MenuItem item = menuItems.get(menuIndex);
         closeModal();
-        if (!item.header()) item.action().run();
+        if (!item.header()) attempt(item.action());
         contentChanged = true;
     }
 

@@ -232,7 +232,7 @@
   "@editor.desktop.region_help": {
     "description": "Help under the area selection buttons of the level editor"
   },
-  "editor.desktop.reset_layout": "Reset the panels",
+  "editor.desktop.reset_layout": "Reset layout",
   "@editor.desktop.reset_layout": {
     "description": "View menu entry that puts the editor's panels back where they started"
   },
@@ -599,5 +599,53 @@
   "editor.desktop.sprites.nothing": "Nothing",
   "@editor.desktop.sprites.nothing": {
     "description": "The first choice where a creator picks which sprite an enemy throws or a machine sends out: it sends nothing"
+  },
+  "editor.desktop.files.waiting": "Choose in the window that opened. Esc goes back.",
+  "@editor.desktop.files.waiting": {
+    "description": "Shown in the editor while the computer's own window for choosing a file is open. Keep the key name Esc"
+  },
+  "editor.desktop.files.projects": "Editor projects",
+  "@editor.desktop.files.projects": {
+    "description": "Names the kind of file in the computer's own window for choosing files: level projects of this editor"
+  },
+  "editor.desktop.files.shared": "Shared levels",
+  "@editor.desktop.files.shared": {
+    "description": "Names the kind of file in the computer's own window for choosing files: levels packed to give to other players"
+  },
+  "editor.desktop.files.pictures": "Pictures",
+  "@editor.desktop.files.pictures": {
+    "description": "Names the kind of file in the computer's own window for choosing files"
+  },
+  "editor.desktop.files.sprites": "Pictures and sprites",
+  "@editor.desktop.files.sprites": {
+    "description": "Names the kind of file in the computer's own window for choosing files: pictures, and sprites somebody shared"
+  },
+  "editor.desktop.files.music": "Music",
+  "@editor.desktop.files.music": {
+    "description": "Names the kind of file in the computer's own window for choosing files"
+  },
+  "editor.desktop.files.scenes": "Stageplay scenes",
+  "@editor.desktop.files.scenes": {
+    "description": "Names the kind of file in the computer's own window for choosing files. Stageplay is the part of the program where scenes are directed"
+  },
+  "editor.desktop.files.screenplays": "Screenplays",
+  "@editor.desktop.files.screenplays": {
+    "description": "Names the kind of file in the computer's own window for choosing files: scenes written as text"
+  },
+  "editor.desktop.fault.title": "The editor has to close",
+  "@editor.desktop.fault.title": {
+    "description": "Title of the page the desktop editor shows when its window toolkit has failed and the program must end."
+  },
+  "editor.desktop.fault.kept": "Something went wrong inside the editor. Anything you had not saved has been kept, and the editor offers it when you open it again.",
+  "@editor.desktop.fault.kept": {
+    "description": "Text under 'The editor has to close' when recovery copies of all unsaved work were written."
+  },
+  "editor.desktop.fault.lost": "Something went wrong inside the editor, and your unsaved changes could not be kept. The files you saved are safe.",
+  "@editor.desktop.fault.lost": {
+    "description": "Text under 'The editor has to close' when a recovery copy of unsaved work could not be written."
+  },
+  "editor.desktop.fault.close": "Close the editor",
+  "@editor.desktop.fault.close": {
+    "description": "Button that ends the program after the editor has failed."
   }
 }

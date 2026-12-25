@@ -86,7 +86,7 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
             throw new IllegalArgumentException("Native-source projects cannot use flat level-directory export; retain the .ogfproject source contract");
         var m = document.metadata();
         return new FullLevelExporter.ExportRequest(output, m.name(), DATA_ZONE_INDEX, LEVEL_INDEX,
-                startX, startY, m.music(), m.gameId(), m.objectZoneSet(), m.settings());
+                startX, startY, m.music(), m.gameId(), m.objectZoneSet(), document.playSettings());
     }
 
     private EditorProjectRuntimeModule(GameModule base, EditorProjectDocument document, int x, int y) throws IOException {

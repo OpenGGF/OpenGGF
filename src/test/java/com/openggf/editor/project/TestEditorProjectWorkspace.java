@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.openggf.editor.project.TestEditorProjectLifecycle.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /** Actual ROM documents with deterministic host I/O faults; gameplay is never mocked. */
 @Isolated
@@ -497,6 +498,62 @@ class TestEditorProjectWorkspace {
         } finally {
             workspace.close();
         }
+    }
+
+    @Test
+    void theHubIsStillThereWhenNoFileWasChosen() throws Exception {
+        var workspace = new EditorProjectWorkspace(start(GameId.S2), temporary);
+        var windows = new com.openggf.editor.FileWindowsForTests();
+        workspace.menu().useFileDialogs(() -> windows);
+        workspace.menu().onShow(shown -> { });
+        try {
+            workspace.openHub();
+            // Up to the row of buttons, whose last one opens a file.
+            pressMenu(workspace, fixture.input, GLFW_KEY_UP);
+            pressMenu(workspace, fixture.input, GLFW_KEY_LEFT);
+            pressMenu(workspace, fixture.input, GLFW_KEY_ENTER);
+            assertTrue(windows.waiting());
+            assertNull(workspace.menu().customPage());
+            windows.none(com.openggf.editor.FileDialogs.None.CANCELLED);
+            assertTrue(workspace.menu().isOpen());
+            assertInstanceOf(com.openggf.editor.welcome.ProjectHubScreen.class, workspace.menu().customPage());
+        } finally {
+            workspace.close();
+        }
+    }
+
+    @Test
+    void openingAndSavingACopyAskTheComputersOwnWindow() throws Exception {
+        var host = start(GameId.S2);
+        var workspace = host.workspace;
+        var windows = new com.openggf.editor.FileWindowsForTests();
+        workspace.menu().useFileDialogs(() -> windows);
+        Path first = temporary.resolve("first.ogfproject"), second = temporary.resolve("second.ogfproject");
+        workspace.saveAs();
+        windows.choose(first);
+        assertFalse(workspace.menu().isOpen());
+        assertEquals(first, workspace.document().path());
+        // The window has asked about replacing a file, so the page does not ask again.
+        Files.writeString(second, "something else");
+        workspace.saveAs();
+        assertEquals("first.ogfproject", windows.last().fileName());
+        windows.choose(second);
+        assertFalse(workspace.menu().isOpen());
+        assertEquals(second, workspace.document().path());
+        // A path that was typed is asked about.
+        workspace.saveAs();
+        windows.none(com.openggf.editor.FileDialogs.None.LEFT);
+        workspace.menu().setValue("path", first.toString());
+        workspace.menu().submit();
+        assertEquals("Replace existing project?", workspace.menu().title());
+        workspace.menu().close();
+
+        workspace.openMenu();
+        choose(workspace, fixture.input, 1);
+        assertEquals(java.util.List.of("ogfproject"), windows.last().endings());
+        windows.choose(first);
+        assertNull(workspace.menu().error());
+        assertEquals(first, workspace.document().path());
     }
 
     /** Faults are at the host I/O boundary; all document libraries, codecs and validation are real. */

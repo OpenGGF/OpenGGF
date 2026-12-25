@@ -6,6 +6,7 @@ import java.util.Map;
 
 
 import com.openggf.control.InputHandler;
+import com.openggf.editor.FileDialogs;
 import com.openggf.control.MenuInput;
 import com.openggf.game.MenuDetailsScreen;
 import com.openggf.game.MenuChrome;
@@ -276,12 +277,105 @@ public final class EditorProjectMenu {
         boolean edited = sections.get(name).stream().anyMatch(key -> !values.get(key).equals(requireField(key).value()));
         return (edited ? UiMessages.text("editor.editor_project_menu.custom_settings_1lw21g2") : sectionSummaries.getOrDefault(name, UiMessages.text("editor.project.more_settings")));
     }
-    /** Native chrome can keep the existing path browser as a reachable field editor. */
+    /** Finds a path with the computer's own window where there is one; every other field opens the shared text editor. */
     public void editField(String key) {
+        if (requireField(key).mode() == MenuTextEditor.Mode.PATH && ask(fileRequest(key), path -> setValue(key, fileValue(key, path)),
+                why -> { if (why == FileDialogs.None.FAILED) typeField(key); })) return;
+        typeField(key);
+    }
+
+    private void typeField(String key) {
         var field = requireField(key); editingKey = key;
         String value = pairs.containsKey(key) ? fieldView(field).display() : values.get(key);
         textEditor = new MenuTextEditor(field.label(), value, field.maxLength(), null, field.mode());
     }
+    // The computer's own windows for finding files. This page stays where it is behind them.
+
+    /** What a path field looks for, the folder its value is read from, and how what was found is written into it. */
+    private record FileChoice(FileDialogs.Kind kind, String files, List<String> endings, java.nio.file.Path home,
+                              java.util.function.Function<java.nio.file.Path, String> value) { }
+    private static final FileChoice ANY_FILE = new FileChoice(FileDialogs.Kind.OPEN, "", List.of(), java.nio.file.Path.of(""), java.nio.file.Path::toString);
+    private java.util.function.Supplier<FileDialogs> fileDialogs = () -> null;
+    private final Map<String, FileChoice> fileChoices = new java.util.HashMap<>();
+    private boolean askingForFile;
+    private java.nio.file.Path mayReplace;
+
+    /** Where the windows come from; the supplier may answer null at any time. */
+    public void useFileDialogs(java.util.function.Supplier<FileDialogs> windows) { fileDialogs = Objects.requireNonNull(windows, "windows"); }
+
+    /** Says what a path field looks for: {@code files} names it, {@code endings} are the file name endings without their dot. */
+    public void setFileChoice(String key, FileDialogs.Kind kind, String files, String... endings) {
+        requireField(key);
+        fileChoices.put(key, new FileChoice(kind, files, List.of(endings), ANY_FILE.home(), ANY_FILE.value()));
+    }
+
+    /** For a field that names a new folder {@code name} inside the one that is chosen. */
+    public void setNewFolderChoice(String key, String name) {
+        requireField(key);
+        fileChoices.put(key, new FileChoice(FileDialogs.Kind.FOLDER, "", List.of(), ANY_FILE.home(), folder -> folder.resolve(name).toString()));
+    }
+
+    /** For a field that names files from {@code home}, with a slash between folders on every system. */
+    public void setFileChoiceFrom(java.nio.file.Path home, String key, String files, String... endings) {
+        requireField(key);
+        fileChoices.put(key, new FileChoice(FileDialogs.Kind.OPEN, files, List.of(endings), home,
+                path -> path.startsWith(home) ? home.relativize(path).toString().replace(java.io.File.separatorChar, '/') : path.toString()));
+    }
+
+    /** For a form that asks for nothing but a path: opens the window at once and goes on with its answer. */
+    public void chooseNow(String key) {
+        ask(fileRequest(key), path -> { setValue(key, fileValue(key, path)); submit(); },
+                why -> { if (why == FileDialogs.None.CANCELLED) back(); });
+    }
+
+    /**
+     * Asks for one more file while this page stays open, such as where its result goes. Returns false when there is no
+     * window to ask with; one that then fails runs {@code unavailable}.
+     */
+    public boolean askForFile(FileDialogs.Request request, Consumer<java.nio.file.Path> chosen, Runnable unavailable) {
+        if (!ask(request, chosen, why -> { if (why == FileDialogs.None.FAILED) unavailable.run(); })) return false;
+        open = true;
+        return true;
+    }
+
+    /** Whether the creator has already agreed, in the window that asked for it, to replace this file. */
+    public boolean mayReplace(java.nio.file.Path file) { return file.equals(mayReplace); }
+
+    private FileDialogs.Request fileRequest(String key) {
+        var choice = fileChoices.getOrDefault(key, ANY_FILE);
+        String value = values.get(key);
+        var place = choice.home().resolve(value);
+        // What the form suggests is only the usual place, unless it is the very file being worked on.
+        boolean usual = value.equals(requireField(key).value()) && !java.nio.file.Files.isRegularFile(place);
+        return FileDialogs.Request.at(choice.kind(), place, usual, choice.files(), choice.endings());
+    }
+
+    private String fileValue(String key, java.nio.file.Path path) { return fileChoices.getOrDefault(key, ANY_FILE).value().apply(path); }
+
+    private boolean ask(FileDialogs.Request request, Consumer<java.nio.file.Path> chosen, Consumer<FileDialogs.None> none) {
+        var windows = fileDialogs.get();
+        if (windows == null) return false;
+        long page = generation;
+        boolean opened = windows.open(request, new FileDialogs.Answer() {
+            /** A page that has since gone no longer wants the file. */
+            private boolean here() {
+                if (!open || generation != page) return false;
+                askingForFile = false;
+                return true;
+            }
+            @Override public void chosen(java.nio.file.Path path) {
+                if (!here()) return;
+                mayReplace = request.kind() == FileDialogs.Kind.SAVE ? path.toAbsolutePath().normalize() : null;
+                try { chosen.accept(path); }
+                catch (IllegalArgumentException | IllegalStateException
+                       | UnsupportedOperationException | java.io.UncheckedIOException failure) { report(failure); }
+            }
+            @Override public void none(FileDialogs.None why) { if (here()) none.accept(why); }
+        });
+        if (opened) { askingForFile = true; error = null; }
+        return opened;
+    }
+
     private List<Action> actions = List.of();
     private List<Field> fields = List.of();
     private final LinkedHashMap<String, String> values = new LinkedHashMap<>();
@@ -340,6 +434,19 @@ public final class EditorProjectMenu {
     /** Opens the shared local path browser on top of this menu without losing menu state on cancel. */
     public void openPathBrowser(String initial, boolean filesOnly, String browserTitle, String instruction,
                                 Consumer<java.nio.file.Path> onPicked) {
+        showPathBrowser(initial, filesOnly, browserTitle, instruction, onPicked);
+    }
+
+    /** Finds a file of a known kind: with the computer's own window, or else with the shared browser. */
+    public void openPathBrowser(String initial, String browserTitle, String instruction, String files, List<String> endings,
+                                Consumer<java.nio.file.Path> onPicked) {
+        Runnable own = () -> showPathBrowser(initial, true, browserTitle, instruction, onPicked);
+        var request = FileDialogs.Request.at(FileDialogs.Kind.OPEN, java.nio.file.Path.of(initial), true, files, endings);
+        if (!askForFile(request, onPicked, own)) own.run();
+    }
+
+    private void showPathBrowser(String initial, boolean filesOnly, String browserTitle, String instruction,
+                                 Consumer<java.nio.file.Path> onPicked) {
         Objects.requireNonNull(onPicked, "onPicked");
         if (pathBrowser != null) pathBrowser.cancel();
         pathBrowser = new com.openggf.game.MenuPathBrowser(initial, filesOnly, browserTitle, instruction);
@@ -452,6 +559,7 @@ public final class EditorProjectMenu {
         subtitle = ""; help = ""; sections.clear(); expanded.clear(); valueLabels.clear();
         helpConfigured=false; suspended=false; originalLabels.clear(); actionLabels.clear(); actionHeadings.clear(); actionBadges.clear(); fieldSteppers.clear(); fieldActions.clear(); primaryAction=-1; statusLine=""; tone=Tone.INFO; positions.clear();
         groups.clear(); sectionSummaries.clear(); units.clear(); pairs.clear(); multiline.clear(); generation++;
+        fileChoices.clear(); askingForFile = false; mayReplace = null;
         actions = List.of(); fields = List.of(); values.clear();
         submit = null; valueChanged = null; onBack = null; submitLabel = null; textEditor = null; editingKey = null;
         details = null; detailsContent=null; error = null; selected = 0; open = true;
@@ -582,17 +690,14 @@ public final class EditorProjectMenu {
         boolean pressed = pressed(pointer);
         int cap = pressed ? pressedCap(pointer) : -1;
         if (MenuInput.back(input) || cap == 0 || pointer.inside() && pointer.rightPressed()) {
-            Runnable backAction = onBack;
-            close();
-            if (backAction != null) backAction.run();
+            back();
             broughtUp = generation;
-            MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
             return true;
         }
         if (MenuInput.details(input) || cap == 1) { openDetails(); return true; }
         if (input.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_F2)) {
             var rows=formRows();
-            if (submit != null && selected<rows.size() && rows.get(selected).field()!=null) editField(rows.get(selected).field().key());
+            if (submit != null && selected<rows.size() && rows.get(selected).field()!=null) typeField(rows.get(selected).field().key());
             return true;
         }
         int previous = selected, count = rowCount();
@@ -616,6 +721,13 @@ public final class EditorProjectMenu {
             broughtUp = generation;
         }
         return true;
+    }
+
+    private void back() {
+        Runnable backAction = onBack;
+        close();
+        if (backAction != null) backAction.run();
+        MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
     }
 
     private boolean pointerMoved(MenuInput.Pointer pointer) {
@@ -1028,7 +1140,10 @@ public final class EditorProjectMenu {
                 rowsBottom() - rowsTop(),
                 layout.visible.getFirst().index(), layout.visible.size(), layout.count);
         // Status and errors use the shared tone icons and colours above the footer.
-        if (error == null && !statusLine.isEmpty()) {
+        if (askingForFile) {
+            MenuChrome.icon(font, MenuChrome.Icon.INFO, 12, statusY(), MenuChrome.CYAN);
+            MenuChrome.compact(font, MenuChrome.fitCompact(UiMessages.text("editor.desktop.files.waiting"), this.width - 36), 23, statusY(), MenuChrome.TEXT);
+        } else if (error == null && !statusLine.isEmpty()) {
             var color = switch (tone) { case ERROR -> MenuChrome.RED; case WARNING -> MenuChrome.AMBER;
                 case SUCCESS -> MenuChrome.GREEN; case INFO -> MenuChrome.CYAN; };
             MenuChrome.icon(font, switch (tone) { case SUCCESS -> MenuChrome.Icon.CHECK; case INFO -> MenuChrome.Icon.INFO;

@@ -558,6 +558,25 @@ class TestEditorHudControls {
     }
 
     @Test
+    void aCommandThatFailsSaysWhyAndTheEditorGoesOn() {
+        var failures = List.of(new IllegalStateException("The folder is full."), new IllegalArgumentException("No such stage."),
+                new java.io.UncheckedIOException("Nothing to read.", new java.io.IOException()), new UnsupportedOperationException(),
+                new com.openggf.game.modzone.ModZoneRegistrationException("mine", "This thing needs its own stage."));
+        var rows = new ArrayList<EditorCommandPalette.HostCommand>();
+        for (var failure : failures) rows.add(new EditorCommandPalette.HostCommand("Fail " + rows.size(), () -> { throw failure; }));
+        EditorCommandPalette.forController(controller).setHostCommands(rows);
+        for (int i = 0; i < rows.size(); i++) {
+            var action = rows.get(i).action();
+            hud.openCommandSheet();
+            hud.menuIndex = java.util.stream.IntStream.range(0, hud.menuItems.size()).filter(row -> hud.menuItems.get(row).action() == action).findFirst().orElseThrow();
+            press(BUTTON_A);
+            assertEquals(EditorHud.Modal.NONE, hud.modal);
+            String reason = failures.get(i).getMessage();
+            assertEquals(reason == null ? "That did not work. Your project is still open." : reason, controller.statusText());
+        }
+    }
+
+    @Test
     void ordinaryHostCommandContainingFilterRemainsAvailable() {
         var imports = new AtomicInteger();
         Runnable importAction = imports::incrementAndGet;

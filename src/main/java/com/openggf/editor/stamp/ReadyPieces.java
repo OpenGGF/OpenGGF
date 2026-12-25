@@ -1,12 +1,12 @@
 package com.openggf.editor.stamp;
 
 import com.openggf.editor.EditorStockObjectPalette;
+import com.openggf.editor.project.SourceStages;
 import com.openggf.editor.selection.CellRectangle;
 import com.openggf.editor.welcome.EditorStarterTemplates;
 import com.openggf.game.GameModule;
 import com.openggf.game.internal.ReadyMadePieces.Kind;
 import com.openggf.game.internal.ReadyMadePieces.Place;
-import com.openggf.game.modzone.ModZoneStockObjects;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.Chunk;
 import com.openggf.level.Level;
@@ -63,9 +63,9 @@ public final class ReadyPieces {
         public void read(int act, Level level) {
             var registry = module.createObjectRegistry();
             var family = EditorStarterTemplates.objectFamily(module.getGameId(), level);
-            var limits = ModZoneStockObjects.of(module);
+            var stage = SourceStages.settings(module, level, zone, act, false).source();
             Predicate<ObjectSpawn> leftOut = object -> EditorStockObjectPalette.isEnemy(registry, object.objectId(), zone, act)
-                    || !limits.runsOutsideItsStage(family, object.objectId()) || !limits.isDrawnOutsideItsStage(family, object);
+                    || !SourceStages.worksAnywhere(module, family, stage, object.objectId());
             found.replaceAll((place, piece) -> {
                 Stamp stamp = place.act() == act ? cut(level, place, leftOut) : null;
                 return stamp == null ? piece : new Piece(piece.kind(), piece.number(), act, stamp, solids(level, stamp));

@@ -164,6 +164,7 @@ public final class SpriteStudioText {
             case COLORS -> UiMessages.text("editor.sprite_studio.ground.refusal.colors");
             case NOTHING_THERE -> UiMessages.text("editor.sprite_studio.ground.refusal.nothing_there");
             case NOTHING_MARKED -> UiMessages.text("editor.sprite_studio.ground.refusal.nothing_marked");
+            case MOVING -> UiMessages.text("editor.sprite_studio.ground.refusal.moving");
             case NOTHING_COPIED -> refusal(SpriteStudioSession.Refusal.NOTHING_COPIED);
             case GAME_ART -> refusal(SpriteStudioSession.Refusal.GAME_ART);
             case ONLY_DRAWN -> refusal(SpriteStudioSession.Refusal.ONLY_DRAWN);
