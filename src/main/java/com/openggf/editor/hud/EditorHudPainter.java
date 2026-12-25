@@ -100,10 +100,11 @@ final class EditorHudPainter implements AutoCloseable {
                 layout.game(), hotbarRect != null ? hotbarRect : layout.dock(),
                 topBarMenuRect != null ? topBarMenuRect : layout.topBar(),
                 layout.promptBar(), topBarUnsavedRect != null ? topBarUnsavedRect : layout.topBar(), rtl);
+        hud.celebrationRect = null;
         if (controller.projects() != null) {
             controller.projects().tour().tickCelebration();
             if (hud.modal == Modal.NONE) {
-                com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawFirstClearCelebration(
+                hud.celebrationRect = com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawFirstClearCelebration(
                         welcomePort(c), layout, controller.projects().tour(), hud.tick);
             }
         }
@@ -1316,12 +1317,26 @@ final class EditorHudPainter implements AutoCloseable {
                            List<String> labels, List<String> values, int index, String footnote, EditorHud hud) {
         int ticks = (int) hud.tick;
         int rowPitch = Math.max(SHEET_ROW, EditorHudCanvas.lineHeight(Size.SMALL) + 8);
-        int count = labels.size();
-        int visible = Math.min(count, Math.max(3, (layout.height() - 120) / rowPitch));
-        int first = Math.clamp(index - visible / 2, 0, Math.max(0, count - visible));
+        int footPitch = Math.max(10, EditorHudCanvas.lineHeight(Size.SMALL) + 2);
         float w = Math.min(460, layout.width() - 24);
-        float h = 42 + visible * rowPitch + (footnote.isEmpty() ? 6 : 22);
-        float x = (layout.width() - w) / 2, y = (layout.height() - h) / 2;
+        List<String> wrappedFoot = footnote.isEmpty()
+                ? List.of()
+                : com.openggf.graphics.text.HostText.shared().wrap(
+                        footnote, Math.max(40, (int) w - 28),
+                        com.openggf.graphics.text.TextFace.COMPACT,
+                        com.openggf.graphics.text.HostTextContext.current());
+        int footLines = Math.min(3, wrappedFoot.size());
+        float footBlock = footLines == 0 ? 6 : (footLines * footPitch + 10);
+        int count = labels.size();
+        float safeTop = EditorHudLayout.TOP_BAR + 4;
+        float safeBottom = layout.promptBar().y() - 4;
+        float maxSheetH = Math.max(42 + rowPitch * 2 + footBlock, safeBottom - safeTop);
+        int maxRowsHeight = Math.max(rowPitch * 2, (int) (maxSheetH - 42 - footBlock));
+        int visible = Math.min(count, Math.max(2, maxRowsHeight / rowPitch));
+        int first = Math.clamp(index - visible / 2, 0, Math.max(0, count - visible));
+        float h = 42 + visible * rowPitch + footBlock;
+        float x = (layout.width() - w) / 2;
+        float y = Math.max(safeTop, safeTop + (safeBottom - safeTop - h) / 2f);
         c.panel(x, y, w, h, PANEL, .99f);
         hits.add(new Hit(new Rect(x, y, w, h), hud.modal, EditorHud.HIT_SHEET, 0));
         c.text(com.openggf.game.MenuStyle.pageText(title, (int) w - 24, Size.BODY.scale, ticks), x + 12, y + 10, Size.BODY, TEXT, 1);
@@ -1354,7 +1369,15 @@ final class EditorHudPainter implements AutoCloseable {
             }
         }
         scrollbar(c, x + w - 9, y + 34, visible * rowPitch - 2, first, visible, count);
-        if (!footnote.isEmpty()) c.text(com.openggf.game.MenuStyle.pageText(footnote, (int) w - 28, Size.SMALL.scale, ticks), x + 14, y + h - 16, Size.SMALL, TEXT_FAINT, 1);
+        if (footLines > 0) {
+            boolean rtl = com.openggf.editor.welcome.WelcomeChrome.isRtl();
+            float footY = y + 38 + visible * rowPitch + 2;
+            for (int i = 0; i < footLines; i++) {
+                String line = wrappedFoot.get(i);
+                float fx = rtl ? (x + w - 14 - EditorHudCanvas.textWidth(line, Size.SMALL)) : (x + 14);
+                c.text(line, fx, footY + i * footPitch, Size.SMALL, TEXT_FAINT, 1);
+            }
+        }
     }
 
     /** Menu column widths: rows fit the widest label, then one left-aligned column of shortcut caps. */

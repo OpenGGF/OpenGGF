@@ -36,6 +36,7 @@ public final class EditorHudRuntime implements EditorWindowChrome {
         this.host = host;
         canvas.init();
         hud = new EditorHud(host.controller());
+        hud.setRuntimeOwnsWelcomeTick(true);
         if (host.stageplay() != null) stageplay = new StageplayHud(host.stageplay());
         if (host.routeTapes() != null) routes = new RouteHud(host.routeTapes(), host.controller());
         if (host.spriteStudio() != null) sprites = new SpriteStudioHud(host.spriteStudio());
@@ -119,7 +120,11 @@ public final class EditorHudRuntime implements EditorWindowChrome {
             if (stageplay != null) stageplay.reactivated();
             stageplayShown = showingStageplay;
         }
-        if (showingStageplay) return stageplay.update(input);
+        if (showingStageplay) {
+            boolean consumed = stageplay.update(input);
+            tickWelcomeAutosave(false, false);
+            return consumed;
+        }
         boolean showingRoutes = routesActive();
         if (showingRoutes != routesShown) {
             finishPendingEdits();
@@ -127,7 +132,11 @@ public final class EditorHudRuntime implements EditorWindowChrome {
             if (routes != null) routes.reactivated();
             routesShown = showingRoutes;
         }
-        if (showingRoutes) return routes.update(input);
+        if (showingRoutes) {
+            boolean consumed = routes.update(input);
+            tickWelcomeAutosave(false, false);
+            return consumed;
+        }
         boolean showingSprites = spritesActive();
         if (showingSprites != spritesShown) {
             finishPendingEdits();
@@ -135,18 +144,34 @@ public final class EditorHudRuntime implements EditorWindowChrome {
             if (sprites != null) sprites.reactivated();
             spritesShown = showingSprites;
         }
-        if (showingSprites) return sprites.update(input);
+        if (showingSprites) {
+            boolean consumed = sprites.update(input);
+            tickWelcomeAutosave(false, sprites.isStroking());
+            return consumed;
+        }
         if (clicked(painter.routesPlate(), input)) {
             finishPendingEdits();
             host.routeTapes().activate();
+            tickWelcomeAutosave(false, false);
             return true;
         }
         if (stageplay != null && input.isKeyPressed(GLFW_KEY_F4) || clicked(painter.stageplayPlate(), input)) {
             finishPendingEdits();
             host.stageplay().activate();
+            tickWelcomeAutosave(false, false);
             return true;
         }
-        return hud.update(input, host::dispatch);
+        boolean consumed = hud.update(input, host::dispatch);
+        tickWelcomeAutosave(true, hud.isStroking());
+        return consumed;
+    }
+
+    /** Runs periodic autosave on every editor page, never while a drawing/painting stroke is active. */
+    private void tickWelcomeAutosave(boolean inLevelView, boolean midStroke) {
+        if (midStroke || host == null) return;
+        var controller = host.controller();
+        if (controller == null || controller.projects() == null) return;
+        controller.projects().tickWelcome(controller.editGeneration(), inLevelView);
     }
 
     private boolean stageplayActive() { return stageplay != null && host.stageplay().active(); }
@@ -183,6 +208,16 @@ public final class EditorHudRuntime implements EditorWindowChrome {
         if (hud != null) hud.finishPendingEdits();
         if (stageplay != null) stageplay.finishPendingEdits();
         if (sprites != null) sprites.finishPendingEdits();
+    }
+
+    @Override
+    public boolean ownsWelcomeTick() { return active; }
+
+    @Override
+    public boolean isStroking() {
+        if (!active) return false;
+        if (spritesActive()) return sprites.isStroking();
+        return hud != null && hud.isStroking();
     }
 
     @Override

@@ -53,6 +53,10 @@ public final class EditorInputHandler {
         default boolean showStamps() { return false; }
         /** Shows the whole level at once; false when there is no page for it. */
         default boolean showOverview() { return false; }
+        /** True when this front end already runs page-aware welcome/autosave ticks inside {@link #update}. */
+        default boolean ownsWelcomeTick() { return false; }
+        /** True while a brush or drawing stroke is active so autosave waits for release. */
+        default boolean isStroking() { return false; }
     }
 
     private FrontEnd frontEnd;
@@ -204,9 +208,15 @@ public final class EditorInputHandler {
 
     private void updateEditor(InputHandler inputHandler) {
         inputFrame++;
-        // Recovery copies belong to the editor, whichever window or page owns the rest of the tick.
-        if (controller.projects() != null) controller.projects().tickWelcome(controller.editGeneration());
-        if (frontEnd != null && frontEnd.update(inputHandler)) {
+        boolean consumedByFrontEnd = frontEnd != null && frontEnd.update(inputHandler);
+        // Recovery copies belong to the editor, whichever window or page owns the rest of the tick,
+        // skipping only while a stroke is active or when the chrome already ran its page-aware tick.
+        if (controller.projects() != null
+                && activeStroke == null
+                && (frontEnd == null || (!frontEnd.ownsWelcomeTick() && !frontEnd.isStroking()))) {
+            controller.projects().tickWelcome(controller.editGeneration());
+        }
+        if (consumedByFrontEnd) {
             finishActiveStroke();
             liftGroundBrush();
             middleClicked = false;
