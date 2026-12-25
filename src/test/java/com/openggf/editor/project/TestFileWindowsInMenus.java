@@ -91,7 +91,7 @@ class TestFileWindowsInMenus {
     @Test
     void anAnswerForAPageThatIsGoneIsDropped() {
         menu.chooseNow("path");
-        menu.showActions("Something else", List.of());
+        menu.showActions("Something else", List.of(new EditorProjectMenu.Action("Go on", "", () -> { })));
         windows.choose(folder.resolve("late.ogfproject"));
         assertTrue(submitted.isEmpty());
         assertEquals("Something else", menu.title());

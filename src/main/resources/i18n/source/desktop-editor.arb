@@ -232,7 +232,7 @@
   "@editor.desktop.region_help": {
     "description": "Help under the area selection buttons of the level editor"
   },
-  "editor.desktop.reset_layout": "Reset the panels",
+  "editor.desktop.reset_layout": "Reset layout",
   "@editor.desktop.reset_layout": {
     "description": "View menu entry that puts the editor's panels back where they started"
   },

@@ -144,7 +144,7 @@ class TestSceneRecovery {
     }
 
     @Test
-    void aTakeThatIsBeingRecordedIsRescuedToo() {
+    void aTakeThatIsBeingRecordedIsRescuedToo() throws Exception {
         var workspace = session();
         workspace.invoke(ADD_ACTOR);
         workspace.menu().setValue("name", "Tails");

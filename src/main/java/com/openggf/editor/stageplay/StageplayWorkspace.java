@@ -361,18 +361,18 @@ public final class StageplayWorkspace {
     }
 
     public void activate() {
+        boolean first = !initialized;
         try {
             host.finishPendingEdits();
-            boolean first = !initialized;
-            if (first) newDocument();
+            if (!initialized) newDocument();
             host.refreshResources();
             invalidatePreview();
             active = true;
-            if (first) offerCopies();
         } catch (RuntimeException failure) {
             menu.showActions(UiMessages.text("editor.stageplay_workspace.cannot_open_stageplay_367ck9"), List.of(action(UiMessages.text("editor.stageplay_workspace.keep_editing_1jzrdi5"), () -> { })));
             report(failure);
         }
+        if (first && active) offerCopies();
     }
 
     /** Workspace changes preserve the scene and unsaved history. */

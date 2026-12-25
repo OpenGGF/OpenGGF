@@ -1144,7 +1144,7 @@ class TestLevelShareAndBundle {
         // On a desktop the level goes where the creator says, and to the folder for shared levels when nobody can be asked.
         var windows = new com.openggf.editor.FileWindowsForTests();
         menu.useFileDialogs(() -> windows);
-        Path chosen = tempDir.resolve("desk").resolve("my-looks.jar"), usual = tempDir.resolve("exports/looks-single.jar");
+        Path chosen = tempDir.resolve("desk").resolve("my-looks.jar"), usual = tempDir.resolve("exports/Looks-Single.jar");
         for (boolean asks : new boolean[] {true, false}) {
             flow.openShareLevel();
             if (menu.formView() == null) pressEnter(menu);
