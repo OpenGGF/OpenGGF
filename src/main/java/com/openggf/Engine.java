@@ -3049,8 +3049,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private Optional<String> fingerprintForGame(String gameId) {
 		try {
 			Rom rom = romManager.getSecondaryRom(gameId);
-			return rom == null ? Optional.empty() : Optional.of(new com.openggf.mods.run.DeterminismFingerprint(
-					AppVersion.get(), rom.calculateChecksum()).asString());
+			return rom == null ? Optional.empty() : Optional.of(
+					com.openggf.mods.run.DeterminismFingerprint.ofThisBuild(rom.calculateChecksum()).asString());
 		} catch (IOException | RuntimeException e) {
 			LOGGER.log(java.util.logging.Level.FINE, "No determinism fingerprint for " + gameId, e);
 			return Optional.empty();
