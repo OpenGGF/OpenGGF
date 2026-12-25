@@ -307,6 +307,14 @@ public final class EditorProjectMenu {
     private String accept = "Enter", back = "Esc", detailsLabel = "F1";
     private InputHandler lastInput;
     private int chromeFrame;
+    /** The row under a mouse that moved, or -1. It is only lit: what is selected may play or show something. */
+    private int hovered = -1;
+    private int pointerX = Integer.MIN_VALUE, pointerY = Integer.MIN_VALUE;
+    /** How soon after a press, in frames, and how near to it the second press of a double click comes. */
+    private static final int DOUBLE_CLICK = 20, STILL = 3;
+    private int ticks, pressedAt = -DOUBLE_CLICK - 1, pressedX, pressedY;
+    /** The page that press was made on, and the one that the last thing done brought up. */
+    private long pressedOn, broughtUp = -1;
 
     /** Framed preview card bounds in MenuChrome top-left logical coordinates. */
     public record PreviewRect(int x, int y, int width, int height,
@@ -432,6 +440,7 @@ public final class EditorProjectMenu {
 
     private void reset(String title) {
         footerTargets = List.of();
+        hovered = -1;
         if (customPage != null) { customPage.close(); customPage = null; }
         notifyClosed();
         if (pathBrowser != null) { pathBrowser.cancel(); pathBrowser = null; }
@@ -507,7 +516,7 @@ public final class EditorProjectMenu {
     /** Returns true whenever this frame is owned by the modal, including its closing frame. */
     public boolean update(InputHandler input) {
         if (!isOpen()) return false;
-        lastInput = input; chromeFrame++;
+        lastInput = input; chromeFrame++; ticks++;
         accept = MenuInput.confirmLabel(input); back = MenuInput.backLabel(input); detailsLabel = MenuInput.detailsLabel(input);
         if (customPage != null) {
             CustomPage active = customPage;
@@ -522,7 +531,7 @@ public final class EditorProjectMenu {
             var browserPointer = MenuInput.pointer(input, width, 224);
             if (browserPointer.inside()) {
                 pathBrowser.pointer(browserPointer.x(), browserPointer.y(), true,
-                        browserPointer.leftPressed(), browserPointer.rightPressed(), browserPointer.wheel());
+                        browserPointer.leftPressed() && !doubled(browserPointer), browserPointer.rightPressed(), browserPointer.wheel());
             }
             pathBrowser.update(input);
             if (pathBrowser.selected() != null) {
@@ -544,7 +553,10 @@ public final class EditorProjectMenu {
             return true;
         }
         if (textEditor != null) {
-            textEditor.update(input);
+            // A double click on a field opens it once; the second press must not type the key that lies there.
+            var press = MenuInput.pointer(input, width, 224);
+            if (press.leftPressed() && doubled(press)) textEditor.update(input, null);
+            else textEditor.update(input);
             switch (textEditor.consumeResult()) {
                 case ACCEPTED -> {
                     String value = textEditor.value(); textEditor = null;
@@ -567,11 +579,13 @@ public final class EditorProjectMenu {
         // Typing outside a field never becomes a later field's input.
         MenuInput.consumeText(input);
         var pointer = MenuInput.pointer(input, width, 224);
-        int cap = pressedCap(pointer);
+        boolean pressed = pressed(pointer);
+        int cap = pressed ? pressedCap(pointer) : -1;
         if (MenuInput.back(input) || cap == 0 || pointer.inside() && pointer.rightPressed()) {
             Runnable backAction = onBack;
             close();
             if (backAction != null) backAction.run();
+            broughtUp = generation;
             MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
             return true;
         }
@@ -586,30 +600,70 @@ public final class EditorProjectMenu {
         if (MenuInput.down(input)) selected = (selected + 1) % count;
         if (MenuInput.left(input)) changeChoice(-1);
         if (MenuInput.right(input)) changeChoice(1);
+        if (previous != selected) hovered = -1;
         if (pointer.inside()) selected = Math.clamp(selected - pointer.wheel(), 0, count - 1);
-        boolean clicked = false;
-        if (pointer.inside() && pointer.leftPressed()) {
-            var layout = new RowLayout();
-            int hitRight = rowRight(width);
-            for (var row : layout.visible) {
-                if (pointer.over(9, row.top(), hitRight - 6, row.height())) {
-                    selected = row.index();
-                    clicked = true;
-                    break;
-                }
-            }
-        }
+        int under = rowAt(pointer);
+        if (pointerMoved(pointer) || hovered >= 0) hovered = under;
+        boolean clicked = pressed && under >= 0;
+        if (clicked) selected = under;
         if (previous != selected) {
             MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
             if (selectionChanged != null) selectionChanged.accept(selected);
         }
-        if (MenuInput.accept(input) || clicked) activate();
+        if (clicked && chooseOption(pointer.x())) return true;
+        if (MenuInput.accept(input) || clicked) {
+            activate();
+            broughtUp = generation;
+        }
         return true;
+    }
+
+    private boolean pointerMoved(MenuInput.Pointer pointer) {
+        if (!pointer.inside()) return false;
+        boolean moved = pointer.x() != pointerX || pointer.y() != pointerY;
+        pointerX = pointer.x(); pointerY = pointer.y();
+        return moved;
+    }
+
+    /**
+     * Whether the left button went down here. The second press of a double click counts only on the page the first
+     * one was made on, or it would answer the question that the first one brought up.
+     */
+    private boolean pressed(MenuInput.Pointer pointer) {
+        if (!pointer.inside() || !pointer.leftPressed()) return false;
+        if (doubled(pointer) && broughtUp == generation && pressedOn != generation) return false;
+        pressedAt = ticks; pressedX = pointer.x(); pressedY = pointer.y(); pressedOn = generation;
+        return true;
+    }
+
+    private boolean doubled(MenuInput.Pointer pointer) {
+        return ticks - pressedAt <= DOUBLE_CLICK && Math.abs(pointer.x() - pressedX) <= STILL && Math.abs(pointer.y() - pressedY) <= STILL;
+    }
+
+    private int rowAt(MenuInput.Pointer pointer) {
+        if (pointer.inside()) for (var row : new RowLayout().visible)
+            if (pointer.over(9, row.top(), rowRight(width) - 6, row.height())) return row.index();
+        return -1;
+    }
+
+    /** A press on one of a field's values takes that value; anywhere else on the row takes the next one. */
+    private boolean chooseOption(int x) {
+        var rows = formRows();
+        Field field = submit == null || selected >= rows.size() ? null : rows.get(selected).field();
+        if (field == null || field.choices().size() < 2 || fieldActions.containsKey(field.key())) return false;
+        var options = options(field);
+        if (options.size() < 2) return false;
+        for (var option : options) if (x >= option.x() && x < option.x() + option.width()) {
+            setValue(field.key(), field.choices().get(option.index()));
+            MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+            return true;
+        }
+        return false;
     }
 
     /** The footer cap under a click, counted from the last one: 0 leaves, 1 opens help; -1 is no cap. */
     private int pressedCap(MenuInput.Pointer pointer) {
-        if (pointer.leftPressed()) for (var target : footerTargets)
+        for (var target : footerTargets)
             if (pointer.over(target.x(), target.y(), target.width(), target.height())) return footerCaps - 1 - target.index();
         return -1;
     }
@@ -811,8 +865,25 @@ public final class EditorProjectMenu {
         String fitted = MenuStyle.fit(value, valueWidth());
         MenuStyle.text(font, fitted, width - 15 - MenuChrome.compactWidth(fitted), y, valueWidth(), r, g, b);
     }
-    private void options(PixelFont font, Field field, int y) {
+    /** One value of a field with choices, as it stands on its row. */
+    private record Option(int index, String label, int x, int width) { }
+
+    /** The values in sight: all of them where they fit, else only the chosen one. */
+    private List<Option> options(Field field) {
         var labels = field.choices().stream().map(value -> displayValue(field, value)).toList();
+        int start = 0, end = labels.size();
+        int total = labels.stream().mapToInt(label -> MenuChrome.compactWidth(label) + 10).sum();
+        if (total > valueWidth()) { start = Math.max(0, field.choices().indexOf(values.get(field.key()))); end = Math.min(labels.size(), start + 1); }
+        var options = new java.util.ArrayList<Option>();
+        int x = valueColumn();
+        for (int i = start; i < end; i++) {
+            String label = MenuStyle.fit(labels.get(i), valueWidth() - 10);
+            options.add(new Option(i, label, x, MenuChrome.compactWidth(label) + 10));
+            x += options.getLast().width();
+        }
+        return options;
+    }
+    private void options(PixelFont font, Field field, int y) {
         int selectedOption = field.choices().indexOf(values.get(field.key()));
         if (selectedOption < 0) {
             // Imported/temporarily invalid values must not look like the first valid choice.
@@ -820,19 +891,13 @@ public final class EditorProjectMenu {
                     valueColumn(), y, MenuChrome.TEXT);
             return;
         }
-        if (labels.size() == 1) {
-            MenuStyle.text(font, labels.getFirst(), valueColumn(), y, valueWidth(), .88f, .92f, .98f); return;
+        if (field.choices().size() == 1) {
+            MenuStyle.text(font, displayValue(field, field.choices().getFirst()), valueColumn(), y, valueWidth(), .88f, .92f, .98f); return;
         }
-        int start = 0, end = labels.size();
-        int total = labels.stream().mapToInt(label -> MenuChrome.compactWidth(label) + 10).sum();
-        if (total > valueWidth()) { start = Math.max(0, selectedOption); end = Math.min(labels.size(), start + 1); }
-        int x = valueColumn();
-        for (int i = start; i < end; i++) {
-            String label = MenuStyle.fit(labels.get(i), valueWidth() - 10);
-            int w = MenuChrome.compactWidth(label) + 10;
-            if (i == selectedOption) MenuStyle.fill(font, x, y - MenuChrome.compactMetrics().above() - 1, w, rowPitch() - 2, .12f, .31f, .39f, 1);
-            MenuStyle.text(font, label, x + 5, y, w - 10, i == selectedOption ? .65f : .4f, i == selectedOption ? .94f : .47f, i == selectedOption ? 1 : .55f);
-            x += w;
+        for (var option : options(field)) {
+            boolean chosen = option.index() == selectedOption;
+            if (chosen) MenuStyle.fill(font, option.x(), y - MenuChrome.compactMetrics().above() - 1, option.width(), rowPitch() - 2, .12f, .31f, .39f, 1);
+            MenuStyle.text(font, option.label(), option.x() + 5, y, option.width() - 10, chosen ? .65f : .4f, chosen ? .94f : .47f, chosen ? 1 : .55f);
         }
     }
     private List<String> previewLines(String text, int pixels) {
@@ -908,10 +973,9 @@ public final class EditorProjectMenu {
             // A button row shows focus on the button itself rather than a second frame around it.
             boolean buttonRow = submit == null ? i == primaryAction : i == rows.size();
             int textY = y + layout.spacing / 2 + 2 + above;
-            if (i == selected && !buttonRow) {
-                int inset = Math.max(1, layout.spacing / 2);
-                MenuChrome.focus(font, 12, y + inset, rightEdge - 12, rowHeight - 2 * inset, chromeFrame);
-            }
+            int inset = Math.max(1, layout.spacing / 2);
+            if (i == selected && !buttonRow) MenuChrome.focus(font, 12, y + inset, rightEdge - 12, rowHeight - 2 * inset, chromeFrame);
+            else if (i == hovered && !buttonRow) MenuChrome.fill(font, 12, y + inset, rightEdge - 12, rowHeight - 2 * inset, MenuChrome.BUTTON, .45f);
             if (submit == null) {
                 String label=actionLabels.getOrDefault(i,actions.get(i).label());
                 // Actions read as a list; the primary one keeps the shared gold-edged button.

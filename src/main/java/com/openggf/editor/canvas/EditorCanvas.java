@@ -74,8 +74,10 @@ public final class EditorCanvas {
     public CanvasHit held() { return pressed; }
     /** Whether letting go of the box now would select this object. */
     public boolean boxes(ObjectSpawn object) {
-        return gesture == Gesture.SELECT && controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS && EditorPlacementOperations.inside(object, box);
+        return gesture == Gesture.SELECT && controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS && EditorPlacementOperations.inside(object, box)
+                && controller.reach().reaches(object);
     }
+    public boolean boxes(RingSpawn ring) { return gesture == Gesture.SELECT && box.contains(ring.x(), ring.y()) && controller.reach().reaches(ring); }
     /** Where the thing that lines up with the grid will land. */
     public int landingX() { return anchorX + offsetX; }
     public int landingY() { return anchorY + offsetY; }
@@ -104,17 +106,32 @@ public final class EditorCanvas {
     }
 
     private CanvasHit hitAt(int x, int y) {
+        if (!controller.isSpawnEditing()) return null;
         boolean objects = controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS;
-        boolean rings = controller.isSpawnEditing();
-        if (!rings) return null;
         return hits.at(controller.currentLevel(), controller.objectPaletteOrNull(), x, y, HANDLE_REACH / controller.canvasView().zoom(),
-                objects, rings, objects ? controller.selectedObjectSpawn() : null, objects ? controller.levelMarks() : null);
+                objects, true, controller.reach(), objects ? controller.selectedObjectSpawn() : null,
+                objects && controller.reach().shows(EditorReach.Kind.MARKS) ? controller.levelMarks() : null);
+    }
+
+    /** The locked thing the cursor is on when nothing else is in reach there, or null. */
+    public CanvasHit lockedHere() {
+        var reach = controller.reach();
+        if (reach.lockedCount() == 0 || active() || !controller.isSpawnEditing() || hover() != null) return null;
+        return hits.at(controller.currentLevel(), controller.objectPaletteOrNull(), controller.worldCursor().x(), controller.worldCursor().y(),
+                HANDLE_REACH / controller.canvasView().zoom(), reach.shows(EditorReach.Kind.OBJECTS) && controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS,
+                reach.shows(EditorReach.Kind.RINGS), reach.lockedOnly(), null, null);
     }
 
     /** The placement at a point whatever tool is active, for picking. */
     public CanvasHit placementAt(int x, int y, boolean objects, boolean rings) {
         return hits.at(controller.currentLevel(), controller.objectPaletteOrNull(), x, y, HANDLE_REACH / controller.canvasView().zoom(),
-                objects, rings, null, null);
+                objects, rings, controller.reach(), null, null);
+    }
+
+    /** Why a command found nothing here: a locked thing, or else {@code nothing}. */
+    public String orLocked(String nothing) {
+        CanvasHit locked = lockedHere();
+        return locked == null ? nothing : CanvasText.locked(controller, locked);
     }
 
     public Box sizeOf(ObjectSpawn spawn) { return hits.size(controller.currentLevel(), controller.objectPaletteOrNull(), spawn); }
@@ -230,7 +247,7 @@ public final class EditorCanvas {
             controller.selectPlacement(under);
             overSelection = true;
         }
-        if (controller.placementSelection().isEmpty()) throw new IllegalStateException(UiMessages.text("editor.canvas.error.nothing_to_move"));
+        if (controller.placementSelection().isEmpty()) throw new IllegalStateException(orLocked(UiMessages.text("editor.canvas.error.nothing_to_move")));
         begin(Gesture.PRESSED, x, y);
         carried = true;
         beginCarry(duplicate ? Gesture.DUPLICATE : Gesture.MOVE, overSelection ? under : null);
@@ -304,7 +321,7 @@ public final class EditorCanvas {
                 PlacementSelection inside = EditorPlacementOperations.within(controller.currentLevel(), area,
                         controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS, true);
                 controller.selectPlacements(inside);
-                if (inside.isEmpty()) controller.setStatus(UiMessages.text("editor.canvas.status.nothing_in_box"));
+                if (controller.placementSelection().isEmpty()) controller.setStatus(UiMessages.text("editor.canvas.status.nothing_in_box"));
             }
             case RESIZE -> {
                 ObjectSpawn region = controller.selectedObjectSpawn();
@@ -384,7 +401,7 @@ public final class EditorCanvas {
             }
             case SELECT -> {
                 box = new Box(Math.min(startX, pointX), Math.min(startY, pointY), Math.abs(dx) + 1, Math.abs(dy) + 1);
-                boxed = EditorPlacementOperations.count(level, box, controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS, true);
+                boxed = EditorPlacementOperations.count(level, box, controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS, true, controller.reach());
             }
             case RESIZE -> box = resized(level, dx, dy);
             case LEVEL_MARK -> marks = switch (pressed.kind()) {

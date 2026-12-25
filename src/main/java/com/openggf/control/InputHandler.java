@@ -25,6 +25,8 @@ public class InputHandler {
 	boolean[] keys = new boolean[MAX_KEYS];
 	boolean[] previousKeys = new boolean[MAX_KEYS];
 	private int latchedPointerPresses;
+	/** Buttons that went down and up again before anything looked, as a tap on a touchpad does. */
+	private int tappedMouseButtons;
 	int touchSwipe;
 	private final java.util.BitSet touchMenuPresses = new java.util.BitSet(MAX_KEYS);
 	boolean[] mouseButtons = new boolean[MAX_MOUSE_BUTTONS];
@@ -340,6 +342,7 @@ public class InputHandler {
 			if (action == GLFW_PRESS || action == GLFW_REPEAT) {
 				mouseButtons[button] = true;
 			} else if (action == GLFW_RELEASE) {
+				if (mouseButtons[button] && !previousMouseButtons[button]) tappedMouseButtons |= 1 << button;
 				mouseButtons[button] = false;
 			}
 		}
@@ -642,6 +645,7 @@ public class InputHandler {
 			}
 		}
 		latchedPointerPresses = 0;
+		tappedMouseButtons = 0;
 		touchSwipe = 0;
 		touchMenuPresses.clear();
 		java.util.Arrays.fill(keys, false);
@@ -677,7 +681,7 @@ public class InputHandler {
 	public boolean isMouseButtonPressed(int button) {
 		if (exclusiveHeldInput != null) return false;
 		if (button >= 0 && button < MAX_MOUSE_BUTTONS) {
-			return (latchedPointerPresses & (1 << button)) != 0 || mouseButtons[button] && !previousMouseButtons[button];
+			return ((latchedPointerPresses | tappedMouseButtons) & (1 << button)) != 0 || mouseButtons[button] && !previousMouseButtons[button];
 		}
 		return false;
 	}
@@ -1026,6 +1030,7 @@ public class InputHandler {
 			}
 		}
 		latchedPointerPresses = 0;
+		tappedMouseButtons = 0;
 		touchSwipe = 0;
 		touchMenuPresses.clear();
 		textInput.endFrame();

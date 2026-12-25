@@ -26,9 +26,13 @@ final class EditorCanvasSurvey {
         try (var screen = new EditorCanvasScreen(rom, 0, 0, 1280, 720, true, output)) {
             gestures(screen, "720p-");
             library(screen, "720p-");
+            reach(screen, "720p-");
             screen.resize(640, 448);
             gestures(screen, "small-");
             library(screen, "small-");
+            reach(screen, "small-");
+            screen.resize(320, 224);
+            reach(screen, "tiny-");
         }
     }
 
@@ -47,7 +51,10 @@ final class EditorCanvasSurvey {
                     gestures(screen, window[1] == 448 ? "small-" : "720p-");
                     library(screen, window[1] == 448 ? "small-" : "720p-");
                     sheets(screen, window[1] == 448 ? "small-" : "720p-");
+                    reach(screen, window[1] == 448 ? "small-" : "720p-");
                 }
+                screen.resize(320, 224);
+                reach(screen, "tiny-");
                 shortened.putAll(screen.shortened);
             }
         }
@@ -178,6 +185,49 @@ final class EditorCanvasSurvey {
                 screen.key(GLFW_KEY_ESCAPE);
             }
         }
+    }
+
+    /** Things locked among others, kinds hidden, the wheel for both and the sign that stays while anything is. */
+    private static void reach(EditorCanvasScreen screen, String size) throws Exception {
+        var controller = screen.controller;
+        screen.padConnected(false);
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        ObjectSpawn object = controller.currentLevel().getObjects().stream()
+                .filter(o -> o.x() > 600 && o.x() < 1200 && o.objectId() != 0x25).findFirst().orElseThrow();
+        screen.lookAt(object.x(), object.y());
+        screen.pointAt(object.x() - 60, object.y() - 40);
+        screen.mouseDown(0);
+        screen.pointAt(object.x() + 60, object.y() + 40);
+        screen.mouseUp(0);
+        screen.chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_L);
+        screen.capture(size + "locked-news");
+        screen.tick(240);
+        screen.pointAt(object.x() + 2, object.y() + 2);
+        screen.capture(size + "locked");
+        screen.key(GLFW_KEY_X);
+        screen.key(GLFW_KEY_DOWN);
+        screen.capture(size + "hide-or-lock");
+        screen.key(GLFW_KEY_ESCAPE);
+        controller.reach().toggle(com.openggf.editor.canvas.EditorReach.Kind.RINGS);
+        controller.reach().toggle(com.openggf.editor.canvas.EditorReach.Kind.MARKS);
+        screen.tick(240);
+        screen.capture(size + "hidden-and-locked");
+        screen.key(GLFW_KEY_F);
+        screen.tick(240);
+        screen.capture(size + "hidden-full-view");
+        screen.key(GLFW_KEY_F);
+        screen.padConnected(true);
+        screen.click(object.x() - 80, object.y() - 60);
+        screen.padDown(GLFW_GAMEPAD_BUTTON_BACK);
+        screen.tick(10);
+        screen.capture(size + "pad-tools-with-reach");
+        screen.padUp(GLFW_GAMEPAD_BUTTON_BACK);
+        screen.padPress(GLFW_GAMEPAD_BUTTON_B);
+        screen.padConnected(false);
+        controller.reach().bringBack();
+        controller.undo();
+        controller.undo();
+        controller.undo();
     }
 
     private static void gestures(EditorCanvasScreen screen, String size) throws Exception {
