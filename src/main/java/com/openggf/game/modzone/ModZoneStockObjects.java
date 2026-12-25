@@ -9,7 +9,7 @@ public interface ModZoneStockObjects {
     boolean runsOutsideItsStage(ModObjectZoneSet family, int objectId);
 
     /** Whether it can also be seen there: some scenery is drawn with the tiles of its own stage. */
-    default boolean isDrawnOutsideItsStage(ObjectSpawn object) { return true; }
+    default boolean isDrawnOutsideItsStage(ModObjectZoneSet family, ObjectSpawn object) { return true; }
 
     /** Whether the ground of such a level may be drawn with the colours of a palette line. */
     default boolean groundMayUse(int paletteLine) { return true; }

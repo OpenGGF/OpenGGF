@@ -22,7 +22,8 @@ public final class ExampleAct {
     static final int CHUNK = 0x3FF, ACROSS = 0x400, DOWN = 0x800, LOOK = 0xFFF, SOLID = 0xF000;
     /** Where a player can be, what is solid or lies behind it, and what nobody ever sees. */
     static final byte OPEN = 0, GROUND = 1, UNKNOWN = 2;
-    private static final int SIZE = 16, PIXELS = SIZE * SIZE;
+    private static final int SIZE = 16;
+    static final int PIXELS = SIZE * SIZE;
     /** A cell behind the ground counts as ground when it is mostly drawn; an empty one says nothing. */
     private static final int MOSTLY_DRAWN = PIXELS * 5 / 8;
 
@@ -212,10 +213,19 @@ public final class ExampleAct {
                 queue[tail++] = ny * width + nx;
             }
         }
+        // A way through the ground is drawn just like the ground around it, so nothing begins or ends there.
+        var ground = new java.util.BitSet();
+        for (int i = 0; i < words.length; i++) if (solid[i] && face(words[i]).full && face(words[i]).drawn == PIXELS) ground.set(words[i] & LOOK);
         byte[] kinds = new byte[words.length];
         for (int i = 0; i < words.length; i++)
-            kinds[i] = solid[i] ? GROUND : reached[i] ? OPEN : face(words[i]).drawn >= MOSTLY_DRAWN ? GROUND : UNKNOWN;
+            kinds[i] = solid[i] ? GROUND : reached[i] ? hidden(i % width, i / width, ground) ? UNKNOWN : OPEN : face(words[i]).drawn >= MOSTLY_DRAWN ? GROUND : UNKNOWN;
         return kinds;
+    }
+
+    private boolean hidden(int x, int y, java.util.BitSet ground) {
+        for (int cy = Math.max(0, y - 1); cy <= Math.min(height - 1, y + 1); cy++) for (int cx = Math.max(0, x - 1); cx <= Math.min(width - 1, x + 1); cx++)
+            if (!ground.get(word(cx, cy) & LOOK)) return false;
+        return true;
     }
 
     private int start(int x, int y, boolean[] solid, boolean[] reached, int[] queue, int tail) {

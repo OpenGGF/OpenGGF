@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k;
 import com.openggf.game.internal.ReadyMadePieces;
 
 import java.util.List;
+import java.util.Set;
 
 import static com.openggf.game.internal.ReadyMadePieces.Kind.*;
 
@@ -29,6 +30,20 @@ final class Sonic3kReadyMadePieces implements ReadyMadePieces {
             // Mushroom Hill
             case 14 -> List.of(new Place(HILL, 0, 14, 11, 4, 4), new Place(ISLAND, 0, 15, 9, 2, 2));
             default -> List.of();
+        };
+    }
+
+    @Override public Set<Integer> ground(int zone, int act) {
+        return switch (zone * 2 + act) {
+            // Angel Island 2: grass with the dark edge of the bark below it
+            case 1 -> Set.of(209);
+            // Sandopolis 1: sand like in the second act
+            case 16 -> Set.of(11);
+            // Sky Sanctuary 2: the light stone
+            case 21 -> Set.of(85);
+            // Desert Palace: dark inside, below the golden roofs
+            case 32, 33 -> Set.of(23);
+            default -> Set.of();
         };
     }
 }
