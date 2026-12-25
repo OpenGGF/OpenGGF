@@ -216,7 +216,7 @@ final class EditorLibraryPainter implements AutoCloseable {
         EditorLibrary library = hud.library;
         int value = library.selected();
         if (value == EditorLibrary.DRAW_NEW) return;
-        boolean stamp = library.kind == LibraryKind.STAMP;
+        boolean stamp = library.ownStamp(value);
         float x = card.right() + 1;
         if (stamp) x = badge(c, x, card.y() - 1, grid, hud, EditorHud.HIT_DELETE);
         if (library.keepsFavourites()) x = badge(c, x, card.y() - 1, grid, hud, EditorHud.HIT_FAVOURITE);
@@ -346,6 +346,8 @@ final class EditorLibraryPainter implements AutoCloseable {
             var facts = new ArrayList<String>();
             if (stamp.area() != null) facts.add(UiMessages.text("editor.canvas.library.stamp_blocks",
                     Map.of("width", CanvasText.number(stamp.area().width()), "height", CanvasText.number(stamp.area().height()))));
+            int act = hud.controller().shelf().act(stamp);
+            if (act > 0) facts.addFirst(UiMessages.text("editor.ground.library.ready_made_from", Map.of("act", act)));
             if (stamp.placements() > 0) facts.add(UiMessages.text("editor.canvas.library.stamp_things", Map.of("count", stamp.placements())));
             return facts;
         }

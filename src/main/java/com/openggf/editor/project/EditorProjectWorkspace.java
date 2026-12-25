@@ -196,6 +196,8 @@ public final class EditorProjectWorkspace {
 
     /** How the zone the open project's art comes from draws its ground, or null when it was not read from there. */
     public com.openggf.editor.terrain.GroundKit ground() { return lessons == null ? null : lessons.ground().join(); }
+    /** Pieces of the game's own acts that belong to the open project's art. */
+    public com.openggf.editor.stamp.ReadyPieces readyPieces() { return lessons == null ? com.openggf.editor.stamp.ReadyPieces.NONE : lessons.pieces(); }
 
     /** Reads an act for a project to be made of, and what can be learned from it and its neighbours. */
     private Level loadLibrary(GameModule module, int zone, int act) throws IOException {
@@ -758,7 +760,13 @@ public final class EditorProjectWorkspace {
 
     /** Explicitly copies a compatible loaded layout into a portable authored project. */
     public void adoptLoadedLevel(GameModule module, Level level, int zone, int act) throws IOException {
-        replaceDocument(adoption == null ? copy(module, level, zone, act) : playableCopy(module, level, zone, act));
+        var copy = adoption == null ? copy(module, level, zone, act) : playableCopy(module, level, zone, act);
+        // The level on screen may have been changed already; the pieces are read from the ROM.
+        if (!taught(copy) && !ZoneLessons.places(module, zone, act).isEmpty()) {
+            host.selectGame(module.getGameId());
+            loadLibrary(module, zone, act);
+        }
+        replaceDocument(copy);
     }
 
     private EditorProjectDocument copy(GameModule module, Level level, int zone, int act) throws IOException {

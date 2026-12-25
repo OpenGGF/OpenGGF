@@ -144,5 +144,94 @@
   "editor.ground.wheel.blocks_detail": "one by one",
   "@editor.ground.wheel.blocks_detail": {
     "description": "Short label in the round tool menu of the level editor. Second line under \"Blocks\"."
+  },
+  "editor.ground.library.ready_made": "Ready-made",
+  "@editor.ground.library.ready_made": {
+    "description": "Page of the library with pieces of the game's own levels that can be placed at once."
+  },
+  "editor.ground.library.my_stamps": "My stamps",
+  "@editor.ground.library.my_stamps": {
+    "description": "Page of the library with the pieces the creator saved."
+  },
+  "editor.ground.library.ready_made_from": "Ready-made, from act {act} of this zone",
+  "@editor.ground.library.ready_made_from": {
+    "description": "Note beside a ready-made piece in the library.",
+    "placeholders": {
+      "act": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.ground.piece.numbered": "{name} {number}",
+  "@editor.ground.piece.numbered": {
+    "description": "Tells apart several ready-made pieces of the same kind, for example \"Hill 2\". At most 32 characters.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.ground.piece.loop": "Loop",
+  "@editor.ground.piece.loop": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A loop to run through."
+  },
+  "editor.ground.piece.hill": "Hill",
+  "@editor.ground.piece.hill": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters."
+  },
+  "editor.ground.piece.slope": "Slope",
+  "@editor.ground.piece.slope": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. Ground that leads down."
+  },
+  "editor.ground.piece.dip": "Dip",
+  "@editor.ground.piece.dip": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. Ground that goes down and up again, like a small valley."
+  },
+  "editor.ground.piece.ramp": "Ramp",
+  "@editor.ground.piece.ramp": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A slope that throws a fast player into the air."
+  },
+  "editor.ground.piece.ledge": "Ledge",
+  "@editor.ground.piece.ledge": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A low piece of ground to jump on."
+  },
+  "editor.ground.piece.island": "Island",
+  "@editor.ground.piece.island": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. Ground that hangs in the air."
+  },
+  "editor.ground.piece.bridge": "Bridge",
+  "@editor.ground.piece.bridge": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters."
+  },
+  "editor.ground.piece.platforms": "Platforms",
+  "@editor.ground.piece.platforms": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. Platforms to jump on."
+  },
+  "editor.ground.piece.waterfall": "Waterfall",
+  "@editor.ground.piece.waterfall": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters."
+  },
+  "editor.ground.piece.tunnel": "Tunnel",
+  "@editor.ground.piece.tunnel": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A closed way to roll through."
+  },
+  "editor.ground.piece.corkscrew": "Corkscrew",
+  "@editor.ground.piece.corkscrew": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A twisted path a fast player runs along."
+  },
+  "editor.ground.piece.drum": "Drum",
+  "@editor.ground.piece.drum": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A big turning drum that the player runs through."
+  },
+  "editor.ground.piece.temple": "Temple",
+  "@editor.ground.piece.temple": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. The front of an old temple."
+  },
+  "editor.ground.piece.rings": "Rings",
+  "@editor.ground.piece.rings": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A few rings in the air."
   }
 }

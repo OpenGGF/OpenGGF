@@ -1238,7 +1238,7 @@ public final class EditorHud {
                     prompts.add(new Prompt(Glyph.WEST, "X", library.showInternalObjects ? UiMessages.text("editor.menu.editor_hud.placeable") : UiMessages.text("editor.menu.editor_hud.all_objects"), library::toggleInternal));
                 boolean fresh = library.selected() == EditorLibrary.DRAW_NEW;
                 if (filled && !fresh && library.keepsFavourites()) prompts.add(new Prompt(Glyph.VIEW, "S", UiMessages.text("editor.canvas.prompt.favourite"), library::toggleFavourite));
-                if (filled && stamps) {
+                if (filled && library.ownStamp(library.selected())) {
                     prompts.add(new Prompt(Glyph.WEST, "X", UiMessages.text("editor.canvas.stamp.rename"), library::renameStamp));
                     prompts.add(new Prompt(Glyph.VIEW, "Del", UiMessages.text("editor.canvas.prompt.delete"), library::deleteStamp));
                 }

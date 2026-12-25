@@ -75,8 +75,7 @@ public final class Stamps {
         stamp.chunkStates().forEach((index, saved) -> {
             int[] now = index < level.getChunkCount() ? level.getChunk(index).saveState() : null;
             boolean same = sameParts(saved, now, Chunk.PATTERNS_PER_CHUNK, TILE);
-            if (!same) for (int tile : Stamp.tiles(List.of(saved)))
-                if (tile >= level.getPatternCount() || !fingerprint(level, tile).equals(stamp.artwork().get(tile))) throw lostTiles(stamp);
+            if (!same && !hasTiles(level, stamp, saved)) throw lostTiles(stamp);
             chunks.put(index, same ? now : array(saved));
         });
         var blocks = new LinkedHashMap<Integer, int[]>();
@@ -89,6 +88,21 @@ public final class Stamps {
         } catch (IndexOutOfBoundsException | IllegalArgumentException different) {
             throw lostTiles(stamp);
         }
+    }
+
+    /** Whether {@link #clipboard} has all it needs from a level. */
+    static boolean drawable(Stamp stamp, Level level) {
+        for (var chunk : stamp.chunkStates().entrySet()) {
+            int[] now = chunk.getKey() < level.getChunkCount() ? level.getChunk(chunk.getKey()).saveState() : null;
+            if (!sameParts(chunk.getValue(), now, Chunk.PATTERNS_PER_CHUNK, TILE) && !hasTiles(level, stamp, chunk.getValue())) return false;
+        }
+        return true;
+    }
+
+    private static boolean hasTiles(Level level, Stamp stamp, List<Integer> chunk) {
+        for (int tile : Stamp.tiles(List.of(chunk)))
+            if (tile >= level.getPatternCount() || !fingerprint(level, tile).equals(stamp.artwork().get(tile))) return false;
+        return true;
     }
 
     /** The bits of a chunk's word that name a tile, and of a block's word that name a chunk and how it is turned. */
@@ -105,7 +119,7 @@ public final class Stamps {
     }
 
     /** What each tile of a set of chunks looks like, without keeping the pictures themselves. */
-    private static Map<Integer, String> artwork(Level level, Collection<List<Integer>> chunks) {
+    static Map<Integer, String> artwork(Level level, Collection<List<Integer>> chunks) {
         var pictures = new LinkedHashMap<Integer, String>();
         for (int tile : Stamp.tiles(chunks)) pictures.put(tile, tile < level.getPatternCount() ? fingerprint(level, tile) : "");
         return pictures;

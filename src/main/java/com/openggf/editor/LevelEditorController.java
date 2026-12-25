@@ -295,6 +295,9 @@ public final class LevelEditorController {
     private void followSprites() {
         if (objectPalette != null && level != null) objectPalette.follow(com.openggf.level.LevelCreations.library(level));
     }
+    /** Whether a numbered object of the game can be placed at all. */
+    public boolean createsObject(int id) { return spawnFactory != null && spawnFactory.canCreateObject(id); }
+
     public boolean isPlaceableObject(EditorStockObjectPalette.Entry entry) {
         return entry.objectKey() != null ? objectPalette == null || objectPalette.offers(entry)
                 : spawnFactory != null && spawnFactory.canCreateObject(entry.stockObjectId());

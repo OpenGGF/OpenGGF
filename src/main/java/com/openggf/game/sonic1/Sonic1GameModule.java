@@ -480,6 +480,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.ReadyMadePieces.class) return type.cast(Sonic1ReadyMadePieces.INSTANCE);
         if (type == com.openggf.level.objects.creation.CreationSounds.class)
             return type.cast(new com.openggf.level.objects.creation.CreationSounds(
                     com.openggf.game.sonic1.audio.Sonic1Sfx.SHIELD.id, com.openggf.game.sonic1.audio.Sonic1Sfx.HIT_BOSS.id,
