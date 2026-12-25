@@ -32,6 +32,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.level.rings.RingSpriteSheet;
 import com.openggf.tests.TestEnvironment;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -55,6 +56,10 @@ abstract class EditorCanvasTestBase {
     InputHandler input;
     /** Projects and the progress of the tour: what an earlier run left behind must not be on screen here. */
     @TempDir Path home;
+
+    /** Waits for the copies that are still being written, so their folder can go. */
+    @AfterEach
+    void finishCopies() { projects.close(); }
 
     @BeforeEach
     void setUp() {
