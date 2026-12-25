@@ -200,11 +200,11 @@
   "@editor.sprite_studio.step_remove": {
     "description": "Removes the chosen step from the animation; the picture stays"
   },
-  "editor.sprite_studio.step_earlier": "Play this step earlier",
+  "editor.sprite_studio.step_earlier": "Move this step earlier",
   "@editor.sprite_studio.step_earlier": {
     "description": "Moves the chosen step towards the start of the animation"
   },
-  "editor.sprite_studio.step_later": "Play this step later",
+  "editor.sprite_studio.step_later": "Move this step later",
   "@editor.sprite_studio.step_later": {
     "description": "Moves the chosen step towards the end of the animation"
   },
@@ -694,7 +694,7 @@
   "@editor.sprite_studio.toast.shares_colors": {
     "description": "Shown after making a new sprite when the project already has the most colour sets allowed"
   },
-  "editor.sprite_studio.toast.closest_colors": "Some colours were not there, so the closest ones took their place.",
+  "editor.sprite_studio.toast.closest_colors": "Some colours are missing here, so the closest ones took their place.",
   "@editor.sprite_studio.toast.closest_colors": {
     "description": "Shown after pasting or importing a picture into a place that has other colours"
   },
@@ -1356,7 +1356,7 @@
   "@editor.sprite_studio.toast.trimmed_project": {
     "description": "Shown after the level on screen became a project, when some of the game's own objects had to be left out because they only work in the original level"
   },
-  "editor.sprite_studio.command.looks": "Change a character or object",
+  "editor.sprite_studio.command.looks": "Redraw a character or object",
   "@editor.sprite_studio.command.looks": {
     "description": "Opens the list of the game's own characters and objects, whose pictures a creator can redraw"
   },
@@ -1514,7 +1514,7 @@
   "@editor.sprite_studio.ground.blue": {
     "description": "Help above the shape settings; the canvas shows the ground in these two colours"
   },
-  "editor.sprite_studio.ground.slope": "Slope",
+  "editor.sprite_studio.ground.slope": "Steepness",
   "@editor.sprite_studio.ground.slope": {
     "description": "Setting: how steep the chosen piece of ground is, in degrees"
   },
@@ -1562,11 +1562,11 @@
   "@editor.sprite_studio.ground.remove": {
     "description": "Tool: the player falls through where it is used"
   },
-  "editor.sprite_studio.ground.across": "Turn pieces sideways",
+  "editor.sprite_studio.ground.across": "Flip pieces sideways",
   "@editor.sprite_studio.ground.across": {
     "description": "Switch: ready pieces of ground face the other way"
   },
-  "editor.sprite_studio.ground.down": "Turn pieces upside down",
+  "editor.sprite_studio.ground.down": "Flip pieces upside down",
   "@editor.sprite_studio.ground.down": {
     "description": "Switch: ready pieces of ground hang from above"
   },

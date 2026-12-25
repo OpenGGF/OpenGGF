@@ -1,7 +1,9 @@
 package com.openggf.editor.welcome;
 
+import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.project.EditorLevelCheck;
 import com.openggf.editor.project.EditorProjectMetadata;
+import com.openggf.editor.render.EditorObjectPreviewCache;
 import com.openggf.game.GameId;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
@@ -29,31 +31,46 @@ import java.util.Objects;
 
 /**
  * Pure-Java software thumbnail renderer for editor projects and original starter template previews.
- * Runs safely off the main/GL thread during save and autosave, decoding real terrain colours,
- * rings, objects, and placed custom sprites framed on an interesting region near the start.
+ *
+ * <p>Runs safely off the main/GL thread: renders a 2x ({@code 320x180}) scene from the level's own
+ * tiles, palettes, background plane, {@link EditorObjectPreviewCache} object sprites, round shining
+ * rings, placed custom sprites, and a clear start flag, then cleanly 2x2 box-filters down to
+ * {@code 160x90}. Template cards are 100% original procedural art and support gentle focus
+ * animation (turning rings and drifting clouds) when reduced motion is off.
  */
 public final class ProjectThumbnailRenderer {
     public static final int WIDTH = 160;
     public static final int HEIGHT = 90;
-    private static final int WORLD_SAMPLE_SCALE = 2; // 320x180 world pixels -> 160x90 thumbnail
+    public static final int TEMPLATE_ANIM_FRAMES = 8;
+
+    private static final int HI_W = WIDTH * 2;   // 320 (native Genesis width)
+    private static final int HI_H = HEIGHT * 2;  // 180 (16:9 framing)
 
     private ProjectThumbnailRenderer() { }
 
     public static PixelImage render(EditorProjectMetadata metadata, Level level) {
-        return render(metadata, level, LevelCreations.library(level));
+        return render(metadata, level, LevelCreations.library(level), null);
     }
 
     public static PixelImage render(EditorProjectMetadata metadata, Level level, CreationLibrary creations) {
+        return render(metadata, level, creations, null);
+    }
+
+    public static PixelImage render(
+            EditorProjectMetadata metadata,
+            Level level,
+            CreationLibrary creations,
+            EditorStockObjectPalette objectPalette) {
         Objects.requireNonNull(metadata, "metadata");
         Objects.requireNonNull(level, "level");
         CreationLibrary library = creations != null ? creations : CreationLibrary.EMPTY;
-        int[] pixels = new int[WIDTH * HEIGHT];
+        int[] hi = new int[HI_W * HI_H];
 
-        int skyTop = backdropColor(level);
-        int skyBottom = brighten(skyTop, 30);
-        for (int y = 0; y < HEIGHT; y++) {
-            int rowColor = lerpRgb(skyTop, skyBottom, y / (float) Math.max(1, HEIGHT - 1));
-            Arrays.fill(pixels, y * WIDTH, (y + 1) * WIDTH, 0xFF000000 | rowColor);
+        int sky = backdropColor(level);
+        int skyBottom = brighten(sky, 16);
+        for (int y = 0; y < HI_H; y++) {
+            int rowColor = lerpRgb(sky, skyBottom, y / (float) Math.max(1, HI_H - 1));
+            Arrays.fill(hi, y * HI_W, (y + 1) * HI_W, 0xFF000000 | rowColor);
         }
 
         int blockPx = Math.max(16, level.getBlockPixelSize());
@@ -61,68 +78,74 @@ public final class ProjectThumbnailRenderer {
         int mapH = level.getMap().getHeight();
         int worldW = mapW * blockPx;
         int worldH = mapH * blockPx;
-        int viewW = WIDTH * WORLD_SAMPLE_SCALE;
-        int viewH = HEIGHT * WORLD_SAMPLE_SCALE;
 
-        int[] cam = chooseInterestingCamera(metadata, level, worldW, worldH, viewW, viewH);
+        int[] cam = chooseInterestingCamera(metadata, level, worldW, worldH, HI_W, HI_H);
         int camX = cam[0];
         int camY = cam[1];
         boolean hasTerrainNearCam = cam[2] != 0;
 
         if (!hasTerrainNearCam) {
-            // Subtle studio grid when the level is empty so blank projects look intentional.
-            for (int y = 0; y < HEIGHT; y += 10) {
-                for (int x = 0; x < WIDTH; x++) {
-                    pixels[y * WIDTH + x] = 0xFF000000 | brighten(pixels[y * WIDTH + x] & 0xFFFFFF, 14);
-                }
-            }
-            for (int x = 0; x < WIDTH; x += 10) {
-                for (int y = 0; y < HEIGHT; y++) {
-                    pixels[y * WIDTH + x] = 0xFF000000 | brighten(pixels[y * WIDTH + x] & 0xFFFFFF, 14);
-                }
-            }
+            drawStudioGridHi(hi);
         }
 
         int[][] pal = extractPalette(level);
 
-        if (level.getMap().getLayerCount() > 1) {
-            drawLayer(pixels, level, pal, 1, camX, camY, true);
+        // Background plane (layer 1) with gentle parallax & safe wrapping for smaller BG maps.
+        if (level.getMap().getLayerCount() > 1 && mapW > 0 && mapH > 0) {
+            drawLayerHi(hi, level, pal, 1, camX / 2, camY / 4, true);
         }
-        drawLayer(pixels, level, pal, 0, camX, camY, false);
-
-        // Crisp golden rings with dark outlines.
-        for (RingSpawn ring : level.getRings()) {
-            int tx = (ring.x() - camX) / WORLD_SAMPLE_SCALE;
-            int ty = (ring.y() - camY) / WORLD_SAMPLE_SCALE;
-            drawRing(pixels, tx, ty);
+        // Foreground plane (layer 0) at exact 1:1 world pixels.
+        if (mapW > 0 && mapH > 0) {
+            drawLayerHi(hi, level, pal, 0, camX, camY, false);
         }
 
-        // Objects: real pixel art for placed custom sprites, signpost for goal, distinct badge for stock objects.
-        for (ObjectSpawn obj : level.getObjects()) {
-            int tx = (obj.x() - camX) / WORLD_SAMPLE_SCALE;
-            int ty = (obj.y() - camY) / WORLD_SAMPLE_SCALE;
-            if (obj.authoredProperties() instanceof AuthoredObjectProperties.Creation ref) {
-                CreationDefinition def = library.find(ref.creationId());
-                if (def != null) {
-                    drawCreationSprite(pixels, def, library, pal, tx, ty);
-                    continue;
+        EditorObjectPreviewCache.SoftwareRasterizer rasterizer =
+                EditorObjectPreviewCache.softwareRasterizer(level, objectPalette);
+        EditorObjectPreviewCache.Raster romRing = rasterizer.ring();
+
+        // Rings: real ROM ring art when loaded, otherwise crisp round shining golden rings.
+        if (level.getRings() != null) {
+            for (RingSpawn ring : level.getRings()) {
+                int sx = ring.x() - camX;
+                int sy = ring.y() - camY;
+                if (sx < -24 || sx >= HI_W + 24 || sy < -24 || sy >= HI_H + 24) continue;
+                if (romRing != null) {
+                    blitRasterHi(hi, romRing, sx, sy);
+                } else {
+                    drawRoundRingHi(hi, sx, sy, 6.2f, 0f);
                 }
             }
-            if (EditorLevelCheck.isGoal(metadata.gameId(), obj)) {
-                drawGoalSign(pixels, tx, ty);
-            } else {
-                drawStockObjectMarker(pixels, tx, ty);
+        }
+
+        // Objects: real ROM object art (via EditorObjectPreviewCache), recoloured looks, and custom sprites.
+        if (level.getObjects() != null) {
+            for (ObjectSpawn obj : level.getObjects()) {
+                int sx = obj.x() - camX;
+                int sy = obj.y() - camY;
+                if (sx < -64 || sx >= HI_W + 64 || sy < -64 || sy >= HI_H + 64) continue;
+                if (obj.authoredProperties() instanceof AuthoredObjectProperties.Creation ref) {
+                    CreationDefinition def = library.find(ref.creationId());
+                    if (def != null) {
+                        drawCreationSpriteHi(hi, def, library, pal, sx, sy,
+                                (obj.renderFlags() & 1) != 0, (obj.renderFlags() & 2) != 0);
+                        continue;
+                    }
+                }
+                EditorObjectPreviewCache.Raster sprite = rasterizer.sprite(obj);
+                if (sprite != null) {
+                    blitRasterHi(hi, sprite, sx, sy);
+                    continue;
+                }
+                if (EditorLevelCheck.isGoal(metadata.gameId(), obj)) {
+                    drawGoalSignHi(hi, sx, sy);
+                }
             }
         }
 
-        // Clear hero start marker.
-        int sx = (metadata.startX() - camX) / WORLD_SAMPLE_SCALE;
-        int sy = (metadata.startY() - camY) / WORLD_SAMPLE_SCALE;
-        fillRect(pixels, sx - 3, sy - 5, 7, 9, 0xFF0B142E);
-        fillRect(pixels, sx - 2, sy - 4, 5, 7, 0xFF3378FF);
-        fillRect(pixels, sx - 1, sy - 3, 3, 3, 0xFFFFFFFF);
+        // Clear, unmistakable Start Flag marker at the player's starting spot.
+        drawStartFlagHi(hi, metadata.startX() - camX, metadata.startY() - camY);
 
-        return new PixelImage(WIDTH, HEIGHT, pixels);
+        return new PixelImage(WIDTH, HEIGHT, downsample2x2(hi));
     }
 
     /**
@@ -130,28 +153,41 @@ public final class ProjectThumbnailRenderer {
      * Never derives pixels from any ROM.
      */
     public static PixelImage renderTemplatePreview(EditorStarterTemplates.Template template) {
+        return renderTemplatePreview(template, 0f);
+    }
+
+    /**
+     * Renders an original procedural starter template card at normalized animation phase
+     * {@code animPhase} in {@code [0, 1)}. Phase {@code 0} is the calm resting frame used when
+     * unfocused or when reduced motion is active; non-zero phases turn rings and drift clouds.
+     */
+    public static PixelImage renderTemplatePreview(EditorStarterTemplates.Template template, float animPhase) {
         Objects.requireNonNull(template, "template");
-        int[] pixels = new int[WIDTH * HEIGHT];
-        return switch (template) {
-            case FLAT_GROUND -> drawFlatGroundPreview(pixels);
-            case HILLS -> drawHillsPreview(pixels);
-            case SKY_PLATFORMS -> drawSkyPlatformsPreview(pixels);
-            case LOOP_RUN -> drawLoopRunPreview(pixels);
-            case EMPTY -> drawEmptyPreview(pixels);
-            case STOCK_COPY -> drawStockCopyPreview(pixels);
-        };
+        float phase = animPhase - (float) Math.floor(animPhase);
+        int[] hi = new int[HI_W * HI_H];
+        switch (template) {
+            case FLAT_GROUND -> drawFlatGroundPreview(hi, phase);
+            case HILLS -> drawHillsPreview(hi, phase);
+            case SKY_PLATFORMS -> drawSkyPlatformsPreview(hi, phase);
+            case LOOP_RUN -> drawLoopRunPreview(hi, phase);
+            case EMPTY -> drawEmptyPreview(hi, phase);
+            case STOCK_COPY -> drawStockCopyPreview(hi, phase);
+        }
+        return new PixelImage(WIDTH, HEIGHT, downsample2x2(hi));
     }
 
     /** Generates a clean non-ROM fallback card picture when a project's thumbnail is missing. */
     public static PixelImage renderPlaceholder(GameId gameId) {
-        int[] pixels = new int[WIDTH * HEIGHT];
-        drawSkyWithClouds(pixels, 0x2456A8, 0x58A6E8);
-        drawDistantHills(pixels, 0x2B7062, 62);
-        drawGrassBand(pixels, 0, WIDTH, 66, 24);
-        drawRing(pixels, 54, 55);
-        drawRing(pixels, 68, 55);
-        drawRing(pixels, 82, 55);
-        return new PixelImage(WIDTH, HEIGHT, pixels);
+        int[] hi = new int[HI_W * HI_H];
+        drawSkyWithCloudsHi(hi, 0x2456A8, 0x58A6E8, 0f);
+        drawDistantHillsHi(hi, 0x2B7062, 124);
+        drawGrassBandHi(hi, 0, HI_W, 132, 48);
+        drawStartFlagHi(hi, 48, 126);
+        drawRoundRingHi(hi, 118, 108, 6.2f, 0f);
+        drawRoundRingHi(hi, 148, 108, 6.2f, 0.12f);
+        drawRoundRingHi(hi, 178, 108, 6.2f, 0.24f);
+        drawGoalSignHi(hi, 256, 114);
+        return new PixelImage(WIDTH, HEIGHT, downsample2x2(hi));
     }
 
     public static void writePngAtomic(Path target, PixelImage image) throws IOException {
@@ -169,6 +205,29 @@ public final class ProjectThumbnailRenderer {
         }
     }
 
+    // ------------------------------------------------------------------ 2x2 clean box downsample
+
+    private static int[] downsample2x2(int[] hi) {
+        int[] out = new int[WIDTH * HEIGHT];
+        for (int y = 0; y < HEIGHT; y++) {
+            int row0 = (y * 2) * HI_W;
+            int row1 = row0 + HI_W;
+            int dstRow = y * WIDTH;
+            for (int x = 0; x < WIDTH; x++) {
+                int x2 = x * 2;
+                int c00 = hi[row0 + x2];
+                int c10 = hi[row0 + x2 + 1];
+                int c01 = hi[row1 + x2];
+                int c11 = hi[row1 + x2 + 1];
+                int r = (((c00 >> 16) & 0xFF) + ((c10 >> 16) & 0xFF) + ((c01 >> 16) & 0xFF) + ((c11 >> 16) & 0xFF) + 2) >> 2;
+                int g = (((c00 >> 8) & 0xFF) + ((c10 >> 8) & 0xFF) + ((c01 >> 8) & 0xFF) + ((c11 >> 8) & 0xFF) + 2) >> 2;
+                int b = ((c00 & 0xFF) + (c10 & 0xFF) + (c01 & 0xFF) + (c11 & 0xFF) + 2) >> 2;
+                out[dstRow + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
+            }
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ Interesting camera framing
 
     private static int[] chooseInterestingCamera(
@@ -178,47 +237,62 @@ public final class ProjectThumbnailRenderer {
         int focusX = metadata.startX();
         int focusY = metadata.startY();
 
-        // Anchor start near the left quarter so the level ahead fills the card.
-        int camX = Math.clamp(focusX - viewW / 4, 0, maxCamX);
+        // Anchor start near the left third so the level vista ahead fills the card.
+        int camX = Math.clamp(focusX - viewW / 3, 0, maxCamX);
 
-        // Scan visible columns ahead of start for the topmost solid/visible surface so we frame ground + sky cleanly.
-        int surfaceSum = 0;
-        int surfaceSamples = 0;
         int blockPx = Math.max(16, level.getBlockPixelSize());
         int mapW = level.getMap().getWidth();
         int mapH = level.getMap().getHeight();
         int blockCount = level.getBlockCount();
         int chunkCount = level.getChunkCount();
 
+        // Scan visible columns near the start Y band for the ground surface right under/around the player.
+        int surfaceSum = 0;
+        int surfaceSamples = 0;
+        int scanMinY = Math.max(0, focusY - 128);
+        int scanMaxY = Math.min(worldH, focusY + 192);
         for (int wx = camX; wx < Math.min(worldW, camX + viewW); wx += 16) {
-            int topY = findFirstVisibleChunkY(level, wx, blockPx, mapW, mapH, blockCount, chunkCount);
+            int topY = findSurfaceNearY(level, wx, scanMinY, scanMaxY, blockPx, mapW, mapH, blockCount, chunkCount);
             if (topY >= 0) {
                 surfaceSum += topY;
                 surfaceSamples++;
             }
         }
 
-        // If the start region itself is completely empty, look for the nearest populated terrain or object.
+        if (surfaceSamples == 0) {
+            // Broader scan across full height in view.
+            for (int wx = camX; wx < Math.min(worldW, camX + viewW); wx += 16) {
+                int topY = findSurfaceNearY(level, wx, 0, worldH, blockPx, mapW, mapH, blockCount, chunkCount);
+                if (topY >= 0) {
+                    surfaceSum += topY;
+                    surfaceSamples++;
+                }
+            }
+        }
+
         if (surfaceSamples == 0) {
             int bestX = -1, bestY = -1;
             long bestDist = Long.MAX_VALUE;
-            for (ObjectSpawn obj : level.getObjects()) {
-                long d = (long) (obj.x() - focusX) * (obj.x() - focusX) + (long) (obj.y() - focusY) * (obj.y() - focusY);
-                if (d < bestDist) { bestDist = d; bestX = obj.x(); bestY = obj.y(); }
+            if (level.getObjects() != null) {
+                for (ObjectSpawn obj : level.getObjects()) {
+                    long d = (long) (obj.x() - focusX) * (obj.x() - focusX) + (long) (obj.y() - focusY) * (obj.y() - focusY);
+                    if (d < bestDist) { bestDist = d; bestX = obj.x(); bestY = obj.y(); }
+                }
             }
-            for (RingSpawn ring : level.getRings()) {
-                long d = (long) (ring.x() - focusX) * (ring.x() - focusX) + (long) (ring.y() - focusY) * (ring.y() - focusY);
-                if (d < bestDist) { bestDist = d; bestX = ring.x(); bestY = ring.y(); }
+            if (level.getRings() != null) {
+                for (RingSpawn ring : level.getRings()) {
+                    long d = (long) (ring.x() - focusX) * (ring.x() - focusX) + (long) (ring.y() - focusY) * (ring.y() - focusY);
+                    if (d < bestDist) { bestDist = d; bestX = ring.x(); bestY = ring.y(); }
+                }
             }
             if (bestX >= 0) {
                 camX = Math.clamp(bestX - viewW / 2, 0, maxCamX);
                 int camY = Math.clamp(bestY - viewH / 2, 0, maxCamY);
                 return new int[]{camX, camY, 1};
             }
-            // Scan map for first non-empty block.
             for (int bx = 0; bx < mapW; bx++) {
                 int wx = bx * blockPx + blockPx / 2;
-                int topY = findFirstVisibleChunkY(level, wx, blockPx, mapW, mapH, blockCount, chunkCount);
+                int topY = findSurfaceNearY(level, wx, 0, worldH, blockPx, mapW, mapH, blockCount, chunkCount);
                 if (topY >= 0) {
                     camX = Math.clamp(wx - viewW / 2, 0, maxCamX);
                     int camY = Math.clamp(topY - (int) (viewH * 0.62f), 0, maxCamY);
@@ -230,42 +304,49 @@ public final class ProjectThumbnailRenderer {
         }
 
         int avgSurfaceY = surfaceSum / surfaceSamples;
-        // Keep the player start visible while framing the ground horizon comfortably in the lower third.
         int desiredCamY = avgSurfaceY - (int) (viewH * 0.64f);
-        if (focusY < desiredCamY + 20) desiredCamY = focusY - 28;
-        if (focusY > desiredCamY + viewH - 20) desiredCamY = focusY - viewH + 28;
+        if (focusY < desiredCamY + 28) desiredCamY = focusY - 36;
+        if (focusY > desiredCamY + viewH - 24) desiredCamY = focusY - viewH + 32;
         int camY = Math.clamp(desiredCamY, 0, maxCamY);
         return new int[]{camX, camY, 1};
     }
 
-    private static int findFirstVisibleChunkY(
-            Level level, int wx, int blockPx, int mapW, int mapH, int blockCount, int chunkCount) {
+    private static int findSurfaceNearY(
+            Level level, int wx, int minY, int maxY, int blockPx, int mapW, int mapH, int blockCount, int chunkCount) {
         int bx = wx / blockPx;
         if (bx < 0 || bx >= mapW) return -1;
         int localCx = (wx % blockPx) / 16;
-        for (int by = 0; by < mapH; by++) {
+        int side = level.getChunksPerBlockSide();
+        int firstNonSolid = -1;
+        int startBy = Math.max(0, minY / blockPx);
+        int endBy = Math.min(mapH - 1, Math.max(0, maxY - 1) / blockPx);
+        for (int by = startBy; by <= endBy; by++) {
             int blockIdx = Byte.toUnsignedInt(level.getMap().getValue(0, bx, by));
             if (blockIdx >= blockCount) continue;
             Block block = level.getBlock(blockIdx);
-            int side = level.getChunksPerBlockSide();
+            if (block == null) continue;
             for (int localCy = 0; localCy < side; localCy++) {
+                int wy = by * blockPx + localCy * 16;
+                if (wy < minY || wy >= maxY) continue;
                 ChunkDesc cd = block.getChunkDesc(localCx, localCy);
                 int chunkIdx = cd.getChunkIndex();
                 if (chunkIdx <= 0 || chunkIdx >= chunkCount) continue;
                 if (cd.hasPrimarySolidity() || cd.hasSecondarySolidity()) {
-                    return by * blockPx + localCy * 16;
+                    return wy;
                 }
+                if (firstNonSolid < 0) firstNonSolid = wy;
             }
         }
-        return -1;
+        return firstNonSolid;
     }
 
-    // ------------------------------------------------------------------ Layer & sprite drawing
+    // ------------------------------------------------------------------ Layer & sprite drawing (320x180)
 
     private static int[][] extractPalette(Level level) {
         int[][] pal = new int[4][16];
         for (int line = 0; line < Math.min(4, level.getPaletteCount()); line++) {
             Palette p = level.getPalette(line);
+            if (p == null) continue;
             for (int c = 0; c < 16; c++) {
                 Palette.Color col = p.getColor(c);
                 pal[line][c] = ((col.r & 0xFF) << 16) | ((col.g & 0xFF) << 8) | (col.b & 0xFF);
@@ -274,77 +355,113 @@ public final class ProjectThumbnailRenderer {
         return pal;
     }
 
-    private static void drawLayer(
-            int[] pixels, Level level, int[][] pal, int layer, int camX, int camY, boolean dimBg) {
+    private static void drawLayerHi(
+            int[] hi, Level level, int[][] pal, int layer, int camX, int camY, boolean wrapBg) {
         int blockPx = level.getBlockPixelSize();
         int mapW = level.getMap().getWidth();
         int mapH = level.getMap().getHeight();
         int blockCount = level.getBlockCount();
         int chunkCount = level.getChunkCount();
         int patternCount = level.getPatternCount();
+        int chunksPerSide = level.getChunksPerBlockSide();
+        int worldW = mapW * blockPx;
+        int worldH = mapH * blockPx;
+        if (worldW <= 0 || worldH <= 0) return;
 
-        for (int ty = 0; ty < HEIGHT; ty++) {
-            int wy = camY + ty * WORLD_SAMPLE_SCALE;
-            if (wy < 0) continue;
+        for (int sy = 0; sy < HI_H; sy++) {
+            int wy = camY + sy;
+            if (wrapBg) wy = Math.floorMod(wy, worldH);
+            else if (wy < 0 || wy >= worldH) continue;
             int by = wy / blockPx;
-            if (by >= mapH) continue;
-            int localCy = (wy % blockPx) / 16;
-            int inChunkY = wy % 16;
-            for (int tx = 0; tx < WIDTH; tx++) {
-                int wx = camX + tx * WORLD_SAMPLE_SCALE;
-                if (wx < 0) continue;
+            int inBlockY = wy - by * blockPx;
+            int localCy = inBlockY / 16;
+            if (localCy >= chunksPerSide) continue;
+            int inChunkY = inBlockY & 15;
+            int rowBase = sy * HI_W;
+
+            for (int sx = 0; sx < HI_W; sx++) {
+                int wx = camX + sx;
+                if (wrapBg) wx = Math.floorMod(wx, worldW);
+                else if (wx < 0 || wx >= worldW) continue;
                 int bx = wx / blockPx;
-                if (bx >= mapW) continue;
                 int blockIdx = Byte.toUnsignedInt(level.getMap().getValue(layer, bx, by));
                 if (blockIdx >= blockCount) continue;
                 Block block = level.getBlock(blockIdx);
-                int localCx = (wx % blockPx) / 16;
+                if (block == null) continue;
+                int inBlockX = wx - bx * blockPx;
+                int localCx = inBlockX / 16;
+                if (localCx >= chunksPerSide) continue;
                 ChunkDesc cd = block.getChunkDesc(localCx, localCy);
                 int chunkIdx = cd.getChunkIndex();
                 if (chunkIdx < 0 || chunkIdx >= chunkCount) continue;
                 Chunk chunk = level.getChunk(chunkIdx);
+                if (chunk == null) continue;
 
-                int cx = cd.getHFlip() ? 15 - (wx % 16) : (wx % 16);
+                int cx = cd.getHFlip() ? 15 - (inBlockX & 15) : (inBlockX & 15);
                 int cy = cd.getVFlip() ? 15 - inChunkY : inChunkY;
-                PatternDesc pd = chunk.getPatternDesc(cx / 8, cy / 8);
+                PatternDesc pd = chunk.getPatternDesc(cx >> 3, cy >> 3);
                 int patIdx = pd.getPatternIndex();
                 if (patIdx < 0 || patIdx >= patternCount) continue;
                 Pattern pattern = level.getPattern(patIdx);
-                int px = pd.getHFlip() ? 7 - (cx % 8) : (cx % 8);
-                int py = pd.getVFlip() ? 7 - (cy % 8) : (cy % 8);
+                if (pattern == null) continue;
+                int px = pd.getHFlip() ? 7 - (cx & 7) : (cx & 7);
+                int py = pd.getVFlip() ? 7 - (cy & 7) : (cy & 7);
                 int colorIdx = Byte.toUnsignedInt(pattern.getPixel(px, py));
                 if (colorIdx == 0 || colorIdx >= 16) continue;
-                int palLine = Math.clamp(pd.getPaletteIndex(), 0, 3);
+                int palLine = pd.getPaletteIndex() & 3;
                 int rgb = pal[palLine][colorIdx];
-                if (dimBg) rgb = lerpRgb(pixels[ty * WIDTH + tx] & 0xFFFFFF, rgb, 0.45f);
-                pixels[ty * WIDTH + tx] = 0xFF000000 | rgb;
+                if (wrapBg) rgb = lerpRgb(hi[rowBase + sx] & 0xFFFFFF, rgb, 0.72f);
+                hi[rowBase + sx] = 0xFF000000 | rgb;
             }
         }
     }
 
-    private static void drawCreationSprite(
-            int[] pixels, CreationDefinition def, CreationLibrary library, int[][] levelPal, int cx, int cy) {
+    private static void blitRasterHi(int[] hi, EditorObjectPreviewCache.Raster sprite, int worldScreenX, int worldScreenY) {
+        int x0 = worldScreenX - sprite.originX();
+        int y0 = worldScreenY - sprite.originY();
+        int sw = sprite.width();
+        int sh = sprite.height();
+        int[] src = sprite.argb();
+        for (int dy = 0; dy < sh; dy++) {
+            int py = y0 + dy;
+            if (py < 0 || py >= HI_H) continue;
+            int dstRow = py * HI_W;
+            int srcRow = dy * sw;
+            for (int dx = 0; dx < sw; dx++) {
+                int px = x0 + dx;
+                if (px < 0 || px >= HI_W) continue;
+                int argb = src[srcRow + dx];
+                if ((argb >>> 24) == 0) continue;
+                hi[dstRow + px] = argb;
+            }
+        }
+    }
+
+    private static void drawCreationSpriteHi(
+            int[] hi, CreationDefinition def, CreationLibrary library, int[][] levelPal,
+            int cx, int cy, boolean hFlip, boolean vFlip) {
         if (def.frames().isEmpty()) return;
-        CreationDefinition.Frame frame = def.frames().getFirst();
+        var idle = def.animation(CreationDefinition.Role.IDLE);
+        int frameIdx = (idle != null && !idle.steps().isEmpty())
+                ? Math.clamp(idle.steps().getFirst().frame(), 0, def.frames().size() - 1) : 0;
+        CreationDefinition.Frame frame = def.frames().get(frameIdx);
         int sw = def.width();
         int sh = def.height();
         int[] spritePal = resolveCreationPalette(def, library, levelPal);
-        int drawW = Math.max(4, (sw + WORLD_SAMPLE_SCALE - 1) / WORLD_SAMPLE_SCALE);
-        int drawH = Math.max(4, (sh + WORLD_SAMPLE_SCALE - 1) / WORLD_SAMPLE_SCALE);
-        int x0 = cx - drawW / 2;
-        int y0 = cy - drawH / 2;
-        for (int dy = 0; dy < drawH; dy++) {
-            int sy = Math.min(sh - 1, dy * sw / Math.max(1, drawW));
-            if (sh != sw) sy = Math.min(sh - 1, dy * sh / Math.max(1, drawH));
+        int x0 = cx - sw / 2;
+        int y0 = cy - sh / 2;
+        for (int dy = 0; dy < sh; dy++) {
+            int sy = vFlip ? (sh - 1 - dy) : dy;
             int py = y0 + dy;
-            if (py < 0 || py >= HEIGHT) continue;
-            for (int dx = 0; dx < drawW; dx++) {
-                int sx = Math.min(sw - 1, dx * sw / Math.max(1, drawW));
+            if (py < 0 || py >= HI_H) continue;
+            int dstRow = py * HI_W;
+            for (int dx = 0; dx < sw; dx++) {
+                int sx = hFlip ? (sw - 1 - dx) : dx;
                 int px = x0 + dx;
-                if (px < 0 || px >= WIDTH) continue;
+                if (px < 0 || px >= HI_W) continue;
                 int idx = frame.pixel(sy * sw + sx) & 0xFF;
                 if (idx <= 0 || idx >= spritePal.length) continue;
-                pixels[py * WIDTH + px] = 0xFF000000 | spritePal[idx];
+                hi[dstRow + px] = 0xFF000000 | spritePal[idx];
             }
         }
     }
@@ -365,194 +482,302 @@ public final class ProjectThumbnailRenderer {
         return levelPal[Math.clamp(palIndex, 0, 3)];
     }
 
-    private static void drawRing(int[] pixels, int cx, int cy) {
-        fillRect(pixels, cx - 2, cy - 3, 5, 7, 0xFF3E2600);
-        fillRect(pixels, cx - 3, cy - 2, 7, 5, 0xFF3E2600);
-        fillRect(pixels, cx - 2, cy - 2, 5, 5, 0xFFFFD845);
-        fillRect(pixels, cx - 1, cy - 1, 3, 3, 0xFFFFF5A8);
-        fillRect(pixels, cx, cy, 1, 1, 0xFF3E2600);
-    }
+    /**
+     * Draws a crisp, round, shining golden ring on the 320x180 canvas. When {@code spinPhase}
+     * advances through {@code [0, 1)}, the ring smoothly turns in 3D and a specular glint travels
+     * around the rim.
+     */
+    private static void drawRoundRingHi(int[] hi, int cx, int cy, float radius, float spinPhase) {
+        float cos = (float) Math.cos(spinPhase * Math.PI * 2.0);
+        float rx = Math.max(2.1f, radius * Math.abs(cos));
+        float ry = radius;
+        float innerRx = Math.max(0.0f, rx - 2.6f);
+        float innerRy = Math.max(0.0f, ry - 2.6f);
+        int spanX = (int) Math.ceil(rx) + 2;
+        int spanY = (int) Math.ceil(ry) + 2;
+        float glintAngle = (float) (-Math.PI * 0.72 + spinPhase * Math.PI * 2.0);
+        float gx = (float) Math.cos(glintAngle);
+        float gy = (float) Math.sin(glintAngle);
 
-    private static void drawGoalSign(int[] pixels, int cx, int cy) {
-        fillRect(pixels, cx - 1, cy - 2, 3, 12, 0xFF1A2238);
-        fillRect(pixels, cx, cy - 2, 1, 11, 0xFFC5D2EC);
-        fillRect(pixels, cx - 6, cy - 11, 13, 10, 0xFF141B30);
-        fillRect(pixels, cx - 5, cy - 10, 11, 8, 0xFFFFC845);
-        fillRect(pixels, cx - 4, cy - 9, 9, 6, 0xFF4CD68A);
-        fillRect(pixels, cx - 2, cy - 7, 5, 2, 0xFFFFFFFF);
-    }
+        for (int dy = -spanY; dy <= spanY; dy++) {
+            int py = cy + dy;
+            if (py < 0 || py >= HI_H) continue;
+            for (int dx = -spanX; dx <= spanX; dx++) {
+                int px = cx + dx;
+                if (px < 0 || px >= HI_W) continue;
+                float ox = dx / (rx + 1.0f);
+                float oy = dy / (ry + 1.0f);
+                float outerDist = ox * ox + oy * oy;
+                if (outerDist > 1.0f) continue;
 
-    private static void drawStockObjectMarker(int[] pixels, int cx, int cy) {
-        fillRect(pixels, cx - 3, cy - 3, 7, 7, 0xFF101830);
-        fillRect(pixels, cx - 2, cy - 2, 5, 5, 0xFFFF6B57);
-        fillRect(pixels, cx - 1, cy - 1, 2, 2, 0xFFFFE5B4);
-    }
+                boolean inHole = innerRx > 0.7f && innerRy > 0.7f
+                        && ((dx * dx) / (innerRx * innerRx) + (dy * dy) / (innerRy * innerRy)) < 1.0f;
+                if (inHole) continue;
 
-    // ------------------------------------------------------------------ Original template previews
-
-    private static PixelImage drawFlatGroundPreview(int[] pixels) {
-        drawSkyWithClouds(pixels, 0x2662BF, 0x6BB9F5);
-        drawDistantHills(pixels, 0x2B7A69, 58);
-        drawGrassBand(pixels, 0, WIDTH, 62, 28);
-        for (int x = 36; x <= 96; x += 15) drawRing(pixels, x, 50);
-        drawGoalSign(pixels, 136, 54);
-        fillRect(pixels, 16, 52, 6, 10, 0xFF2E6CFF);
-        fillRect(pixels, 17, 53, 4, 4, 0xFFFFFFFF);
-        return new PixelImage(WIDTH, HEIGHT, pixels);
-    }
-
-    private static PixelImage drawHillsPreview(int[] pixels) {
-        drawSkyWithClouds(pixels, 0x255EB8, 0x74C0F7);
-        drawDistantHills(pixels, 0x2A7868, 56);
-        for (int x = 0; x < WIDTH; x++) {
-            double h1 = Math.sin((x - 16) * Math.PI / 52.0);
-            int crest = x >= 24 && x <= 136 ? (int) Math.round(Math.max(0, h1) * 20) : 0;
-            int topY = 66 - crest;
-            drawGrassColumn(pixels, x, topY);
+                float bodyDist = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
+                boolean rimEdge = bodyDist > 0.86f
+                        || (innerRx > 0.7f && ((dx * dx) / ((innerRx + 0.95f) * (innerRx + 0.95f))
+                        + (dy * dy) / ((innerRy + 0.95f) * (innerRy + 0.95f))) < 1.0f);
+                int color;
+                if (rimEdge) {
+                    color = (dy < 0 && dx <= 0) ? 0xFFB86B00 : 0xFF633200;
+                } else {
+                    float len = (float) Math.hypot(dx, dy);
+                    float dot = len > 0.1f ? (dx * gx + dy * gy) / len : 1f;
+                    if (dot > 0.58f) color = 0xFFFFFCE0;        // bright shining specular highlight
+                    else if (dot > 0.12f) color = 0xFFFFDF40;   // bright sunlit gold
+                    else if (dot > -0.35f) color = 0xFFF2AE18;  // rich mid gold
+                    else color = 0xFFCF7C08;                    // warm shaded bronze-gold
+                }
+                hi[py * HI_W + px] = color;
+            }
         }
+    }
+
+    /** Draws a clear, friendly emerald-and-gold Start Flag pennant on a silver pole (never a blue box). */
+    private static void drawStartFlagHi(int[] hi, int cx, int cy) {
+        int baseY = cy + 12;
+        int topY = cy - 18;
+        // Ground base plate.
+        fillRectHi(hi, cx - 7, baseY - 2, 15, 4, 0xFF101A30);
+        fillRectHi(hi, cx - 5, baseY - 1, 11, 2, 0xFFE6EEFF);
+        // Metallic pole with crisp dark outline and finial ball.
+        fillRectHi(hi, cx - 2, topY, 5, baseY - topY, 0xFF101A30);
+        fillRectHi(hi, cx - 1, topY + 1, 3, baseY - topY - 2, 0xFFD9E6FF);
+        fillRectHi(hi, cx - 1, topY + 1, 1, baseY - topY - 2, 0xFFFFFFFF);
+        fillCircleHi(hi, cx, topY - 1, 3.2f, 0xFF101A30);
+        fillCircleHi(hi, cx, topY - 1, 2.0f, 0xFFFFD845);
+        // Bright emerald-and-gold pennant pointing right (direction of play!).
+        for (int dy = 0; dy <= 14; dy++) {
+            int span = (int) Math.round(20.0 * (1.0 - Math.abs(dy - 7.0) / 8.0));
+            if (span <= 0) continue;
+            int y = topY + 2 + dy;
+            fillRectHi(hi, cx + 2, y, span + 2, 1, 0xFF101A30);
+            int inner = Math.max(1, span - 1);
+            int fill = (dy >= 5 && dy <= 9) ? 0xFFFFD845 : (dy < 5 ? 0xFF56E394 : 0xFF2CC26F);
+            fillRectHi(hi, cx + 2, y, inner, 1, fill);
+        }
+    }
+
+    private static void drawGoalSignHi(int[] hi, int cx, int cy) {
+        fillRectHi(hi, cx - 3, cy - 2, 7, 22, 0xFF141D36);
+        fillRectHi(hi, cx - 1, cy - 2, 3, 20, 0xFFC5D2EC);
+        fillRectHi(hi, cx - 13, cy - 22, 27, 20, 0xFF141B30);
+        fillRectHi(hi, cx - 11, cy - 20, 23, 16, 0xFFFFC845);
+        fillRectHi(hi, cx - 9, cy - 18, 19, 12, 0xFF3CCF7F);
+        // Crisp star emblem inside goal plate.
+        fillRectHi(hi, cx - 4, cy - 13, 9, 2, 0xFFFFFFFF);
+        fillRectHi(hi, cx - 1, cy - 16, 3, 8, 0xFFFFFFFF);
+    }
+
+    // ------------------------------------------------------------------ Original animated template previews (320x180)
+
+    private static void drawFlatGroundPreview(int[] hi, float phase) {
+        drawSkyWithCloudsHi(hi, 0x2662BF, 0x6BB9F5, phase);
+        drawDistantHillsHi(hi, 0x2B7A69, 116);
+        drawGrassBandHi(hi, 0, HI_W, 124, 56);
+        drawStartFlagHi(hi, 38, 112);
         for (int i = 0; i < 5; i++) {
-            int rx = 38 + i * 16;
-            int ry = 42 - (int) Math.round(Math.sin(i * Math.PI / 4.0) * 14);
-            drawRing(pixels, rx, ry);
+            drawRoundRingHi(hi, 86 + i * 28, 100, 6.4f, phase + i * 0.08f);
         }
-        drawGoalSign(pixels, 144, 58);
-        return new PixelImage(WIDTH, HEIGHT, pixels);
+        drawGoalSignHi(hi, 272, 106);
     }
 
-    private static PixelImage drawSkyPlatformsPreview(int[] pixels) {
-        drawSkyWithClouds(pixels, 0x1F4DA8, 0x78C8FF);
-        // Three floating sunlit islands with jump arcs between them.
-        drawFloatingIsland(pixels, 8, 66, 38, 12);
-        drawFloatingIsland(pixels, 58, 52, 42, 12);
-        drawFloatingIsland(pixels, 112, 42, 40, 12);
-        drawRing(pixels, 48, 46);
-        drawRing(pixels, 54, 40);
-        drawRing(pixels, 102, 34);
-        drawRing(pixels, 108, 30);
-        drawGoalSign(pixels, 138, 34);
-        return new PixelImage(WIDTH, HEIGHT, pixels);
+    private static void drawHillsPreview(int[] hi, float phase) {
+        drawSkyWithCloudsHi(hi, 0x255EB8, 0x74C0F7, phase);
+        drawDistantHillsHi(hi, 0x2A7868, 112);
+        for (int x = 0; x < HI_W; x++) {
+            double h1 = Math.sin((x - 32) * Math.PI / 104.0);
+            int crest = x >= 48 && x <= 272 ? (int) Math.round(Math.max(0, h1) * 40) : 0;
+            drawGrassColumnHi(hi, x, 132 - crest);
+        }
+        drawStartFlagHi(hi, 28, 120);
+        for (int i = 0; i < 5; i++) {
+            int rx = 78 + i * 32;
+            int ry = 84 - (int) Math.round(Math.sin(i * Math.PI / 4.0) * 28);
+            drawRoundRingHi(hi, rx, ry, 6.4f, phase + i * 0.10f);
+        }
+        drawGoalSignHi(hi, 286, 116);
     }
 
-    private static PixelImage drawLoopRunPreview(int[] pixels) {
-        drawSkyWithClouds(pixels, 0x245EB8, 0x67B6F2);
-        drawDistantHills(pixels, 0x2A7868, 60);
-        drawGrassBand(pixels, 0, WIDTH, 68, 22);
+    private static void drawSkyPlatformsPreview(int[] hi, float phase) {
+        drawSkyWithCloudsHi(hi, 0x1F4DA8, 0x78C8FF, phase);
+        drawFloatingIslandHi(hi, 16, 132, 76, 24);
+        drawFloatingIslandHi(hi, 116, 104, 84, 24);
+        drawFloatingIslandHi(hi, 224, 84, 80, 24);
+        drawStartFlagHi(hi, 42, 120);
+        drawRoundRingHi(hi, 96, 94, 6.4f, phase);
+        drawRoundRingHi(hi, 110, 82, 6.4f, phase + 0.12f);
+        drawRoundRingHi(hi, 204, 68, 6.4f, phase + 0.24f);
+        drawRoundRingHi(hi, 218, 60, 6.4f, phase + 0.36f);
+        drawGoalSignHi(hi, 276, 66);
+    }
+
+    private static void drawLoopRunPreview(int[] hi, float phase) {
+        drawSkyWithCloudsHi(hi, 0x245EB8, 0x67B6F2, phase);
+        drawDistantHillsHi(hi, 0x2A7868, 120);
+        drawGrassBandHi(hi, 0, HI_W, 136, 44);
         // Bold grassy 360-degree loop in the centre of the runway.
-        int lcx = 82, lcy = 44, outerR = 25, innerR = 16;
+        int lcx = 164, lcy = 88, outerR = 50, innerR = 32;
         for (int y = lcy - outerR; y <= lcy + outerR; y++) {
             for (int x = lcx - outerR; x <= lcx + outerR; x++) {
-                if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) continue;
+                if (x < 0 || x >= HI_W || y < 0 || y >= HI_H) continue;
                 double d = Math.hypot(x - lcx, y - lcy);
                 if (d <= outerR && d >= innerR) {
-                    boolean checker = ((x / 5) + (y / 5)) % 2 == 0;
-                    int color = d >= outerR - 3 ? 0xFF4CD672 : (checker ? 0xFF9C6634 : 0xFF7B4D25);
-                    pixels[y * WIDTH + x] = color;
+                    boolean checker = ((x / 10) + (y / 10)) % 2 == 0;
+                    int color = d >= outerR - 6 ? (d >= outerR - 2 ? 0xFF7BE885 : 0xFF3FC264)
+                            : (checker ? 0xFF9C6634 : 0xFF7B4D25);
+                    hi[y * HI_W + x] = color;
                 }
             }
         }
-        drawRing(pixels, 34, 58);
-        drawRing(pixels, 82, 24);
-        drawRing(pixels, 104, 44);
-        drawGoalSign(pixels, 140, 60);
-        return new PixelImage(WIDTH, HEIGHT, pixels);
+        drawStartFlagHi(hi, 32, 124);
+        drawRoundRingHi(hi, 78, 116, 6.4f, phase);
+        drawRoundRingHi(hi, 164, 48, 6.4f, phase + 0.15f);
+        drawRoundRingHi(hi, 208, 88, 6.4f, phase + 0.30f);
+        drawGoalSignHi(hi, 280, 118);
     }
 
-    private static PixelImage drawEmptyPreview(int[] pixels) {
-        for (int y = 0; y < HEIGHT; y++) {
-            int row = lerpRgb(0x132245, 0x1D3566, y / (float) Math.max(1, HEIGHT - 1));
-            Arrays.fill(pixels, y * WIDTH, (y + 1) * WIDTH, 0xFF000000 | row);
+    private static void drawEmptyPreview(int[] hi, float phase) {
+        for (int y = 0; y < HI_H; y++) {
+            int row = lerpRgb(0x132245, 0x1D3566, y / (float) Math.max(1, HI_H - 1));
+            Arrays.fill(hi, y * HI_W, (y + 1) * HI_W, 0xFF000000 | row);
         }
-        for (int y = 0; y < HEIGHT; y += 12) fillRect(pixels, 0, y, WIDTH, 1, 0xFF2B4882);
-        for (int x = 0; x < WIDTH; x += 12) fillRect(pixels, x, 0, 1, HEIGHT, 0xFF2B4882);
-        // Glowing crosshair and start marker inviting scratch building.
-        fillRect(pixels, 74, 45, 13, 1, 0xFF55C6FF);
-        fillRect(pixels, 80, 39, 1, 13, 0xFF55C6FF);
-        fillRect(pixels, 76, 41, 9, 9, 0xFF162B54);
-        fillRect(pixels, 78, 43, 5, 5, 0xFFFFC845);
-        return new PixelImage(WIDTH, HEIGHT, pixels);
+        drawStudioGridHi(hi);
+        // Gentle pulsing crosshair & start flag inviting scratch building.
+        float pulse = 0.5f + 0.5f * (float) Math.sin(phase * Math.PI * 2.0);
+        int glow = lerpRgb(0x55C6FF, 0xB8EEFF, pulse);
+        fillRectHi(hi, 142, 90, 37, 2, 0xFF000000 | glow);
+        fillRectHi(hi, 160, 72, 2, 37, 0xFF000000 | glow);
+        drawStartFlagHi(hi, 160, 96);
     }
 
-    private static PixelImage drawStockCopyPreview(int[] pixels) {
-        drawSkyWithClouds(pixels, 0x20479A, 0x56A0E0);
-        drawDistantHills(pixels, 0x266B70, 52);
-        // Two layered stage snapshots to convey copying a full stock act.
-        fillRect(pixels, 24, 18, 92, 54, 0xFF0F1B3A);
-        fillRect(pixels, 26, 20, 88, 50, 0xFF397ED6);
-        drawGrassBand(pixels, 26, 88, 52, 18);
-        fillRect(pixels, 42, 26, 94, 54, 0xFFFFC845);
-        fillRect(pixels, 44, 28, 90, 50, 0xFF4CA2EA);
-        drawGrassBand(pixels, 44, 90, 58, 20);
-        drawRing(pixels, 74, 48);
-        drawRing(pixels, 90, 48);
-        drawGoalSign(pixels, 118, 50);
-        return new PixelImage(WIDTH, HEIGHT, pixels);
+    private static void drawStockCopyPreview(int[] hi, float phase) {
+        drawSkyWithCloudsHi(hi, 0x20479A, 0x56A0E0, phase);
+        drawDistantHillsHi(hi, 0x266B70, 104);
+        // Two layered stage snapshots to convey copying a level from the game.
+        fillRectHi(hi, 48, 36, 184, 108, 0xFF0F1B3A);
+        fillRectHi(hi, 52, 40, 176, 100, 0xFF397ED6);
+        drawGrassBandHi(hi, 52, 176, 104, 36);
+        fillRectHi(hi, 84, 52, 188, 108, 0xFFFFC845);
+        fillRectHi(hi, 88, 56, 180, 100, 0xFF4CA2EA);
+        drawGrassBandHi(hi, 88, 180, 116, 40);
+        drawStartFlagHi(hi, 116, 104);
+        drawRoundRingHi(hi, 158, 96, 6.0f, phase);
+        drawRoundRingHi(hi, 188, 96, 6.0f, phase + 0.16f);
+        drawGoalSignHi(hi, 236, 100);
     }
 
-    private static void drawSkyWithClouds(int[] pixels, int topRgb, int bottomRgb) {
-        for (int y = 0; y < HEIGHT; y++) {
-            int row = lerpRgb(topRgb, bottomRgb, y / (float) Math.max(1, HEIGHT - 1));
-            Arrays.fill(pixels, y * WIDTH, (y + 1) * WIDTH, 0xFF000000 | row);
+    private static void drawStudioGridHi(int[] hi) {
+        for (int y = 0; y < HI_H; y += 20) {
+            for (int x = 0; x < HI_W; x++) {
+                hi[y * HI_W + x] = 0xFF000000 | brighten(hi[y * HI_W + x] & 0xFFFFFF, 16);
+            }
         }
-        // Soft sunlit clouds.
-        fillRect(pixels, 18, 12, 26, 7, 0xFFD9EEFF);
-        fillRect(pixels, 23, 9, 16, 4, 0xFFF2F9FF);
-        fillRect(pixels, 102, 16, 30, 7, 0xFFD9EEFF);
-        fillRect(pixels, 108, 13, 18, 4, 0xFFF2F9FF);
-    }
-
-    private static void drawDistantHills(int[] pixels, int rgb, int baseY) {
-        for (int x = 0; x < WIDTH; x++) {
-            int h = (int) Math.round((Math.sin(x * 0.055) * 0.5 + 0.5) * 14 + (Math.cos(x * 0.03) * 0.5 + 0.5) * 6);
-            int top = Math.max(10, baseY - h);
-            fillRect(pixels, x, top, 1, HEIGHT - top, 0xFF000000 | rgb);
+        for (int x = 0; x < HI_W; x += 20) {
+            for (int y = 0; y < HI_H; y++) {
+                hi[y * HI_W + x] = 0xFF000000 | brighten(hi[y * HI_W + x] & 0xFFFFFF, 16);
+            }
         }
     }
 
-    private static void drawGrassBand(int[] pixels, int x0, int w, int y0, int h) {
-        for (int x = x0; x < Math.min(WIDTH, x0 + w); x++) {
-            for (int y = y0; y < Math.min(HEIGHT, y0 + h); y++) {
-                if (y < y0 + 4) {
-                    pixels[y * WIDTH + x] = y == y0 ? 0xFF7BE885 : 0xFF3CB85B;
+    private static void drawSkyWithCloudsHi(int[] hi, int topRgb, int bottomRgb, float phase) {
+        for (int y = 0; y < HI_H; y++) {
+            int row = lerpRgb(topRgb, bottomRgb, y / (float) Math.max(1, HI_H - 1));
+            Arrays.fill(hi, y * HI_W, (y + 1) * HI_W, 0xFF000000 | row);
+        }
+        int drift = Math.round(phase * HI_W);
+        drawCloudWrappedHi(hi, (36 + drift) % HI_W, 24, 52, 14);
+        drawCloudWrappedHi(hi, (204 + drift) % HI_W, 32, 60, 14);
+    }
+
+    private static void drawCloudWrappedHi(int[] hi, int cx, int y, int w, int h) {
+        for (int wrap = -HI_W; wrap <= HI_W; wrap += HI_W) {
+            int x = cx + wrap;
+            if (x + w < 0 || x >= HI_W) continue;
+            fillCircleHi(hi, x + w * 0.28f, y + h * 0.55f, h * 0.62f, 0xFFD9EEFF);
+            fillCircleHi(hi, x + w * 0.52f, y + h * 0.35f, h * 0.78f, 0xFFF4FAFF);
+            fillCircleHi(hi, x + w * 0.74f, y + h * 0.58f, h * 0.58f, 0xFFD9EEFF);
+            fillRectHi(hi, x + 6, y + h / 2, w - 12, h / 2 + 2, 0xFFD9EEFF);
+        }
+    }
+
+    private static void drawDistantHillsHi(int[] hi, int rgb, int baseY) {
+        for (int x = 0; x < HI_W; x++) {
+            int h = (int) Math.round((Math.sin(x * 0.0275) * 0.5 + 0.5) * 28 + (Math.cos(x * 0.015) * 0.5 + 0.5) * 12);
+            int top = Math.max(20, baseY - h);
+            fillRectHi(hi, x, top, 1, HI_H - top, 0xFF000000 | rgb);
+        }
+    }
+
+    private static void drawGrassBandHi(int[] hi, int x0, int w, int y0, int h) {
+        for (int x = Math.max(0, x0); x < Math.min(HI_W, x0 + w); x++) {
+            for (int y = Math.max(0, y0); y < Math.min(HI_H, y0 + h); y++) {
+                if (y < y0 + 8) {
+                    hi[y * HI_W + x] = y < y0 + 2 ? 0xFF7BE885 : 0xFF3CB85B;
                 } else {
-                    boolean checker = ((x / 6) + (y / 6)) % 2 == 0;
-                    pixels[y * WIDTH + x] = checker ? 0xFF9C6634 : 0xFF7A4B24;
+                    boolean checker = ((x / 12) + (y / 12)) % 2 == 0;
+                    hi[y * HI_W + x] = checker ? 0xFF9C6634 : 0xFF7A4B24;
                 }
             }
         }
     }
 
-    private static void drawGrassColumn(int[] pixels, int x, int topY) {
-        for (int y = Math.max(0, topY); y < HEIGHT; y++) {
-            if (y < topY + 4) {
-                pixels[y * WIDTH + x] = y == topY ? 0xFF7BE885 : 0xFF3CB85B;
+    private static void drawGrassColumnHi(int[] hi, int x, int topY) {
+        for (int y = Math.max(0, topY); y < HI_H; y++) {
+            if (y < topY + 8) {
+                hi[y * HI_W + x] = y < topY + 2 ? 0xFF7BE885 : 0xFF3CB85B;
             } else {
-                boolean checker = ((x / 6) + (y / 6)) % 2 == 0;
-                pixels[y * WIDTH + x] = checker ? 0xFF9C6634 : 0xFF7A4B24;
+                boolean checker = ((x / 12) + (y / 12)) % 2 == 0;
+                hi[y * HI_W + x] = checker ? 0xFF9C6634 : 0xFF7A4B24;
             }
         }
     }
 
-    private static void drawFloatingIsland(int[] pixels, int x, int y, int w, int h) {
-        drawGrassBand(pixels, x, w, y, h);
-        fillRect(pixels, x + 3, y + h, w - 6, 4, 0xFF6B401E);
-        fillRect(pixels, x + 8, y + h + 4, w - 16, 3, 0xFF543216);
+    private static void drawFloatingIslandHi(int[] hi, int x, int y, int w, int h) {
+        drawGrassBandHi(hi, x, w, y, h);
+        fillRectHi(hi, x + 6, y + h, w - 12, 8, 0xFF6B401E);
+        fillRectHi(hi, x + 16, y + h + 8, w - 32, 6, 0xFF543216);
     }
 
     private static int backdropColor(Level level) {
-        if (level.getPaletteCount() > 0) {
-            Palette.Color c = level.getPalette(0).getColor(0);
-            int rgb = ((c.r & 0xFF) << 16) | ((c.g & 0xFF) << 8) | (c.b & 0xFF);
+        Palette.Color vdpBackdrop = level.getBackdropColor();
+        if (vdpBackdrop != null) {
+            int rgb = ((vdpBackdrop.r & 0xFF) << 16) | ((vdpBackdrop.g & 0xFF) << 8) | (vdpBackdrop.b & 0xFF);
             if (rgb != 0) return rgb;
+        }
+        for (int line : new int[]{2, 0}) {
+            if (level.getPaletteCount() > line && level.getPalette(line) != null) {
+                Palette.Color c = level.getPalette(line).getColor(0);
+                int rgb = ((c.r & 0xFF) << 16) | ((c.g & 0xFF) << 8) | (c.b & 0xFF);
+                if (rgb != 0) return rgb;
+            }
         }
         return 0x2456A8;
     }
 
-    private static void fillRect(int[] pixels, int x, int y, int w, int h, int argb) {
+    private static void fillRectHi(int[] hi, int x, int y, int w, int h, int argb) {
         int x0 = Math.max(0, x), y0 = Math.max(0, y);
-        int x1 = Math.min(WIDTH, x + w), y1 = Math.min(HEIGHT, y + h);
+        int x1 = Math.min(HI_W, x + w), y1 = Math.min(HI_H, y + h);
         if (x0 >= x1 || y0 >= y1) return;
         for (int py = y0; py < y1; py++) {
-            Arrays.fill(pixels, py * WIDTH + x0, py * WIDTH + x1, argb);
+            Arrays.fill(hi, py * HI_W + x0, py * HI_W + x1, argb);
+        }
+    }
+
+    private static void fillCircleHi(int[] hi, float cx, float cy, float r, int argb) {
+        int x0 = Math.max(0, (int) Math.floor(cx - r));
+        int x1 = Math.min(HI_W - 1, (int) Math.ceil(cx + r));
+        int y0 = Math.max(0, (int) Math.floor(cy - r));
+        int y1 = Math.min(HI_H - 1, (int) Math.ceil(cy + r));
+        float r2 = r * r;
+        for (int py = y0; py <= y1; py++) {
+            float dy = py - cy;
+            int row = py * HI_W;
+            for (int px = x0; px <= x1; px++) {
+                float dx = px - cx;
+                if (dx * dx + dy * dy <= r2) hi[row + px] = argb;
+            }
         }
     }
 

@@ -95,6 +95,12 @@ public interface EditorWindowChrome extends AutoCloseable {
     /** Commit any edit in progress, e.g. before undo or save. */
     default void finishPendingEdits() { }
 
+    /** True when the chrome runs page-aware welcome/autosave ticks inside {@link #update}. */
+    default boolean ownsWelcomeTick() { return false; }
+
+    /** True while a drawing or painting stroke is in progress so autosave waits for release. */
+    default boolean isStroking() { return false; }
+
     /**
      * True when the chrome reads the gamepads itself; while it is active the engine's Genesis and
      * menu mappings, debug buttons and rewind then see a neutral pad.

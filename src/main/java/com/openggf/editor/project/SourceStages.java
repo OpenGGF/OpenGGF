@@ -1,6 +1,7 @@
 package com.openggf.editor.project;
 
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.welcome.EditorStarterTemplates;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
@@ -34,16 +35,14 @@ public final class SourceStages {
 
     private SourceStages() { }
 
-    /** Settings for a new project; {@code copied} for a whole stage, which keeps its moving tiles and, where the game offers it, its scrolling background. */
+    /** Settings for a new project: its stage, with the stage's scrolling background where the game offers it; {@code copied} for a whole stage, which keeps its moving tiles. */
     public static ModLevelSettings settings(GameModule module, Level level, int zone, int act, boolean copied) {
-        if (level instanceof NativeProjectLevel || !ofGame(level.getZoneIndex())) return ModLevelSettings.DEFAULT;
+        if (level instanceof NativeProjectLevel) return ModLevelSettings.DEFAULT;
+        var settings = EditorStarterTemplates.resolveStarterSettings(module, zone, act);
+        if (!ofGame(level.getZoneIndex())) return settings;
         int romAct = module.getRomAct(zone, act, level.getZoneIndex());
         var stage = new SourceStage(level.getZoneIndex(), romAct < 0 ? act : romAct, false);
-        if (!copied || !moves(module.getGameId(), stage)) return ModLevelSettings.DEFAULT.withSource(stage);
-        var settings = ModLevelSettings.DEFAULT.withSource(stage.withMovingTiles(true));
-        var background = new ModLevelSettings.StockScrollSource(zone, act);
-        return module.getModLevelSettingsProvider().stockScrollSources().stream().anyMatch(option -> option.source().equals(background))
-                ? settings.withBackground(background) : settings;
+        return settings.withSource(stage.withMovingTiles(copied && moves(module.getGameId(), stage)));
     }
 
     /** The stage {@code document} was made from, or null for a level that brings none. */

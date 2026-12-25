@@ -175,6 +175,9 @@ class TestSharedLevelArt {
                         map = project.level().getMap();
                         for (int x = width; x < map.getWidth(); x++) for (int y = 0; y < map.getHeight(); y++)
                             project.level().setBlockInMap(0, x, y, map.getValue(0, width - 1, y) & 0xFF);
+                        // Whatever is seen over the ground has to be the thing itself.
+                        for (int x = 0; x < map.getWidth(); x++) for (int y = 0; y < map.getHeight(); y++) project.level().setBlockInMap(1, x, y, map.getValue(0, 0, 0) & 0xFF);
+                        project.setMetadata(project.metadata().withSettings(project.metadata().settings().withBackground(null)));
                         for (int n = 0; n < some.size(); n++)
                             project.level().addObjectSpawn(encoding.create(FIRST + APART * n, GROUND - height(game, some.get(n).id()), some.get(n).id(), some.get(n).subtype(), 0, false, 1000 + n));
                         String name = "level" + levels.size();
@@ -238,6 +241,15 @@ class TestSharedLevelArt {
         manager.loadZoneAndAct(manager.getGameModule().getZoneRegistry().resolveZoneKey(ZoneKey.mod("shared", "shared")).orElseThrow(), 0, LevelLoadMode.FULL);
         var art = RecordedArt.install();
         for (int i = 0; i < 60; i++) session.step(IDLE);
+        // The title card leaves, and then nothing is left to see at a place where nothing is.
+        int left = -1;
+        for (int i = 0; i < 300 && left != 0; i++) {
+            hold(session, 160, 160);
+            session.step(IDLE);
+            hold(session, 160, 160);
+            if (i % 6 == 0) left = drawn(session.render());
+        }
+        assertEquals(0, left, level.stage() + " shows something where nothing is placed");
         // Sonic 1's giant ring only shows itself to a player with 50 rings.
         session.player().addRings(50);
         return art;
