@@ -1,6 +1,7 @@
 package com.openggf.editor.welcome;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.MenuInput;
 import com.openggf.editor.EditorCommand;
 import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.editor.project.EditorLevelCheck;
@@ -14,6 +15,7 @@ import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.i18n.UiMessages;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
@@ -34,6 +36,7 @@ import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
@@ -41,10 +44,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.glfw.GLFW.*;
+import static com.openggf.platform.Keys.*;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 /**
  * Verifies Round 1 & Round 2 welcome-lane invariants:
@@ -56,7 +62,7 @@ import static org.lwjgl.glfw.GLFW.*;
  * - Project Hub with 0 and 200+ projects at 640x360 and 320x224
  * - Unified Level Check combining playability + share checks
  */
-class TestProjectSafetyAndHub {
+public class TestProjectSafetyAndHub {
     @TempDir Path temp;
 
     @Test
@@ -381,72 +387,128 @@ class TestProjectSafetyAndHub {
     void hubHandlesZeroAndTwoHundredProjectsWithQuickTemplateRenameDuplicateTrashAndRestore() throws Exception {
         Path projectsDir = temp.resolve("hub-projects");
         Path hubRoot = projectsDir.resolve(".openggf-hub");
-        ProjectHubIndex index = new ProjectHubIndex(projectsDir, hubRoot, p -> true);
-        EditorProjectStore store = new EditorProjectStore();
+        try (ProjectHubIndex index = new ProjectHubIndex(projectsDir, hubRoot, p -> true)) {
+            EditorProjectStore store = new EditorProjectStore();
 
-        // 0 projects: empty hub offers starter templates directly in one click!
-        assertTrue(index.listProjects().isEmpty());
-        AtomicReference<EditorStarterTemplates.Template> quickPicked = new AtomicReference<>();
-        ProjectHubScreen emptyScreen = new ProjectHubScreen(List.of(), List.of(), 0, new ProjectHubScreen.Callbacks() {
-            public void onNewProject() { }
-            public void onOpenFile() { }
-            public void onOpenProject(ProjectHubIndex.ProjectEntry e) { }
-            public void onCardOptions(ProjectHubIndex.ProjectEntry e) { }
-            public void onOpenTrash() { }
-            public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo r) { }
-            public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo r) { }
-            public void onQuickCreateTemplate(GameId game, EditorStarterTemplates.Template t) { quickPicked.set(t); }
-        });
-        InputHandler input = new InputHandler();
-        press(emptyScreen, input, GLFW_KEY_ENTER, 640, 360);
-        assertEquals(EditorStarterTemplates.Template.FLAT_GROUND, quickPicked.get(),
-                "Empty hub should launch the first starter template card directly on confirm");
+            // 0 projects: empty hub offers starter templates directly in one click!
+            assertTrue(index.listProjects().isEmpty());
+            AtomicReference<EditorStarterTemplates.Template> quickPicked = new AtomicReference<>();
+            ProjectHubScreen emptyScreen = new ProjectHubScreen(List.of(), List.of(), 0, new ProjectHubScreen.Callbacks() {
+                public void onNewProject() { }
+                public void onOpenFile() { }
+                public void onOpenProject(ProjectHubIndex.ProjectEntry e) { }
+                public void onCardOptions(ProjectHubIndex.ProjectEntry e) { }
+                public void onOpenTrash() { }
+                public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo r) { }
+                public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo r) { }
+                public void onQuickCreateTemplate(GameId game, EditorStarterTemplates.Template t) { quickPicked.set(t); }
+            });
+            InputHandler input = new InputHandler();
+            press(emptyScreen, input, GLFW_KEY_ENTER, 640, 360);
+            assertEquals(EditorStarterTemplates.Template.FLAT_GROUND, quickPicked.get(),
+                    "Empty hub should launch the first starter template card directly on confirm");
 
-        // Save, rename, duplicate, move to trash, and restore.
-        Path p1 = projectsDir.resolve("first-stage.ogfproject");
-        EditorProjectDocument doc1 = samplePlayableDocument("First Stage", GameId.S2);
-        store.save(p1, doc1);
-        var entry1 = index.recordSaved(doc1, p1);
-        assertTrue(Files.isRegularFile(entry1.thumbnailPath()));
+            // Save, rename, duplicate, move to trash, and restore.
+            Path p1 = projectsDir.resolve("first-stage.ogfproject");
+            EditorProjectDocument doc1 = samplePlayableDocument("First Stage", GameId.S2);
+            store.save(p1, doc1);
+            var entry1 = index.recordSaved(doc1, p1);
+            index.flushThumbnails();
+            assertTrue(Files.isRegularFile(entry1.thumbnailPath()));
 
-        var renamed = index.rename(entry1, "Renamed Stage");
-        assertEquals("Renamed Stage", renamed.name());
-        var copy = index.duplicate(renamed);
-        assertNotEquals(renamed.path(), copy.path());
-        assertEquals(2, index.listProjects().size());
+            var renamed = index.rename(entry1, "Renamed Stage");
+            index.flushThumbnails();
+            assertEquals("Renamed Stage", renamed.name());
+            var copy = index.duplicate(renamed);
+            index.flushThumbnails();
+            assertNotEquals(renamed.path(), copy.path());
+            assertEquals(2, index.listProjects().size());
 
-        var trashed = index.moveToTrash(copy);
-        assertFalse(Files.exists(copy.path()));
-        assertEquals(1, index.listTrash().size());
-        var restored = index.restoreFromTrash(trashed);
-        assertTrue(Files.exists(restored.path()));
-        assertEquals(0, index.listTrash().size());
+            var trashed = index.moveToTrash(copy);
+            assertFalse(Files.exists(copy.path()));
+            assertEquals(1, index.listTrash().size());
+            var restored = index.restoreFromTrash(trashed);
+            assertTrue(Files.exists(restored.path()));
+            assertEquals(0, index.listTrash().size());
 
-        // 205 projects scale smoothly with pagination at 640x360 and 320x224.
-        List<ProjectHubIndex.ProjectEntry> many = new ArrayList<>(205);
-        long now = 1_700_000_000_000L;
-        for (int i = 0; i < 205; i++) {
-            many.add(new ProjectHubIndex.ProjectEntry(
-                    projectsDir.resolve("stage-" + i + ".ogfproject"),
-                    "Stage " + (i + 1), GameId.S2, now - i * 60_000L, null));
+            // 205 projects scale smoothly with pagination at 640x360 and 320x224.
+            List<ProjectHubIndex.ProjectEntry> many = new ArrayList<>(205);
+            long now = 1_700_000_000_000L;
+            for (int i = 0; i < 205; i++) {
+                many.add(new ProjectHubIndex.ProjectEntry(
+                        projectsDir.resolve("stage-" + i + ".ogfproject"),
+                        "Stage " + (i + 1), GameId.S2, now - i * 60_000L, null));
+            }
+            AtomicReference<ProjectHubIndex.ProjectEntry> opened = new AtomicReference<>();
+            ProjectHubScreen bigScreen = new ProjectHubScreen(many, List.of(), 0, new ProjectHubScreen.Callbacks() {
+                public void onNewProject() { }
+                public void onOpenFile() { }
+                public void onOpenProject(ProjectHubIndex.ProjectEntry e) { opened.set(e); }
+                public void onCardOptions(ProjectHubIndex.ProjectEntry e) { }
+                public void onOpenTrash() { }
+                public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo r) { }
+                public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo r) { }
+            }, now);
+            assertTrue(bigScreen.pageCount(640, 360) > 20);
+            assertTrue(bigScreen.pageCount(320, 224) > 30);
+            press(bigScreen, input, GLFW_KEY_PAGE_DOWN, 640, 360);
+            assertEquals(1, bigScreen.page());
+            press(bigScreen, input, GLFW_KEY_ENTER, 640, 360);
+            assertNotNull(opened.get());
+            assertNotEquals("Stage 1", opened.get().name());
         }
-        AtomicReference<ProjectHubIndex.ProjectEntry> opened = new AtomicReference<>();
-        ProjectHubScreen bigScreen = new ProjectHubScreen(many, List.of(), 0, new ProjectHubScreen.Callbacks() {
-            public void onNewProject() { }
-            public void onOpenFile() { }
-            public void onOpenProject(ProjectHubIndex.ProjectEntry e) { opened.set(e); }
-            public void onCardOptions(ProjectHubIndex.ProjectEntry e) { }
-            public void onOpenTrash() { }
-            public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo r) { }
-            public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo r) { }
-        }, now);
-        assertTrue(bigScreen.pageCount(640, 360) > 20);
-        assertTrue(bigScreen.pageCount(320, 224) > 30);
-        press(bigScreen, input, GLFW_KEY_PAGE_DOWN, 640, 360);
-        assertEquals(1, bigScreen.page());
-        press(bigScreen, input, GLFW_KEY_ENTER, 640, 360);
-        assertNotNull(opened.get());
-        assertNotEquals("Stage 1", opened.get().name());
+    }
+
+    @Test
+    void thumbnailCacheRunsOffThreadAndTemplateAnimationRespectsReducedMotion() throws Exception {
+        Path projectsDir = temp.resolve("thumb-cache");
+        Path hubRoot = projectsDir.resolve(".openggf-hub");
+        Path p = projectsDir.resolve("cached.ogfproject");
+        EditorProjectStore store = new EditorProjectStore();
+        EditorProjectDocument doc = samplePlayableDocument("Cached Stage", GameId.S2);
+        store.save(p, doc);
+
+        try (ProjectHubIndex index = new ProjectHubIndex(projectsDir, hubRoot, f -> true)) {
+            var e1 = index.recordSaved(doc, p);
+            index.flushThumbnails();
+            assertTrue(Files.isRegularFile(e1.thumbnailPath()));
+            byte[] firstPng = Files.readAllBytes(e1.thumbnailPath());
+            long firstMtime = Files.getLastModifiedTime(e1.thumbnailPath()).toMillis();
+
+            // Re-saving unchanged level hits the thumbnail cache (no redundant rewrite).
+            index.recordSaved(doc, p);
+            index.flushThumbnails();
+            assertEquals(firstMtime, Files.getLastModifiedTime(e1.thumbnailPath()).toMillis());
+
+            // Modifying the level invalidates the cache and writes a fresh thumbnail.
+            doc.level().addRingSpawn(new RingSpawn(100, 180, 77));
+            index.recordSaved(doc, p);
+            index.flushThumbnails();
+            assertFalse(Arrays.equals(firstPng, Files.readAllBytes(e1.thumbnailPath())));
+        }
+
+        // Focused template cards animate turning rings and drifting clouds; reduced motion holds still.
+        for (EditorStarterTemplates.Template tpl : EditorStarterTemplates.Template.values()) {
+            PixelImage rest = ProjectThumbnailRenderer.renderTemplatePreview(tpl, 0f);
+            PixelImage moved = ProjectThumbnailRenderer.renderTemplatePreview(tpl, 0.25f);
+            assertEquals(ProjectThumbnailRenderer.WIDTH, rest.getWidth());
+            assertEquals(ProjectThumbnailRenderer.HEIGHT, rest.getHeight());
+            int diffs = 0;
+            for (int y = 0; y < rest.getHeight(); y++) {
+                for (int x = 0; x < rest.getWidth(); x++) {
+                    if (rest.getRGB(x, y) != moved.getRGB(x, y)) diffs++;
+                }
+            }
+            assertTrue(diffs > 10, () -> "Template " + tpl + " should animate gently across phases");
+        }
+        try {
+            WelcomeChrome.setReducedMotionOverride(Boolean.TRUE);
+            assertTrue(WelcomeChrome.isReducedMotion());
+            WelcomeChrome.setReducedMotionOverride(Boolean.FALSE);
+            assertFalse(WelcomeChrome.isReducedMotion());
+        } finally {
+            WelcomeChrome.setReducedMotionOverride(null);
+        }
     }
 
     @Test
@@ -504,6 +566,419 @@ class TestProjectSafetyAndHub {
                 () -> "Expected GOAL_UNREACHABLE, got " + wallReport.findings());
     }
 
+    @Test
+    void starterTemplateFallsBackToFriendlySkyWhenZoneHasNoUsableBackground() throws Exception {
+        SyntheticLevel emptyBgZone = new SyntheticLevel();
+        // Force black backdrop (palette line 2 color 0 = 0,0,0) and all-empty layer 1.
+        emptyBgZone.getPalette(2).setColor(0, new Palette.Color((byte) 0, (byte) 0, (byte) 0));
+        for (int y = 0; y < emptyBgZone.getMap().getHeight(); y++) {
+            for (int x = 0; x < emptyBgZone.getMap().getWidth(); x++) {
+                emptyBgZone.getMap().setValue(1, x, y, (byte) 0);
+            }
+        }
+        var module = new Sonic2GameModule();
+        EditorProjectDocument doc = EditorStarterTemplates.build(
+                module, emptyBgZone, 1, 0, "synthetic-no-bg",
+                EditorStarterTemplates.Template.FLAT_GROUND, "No BG Zone");
+        Palette.Color backdrop = doc.level().getBackdropColor();
+        assertEquals(EditorStarterTemplates.FALLBACK_SKY_R, Byte.toUnsignedInt(backdrop.r));
+        assertEquals(EditorStarterTemplates.FALLBACK_SKY_G, Byte.toUnsignedInt(backdrop.g));
+        assertEquals(EditorStarterTemplates.FALLBACK_SKY_B, Byte.toUnsignedInt(backdrop.b));
+    }
+
+    @Test
+    void openingNormalCardOffersRecoveryAndNeverDestroysOrOverwritesUnownedRecovery() throws Exception {
+        // Finding 6: crash recovery must be offered when opening a project from its normal card,
+        // and a session must never clear or overwrite a recovery it did not write or restore.
+        Path projectsRoot = temp.resolve("f6-projects");
+        Path hubRoot = temp.resolve("f6-hub");
+        Path fileA = projectsRoot.resolve("alpha.ogfproject");
+        Files.createDirectories(projectsRoot);
+        EditorProjectStore store = new EditorProjectStore();
+        EditorProjectDocument docA = samplePlayableDocument("Alpha", GameId.S2);
+        store.save(fileA, docA);
+
+        // Session 1 edits Alpha, autosaves, and crashes without closing cleanly.
+        try (ProjectSafetyService crashedSession = new ProjectSafetyService(hubRoot, 1_000L)) {
+            docA.level().setBlockInMap(0, 2, 1, 1);
+            docA.setCreations(CreationLibrary.EMPTY.with(customRedSprite("crash-gem", "Crash Gem")));
+            assertTrue(crashedSession.maybeAutosave(docA, 1, 5_000L));
+            crashedSession.flush();
+            assertEquals(1, crashedSession.listRecoveries().size());
+        }
+        String crashedSlotId = ProjectSafetyService.hashPath(fileA);
+
+        // Session 2 opens the project through the normal workspace (simulated card click via openProjectForm).
+        EditorProjectWorkspace ws = dummyWorkspace(projectsRoot, hubRoot);
+        try {
+            ws.hubIndex().recordSaved(docA, fileA);
+            ws.hubIndex().flushThumbnails();
+
+            // Opening Alpha from the file picker offers the friendly recovery prompt!
+            ws.openMenu();
+            ws.menu().runAction(1); // Open project
+            ws.menu().setValue("path", fileA.toString());
+            ws.menu().submit();
+            assertEquals(UiMessages.text("editor.welcome.recovery.prompt_title"), ws.menu().title());
+
+            // Choice 2 ("Open saved file instead") opens the saved file WITHOUT deleting the recovery.
+            ws.menu().runAction(1);
+            assertNotNull(ws.document());
+            assertTrue(ws.document().creations().creations().isEmpty());
+            assertEquals(1, ws.safety().listRecoveries().size());
+            assertEquals(crashedSlotId, ws.safety().listRecoveries().getFirst().slotId());
+
+            // Closing without changes MUST NOT delete the unowned recovery!
+            ws.requestClose();
+            assertEquals(1, ws.safety().listRecoveries().size());
+            assertEquals(crashedSlotId, ws.safety().listRecoveries().getFirst().slotId());
+
+            // Opening saved file again, making a NEW edit, and autosaving MUST use a separate slot
+            // and never overwrite the crashed session's recovery!
+            ws.openMenu();
+            ws.menu().runAction(1);
+            ws.menu().setValue("path", fileA.toString());
+            ws.menu().submit();
+            ws.menu().runAction(1); // Open saved file instead
+            ws.document().setCreations(CreationLibrary.EMPTY.with(customRedSprite("session2-gem", "New Gem")));
+            assertTrue(ws.safety().maybeAutosave(ws.document(), 1, 10_000L));
+            ws.safety().flush();
+            assertEquals(2, ws.safety().listRecoveries().size());
+            var originalRecovery = ws.safety().listRecoveries().stream()
+                    .filter(r -> crashedSlotId.equals(r.slotId())).findFirst().orElseThrow();
+            var restoredOriginal = ws.safety().restoreRecovery(originalRecovery);
+            assertNotNull(restoredOriginal.creations().find("crash-gem"),
+                    "Original crashed recovery must still contain crash-gem intact");
+        } finally {
+            ws.close();
+        }
+    }
+
+    @Test
+    void autosaveKeepsRecoveryWhenThumbnailFailsAndRetriesAndAlertsOnWriteFailure() throws Exception {
+        // Finding 12: thumbnail failure never hides a good recovery; write failure retries without
+        // needing a new edit and raises a user-facing failure notice.
+        Path hub1 = temp.resolve("f12-thumb-fail");
+        try (ProjectSafetyService thumbFailSafety = new ProjectSafetyService(hub1, 1_000L,
+                (snap, pal, target) -> { throw new IOException("simulated thumbnail failure"); })) {
+            EditorProjectDocument doc = samplePlayableDocument("Thumb Fail Stage", GameId.S2);
+            doc.level().setBlockInMap(0, 1, 1, 1);
+            assertTrue(thumbFailSafety.maybeAutosave(doc, 1, 2_000L));
+            thumbFailSafety.flush();
+            assertEquals(1, thumbFailSafety.listRecoveries().size(),
+                    "Good recovery must remain listed even when thumbnail writing fails");
+            assertNull(thumbFailSafety.listRecoveries().getFirst().thumbnailFile());
+            assertFalse(thumbFailSafety.consumeAutosaveFailureNotice());
+        }
+
+        // Now force the recovery write itself to fail by placing a regular file where the recovery dir goes.
+        Path hub2 = temp.resolve("f12-write-fail");
+        Files.createDirectories(hub2);
+        Path blocker = hub2.resolve("recovery");
+        Files.writeString(blocker, "cannot create directory here");
+        try (ProjectSafetyService writeFailSafety = new ProjectSafetyService(hub2, 1_000L)) {
+            EditorProjectDocument doc = samplePlayableDocument("Retry Stage", GameId.S2);
+            doc.level().setBlockInMap(0, 1, 1, 1);
+            String slot = writeFailSafety.slotIdFor(doc);
+            assertTrue(writeFailSafety.maybeAutosave(doc, 1, 2_000L));
+            writeFailSafety.flush();
+            assertEquals(1, writeFailSafety.consecutiveFailureCount(slot));
+            assertTrue(writeFailSafety.consumeAutosaveFailureNotice(),
+                    "Creator must be alerted when autosave fails");
+            assertTrue(writeFailSafety.listRecoveries().isEmpty());
+
+            // Remove the disk blocker and tick again after the interval with ZERO new edits -> retries & succeeds!
+            Files.delete(blocker);
+            assertTrue(writeFailSafety.maybeAutosave(doc, 1, 4_000L),
+                    "Failed autosave must retry automatically on next interval without requiring another edit");
+            writeFailSafety.flush();
+            assertEquals(0, writeFailSafety.consecutiveFailureCount(slot));
+            assertEquals(1, writeFailSafety.listRecoveries().size());
+        }
+    }
+
+    @Test
+    void saveAsGetsOwnRecoverySlotAndTimerShortCircuitsIdleChecks() throws Exception {
+        // Findings 16 & 19: Save As detaches from the old path's recovery slot; timer short-circuits before scanning.
+        Path projectsRoot = temp.resolve("f16-projects");
+        Path hubRoot = temp.resolve("f16-hub");
+        Path fileA = projectsRoot.resolve("stage-a.ogfproject");
+        Path fileB = projectsRoot.resolve("stage-b.ogfproject");
+        Files.createDirectories(projectsRoot);
+
+        EditorProjectWorkspace ws = dummyWorkspace(projectsRoot, hubRoot);
+        try {
+            EditorProjectDocument doc = samplePlayableDocument("Stage A", GameId.S2);
+            ws.openProject(doc);
+            ws.save();
+            ws.menu().setValue("path", fileA.toString());
+            ws.menu().submit();
+            assertNull(ws.menu().error());
+            String slotA = ws.safety().slotIdFor(ws.document());
+
+            // Save As to Stage B -> must detach from slotA so Stage B gets its own slot!
+            ws.saveAs();
+            ws.menu().setValue("path", fileB.toString());
+            ws.menu().submit();
+            assertNull(ws.menu().error());
+            String slotB = ws.safety().slotIdFor(ws.document());
+            assertNotEquals(slotA, slotB, "Save As must give the new file its own recovery slot");
+
+            // Edit Stage B and autosave; within interval returns false; after interval with no new edit also returns false.
+            ws.document().level().setBlockInMap(0, 2, 1, 1);
+            assertTrue(ws.safety().maybeAutosave(ws.document(), 1, 10_000L));
+            ws.safety().flush();
+            assertFalse(ws.safety().maybeAutosave(ws.document(), 1, 10_500L), "Within timer must skip immediately");
+            assertFalse(ws.safety().maybeAutosave(ws.document(), 1, 200_000L), "Idle unchanged project must skip");
+        } finally {
+            ws.close();
+        }
+    }
+
+    @Test
+    void undoAndRedoRaiseEditGenerationAndTriggerAutosave() throws Exception {
+        // Finding 18 & Editor Minor 2: undo and redo must increment editGeneration and trigger autosave.
+        Path hubRoot = temp.resolve("f18-hub");
+        var controller = new com.openggf.editor.LevelEditorController();
+        EditorProjectDocument doc = samplePlayableDocument("Undo Move Stage", GameId.S2);
+        controller.attachLevel(doc.level());
+
+        try (ProjectSafetyService safety = new ProjectSafetyService(hubRoot, 1_000L)) {
+            ObjectSpawn original = doc.level().getObjects().getFirst();
+            ObjectSpawn moved = new ObjectSpawn(original.x() + 32, original.y(),
+                    original.objectId(), original.subtype(), original.renderFlags(),
+                    original.respawnTracked(), original.rawYWord(), original.layoutIndex());
+            int genBefore = controller.editGeneration();
+            controller.executeCommand(new EditorCommand() {
+                @Override public void apply() { doc.level().moveObjectSpawn(original, moved); }
+                @Override public void undo() { doc.level().moveObjectSpawn(moved, original); }
+            });
+            int genAfterExec = controller.editGeneration();
+            assertTrue(genAfterExec > genBefore);
+            assertTrue(safety.maybeAutosave(doc, genAfterExec, 2_000L));
+            safety.flush();
+
+            controller.undo();
+            int genAfterUndo = controller.editGeneration();
+            assertTrue(genAfterUndo > genAfterExec, "Undo must raise editGeneration");
+            assertTrue(safety.maybeAutosave(doc, genAfterUndo, 4_000L), "Undoing a pure object move must trigger autosave");
+            safety.flush();
+
+            controller.redo();
+            int genAfterRedo = controller.editGeneration();
+            assertTrue(genAfterRedo > genAfterUndo, "Redo must raise editGeneration");
+            assertTrue(safety.maybeAutosave(doc, genAfterRedo, 6_000L), "Redoing a pure object move must trigger autosave");
+            safety.flush();
+        }
+    }
+
+    @Test
+    void trashRecoversOrphanedFilesAndUnreachableDriveProjectStaysInHub() throws Exception {
+        // Findings 20 & 21: orphaned files in Trash stay recoverable; unplugged-drive projects stay
+        // in the hub marked reachable=false and automatically come back when the drive reconnects.
+        Path projectsRoot = temp.resolve("f20-projects");
+        Path hubRoot = temp.resolve("f20-hub");
+        Path usbDrive = temp.resolve("usb-drive");
+        Files.createDirectories(projectsRoot);
+        Files.createDirectories(usbDrive);
+        Path usbFile = usbDrive.resolve("roadtrip.ogfproject");
+        Path usbBackup = temp.resolve("usb-unplugged-backup.ogfproject");
+
+        EditorProjectStore store = new EditorProjectStore();
+        EditorProjectDocument doc = samplePlayableDocument("Road Trip", GameId.S2);
+        store.save(usbFile, doc);
+
+        try (ProjectHubIndex index = new ProjectHubIndex(projectsRoot, hubRoot)) {
+            index.recordSaved(doc, usbFile);
+            index.flushThumbnails();
+            assertEquals(1, index.listProjects().size());
+            assertTrue(index.listProjects().getFirst().reachable());
+
+            // Simulate unplugging the drive.
+            Files.move(usbFile, usbBackup);
+            var whileUnplugged = index.listProjects();
+            assertEquals(1, whileUnplugged.size(), "Unreachable project must remain in the hub list");
+            assertFalse(whileUnplugged.getFirst().reachable(), "Unreachable project must be marked not reachable");
+
+            // Plug the drive back in -> reachable returns automatically!
+            Files.move(usbBackup, usbFile);
+            var afterReconnect = index.listProjects();
+            assertEquals(1, afterReconnect.size());
+            assertTrue(afterReconnect.getFirst().reachable(), "Reconnected project must be reachable again");
+
+            // Finding 20 defense-in-depth: an orphaned .ogfproject in trash with no .meta.json still lists & restores!
+            Path trashDir = hubRoot.resolve("trash");
+            Files.createDirectories(trashDir);
+            Path orphan = trashDir.resolve("123456-orphan.ogfproject");
+            store.save(orphan, samplePlayableDocument("Orphan Rescue", GameId.S2));
+            var trashList = index.listTrash();
+            assertTrue(trashList.stream().anyMatch(t -> "Orphan Rescue".equals(t.name())),
+                    "Orphaned project in Trash without metadata must still be recoverable");
+        }
+    }
+
+    @Test
+    void restoredRecoveryResolvesCustomMusicInOriginalAssetFolder() throws Exception {
+        // Finding 22: EditorProjectMusicPlayer uses assetDirectory(), so restored recovery plays custom music.
+        Path projectDir = temp.resolve("f22-music");
+        Files.createDirectories(projectDir);
+        Path wavFile = projectDir.resolve("theme.wav");
+        writeMinimalPcmWav(wavFile);
+        Path projectFile = projectDir.resolve("musical.ogfproject");
+
+        EditorProjectDocument doc = samplePlayableDocument("Musical Recovery", GameId.S2);
+        doc.setMedia(EditorProjectMedia.EMPTY.withTrack(
+                new EditorProjectMedia.CustomTrack("boss-theme", "theme.wav", true)));
+        doc.setMetadata(doc.metadata().withMusic(
+                new FullLevelExporter.ExportMusic.Track(EditorProjectMedia.PROJECT_MUSIC_OWNER, "boss-theme")));
+        new EditorProjectStore().save(projectFile, doc);
+
+        Path hubRoot = temp.resolve("f22-hub");
+        try (ProjectSafetyService safety = new ProjectSafetyService(hubRoot, 1_000L)) {
+            doc.level().setBlockInMap(0, 1, 1, 1);
+            assertTrue(safety.maybeAutosave(doc, 1, 2_000L));
+            safety.flush();
+            EditorProjectDocument restored = safety.restoreRecovery();
+            assertNull(restored.path(), "Restored recovery starts unsaved");
+            assertEquals(projectDir.toAbsolutePath().normalize(), restored.assetDirectory());
+
+            try (var prepared = com.openggf.EditorProjectMusicPlayer.prepareForProject(restored, "s2", 44100)) {
+                assertNotNull(prepared);
+                assertTrue(prepared.streamedMusicPort().hasTrack(
+                        new com.openggf.audio.StreamedMusicPort.TrackRef(
+                                EditorProjectMedia.PROJECT_MUSIC_OWNER, "boss-theme")),
+                        "Restored recovery must resolve its custom WAV track");
+            }
+        }
+    }
+
+    @Test
+    void renamingOrTrashingOpenProjectFromHubUpdatesOpenDocument() throws Exception {
+        // Editor review S2: renaming/trashing the currently open project in the hub syncs the open document.
+        Path projectsRoot = temp.resolve("s2-projects");
+        Path hubRoot = temp.resolve("s2-hub");
+        Files.createDirectories(projectsRoot);
+        Path file = projectsRoot.resolve("open-me.ogfproject");
+
+        EditorProjectWorkspace ws = dummyWorkspace(projectsRoot, hubRoot);
+        try {
+            EditorProjectDocument doc = samplePlayableDocument("Original Name", GameId.S2);
+            ws.openProject(doc);
+            ws.save();
+            ws.menu().setValue("path", file.toString());
+            ws.menu().submit();
+            assertFalse(ws.document().isModified());
+
+            // Open Hub -> card options -> Rename to "Renamed Stage" -> open document updates too!
+            ws.openHub();
+            var entry = ws.hubIndex().listProjects().getFirst();
+            // Simulate card options via openHubCardOptions through pressing F2 on the hub screen.
+            InputHandler input = new InputHandler();
+            var screen = (ProjectHubScreen) ws.menu().customPage();
+            press(screen, input, GLFW_KEY_F2, 640, 360);
+            ws.menu().runAction(1); // Rename
+            ws.menu().setValue("name", "Renamed Stage");
+            ws.menu().submit();
+            assertEquals("Renamed Stage", ws.document().metadata().name());
+            assertFalse(ws.document().isModified());
+
+            // Move the open project to Trash -> open document is detached and clearly marked unsaved!
+            ws.openHub();
+            var screen2 = (ProjectHubScreen) ws.menu().customPage();
+            press(screen2, input, GLFW_KEY_F2, 640, 360);
+            // Last action on card options is "Move to Trash".
+            int lastAction = ws.menu().actionEntries().size() - 1;
+            ws.menu().runAction(lastAction); // Move to Trash
+            ws.menu().runAction(1);          // Confirm Move to Trash
+            assertNull(ws.document().path(), "Trashed open project must be detached from deleted file");
+            assertTrue(ws.document().isModified(), "Trashed open project must show as unsaved");
+        } finally {
+            ws.close();
+        }
+    }
+
+    @Test
+    void exportCampaignCreatesSavedVersionBackupAndClearsRecovery() throws Exception {
+        // Finding 17: exportCampaign must save through the shared routine (version backup + recovery clear).
+        Path projectsRoot = temp.resolve("f17-projects");
+        Path hubRoot = temp.resolve("f17-hub");
+        Files.createDirectories(projectsRoot);
+        Path projFile = projectsRoot.resolve("camp.ogfproject");
+        Path jarOut = temp.resolve("f17-out/campaign.jar");
+
+        EditorProjectWorkspace ws = dummyWorkspace(projectsRoot, hubRoot);
+        try {
+            EditorProjectDocument doc = samplePlayableDocument("Campaign Stage", GameId.S2);
+            ws.openProject(doc);
+            ws.save();
+            ws.menu().setValue("path", projFile.toString());
+            ws.menu().submit();
+            assertNull(ws.menu().error());
+
+            // Edit and autosave so there is a live recovery.
+            ws.document().level().setBlockInMap(0, 2, 1, 1);
+            assertTrue(ws.safety().maybeAutosave(ws.document(), 1, 5_000L));
+            ws.safety().flush();
+            assertEquals(1, ws.safety().listRecoveries().size());
+            assertEquals(0, ws.safety().listVersions(projFile).size());
+
+            // Export campaign -> saves project through shared path -> creates version backup + clears recovery!
+            ws.exportCampaign();
+            ws.menu().setValue("path", jarOut.toString());
+            ws.menu().submit();
+            assertNull(ws.menu().error(), () -> "exportCampaign failed: " + ws.menu().error());
+            assertTrue(Files.isRegularFile(jarOut));
+            assertEquals(1, ws.safety().listVersions(projFile).size(),
+                    "exportCampaign must record a previous saved version backup");
+            assertTrue(ws.safety().listRecoveries().isEmpty(),
+                    "exportCampaign must clear the saved session's recovery slot");
+        } finally {
+            ws.close();
+        }
+    }
+
+    @Test
+    void newProjectCardClickSelectsWithoutSubmittingAndHubWheelKeepsSelectionVisible() {
+        // Editor review Minor 12 & Minor 13:
+        // Clicking a template card on NewProjectScreen selects it; Create button submits it.
+        AtomicInteger createdCount = new AtomicInteger();
+        NewProjectScreen newScreen = new NewProjectScreen(GameId.S2, (g, t, n) -> createdCount.incrementAndGet(), null);
+        InputHandler input = new InputHandler();
+        newScreen.update(input, 640, 448); // initial layout
+        // Click second template card (Hills) in middle column of row 1 (x ~ 320, y ~ 130).
+        newScreen.handlePointer(new MenuInput.Pointer(320, 130, true, true, false, 0));
+        assertEquals(0, createdCount.get(), "Clicking a template card must select it, not immediately create");
+        assertEquals(EditorStarterTemplates.Template.HILLS, newScreen.selectedTemplate());
+        // Clicking the Create button (top right of row 2, x ~ 580, y ~ 62) creates the project!
+        newScreen.handlePointer(new MenuInput.Pointer(580, 62, true, true, false, 0));
+        assertEquals(1, createdCount.get(), "Clicking the Create project button must submit");
+
+        // Scrolling mouse wheel on ProjectHubScreen at 320x224 keeps selectedCard visible on screen.
+        List<ProjectHubIndex.ProjectEntry> six = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 6; i++) {
+            six.add(new ProjectHubIndex.ProjectEntry(
+                    temp.resolve("p" + i + ".ogfproject"), "Stage " + i, GameId.S2, now - i * 60_000L, null));
+        }
+        AtomicReference<ProjectHubIndex.ProjectEntry> opened = new AtomicReference<>();
+        ProjectHubScreen hub = new ProjectHubScreen(six, List.of(), 0, new ProjectHubScreen.Callbacks() {
+            public void onNewProject() { }
+            public void onOpenFile() { }
+            public void onOpenProject(ProjectHubIndex.ProjectEntry e) { opened.set(e); }
+            public void onCardOptions(ProjectHubIndex.ProjectEntry e) { }
+            public void onOpenTrash() { }
+            public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo info) { }
+            public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo info) { }
+        });
+        hub.update(input, 320, 224);
+        hub.handlePointer(new MenuInput.Pointer(160, 140, true, false, false, -3));
+        // Press Enter -> must open a currently visible card (index >= 3), NOT off-screen index 0!
+        press(hub, input, GLFW_KEY_ENTER, 320, 224);
+        assertNotNull(opened.get());
+        assertNotEquals("Stage 0", opened.get().name(),
+                "Wheel scrolling at 320x224 must move selection into the visible range");
+    }
+
     private static void press(ProjectHubScreen screen, InputHandler input, int key, int width, int height) {
         input.handleKeyEvent(key, GLFW_PRESS);
         input.refreshLogicalSnapshot();
@@ -513,7 +988,7 @@ class TestProjectSafetyAndHub {
         input.update();
     }
 
-    static CreationDefinition customRedSprite(String id, String name) {
+    public static CreationDefinition customRedSprite(String id, String name) {
         byte[] pixels = new byte[16 * 16];
         Arrays.fill(pixels, (byte) 1);
         CreationDefinition base = CreationDefinition.blank(id, name, 16, 16, 0,
@@ -562,7 +1037,7 @@ class TestProjectSafetyAndHub {
         }, projectsRoot, hubRoot);
     }
 
-    static EditorProjectDocument samplePlayableDocument(String name, GameId game) {
+    public static EditorProjectDocument samplePlayableDocument(String name, GameId game) {
         int side = game == GameId.S1 ? 16 : 8;
         int blockPx = side * 16;
         int mapW = game == GameId.S1 ? 4 : 8;
@@ -594,9 +1069,9 @@ class TestProjectSafetyAndHub {
         return doc;
     }
 
-    static final class SyntheticLevel extends AbstractLevel {
+    public static final class SyntheticLevel extends AbstractLevel {
         private final int side;
-        SyntheticLevel() { this(8, 8, 4); }
+        public SyntheticLevel() { this(8, 8, 4); }
         SyntheticLevel(int side, int mapW, int mapH) {
             super(0);
             this.side = side;

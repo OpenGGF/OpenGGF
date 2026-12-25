@@ -92,7 +92,7 @@ public final class LevelEditorController {
     public void setProjects(com.openggf.editor.project.EditorProjectWorkspace value) { projects = value; }
     public com.openggf.editor.project.EditorProjectWorkspace projects() { return projects; }
     private int editGeneration;
-    public int editGeneration() { return editGeneration; }
+    public int editGeneration() { return editGeneration + history.revision(); }
     private int flashSpotX, flashSpotY, flashSpotFrames;
     public void flashWorldSpot(int x, int y) { flashSpotX = x; flashSpotY = y; flashSpotFrames = 96; }
     public boolean hasFlashSpot() { return flashSpotFrames > 0; }

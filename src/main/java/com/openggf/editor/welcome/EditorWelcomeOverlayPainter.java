@@ -56,8 +56,12 @@ public final class EditorWelcomeOverlayPainter {
         }
     }
 
-    public record TourButtons(EditorHudLayout.Rect back, EditorHudLayout.Rect skip, EditorHudLayout.Rect hide) {
-        public static final TourButtons NONE = new TourButtons(null, null, null);
+    public record TourButtons(
+            EditorHudLayout.Rect card,
+            EditorHudLayout.Rect back,
+            EditorHudLayout.Rect skip,
+            EditorHudLayout.Rect hide) {
+        public static final TourButtons NONE = new TourButtons(null, null, null, null);
     }
 
     private static final int PANEL_BG = 0x111A33;
@@ -212,21 +216,30 @@ public final class EditorWelcomeOverlayPainter {
         int skipW = MenuPixelFont.textWidth(skipLabel, 0.5f) + 10;
         int hideW = MenuPixelFont.textWidth(hideLabel, 0.5f) + 10;
         float headerNeed = badgeW + backW + skipW + hideW + (showBack ? 24f : 18f);
-        float preferredW = Math.min(286f, Math.max(204f, layout.width() - 16f));
+        float preferredW = Math.min(308f, Math.max(204f, layout.width() - 12f));
         float cardW = Math.min(layout.width() - 12f, Math.max(preferredW, headerNeed));
         float textW = Math.max(60f, cardW - pad * 2);
 
         List<String> wrappedTitle = HostText.shared().wrap(title, (int) Math.floor(textW), TextFace.COMPACT, HostTextContext.current());
         List<String> wrappedBody = HostText.shared().wrap(instruction, (int) Math.floor(textW), TextFace.COMPACT, HostTextContext.current());
         float rowPitch = smallLineH + 2;
-        int titleLines = Math.min(2, Math.max(1, wrappedTitle.size()));
-        int bodyLines = Math.min(3, Math.max(1, wrappedBody.size()));
+        float safeTop = layout.topBar().bottom() + 10f;
+        float safeBottom = Math.min(layout.dock().y(), layout.helpLine().y());
+        float availCardH = Math.max(48f, safeBottom - safeTop - 12f);
+        int titleLines = Math.max(1, wrappedTitle.size());
+        int bodyLines = Math.max(1, wrappedBody.size());
         float cardH = 10f + pillH + titleLines * rowPitch + bodyLines * rowPitch + 10f;
+        if (cardH > availCardH) {
+            // Tighten line spacing slightly on compact 320x224 tall scripts before ever dropping a line.
+            rowPitch = Math.max(smallLineH, (availCardH - 18f - pillH) / Math.max(1, titleLines + bodyLines));
+            cardH = 8f + pillH + titleLines * rowPitch + bodyLines * rowPitch + 8f;
+        }
 
         EditorHudLayout.Rect targetRect = targetRectFor(step.target(), anchors, layout);
         float targetCx = targetRect.x() + targetRect.w() * 0.5f;
-        float minY = layout.topBar().bottom() + 12f;
-        float maxY = Math.max(minY, layout.dock().y() - cardH - 12f);
+        float minY = layout.topBar().bottom() + 10f;
+        // Stay strictly above BOTH the dock AND the help/hint line (plus room for the downward arrow).
+        float maxY = Math.max(minY, safeBottom - cardH - 11f);
 
         float cardX;
         float cardY;
@@ -241,11 +254,11 @@ public final class EditorWelcomeOverlayPainter {
             }
             case CANVAS -> {
                 cardX = rtl ? Math.max(6f, layout.width() - cardW - 10f) : 10f;
-                cardY = layout.topBar().bottom() + 8f;
+                cardY = Math.min(maxY, layout.topBar().bottom() + 8f);
             }
             default -> {
                 cardX = 10f;
-                cardY = layout.topBar().bottom() + 8f;
+                cardY = Math.min(maxY, layout.topBar().bottom() + 8f);
             }
         }
 
@@ -307,32 +320,45 @@ public final class EditorWelcomeOverlayPainter {
             c.textSmall(line, lx, ty, TEXT_DIM, 1f);
             ty += rowPitch;
         }
-        return new TourButtons(backRect, skipRect, hideRect);
+        return new TourButtons(new EditorHudLayout.Rect(cardX, cardY, cardW, cardH), backRect, skipRect, hideRect);
     }
 
-    /** Draws the warm non-blocking first-clear celebration banner when beating a template for the first time. */
-    public static void drawFirstClearCelebration(
+    /**
+     * Draws the warm non-blocking first-clear celebration banner when beating a template for the
+     * first time. Returns the banner bounds (or {@code null} when hidden) so clicks on the banner
+     * dismiss it cleanly without painting behind it.
+     */
+    public static EditorHudLayout.Rect drawFirstClearCelebration(
             CanvasPort c,
             EditorHudLayout layout,
             EditorGuidedTour tour,
             long tick) {
-        if (tour == null || !tour.isCelebrationVisible()) return;
+        if (tour == null || !tour.isCelebrationVisible()) return null;
         boolean rtl = WelcomeChrome.isRtl();
         String badge = UiMessages.text("editor.welcome.celebration.badge");
         String title = UiMessages.text("editor.welcome.celebration.title");
         String body = UiMessages.text("editor.welcome.celebration.body");
 
-        float cardW = Math.min(layout.width() - 24f, 290f);
-        float pad = 9f;
+        float cardW = Math.min(layout.width() - 16f, 304f);
+        float pad = 8f;
         float textW = Math.max(60f, cardW - pad * 2);
         var metrics = HostText.shared().lineMetrics(TextFace.COMPACT, HostTextContext.current());
         int lineH = Math.max(9, metrics.lineHeight());
         float pillH = Math.max(13f, lineH + 3f);
+        List<String> wrappedTitle = HostText.shared().wrap(title, (int) Math.floor(textW), TextFace.COMPACT, HostTextContext.current());
         List<String> wrappedBody = HostText.shared().wrap(body, (int) Math.floor(textW), TextFace.COMPACT, HostTextContext.current());
-        int bodyLines = Math.min(2, Math.max(1, wrappedBody.size()));
-        float cardH = 14f + pillH + (lineH + 3f) + bodyLines * (lineH + 2f) + 6f;
+        int titleLines = Math.max(1, wrappedTitle.size());
+        int bodyLines = Math.max(1, wrappedBody.size());
+        float rowPitch = lineH + 2f;
+        float safeBottom = Math.min(layout.dock().y(), layout.helpLine().y());
+        float cardH = 14f + pillH + titleLines * rowPitch + bodyLines * rowPitch + 6f;
+        float maxAvailH = Math.max(48f, safeBottom - layout.topBar().bottom() - 14f);
+        if (cardH > maxAvailH) {
+            rowPitch = Math.max(lineH, (maxAvailH - 18f - pillH) / Math.max(1, titleLines + bodyLines));
+            cardH = 10f + pillH + titleLines * rowPitch + bodyLines * rowPitch + 6f;
+        }
         float cardX = (layout.width() - cardW) * 0.5f;
-        float cardY = layout.topBar().bottom() + 10f;
+        float cardY = layout.topBar().bottom() + 8f;
 
         float fade = Math.min(1f, tour.celebrationFramesRemaining() / 30f);
         c.panel(cardX, cardY, cardW, cardH, 0x102820, 0.96f * fade);
@@ -349,16 +375,23 @@ public final class EditorWelcomeOverlayPainter {
         c.textSmall(badge, cardX + (cardW - badgeW) * 0.5f + 6,
                 badgeY + (pillH - lineH) * 0.5f, 0x1A1300, fade);
 
-        float titleY = badgeY + pillH + 4f;
-        int titleW = MenuPixelFont.textWidth(title, 0.5f);
-        c.textSmall(title, cardX + (cardW - titleW) * 0.5f, titleY, 0xFFFFFF, fade);
-        float bodyY = titleY + lineH + 3f;
+        float ty = badgeY + pillH + 4f;
+        for (int i = 0; i < titleLines; i++) {
+            String line = wrappedTitle.get(i);
+            int lw = MenuPixelFont.textWidth(line, 0.5f);
+            float lx = rtl ? cardX + cardW - pad - lw : cardX + (cardW - lw) * 0.5f;
+            c.textSmall(line, lx, ty, 0xFFFFFF, fade);
+            ty += rowPitch;
+        }
+        ty += 1f;
         for (int i = 0; i < bodyLines; i++) {
             String line = wrappedBody.get(i);
             int lw = MenuPixelFont.textWidth(line, 0.5f);
             float lx = rtl ? cardX + cardW - pad - lw : cardX + (cardW - lw) * 0.5f;
-            c.textSmall(line, lx, bodyY + i * (lineH + 2f), GOOD, fade);
+            c.textSmall(line, lx, ty, GOOD, fade);
+            ty += rowPitch;
         }
+        return new EditorHudLayout.Rect(cardX, cardY, cardW, cardH);
     }
 
     private static void drawTourButton(CanvasPort c, EditorHudLayout.Rect rect, String label, int textColor, float textY) {
