@@ -146,6 +146,125 @@ class TestEditorCanvasNavigation {
         MouseWheel.of(input).scroll(1);
         assertFalse(handler.handleCanvasNavigation(input));
         assertEquals(2, controller.canvasView().zoom(), "wheel outside canvas is discarded");
+
+        // A drag goes on over the hotbar and past the edge of the window, but none starts there.
+        input.update();
+        var view = controller.canvasView();
+        view.reset();
+        view.setFrame(new EditorCanvasNavigation.Frame(224, 0, 22, 320, 184, 1, 24, 272, 50));
+        input.handleMouseMove(160, 120);
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_MIDDLE, GLFW_PRESS);
+        handler.handleCanvasNavigation(input);
+        for (int[] to : new int[][] {{160, 180}, {-40, 180}, {140, 130}}) {
+            double x = input.getMouseX(), y = input.getMouseY();
+            input.handleMouseMove(to[0], to[1]);
+            assertTrue(handler.handleCanvasNavigation(input));
+            assertEquals(new EditorCanvasNavigation.Pan(x - to[0], y - to[1]), view.consumePan());
+        }
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_MIDDLE, GLFW_RELEASE);
+        handler.handleCanvasNavigation(input);
+        input.handleMouseMove(160, 180);
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_MIDDLE, GLFW_PRESS);
+        assertFalse(handler.handleCanvasNavigation(input));
+        input.update();
+        input.handleMouseMove(160, 120);
+        handler.handleCanvasNavigation(input);
+        assertFalse(view.consumePan().moved());
+    }
+
+    @Test
+    void smallerZoomStepsKeepWholeScreenPixels() {
+        var view = new EditorCanvasNavigation();
+        for (int scale = 1; scale <= 8; scale++) {
+            view.reset();
+            view.setFrame(new EditorCanvasNavigation.Frame(300 * scale, 0, 0, 400 * scale, 260 * scale, scale, 0, 0, 0));
+            double last = view.zoom();
+            for (int step = 0; step < 2; step++) {
+                view.zoomOut();
+                assertTrue(view.zoom() < last, "each step shows more at scale " + scale);
+                last = view.zoom();
+                if (scale >= 3) assertEquals(Math.rint(last * scale), last * scale, 1e-5, "scale " + scale);
+            }
+        }
+    }
+
+    @Test
+    void anyWindowCanZoomAllTheWayOut() {
+        var view = new EditorCanvasNavigation();
+        for (int[] window : new int[][] {{640, 360}, {1599, 671}, {2560, 720}, {5120, 1440}, {7680, 700}, {3840, 2160}, {1080, 1920}}) {
+            for (int nativeWidth : new int[] {320, 400}) {
+                int scale = Math.max(1, Math.min(window[0] / nativeWidth, window[1] / 280));
+                view.reset();
+                view.setFrame(new EditorCanvasNavigation.Frame(window[1], 0, 0, window[0], window[1], scale, 0, 0, 0));
+                view.zoomOut();
+                view.zoomOut();
+                com.openggf.stageplay.runtime.StageplayWorldPresentation.validate(view.viewWidth(), view.viewHeight(), view.zoom());
+            }
+        }
+    }
+
+    @Test
+    void hidingTheBarsLeavesTheLevelWhereItWas() {
+        var controller = new LevelEditorController();
+        controller.attachLevel(MutableLevel.snapshot(level(64, 16)));
+        var camera = new Camera(SonicConfigurationService.getInstance());
+        var follow = new EditorCanvasCamera();
+        var bars = new EditorCanvasNavigation.Frame(720, 0, 44, 1280, 640, 2, 240, 800, 90);
+        var bare = new EditorCanvasNavigation.Frame(720, 0, 0, 1280, 720, 2, 0, 0, 0);
+        follow.setFrame(controller, camera, bars);
+        controller.setWorldCursor(new com.openggf.game.session.EditorCursorState(3000, 900));
+        follow.follow(controller, camera, true, true);
+        assertEquals(3000 - 320, camera.getX());
+        int y = camera.getY();
+        follow.setFrame(controller, camera, bare);
+        assertEquals(y - 22, camera.getY(), "22 more level pixels appear above");
+        assertEquals(3000 - 320, camera.getX());
+        follow.setFrame(controller, camera, bars);
+        assertEquals(y, camera.getY());
+        // The block workbench borrows the screen; coming back shows the same place.
+        controller.canvasView().panBy(400, 0);
+        follow.follow(controller, camera, true, true);
+        int x = camera.getX();
+        follow.setFrame(controller, camera, null);
+        follow.setFrame(controller, camera, bars);
+        assertEquals(x, camera.getX());
+        assertEquals(y, camera.getY());
+        // Every corner of the map can be brought clear of the hotbar.
+        controller.setWorldCursor(new com.openggf.game.session.EditorCursorState(64 * 128 - 1, 16 * 128 - 1));
+        follow.follow(controller, camera, true, true);
+        assertEquals(64 * 128 - 640, camera.getX());
+        assertEquals(16 * 128 - (640 - 90) / 2, camera.getY());
+    }
+
+    @Test
+    void aLevelThatCameWhileTheViewWasCoveredOpensAtItsOwnCursor() {
+        var controller = new LevelEditorController();
+        controller.attachLevel(MutableLevel.snapshot(level(64, 16)));
+        var camera = new Camera(SonicConfigurationService.getInstance());
+        var follow = new EditorCanvasCamera();
+        var bars = new EditorCanvasNavigation.Frame(720, 0, 44, 1280, 640, 2, 240, 800, 90);
+        follow.setFrame(controller, camera, bars);
+        controller.setWorldCursor(new com.openggf.game.session.EditorCursorState(3000, 1700));
+        follow.follow(controller, camera, true, true);
+        // The Sprite Studio covers the level and makes a project, whose fresh level is far smaller.
+        follow.setFrame(controller, camera, null);
+        controller.attachLevel(MutableLevel.snapshot(level(32, 6)));
+        controller.setWorldCursor(new com.openggf.game.session.EditorCursorState(900, 300));
+        follow.follow(controller, camera, true, true);
+        follow.setFrame(controller, camera, bars);
+        assertEquals(900 - 320, camera.getX());
+        assertEquals(300 - (640 - 90) / 4, camera.getY(), 1);
+    }
+
+    private static Level level(int width, int height) {
+        Level source = mock(Level.class);
+        when(source.getMap()).thenReturn(new Map(1, width, height));
+        when(source.getObjects()).thenReturn(List.of());
+        when(source.getRings()).thenReturn(List.of());
+        when(source.getBlockPixelSize()).thenReturn(128);
+        when(source.getMaxX()).thenReturn(width * 128);
+        when(source.getMaxY()).thenReturn(height * 128);
+        return source;
     }
 
     @Test

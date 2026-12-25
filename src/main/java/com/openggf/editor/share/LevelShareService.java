@@ -33,7 +33,7 @@ import com.openggf.platform.HexBytes;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
 import com.openggf.serialization.EngineMappers;
-import com.openggf.tools.modpack.ModJarValidator;
+import com.openggf.tools.modsdk.ModJarValidator;
 
 import java.io.IOException;
 import java.io.InputStream;

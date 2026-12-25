@@ -824,7 +824,7 @@ class TestArchUnitRules {
                     || target.startsWith("com.openggf.mods.code.ModLevelDefinition$");
             case "com.openggf.editor.assets.EditorArtImport" -> Set.of(
                     "com.openggf.io.DirectoryAccess", "com.openggf.io.ModAssetRoot", "com.openggf.io.ModInputLimits",
-                    "com.openggf.tools.modpack.ArtConverter", "com.openggf.tools.modpack.ArtConverter$Result").contains(target);
+                    "com.openggf.tools.modsdk.ArtConverter", "com.openggf.tools.modsdk.ArtConverter$Result").contains(target);
             case "com.openggf.editor.project.EditorCampaign" -> Set.of(
                     "com.openggf.io.ModAssetRoot", "com.openggf.mods.code.ModCampaignDefinition").contains(target);
             case "com.openggf.editor.project.EditorCampaignResources" -> Set.of(
@@ -837,7 +837,7 @@ class TestArchUnitRules {
                     "com.openggf.mods.ModAudioManifest", "com.openggf.mods.ModAudioManifestParser",
                     "com.openggf.mods.ModAudioTrack", "com.openggf.mods.SemanticVersion", "com.openggf.mods.TrackKey",
                     "com.openggf.mods.code.ModCampaignDefinition", "com.openggf.mods.code.ModLevelExportStagingValidator",
-                    "com.openggf.tools.modpack.JarPackager").contains(target);
+                    "com.openggf.tools.modsdk.JarPackager").contains(target);
             case "com.openggf.editor.share.LevelShareCheck" -> Set.of(
                     "com.openggf.io.ModAssetRoot", "com.openggf.io.ModInputLimits",
                     "com.openggf.mods.ModAudioAssetValidation", "com.openggf.mods.ModAudioTrack",
@@ -850,8 +850,8 @@ class TestArchUnitRules {
                     "com.openggf.mods.ModState$Entry", "com.openggf.mods.ModStateSaveResult",
                     "com.openggf.mods.ModStateSaveResult$Failed", "com.openggf.mods.ModStateStore",
                     "com.openggf.mods.ModStateStore$LoadResult", "com.openggf.mods.SemanticVersion",
-                    "com.openggf.tools.modpack.ModJarValidator", "com.openggf.tools.modpack.ModJarValidator$Finding",
-                    "com.openggf.tools.modpack.ModJarValidator$Report").contains(target);
+                    "com.openggf.tools.modsdk.ModJarValidator", "com.openggf.tools.modsdk.ModJarValidator$Finding",
+                    "com.openggf.tools.modsdk.ModJarValidator$Report").contains(target);
             // Screenplay import/export uses only the pure compiler and decompiler.
             case "com.openggf.editor.stageplay.StageplayWorkspace" -> Set.of(
                     "com.openggf.tools.StageplayScriptCompiler",
@@ -1149,21 +1149,47 @@ class TestArchUnitRules {
         assertTrue(violations.isEmpty(),"Native scan/selection ownership: " + String.join("\n",violations));
     }
 
-    /** The downloads leave the creator kit's tools out, so anything the game itself calls has to live elsewhere. */
+    /** The downloads leave the creator kit out, except for the classes that the assembly puts back. */
     @ArchTest
     static void shipped_classes_need_no_class_that_the_downloads_leave_out(JavaClasses classes) throws Exception {
-        var leftOut = java.util.regex.Pattern.compile("<exclude>(com/openggf/[\\w/]+)/\\*\\*</exclude>")
-                .matcher(Files.readString(Path.of("src/assembly/openggf-jar-with-dependencies.xml"))).results()
+        String assembly = Files.readString(Path.of("src/assembly/openggf-jar-with-dependencies.xml"));
+        var left = java.util.regex.Pattern.compile("<exclude>(com/openggf/[\\w/]+)/\\*\\*</exclude>").matcher(assembly).results()
                 .map(match -> match.group(1).replace('/', '.') + ".").toList();
-        assertTrue(leftOut.contains("com.openggf.tools.modsdk."), leftOut::toString);
+        var back = java.util.regex.Pattern.compile("<include>(com/openggf/[\\w/]+)\\*\\.class</include>").matcher(assembly).results()
+                .map(match -> match.group(1).replace('/', '.')).toList();
+        assertTrue(left.contains("com.openggf.tools.modsdk."), left::toString);
+        java.util.function.Predicate<String> leftOut = name -> left.stream().anyMatch(name::startsWith)
+                && back.stream().noneMatch(kept -> name.equals(kept) || name.startsWith(kept + "$"));
         Set<String> violations = new TreeSet<>();
         for (JavaClass origin : classes) {
-            if (leftOut.stream().anyMatch(origin.getName()::startsWith)) continue;
+            if (leftOut.test(origin.getName())) continue;
             for (Dependency dependency : origin.getDirectDependenciesFromSelf())
-                if (leftOut.stream().anyMatch(dependency.getTargetClass().getBaseComponentType().getName()::startsWith))
+                if (leftOut.test(dependency.getTargetClass().getBaseComponentType().getName()))
                     violations.add(dependency.getDescription());
         }
         assertTrue(violations.isEmpty(), () -> "These would crash the packaged game:\n" + String.join("\n", violations));
+    }
+
+    @ArchTest
+    static void engine_code_uses_only_the_sdk_classes_its_jar_carries(JavaClasses classes) {
+        String sdk = "com.openggf.tools.modsdk";
+        var shared = com.openggf.tools.modsdk.ModSdkArtifactVerifier.SHARED_WITH_ENGINE;
+        Set<String> violations = new TreeSet<>();
+        for (JavaClass origin : classes) {
+            String name = origin.getName();
+            boolean packaged = !origin.getPackageName().startsWith("com.openggf.tools.mod")
+                    && !origin.getPackageName().startsWith("com.openggf.mods.testing")
+                    || shared.stream().anyMatch(type -> typeOrNested(name, sdk + "." + type));
+            if (!packaged) continue;
+            for (Dependency dependency : origin.getDirectDependenciesFromSelf()) {
+                JavaClass target = dependency.getTargetClass();
+                String used = (target.isArray() ? target.getBaseComponentType() : target).getName();
+                if (used.startsWith(sdk + ".") && shared.stream().noneMatch(type -> typeOrNested(used, sdk + "." + type))) {
+                    violations.add(name + " -> " + used);
+                }
+            }
+        }
+        assertTrue(violations.isEmpty(), "Missing from the packaged engine:\n" + String.join("\n", violations));
     }
 
     @ArchTest
@@ -1175,13 +1201,13 @@ class TestArchUnitRules {
         assertTrue(!approvedEditorHostDataDependency(
                 "com.openggf.editor.project.EditorProjectWorkspace", "com.openggf.mods.code.ModRuntime"));
         assertTrue(approvedEditorHostDataDependency(
-                "com.openggf.editor.assets.EditorArtImport", "com.openggf.tools.modpack.ArtConverter$Result"));
+                "com.openggf.editor.assets.EditorArtImport", "com.openggf.tools.modsdk.ArtConverter$Result"));
         assertTrue(!approvedEditorHostDataDependency(
-                "com.openggf.editor.assets.EditorArtImport", "com.openggf.tools.modpack.JarPackager"));
+                "com.openggf.editor.assets.EditorArtImport", "com.openggf.tools.modsdk.JarPackager"));
         assertTrue(!approvedEditorHostDataDependency(
                 "com.openggf.editor.project.EditorCampaignExportService$Request", "com.openggf.mods.code.ModRuntime"));
         assertTrue(!approvedEditorHostDataDependency(
-                "com.openggf.editor.LevelEditorController", "com.openggf.tools.modpack.ArtConverter"));
+                "com.openggf.editor.LevelEditorController", "com.openggf.tools.modsdk.ArtConverter"));
         assertTrue(approvedEditorHostDataDependency(
                 "com.openggf.editor.stageplay.StageplayWorkspace", "com.openggf.tools.StageplayScriptCompiler"));
         assertTrue(!approvedEditorHostDataDependency(

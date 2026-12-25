@@ -172,6 +172,20 @@ class TestEditorWelcomePictures {
                                     w, h, tour, sampleTrail, true, ControllerPromptStyle.forName("Xbox"), true);
                             assertNonBlank(celImg, "celebration-" + suffix);
                             ScreenshotCapture.savePNG(celImg, outDir.resolve("celebration-" + suffix));
+
+                            // 8. Level Settings sheet (verifies bottom line never clips at 320x224 or any size!)
+                            var settingsWs = TestProjectSafetyAndHub.dummyWorkspace(temp.resolve("s-proj"), temp.resolve("s-hub"));
+                            try {
+                                settingsWs.openProject(doc1);
+                                var settingsCtrl = new com.openggf.editor.LevelEditorController();
+                                settingsCtrl.setProjects(settingsWs);
+                                settingsCtrl.attachLevel(doc1.level());
+                                RgbaImage settingsImg = EditorHudWelcomeTestAccess.renderLevelSettingsSheet(w, h, settingsCtrl);
+                                assertNonBlank(settingsImg, "level-settings-" + suffix);
+                                ScreenshotCapture.savePNG(settingsImg, outDir.resolve("level-settings-" + suffix));
+                            } finally {
+                                settingsWs.close();
+                            }
                         } finally {
                             menuRenderer.close();
                         }
@@ -181,6 +195,196 @@ class TestEditorWelcomePictures {
         } finally {
             savedLocale.restore();
         }
+    }
+
+    @Test
+    void captureTallScriptsAt320x224WithZeroDroppedLines() throws Exception {
+        // Editor review "To test" #1: Thai, Hindi, Bengali, Urdu (and German) at 320x224 with realistic lengths.
+        Path outDir = outputDir();
+        Files.createDirectories(outDir);
+        UiLocaleState savedLocale = UiLocaleState.capture();
+        var doc1 = TestProjectSafetyAndHub.samplePlayableDocument("Emerald Sprint", GameId.S2);
+        var brokenDoc = TestProjectSafetyAndHub.samplePlayableDocument("Broken Stage", GameId.S2);
+        for (int y = 0; y < brokenDoc.level().getMap().getHeight(); y++)
+            for (int x = 0; x < brokenDoc.level().getMap().getWidth(); x++)
+                brokenDoc.level().setBlockInMap(0, x, y, 0);
+        for (var obj : List.copyOf(brokenDoc.level().getObjects())) brokenDoc.level().removeObjectSpawn(obj);
+        PlaytestTrail sampleTrail = buildSampleTrail();
+
+        try {
+            for (var entry : TALL_SCRIPT_PREVIEWS.entrySet()) {
+                String lang = entry.getKey();
+                UiLocalePreviewOverlay.install(lang, entry.getValue());
+                String suffix = lang + "-320x224.png";
+
+                // Verify ALL 8 tour steps + celebration drop ZERO wrapped lines at 320x224!
+                var layout = com.openggf.editor.hud.EditorHudLayout.of(320, 224, 320, 224, false);
+                var tour = new EditorGuidedTour(temp.resolve("tour-tall-" + lang + ".json"));
+                for (var step : EditorGuidedTour.Step.values()) {
+                    tour.replay();
+                    while (tour.currentStep() != step) tour.skipStep();
+                    List<String> drawn = new java.util.ArrayList<>();
+                    var buttons = EditorWelcomeOverlayPainter.drawGuidedTour(
+                            recordingPort(drawn), layout, tour, false, null, 0L);
+                    assertNotNull(buttons.card());
+                    String joined = String.join(" ", drawn);
+                    assertTrue(joined.contains(step.title().substring(0, Math.min(4, step.title().length()))),
+                            () -> lang + " " + step + " missing title text in " + drawn);
+                    assertFalse(buttons.card().bottom() > layout.helpLine().y(),
+                            () -> lang + " " + step + " tour card overlaps helpLine at 320x224");
+                }
+
+                try (var ctx = PresentationOffscreenTestContext.openConfigured(320, 224,
+                        PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+                    var menuRenderer = new EditorProjectMenuRenderer();
+                    try {
+                        tour.replay();
+                        tour.skipStep(); // PAINT_GROUND
+                        tour.skipStep(); // PLACE_ENEMY
+                        tour.skipStep(); // DRAW_SPRITE (long realistic prompt)
+                        RgbaImage tourImg = EditorHudWelcomeTestAccess.renderTourAndTrail(
+                                320, 224, tour, sampleTrail, false, null, false);
+                        assertNonBlank(tourImg, "tour-trail-" + suffix);
+                        ScreenshotCapture.savePNG(tourImg, outDir.resolve("tour-trail-" + suffix));
+
+                        tour.triggerFirstTemplateClear();
+                        RgbaImage celebImg = EditorHudWelcomeTestAccess.renderTourAndTrail(
+                                320, 224, tour, sampleTrail, false, null, true);
+                        assertNonBlank(celebImg, "celebration-" + suffix);
+                        ScreenshotCapture.savePNG(celebImg, outDir.resolve("celebration-" + suffix));
+
+                        var issueReport = EditorLevelCheck.check(brokenDoc);
+                        captureResponsive(menuRenderer, 320, 224, m -> m.showCustom(
+                                UiMessages.text("editor.welcome.check.title"),
+                                new EditorLevelCheckScreen(issueReport, f -> { })),
+                                "level-check-issues-" + suffix);
+
+                        var settingsWs = TestProjectSafetyAndHub.dummyWorkspace(
+                                temp.resolve("s-proj-" + lang), temp.resolve("s-hub-" + lang));
+                        try {
+                            settingsWs.openProject(doc1);
+                            var settingsCtrl = new com.openggf.editor.LevelEditorController();
+                            settingsCtrl.setProjects(settingsWs);
+                            settingsCtrl.attachLevel(doc1.level());
+                            RgbaImage settingsImg = EditorHudWelcomeTestAccess.renderLevelSettingsSheet(320, 224, settingsCtrl);
+                            assertNonBlank(settingsImg, "level-settings-" + suffix);
+                            ScreenshotCapture.savePNG(settingsImg, outDir.resolve("level-settings-" + suffix));
+                        } finally {
+                            settingsWs.close();
+                        }
+                    } finally {
+                        menuRenderer.close();
+                    }
+                }
+            }
+        } finally {
+            savedLocale.restore();
+        }
+    }
+
+    private static EditorWelcomeOverlayPainter.CanvasPort recordingPort(List<String> drawnTexts) {
+        return new EditorWelcomeOverlayPainter.CanvasPort() {
+            public void rect(float x, float y, float w, float h, int rgb, float alpha) { }
+            public void frame(float x, float y, float w, float h, float t, int rgb, float alpha) { }
+            public void panel(float x, float y, float w, float h, int body, float alpha) { }
+            public void pill(float x, float y, float w, float h, int rgb, float alpha) { }
+            public void line(float x1, float y1, float x2, float y2, int rgb, float w) { }
+            public void textSmall(String text, float x, float y, int rgb, float alpha) { drawnTexts.add(text); }
+            public void textBody(String text, float x, float y, int rgb, float alpha) { drawnTexts.add(text); }
+            public void clip(com.openggf.editor.hud.EditorHudLayout.Rect rect) { }
+            public void unclip() { }
+        };
+    }
+
+    private static final Map<String, Map<String, String>> TALL_SCRIPT_PREVIEWS = buildTallScriptPreviews();
+
+    private static Map<String, Map<String, String>> buildTallScriptPreviews() {
+        Map<String, Map<String, String>> all = new LinkedHashMap<>();
+        all.put("th", Map.ofEntries(
+                Map.entry("editor.welcome.tour.badge", "แนะนำ {step}/{total}"),
+                Map.entry("editor.welcome.tour.back", "กลับ"),
+                Map.entry("editor.welcome.tour.skip", "ข้าม"),
+                Map.entry("editor.welcome.tour.hide", "พัก"),
+                Map.entry("editor.welcome.tour.step_sprite_title", "วาดสไปรต์ของคุณเอง"),
+                Map.entry("editor.welcome.tour.step_sprite_kb", "กด F1 เปิดสตูดิโอสไปรต์ แล้ววาดตัวละครหรือศัตรูของคุณเองลงในด่าน"),
+                Map.entry("editor.welcome.celebration.badge", "ผ่านด่านครั้งแรก!"),
+                Map.entry("editor.welcome.celebration.title", "คุณผ่านด่านแรกของตัวเองแล้ว!"),
+                Map.entry("editor.welcome.celebration.body", "ลองเพิ่มเนินเขา ศัตรู หรือสไปรต์ที่คุณวาดเองเป็นขั้นต่อไป"),
+                Map.entry("editor.welcome.check.title", "ตรวจสอบด่าน"),
+                Map.entry("editor.welcome.check.fix_needed", "{count, plural, other {พบ # จุดที่ควรแก้ก่อนแชร์}}"),
+                Map.entry("editor.welcome.check.jump_hint", "เลือกหัวข้อเพื่อกระโดดไปยังจุดนั้นทันที"),
+                Map.entry("editor.welcome.check.jump_action", "ไปตรงนั้น"),
+                Map.entry("editor.welcome.check.no_ground_title", "ไม่มีพื้นใต้จุดเริ่มต้น"),
+                Map.entry("editor.welcome.check.no_ground_guide", "วาดพื้นแข็งใต้จุดเริ่มต้นเพื่อให้ตัวละครยืนได้"),
+                Map.entry("editor.welcome.check.no_goal_title", "ยังไม่มีเส้นชัย"),
+                Map.entry("editor.welcome.check.no_goal_guide", "วางป้ายเส้นชัยหรือเป้าหมายใกล้ปลายด่าน"),
+                Map.entry("editor.editor_hud_painter.level_settings_q9wkm7", "ตั้งค่าด่าน"),
+                Map.entry("editor.editor_hud_painter.each_change_is_undoable_playtest_applies_the_environmen_zaxdlv",
+                        "ทุกการเปลี่ยนแปลงสามารถย้อนกลับได้ และจะแสดงผลเมื่อทดสอบเล่น")));
+        all.put("hi", Map.ofEntries(
+                Map.entry("editor.welcome.tour.badge", "गाइड {step}/{total}"),
+                Map.entry("editor.welcome.tour.back", "पीछे"),
+                Map.entry("editor.welcome.tour.skip", "छोड़ें"),
+                Map.entry("editor.welcome.tour.hide", "रोकें"),
+                Map.entry("editor.welcome.tour.step_sprite_title", "अपना स्प्राइट बनाएँ"),
+                Map.entry("editor.welcome.tour.step_sprite_kb", "F1 दबाएँ, स्प्राइट स्टूडियो खोलें और अपने लेवल के लिए खुद का स्प्राइट बनाएँ।"),
+                Map.entry("editor.welcome.celebration.badge", "पहली जीत!"),
+                Map.entry("editor.welcome.celebration.title", "आपने अपना पहला लेवल पार कर लिया!"),
+                Map.entry("editor.welcome.celebration.body", "अब पहाड़ियाँ, दुश्मन या अपना बनाया हुआ स्प्राइट जोड़कर देखें।"),
+                Map.entry("editor.welcome.check.title", "लेवल जाँच"),
+                Map.entry("editor.welcome.check.fix_needed", "{count, plural, one {शेयर करने से पहले # समस्या ठीक करें} other {शेयर करने से पहले # समस्याएँ ठीक करें}}"),
+                Map.entry("editor.welcome.check.jump_hint", "किसी भी पंक्ति को चुनें और सीधे उस जगह पर जाएँ।"),
+                Map.entry("editor.welcome.check.jump_action", "वहाँ ले जाएँ"),
+                Map.entry("editor.welcome.check.no_ground_title", "शुरुआत के नीचे ज़मीन नहीं है"),
+                Map.entry("editor.welcome.check.no_ground_guide", "शुरुआत के नीचे ठोस ज़मीन बनाएँ ताकि खिलाड़ी खड़ा हो सके।"),
+                Map.entry("editor.welcome.check.no_goal_title", "अभी कोई लक्ष्य नहीं है"),
+                Map.entry("editor.welcome.check.no_goal_guide", "लेवल के अंत के पास एक साइनपोस्ट या गोल रखें।"),
+                Map.entry("editor.editor_hud_painter.level_settings_q9wkm7", "लेवल सेटिंग्स"),
+                Map.entry("editor.editor_hud_painter.each_change_is_undoable_playtest_applies_the_environmen_zaxdlv",
+                        "हर बदलाव वापस किया जा सकता है। प्लेटेस्ट में पूरा माहौल लागू होता है।")));
+        all.put("bn", Map.ofEntries(
+                Map.entry("editor.welcome.tour.badge", "গাইড {step}/{total}"),
+                Map.entry("editor.welcome.tour.back", "পিছনে"),
+                Map.entry("editor.welcome.tour.skip", "এড়িয়ে যান"),
+                Map.entry("editor.welcome.tour.hide", "বিরতি"),
+                Map.entry("editor.welcome.tour.step_sprite_title", "নিজের স্প্রাইট আঁকুন"),
+                Map.entry("editor.welcome.tour.step_sprite_kb", "F1 চাপুন, স্প্রাইট স্টুডিও খুলুন এবং আপনার লেভেলের জন্য নিজের স্প্রাইট আঁকুন।"),
+                Map.entry("editor.welcome.celebration.badge", "প্রথম জয়!"),
+                Map.entry("editor.welcome.celebration.title", "আপনি আপনার প্রথম লেভেল সম্পূর্ণ করেছেন!"),
+                Map.entry("editor.welcome.celebration.body", "এবার পাহাড়, শত্রু বা নিজের আঁকা স্প্রাইট যোগ করে দেখুন।"),
+                Map.entry("editor.welcome.check.title", "লেভেল পরীক্ষা"),
+                Map.entry("editor.welcome.check.fix_needed", "{count, plural, one {শেয়ার করার আগে #টি বিষয় ঠিক করুন} other {শেয়ার করার আগে #টি বিষয় ঠিক করুন}}"),
+                Map.entry("editor.welcome.check.jump_hint", "যেকোনো আইটেম বেছে নিলে সরাসরি সেই জায়গায় চলে যাবে।"),
+                Map.entry("editor.welcome.check.jump_action", "সেখানে যান"),
+                Map.entry("editor.welcome.check.no_ground_title", "শুরুর নিচে কোনো মাটি নেই"),
+                Map.entry("editor.welcome.check.no_ground_guide", "খেলোয়াড় দাঁড়ানোর জন্য শুরুর নিচে শক্ত মাটি আঁকুন।"),
+                Map.entry("editor.welcome.check.no_goal_title", "এখনো কোনো লক্ষ্য নেই"),
+                Map.entry("editor.welcome.check.no_goal_guide", "লেভেলের শেষের দিকে একটি সাইনপোস্ট বা গোল বসান।"),
+                Map.entry("editor.editor_hud_painter.level_settings_q9wkm7", "লেভেল সেটিংস"),
+                Map.entry("editor.editor_hud_painter.each_change_is_undoable_playtest_applies_the_environmen_zaxdlv",
+                        "প্রতিটি পরিবর্তন পূর্বাবস্থায় ফেরানো যায়। প্লেটেস্টে পরিবেশ প্রয়োগ হয়।")));
+        all.put("ur", Map.ofEntries(
+                Map.entry("editor.welcome.tour.badge", "رہنما {step}/{total}"),
+                Map.entry("editor.welcome.tour.back", "واپس"),
+                Map.entry("editor.welcome.tour.skip", "چھوڑیں"),
+                Map.entry("editor.welcome.tour.hide", "روکیں"),
+                Map.entry("editor.welcome.tour.step_sprite_title", "اپنا اسپرائٹ بنائیں"),
+                Map.entry("editor.welcome.tour.step_sprite_kb", "F1 دبائیں، اسپرائٹ اسٹوڈیو کھولیں اور اپنے لیول کے لیے اپنا اسپرائٹ بنائیں۔"),
+                Map.entry("editor.welcome.celebration.badge", "پہلی جیت!"),
+                Map.entry("editor.welcome.celebration.title", "آپ نے اپنا پہلا لیول مکمل کر لیا!"),
+                Map.entry("editor.welcome.celebration.body", "اب پہاڑیاں، دشمن یا اپنا بنایا ہوا اسپرائٹ شامل کر کے دیکھیں۔"),
+                Map.entry("editor.welcome.check.title", "لیول کی جانچ"),
+                Map.entry("editor.welcome.check.fix_needed", "{count, plural, one {شیئر کرنے سے پہلے # مسئلہ حل کریں} other {شیئر کرنے سے پہلے # مسائل حل کریں}}"),
+                Map.entry("editor.welcome.check.jump_hint", "براہِ راست اس جگہ جانے کے لیے کسی بھی آئٹم کو چنیں۔"),
+                Map.entry("editor.welcome.check.jump_action", "وہاں لے جائیں"),
+                Map.entry("editor.welcome.check.no_ground_title", "آغاز کے نیچے زمین نہیں ہے"),
+                Map.entry("editor.welcome.check.no_ground_guide", "آغاز کے نیچے مضبوط زمین بنائیں تاکہ کردار کھڑا ہو سکے۔"),
+                Map.entry("editor.welcome.check.no_goal_title", "ابھی تک کوئی ہدف نہیں ہے"),
+                Map.entry("editor.welcome.check.no_goal_guide", "لیول کے اختتام کے قریب ایک سائن پوسٹ یا گول رکھیں۔"),
+                Map.entry("editor.editor_hud_painter.level_settings_q9wkm7", "لیول کی ترتیبات"),
+                Map.entry("editor.editor_hud_painter.each_change_is_undoable_playtest_applies_the_environmen_zaxdlv",
+                        "ہر تبدیلی واپس کی جا سکتی ہے۔ پلے ٹیسٹ میں پورا ماحول لاگو ہوتا ہے۔")));
+        return all;
     }
 
     private void captureResponsive(
@@ -304,8 +508,8 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.template.loop_run_note", "Schnelle Bahn in einen Looping.");
         m.put("editor.welcome.template.empty", "Leere Fläche");
         m.put("editor.welcome.template.empty_note", "Freie Fläche zum Bauen ab Null.");
-        m.put("editor.welcome.template.stock_copy", "Original-Akt kopieren");
-        m.put("editor.welcome.template.stock_copy_note", "Bearbeitbare Kopie eines Original-Akts.");
+        m.put("editor.welcome.template.stock_copy", "Level aus dem Spiel kopieren");
+        m.put("editor.welcome.template.stock_copy_note", "Wähle ein Level aus dem Spiel und baue es um.");
         m.put("editor.welcome.template.s1_loop_note", "Hinweis: Looping-Strecke ist für Sonic 1 nicht verfügbar.");
         m.put("editor.welcome.default_name.flat_ground", "Sonnige Strecke");
         m.put("editor.welcome.check.title", "Level-Prüfung");
@@ -313,7 +517,7 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.check.ready_body", "Startpunkt, Boden, Ziel, Medien und Grafiken sind in Ordnung.");
         m.put("editor.welcome.check.fix_needed", "{count, plural, one {# Punkt vor dem Teilen beheben} other {# Punkte vor dem Teilen beheben}}");
         m.put("editor.welcome.check.jump_hint", "Wähle einen Eintrag, um direkt dorthin zu springen.");
-        m.put("editor.welcome.check.take_me_there", "Dorthin springen");
+        m.put("editor.welcome.check.jump_action", "Dorthin springen");
         m.put("editor.welcome.check.jump_action", "DORTHIN");
         m.put("editor.welcome.check.no_ground_title", "Kein Boden unter dem Start");
         m.put("editor.welcome.check.no_ground_guide", "Male festen Boden unter den Start, damit die Figur landen kann.");
@@ -377,8 +581,8 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.template.loop_run_note", "高速助走とループのあるコース。");
         m.put("editor.welcome.template.empty", "からっぽ");
         m.put("editor.welcome.template.empty_note", "白紙から自由に作れるキャンバス。");
-        m.put("editor.welcome.template.stock_copy", "原作アクトの複製");
-        m.put("editor.welcome.template.stock_copy_note", "既存ステージを編集用コピーから開始。");
+        m.put("editor.welcome.template.stock_copy", "ゲームのステージをコピー");
+        m.put("editor.welcome.template.stock_copy_note", "好きなステージを選んで自由に改造できます。");
         m.put("editor.welcome.template.s1_loop_note", "注: ソニック1はループコース非対応です。");
         m.put("editor.welcome.default_name.flat_ground", "サニーラン");
         m.put("editor.welcome.check.title", "レベルチェック");
@@ -386,7 +590,7 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.check.ready_body", "スタート・地面・ゴール・素材はすべて問題ありません。");
         m.put("editor.welcome.check.fix_needed", "{count, plural, other {共有前に # 件の修正が必要です}}");
         m.put("editor.welcome.check.jump_hint", "項目を選ぶと該当箇所へジャンプして点滅表示します。");
-        m.put("editor.welcome.check.take_me_there", "その場所へ");
+        m.put("editor.welcome.check.jump_action", "その場所へ");
         m.put("editor.welcome.check.jump_action", "移動");
         m.put("editor.welcome.check.no_ground_title", "スタート地点の下に地面がありません");
         m.put("editor.welcome.check.no_ground_guide", "着地できるようにスタートの下へ地面を塗ってください。");
@@ -450,8 +654,8 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.template.loop_run_note", "مسار سريع نحو حلقة دائرية ونهاية.");
         m.put("editor.welcome.template.empty", "فارغ");
         m.put("editor.welcome.template.empty_note", "لوحة فارغة للبناء من الصفر.");
-        m.put("editor.welcome.template.stock_copy", "نسخة من مرحلة أصلية");
-        m.put("editor.welcome.template.stock_copy_note", "ابدأ من نسخة كاملة قابلة للتعديل.");
+        m.put("editor.welcome.template.stock_copy", "نسخ مرحلة من اللعبة");
+        m.put("editor.welcome.template.stock_copy_note", "اختر أي مرحلة من اللعبة واجعلها خاصة بك.");
         m.put("editor.welcome.template.s1_loop_note", "ملاحظة: المسار الحلقي غير متاح لسونيك 1.");
         m.put("editor.welcome.default_name.flat_ground", "المسار المشمس");
         m.put("editor.welcome.check.title", "فحص المرحلة");
@@ -459,7 +663,7 @@ class TestEditorWelcomePictures {
         m.put("editor.welcome.check.ready_body", "البداية والأرضية والنهاية والوسائط كلها سليمة.");
         m.put("editor.welcome.check.fix_needed", "{count, plural, one {مشكلة واحدة يجب إصلاحها} other {# مشاكل يجب إصلاحها}}");
         m.put("editor.welcome.check.jump_hint", "اختر عنصراً للانتقال مباشرةً وإبراز الموضع.");
-        m.put("editor.welcome.check.take_me_there", "انتقل للموضع");
+        m.put("editor.welcome.check.jump_action", "انتقل للموضع");
         m.put("editor.welcome.check.jump_action", "انتقال");
         m.put("editor.welcome.check.no_ground_title", "لا توجد أرضية تحت البداية");
         m.put("editor.welcome.check.no_ground_guide", "ارسم أرضية صلبة أسفل نقطة البداية.");

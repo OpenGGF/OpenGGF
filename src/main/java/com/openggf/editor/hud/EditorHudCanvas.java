@@ -203,6 +203,21 @@ final class EditorHudCanvas implements AutoCloseable {
         text(text, x, y - metrics(size).above(), size, rgb, alpha);
     }
 
+    /** Text on a bar, button or row {@code centre} runs through the middle of, for scripts of every height. */
+    void middleText(String text, float x, float centre, Size size, int rgb, float alpha) {
+        LineMetrics line = metrics(size);
+        cellText(text, x, centre - line.cellHeight() / 2f + (line.above() - line.below()) / 2, size, rgb, alpha);
+    }
+
+    /** What a box made for one line of the menu font needs on top, in whole units and even, to hold the active language. */
+    static int extraLine(Size size) {
+        LineMetrics line = metrics(size);
+        return (line.above() + line.below() + 1) / 2 * 2;
+    }
+
+    /** Large lettering for a heading, or the next size down for scripts so tall that a heading's row could not hold them. */
+    static Size headingSize() { return extraLine(Size.LARGE) > 8 ? Size.BODY : Size.LARGE; }
+
     void menuIcon(com.openggf.game.MenuChrome.Icon icon, float x, float y, int rgb) {
         flush();
         com.openggf.game.MenuChrome.icon(font, icon, Math.round(x), Math.round(y),
@@ -229,8 +244,12 @@ final class EditorHudCanvas implements AutoCloseable {
         return text;
     }
 
+    /** Told about every text that did not fit; null outside layout checks. */
+    static java.util.function.Consumer<String> shortened;
+
     static String fit(String text, float maxWidth, Size size) {
         if (text == null || textWidth(text, size) <= Math.floor(maxWidth)) return text;
+        if (shortened != null) shortened.accept(text);
         return MenuStyle.fit(text, (int) Math.floor(maxWidth), size.scale);
     }
 

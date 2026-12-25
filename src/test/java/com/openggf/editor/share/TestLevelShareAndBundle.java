@@ -46,7 +46,7 @@ import com.openggf.mods.TrackKey;
 import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
-import com.openggf.tools.modpack.ModJarValidator;
+import com.openggf.tools.modsdk.ModJarValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -1308,11 +1308,10 @@ class TestLevelShareAndBundle {
         assertTrue(pal0Issue.summary().startsWith("[DE] "), pal0Issue.summary());
         assertFalse(pal0Issue.summary().contains("host-owned character palette"), pal0Issue.summary());
 
-        // Colours the game keeps for its score are an issue of the ground, never the end of the editor.
+        // Ground may show the colours the game keeps for its score, as its own zones do.
         pal0Doc.level().getChunk(1).restoreState(new int[]{0x2001, 0x2001, 0x2001, 0x2001, 0, 0});
         var scoreReport = LevelShareCheck.check(pal0Doc, null, s3k, ModInputLimits.production(), de);
-        assertEquals("[DE] " + com.openggf.i18n.UiMessages.text("share.check.issue.preflight.score_colors"), scoreReport.errors().stream()
-                .filter(i -> i.code() == LevelShareCheck.IssueCode.PREFLIGHT_FAILED).findFirst().orElseThrow().summary());
+        assertTrue(scoreReport.errors().stream().noneMatch(i -> i.code() == LevelShareCheck.IssueCode.PREFLIGHT_FAILED), scoreReport.errors().toString());
     }
 
     @Test

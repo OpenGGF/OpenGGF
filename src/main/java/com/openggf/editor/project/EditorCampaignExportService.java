@@ -27,7 +27,7 @@ import com.openggf.mods.TrackKey;
 import com.openggf.mods.code.ModCampaignDefinition;
 import com.openggf.mods.code.ModLevelExportStagingValidator;
 import com.openggf.serialization.EngineMappers;
-import com.openggf.tools.modpack.JarPackager;
+import com.openggf.tools.modsdk.JarPackager;
 
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;

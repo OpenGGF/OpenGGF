@@ -11,7 +11,7 @@ import com.openggf.mods.catalogue.CataloguePack;
 import com.openggf.mods.catalogue.ModCatalogue;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.StorageLocations;
-import com.openggf.tools.modpack.JarPackager;
+import com.openggf.tools.modsdk.JarPackager;
 import com.openggf.tools.modsdk.ProjectScaffolder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

@@ -343,7 +343,7 @@ class TestModSettingsSchemaAndStore {
             assertTrue(enabledMod.findings().stream().anyMatch(f -> "MOD_SETTINGS_SCHEMA_INVALID".equals(f.code())
                     && f.severity() == ModFindingSeverity.WARNING), id);
         }
-        var report = new com.openggf.tools.modpack.ModJarValidator().validate(modsDir.resolve("broken.jar"));
+        var report = new com.openggf.tools.modsdk.ModJarValidator().validate(modsDir.resolve("broken.jar"));
         assertTrue(report.findings().stream().anyMatch(f -> "MOD_SETTINGS_SCHEMA_INVALID".equals(f.code())
                 && f.location().equals(ModSettingsSchemaParser.SETTINGS_PATH)));
     }

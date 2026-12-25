@@ -39,7 +39,9 @@ import static org.lwjgl.opengl.GL11.*;
  * Origin: creator studio canvas work, 2026-12-24. One boot per JVM ({@code -DreuseForks=false}).
  */
 final class EditorCanvasScreen implements AutoCloseable {
-    static final int LOGICAL_WIDTH = 320, LOGICAL_HEIGHT = 224;
+    private static final int LOGICAL_HEIGHT = 224;
+    /** The game's own picture: 320 wide, or 400 with {@code -Dopenggf.editor.canvasAspect=WIDE_16_9}. */
+    private final int nativeWidth;
     private int width, height;
     private final Path output;
     private final HeadlessGameBoot boot;
@@ -51,11 +53,19 @@ final class EditorCanvasScreen implements AutoCloseable {
     final boolean[] buttons = new boolean[15];
     final float[] axes = {0, 0, 0, 0, -1, -1};
     private boolean pad;
+    private EditorOverlayRenderer overlay;
     private final EditorCanvasRenderPass canvasPass = new EditorCanvasRenderPass();
+    private final com.openggf.editor.EditorCanvasCamera canvasCamera = new com.openggf.editor.EditorCanvasCamera();
     private final float[] priorProjection;
     private final int priorProjectionWidth;
     private final int[] priorViewport;
     private final boolean priorBatching;
+
+    private final com.openggf.i18n.UiLocaleState priorLanguage = com.openggf.i18n.UiLocaleState.capture();
+    private String language = "";
+    private String picture = "";
+    /** Texts that had to be shortened, by picture. */
+    final java.util.Map<String, java.util.Set<String>> shortened = new java.util.TreeMap<>();
 
     /** Starts a game on a level; discs come with their own data source and module. */
     interface Start { void into(HeadlessGameBoot boot) throws Exception; }
@@ -68,12 +78,18 @@ final class EditorCanvasScreen implements AutoCloseable {
         this.width = width;
         this.height = height;
         this.output = output;
+        // Never the machine's own config.yaml.
+        var config = GameServices.configuration();
+        config.resetToDefaults();
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, System.getProperty("openggf.editor.canvasAspect", "NATIVE_4_3"));
+        config.resolveDisplayAspect();
+        nativeWidth = config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
         var graphics = GameServices.graphics();
         priorProjectionWidth = graphics.getProjectionWidth();
         priorProjection = graphics.getProjectionMatrixBuffer() == null ? null : graphics.getProjectionMatrixBuffer().clone();
         priorViewport = new int[] {graphics.getViewportX(), graphics.getViewportY(), graphics.getViewportWidth(), graphics.getViewportHeight()};
         priorBatching = graphics.isBatchingEnabled();
-        boot = new HeadlessGameBoot(width, height, LOGICAL_WIDTH, LOGICAL_HEIGHT, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        boot = new HeadlessGameBoot(width, height, nativeWidth, LOGICAL_HEIGHT, nativeWidth, LOGICAL_HEIGHT);
         boot.setBootToTitle(true);
         start.into(boot);
         GameServices.level().loadZoneAndAct(zone, act, LevelLoadMode.PREVIEW_CAPTURE);
@@ -87,12 +103,16 @@ final class EditorCanvasScreen implements AutoCloseable {
             public boolean update(InputHandler in) { return hud.update(in); }
             public void finishPendingEdits() { hud.finishPendingEdits(); }
             public boolean showStamps() { return hud.showStamps(); }
+            public boolean showOverview() { return hud.showOverview(); }
         });
         EditorCommandPalette.forController(controller).setHostActions(() -> { }, () -> { });
         hud.init(new EditorWindowChrome.Host() {
             public LevelEditorController controller() { return controller; }
             public void dispatch(EditorInputHandler.Action action) { editor.handleAction(action); }
             public List<EditorCommandPalette.HostCommand> commands() { return List.of(); }
+            public com.openggf.editor.stageplay.StageplayWorkspace stageplay() { return workspace("stageplay"); }
+            public com.openggf.editor.route.RouteTapeWorkspace routeTapes() { return workspace("routeTapes"); }
+            public com.openggf.editor.sprite.SpriteStudioWorkspace spriteStudio() { return workspace("spriteStudio"); }
         }, 1);
         assertTrue(hud.isAvailable());
         hud.setActive(true);
@@ -103,6 +123,28 @@ final class EditorCanvasScreen implements AutoCloseable {
         var editorGraphics = GameServices.graphics();
         editorGraphics.setProjectionMatrixBuffer(null);
         editorGraphics.bindRuntimeManagedReferences(SessionManager.getCurrentEditorMode().getCamera(), editorGraphics.getFadeManager());
+    }
+
+    /** The engine's own workspaces, which it hands to its window chrome the same way. */
+    @SuppressWarnings("unchecked")
+    private <T> T workspace(String name) {
+        try {
+            var field = Engine.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return (T) field.get(engine);
+        } catch (ReflectiveOperationException missing) { throw new IllegalStateException(missing); }
+    }
+
+    com.openggf.editor.sprite.SpriteStudioWorkspace studio() { return workspace("spriteStudio"); }
+
+    /** The rest of the pictures in another language, with draft wording from {@code -Dopenggf.survey.drafts} where the catalog has none yet. */
+    void speak(String code) throws Exception {
+        String drafts = System.getProperty("openggf.survey.drafts", "");
+        priorLanguage.restore();
+        com.openggf.i18n.DraftTranslations.select(code, drafts.isEmpty() ? null : Path.of(drafts, code + ".json"));
+        language = code + "-";
+        EditorHudCanvas.shortened = text -> shortened.computeIfAbsent(picture, ignored -> new java.util.TreeSet<>()).add(text);
+        tick(2);
     }
 
     /** Same editor in a smaller window; the offscreen surface keeps the size it was booted with. */
@@ -118,12 +160,16 @@ final class EditorCanvasScreen implements AutoCloseable {
         tick(2);
     }
 
+    /** Follows a point without drawing, as one editor tick would. */
+    void moveTo(int x, int y) {
+        controller.setWorldCursor(new EditorCursorState(x, y));
+        engine.syncEditorState();
+        SessionManager.getCurrentEditorMode().getCamera().captureRenderCopy();
+    }
+
     void tick(int frames) {
         for (int i = 0; i < frames; i++) {
-            int[] game = hud.gameViewport(width, height, width, height, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-            // Without a window the pointer mapping reads the viewport from the top left.
-            if (game != null && game.length == 4)
-                GameServices.graphics().setViewport(game[0], height - game[1] - game[3], game[2], game[3]);
+            place();
             input.refreshLogicalSnapshot();
             editor.update(input);
             engine.syncEditorState();
@@ -133,13 +179,24 @@ final class EditorCanvasScreen implements AutoCloseable {
         }
     }
 
+    /** Gives the level its frame, as the engine does before it draws. */
+    private int[] place() {
+        int[] game = hud.gameViewport(width, height, width, height, nativeWidth, LOGICAL_HEIGHT);
+        // Without a window the pointer mapping reads the viewport from the top left.
+        if (game != null && game.length == 4)
+            GameServices.graphics().setViewport(game[0], height - game[1] - game[3], game[2], game[3]);
+        canvasCamera.setFrame(controller, SessionManager.getCurrentEditorMode().getCamera(), hud.canvas());
+        return game;
+    }
+
     /** Window pixel under a world point. */
     double[] window(double worldX, double worldY) {
         var camera = SessionManager.getCurrentEditorMode().getCamera();
-        int[] game = hud.gameViewport(width, height, width, height, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-        double unit = game[2] / (double) LOGICAL_WIDTH * controller.canvasView().zoom();
-        return new double[] {game[0] + (worldX - Short.toUnsignedInt(camera.getX()) + .5) * unit,
-                height - game[1] - game[3] + (worldY - camera.getY() + .5) * unit};
+        int[] game = place();
+        var frame = controller.canvasView().frame();
+        double unit = (frame == null ? game[2] / (double) nativeWidth : frame.scale()) * controller.canvasView().zoom();
+        double left = frame == null ? game[0] : frame.x(), top = frame == null ? height - game[1] - game[3] : frame.y();
+        return new double[] {left + (worldX - Short.toUnsignedInt(camera.getX()) + .5) * unit, top + (worldY - camera.getY() + .5) * unit};
     }
 
     void pointAt(double worldX, double worldY) {
@@ -165,7 +222,13 @@ final class EditorCanvasScreen implements AutoCloseable {
     void padPress(int button) { padDown(button); padUp(button); }
 
     private void render() {
-        int[] viewport = hud.gameViewport(width, height, width, height, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        renderWorld();
+        renderChrome();
+    }
+
+    void renderWorld() {
+        if (overlay == null) overlay = new EditorOverlayRenderer(controller, GameServices.graphics());
+        int[] viewport = place();
         glViewport(0, 0, width, height);
         glDisable(GL_SCISSOR_TEST);
         glClearColor(0, 0, 0, 1);
@@ -173,23 +236,26 @@ final class EditorCanvasScreen implements AutoCloseable {
         var graphics = GameServices.graphics();
         graphics.setViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
         glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-        graphics.setProjectionWidth(LOGICAL_WIDTH);
+        graphics.setProjectionWidth(nativeWidth);
         var mode = SessionManager.getCurrentEditorMode();
         var camera = mode.getCamera();
-        canvasPass.renderWorld(graphics, mode.getLevelManager(), camera, controller.canvasView().zoom(), LOGICAL_WIDTH, LOGICAL_HEIGHT, () -> {
-            // Same choice as Engine.drawEditor: the zoomed-out view is composed from native tiles.
-            if (controller.canvasView().zoom() < 1) mode.getLevelManager().drawCinematicWorld(mode.getSpriteManager());
-            else mode.getLevelManager().drawWithRenderOptions(null,
-                    new LevelManager.LevelRenderOptions(false, false, false, false, false, false, false));
-            new EditorOverlayRenderer(controller, graphics).renderWorldSpaceOverlay();
-            graphics.flushWithCamera(camera.getXCopy(), camera.getYCopy(), (short) LOGICAL_WIDTH, (short) LOGICAL_HEIGHT);
+        mode.getLevelManager().processDirtyRegions();
+        canvasPass.renderLevel(graphics, mode.getLevelManager(), camera, controller.canvasView(), nativeWidth, LOGICAL_HEIGHT, composed -> {
+            if (composed) mode.getLevelManager().drawCinematicWorld(mode.getSpriteManager());
+            else mode.getLevelManager().drawWithSpritePriority(mode.getSpriteManager());
+            overlay.renderWorldSpaceOverlay();
+            graphics.flushWithCamera(camera.getXCopy(), camera.getYCopy(), (short) nativeWidth, (short) LOGICAL_HEIGHT);
         });
         glViewport(0, 0, width, height);
-        hud.render(width, height, width, height);
     }
 
+    void renderChrome() { hud.render(width, height, width, height); }
+
     void capture(String name) throws Exception {
+        name = language + name;
+        picture = name;
         tick(1);
+        picture = "";
         glFinish();
         var pixels = MemoryUtil.memAlloc(width * height * 4);
         try {
@@ -210,6 +276,8 @@ final class EditorCanvasScreen implements AutoCloseable {
     public void close() throws Exception {
         try { hud.close(); canvasPass.close(); }
         finally {
+            EditorHudCanvas.shortened = null;
+            priorLanguage.restore();
             Engine.clearGlobalInstance();
             var graphics = GameServices.graphics();
             graphics.setProjectionWidth(priorProjectionWidth);

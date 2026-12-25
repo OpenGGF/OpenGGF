@@ -441,6 +441,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.ReadyMadePieces.class) return type.cast(Sonic2ReadyMadePieces.INSTANCE);
         if (type == com.openggf.level.objects.creation.CreationSounds.class)
             return type.cast(com.openggf.game.sonic2.audio.Sonic2CreationSounds.SOUNDS);
         if (type == com.openggf.level.objects.DestructionEffects.DestructionConfig.class)

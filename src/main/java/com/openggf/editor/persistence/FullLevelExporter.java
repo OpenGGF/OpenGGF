@@ -34,6 +34,8 @@ import java.util.logging.Logger;
 public final class FullLevelExporter {
     private static final ObjectMapper JSON = EngineMappers.json();
     private static final Logger LOG = Logger.getLogger(FullLevelExporter.class.getName());
+    /** What the camera shows from its corner. */
+    private static final int SCREEN_WIDTH = 320, SCREEN_HEIGHT = 224;
     private final LevelExportStagingValidator stagingValidator;
 
     public FullLevelExporter(LevelExportStagingValidator stagingValidator) {
@@ -80,7 +82,17 @@ public final class FullLevelExporter {
     }
 
     public static boolean startInView(int minX, int maxX, int minY, int maxY, int x, int y) {
-        return x >= minX && x < maxX + 320 && y >= minY && y < maxY + 224;
+        return x >= minX && x < maxX + SCREEN_WIDTH && y >= minY && y < maxY + SCREEN_HEIGHT;
+    }
+
+    /** The accepted start column nearest to {@code x}: a start that {@link #startInView} allows stays put. */
+    public static int nearestStartX(int minX, int maxX, int mapWidth, int x) {
+        return Math.clamp(x, minX, Math.max(minX, Math.min(maxX + SCREEN_WIDTH, mapWidth) - 1));
+    }
+
+    /** The accepted start row nearest to {@code y}. */
+    public static int nearestStartY(int minY, int maxY, int mapHeight, int y) {
+        return Math.clamp(y, minY, Math.max(minY, Math.min(maxY + SCREEN_HEIGHT, mapHeight) - 1));
     }
 
     /** Rejects every lossy or out-of-contract value before a staging directory is created. */
@@ -269,6 +281,8 @@ public final class FullLevelExporter {
         }
         List<ModPaletteClaim> claims=new ArrayList<>();
         for(int line=1;line<4;line++) for(int color=0;color<16;color++) if(used[line][color]) {
+            // Ground drawn in the score's colours shows them as the game has them.
+            if(!com.openggf.game.sonic3k.Sonic3kEditorPalettePolicy.isEditable(line,color)) continue;
             if(line>=level.getPaletteCount()) throw new IllegalArgumentException("Missing reachable palette line "+line);
             Palette.Color c=level.getPalette(line).getColor(color);
             int r=(Byte.toUnsignedInt(c.r)*7+127)/255,g=(Byte.toUnsignedInt(c.g)*7+127)/255,b=(Byte.toUnsignedInt(c.b)*7+127)/255;

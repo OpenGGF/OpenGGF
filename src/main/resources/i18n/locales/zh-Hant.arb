@@ -125,26 +125,10 @@
       "reviewed": false
     }
   },
-  "editor.level_editor_controller.object_selected_subtype_h_j_flip_r_respawn_bffi6e": "已選取物件；+/- 子類型，H/J 翻轉，R 重生",
-  "@editor.level_editor_controller.object_selected_subtype_h_j_flip_r_respawn_bffi6e": {
-    "x-openggf": {
-      "sourceHash": "b616a53be2bc5fc99d1a5b5f806ee071786169f328e8162a8c2196349cf25725",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "editor.level_editor_controller.selected_missing_object_dependency_1y2wgdy": "所選物件缺少依賴：{value0}",
   "@editor.level_editor_controller.selected_missing_object_dependency_1y2wgdy": {
     "x-openggf": {
       "sourceHash": "9b5031883ae5b30cb79b7a5db42a8c4b4fd90b293b159c77e0affc1aa6e22588",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "editor.level_editor_controller.no_object_within_8_pixels_of_the_cursor_43qydy": "游標 8 像素範圍內沒有物件",
-  "@editor.level_editor_controller.no_object_within_8_pixels_of_the_cursor_43qydy": {
-    "x-openggf": {
-      "sourceHash": "ac8a25bf66f30ca377e68199c07ec333a54412a692135eba99f882ab6d65ab3c",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
@@ -645,14 +629,6 @@
       "reviewed": false
     }
   },
-  "editor.editor_hud.rings_need_no_brush_south_places_a_ring_16isg0z": "金環不需要筆刷；South 按鈕放置金環",
-  "@editor.editor_hud.rings_need_no_brush_south_places_a_ring_16isg0z": {
-    "x-openggf": {
-      "sourceHash": "38fc5c55c38b43f83d3ecfe444400deabc63ed47d471522f39812464bac275ba",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "editor.editor_hud.undo_1klxg": "復原",
   "@editor.editor_hud.undo_1klxg": {
     "x-openggf": {
@@ -845,50 +821,10 @@
       "reviewed": false
     }
   },
-  "editor.editor_hud.at_cursor_11owjn": "游標處",
-  "@editor.editor_hud.at_cursor_11owjn": {
-    "x-openggf": {
-      "sourceHash": "0c85bcd8fc6589715a05bff30f98f409538db3a23414d42a4e227a11fdb5ce7f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
   "editor.editor_hud.move_1fj75": "移動",
   "@editor.editor_hud.move_1fj75": {
     "x-openggf": {
       "sourceHash": "b5a413f64cace0ba13119684335a1de11a6dcd1947feaed185c37f4d2612994f",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "editor.editor_hud.to_cursor_1ybopyz": "到游標",
-  "@editor.editor_hud.to_cursor_1ybopyz": {
-    "x-openggf": {
-      "sourceHash": "ff5195dd42c944c724b5f2f1860e5ecee53d78031302b84013946f206c3eb63e",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "editor.editor_hud.type_15ocz51": "類型 +",
-  "@editor.editor_hud.type_15ocz51": {
-    "x-openggf": {
-      "sourceHash": "2cd29c4a3fa3113a88dc7e10dc4cf55aeb16eed9b3bf25143d90f35ded3f342b",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "editor.editor_hud.subtype_1voaw62": "子類型",
-  "@editor.editor_hud.subtype_1voaw62": {
-    "x-openggf": {
-      "sourceHash": "7ce7e9afaf6fc96ff5e9266149a7029d1ef5cc25f73b3ed4fd096f540ae1d05c",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "editor.editor_hud.type_15ocz53": "類型 -",
-  "@editor.editor_hud.type_15ocz53": {
-    "x-openggf": {
-      "sourceHash": "9461befc4e0af5aa513280325a8e3b83c248dc8438fd6b0ea545edc38bc1a533",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
@@ -2113,14 +2049,6 @@
   "@editor.editor_hud_painter.objects_x_all_internal_lk33aa": {
     "x-openggf": {
       "sourceHash": "448171735d5c33ba17972a4a2ce2d263d1e4a829717de2ed70be1ad1f4911e45",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "editor.editor_hud_painter.in_this_level_s_library_1emeg0e": "本關卡資料庫中有 {value0} 個",
-  "@editor.editor_hud_painter.in_this_level_s_library_1emeg0e": {
-    "x-openggf": {
-      "sourceHash": "c57a4a763296f893632a20bf4c6f8bb18f4898ff83ae12790ee96c365441b92a",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
@@ -10249,14 +10177,6 @@
   "@editor.action.flood_fill": {
     "x-openggf": {
       "sourceHash": "c7412e82d3e71b4f52ea281006a9f1d185c1bec72834b7484030e06f179708c3",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "editor.action.clear_region": "清除區域",
-  "@editor.action.clear_region": {
-    "x-openggf": {
-      "sourceHash": "bc4e5d2bddc655a4a95077cf96049d2295614c7db412a42a5283972bed6e14a5",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
@@ -20595,22 +20515,6 @@
   "@editor.menu.group.view": {
     "x-openggf": {
       "sourceHash": "f805eb7efdd1b4a68873fc05e8712657214e9ccfb54c8b03d65393043b117335",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "editor.menu.library.objects_including_internal": "{count} 個物件（包括內部物件）",
-  "@editor.menu.library.objects_including_internal": {
-    "x-openggf": {
-      "sourceHash": "4bfb8e570c2f13645134664a55b8c81b28bb271ffc99f6bc89442fc7c57be8c8",
-      "origin": "claude-haiku-5-5",
-      "reviewed": false
-    }
-  },
-  "editor.menu.library.placeable_objects": "{count} 個可放置物件",
-  "@editor.menu.library.placeable_objects": {
-    "x-openggf": {
-      "sourceHash": "3f10a4e8e8380a9e83f0b5f85800ce03fe2f13a2b969b7b9a3ee1c27d7148879",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }

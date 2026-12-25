@@ -24,7 +24,7 @@ import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.code.ModCampaignDefinition;
 import com.openggf.mods.code.ModClassLoaderFactory;
-import com.openggf.tools.modpack.ModJarValidator;
+import com.openggf.tools.modsdk.ModJarValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;

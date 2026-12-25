@@ -270,8 +270,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
     @Override
     protected void onInitLevel(int zone, int act) {
-        // Creators' zones follow the ROM's in the registry. They have no ROM event script and any number of acts.
-        if (zone >= 0 && zone < Sonic3kZoneIds.TOTAL_ZONE_COUNT && act >= 0) {
+        if (zone >= 0 && act >= 0) {
             Sonic3kLevelResourceProfile resourceProfile =
                     Sonic3kLevelResourceProfile.resolve(zone, act);
             activeRomEventIdentity = resourceProfile.romEventIdentity();

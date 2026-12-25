@@ -1,4 +1,4 @@
-package com.openggf.tools.modpack;
+package com.openggf.tools.modsdk;
 
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.BakedSheetReader;

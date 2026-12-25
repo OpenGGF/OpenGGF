@@ -1,7 +1,5 @@
 package com.openggf.tools.modsdk;
 
-import com.openggf.tools.modpack.ArtConverter;
-import com.openggf.tools.modpack.ModJarValidator;
 import com.openggf.tests.TestSessionOutputPaths;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

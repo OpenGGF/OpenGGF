@@ -1,4 +1,4 @@
-package com.openggf.tools.modpack;
+package com.openggf.tools.modsdk;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,7 +28,7 @@ public final class JarPackager {
      * January 1 at midnight is also the JDK's pre-1980 sentinel and emits an extended
      * timestamp derived from the host zone, so use the following fully portable day.
      */
-    public static final LocalDateTime ENTRY_TIME = LocalDateTime.of(1980, 1, 2, 0, 0);
+    static final LocalDateTime ENTRY_TIME = LocalDateTime.of(1980, 1, 2, 0, 0);
     private static final Set<String> WINDOWS_DEVICE_NAMES = Set.of(
             "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5",
             "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5",
@@ -55,7 +55,7 @@ public final class JarPackager {
                 () -> { }, finding -> failOnWarnings);
     }
 
-    public static ModJarValidator.Report packageDirectoryAllowingWarnings(Path inputDirectory, Path outputJar,
+    static ModJarValidator.Report packageDirectoryAllowingWarnings(Path inputDirectory, Path outputJar,
                                                                   Set<String> allowedCodes) throws IOException {
         return packageDirectory(inputDirectory, outputJar, ModInputLimits.production(), ignored -> { },
                 () -> { }, finding -> !allowedCodes.contains(finding.code()));
@@ -107,13 +107,13 @@ public final class JarPackager {
         }
     }
 
-    public static final class ValidationFailure extends IllegalArgumentException {
+    static final class ValidationFailure extends IllegalArgumentException {
         private final ModJarValidator.Report report;
         ValidationFailure(ModJarValidator.Report report) {
             super("Mod validation failed:\n" + String.join("\n", report.numberedLines()));
             this.report = report;
         }
-        public ModJarValidator.Report report() { return report; }
+        ModJarValidator.Report report() { return report; }
     }
 
     static void validateEntryNames(List<String> names) {

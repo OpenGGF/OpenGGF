@@ -2,13 +2,18 @@ package com.openggf.editor.stamp;
 
 import com.openggf.editor.selection.EditorPlacementOperations.Clip;
 import com.openggf.editor.selection.EditorRegionOperations;
+import com.openggf.editor.share.SpriteFile;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.Chunk;
 import com.openggf.level.Level;
 import com.openggf.level.MutableLevel;
 import com.openggf.level.Pattern;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.authored.AuthoredObjectProperties;
+import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.platform.HexBytes;
 
+import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
@@ -21,19 +26,35 @@ import java.util.Map;
 public final class Stamps {
     private Stamps() { }
 
-    public static Stamp of(String name, Clip clip) {
+    public static Stamp of(String name, Clip clip, CreationLibrary sprites) {
         requireRoom(clip.objects().size() + clip.rings().size());
-        return new Stamp(name, null, List.of(), Map.of(), Map.of(), Map.of(), clip.objects(), clip.rings(), clip.groups());
+        return new Stamp(name, null, List.of(), Map.of(), Map.of(), Map.of(), clip.objects(), clip.rings(), clip.groups(), drawings(clip.objects(), sprites));
     }
 
-    public static Stamp of(String name, EditorRegionOperations.Clipboard copied) {
+    public static Stamp of(String name, EditorRegionOperations.Clipboard copied, CreationLibrary sprites) {
         var area = copied.rectangle();
         if (area.width() > Stamp.MAX_SIDE || area.height() > Stamp.MAX_SIDE)
             throw new IllegalStateException(UiMessages.text("editor.canvas.error.stamp_too_large", Map.of("limit", Stamp.MAX_SIDE)));
         requireRoom(copied.objects().size() + copied.rings().size());
         var chunks = lists(copied.chunkStates());
         return new Stamp(name, area, copied.blocks(), lists(copied.blockStates()), chunks, artwork(copied.library(), chunks.values()),
-                copied.objects(), copied.rings(), copied.groups());
+                copied.objects(), copied.rings(), copied.groups(), drawings(copied.objects(), sprites));
+    }
+
+    private static CreationLibrary drawings(List<ObjectSpawn> objects, CreationLibrary sprites) {
+        var ids = objects.stream().map(ObjectSpawn::authoredProperties).filter(AuthoredObjectProperties.Creation.class::isInstance)
+                .map(placed -> ((AuthoredObjectProperties.Creation) placed).creationId()).distinct().toList();
+        return ids.isEmpty() ? CreationLibrary.EMPTY : SpriteFile.extract(sprites, ids, "", "").library();
+    }
+
+    /** {@code project} with the drawings a stamp needs and it lacks; refuses when there is no room for them. */
+    public static CreationLibrary withDrawings(Stamp stamp, CreationLibrary project) {
+        var missing = stamp.missingFrom(project);
+        if (missing.isEmpty()) return project;
+        try { return SpriteFile.mergeInto(project, missing).library(); }
+        catch (IOException full) {
+            throw new IllegalStateException(UiMessages.text("editor.canvas.error.stamp_sprites_full", Map.of("name", stamp.name())), full);
+        }
     }
 
     private static void requireRoom(int placements) {
@@ -54,8 +75,7 @@ public final class Stamps {
         stamp.chunkStates().forEach((index, saved) -> {
             int[] now = index < level.getChunkCount() ? level.getChunk(index).saveState() : null;
             boolean same = sameParts(saved, now, Chunk.PATTERNS_PER_CHUNK, TILE);
-            if (!same) for (int tile : Stamp.tiles(List.of(saved)))
-                if (tile >= level.getPatternCount() || !fingerprint(level, tile).equals(stamp.artwork().get(tile))) throw lostTiles(stamp);
+            if (!same && !hasTiles(level, stamp, saved)) throw lostTiles(stamp);
             chunks.put(index, same ? now : array(saved));
         });
         var blocks = new LinkedHashMap<Integer, int[]>();
@@ -68,6 +88,21 @@ public final class Stamps {
         } catch (IndexOutOfBoundsException | IllegalArgumentException different) {
             throw lostTiles(stamp);
         }
+    }
+
+    /** Whether {@link #clipboard} has all it needs from a level. */
+    static boolean drawable(Stamp stamp, Level level) {
+        for (var chunk : stamp.chunkStates().entrySet()) {
+            int[] now = chunk.getKey() < level.getChunkCount() ? level.getChunk(chunk.getKey()).saveState() : null;
+            if (!sameParts(chunk.getValue(), now, Chunk.PATTERNS_PER_CHUNK, TILE) && !hasTiles(level, stamp, chunk.getValue())) return false;
+        }
+        return true;
+    }
+
+    private static boolean hasTiles(Level level, Stamp stamp, List<Integer> chunk) {
+        for (int tile : Stamp.tiles(List.of(chunk)))
+            if (tile >= level.getPatternCount() || !fingerprint(level, tile).equals(stamp.artwork().get(tile))) return false;
+        return true;
     }
 
     /** The bits of a chunk's word that name a tile, and of a block's word that name a chunk and how it is turned. */
@@ -84,7 +119,7 @@ public final class Stamps {
     }
 
     /** What each tile of a set of chunks looks like, without keeping the pictures themselves. */
-    private static Map<Integer, String> artwork(Level level, Collection<List<Integer>> chunks) {
+    static Map<Integer, String> artwork(Level level, Collection<List<Integer>> chunks) {
         var pictures = new LinkedHashMap<Integer, String>();
         for (int tile : Stamp.tiles(chunks)) pictures.put(tile, tile < level.getPatternCount() ? fingerprint(level, tile) : "");
         return pictures;

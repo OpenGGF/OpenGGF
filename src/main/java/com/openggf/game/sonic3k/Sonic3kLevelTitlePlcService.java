@@ -375,8 +375,8 @@ public final class Sonic3kLevelTitlePlcService
         append(playerArt.lifePlc);
     }
 
-    /** A creator's level has no entry in the ROM's LevelLoadBlock, so only the character's PLC is left to wait for. */
-    void beginAuthoredZoneTitle(S3kPlayerArt playerArt) throws IOException {
+    /** A zone that is not in the ROM has no entry in the level load block and brings its own art. */
+    public void beginFreshZoneTitle(S3kPlayerArt playerArt) throws IOException {
         requireRom();
         resetForMissingSnapshot();
         append(playerArt.lifePlc);

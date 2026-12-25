@@ -1,7 +1,5 @@
-package com.openggf.tools.modpack;
+package com.openggf.tools.modsdk;
 
-import com.openggf.tools.modsdk.GgfModCli;
-import com.openggf.tools.modsdk.PlayableSheetWriter;
 import com.openggf.level.objects.BakedSheetReader;
 import com.openggf.io.ModInputLimits;
 import org.junit.jupiter.api.Test;

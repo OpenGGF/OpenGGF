@@ -7,7 +7,7 @@ import com.openggf.level.MutableLevel;
 import com.openggf.level.objects.BakedSheetReader;
 import com.openggf.level.resources.LoadOp;
 import com.openggf.level.resources.ResourceLoader;
-import com.openggf.tools.modpack.ArtConverter;
+import com.openggf.tools.modsdk.ArtConverter;
 
 import java.io.IOException;
 import java.nio.file.Files;

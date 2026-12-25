@@ -60,7 +60,7 @@ class TestEditorProjectWorkspace {
         Path corrupt = temporary.resolve("corrupt.ogfproject");
         Files.writeString(corrupt, "{not a project}");
         workspace.openMenu();
-        choose(workspace, fixture.input, 1);
+        choose(workspace, fixture.input, "Open project");
         workspace.menu().setValue("path", corrupt.toString());
         workspace.menu().submit();
         assertNotNull(workspace.menu().error());
@@ -72,7 +72,7 @@ class TestEditorProjectWorkspace {
 
         host.failSelection = true;
         workspace.openMenu();
-        choose(workspace, fixture.input, 1);
+        choose(workspace, fixture.input, "Open project");
         workspace.menu().setValue("path", saved.toString());
         workspace.menu().submit();
         assertTrue(workspace.menu().error().contains("host selection failed"));
@@ -154,18 +154,22 @@ class TestEditorProjectWorkspace {
         var before = original.snapshot();
         var metadata = original.metadata();
         var level = original.level();
-        host.failPresentation = true;
 
+        // New camera limits are an ordinary undo step on top of the ring placed before.
         workspace.properties();
         workspace.menu().setValue("maxX", Integer.toString(metadata.maxX() - 16));
         workspace.menu().submit();
-        assertTrue(workspace.menu().error().contains("presentation failed"));
+        assertNull(workspace.menu().error());
         assertSame(original, workspace.document());
-        assertSame(original, host.shown);
         assertSame(level, host.controller.currentLevel());
+        assertEquals(metadata.maxX() - 16, level.getMaxX());
+        assertTrue(original.isModified());
+        host.controller.undo();
         assertEquals(metadata, original.metadata());
+        assertEquals(metadata.maxX(), level.getMaxX());
         assertFalse(original.isModified());
         assertTrue(before.contentEquals(original.level()));
+        host.failPresentation = true;
 
         workspace.resize();
         workspace.menu().setValue("width", "9");
@@ -288,6 +292,7 @@ class TestEditorProjectWorkspace {
         workspace.openMenu();
         var rows = workspace.menu().actionEntries();
         assertTrue(rows.size() >= 10, "an open project lists its commands: " + rows);
+        assertEquals(java.util.List.of("Save project", "Save project as", "Share level"), rows.stream().limit(3).map(row -> row.label()).toList());
         for (var row : rows) {
             assertFalse(row.note().isBlank(), row.label() + " names its consequence");
             assertNotEquals(row.label(), row.note());
@@ -307,7 +312,7 @@ class TestEditorProjectWorkspace {
         var before = original.snapshot();
         host.failPresentation = true;
         workspace.openMenu();
-        choose(workspace, fixture.input, 1);
+        choose(workspace, fixture.input, "Open project");
         workspace.menu().setValue("path", file.toString());
         workspace.menu().submit();
         assertTrue(workspace.menu().error().contains("presentation failed"));
@@ -320,7 +325,7 @@ class TestEditorProjectWorkspace {
         host.failPresentation = false;
         host.failClose = true;
         workspace.openMenu();
-        choose(workspace, fixture.input, 9);
+        choose(workspace, fixture.input, "Close project");
         assertTrue(workspace.menu().error().contains("close failed"));
         assertSame(original, workspace.document(), "failed close must retain the current document");
         assertSame(original, host.shown);
@@ -462,6 +467,30 @@ class TestEditorProjectWorkspace {
         assertEquals("Unsaved native edits", host.workspace.menu().title());
         choose(host.workspace, fixture.input, 2);
         assertEquals("Choose project game", host.workspace.menu().title());
+    }
+
+    @Test
+    void theHubMakesWayForTheProjectItOpensAndSaysWhenItCannot() throws Exception {
+        var host = start(GameId.S2);
+        Path file = temporary.resolve("hill.ogfproject");
+        new EditorProjectStore().save(file, host.workspace.document());
+        var workspace = new EditorProjectWorkspace(host, temporary);
+        workspace.menu().onShow(shown -> { });
+        try {
+            workspace.openHub();
+            choose(workspace, fixture.input, 0);
+            assertFalse(workspace.menu().isOpen());
+            var opened = workspace.document();
+            assertEquals(file, opened.path());
+
+            Files.writeString(file, "{not a project}");
+            workspace.openHub();
+            choose(workspace, fixture.input, 0);
+            assertEquals(EditorProjectMenu.Tone.ERROR, workspace.menu().actionView().tone());
+            assertSame(opened, workspace.document());
+        } finally {
+            workspace.close();
+        }
     }
 
     /** Faults are at the host I/O boundary; all document libraries, codecs and validation are real. */

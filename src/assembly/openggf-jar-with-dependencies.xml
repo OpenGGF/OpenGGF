@@ -22,6 +22,19 @@
                 <exclude>META-INF/services/com.sun.source.util.Plugin</exclude>
             </excludes>
         </fileSet>
+        <!-- The SDK classes the level editor uses. ModSdkArtifactVerifier.SHARED_WITH_ENGINE and the
+             jar plugin in pom.xml hold the same list. -->
+        <fileSet>
+            <directory>${project.build.outputDirectory}</directory>
+            <outputDirectory>.</outputDirectory>
+            <includes>
+                <include>com/openggf/tools/modsdk/ArtConverter*.class</include>
+                <include>com/openggf/tools/modsdk/BakedSheetWriter*.class</include>
+                <include>com/openggf/tools/modsdk/JarPackager*.class</include>
+                <include>com/openggf/tools/modsdk/ModJarValidator*.class</include>
+                <include>com/openggf/tools/modsdk/NoClobberPublisher*.class</include>
+            </includes>
+        </fileSet>
         <!-- Bundled first-party mod jars. The universal-jar profile points this at
              target/bundled; otherwise it names a directory that never exists, so the
              ordinary fat jar embeds nothing. The pinned manifest already travels in the

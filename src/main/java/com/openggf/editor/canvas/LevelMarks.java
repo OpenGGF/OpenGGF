@@ -1,5 +1,6 @@
 package com.openggf.editor.canvas;
 
+import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.editor.selection.EditorPlacements.Box;
 
 /**
@@ -20,15 +21,17 @@ public record LevelMarks(int startX, int startY, int minX, int maxX, int minY, i
 
     public Box start() { return new Box(startX - START_HALF_WIDTH, startY - START_HALF_HEIGHT, START_HALF_WIDTH * 2, START_HALF_HEIGHT * 2); }
 
+    /** The start may be anywhere the player can see, which is up to one screen past the last camera corner. */
     LevelMarks withStart(int x, int y) {
-        return new LevelMarks(Math.clamp(x, minX, maxX), Math.clamp(y, minY, maxY), minX, maxX, minY, maxY, water, mapWidth, mapHeight);
+        return new LevelMarks(FullLevelExporter.nearestStartX(minX, maxX, mapWidth, x), FullLevelExporter.nearestStartY(minY, maxY, mapHeight, y),
+                minX, maxX, minY, maxY, water, mapWidth, mapHeight);
     }
 
     LevelMarks withWater(int y) {
         return new LevelMarks(startX, startY, minX, maxX, minY, maxY, Math.clamp(y, 0, mapHeight - 1), mapWidth, mapHeight);
     }
 
-    /** Drags one side of the visible area, keeping at least one screen inside it. */
+    /** Drags one side of the visible area, keeping at least one screen inside it. A start it would hide moves just into view. */
     LevelMarks withEdge(CanvasHit.Handle side, int position) {
         int x0 = minX, x1 = maxX, y0 = minY, y1 = maxY;
         switch (side) {
@@ -38,6 +41,6 @@ public record LevelMarks(int startX, int startY, int minX, int maxX, int minY, i
             case S -> y1 = Math.clamp(position - SCREEN_HEIGHT, minY, Math.max(minY, mapHeight - SCREEN_HEIGHT));
             default -> throw new IllegalArgumentException("A level edge is one side");
         }
-        return new LevelMarks(Math.clamp(startX, x0, x1), Math.clamp(startY, y0, y1), x0, x1, y0, y1, water, mapWidth, mapHeight);
+        return new LevelMarks(startX, startY, x0, x1, y0, y1, water, mapWidth, mapHeight).withStart(startX, startY);
     }
 }

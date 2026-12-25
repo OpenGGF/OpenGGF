@@ -165,6 +165,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private final EditorInputHandler editorInputHandler;
 	private final EditorOverlayRenderer editorOverlayRenderer;
 	private final com.openggf.editor.render.EditorCanvasRenderPass editorCanvasRenderPass = new com.openggf.editor.render.EditorCanvasRenderPass();
+	private final com.openggf.editor.EditorCanvasCamera editorCanvasCamera = new com.openggf.editor.EditorCanvasCamera();
 	/**
 	 * Window-resolution editor UI: a separate editor build if present, else the built-in
 	 * controller-first HUD; null for the in-game chrome.
@@ -172,6 +173,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private com.openggf.editor.EditorWindowChrome editorChrome = PlatformRuntime.capabilities().editors()
 			? com.openggf.editor.EditorWindowChromes.select(com.openggf.editor.hud.EditorHudRuntime::new) : null;
 	private boolean editorChromeActive;
+	private boolean editorPageViewport;
 	private final EditorProjectWorkspace editorProjects;
 	private final com.openggf.editor.stageplay.StageplayWorkspace stageplay;
 	private final com.openggf.editor.route.RouteTapeWorkspace routeTapes;
@@ -452,6 +454,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public boolean update(InputHandler input) { return updateEditorFrontEnd(input); }
 			public void finishPendingEdits() { if (editorChrome != null) editorChrome.finishPendingEdits(); }
 			public boolean showStamps() { return editorChromeActive && editorChrome.showStamps(); }
+			public boolean showOverview() { return editorChromeActive && editorChrome.showOverview(); }
+			public boolean ownsWelcomeTick() { return editorChromeActive && editorChrome.ownsWelcomeTick(); }
+			public boolean isStroking() { return editorChromeActive && editorChrome.isStroking(); }
 		});
 		this.editorProjects = new EditorProjectWorkspace(new EditorProjectWorkspace.Host() {
 			public GameModule selectGame(GameId game) throws IOException { return selectEditorProjectGame(game); }
@@ -499,7 +504,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void focusWorld(int x, int y) {
 				levelEditorController.setWorldCursor(new EditorCursorState(x, y));
 				levelEditorController.flashWorldSpot(x, y);
-				if (camera != null) setEditorCanvasCamera(Math.max(0, x - camera.getWidth() / 2), Math.max(0, y - camera.getHeight() / 2));
 			}
             public boolean isPaletteCellEditable(int line, int color) { return levelEditorController.isPaletteCellEditable(line, color); }
             public void refreshPalette(int line) {
@@ -555,8 +559,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		levelEditorController.setModifiedStateSupplier(() -> editorProjects.document() != null
 				? editorProjects.document().isModified()
 				: levelEditorController.currentLevel() != null && levelEditorController.currentLevel().isModifiedSinceLastSave());
-		levelEditorController.setCanvasNavigationSupplier(() -> getCurrentGameMode() == GameMode.EDITOR
-				|| editorProjects.document() != null || shownEditorProject != null);
+		// The cursor may go anywhere on the level's map, not only where the camera does; also while the editor opens.
+		levelEditorController.setCanvasNavigationSupplier(() -> true);
 		this.stageplaySession = new com.openggf.stageplay.editor.StageplayEditorSession(
 				() -> editorProjectBaseModule != null ? editorProjectBaseModule : GameServices.module(), romManager, audioManager);
 		this.stageplay = new com.openggf.editor.stageplay.StageplayWorkspace(new com.openggf.editor.stageplay.StageplayWorkspace.Host() {
@@ -643,6 +647,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 		});
 		this.sharedLevels = com.openggf.isolation.SharedLevels.forPlayer(PlatformRuntime.host(), romManager);
+		levelEditorController.pictures().joinSpriteStudio(spriteStudio::activateOn, spriteStudio::activateNew);
+		levelEditorController.pictures().joinLooks(spriteStudio::activateLooks);
+		levelEditorController.pictures().joinGround(new com.openggf.editor.EditorPictures.GroundPainter() {
+			public void at(int x, int y, int layer) { spriteStudio.paintGround(x, y, layer); }
+			public void block(int block, int x, int y, int layer) { spriteStudio.paintBlock(block, x, y, layer); }
+		});
 		this.contentImportScreen = new ContentImportScreen(new ContentImportService(PlatformRuntime.storage().mods(), () ->
 				ModSubsystem.current().processCatalog().scanned().stream()
 						.filter(com.openggf.mods.ModDescriptor.class::isInstance)
@@ -712,8 +722,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.route_tapes_workspace"), routeTapes::activate),
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.sprite_studio_workspace"), spriteStudio::activate),
 				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.command.looks"), spriteStudio::activateLooks),
-				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.ground.title"), () -> spriteStudio.paintGround(
-						levelEditorController.worldCursor().x(), levelEditorController.worldCursor().y(), levelEditorController.activeLayer()))));
+				new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.sprite_studio.ground.title"), "D", levelEditorController.pictures()::paintGround)));
 		editorPalette.setHostCommands(() -> {
 			var editorCommands = new ArrayList<>(editorProjects.fileCommands());
 			editorCommands.add(new com.openggf.editor.EditorCommandPalette.HostCommand(com.openggf.i18n.UiMessages.text("editor.host.import_content"), this::openContentImport));
@@ -2406,6 +2415,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void showNativeEditor() {
 		editorInputHandler.finishPendingEdits();
+		boolean playtest = editorProjectPlaytestActive;
 		if (editorProjectPlaytestActive) {
 			gameLoop.stopEditorHostedRun();
 			editorProjectPlaytestActive = false;
@@ -2425,6 +2435,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (newLevel) primeEditorSelection(session.cursor().x(), session.cursor().y());
 		gameLoop.setGameMode(GameMode.EDITOR);
 		syncEditorState();
+		if (playtest) levelEditorController.setStatus(playtestFinished(com.openggf.mods.run.RunEndReason.LEFT));
 	}
 
 	private void startNativeEditorPlaytest(boolean fromCursor) {
@@ -2591,6 +2602,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void showEditorProject(EditorProjectDocument document) throws IOException {
 		editorInputHandler.finishPendingEdits();
+		boolean playtest = editorProjectPlaytestActive;
 		if (editorProjectPlaytestActive) {
 			gameLoop.stopEditorHostedRun();
 			editorProjectPlaytestActive = false;
@@ -2626,7 +2638,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			primeEditorSelection(cursor.x(), cursor.y());
 		} else {
 			var restoredView = editorProjects.playtestTrail().consumeSavedEditorView();
-			if (restoredView != null) setEditorCanvasCamera(restoredView.cameraX(), restoredView.cameraY());
+			if (restoredView != null) editorCanvasCamera.restore(levelEditorController, camera, restoredView.cameraX(), restoredView.cameraY());
 		}
 		boolean switchedProject = shownEditorProject != document;
 		shownEditorProject = document;
@@ -2637,6 +2649,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		gameLoop.setGameMode(GameMode.EDITOR);
 		syncEditorState();
 		nativeEditorSession = null;
+		if (playtest) levelEditorController.setStatus(playtestFinished(com.openggf.mods.run.RunEndReason.LEFT));
 	}
 
 	private void cacheEditorLevelArt(Level level) {
@@ -2657,6 +2670,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		levelEditorController.configureSpawnEditing(registry, editorProjectBaseModule.getObjectPlacementEncoding(),
 				names);
+		var stock = com.openggf.game.modzone.ModZoneStockObjects.of(editorProjectBaseModule);
+		levelEditorController.offerOnly(object -> stock.isDrawnOutsideItsStage(table, object));
 	}
 
 	/** Play in the mod manager: starts the levels of the installed mod {@code modId}. */
@@ -2744,7 +2759,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		EditorCursorState currentCursor = levelEditorController.worldCursor();
 		if (camera != null) editorProjects.playtestTrail().rememberEditorView(
 				Short.toUnsignedInt(camera.getX()), camera.getY(), currentCursor.x(), currentCursor.y());
-		EditorCursorState cursor = fromCursor ? currentCursor
+		EditorCursorState cursor = fromCursor ? com.openggf.editor.project.EditorProjectSpawnValidator.clearOfGround(document.level(), currentCursor)
 				: new EditorCursorState(document.metadata().startX(), document.metadata().startY());
 		var musicStart = editorProjectMusic.beginPlaytest(audioManager, document,
 				editorProjectBaseModule.getGameId().code());
@@ -3580,49 +3595,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		EditorCursorState cursor = levelEditorController.worldCursor();
 		editorMode.setCursor(cursor);
 
-		boolean followCursor = levelEditorController.consumeCameraNavigationRequest();
-		if (levelEditorController.depth() == EditorHierarchyDepth.WORLD && camera != null) {
-			var view = levelEditorController.canvasView();
-			view.setViewportSize((int) projectionWidth, (int) realHeight);
-			var pan = view.consumePan();
-			if (pan.moved() && levelEditorController.currentLevel() != null) {
-				setEditorCanvasCamera(Short.toUnsignedInt(camera.getX()) + pan.dx(), camera.getY() + pan.dy());
-			} else if (followCursor && levelEditorController.currentLevel() != null
-					&& (view.zoom() != 1 || editorProjects.document() != null)) {
-				setEditorCanvasCamera(cursor.x() - projectionWidth / (2 * view.zoom()),
-						cursor.y() - realHeight / (2 * view.zoom()));
-			} else if (followCursor) {
-				camera.setX(shownEditorProject != null
-						? (short) Math.clamp(cursor.x() - camera.getWidth() / 2, camera.getMinX() & 0xFFFF, camera.getMaxX() & 0xFFFF)
-						: clampCameraAxisWithWrap(cursor.x() - camera.getWidth() / 2, camera.getMinX(), camera.getMaxX()));
-				camera.setY(clampCameraAxisWithWrap(cursor.y() - camera.getHeight() / 2, camera.getMinY(), camera.getMaxY()));
-			}
-		}
-	}
-
-	private void setEditorCanvasCamera(double x, double y) {
-		var level = levelEditorController.currentLevel();
-		var view = levelEditorController.canvasView();
-		// Authoring navigation reaches the map independently of live arena locks.
-		int maxX = (int) Math.max(0, Math.min(0xFFFE,
-				(long) level.getMap().getWidth() * level.getBlockPixelSize() - Math.ceil(projectionWidth / view.zoom())));
-		int maxY = (int) Math.max(0, Math.min(0x7FFF,
-				(long) level.getMap().getHeight() * level.getBlockPixelSize() - Math.ceil(realHeight / view.zoom())));
-		camera.setX((short) Math.clamp(x, 0, maxX));
-		camera.setY((short) Math.clamp(y, 0, maxY));
-	}
-
-	private short clampCameraAxisWithWrap(int value, short min, short max) {
-		if (max < min) {
-			return (short) (value < min ? min : value);
-		}
-		if (value < min) {
-			return min;
-		}
-		if (value > max) {
-			return max;
-		}
-		return (short) value;
+		editorCanvasCamera.setNativeSize((int) projectionWidth, (int) realHeight);
+		editorCanvasCamera.follow(levelEditorController, camera, editorProjects.document() != null, shownEditorProject != null);
 	}
 
 	private void reshape(int width, int height) {
@@ -3981,7 +3955,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			cancelTouch();
 			reshape(windowWidth, windowHeight);
 		}
-		syncEditorChromeViewport();
+		syncEditorViewport();
 
 		// Clear the matte before clipping the scene to its picture viewport.
 		glViewport(0, 0, windowWidth, windowHeight);
@@ -4977,8 +4951,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		int sourceWidth = configService.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
 		int sourceHeight = configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
-		pipeline.resize(sourceWidth, sourceHeight, viewportWidth, viewportHeight);
-		pipeline.apply(viewportX, viewportY, viewportWidth, viewportHeight, displayShaderFrameCounter++);
+		var frame = levelEditorController.canvasView().frame();
+		int[] shown = frame == null ? new int[] {viewportX, viewportY, viewportWidth, viewportHeight} : frame.glViewport();
+		if (frame != null) { sourceWidth = frame.logicalWidth(); sourceHeight = frame.logicalHeight(); }
+		pipeline.resize(sourceWidth, sourceHeight, shown[2], shown[3]);
+		pipeline.apply(shown[0], shown[1], shown[2], shown[3], displayShaderFrameCounter++);
 	}
 
 	private void renderWindowOverlays() {
@@ -5227,10 +5204,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			return;
 		}
 		flushEditorDirtyRegionsForRendering();
-		float zoom = levelEditorController.canvasView().zoom();
-		editorCanvasRenderPass.renderWorld(graphicsManager, levelManager, camera, zoom,
-				(int) projectionWidth, (int) realHeight, () -> {
-			if (zoom < 1) levelManager.drawCinematicWorld(spriteManager);
+		editorCanvasRenderPass.renderLevel(graphicsManager, levelManager, camera, levelEditorController.canvasView(),
+				(int) projectionWidth, (int) realHeight, composed -> {
+			if (composed) levelManager.drawCinematicWorld(spriteManager);
 			else levelManager.drawWithSpritePriority(spriteManager);
 			editorOverlayRenderer.renderWorldSpaceOverlay();
 			graphicsManager.flush();
@@ -5249,9 +5225,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void renderEditorProjectMenu() {
-		int fbW = window != null ? window.framebufferSize().width() : (int) realWidth;
-		int fbH = window != null ? window.framebufferSize().height() : (int) realHeight;
-		editorProjectMenuRenderer.renderResponsive(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth, fbW, fbH);
+		editorProjectMenuRenderer.renderResponsive(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth,
+				viewportWidth, viewportHeight);
 	}
 
 	private void initializeEditorChrome() {
@@ -5282,6 +5257,22 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return editorChrome != null && routeTapes.active() && editorChrome.handlesMenu(routeTapes.menu());
 	}
 
+	/** A studio page fills the window; otherwise the game sits in its own picture or in the chrome's canvas. */
+	private void syncEditorViewport() {
+		var safe = window != null && window.edgeToEdge() ? window.safeArea() : HostWindow.Insets.NONE;
+		var page = com.openggf.editor.project.EditorProjectMenuRenderer.pageArea(editorProjects.menu(),
+				windowWidth - safe.left() - safe.right(), windowHeight - safe.top() - safe.bottom());
+		if (page == null && editorPageViewport) reshape(windowWidth, windowHeight);
+		editorPageViewport = page != null;
+		syncEditorChromeViewport();
+		if (page == null) return;
+		viewportX = safe.left() + page.x();
+		viewportY = safe.bottom() + page.y();
+		viewportWidth = page.width();
+		viewportHeight = page.height();
+		graphicsManager.setViewport(viewportX, viewportY, viewportWidth, viewportHeight);
+	}
+
 	/** Places the game inside the chrome's canvas while the window chrome owns the editor frame. */
 	private void syncEditorChromeViewport() {
 		if (stageplayWindowController != null) stageplayWindowController.sync(
@@ -5297,6 +5288,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var size = window.size();
 		int[] viewport = editorChrome.gameViewport(size.width(), size.height(), windowWidth, windowHeight,
 				(int) projectionWidth, (int) realHeight);
+		if (getCurrentGameMode() != GameMode.EDITOR || camera == null) editorCanvasCamera.leave(levelEditorController);
+		else editorCanvasCamera.setFrame(levelEditorController, camera, editorChromeActive ? editorChrome.canvas() : null);
 		if (viewport == null) return;
 		if (viewport.length == 0) {
 			reshape(windowWidth, windowHeight);

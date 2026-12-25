@@ -223,6 +223,8 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
                 : count == 0 ? Page.NEW : count == 1 || workspace.direct() ? Page.STUDIO : Page.GALLERY;
         if (page == Page.GROUND) ground.enter();
         focusPage();
+        var asked = workspace.takeStart();
+        if (asked != SpriteStudioWorkspace.Start.USUAL) open(asked == SpriteStudioWorkspace.Start.NEW ? Page.NEW : Page.STUDIO);
     }
 
     void open(Page next) {
@@ -242,6 +244,13 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
             case SIZE, PALETTES, HELP, MENU, WHEEL, IMPORT, CONFIRM, SOUND -> true;
             case OFFER, GALLERY, NEW, LOOKS, STUDIO, GROUND -> false;
         };
+    }
+
+    /** True while the creator is mid-stroke on the sprite/ground canvas; autosave waits until release. */
+    boolean isStroking() {
+        var g = ground();
+        var s = session();
+        return held != Held.NONE || (g != null && g.stroking()) || (s != null && s.stroking());
     }
 
     private void focusPage() {

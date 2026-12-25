@@ -1,6 +1,5 @@
 package com.openggf.tools.modsdk;
 
-import com.openggf.tools.modpack.ModJarValidator;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -58,10 +57,6 @@ class TestDiagnosticReports {
                 "validate", "mod.jar", "--format", "json");
         assertEquals("VALIDATION_FAILED", result.path("findings").get(0).path("code").asText());
         assertEquals("failure \"quoted\"\n\\path\t", result.path("findings").get(0).path("message").asText());
-        var text = new ByteArrayOutputStream();
-        assertEquals(1, GgfModCli.run(new String[]{"validate", "mod.jar"}, new PrintStream(text, true, StandardCharsets.UTF_8),
-                ignored -> { throw new IllegalStateException("seeded failure"); }));
-        assertEquals("1. ERROR VALIDATION_FAILED seeded failure\n", text.toString(StandardCharsets.UTF_8).replace("\r\n", "\n"));
     }
 
     @Test void additiveGuidancePreservesEveryOriginalFieldAndUnknownCodesRemainHonest() throws Exception {

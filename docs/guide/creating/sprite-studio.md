@@ -13,7 +13,7 @@ experimental.
 | Make a sprite and play with it | [Your first sprite](#your-first-sprite) |
 | Draw, animate and colour | [Draw](#draw), [Animate](#animate), [Colours](#colours) |
 | Choose what a sprite does | [Behaviour](#behaviour) |
-| Give Sonic, a ring or a badnik a new look | [Change a character or object](#change-a-character-or-object) |
+| Give Sonic, a ring or a badnik a new look | [Redraw a character or object](#redraw-a-character-or-object) |
 | Draw new terrain and slopes | [Paint the ground](#paint-the-ground) |
 | Bring in a PNG or give a sprite to a friend | [Pictures and sprite files](#pictures-and-sprite-files) |
 
@@ -128,9 +128,9 @@ Time limits, starting rings, ring and enemy goals, weather, darkness, low gravit
 the moves the player may use belong to the level. Set them in **Level settings**
 (`F3`).
 
-## Change a character or object
+## Redraw a character or object
 
-Choose **Change a character or object** (`Ctrl+L`) to redraw something the game
+Choose **Redraw a character or object** (`Ctrl+L`) to redraw something the game
 already has. Pick a character, badnik, ring or other object from the level, and draw
 over its poses with the usual tools. It keeps doing what it always did.
 

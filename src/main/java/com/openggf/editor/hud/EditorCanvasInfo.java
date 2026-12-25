@@ -1,5 +1,6 @@
 package com.openggf.editor.hud;
 
+import com.openggf.editor.EditorInputHandler.Action;
 import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.LevelEditorController;
 import com.openggf.editor.canvas.CanvasHit;
@@ -25,6 +26,7 @@ final class EditorCanvasInfo {
         LevelEditorController controller = hud.controller();
         EditorCanvas canvas = controller.canvas();
         if (canvas.dragging()) return new Line(Tone.BUSY, busy(controller, canvas));
+        if (controller.groundBrush().drawing()) return EditorGroundHud.busy(controller.groundBrush());
         CanvasHit hover = controller.isPastePreviewActive() ? null : canvas.hover();
         // News stays until the cursor goes on to something else.
         if (hud.toastFrames > 0 && hud.toast != null && (hover == null || !hud.cursorLeftToast())) return new Line(Tone.NEWS, hud.toast);
@@ -52,6 +54,7 @@ final class EditorCanvasInfo {
     }
 
     private static String next(LevelEditorController controller, EditorCanvas canvas, boolean pad) {
+        if (controller.groundBrush().active()) return EditorGroundHud.hint(pad);
         if (controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS && controller.objectPaletteOrNull() != null) {
             var brush = Map.<String, Object>of("name", CanvasText.brushName(controller));
             return pad ? UiMessages.text("editor.canvas.hint.objects_pad", brush) : UiMessages.text("editor.canvas.hint.objects", brush);
@@ -96,53 +99,65 @@ final class EditorCanvasInfo {
         return Map.of("width", CanvasText.number(box.width()), "height", CanvasText.number(box.height()));
     }
 
+    /** The names of the arrow keys on a key cap. */
+    static String arrows() { return UiMessages.text("editor.sprite_studio.help.arrows"); }
+    static String upDown() { return UiMessages.text("editor.canvas.key.up_down"); }
+    static String leftRight() { return UiMessages.text("editor.canvas.key.left_right"); }
+
     /** Buttons and keys that matter right now in the level view, or null for the ordinary terrain set. */
     static List<Prompt> prompts(EditorHud hud) {
         LevelEditorController controller = hud.controller();
         EditorCanvas canvas = controller.canvas();
         boolean pad = hud.controllerPrompts;
-        if (canvas.active()) return busyPrompts(canvas, controller.placingStamp() != null);
-        if (controller.isPastePreviewActive()) return List.of(new Prompt(Glyph.LSTICK, "Arrows", UiMessages.text("editor.editor_hud.move_1fj75")),
-                new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.place_19ykfb")),
-                new Prompt(Glyph.EAST, "Esc", UiMessages.text(controller.placingStamp() == null ? "editor.editor_hud.cancel_x9d2fu" : "editor.canvas.prompt.done")));
+        if (canvas.active()) return busyPrompts(hud, canvas, controller.placingStamp() != null);
+        if (controller.isPastePreviewActive()) return List.of(new Prompt(Glyph.LSTICK, arrows(), UiMessages.text("editor.editor_hud.move_1fj75")),
+                new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.place_19ykfb"), hud.press(Action.APPLY_PRIMARY_ACTION)),
+                new Prompt(Glyph.EAST, "Esc", UiMessages.text(controller.placingStamp() == null ? "editor.editor_hud.cancel_x9d2fu" : "editor.canvas.prompt.done"),
+                        controller::cancelPastePreview));
+        if (controller.groundBrush().active()) return EditorGroundHud.prompts(hud);
         if (!controller.isSpawnEditing()) return null;
         boolean rings = controller.spawnEditMode() == EditorSpawnEditMode.RINGS;
-        Prompt tools = new Prompt(Glyph.VIEW, "Q", UiMessages.text("editor.editor_hud.tools_1c7yd7"));
-        Prompt menu = new Prompt(Glyph.MENU, "F1", UiMessages.text("editor.editor_hud.menu_1fblr"));
+        Prompt tools = new Prompt(Glyph.VIEW, "Q", UiMessages.text("editor.editor_hud.tools_1c7yd7"), hud::pressTools);
+        Prompt menu = new Prompt(Glyph.MENU, "F1", UiMessages.text("editor.editor_hud.menu_1fblr"), hud::pressMenu);
         if (!controller.placementSelection().isEmpty()) {
-            Prompt clear = new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.canvas.prompt.clear"));
+            var drawing = controller.pictures().kind(controller.objectInQuestion());
+            Prompt clear = new Prompt(Glyph.EAST, "Esc", UiMessages.text("editor.canvas.prompt.clear"), hud.press(Action.CLEAR_REGION));
             if (pad) return List.of(new Prompt(Glyph.LSTICK, "", UiMessages.text("editor.editor_hud.move_1fj75")),
                     new Prompt(Glyph.SOUTH, "", UiMessages.text("editor.canvas.prompt.hold_to_drag")),
-                    new Prompt(Glyph.RT, "", UiMessages.text("editor.canvas.prompt.add")), clear, tools, menu);
-            return List.of(new Prompt(null, "G", UiMessages.text("editor.editor_hud.move_1fj75")),
-                    new Prompt(null, "Ctrl+D", UiMessages.text("editor.canvas.prompt.duplicate")),
-                    new Prompt(null, "H", UiMessages.text("editor.canvas.prompt.flip")),
-                    new Prompt(null, "Del", UiMessages.text("editor.canvas.prompt.delete")), clear, tools, menu);
+                    new Prompt(Glyph.RT, "", UiMessages.text("editor.canvas.prompt.add"), hud.press(Action.ADD_TO_SELECTION)), clear, tools, menu);
+            if (drawing != com.openggf.editor.EditorPictures.Kind.NONE) return List.of(new Prompt(null, "G", UiMessages.text("editor.editor_hud.move_1fj75"), hud.press(Action.GRAB_SELECTION)),
+                    new Prompt(null, "Enter", UiMessages.text(drawing == com.openggf.editor.EditorPictures.Kind.SPRITE ? "editor.canvas.prompt.edit_sprite" : "editor.canvas.prompt.change_look"), hud.press(Action.EDIT_PICTURE)),
+                    new Prompt(null, "Ctrl+D", UiMessages.text("editor.canvas.prompt.duplicate"), hud.press(Action.DUPLICATE_SELECTION)),
+                    new Prompt(null, "Del", UiMessages.text("editor.canvas.prompt.delete"), hud.press(Action.DELETE_SPAWN)), clear, tools, menu);
+            return List.of(new Prompt(null, "G", UiMessages.text("editor.editor_hud.move_1fj75"), hud.press(Action.GRAB_SELECTION)),
+                    new Prompt(null, "Ctrl+D", UiMessages.text("editor.canvas.prompt.duplicate"), hud.press(Action.DUPLICATE_SELECTION)),
+                    new Prompt(null, "H", UiMessages.text("editor.canvas.prompt.flip"), hud.press(Action.TOGGLE_H_FLIP)),
+                    new Prompt(null, "Del", UiMessages.text("editor.canvas.prompt.delete"), hud.press(Action.DELETE_SPAWN)), clear, tools, menu);
         }
-        Prompt move = new Prompt(Glyph.LSTICK, "Arrows", UiMessages.text("editor.editor_hud.move_1fj75"));
+        Prompt move = new Prompt(Glyph.LSTICK, arrows(), UiMessages.text("editor.editor_hud.move_1fj75"));
         Prompt place = new Prompt(Glyph.SOUTH, "Space", canvas.ringTool() != RingTool.ONE && rings
-                ? UiMessages.text("editor.canvas.prompt.draw") : UiMessages.text("editor.editor_hud.place_19ykfb"));
-        Prompt pick = new Prompt(Glyph.WEST, "E", UiMessages.text("editor.editor_hud.pick_1hb9d"));
-        Prompt second = rings ? new Prompt(Glyph.BUMPERS, "1-4", UiMessages.text("editor.canvas.prompt.shape"))
-                : new Prompt(Glyph.NORTH, "Tab", UiMessages.text("editor.editor_hud.library_ua1q57"));
+                ? UiMessages.text("editor.canvas.prompt.draw") : UiMessages.text("editor.editor_hud.place_19ykfb"), hud.press(Action.APPLY_PRIMARY_ACTION));
+        Prompt pick = new Prompt(Glyph.WEST, "E", UiMessages.text("editor.editor_hud.pick_1hb9d"), hud.press(Action.PERFORM_EYEDROP));
+        Prompt second = rings ? new Prompt(Glyph.BUMPERS, "1-4", UiMessages.text("editor.canvas.prompt.shape"), hud.press(Action.NEXT_RING_TOOL))
+                : new Prompt(Glyph.NORTH, "Tab", UiMessages.text("editor.editor_hud.library_ua1q57"), hud::pressLibrary);
         if (rings) return List.of(move, place, second, pick, tools, menu);
-        return List.of(move, place, pick, second, new Prompt(Glyph.BUMPERS, "1-0", UiMessages.text("editor.editor_hud.brush_12dp96")), tools, menu);
+        return List.of(move, place, pick, second, new Prompt(Glyph.BUMPERS, "1-0", UiMessages.text("editor.editor_hud.brush_12dp96"), hud::nextBrush), tools, menu);
     }
 
-    private static List<Prompt> busyPrompts(EditorCanvas canvas, boolean stamping) {
+    private static List<Prompt> busyPrompts(EditorHud hud, EditorCanvas canvas, boolean stamping) {
         var prompts = new java.util.ArrayList<Prompt>(5);
-        prompts.add(new Prompt(Glyph.LSTICK, "Arrows", UiMessages.text("editor.editor_hud.move_1fj75")));
+        prompts.add(new Prompt(Glyph.LSTICK, arrows(), UiMessages.text("editor.editor_hud.move_1fj75")));
         if (canvas.gesture() == EditorCanvas.Gesture.RINGS) {
-            prompts.add(new Prompt(Glyph.BUMPERS, "[ ]", UiMessages.text("editor.canvas.prompt.spacing")));
-            if (canvas.ringTool() == RingTool.ARC) prompts.add(new Prompt(Glyph.DPAD, "- =", UiMessages.text("editor.canvas.prompt.curve")));
+            prompts.add(new Prompt(Glyph.BUMPERS, "[ ]", UiMessages.text("editor.canvas.prompt.spacing"), hud.press(Action.RING_SPACING_UP)));
+            if (canvas.ringTool() == RingTool.ARC) prompts.add(new Prompt(Glyph.DPAD, "- =", UiMessages.text("editor.canvas.prompt.curve"), () -> hud.controller().changeRingBend(1)));
         }
         if (canvas.carried()) prompts.add(new Prompt(Glyph.SOUTH, "Space", switch (canvas.gesture()) {
             case SELECT -> UiMessages.text("editor.editor_hud.select_14w8yl8");
             default -> UiMessages.text("editor.editor_hud.place_19ykfb");
-        }));
+        }, hud.press(Action.APPLY_PRIMARY_ACTION)));
         if (canvas.gesture() != EditorCanvas.Gesture.SELECT) prompts.add(new Prompt(Glyph.RT, "Ctrl", UiMessages.text("editor.canvas.prompt.no_grid")));
         prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text(canvas.gesture() == EditorCanvas.Gesture.PASTE && stamping
-                ? "editor.canvas.prompt.done" : "editor.editor_hud.cancel_x9d2fu")));
+                ? "editor.canvas.prompt.done" : "editor.editor_hud.cancel_x9d2fu"), hud.controller()::cancelGesture));
         return prompts;
     }
 }

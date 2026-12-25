@@ -95,6 +95,54 @@ final class EditorObjectIcons {
             ".XX.XX.",
             ".X...X."};
 
+    private static final String[] PENCIL = {
+            "..........XX..",
+            ".........X..X.",
+            "........X....X",
+            ".......XX...X.",
+            "......X..X.X..",
+            ".....X....X...",
+            "....X....X....",
+            "...X....X.....",
+            "..X....X......",
+            "..XX..X.......",
+            ".XX.XX........",
+            ".XXX..........",
+            "XX............"};
+    private static final String[] PENCIL_BODY = {
+            "..............",
+            "..........XX..",
+            ".........XXXX.",
+            ".........XXX..",
+            ".......XX.X...",
+            "......XXXX....",
+            ".....XXXX.....",
+            "....XXXX......",
+            "...XXXX.......",
+            "....XX........",
+            "..............",
+            "..............",
+            ".............."};
+
+    private static final String[] BIN = {
+            "...XXX...",
+            "XXXXXXXXX",
+            ".........",
+            ".XXXXXXX.",
+            ".X.X.X.X.",
+            ".X.X.X.X.",
+            ".X.X.X.X.",
+            ".X.X.X.X.",
+            ".XXXXXXX."};
+
+    static void bin(EditorHudCanvas c, float x, float y, float size, int color) { draw(c, BIN, x, y, size, size, 1, color); }
+
+    /** Something the creator can draw. */
+    static void pencil(EditorHudCanvas c, float x, float y, float w, float h, int color) {
+        draw(c, PENCIL_BODY, x + w * .15f, y + h * .15f, w * .7f, h * .7f, 6, 0x8A6420);
+        draw(c, PENCIL, x + w * .15f, y + h * .15f, w * .7f, h * .7f, 6, color);
+    }
+
     /** {@code key} is null for an object of the game itself. */
     static void object(EditorHudCanvas c, String key, float x, float y, float w, float h) {
         String[] icon = switch (key) {
@@ -113,6 +161,9 @@ final class EditorObjectIcons {
         draw(c, STAR, x + 1, y + 1, 7, 7, 1, EditorHudTheme.SHADOW);
         draw(c, STAR, x, y, 7, 7, 1, color);
     }
+
+    /** A sign of one colour as large as fits. */
+    static void icon(EditorHudCanvas c, String[] rows, float x, float y, float w, float h, int color) { draw(c, rows, x, y, w, h, 6, color); }
 
     private static void draw(EditorHudCanvas c, String[] rows, float x, float y, float w, float h, int most, int color) {
         int scale = Math.clamp((int) Math.min(w / rows[0].length(), h / rows.length), 1, most);

@@ -128,6 +128,8 @@ public final class HostText {
 
     /** Lines of a block, split at CR, LF or CRLF; empty lines are kept. */
     public static List<String> lines(String text) {
+        // Nearly every label is one line, measured and drawn each frame.
+        if (text.indexOf('\n') < 0 && text.indexOf('\r') < 0) return List.of(text);
         return List.of(text.split("\\r\\n|\\r|\\n", -1));
     }
 

@@ -120,7 +120,7 @@ public final class SpriteStudioPictures implements AutoCloseable {
         });
     }
 
-    private int groundPicture, groundShape;
+    private int groundPicture, groundShape, groundAcross, groundDown;
     private GroundSession shownGround;
     private long shownGroundRevision;
     private boolean shownSolid;
@@ -131,8 +131,8 @@ public final class SpriteStudioPictures implements AutoCloseable {
     public int ground() { return groundPicture; }
     /** What is solid there, see-through: blue, or gold where the player can jump up through it. */
     public int solid() { return groundShape; }
-    public static float groundU(GroundSession ground) { return ground.width() / (float) GroundSession.MAX_WIDTH; }
-    public static float groundV(GroundSession ground) { return ground.height() / (float) GroundSession.MAX_HEIGHT; }
+    public static float groundU(GroundSession ground) { return ground.width() / (float) ground.mostWidth(); }
+    public static float groundV(GroundSession ground) { return ground.height() / (float) ground.mostHeight(); }
 
     public void refresh(GroundSession ground) {
         boolean solid = ground.mode() == GroundSession.Mode.SHAPE;
@@ -141,9 +141,13 @@ public final class SpriteStudioPictures implements AutoCloseable {
         shownGroundRevision = ground.revision();
         shownSolid = solid;
         int width = ground.width(), height = ground.height();
-        if (groundPixels == null) {
-            groundPixels = MemoryUtil.memAlloc(GroundSession.MAX_WIDTH * GroundSession.MAX_HEIGHT * 4);
-            groundIndices = new byte[GroundSession.MAX_WIDTH * GroundSession.MAX_HEIGHT];
+        int across = ground.mostWidth(), down = ground.mostHeight();
+        if (across != groundAcross || down != groundDown) {
+            closeGround();
+            groundAcross = across;
+            groundDown = down;
+            groundPixels = MemoryUtil.memAlloc(across * down * 4);
+            groundIndices = new byte[across * down];
         }
         ground.copyPixels(groundIndices);
         int[] colors = new int[64];
@@ -151,7 +155,7 @@ public final class SpriteStudioPictures implements AutoCloseable {
         groundPixels.clear();
         for (int i = 0; i < width * height; i++)
             put(groundPixels, groundIndices[i] != 0 ? colors[groundIndices[i]] : ((i % width >> 2) + (i / width >> 2) & 1) == 0 ? CHECK_A : CHECK_B, 255);
-        groundPicture = write(groundPicture, GroundSession.MAX_WIDTH, GroundSession.MAX_HEIGHT, width, height, groundPixels);
+        groundPicture = write(groundPicture, across, down, width, height, groundPixels);
         if (!solid) return;
         groundPixels.clear();
         int columns = width / GroundSession.CELL;
@@ -169,7 +173,7 @@ public final class SpriteStudioPictures implements AutoCloseable {
                 put(groundPixels, !filled ? 0 : passable[column] ? EditorHudTheme.GOLD : EditorHudTheme.ACCENT, filled ? 120 : 0);
             }
         }
-        groundShape = write(groundShape, GroundSession.MAX_WIDTH, GroundSession.MAX_HEIGHT, width, height, groundPixels);
+        groundShape = write(groundShape, across, down, width, height, groundPixels);
     }
 
     /** Brings the canvas textures up to date with the session. */
@@ -278,12 +282,18 @@ public final class SpriteStudioPictures implements AutoCloseable {
 
     @Override public void close() {
         drop(key -> true);
-        for (int texture : new int[] {icons, canvas, live, groundPicture, groundShape}) if (texture != 0) PngTextureLoader.deleteTexture(texture);
-        icons = canvas = live = groundPicture = groundShape = 0;
+        for (int texture : new int[] {icons, canvas, live}) if (texture != 0) PngTextureLoader.deleteTexture(texture);
+        icons = canvas = live = 0;
         shownGround = null;
         shownSession = null;
         if (pixels != null) MemoryUtil.memFree(pixels);
         pixels = null;
+        closeGround();
+    }
+
+    private void closeGround() {
+        for (int texture : new int[] {groundPicture, groundShape}) if (texture != 0) PngTextureLoader.deleteTexture(texture);
+        groundPicture = groundShape = groundAcross = groundDown = 0;
         if (groundPixels != null) MemoryUtil.memFree(groundPixels);
         groundPixels = null;
     }
