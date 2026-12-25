@@ -212,14 +212,22 @@ public final class ContentImportScreen implements AutoCloseable {
         mediaAvailable = candidate.suggestedGame().map(host::isGameMediaAvailable).orElse(true);
     }
 
+    /** Whether the reviewed file is of no use before its game's ROM is there. */
+    private boolean needsMedia() {
+        return candidate != null && !mediaAvailable && (candidate.isSharedEditorLevel() || candidate.isUnplayable()
+                || candidate.kind() == ContentImportService.Kind.PROJECT);
+    }
+
     private record Action(String label, Runnable run) { }
 
     /** What the reviewed file can be used for, the first being the suggestion. */
     private List<Action> candidateActions() {
         var actions = new java.util.ArrayList<Action>(4);
+        // The editor reads the ROM of the level's game, as the game itself does.
+        boolean remixable = candidate.canRemix() && mediaAvailable;
         var remix = new Action(UiMessages.text("share.import.action_remix"), this::confirmRemix);
         if (candidate.isUnplayable()) {
-            actions.add(remix);
+            if (mediaAvailable) actions.add(remix);
         } else if (candidate.isSharedEditorLevel()) {
             var status = candidate.sharedInstallStatus();
             if (status != ContentImportService.SharedInstallStatus.CONFLICT_NON_EDITOR) {
@@ -231,10 +239,10 @@ public final class ContentImportScreen implements AutoCloseable {
                         : status == ContentImportService.SharedInstallStatus.SAME_BYTES ? "share.import.already_in_mods"
                         : "share.result.add_to_mods"), () -> confirmSharedLevel(InstallMode.SHARED_ADD_ONLY)));
             }
-            if (candidate.canRemix()) actions.add(remix);
+            if (remixable) actions.add(remix);
         } else {
-            actions.add(new Action(actionLabel(), this::confirm));
-            if (candidate.canRemix()) actions.add(remix);
+            if (!needsMedia()) actions.add(new Action(actionLabel(), this::confirm));
+            if (remixable) actions.add(remix);
             actions.add(new Action(UiMessages.text("import.ui.browse_another_file"), this::browse));
         }
         actions.add(new Action(UiMessages.text("import.ui.cancel"), () -> {
@@ -351,6 +359,7 @@ public final class ContentImportScreen implements AutoCloseable {
         if (pending != null) return true;
         int previous = selected;
         int count = candidateActionCount();
+        selected = Math.min(selected, count - 1);
         if (MenuInput.up(input)) selected = Math.floorMod(selected - 1, count);
         if (MenuInput.down(input)) selected = (selected + 1) % count;
         var pointer = MenuInput.pointer(input, width, 224);
@@ -650,7 +659,7 @@ public final class ContentImportScreen implements AutoCloseable {
                 && candidate != null && candidate.isSharedEditorLevel()
                 && candidate.sharedInstallStatus() == ContentImportService.SharedInstallStatus.CONFLICT_NON_EDITOR;
         boolean missingMedia = !conflictNonEditor && error == null && installing == null && pending == null
-                && candidate != null && candidate.isSharedEditorLevel() && !canPlaySharedLevelNow();
+                && needsMedia();
         boolean updateAvailable = !conflictNonEditor && error == null && installing == null && pending == null
                 && candidate != null && candidate.isSharedEditorLevel()
                 && candidate.sharedInstallStatus() == ContentImportService.SharedInstallStatus.UPDATE_AVAILABLE;
@@ -664,8 +673,8 @@ public final class ContentImportScreen implements AutoCloseable {
                         ? "import.ui.installing_disabled_please_wait" : "share.import.adding_please_wait")
                 : pending != null ? UiMessages.text("menu.contentimportscreen.inspecting_content")
                 : conflictNonEditor ? UiMessages.text("share.import.conflict_non_editor")
-                : unplayable ? UiMessages.text("share.import.no_isolation")
                 : missingMedia ? ContentImportService.needsRom(selectedGame)
+                : unplayable ? UiMessages.text("share.import.no_isolation")
                 : updateAvailable ? UiMessages.text("share.import.replaces_older")
                 : sameBytes ? UiMessages.text("share.import.already_in_mods")
                 : candidate != null ? UiMessages.text("menu.contentimportscreen.from") + singleLine(candidate.source().getFileName() == null
@@ -803,6 +812,7 @@ public final class ContentImportScreen implements AutoCloseable {
                 "source", candidate.source().toString(), "action", actionLabel()))
                 + (candidate.facts().isEmpty() ? "" : "\n" + UiMessages.text("import.details.identity", java.util.Map.of("identity", candidate.facts())))
                 + (selectedGame == null ? "" : "\n" + UiMessages.text("import.details.game", java.util.Map.of("game", gameLabel(selectedGame))))
+                + (needsMedia() ? "\n" + ContentImportService.needsRom(selectedGame) : "")
                 + "\n\n" + candidate.detail() + "\n" + candidate.findings().stream()
                 .map(finding -> finding.message()).reduce("", (a, b) -> a + "\n" + b);
         return UiMessages.text("import.details.guide");

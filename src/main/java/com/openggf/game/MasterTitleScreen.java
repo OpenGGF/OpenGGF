@@ -3597,7 +3597,8 @@ public class MasterTitleScreen {
     }
 
     boolean acceptsContentDropLater() {
-        return state == State.INACTIVE || state == State.FADE_IN || setupGuide != null;
+        return state == State.INACTIVE || state == State.FADE_IN
+                || state == State.ACTIVE && (setupGuide != null || onboarding != null || childInputPending);
     }
 
     public interface ModManagerView {

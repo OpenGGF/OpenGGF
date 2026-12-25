@@ -1296,9 +1296,9 @@
   "@share.import.level_subtitle": {
     "description": "Line under the heading of the page for a dropped shared level"
   },
-  "share.import.needs_rom": "You need your {game} ROM to play it. Put the file in {folder}",
+  "share.import.needs_rom": "This needs your {game} ROM. Put the file in {folder}",
   "@share.import.needs_rom": {
-    "description": "Notice for a shared level whose game is missing. The message ends with the path of the folder that OpenGGF searches",
+    "description": "Notice for a shared level or a level project whose game is missing. The message ends with the path of the folder that OpenGGF searches",
     "placeholders": {
       "game": {
         "type": "String"
