@@ -37,6 +37,27 @@ class TestMenuTextEditor {
     }
 
     @Test
+    void everyFieldPastesAndSelectAllReplacesTheWholeValue() {
+        Fixture f = new Fixture("projects/old.ogfproject", 64, MenuTextEditor.Mode.PATH);
+        f.editor.setClipboardReader(() -> "levels/hill.ogfproject\n");
+        f.command(GLFW_KEY_A);
+        f.command(GLFW_KEY_V);
+        assertEquals("levels/hill.ogfproject", f.editor.value());
+        f.command(GLFW_KEY_A);
+        f.press(GLFW_KEY_LEFT);
+        f.type(GLFW_KEY_X, "x");
+        assertEquals("levels/hill.ogfprojecxt", f.editor.value(), "moving the caret lets go of the selection");
+        f.command(GLFW_KEY_A);
+        f.press(GLFW_KEY_BACKSPACE);
+        assertEquals("", f.editor.value());
+        f.type(GLFW_KEY_A, "a");
+        f.command(GLFW_KEY_A);
+        f.type(GLFW_KEY_Q, "q");
+        f.type(GLFW_KEY_W, "w");
+        assertEquals("qw", f.editor.value());
+    }
+
+    @Test
     void physicalTypingAndCaretEditingIgnoreGameplayLetterBindings() {
         Fixture f = new Fixture("ab", 64);
         f.config.setConfigValue(P1_A, "X");
@@ -551,6 +572,11 @@ class TestMenuTextEditor {
         void press(int key) {
             input.handleKeyEvent(key, GLFW_PRESS); frame();
             input.handleKeyEvent(key, GLFW_RELEASE); frame();
+        }
+        void command(int key) {
+            input.handleKeyEvent(GLFW_KEY_LEFT_CONTROL, GLFW_PRESS);
+            press(key);
+            input.handleKeyEvent(GLFW_KEY_LEFT_CONTROL, GLFW_RELEASE); frame();
         }
         void type(int physicalKey, String text) {
             input.handleKeyEvent(physicalKey, GLFW_PRESS);

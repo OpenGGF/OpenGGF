@@ -62,10 +62,13 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
     private int quickGameIndex = 1; // Default Sonic 2 for empty-hub quick templates
     private int page;
     private int narrowScroll;
+    /** A double click on the way here ends on this page. Its second press must not start a new level on the card that happens to be there. */
+    static final int DOUBLE_CLICK = 20;
     private int frame;
     private InputHandler lastInput;
     private int lastWidth = 320;
     private int lastHeight = 224;
+    private WelcomeChrome.Spot wayOut = WelcomeChrome.Spot.NONE;
 
     private record ButtonSpec(String label, boolean primary, Runnable action) { }
     private record Rect(int x, int y, int w, int h, int index) { }
@@ -183,7 +186,8 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         frame++;
         MenuInput.consumeText(input);
 
-        if (MenuInput.back(input)) {
+        var pointer = MenuInput.pointer(input, lastWidth, lastHeight);
+        if (MenuInput.back(input) || wayOut.pressed(pointer)) {
             MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
             return false;
         }
@@ -230,7 +234,6 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
         }
 
         // Pointer interaction.
-        var pointer = MenuInput.pointer(input, lastWidth, lastHeight);
         if (pointer.inside() && pointer.wheel() != 0) {
             if (!projects.isEmpty() && totalPages > 1 && isWide(lastWidth)) {
                 int nextPage = Math.clamp(page - pointer.wheel(), 0, totalPages - 1);
@@ -245,7 +248,7 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
                 narrowScroll = Math.clamp(narrowScroll - pointer.wheel(), 0, Math.max(0, count - visible));
             }
         }
-        if (pointer.inside() && (pointer.leftPressed() || pointer.rightPressed())) {
+        if (frame > DOUBLE_CLICK && pointer.inside() && (pointer.leftPressed() || pointer.rightPressed())) {
             for (Rect b : layoutToolbar(lastWidth, buttons)) {
                 if (pointer.over(b.x(), b.y(), b.w(), b.h())) {
                     zone = FocusZone.TOOLBAR;
@@ -451,7 +454,7 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
             hints.add(MenuChrome.hint("PgUp/PgDn", UiMessages.text("editor.welcome.hub.hint_page")));
         }
         hints.add(MenuChrome.hint(MenuChrome.backKey(lastInput), UiMessages.text("editor.menu.editor_project_menu.close")));
-        WelcomeChrome.footer(font, lastWidth, lastHeight, hints, WelcomeChrome.isController(lastInput), frame);
+        wayOut = WelcomeChrome.footer(font, lastWidth, lastHeight, hints, WelcomeChrome.isController(lastInput), frame);
     }
 
     private void renderRecoveries(PixelFont font, TexturedQuadRenderer renderer, int width) {
@@ -840,14 +843,15 @@ public final class ProjectHubScreen implements EditorProjectMenu.CustomPage {
             int availH = Math.max(120, bottom - top);
             int heroW = 204;
             int heroX = WelcomeChrome.isRtl() ? width - 10 - heroW : 10;
-            rects.add(new Rect(heroX, top, heroW, availH, 0));
-
             int gridX = WelcomeChrome.isRtl() ? 10 : heroX + heroW + 10;
             int gridW = width - 20 - heroW - 10;
             int cols = 2;
             int gapX = 8, gapY = 8;
             int cardW = (gridW - gapX * (cols - 1)) / cols;
             int cardH = Math.max(80, (availH - gapY * (rows - 1)) / rows);
+            // As tall as the cards beside it, but never an empty column when there are few of them.
+            int filled = Math.min(rows, projects.size() / cols);
+            rects.add(new Rect(heroX, top, heroW, Math.min(availH, Math.max(236, filled * (cardH + gapY) - gapY)), 0));
             int maxGrid = cols * rows;
             for (int i = 0; i < maxGrid && 1 + i < projects.size(); i++) {
                 int r = i / cols;

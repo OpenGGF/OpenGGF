@@ -134,7 +134,7 @@ abstract class EditorCanvasTestBase {
     void chord(int modifier, int key) { key(modifier, true); press(key); key(modifier, false); }
     void press(Runnable down, Runnable up) { down.run(); tick(); up.run(); tick(); }
 
-    private static final class Host implements EditorProjectWorkspace.Host {
+    static final class Host implements EditorProjectWorkspace.Host {
         final LevelEditorController controller;
         final GameModule module = new Sonic2GameModule();
         Host(LevelEditorController controller) { this.controller = controller; }

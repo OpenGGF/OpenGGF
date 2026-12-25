@@ -359,6 +359,25 @@ class TestProjectSafetyAndHub {
     }
 
     @Test
+    void aThumbnailShowsSpritesInTheirOwnColours() {
+        var doc = samplePlayableDocument("Moss", GameId.S2);
+        var red = customRedSprite("moss", "Moss");
+        var sprite = new CreationDefinition(red.id(), red.name(), red.width(), red.height(), CreationDefinition.CUSTOM_PALETTE,
+                red.frames(), red.animations(), red.hitbox(), red.behaviour());
+        int green = 0x00A4;
+        int[] colours = new int[CreationPalette.SIZE];
+        colours[1] = green;
+        doc.setCreations(CreationLibrary.EMPTY.withPalettes(List.of(new CreationPalette("Moss", colours))).with(sprite));
+        doc.level().addObjectSpawn(new ObjectSpawn(96, 224, 0, 0, 0, false, 224, 5,
+                "openggf", "openggf:creation", new AuthoredObjectProperties.Creation(16, 16, "moss")));
+        PixelImage thumb = ProjectThumbnailRenderer.render(doc.metadata(), doc.level(), doc.creations());
+        boolean seen = false;
+        for (int y = 0; y < thumb.getHeight(); y++)
+            for (int x = 0; x < thumb.getWidth(); x++) seen |= (thumb.getRGB(x, y) & 0xFFFFFF) == CreationPalette.rgb(green);
+        assertTrue(seen);
+    }
+
+    @Test
     void hubHandlesZeroAndTwoHundredProjectsWithQuickTemplateRenameDuplicateTrashAndRestore() throws Exception {
         Path projectsDir = temp.resolve("hub-projects");
         Path hubRoot = projectsDir.resolve(".openggf-hub");

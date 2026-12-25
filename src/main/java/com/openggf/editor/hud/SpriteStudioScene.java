@@ -113,7 +113,7 @@ public final class SpriteStudioScene {
     }
 
     /** The plain ball that an enemy throws until another sprite is chosen. */
-    static Sent ball(SpriteStudioPainter ui) { return new Sent(BALL, cast(ui, BALL)); }
+    public static Sent ball(SpriteStudioPainter ui) { return new Sent(BALL, cast(ui, BALL)); }
 
     private void sprite(int frame, float x, float y, boolean left, float alpha) { ui.sprite(strip, frame, x, y, size, left, alpha); }
 

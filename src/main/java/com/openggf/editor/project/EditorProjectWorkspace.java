@@ -457,36 +457,47 @@ public final class EditorProjectWorkspace {
                     @Override public void onNewProject() { beforeReplace(EditorProjectWorkspace.this::openNewProjectWizard); }
                     @Override public void onOpenFile() { beforeReplace(EditorProjectWorkspace.this::openProjectForm); }
                     @Override public void onOpenProject(ProjectHubIndex.ProjectEntry entry) {
-                        beforeReplace(() -> welcomeIo("editor.welcome.error.open_failed", () -> {
-                            var opened = store.open(entry.path());
-                            hubIndex.recordOpened(opened, entry.path());
-                            publishProject(opened);
-                            tour.ensureStartedForNewSession();
-                        }));
+                        beforeReplace(() -> openFromHub(entry));
                     }
                     @Override public void onCardOptions(ProjectHubIndex.ProjectEntry entry) { openHubCardOptions(entry); }
                     @Override public void onOpenTrash() { openHubTrash(); }
                     @Override public void onRestoreRecovery(ProjectSafetyService.RecoveryInfo info) {
-                        beforeReplace(() -> welcomeIo("editor.welcome.error.restore_failed", () -> restoreRecoverySnapshot(info)));
+                        beforeReplace(() -> welcomeIo("editor.welcome.error.restore_failed",
+                                problem -> hubProblem(info.projectName(), problem), () -> restoreRecoverySnapshot(info)));
                     }
                     @Override public void onDiscardRecovery(ProjectSafetyService.RecoveryInfo info) {
                         confirmDiscardRecovery(info);
                     }
                     @Override public void onQuickCreateTemplate(GameId game, EditorStarterTemplates.Template template) {
-                        beforeReplace(() -> createFromStarter(game, template, template.defaultName()));
+                        beforeReplace(() -> createFromStarter(game, template, template.defaultName(),
+                                problem -> hubProblem(template.defaultName(), problem)));
                     }
                 }));
+    }
+
+    private void openFromHub(ProjectHubIndex.ProjectEntry entry) {
+        welcomeIo("editor.welcome.error.open_failed", problem -> {
+            openHubCardOptions(entry);
+            menu.setStatusLine(problem, EditorProjectMenu.Tone.ERROR);
+        }, () -> {
+            var opened = store.open(entry.path());
+            hubIndex.recordOpened(opened, entry.path());
+            publishProject(opened);
+            tour.ensureStartedForNewSession();
+        });
+    }
+
+    /** Says what went wrong on the hub, where a page of its own has no line for it. */
+    private void hubProblem(String name, String problem) {
+        menu.showActions(name, List.of(action(UiMessages.text("editor.welcome.hub.title"), this::openHub)));
+        menu.setStatusLine(problem, EditorProjectMenu.Tone.ERROR);
+        menu.onBack(this::openHub);
     }
 
     private void openHubCardOptions(ProjectHubIndex.ProjectEntry entry) {
         var actions = new ArrayList<EditorProjectMenu.Action>();
         actions.add(action(UiMessages.text("editor.welcome.hub.card_open"),
-                UiMessages.text("editor.welcome.hub.card_open_note"), () -> beforeReplace(() -> welcomeIo("editor.welcome.error.open_failed", () -> {
-                    var opened = store.open(entry.path());
-                    hubIndex.recordOpened(opened, entry.path());
-                    publishProject(opened);
-                    tour.ensureStartedForNewSession();
-                }))));
+                UiMessages.text("editor.welcome.hub.card_open_note"), () -> beforeReplace(() -> openFromHub(entry))));
         actions.add(action(UiMessages.text("editor.welcome.hub.card_rename"),
                 UiMessages.text("editor.welcome.hub.card_rename_note"), () -> renameHubProject(entry)));
         actions.add(action(UiMessages.text("editor.welcome.hub.card_duplicate"),
@@ -562,7 +573,8 @@ public final class EditorProjectWorkspace {
         }
         menu.showCustom(UiMessages.text("editor.welcome.hub.versions_title"),
                 new SavedVersionsScreen(entry.name(), entry.gameId(), versions,
-                        version -> beforeReplace(() -> welcomeIo("editor.welcome.error.restore_failed", () -> {
+                        version -> beforeReplace(() -> welcomeIo("editor.welcome.error.restore_failed",
+                                problem -> hubProblem(entry.name(), problem), () -> {
                             var restored = safety.openVersionAsUnsaved(version);
                             publishProject(restored);
                             host.status(UiMessages.text("editor.welcome.autosave.restored"));
@@ -599,17 +611,13 @@ public final class EditorProjectWorkspace {
         menu.showCustom(UiMessages.text("editor.welcome.new.title"), screenRef[0]);
     }
 
-    private void createFromStarter(GameId game, EditorStarterTemplates.Template template, String chosenName) {
-        createFromStarter(game, template, chosenName, null);
-    }
-
     private void createFromStarter(GameId game, EditorStarterTemplates.Template template, String chosenName,
             java.util.function.Consumer<String> onError) {
         if (template == EditorStarterTemplates.Template.STOCK_COPY) {
             chooseStockCopySource(game, chosenName);
             return;
         }
-        IoAction work = () -> {
+        welcomeIo("editor.welcome.error.create_failed", onError, () -> {
             var module = host.selectGame(game);
             Level rawLibrary = loadLibrary(module, 0, 0);
             EditorProjectDocument created = EditorStarterTemplates.build(
@@ -617,12 +625,7 @@ public final class EditorProjectWorkspace {
             replaceDocument(created);
             menu.close();
             tour.ensureStartedForNewSession();
-        };
-        if (onError != null) {
-            welcomeIo("editor.welcome.error.create_failed", onError, work);
-        } else {
-            welcomeIo("editor.welcome.error.create_failed", work);
-        }
+        });
     }
 
     private void chooseStockCopySource(GameId game, String name) {
@@ -904,6 +907,8 @@ public final class EditorProjectWorkspace {
             candidate.attachObjectPreviewLibrary(library);
         }
         replaceDocument(candidate);
+        // The hub and the saved versions are pages of their own; forms and lists close by themselves.
+        if (menu.customPage() != null) menu.close();
         host.status((candidate.path() == null ? UiMessages.text("editor.editor_project_workspace.opened_17wjsre", Map.of("value0", String.valueOf((candidate.metadata().name())))) : UiMessages.text("editor.editor_project_workspace.opened_17wjsre", Map.of("value0", String.valueOf((candidate.path()))))));
     }
 

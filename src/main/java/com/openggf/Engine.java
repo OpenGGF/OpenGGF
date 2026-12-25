@@ -173,6 +173,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private com.openggf.editor.EditorWindowChrome editorChrome = PlatformRuntime.capabilities().editors()
 			? com.openggf.editor.EditorWindowChromes.select(com.openggf.editor.hud.EditorHudRuntime::new) : null;
 	private boolean editorChromeActive;
+	private boolean editorPageViewport;
 	private final EditorProjectWorkspace editorProjects;
 	private final com.openggf.editor.stageplay.StageplayWorkspace stageplay;
 	private final com.openggf.editor.route.RouteTapeWorkspace routeTapes;
@@ -2391,6 +2392,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void showNativeEditor() {
 		editorInputHandler.finishPendingEdits();
+		boolean playtest = editorProjectPlaytestActive;
 		if (editorProjectPlaytestActive) {
 			gameLoop.stopEditorHostedRun();
 			editorProjectPlaytestActive = false;
@@ -2410,6 +2412,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (newLevel) primeEditorSelection(session.cursor().x(), session.cursor().y());
 		gameLoop.setGameMode(GameMode.EDITOR);
 		syncEditorState();
+		if (playtest) levelEditorController.setStatus(playtestFinished(com.openggf.mods.run.RunEndReason.LEFT));
 	}
 
 	private void startNativeEditorPlaytest(boolean fromCursor) {
@@ -2576,6 +2579,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void showEditorProject(EditorProjectDocument document) throws IOException {
 		editorInputHandler.finishPendingEdits();
+		boolean playtest = editorProjectPlaytestActive;
 		if (editorProjectPlaytestActive) {
 			gameLoop.stopEditorHostedRun();
 			editorProjectPlaytestActive = false;
@@ -2622,6 +2626,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		gameLoop.setGameMode(GameMode.EDITOR);
 		syncEditorState();
 		nativeEditorSession = null;
+		if (playtest) levelEditorController.setStatus(playtestFinished(com.openggf.mods.run.RunEndReason.LEFT));
 	}
 
 	private void cacheEditorLevelArt(Level level) {
@@ -2693,7 +2698,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		EditorCursorState currentCursor = levelEditorController.worldCursor();
 		if (camera != null) editorProjects.playtestTrail().rememberEditorView(
 				Short.toUnsignedInt(camera.getX()), camera.getY(), currentCursor.x(), currentCursor.y());
-		EditorCursorState cursor = fromCursor ? currentCursor
+		EditorCursorState cursor = fromCursor ? com.openggf.editor.project.EditorProjectSpawnValidator.clearOfGround(document.level(), currentCursor)
 				: new EditorCursorState(document.metadata().startX(), document.metadata().startY());
 		var musicStart = editorProjectMusic.beginPlaytest(audioManager, document,
 				editorProjectBaseModule.getGameId().code());
@@ -3878,7 +3883,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			cancelTouch();
 			reshape(windowWidth, windowHeight);
 		}
-		syncEditorChromeViewport();
+		syncEditorViewport();
 
 		// Clear the matte before clipping the scene to its picture viewport.
 		glViewport(0, 0, windowWidth, windowHeight);
@@ -5134,9 +5139,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void renderEditorProjectMenu() {
-		int fbW = window != null ? window.framebufferSize().width() : (int) realWidth;
-		int fbH = window != null ? window.framebufferSize().height() : (int) realHeight;
-		editorProjectMenuRenderer.renderResponsive(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth, fbW, fbH);
+		editorProjectMenuRenderer.renderResponsive(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth,
+				viewportWidth, viewportHeight);
 	}
 
 	private void initializeEditorChrome() {
@@ -5165,6 +5169,22 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private boolean chromeOwnsRouteTapeMenu() {
 		return editorChrome != null && routeTapes.active() && editorChrome.handlesMenu(routeTapes.menu());
+	}
+
+	/** A studio page fills the window; otherwise the game sits in its own picture or in the chrome's canvas. */
+	private void syncEditorViewport() {
+		var safe = window != null && window.edgeToEdge() ? window.safeArea() : HostWindow.Insets.NONE;
+		var page = com.openggf.editor.project.EditorProjectMenuRenderer.pageArea(editorProjects.menu(),
+				windowWidth - safe.left() - safe.right(), windowHeight - safe.top() - safe.bottom());
+		if (page == null && editorPageViewport) reshape(windowWidth, windowHeight);
+		editorPageViewport = page != null;
+		syncEditorChromeViewport();
+		if (page == null) return;
+		viewportX = safe.left() + page.x();
+		viewportY = safe.bottom() + page.y();
+		viewportWidth = page.width();
+		viewportHeight = page.height();
+		graphicsManager.setViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 	}
 
 	/** Places the game inside the chrome's canvas while the window chrome owns the editor frame. */
