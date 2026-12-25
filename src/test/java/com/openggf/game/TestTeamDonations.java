@@ -579,4 +579,55 @@ class TestTeamDonations {
         }
         fixture.stepIdleFrames(12);
     }
+
+    @Test
+    void artWithoutASpinDashPoseChargesAsABallAndKeepsItsGameplayPose() {
+        assertChargesAsABall(SONIC_1, "s1+charge=s2");
+        SessionManager.clear();
+        assertChargesAsABall(MasterTitleScreen.GameEntry.SONIC_2, "s2+sprites=s1");
+    }
+
+    private void assertChargesAsABall(MasterTitleScreen.GameEntry game, String choices) {
+        var fixture = boot(game, List.of("sonic"), choices);
+        var player = GameServices.sprites().getMainPlayable();
+        fixture.stepIdleFrames(20);
+        for (int i = 0; i < 8; i++) fixture.stepFrame(false, true, false, false, false);
+        int ducking = PlayableSpriteInternalAccess.drawnMappingFrame(player);
+        assertEquals(player.getMappingFrame(), ducking, choices);
+        fixture.stepFrame(false, true, false, false, true);
+        assertTrue(player.getSpindash(), choices);
+        var profile = (com.openggf.sprites.animation.ScriptedVelocityAnimationProfile) player.getAnimationProfile();
+        var ball = player.getAnimationSet().getScript(profile.getRoll2AnimId()).frames();
+        var drawn = new java.util.HashSet<Integer>();
+        for (int i = 0; i < 12; i++) {
+            fixture.stepFrame(false, true, false, false, false);
+            drawn.add(PlayableSpriteInternalAccess.drawnMappingFrame(player));
+            assertFalse(ball.contains(player.getMappingFrame()), "Touch boxes read this frame: " + choices);
+        }
+        assertEquals(java.util.Set.copyOf(ball), drawn, choices);
+
+        var renderer = org.mockito.Mockito.spy(player.getSpriteRenderer());
+        org.mockito.Mockito.doNothing().when(renderer).drawFrame(org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.anyBoolean());
+        player.setSpriteRenderer(renderer);
+        player.draw();
+        // The ball is 5 pixels shorter below its centre, so it is lowered to stay on the ground.
+        org.mockito.Mockito.verify(renderer).drawFrame(PlayableSpriteInternalAccess.drawnMappingFrame(player),
+                player.getCentreX(), player.getCentreY() + 5, player.getRenderHFlip(), player.getRenderVFlip());
+    }
+
+    @Test
+    void artWithItsOwnSpinDashPoseKeepsIt() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s2");
+        var player = GameServices.sprites().getMainPlayable();
+        fixture.stepIdleFrames(20);
+        for (int i = 0; i < 8; i++) fixture.stepFrame(false, true, false, false, false);
+        fixture.stepFrame(false, true, false, false, true);
+        for (int i = 0; i < 12; i++) {
+            assertTrue(player.getSpindash());
+            assertEquals(player.getMappingFrame(), PlayableSpriteInternalAccess.drawnMappingFrame(player));
+            fixture.stepFrame(false, true, false, false, false);
+        }
+    }
 }
