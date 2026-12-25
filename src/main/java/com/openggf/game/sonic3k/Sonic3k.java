@@ -17,6 +17,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.AuthoredRules;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
 import com.openggf.level.animation.AnimatedPaletteManager;
@@ -256,10 +257,12 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                 && levelAnimationZone == zoneIndex) {
             return levelAnimationManager;
         }
-        int actIndex = GameServices.level().getCurrentAct();
-        Sonic3kLoadBootstrap bootstrap = Sonic3kBootstrapResolver.resolve(zoneIndex, actIndex);
+        // A level made from a stage looks as that act does once its opening scene is over.
+        var stage = AuthoredRules.settings(level).source();
+        int actIndex = stage != null ? stage.act() : GameServices.level().getCurrentAct();
+        boolean skipIntro = stage != null || Sonic3kBootstrapResolver.resolve(zoneIndex, actIndex).isSkipIntro();
         levelAnimationManager = new Sonic3kLevelAnimationManager(
-                RomByteReader.fromRom(rom), level, zoneIndex, actIndex, bootstrap.isSkipIntro(),
+                RomByteReader.fromRom(rom), level, zoneIndex, actIndex, skipIntro,
                 globalAnimationState);
         levelAnimationLevel = level;
         levelAnimationZone = zoneIndex;

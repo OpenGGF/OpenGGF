@@ -174,6 +174,15 @@ public final class Sonic3kModZoneAdapter implements ModZoneAdapter, ModZoneDataS
         return new Sonic3kObjectPlacement(RomByteReader.fromRom(GameServices.rom().getRom())).load(source.zone(), source.act());
     }
 
+    @Override
+    public BitSet movingTiles(ModLevelSettings.SourceStage source) throws IOException {
+        return Sonic3kPatternAnimator.movingTiles(RomByteReader.fromRom(GameServices.rom().getRom()), source.zone(), source.act());
+    }
+
+    @Override public int[] cycledColors(ModLevelSettings.SourceStage source) {
+        return Sonic3kPaletteCycler.cycledColors(source.zone(), source.act());
+    }
+
     /** The first line belongs to the player. */
     @Override public boolean groundMayUse(int paletteLine) { return paletteLine != 0; }
 
@@ -244,7 +253,7 @@ public final class Sonic3kModZoneAdapter implements ModZoneAdapter, ModZoneDataS
     @Override
     public ModZoneRuntimeProfile runtimeProfile(String ownerModId, ModZoneLevelData level) {
         validate(ownerModId, level);
-        return Sonic3kModZoneRuntimeProfile.flatEmpty();
+        return ModZoneRuntimeProfile.flat(level.settings());
     }
 
     @Override

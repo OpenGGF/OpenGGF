@@ -234,6 +234,16 @@ public class SwScrlLrz extends SwScrlS3kDefault implements com.openggf.level.scr
     }
 
     /**
+     * {@code Camera_X_pos_BG_copy}, {@code Events_bg+$10} and {@code +$12} as {@link #publishDeformationWords}
+     * hands them to the tile animation, for a level without the act's runtime state.
+     */
+    public static int[] deformationWords(int cameraX) {
+        int base = (cameraX << 16) >> 3;
+        int step = base >> 2;
+        return new int[] {base >> 16, (base - step) >> 16, (base - 2 * step) >> 16};
+    }
+
+    /**
      * {@code Events_bg+$10} = {@code b - s} and {@code Events_bg+$12} = {@code b - 2s}, together
      * with the two background camera words. Both acts write the same four.
      */

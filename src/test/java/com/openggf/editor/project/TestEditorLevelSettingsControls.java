@@ -220,9 +220,9 @@ class TestEditorLevelSettingsControls {
         assertDoesNotThrow(() -> EditorProjectRuntimeModule.prepare(module, document, 64, 64));
     }
 
-    private static final class Host implements EditorProjectWorkspace.Host {
+    private final class Host implements EditorProjectWorkspace.Host {
         final LevelEditorController controller = new LevelEditorController();
-        final EditorProjectWorkspace workspace = new EditorProjectWorkspace(this);
+        final EditorProjectWorkspace workspace = new EditorProjectWorkspace(this, directory.resolve("projects"));
         final GameModule module;
         int executed, metadataChanges;
         boolean failMetadataRefresh;

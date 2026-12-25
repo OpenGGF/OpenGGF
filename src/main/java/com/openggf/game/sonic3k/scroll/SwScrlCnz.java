@@ -160,13 +160,18 @@ public class SwScrlCnz extends AbstractZoneScrollHandler
         state.publishDeformOutputs(cnzPhaseSource(cameraX), cnzPublishedBgCameraX(cameraX));
     }
 
+    /** The phase that AnimateTiles_CNZ takes from this scrolling, for a level without the act's runtime state. */
+    public static int tilePhase(int cameraX) {
+        return (cnzPhaseSource(cameraX) - cnzPublishedBgCameraX(cameraX)) & 0x3F;
+    }
+
     /**
      * ROM-equivalent CNZ phase source used by AnimateTiles_CNZ.
      *
      * <p>This is the 5/16 camera-X fraction the disassembly reads from
      * {@code Events_bg+$10} when deriving the animated tile phase.
      */
-    private int cnzPhaseSource(int cameraX) {
+    private static int cnzPhaseSource(int cameraX) {
         // CNZ1_Deform extracts this after subtracting three 1/16 steps from
         // its 16.16 half-speed accumulator, so the 5/16 result rounds once.
         return (short) (((long) (short) cameraX * 5) >> 4);
@@ -178,7 +183,7 @@ public class SwScrlCnz extends AbstractZoneScrollHandler
      * <p>CNZ keeps this as the 7/16 camera-X fraction that later animation
      * logic treats as {@code Camera_X_pos_BG_copy}.
      */
-    private int cnzPublishedBgCameraX(int cameraX) {
+    private static int cnzPublishedBgCameraX(int cameraX) {
         // As above, preserve the ROM's single 16.16 rounding operation.
         return (short) (((long) (short) cameraX * 7) >> 4);
     }

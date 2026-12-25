@@ -220,7 +220,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
         Rom rom = GameServices.rom().getRom();
         var library = new Sonic3k(rom).buildDetachedLevel(level.getZoneIndex(), currentActIndex,
                 Sonic3kLoadBootstrap.Mode.SKIP_INTRO);
-        library.primeDetachedAnimation(Sonic3kPatternAnimator.scriptsOf(RomByteReader.fromRom(rom), level.getZoneIndex(), currentActIndex));
+        library.primeDetachedAnimation(Sonic3kPatternAnimator.stageScripts(RomByteReader.fromRom(rom), level.getZoneIndex(), currentActIndex));
         return library;
     }
     @Override public ObjectSpriteSheet loadLookSheet(String key) throws IOException {
