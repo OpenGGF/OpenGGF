@@ -18,8 +18,10 @@ import com.openggf.audio.synth.VirtualSynthesizer;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -40,20 +42,30 @@ public class TestSmpsInstrumentParsing {
     @Test
     @RequiresRom(SonicGame.SONIC_2)
     void aChangedSoundDriverStillLoadsMusicAndEffects() throws IOException {
-        byte[] image;
+        byte[] stock;
         try (Rom source = new Rom()) {
             assertTrue(source.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
-            image = source.readAllBytes();
+            stock = source.readAllBytes();
         }
         // A rebuilt driver has another packed size in DecompressSoundDriver's MOVE.W #size,D7.
-        image[0xec051] ^= 0x10;
-        try (var rom = Rom.fromReader(RomByteReader.fromBytes(image), "changed Sonic 2 driver")) {
-            var loader = new Sonic2SmpsLoader(rom);
-            var song = loader.loadMusic(Sonic2Music.EXTRA_LIFE.id);
-            var effect = loader.loadSfx(Sonic2Sfx.LEAVES.id);
-            assertAll(
-                    () -> assertEquals(0, song.psgEnvelopeLength(5)),
-                    () -> assertEquals(0, effect.psgEnvelopeLength(6)));
+        byte[] resized = stock.clone();
+        resized[0xec051] ^= 0x10;
+        // The same size with other contents moves the envelope pointers or their data.
+        byte[] rewritten = stock.clone();
+        Arrays.fill(rewritten, 0xec0e8, 0xec0e8 + 0xf64, (byte) 0xff);
+        byte[] scrambled = stock.clone();
+        var bytes = new byte[0xf64];
+        new Random(26).nextBytes(bytes);
+        System.arraycopy(bytes, 0, scrambled, 0xec0e8, bytes.length);
+        for (byte[] image : List.of(resized, rewritten, scrambled)) {
+            try (var rom = Rom.fromReader(RomByteReader.fromBytes(image), "changed Sonic 2 driver")) {
+                var loader = new Sonic2SmpsLoader(rom);
+                var song = loader.loadMusic(Sonic2Music.EXTRA_LIFE.id);
+                var effect = loader.loadSfx(Sonic2Sfx.LEAVES.id);
+                assertAll(
+                        () -> assertEquals(0, song.psgEnvelopeLength(5)),
+                        () -> assertEquals(0, effect.psgEnvelopeLength(6)));
+            }
         }
     }
 
