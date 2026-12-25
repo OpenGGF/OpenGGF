@@ -1,7 +1,7 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
-import com.openggf.game.GameServices;
 import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
@@ -170,8 +170,8 @@ public final class Sonic3kModZoneAdapter implements ModZoneAdapter, ModZoneDataS
     }
 
     @Override
-    public List<ObjectSpawn> placements(ModLevelSettings.SourceStage source) throws IOException {
-        return new Sonic3kObjectPlacement(RomByteReader.fromRom(GameServices.rom().getRom())).load(source.zone(), source.act());
+    public List<ObjectSpawn> placements(ModLevelSettings.SourceStage source, Rom rom) throws IOException {
+        return new Sonic3kObjectPlacement(RomByteReader.fromRom(rom)).load(source.zone(), source.act());
     }
 
     /** The first line belongs to the player. */

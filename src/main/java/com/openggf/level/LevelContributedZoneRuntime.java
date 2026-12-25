@@ -106,7 +106,8 @@ final class LevelContributedZoneRuntime {
             if (adapters.putIfAbsent(key, adapter) != null)
                 throw new IllegalArgumentException("Authored settings and explicit runtime both provide rewind adapter " + key);
         });
-        return new ModZoneRuntimeServices(singleOwner(settings.features(), explicit.features(), "features"),
+        // The settings only say how the background plane repeats; a mod's own features say it themselves.
+        return new ModZoneRuntimeServices(explicit.features() != null ? explicit.features() : settings.features(),
                 singleOwner(settings.water(), explicit.water(), "water"),
                 singleOwner(settings.scroll(), explicit.scroll(), "scroll"),
                 singleOwner(settings.state(), explicit.state(), "state"), animations,

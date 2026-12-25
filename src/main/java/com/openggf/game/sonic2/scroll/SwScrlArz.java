@@ -193,6 +193,25 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
         maxScrollOffset = composer.getMaxScrollOffset();
     }
 
+    private record RewindState(long target, long shown, int bgY, int cameraX, int cameraY, int act, boolean initialized) { }
+
+    @Override
+    public Object captureRewindState() {
+        return new RewindState(arzBgXPos, arzBgXPosFast, arzBgYPos, lastCameraX, lastCameraY, currentAct, initialized);
+    }
+
+    @Override
+    public void restoreRewindState(Object state) {
+        if (!(state instanceof RewindState saved)) return;
+        arzBgXPos = saved.target();
+        arzBgXPosFast = saved.shown();
+        arzBgYPos = saved.bgY();
+        lastCameraX = saved.cameraX();
+        lastCameraY = saved.cameraY();
+        currentAct = saved.act();
+        initialized = saved.initialized();
+    }
+
     /**
      * Reset state for zone/act change.
      */

@@ -22,11 +22,13 @@ import com.openggf.editor.welcome.ProjectHubScreen;
 import com.openggf.editor.welcome.ProjectSafetyService;
 import com.openggf.editor.welcome.SavedVersionsScreen;
 import com.openggf.editor.welcome.ShareLevelCheckBridge;
+import com.openggf.editor.welcome.StartingPointPictures;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import com.openggf.game.internal.NativeProjectHost;
+import com.openggf.game.internal.StockActs;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
@@ -54,6 +56,8 @@ public final class EditorProjectWorkspace {
         GameModule selectGame(GameId game) throws IOException;
         GameModule currentModule();
         Level loadLibrary(int zone, int act) throws IOException;
+        /** The player's ROM of a game, only to be read; the game that runs stays as it is. */
+        default com.openggf.data.Rom readRom(GameId game) throws IOException { throw new IOException("No ROM of " + game.code()); }
         String sourceFingerprint();
         EditorCursorState cursor();
         void finishPendingEdits();
@@ -112,6 +116,8 @@ public final class EditorProjectWorkspace {
     private final EditorGuidedTour tour;
     private final PlaytestTrail playtestTrail = new PlaytestTrail();
     private EditorProjectDocument document;
+    /** Kept while the editor runs, so that a zone is only read once. */
+    private final StartingPointPictures startingPoints;
     /** What the acts read last have to teach; it holds for every project made with their art. */
     private ZoneLessons lessons;
     private long lastObservedAutosaveMillis;
@@ -127,6 +133,7 @@ public final class EditorProjectWorkspace {
 
     public EditorProjectWorkspace(Host host, Path projectsRoot, Path hubRoot) {
         this.host = Objects.requireNonNull(host);
+        this.startingPoints = new StartingPointPictures(host::readRom);
         this.hubIndex = new ProjectHubIndex(projectsRoot, hubRoot);
         this.safety = new ProjectSafetyService(hubIndex.hubRoot());
         this.tour = new EditorGuidedTour(hubIndex.hubRoot().resolve("tour.json"));
@@ -373,7 +380,7 @@ public final class EditorProjectWorkspace {
     public record SettingRow(String label, String value) { }
     public List<SettingRow> settingsRows() {
         var settings = requireDocument().metadata().settings();
-        String background = (settings.background() == null ? UiMessages.text("editor.editor_project_workspace.flat_1azkp") : backgroundOptions().stream().filter(option -> option.source().equals(settings.background())).map(option -> option.label()).findFirst().orElse(UiMessages.text("editor.menu.editor_project_workspace.unavailable_source")));
+        String background = (settings.background() == null ? UiMessages.text("editor.editor_project_workspace.flat_1azkp") : backgroundOptions().stream().filter(option -> option.source().equals(settings.background())).map(this::backgroundName).findFirst().orElse(UiMessages.text("editor.menu.editor_project_workspace.unavailable_source")));
         var rows = new java.util.ArrayList<>(List.of(new SettingRow(UiMessages.text("editor.editor_project_workspace.background_axpbv2"), background),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.liquid_11n8b4s"), (settings.waterHeight() == null ? UiMessages.text("editor.editor_project_workspace.off_1p3j") : UiMessages.text("editor.editor_project_workspace.water_1dmhvb"))),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.water_height_1lbg5tc"), (settings.waterHeight() == null ? UiMessages.text("editor.editor_project_workspace.disabled_5jsqzg") : settings.waterHeight().toString())),
@@ -407,6 +414,14 @@ public final class EditorProjectWorkspace {
         int bit = 1 << color;
         return (SourceStages.colorsInMotion(document.metadata().gameId(), document.metadata().settings())[line] & bit) != 0
                 && (com.openggf.level.LevelObjectArt.changedColors(document.level())[line] & bit) == 0;
+    }
+
+    /** The act a background belongs to, by the name the New project page gives it. */
+    private String backgroundName(com.openggf.game.modzone.ModLevelSettingsProvider.StockScrollOption option) {
+        var stock = host.currentModule().getGameService(StockActs.class);
+        var acts = stock == null ? List.<StockActs.Act>of() : stock.all().stream().filter(StockActs.Act::moving).toList();
+        return acts.stream().filter(act -> act.zone() == option.source().zone() && act.act() == option.source().act())
+                .map(act -> NewProjectScreen.name(act, acts)).findFirst().orElse(option.label());
     }
 
     public void stepSetting(int row, int direction) {
@@ -556,7 +571,7 @@ public final class EditorProjectWorkspace {
                         confirmDiscardRecovery(info);
                     }
                     @Override public void onQuickCreateTemplate(GameId game, EditorStarterTemplates.Template template) {
-                        beforeReplace(() -> createFromStarter(game, template, template.defaultName(),
+                        beforeReplace(() -> createFromStarter(game, null, template, template.defaultName(),
                                 problem -> hubProblem(template.defaultName(), problem)));
                     }
                 }));
@@ -801,50 +816,84 @@ public final class EditorProjectWorkspace {
         menu.onBack(this::openHub);
     }
 
-    /** New project with illustrated starting-point picture cards, host game tabs, and prefilled name. */
+    /** A new project: the game, the zone it looks like, its name and a starting point from picture cards. */
     public void openNewProjectWizard() {
         GameId initialGame = document != null ? document.metadata().gameId() : GameId.S2;
-        NewProjectScreen[] screenRef = new NewProjectScreen[1];
-        screenRef[0] = new NewProjectScreen(initialGame, (game, template, chosenName) ->
-                createFromStarter(game, template, chosenName,
-                        err -> { if (screenRef[0] != null) screenRef[0].setError(err); }),
-                this::openHub);
-        menu.showCustom(UiMessages.text("editor.welcome.new.title"), screenRef[0]);
+        String title = UiMessages.text("editor.welcome.new.title");
+        NewProjectScreen[] page = new NewProjectScreen[1];
+        page[0] = new NewProjectScreen(initialGame, startingPoints, (entries, selected, chosen) -> {
+            var actions = new ArrayList<EditorProjectMenu.Action>();
+            for (int i = 0; i < entries.size(); i++) {
+                int index = i;
+                actions.add(action(entries.get(i), () -> {
+                    chosen.accept(index);
+                    menu.showCustom(title, page[0]);
+                }));
+            }
+            menu.showActions(UiMessages.text("editor.welcome.new.choose_zone"), actions, selected);
+            menu.onBack(() -> menu.showCustom(title, page[0]));
+        }, (game, look, template, chosenName) -> createFromStarter(game, look, template, chosenName, page[0]::setError), this::openHub);
+        menu.showCustom(title, page[0]);
     }
 
-    private void createFromStarter(GameId game, EditorStarterTemplates.Template template, String chosenName,
+    /** @param look the act whose look it takes or that is copied; null for the first one */
+    private void createFromStarter(GameId game, StockActs.Act look, EditorStarterTemplates.Template template, String chosenName,
             java.util.function.Consumer<String> onError) {
-        if (template == EditorStarterTemplates.Template.STOCK_COPY) {
-            chooseStockCopySource(game, chosenName);
+        if (template == EditorStarterTemplates.Template.STOCK_COPY && look == null) {
+            chooseStage(game, chosenName);
             return;
         }
+        int zone = look == null ? 0 : look.zone(), act = look == null ? 0 : look.act();
         welcomeIo("editor.welcome.error.create_failed", onError, () -> {
             var module = host.selectGame(game);
-            Level rawLibrary = loadLibrary(module, 0, 0);
-            EditorProjectDocument created = EditorStarterTemplates.build(
-                    module, rawLibrary, 0, 0, host.sourceFingerprint(), template, chosenName);
-            replaceDocument(created);
-            menu.close();
-            tour.ensureStartedForNewSession();
+            if (template == EditorStarterTemplates.Template.STOCK_COPY) copyStage(module, zone, act, chosenName, this::openNewProjectWizard);
+            else begin(EditorStarterTemplates.build(
+                    module, loadLibrary(module, zone, act), zone, act, host.sourceFingerprint(), template, chosenName));
         });
     }
 
-    private void chooseStockCopySource(GameId game, String name) {
+    private void begin(EditorProjectDocument created) throws IOException {
+        replaceDocument(created);
+        menu.close();
+        tour.ensureStartedForNewSession();
+    }
+
+    /** Copies an act; says so first when it only works in its own game and a fresh level takes its place. */
+    private void copyStage(GameModule module, int zone, int act, String name, Runnable another) throws IOException {
+        var result = EditorStarterTemplates.buildPlayableStockCopy(
+                module, loadLibrary(module, zone, act), zone, act, host.sourceFingerprint(), name);
+        if (result.outcome() != EditorStarterTemplates.StockCopyOutcome.FRESH) {
+            begin(result.document());
+            return;
+        }
+        String stage = adoptedName(module, zone, act);
+        menu.showActions(UiMessages.text("editor.welcome.stock_copy.fresh_title"), List.of(
+                action(UiMessages.text("editor.welcome.stock_copy.fresh_confirm"),
+                        UiMessages.text("editor.welcome.stock_copy.fresh_confirm_note", Map.of("stage", stage)),
+                        () -> io(() -> begin(result.document()))),
+                action(UiMessages.text("editor.welcome.stock_copy.fresh_choose_other"),
+                        UiMessages.text("editor.welcome.stock_copy.fresh_choose_other_note"), another)));
+        menu.setSubtitle(UiMessages.text("editor.welcome.stock_copy.fresh_subtitle", Map.of("stage", stage)));
+        menu.onBack(another);
+    }
+
+    /** The stages of a game that are read from its own disc, zone by zone. */
+    private void chooseStage(GameId game, String name) {
         io(() -> {
             var module = host.selectGame(game);
             var zones = module.getZoneRegistry();
             var choices = new ArrayList<EditorProjectMenu.Action>();
             for (int z = 0; z < zones.getZoneCount(); z++) {
                 int zone = z;
-                choices.add(action(zones.getZoneName(zone), () -> chooseStockCopyAct(module, zone, name)));
+                choices.add(action(zones.getZoneName(zone), () -> chooseStage(module, zone, name)));
             }
-            menu.showActions(UiMessages.text("editor.editor_project_workspace.choose_asset_library_1dj61r6"), choices);
+            menu.showActions(UiMessages.text("editor.welcome.new.choose_zone"), choices);
             menu.setSubtitle(UiMessages.text("editor.welcome.template.stock_copy_note"));
             menu.onBack(this::openNewProjectWizard);
         });
     }
 
-    private void chooseStockCopyAct(GameModule module, int zone, String name) {
+    private void chooseStage(GameModule module, int zone, String name) {
         var choices = new ArrayList<EditorProjectMenu.Action>();
         var nativeHost = module.getGameService(NativeProjectHost.class);
         for (int a = 0; a < module.getZoneRegistry().getActCount(zone); a++) {
@@ -852,33 +901,10 @@ public final class EditorProjectWorkspace {
             String label = nativeHost == null
                     ? UiMessages.text("editor.editor_project_workspace.act_1ffngk1", Map.of("value0", String.valueOf(a + 1)))
                     : nativeHost.stageLabel(zone, act);
-            choices.add(action(label, () -> io(() -> {
-                var result = EditorStarterTemplates.buildPlayableStockCopy(
-                        module, loadLibrary(module, zone, act), zone, act, host.sourceFingerprint(), name);
-                if (result.outcome() == EditorStarterTemplates.StockCopyOutcome.FRESH) {
-                    String stage = adoptedName(module, zone, act);
-                    menu.showActions(UiMessages.text("editor.welcome.stock_copy.fresh_title"), List.of(
-                            action(UiMessages.text("editor.welcome.stock_copy.fresh_confirm"),
-                                    UiMessages.text("editor.welcome.stock_copy.fresh_confirm_note", Map.of("stage", stage)),
-                                    () -> io(() -> {
-                                        replaceDocument(result.document());
-                                        menu.close();
-                                        tour.ensureStartedForNewSession();
-                                    })),
-                            action(UiMessages.text("editor.welcome.stock_copy.fresh_choose_other"),
-                                    UiMessages.text("editor.welcome.stock_copy.fresh_choose_other_note"),
-                                    () -> chooseStockCopyAct(module, zone, name))));
-                    menu.setSubtitle(UiMessages.text("editor.welcome.stock_copy.fresh_subtitle", Map.of("stage", stage)));
-                    menu.onBack(() -> chooseStockCopyAct(module, zone, name));
-                    return;
-                }
-                replaceDocument(result.document());
-                menu.close();
-                tour.ensureStartedForNewSession();
-            })));
+            choices.add(action(label, () -> io(() -> copyStage(module, zone, act, name, () -> chooseStage(module, zone, name)))));
         }
         menu.showActions(module.getZoneRegistry().getZoneName(zone), choices);
-        menu.onBack(() -> chooseStockCopySource(module.getGameId(), name));
+        menu.onBack(() -> chooseStage(module.getGameId(), name));
     }
 
     /** Runs the unified Level Check (playability + share checks) and lets the creator jump to and flash any spot. */
@@ -927,7 +953,7 @@ public final class EditorProjectWorkspace {
             actions.add(action(UiMessages.text("editor.editor_project_workspace.import_art_1w396dk"), UiMessages.text("editor.menu.editor_project_workspace.add_tiles_from_a_png_and_sheet_yaml"), this::importArtForm));
             actions.add(importLevel);
         }
-        actions.add(action(UiMessages.text("editor.editor_project_workspace.new_blank_level_12gxxco"), UiMessages.text("editor.menu.editor_project_workspace.choose_a_game_zone_and_act_to_start_from"), () -> beforeReplace(this::chooseGame)));
+        actions.add(action(UiMessages.text("editor.welcome.new.title"), UiMessages.text("editor.menu.editor_project_workspace.choose_a_game_zone_and_act_to_start_from"), () -> beforeReplace(this::openNewProjectWizard)));
         actions.add(action(UiMessages.text("editor.editor_project_workspace.open_project_10m6ezn"), UiMessages.text("editor.menu.editor_project_workspace.load_a_saved_ogfproject_file"), () -> beforeReplace(() -> openProjectForm(null))));
         if (document == null) actions.add(importLevel);
         if (document == null && host.nativeLayoutAvailable())
@@ -1004,76 +1030,6 @@ public final class EditorProjectWorkspace {
         imported.setCreations(com.openggf.level.LevelCreations.library(level));
         imported.setLooks(com.openggf.level.LevelCreations.looks(level));
         return imported;
-    }
-
-    private void chooseGame() {
-        menu.showActions(UiMessages.text("editor.editor_project_workspace.choose_project_game_1w6dj36"), List.of(
-                action(UiMessages.text("editor.editor_project_workspace.sonic_1_1t0f5st"), () -> chooseSource(GameId.S1)),
-                action(UiMessages.text("editor.editor_project_workspace.sonic_2_1t0f5su"), () -> chooseSource(GameId.S2)),
-                action(UiMessages.text("editor.editor_project_workspace.sonic_3_knuckles_138eayj"), () -> chooseSource(GameId.S3K)),
-                action(UiMessages.text("editor.project.sonic_cd"), () -> chooseSource(GameId.SCD))));
-    }
-
-    private void chooseSource(GameId game) {
-        io(() -> {
-            var module = host.selectGame(game);
-            var zones = module.getZoneRegistry();
-            var choices = new ArrayList<EditorProjectMenu.Action>();
-            for (int z = 0; z < zones.getZoneCount(); z++) {
-                int zone = z;
-                choices.add(action(zones.getZoneName(zone), () -> chooseAct(module, zone)));
-            }
-            menu.showActions(UiMessages.text("editor.editor_project_workspace.choose_asset_library_1dj61r6"), choices);
-            menu.setSubtitle(UiMessages.text("editor.editor_project_workspace.the_new_layout_uses_this_level_s_decoded_art_99swgh"));
-        });
-    }
-
-    private void chooseAct(GameModule module, int zone) {
-        var choices = new ArrayList<EditorProjectMenu.Action>();
-        for (int a = 0; a < module.getZoneRegistry().getActCount(zone); a++) {
-            int act = a;
-            var nativeHost = module.getGameService(com.openggf.game.internal.NativeProjectHost.class);
-            String label = nativeHost == null ? UiMessages.text("editor.editor_project_workspace.act_1ffngk1", Map.of("value0", String.valueOf((a + 1))))
-                    : nativeHost.stageLabel(zone, act);
-            choices.add(action(label, () -> newLevelForm(module, zone, act)));
-        }
-        menu.showActions(module.getZoneRegistry().getZoneName(zone), choices);
-    }
-
-    private void newLevelForm(GameModule module, int zone, int act) {
-        if (module.getGameService(com.openggf.game.internal.NativeProjectHost.class) != null) {
-            menu.showForm(UiMessages.text("editor.project.from_native_stage"), List.of(text("name", UiMessages.text("editor.editor_project_workspace.name_1fvl7"), "New Level")),
-                    UiMessages.text("editor.editor_project_workspace.create_level_3ua2yo"), values -> io(() -> {
-                        adoptLoadedLevel(module, loadLibrary(module, zone, act), zone, act);
-                        document.setMetadata(document.metadata().withName(values.get("name")));
-                    }));
-            menu.setSubtitle(UiMessages.text("editor.project.native_dimensions"));
-            return;
-        }
-        menu.showForm(UiMessages.text("editor.editor_project_workspace.new_blank_level_12gxxco"), List.of(text("name", UiMessages.text("editor.editor_project_workspace.name_1fvl7"), "New Level"),
-                integer("width", UiMessages.text("editor.editor_project_workspace.width_in_blocks_1693i07"), 16), integer("height", UiMessages.text("editor.editor_project_workspace.height_in_blocks_pvahc8"), 8)),
-                UiMessages.text("editor.editor_project_workspace.create_level_3ua2yo"), values -> io(() -> {
-                    Level rawLibrary = loadLibrary(module, zone, act);
-                    Level library = com.openggf.level.LevelObjectArt.authoringLibrary(rawLibrary, module.getObjectArtProvider());
-                    var blank = EditorProjectLevel.blank(library, number(values, "width"), number(values, "height"));
-                    ModObjectZoneSet family = module.getGameId() == GameId.S3K
-                            ? ModObjectZoneSet.valueOf((library instanceof Sonic3kLevel nativeLevel
-                                    ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(library.getZoneIndex())).name()) : null;
-                    // Native bounds limit camera origins; the canvas includes the final viewport/runway.
-                    int maxX = Math.max(0, blank.getMap().getWidth() * blank.getBlockPixelSize() - 320);
-                    int maxY = Math.max(0, blank.getMap().getHeight() * blank.getBlockPixelSize() - 224);
-                    var metadata = new EditorProjectMetadata(module.getGameId(), values.get("name"), zone, act,
-                            host.sourceFingerprint(), Math.min(64, maxX), Math.min(64, maxY), 0, maxX, 0, maxY,
-                            exportMusic(module.getZoneRegistry().getMusicReference(zone, act)), family,
-                            SourceStages.settings(module, library, zone, act, false));
-                    SourceStages.settleColors(blank, metadata);
-                    var doc = EditorProjectDocument.create(metadata, blank);
-                    var updatedMeta = EditorStarterTemplates.applyZoneBackground(
-                            module, rawLibrary, library, zone, act, doc.level(), doc.metadata());
-                    doc.setMetadata(updatedMeta);
-                    replaceDocument(doc);
-                    host.status((blank.blankLibraryNotice().isEmpty() ? UiMessages.text("editor.editor_project_workspace.created_place_terrain_and_set_the_level_start_before_pl_1x84vrm", Map.of("value0", String.valueOf(metadata.name()))) : blank.blankLibraryNotice()));
-                }));
     }
 
     private void cloneCurrent() {

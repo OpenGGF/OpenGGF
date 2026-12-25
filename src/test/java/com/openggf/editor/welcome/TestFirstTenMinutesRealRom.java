@@ -377,13 +377,13 @@ class TestFirstTenMinutesRealRom {
         injectTempWorkspace(engine, temp.resolve("s1-copy-projects"), temp.resolve("s1-copy-hub"));
         var ws = engine.getEditorProjectWorkspace();
         ws.openHub();
-        // Quick-pick STOCK_COPY on Sonic 1 through the New Project / Hub flow:
-        var chooseMethod = EditorProjectWorkspace.class.getDeclaredMethod("chooseStockCopySource", GameId.class, String.class);
-        chooseMethod.setAccessible(true);
-        chooseMethod.invoke(ws, GameId.S1, "Green Hill Copy");
-        assertTrue(ws.menu().isOpen());
-        ws.menu().runAction(0); // Zone 0: Green Hill Zone
-        ws.menu().runAction(0); // Act 1 -> MUST stop and explain BEFORE replacing with a fresh flat level!
+        // The copy card of the New project page, with Sonic 1 and its first act.
+        var keys = new InputHandler();
+        ws.openNewProjectWizard();
+        press(ws, keys, GLFW_KEY_Q);
+        var page = (NewProjectScreen) ws.menu().customPage();
+        for (int i = 0; i < 6 && page.selectedTemplate() != EditorStarterTemplates.Template.STOCK_COPY; i++) press(ws, keys, GLFW_KEY_RIGHT);
+        press(ws, keys, GLFW_KEY_ENTER); // MUST stop and explain BEFORE replacing with a fresh flat level!
         assertNull(ws.document(), "Loop act must NOT be replaced before the creator confirms");
         assertEquals(com.openggf.i18n.UiMessages.text("editor.welcome.stock_copy.fresh_title"), ws.menu().title());
         assertTrue(ws.menu().detailsText().toLowerCase(java.util.Locale.ROOT).contains("green hill"),
@@ -404,6 +404,19 @@ class TestFirstTenMinutesRealRom {
         assertNotNull(ws.document(), "Confirming the notice must open the fresh GHZ-styled level");
         assertTrue(ws.document().isStartedFromTemplate());
 
+        // 1C. A starting point in the zone that is picked on the page.
+        ws.openNewProjectWizard();
+        press(ws, keys, GLFW_KEY_UP, GLFW_KEY_UP, GLFW_KEY_RIGHT, GLFW_KEY_ENTER);
+        assertEquals("Choose a zone", ws.menu().title());
+        assertEquals("Marble", ws.menu().actionEntries().get(ws.menu().selectedIndex()).label());
+        press(ws, keys, GLFW_KEY_DOWN, GLFW_KEY_ENTER);
+        assertEquals("New project", ws.menu().title());
+        assertEquals("Spring Yard", ((NewProjectScreen) ws.menu().customPage()).selectedLook().name());
+        press(ws, keys, GLFW_KEY_DOWN, GLFW_KEY_DOWN, GLFW_KEY_ENTER);
+        assertFalse(ws.menu().isOpen());
+        assertEquals(2, ws.document().metadata().sourceZone());
+        assertEquals(2, ws.document().metadata().settings().background().zone());
+
         // 2. Loop-free Sonic 1 act (Marble Zone Act 1) copies cleanly without falling back to FRESH.
         Level rawMz1 = loadStockLevel(module, dataSource, 1, 0);
         var mzResult = EditorStarterTemplates.buildPlayableStockCopy(
@@ -421,7 +434,7 @@ class TestFirstTenMinutesRealRom {
                 approachX, approachY, authoredGhz1.getMinX(), authoredGhz1.getMaxX(),
                 authoredGhz1.getMinY(), authoredGhz1.getMaxY(),
                 new FullLevelExporter.ExportMusic.Stock(0x81), null,
-                EditorStarterTemplates.resolveStarterSettings(module, 0, 0));
+                com.openggf.editor.project.SourceStages.settings(module, authoredGhz1, 0, 0, true));
         EditorProjectDocument flattenedDoc = EditorProjectDocument.cloneLevel(flattenedMeta, flattenedView);
         flattenedDoc.leaveOut(s -> s.objectKey() == null && !SourceStages.works(module, null, SourceStages.of(flattenedDoc), s.objectId()));
         Path flattenedJar = temp.resolve("s1-flattened-ghz1.jar");
@@ -817,6 +830,17 @@ class TestFirstTenMinutesRealRom {
         libSession.getCamera().setFocusedSprite(player);
         libSession.getLevelManager().loadZoneAndAct(zone, act, LevelLoadMode.PREVIEW_CAPTURE);
         return libSession.getLevelManager().getCurrentLevel();
+    }
+
+    private static void press(EditorProjectWorkspace workspace, InputHandler input, int... keys) {
+        for (int key : keys) {
+            input.handleKeyEvent(key, GLFW_PRESS);
+            input.refreshLogicalSnapshot();
+            workspace.update(input);
+            input.update();
+            input.handleKeyEvent(key, GLFW_RELEASE);
+            input.update();
+        }
     }
 
     private static void injectTempWorkspace(Engine engine, Path projectsDir, Path hubRoot) throws Exception {

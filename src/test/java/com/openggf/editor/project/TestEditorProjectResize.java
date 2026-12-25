@@ -143,7 +143,7 @@ class TestEditorProjectResize {
         assertEquals(4 * size - 320, resized.metadata().maxX());
         assertEquals(4 * size - 224, resized.metadata().maxY());
 
-        // This is the same zero-clipped metadata used by New blank level.
+        // This is the same zero-clipped metadata of a level no larger than the screen.
         var tinyLevel = EditorProjectLevel.blank(source, 1, 1);
         var tinyMetadata = TestEditorProjects.metadata(game, tinyLevel)
                 .withBounds(0, Math.max(0, size - 320), 0, Math.max(0, size - 224));

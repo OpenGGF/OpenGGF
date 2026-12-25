@@ -440,7 +440,7 @@ class TestEditorProjectWorkspace {
     private FaultingHost start(GameId game) throws Exception {
         fixture = Fixture.open(game);
         var host = new FaultingHost(fixture);
-        createBlank(host.workspace, fixture.input, game, "Workspace " + game.code());
+        createBlank(host.workspace, fixture, "Workspace " + game.code());
         assertTrue(host.controller.isModified(), "new documents are dirty before their first save");
         authorCourse(host.workspace.document(), host.controller, game);
         return host;
@@ -473,7 +473,7 @@ class TestEditorProjectWorkspace {
         choose(host.workspace, fixture.input, 0);
         assertEquals("Unsaved native edits", host.workspace.menu().title());
         choose(host.workspace, fixture.input, 2);
-        assertEquals("Choose project game", host.workspace.menu().title());
+        assertEquals("New project", host.workspace.menu().title());
     }
 
     @Test

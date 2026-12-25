@@ -129,7 +129,7 @@ class TestEditorWelcomePictures {
 
                             // 3. New Project (visual picture cards, Sonic 1 showing separate S1 note)
                             captureResponsive(menuRenderer, w, h, menu -> menu.showCustom("New",
-                                    new NewProjectScreen(GameId.S1, (g, t, n) -> { }, null)),
+                                    new NewProjectScreen(GameId.S1, TestNewProjectZones.WITHOUT_ROM, (zones, at, chosen) -> { }, (g, zone, t, n) -> { }, null)),
                                     "new-project-" + suffix);
 
                             // 4. Saved Versions (thumbnails + relative time + change diffs)
