@@ -239,7 +239,8 @@ class TestEditorLibrary extends EditorCanvasTestBase {
         controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
         select(1, 0, 2, 0);
         saveStamp("Step");
-        ProjectShelf shelf = shelf().togglingObject("#26").usedObject("openggf:warp").togglingBlock(7).usedBlock(3);
+        ProjectShelf shelf = shelf().togglingObject("#26").usedObject("openggf:warp").togglingBlock(7).usedBlock(3)
+                .withLocked(new PlacementSelection(Set.of(4, 700), Set.of(0)));
         assertEquals(shelf, ProjectShelfJson.parse(ProjectShelfJson.toJson(shelf)));
         List<java.util.function.Consumer<ObjectNode>> damage = List.of(
                 root -> root.put("extra", 1),
@@ -249,6 +250,8 @@ class TestEditorLibrary extends EditorCanvasTestBase {
                 root -> ((com.fasterxml.jackson.databind.node.ArrayNode) root.get("stamps").get(0).get("terrain").get("blocks")).remove(0),
                 root -> ((com.fasterxml.jackson.databind.node.ArrayNode) root.get("stamps").get(0).get("terrain").get("artwork")).remove(0),
                 root -> ((com.fasterxml.jackson.databind.node.ArrayNode) root.get("favouriteBlocks")).add(256),
+                root -> ((com.fasterxml.jackson.databind.node.ArrayNode) root.get("locked").get("objects")).add(4),
+                root -> ((ObjectNode) root.get("locked")).remove("rings"),
                 root -> root.set("stamps", root.get("stamps").deepCopy().isArray() ? twice(root.get("stamps").get(0)) : null));
         for (int i = 0; i < damage.size(); i++) {
             ObjectNode json = ProjectShelfJson.toJson(shelf);

@@ -267,6 +267,7 @@ public final class EditorCommandPalette {
         d.add(new Descriptor(EditorInputHandler.Action.ADD_TO_SELECTION, "editor.canvas.action.add_to_selection", g, "A", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.SELECT_ALL_PLACEMENTS, "editor.canvas.action.select_all", g, "Ctrl+A", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.DUPLICATE_SELECTION, "editor.canvas.action.duplicate", g, "Ctrl+D", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_LOCK, "editor.canvas.action.lock", g, "Ctrl+L", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.EDIT_PICTURE, "editor.canvas.action.edit_picture", g, "Enter", Context.PLACEMENT_NO_PASTE_PREVIEW));
         d.add(new Descriptor(EditorInputHandler.Action.NEXT_RING_TOOL, "editor.canvas.action.next_ring_tool", g, "N", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.RING_SPACING_UP, "editor.canvas.action.ring_spacing_up", g, "]", Context.PLACEMENT_MODE));
@@ -288,6 +289,10 @@ public final class EditorCommandPalette {
         d.add(new Descriptor(EditorInputHandler.Action.ZOOM_OUT, "editor.action.zoom_out", g, "Ctrl+-", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.RESET_CANVAS_ZOOM, "editor.menu.action.reset_canvas_zoom", g, "Ctrl+0", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.TOGGLE_FULL_VIEW, "editor.canvas.action.full_view", g, "F", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.SHOW_OR_HIDE_OBJECTS, "editor.canvas.action.hide_objects", g, "", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.SHOW_OR_HIDE_RINGS, "editor.canvas.action.hide_rings", g, "", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.SHOW_OR_HIDE_MARKS, "editor.canvas.action.hide_marks", g, "", Context.ANY));
+        d.add(new Descriptor(EditorInputHandler.Action.BRING_EVERYTHING_BACK, "editor.canvas.action.bring_back", g, "Ctrl+Shift+L", Context.ANY));
         g = Group.PROJECT;
         d.add(new Descriptor(EditorInputHandler.Action.SAVE, "editor.editor_hud.save_project_1tfh0gm", g, "Ctrl+S", Context.ANY));
         d.add(new Descriptor(EditorInputHandler.Action.EXPORT, "editor.editor_hud.export_level_zarsqg", g, "Ctrl+Shift+E", Context.ANY));

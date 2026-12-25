@@ -3,6 +3,7 @@ package com.openggf.editor.canvas;
 import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.selection.EditorPlacements;
 import com.openggf.editor.selection.EditorPlacements.Box;
+import com.openggf.editor.selection.PlacementFilter;
 import com.openggf.level.LevelObjectArt;
 import com.openggf.level.MutableLevel;
 import com.openggf.level.objects.ObjectSpawn;
@@ -34,14 +35,14 @@ public final class PlacementHitTester {
     private Object sizesArt;
     private EditorStockObjectPalette sizesPalette;
 
-    /** Nearest thing at a point. {@code grip} is how close, in world pixels, a handle or line answers. */
+    /** Nearest thing at a point that {@code reach} allows. {@code grip} is how close, in world pixels, a handle or line answers. */
     public CanvasHit at(MutableLevel level, EditorStockObjectPalette palette, int x, int y, float grip,
-                        boolean objects, boolean rings, ObjectSpawn selected, LevelMarks marks) {
+                        boolean objects, boolean rings, PlacementFilter reach, ObjectSpawn selected, LevelMarks marks) {
         if (selected != null && EditorPlacements.isRegion(selected)) {
             CanvasHit.Handle handle = handle(EditorPlacements.authoredBox(selected), x, y, grip);
             if (handle != null) return new CanvasHit(CanvasHit.Kind.REGION_HANDLE, selected.layoutIndex(), handle);
         }
-        CanvasHit placement = placement(level, palette, x, y, grip, objects, rings, selected);
+        CanvasHit placement = placement(level, palette, x, y, grip, objects, rings, reach, selected);
         if (placement != null) return placement;
         if (marks == null) return null;
         if (marks.start().contains(x, y)) return new CanvasHit(CanvasHit.Kind.START, -1, null);
@@ -51,7 +52,7 @@ public final class PlacementHitTester {
     }
 
     private CanvasHit placement(MutableLevel level, EditorStockObjectPalette palette, int x, int y, float grip,
-                                boolean objects, boolean rings, ObjectSpawn selected) {
+                                boolean objects, boolean rings, PlacementFilter reach, ObjectSpawn selected) {
         long best = Long.MAX_VALUE;
         CanvasHit.Kind kind = null;
         int id = -1;
@@ -59,7 +60,7 @@ public final class PlacementHitTester {
             int dx = (short) (ring.x() - x), dy = (short) (ring.y() - y);
             if (Math.abs(dx) > RING_REACH || Math.abs(dy) > RING_REACH) continue;
             long distance = (long) dx * dx + dy * dy;
-            if (distance < best) { best = distance; kind = CanvasHit.Kind.RING; id = ring.placementId(); }
+            if (distance < best && reach.reaches(ring)) { best = distance; kind = CanvasHit.Kind.RING; id = ring.placementId(); }
         }
         if (objects) for (ObjectSpawn object : level.getObjects()) {
             boolean region = EditorPlacements.isRegion(object);
@@ -77,7 +78,7 @@ public final class PlacementHitTester {
                 // Of two pictures under the pointer the smaller one is the harder to reach any other way.
                 rank = 1L << 20 | (long) size.width() * size.height();
             }
-            if (rank >= best || level.ringObjectPlacementMapping().containsKey(object)) continue;
+            if (rank >= best || !reach.reaches(object) || level.ringObjectPlacementMapping().containsKey(object)) continue;
             best = rank;
             kind = CanvasHit.Kind.OBJECT;
             id = object.layoutIndex();

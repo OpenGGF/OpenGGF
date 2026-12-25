@@ -176,10 +176,52 @@ final class EditorHudPainter implements AutoCloseable {
 
     /** With the bars hidden, a mouse near the top of the window finds the button that brings them back. */
     private void offerBars(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud) {
+        hud.pointerOnLimits = false;
+        if (hud.controller().reach().limited()) limits(c, 4, true, hud);
         if (!hud.pointerAtTop()) return;
         String label = UiMessages.text("editor.canvas.plate.show_bars");
         float w = plateWidth("F", label);
         live(plate(c, (layout.width() - w) / 2, w, "F", label), hud, EditorHud.Bar.SHOW_BARS);
+    }
+
+    /**
+     * Says that something is hidden or locked, for as long as it is; a click brings everything back.
+     * A crossed-out eye stands before the hidden kinds and a padlock before the number of locked things.
+     * Returns the next free x.
+     */
+    private float limits(EditorHudCanvas c, float x, boolean brief, EditorHud hud) {
+        var reach = hud.controller().reach();
+        String hidden = brief ? "" : hiddenKinds(reach);
+        float w = limitsWidth(hud, brief), h = chipHeight();
+        Rect area = new Rect(x, CHIP_CENTRE - h / 2, w, h);
+        boolean lit = hud.pointerOnLimits = live(area, hud, EditorHud.Bar.BRING_BACK);
+        c.pill(area.x(), area.y(), area.w(), area.h(), lit ? PANEL_HIGHLIGHT : PANEL_RAISED, 1);
+        float at = x + 6;
+        if (!reach.hidden().isEmpty()) {
+            c.mask(EditorHudGlyphs.HIDDEN, at, CHIP_CENTRE - 5.5f, GOLD, 1);
+            at += EditorHudGlyphs.HIDDEN.w() + 4;
+            if (!hidden.isEmpty()) {
+                c.middleText(hidden, at, CHIP_CENTRE, Size.BODY, TEXT, 1);
+                at += EditorHudCanvas.textWidth(hidden, Size.BODY) + 6;
+            }
+        }
+        if (reach.lockedCount() > 0) {
+            c.mask(EditorHudGlyphs.LOCKED, at, CHIP_CENTRE - 5, GOLD, 1);
+            c.middleText(Integer.toString(reach.lockedCount()), at + EditorHudGlyphs.LOCKED.w() + 4, CHIP_CENTRE, Size.BODY, TEXT, 1);
+        }
+        return area.right() + CHIP_GAP;
+    }
+
+    private static float limitsWidth(EditorHud hud, boolean brief) {
+        var reach = hud.controller().reach();
+        float w = 8;
+        if (!reach.hidden().isEmpty()) w += EditorHudGlyphs.HIDDEN.w() + 4 + (brief ? 0 : EditorHudCanvas.textWidth(hiddenKinds(reach), Size.BODY) + 6);
+        if (reach.lockedCount() > 0) w += EditorHudGlyphs.LOCKED.w() + 4 + EditorHudCanvas.textWidth(Integer.toString(reach.lockedCount()), Size.BODY) + 4;
+        return w;
+    }
+
+    private static String hiddenKinds(com.openggf.editor.canvas.EditorReach reach) {
+        return tag(String.join(", ", reach.hidden().stream().map(EditorHud::name).toList()));
     }
 
     /** Makes a part of the top bar clickable; true while the pointer is on it. */
@@ -215,7 +257,6 @@ final class EditorHudPainter implements AutoCloseable {
                 x += 10;
             }
         }
-        topBarFreeLeft = x + 6;
         boolean modified = controller.isModified();
         Chip saved = Chip.of(modified ? UiMessages.text("editor.editor_hud_painter.unsaved_mxocq6") : UiMessages.text("editor.editor_hud_painter.saved_1bfcyv"), modified ? GOLD : GOOD, true);
         Chip layer = Chip.of(controller.activeLayer() == 0 ? UiMessages.text("editor.editor_hud_painter.fg_1q9") : UiMessages.text("editor.editor_hud_painter.bg_1mt"), TEXT, false);
@@ -230,6 +271,14 @@ final class EditorHudPainter implements AutoCloseable {
         // What is most worth knowing keeps its place; the rest goes, last first, when the window is too narrow for all.
         float room = bar.w() - 6 - x;
         room -= saved.width() + CHIP_GAP;
+        hud.pointerOnLimits = false;
+        if (controller.reach().limited()) {
+            // In words when the usual chips still fit beside it, else as signs; it is never left out.
+            boolean brief = room < limitsWidth(hud, false) + mode.width() + layer.width() + zoom.width() + 4 * CHIP_GAP;
+            room -= limitsWidth(hud, brief) + CHIP_GAP;
+            x = limits(c, x, brief, hud);
+        }
+        topBarFreeLeft = x + 6;
         if (room < mode.width() + CHIP_GAP) mode = null; else room -= mode.width() + CHIP_GAP;
         if (room < layer.width() + CHIP_GAP) layer = null; else room -= layer.width() + CHIP_GAP;
         if (solid != null) { if (room < solid.width() + CHIP_GAP) solid = null; else room -= solid.width() + CHIP_GAP; }
@@ -1171,7 +1220,8 @@ final class EditorHudPainter implements AutoCloseable {
         }
         float hubW = tileW, hubH = Math.max(30, labelH + detailH + 6);
         c.panel(cx - hubW / 2f, cy - hubH / 2f, hubW, hubH, PANEL, 1);
-        c.middleText(UiMessages.text("editor.editor_hud_painter.tools_1bmu9n"), cx - EditorHudCanvas.textWidth(UiMessages.text("editor.editor_hud_painter.tools_1bmu9n"), Size.SMALL) / 2f, cy - labelH / 2f - 2, Size.SMALL, TEXT_FAINT, 1);
+        String title = com.openggf.game.MenuStyle.pageText(UiMessages.text(hud.reachWheel ? "editor.canvas.wheel.reach" : "editor.editor_hud_painter.tools_1bmu9n"), (int) hubW - 6, Size.SMALL.scale, (int) hud.tick);
+        c.middleText(title, cx - EditorHudCanvas.textWidth(title, Size.SMALL) / 2f, cy - labelH / 2f - 2, Size.SMALL, TEXT_FAINT, 1);
         if (hud.wheelSlot >= 0 && hud.wheelSlot < count) {
             var chosen = items.get(hud.wheelSlot);
             String name = com.openggf.game.MenuStyle.pageText(brief && !chosen.detail().isBlank() ? chosen.detail() : chosen.label(), (int) hubW - 6, size.scale, (int) hud.tick);

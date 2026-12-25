@@ -4,6 +4,7 @@ import com.openggf.control.MenuRepeat;
 import com.openggf.editor.EditorHierarchyDepth;
 import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.canvas.CanvasText;
+import com.openggf.editor.canvas.EditorReach;
 import com.openggf.editor.hud.EditorHud.Modal;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.AfterEach;
@@ -90,6 +91,34 @@ class TestEditorHudPointer extends EditorCanvasTestBase {
         point(20, 10);
         bar(EditorHud.Bar.SHOW_BARS);
         assertFalse(hud.chromeHidden());
+    }
+
+    @Test
+    void theSignOfHiddenAndLockedThingsStaysUntilAClickBringsThemBack() {
+        place(MONITOR, 200, 100);
+        draw();
+        assertTrue(hud.hits.stream().noneMatch(hit -> hit.kind() == EditorHud.HIT_BAR && hit.index() == EditorHud.Bar.BRING_BACK.ordinal()));
+        chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_L);
+        press(GLFW_KEY_W);
+        assertEquals(Modal.WHEEL, hud.modal);
+        click(EditorHud.HIT_WHEEL, 2);
+        assertEquals(Modal.WHEEL, hud.modal, "Several kinds can be hidden one after the other");
+        click(EditorHud.HIT_WHEEL, 3);
+        outside();
+        assertEquals(java.util.Set.of(EditorReach.Kind.RINGS, EditorReach.Kind.MARKS), controller.reach().hidden());
+
+        press(GLFW_KEY_F);
+        find(EditorHud.HIT_BAR, EditorHud.Bar.BRING_BACK.ordinal());
+        press(GLFW_KEY_F);
+        hover(EditorHud.HIT_BAR, EditorHud.Bar.BRING_BACK.ordinal());
+        draw();
+        String words = EditorCanvasInfo.line(hud).text();
+        assertTrue(words.contains("Rings, Level marks") && words.contains("1 thing"), words);
+        bar(EditorHud.Bar.BRING_BACK);
+        assertFalse(controller.reach().limited());
+        controller.undo();
+        assertEquals(1, controller.reach().lockedCount(), "Unlocking everything is a step like any other");
+        assertTrue(controller.reach().hidden().isEmpty());
     }
 
     @Test

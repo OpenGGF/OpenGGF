@@ -2,13 +2,17 @@ package com.openggf.editor.hud;
 
 import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.canvas.EditorCanvas;
+import com.openggf.editor.canvas.EditorReach;
 import com.openggf.editor.canvas.RingTool;
+import com.openggf.editor.project.EditorProjectStore;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.level.Block;
 import com.openggf.level.MutableLevel;
 import com.openggf.level.objects.ObjectSpawn;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Path;
 import java.util.List;
 
 import static com.openggf.control.PhysicalGamepad.*;
@@ -360,6 +364,109 @@ class TestEditorCanvasGestures extends EditorCanvasTestBase {
         press(GLFW_KEY_ESCAPE);
         mouse(GLFW_MOUSE_BUTTON_LEFT, false);
         assertEquals(List.of(monitor), objects());
+    }
+
+    @Test
+    void lockedThingsStayPutWhateverIsDoneAroundThem(@TempDir Path folder) throws Exception {
+        ObjectSpawn wall = place(MONITOR, 200, 60);
+        int steps = undoSteps();
+        chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_L);
+        assertEquals(steps + 1, undoSteps());
+        assertTrue(controller.placementSelection().isEmpty());
+        ObjectSpawn spring = place(SPRING, 204, 64);
+        ring(220, 60);
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        controller.objectPalette().setObjectId(SPRING);
+
+        // The spring stands on the locked wall and is what a drag takes hold of, from anywhere on the two.
+        point(200, 60);
+        assertEquals(spring.layoutIndex(), controller.canvas().hover().id());
+        point(140, 20);
+        mouse(GLFW_MOUSE_BUTTON_LEFT, true);
+        point(250, 110);
+        assertEquals(2, controller.canvas().boxedCount());
+        assertFalse(controller.canvas().boxes(wall));
+        mouse(GLFW_MOUSE_BUTTON_LEFT, false);
+        assertEquals(2, controller.placementSelection().size());
+        chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_A);
+        assertEquals(2, controller.placementSelection().size());
+        press(GLFW_KEY_DELETE);
+        assertEquals(List.of(wall), objects());
+        assertTrue(rings().isEmpty());
+
+        // Nothing but the locked wall is left here: no command takes it, and the help line says why.
+        point(201, 61);
+        press(GLFW_KEY_DELETE);
+        press(GLFW_KEY_G);
+        press(GLFW_KEY_I);
+        assertEquals(List.of(wall), objects());
+        assertEquals(EditorCanvas.Gesture.NONE, controller.canvas().gesture());
+        assertTrue(controller.placementSelection().isEmpty());
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        hud.toastFrames = 0;
+        assertTrue(EditorCanvasInfo.line(hud).text().startsWith(controller.objectName(wall)), EditorCanvasInfo.line(hud).text());
+
+        // The terrain below it can go without it.
+        controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
+        controller.setWorldCursor(new EditorCursorState(140, 20));
+        press(GLFW_KEY_F6);
+        press(GLFW_KEY_F6);
+        chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_X);
+        assertEquals(0, document.level().getMap().getValue(0, 1, 0));
+        assertEquals(List.of(wall), objects());
+        controller.undo();
+
+        Path file = folder.resolve("locks.ogfproject");
+        new EditorProjectStore().save(file, document);
+        assertFalse(document.isModified());
+        assertEquals(document.shelf().locked(), new EditorProjectStore().open(file).shelf().locked());
+
+        // The same keys unlock it again and leave it selected.
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        point(200, 60);
+        chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_L);
+        assertTrue(document.isModified());
+        assertEquals(wall, controller.selectedObjectSpawn());
+        press(GLFW_KEY_DELETE);
+        assertTrue(objects().isEmpty());
+    }
+
+    @Test
+    void aHiddenKindIsOutOfReachUntilItIsPlacedOrBroughtBackByPad() {
+        ObjectSpawn monitor = place(MONITOR, 200, 60);
+        ring(200, 60);
+        var objects = List.copyOf(document.level().getObjects());
+        var rings = List.copyOf(document.level().getRings());
+        controller.reach().toggle(EditorReach.Kind.RINGS);
+        controller.reach().toggle(EditorReach.Kind.MARKS);
+        controller.selectAllPlacements();
+        assertEquals(com.openggf.editor.selection.PlacementSelection.ofObject(monitor.layoutIndex()), controller.placementSelection());
+        controller.setWorldCursor(new EditorCursorState(64, 64));
+        assertNull(controller.canvas().hover(), "The start is hidden too");
+        assertEquals(objects, document.level().getObjects(), "Hiding changes nothing in the level");
+        assertEquals(rings, document.level().getRings());
+        ring(240, 60);
+        assertTrue(controller.reach().shows(EditorReach.Kind.RINGS));
+        assertEquals(1, controller.placementSelection().size());
+
+        // Tools, then Hide or lock, which is its last entry; the lock is at the top of that wheel.
+        press(() -> buttons[BUTTON_BACK] = true, () -> buttons[BUTTON_BACK] = false);
+        press(() -> buttons[BUTTON_DPAD_LEFT] = true, () -> buttons[BUTTON_DPAD_LEFT] = false);
+        press(() -> buttons[BUTTON_A] = true, () -> buttons[BUTTON_A] = false);
+        assertTrue(hud.reachWheel);
+        press(() -> buttons[BUTTON_DPAD_UP] = true, () -> buttons[BUTTON_DPAD_UP] = false);
+        press(() -> buttons[BUTTON_A] = true, () -> buttons[BUTTON_A] = false);
+        assertEquals(1, controller.reach().lockedCount());
+        assertEquals(EditorHud.Modal.NONE, hud.modal);
+        chordWithShift(GLFW_KEY_L);
+        assertFalse(controller.reach().limited());
+        assertNotNull(controller.canvas().hover());
+    }
+
+    private void chordWithShift(int key) {
+        key(GLFW_KEY_LEFT_SHIFT, true);
+        chord(GLFW_KEY_LEFT_CONTROL, key);
+        key(GLFW_KEY_LEFT_SHIFT, false);
     }
 
     @Test

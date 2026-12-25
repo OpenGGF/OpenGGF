@@ -5,6 +5,7 @@ import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.LevelEditorController;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMenu;
+import com.openggf.editor.selection.PlacementSelection;
 import com.openggf.game.MenuTextEditor;
 import com.openggf.i18n.UiMessages;
 
@@ -12,9 +13,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Stamps, favourites and recently used things of the level being edited. They live in the open
- * project; without one, favourites and recents last until another level is opened and stamps are
- * not available. Changes to stamps are undo steps.
+ * Stamps, favourites, recently used things and locks of the level being edited. They live in the open
+ * project; without one, all but the stamps last until another level is opened and stamps are not
+ * available. Changes to stamps and locks are undo steps.
  */
 public final class EditorShelf {
     private final LevelEditorController controller;
@@ -42,6 +43,17 @@ public final class EditorShelf {
     public void toggleFavouriteBlock(int block) { keep(contents().togglingBlock(block)); }
     public void used(EditorStockObjectPalette.Entry entry) { keep(contents().usedObject(entry.id())); }
     public void usedBlock(int block) { if (block >= 0 && block < 256) keep(contents().usedBlock(block)); }
+
+    // ------------------------------------------------------------------ locks
+
+    /** From now on exactly these placements are locked. */
+    public void lock(PlacementSelection locked) {
+        var before = contents().locked();
+        controller.executeCommand(new EditorCommand() {
+            @Override public void apply() { keep(contents().withLocked(locked)); }
+            @Override public void undo() { keep(contents().withLocked(before)); }
+        });
+    }
 
     // ------------------------------------------------------------------ stamps
 
