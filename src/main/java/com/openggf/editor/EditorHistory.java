@@ -59,4 +59,8 @@ public final class EditorHistory {
     public boolean hasUndoEntries() {
         return !undoStack.isEmpty();
     }
+
+    public boolean hasRedoEntries() {
+        return !redoStack.isEmpty();
+    }
 }
