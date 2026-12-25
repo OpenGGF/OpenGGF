@@ -208,6 +208,12 @@ class TestEditorHudPointer extends EditorCanvasTestBase {
         assertFalse(ringsOnTheMap());
         controller.reach().bringBack();
         assertTrue(ringsOnTheMap());
+
+        // Also when it changed while the page was closed.
+        press(GLFW_KEY_ESCAPE);
+        controller.reach().toggle(EditorReach.Kind.RINGS);
+        press(GLFW_KEY_W);
+        assertFalse(ringsOnTheMap());
     }
 
     private boolean ringsOnTheMap() {

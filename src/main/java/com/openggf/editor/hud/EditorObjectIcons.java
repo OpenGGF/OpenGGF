@@ -1,5 +1,7 @@
 package com.openggf.editor.hud;
 
+import com.openggf.editor.welcome.EditorWelcomeOverlayPainter;
+
 /** Small original pictures for things that have none of their own: the areas a player walks into, and a star. */
 final class EditorObjectIcons {
     private EditorObjectIcons() { }
@@ -165,7 +167,13 @@ final class EditorObjectIcons {
     /** A sign of one colour as large as fits. */
     static void icon(EditorHudCanvas c, String[] rows, float x, float y, float w, float h, int color) { draw(c, rows, x, y, w, h, 6, color); }
 
-    private static void draw(EditorHudCanvas c, String[] rows, float x, float y, float w, float h, int most, int color) {
+    static void icon(EditorWelcomeOverlayPainter.CanvasPort c, String[] rows, float x, float y, float w, float h, int color) { draw(c::rect, rows, x, y, w, h, 6, color); }
+
+    private interface Fill { void rect(float x, float y, float w, float h, int color, float alpha); }
+
+    private static void draw(EditorHudCanvas c, String[] rows, float x, float y, float w, float h, int most, int color) { draw(c::rect, rows, x, y, w, h, most, color); }
+
+    private static void draw(Fill c, String[] rows, float x, float y, float w, float h, int most, int color) {
         int scale = Math.clamp((int) Math.min(w / rows[0].length(), h / rows.length), 1, most);
         float left = Math.round(x + (w - rows[0].length() * scale) / 2), top = Math.round(y + (h - rows.length * scale) / 2);
         for (int row = 0; row < rows.length; row++) for (int from = rows[row].indexOf('X'), to; from >= 0; from = rows[row].indexOf('X', to)) {

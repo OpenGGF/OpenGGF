@@ -647,5 +647,44 @@
   "editor.desktop.fault.close": "Close the editor",
   "@editor.desktop.fault.close": {
     "description": "Button that ends the program after the editor has failed."
+  },
+  "editor.desktop.tour.enemy": "Choose {objects} at the top, pick an enemy in the library, then click in the level to place it.",
+  "@editor.desktop.tour.enemy": {
+    "description": "Guided tour step 3 in the desktop editor, on a card that points at the button {objects}",
+    "placeholders": {
+      "objects": {
+        "type": "String",
+        "description": "the button's label",
+        "example": "Objects"
+      }
+    }
+  },
+  "editor.desktop.tour.sprite": "Open {menu} at the top, choose {studio} and draw something of your own.",
+  "@editor.desktop.tour.sprite": {
+    "description": "Guided tour step 4 in the desktop editor, on a card that points at the menu {menu}",
+    "placeholders": {
+      "menu": {
+        "type": "String",
+        "description": "the menu's name in the menu bar",
+        "example": "Workspaces"
+      },
+      "studio": {
+        "type": "String",
+        "description": "the entry in that menu",
+        "example": "Sprite Studio"
+      }
+    }
+  },
+  "editor.desktop.tour.sprite_here": "Choose something to start from and draw a sprite of your own.",
+  "@editor.desktop.tour.sprite_here": {
+    "description": "Guided tour step 4 in the desktop editor once the Sprite Studio is open"
+  },
+  "editor.desktop.tour.share": "Press the marked button at the top to share your level.",
+  "@editor.desktop.tour.share": {
+    "description": "Guided tour step 8 in the desktop editor, on a card that points at the share button"
+  },
+  "editor.desktop.lock_tip": "Locked things stay in sight, but no click or box takes hold of them.",
+  "@editor.desktop.lock_tip": {
+    "description": "Tooltip of the button that locks the selected objects and rings"
   }
 }

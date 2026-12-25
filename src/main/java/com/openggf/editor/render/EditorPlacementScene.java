@@ -11,6 +11,9 @@ import com.openggf.editor.canvas.PlacementMotion;
 import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.LevelEditorController;
+import com.openggf.editor.hud.EditorHudLayout.Rect;
+import com.openggf.editor.terrain.GroundBrush;
+import com.openggf.editor.welcome.EditorWelcomeOverlayPainter.CanvasPort;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
 
@@ -25,7 +28,7 @@ public final class EditorPlacementScene {
     }
     private static final int SELECTED = 0xffd36b, HOVERED = 0x70c8f0, RING_LINE = 0xffd36b, WATER = 0x4c9aff,
             LIMIT = 0xff9bdd, START = 0x5bd68a, PUFF = 0xe8eef8,
-            LOCKED = 0xa8b3ce;
+            LOCKED = 0xa8b3ce, BRUSH = 0xffc845, ERASER = 0xff6b6b, REDRAWN = 0x4c9aff;
     /** Side of a resize grip, in the front end's own units: it stays the same size at every zoom. */
     private static final float GRIP = 6;
 
@@ -118,6 +121,23 @@ public final class EditorPlacementScene {
         } else if (controller.spawnEditMode() == EditorSpawnEditMode.RINGS) {
             ringPicture(cache, painter, view, cursor.x(), cursor.y(), .5f, 1);
         }
+    }
+
+    /**
+     * The ground brush in hand: the squares it covers, and blocks placed by hand that this stroke draws anew.
+     * {@code tick} counts the front end's ticks, sixty a second.
+     */
+    public static void groundBrush(CanvasPort c, Rect game, float unit, int cameraX, int cameraY, GroundBrush brush, long tick) {
+        int[] at = brush.footprint();
+        float x = game.x() + (at[0] - cameraX) * unit, y = game.y() + (at[1] - cameraY) * unit, w = at[2] * unit, h = at[3] * unit;
+        for (int cell : brush.redrawn()) {
+            float cx = game.x() + (cell % brush.cellsAcross() * 16 - cameraX) * unit, cy = game.y() + (cell / brush.cellsAcross() * 16 - cameraY) * unit;
+            if (cx < game.right() && cy < game.bottom() && cx + 16 * unit > game.x() && cy + 16 * unit > game.y()) c.rect(cx, cy, 16 * unit, 16 * unit, REDRAWN, .3f);
+        }
+        int colour = brush.erasing() ? ERASER : BRUSH;
+        c.rect(x, y, w, h, colour, .12f);
+        c.frame(x - 1, y - 1, w + 2, h + 2, 1, 0, .8f);
+        c.frame(x, y, w, h, 2, colour, .7f + .3f * (float) Math.sin(tick * .12));
     }
 
     private static ObjectSpawn resized(ObjectSpawn region, com.openggf.editor.selection.EditorPlacements.Box box) {

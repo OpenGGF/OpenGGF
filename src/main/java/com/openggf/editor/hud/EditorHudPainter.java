@@ -105,13 +105,13 @@ final class EditorHudPainter implements AutoCloseable {
             controller.projects().tour().tickCelebration();
             if (hud.modal == Modal.NONE) {
                 hud.celebrationRect = com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawFirstClearCelebration(
-                        welcomePort(c), layout, controller.projects().tour(), hud.tick);
+                        port(c), layout, controller.projects().tour(), hud.tick);
             }
         }
         // With the bars away there is nothing for a tour step to point at; it is back when they are.
         hud.tourButtons = hud.modal == Modal.NONE && !layout.bare() && controller.projects() != null
                 ? com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawGuidedTour(
-                        welcomePort(c), layout, tourAnchors, controller.projects().tour(),
+                        port(c), layout, tourAnchors, controller.projects().tour(),
                         hud.controllerPrompts, ControllerPromptStyle.forName(hud.pad.deviceName()), hud.tick)
                 : com.openggf.editor.welcome.EditorWelcomeOverlayPainter.TourButtons.NONE;
         switch (hud.modal) {
@@ -639,7 +639,7 @@ final class EditorHudPainter implements AutoCloseable {
         float unit = levelUnit(layout, controller);
         int camX = Short.toUnsignedInt(editor.getCamera().getXCopy());
         int camY = editor.getCamera().getYCopy();
-        var port = welcomePort(c);
+        var port = port(c);
         if (controller.projects() != null) {
             com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawPlaytestTrail(
                     port, layout.game(), controller.projects().playtestTrail(), unit, camX, camY);
@@ -652,7 +652,8 @@ final class EditorHudPainter implements AutoCloseable {
         }
     }
 
-    private static com.openggf.editor.welcome.EditorWelcomeOverlayPainter.CanvasPort welcomePort(EditorHudCanvas c) {
+    /** This canvas for what every front end draws the same way. */
+    static com.openggf.editor.welcome.EditorWelcomeOverlayPainter.CanvasPort port(EditorHudCanvas c) {
         return new com.openggf.editor.welcome.EditorWelcomeOverlayPainter.CanvasPort() {
             public void rect(float x, float y, float w, float h, int rgb, float alpha) { c.rect(x, y, w, h, rgb, alpha); }
             public void frame(float x, float y, float w, float h, float t, int rgb, float alpha) { c.frame(x, y, w, h, t, rgb, alpha); }
@@ -942,7 +943,7 @@ final class EditorHudPainter implements AutoCloseable {
         float cy = g.y() + (cursor.y() - editor.getCamera().getYCopy()) * unitsPerPixel;
         float pulse = .7f + .3f * (float) Math.sin(tick * .12);
         c.clip(g);
-        if (controller.groundBrush().active()) EditorGroundHud.footprint(c, g, unitsPerPixel,
+        if (controller.groundBrush().active()) com.openggf.editor.render.EditorPlacementScene.groundBrush(port(c), g, unitsPerPixel,
                 Short.toUnsignedInt(editor.getCamera().getXCopy()), editor.getCamera().getYCopy(), controller.groundBrush(), tick);
         else if (!controller.isSpawnEditing()) {
             int size = level.getBlockPixelSize();

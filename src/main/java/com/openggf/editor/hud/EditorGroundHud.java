@@ -58,20 +58,6 @@ final class EditorGroundHud {
         hits.add(new EditorHud.Hit(area, Modal.NONE, EditorHud.HIT_GROUND, 0));
     }
 
-    /** The squares the brush covers, and blocks placed by hand that this stroke draws anew. */
-    static void footprint(EditorHudCanvas c, Rect game, float unit, int cameraX, int cameraY, GroundBrush brush, long tick) {
-        int[] at = brush.footprint();
-        float x = game.x() + (at[0] - cameraX) * unit, y = game.y() + (at[1] - cameraY) * unit, w = at[2] * unit, h = at[3] * unit;
-        for (int cell : brush.redrawn()) {
-            float cx = game.x() + (cell % brush.cellsAcross() * 16 - cameraX) * unit, cy = game.y() + (cell / brush.cellsAcross() * 16 - cameraY) * unit;
-            if (cx < game.right() && cy < game.bottom() && cx + 16 * unit > game.x() && cy + 16 * unit > game.y()) c.rect(cx, cy, 16 * unit, 16 * unit, ACCENT, .3f);
-        }
-        int colour = brush.erasing() ? WARN : GOLD;
-        c.rect(x, y, w, h, colour, .12f);
-        c.frame(x - 1, y - 1, w + 2, h + 2, 1, SHADOW, .8f);
-        c.frame(x, y, w, h, 2, colour, .7f + .3f * (float) Math.sin(tick * .12));
-    }
-
     static EditorCanvasInfo.Line busy(GroundBrush brush) {
         return new EditorCanvasInfo.Line(EditorCanvasInfo.Tone.BUSY, !brush.redrawn().isEmpty() ? UiMessages.text("editor.ground.busy.redrawing")
                 : brush.erasing() ? UiMessages.text("editor.ground.busy.erasing") : UiMessages.text("editor.ground.busy.drawing"));

@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /** The level view's one-line help: what is happening, what is under the cursor or what to do next. */
-final class EditorCanvasInfo {
+public final class EditorCanvasInfo {
     private EditorCanvasInfo() { }
 
     enum Tone { BUSY, NEWS, THING, HINT }
@@ -31,8 +31,23 @@ final class EditorCanvasInfo {
         CanvasHit hover = controller.isPastePreviewActive() ? null : canvas.hover();
         // News stays until the cursor goes on to something else.
         if (hud.toastFrames > 0 && hud.toast != null && (hover == null || !hud.cursorLeftToast())) return new Line(Tone.NEWS, hud.toast);
+        return here(controller, hover, hud.controllerPrompts);
+    }
+
+    /** The same help for mouse and keyboard, where a front end shows news in a place of its own. */
+    public static String help(LevelEditorController controller) {
+        EditorCanvas canvas = controller.canvas();
+        if (canvas.dragging()) return busy(controller, canvas);
+        if (controller.groundBrush().drawing()) return EditorGroundHud.busy(controller.groundBrush()).text();
+        CanvasHit hover = controller.isPastePreviewActive() ? null : canvas.hover();
+        // F2 belongs to the built-in front end; others have the settings beside the level.
+        if (hover == null && controller.placementSelection().size() == 1) return UiMessages.text("editor.canvas.hint.many_selected", Map.of("count", 1));
+        return here(controller, hover, false).text();
+    }
+
+    private static Line here(LevelEditorController controller, CanvasHit hover, boolean pad) {
+        EditorCanvas canvas = controller.canvas();
         if (hover != null) return new Line(Tone.THING, CanvasText.describe(controller, hover));
-        boolean pad = hud.controllerPrompts;
         int selected = controller.placementSelection().size();
         CanvasHit locked = selected > 0 || controller.isPastePreviewActive() ? null : canvas.lockedHere();
         if (locked != null) return new Line(Tone.THING, CanvasText.locked(controller, locked) + " "
@@ -57,8 +72,8 @@ final class EditorCanvasInfo {
         return new Line(Tone.HINT, next(controller, canvas, pad));
     }
 
-    /** What is hidden from the view and how much is locked. */
-    static String limits(LevelEditorController controller) {
+    /** What is hidden from the view and how much is locked; empty when nothing is. */
+    public static String limits(LevelEditorController controller) {
         var reach = controller.reach();
         var parts = new java.util.ArrayList<String>(2);
         if (!reach.hidden().isEmpty()) parts.add(UiMessages.text("editor.canvas.limits.hidden", Map.of("kinds",
