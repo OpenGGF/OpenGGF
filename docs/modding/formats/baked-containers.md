@@ -2,7 +2,7 @@
 
 Object art uses `GGFS` v1. Its authoritative writer version is
 `BakedSheetWriter.VERSION` in
-[`BakedSheetWriter`](../../../src/main/java/com/openggf/tools/modsdk/BakedSheetWriter.java),
+[`BakedSheetWriter`](../../../src/main/java/com/openggf/tools/modpack/BakedSheetWriter.java),
 and runtime validation is in
 [`BakedSheetReader`](../../../src/main/java/com/openggf/level/objects/BakedSheetReader.java).
 The [reskin sample](../../../src/test/resources/mods/sample-reskin-src/META-INF/openggf-mod.yaml)

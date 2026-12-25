@@ -46,7 +46,7 @@ import com.openggf.mods.TrackKey;
 import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
-import com.openggf.tools.modsdk.ModJarValidator;
+import com.openggf.tools.modpack.ModJarValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

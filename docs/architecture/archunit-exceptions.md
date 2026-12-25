@@ -528,6 +528,9 @@ published allowance count.
   `EditorCampaignExportService -> JarPackager`. The same data owner guard rejects
   any other editor/tool pairing, preserving one canonical conversion and
   no-clobber publication path rather than copying those implementations.
+  These tools live in `tools.modpack`, because the downloads leave `tools.modsdk`
+  out. `shipped_classes_need_no_class_that_the_downloads_leave_out` rejects any
+  shipped class that needs one of the packages left out.
 - Authored scene registration deliberately composes the existing public
   `StageplayPlayback` and `StageplayControl` contracts through
   `mods.code.AuthoredStageplayServices` and its nested router. The cycle rule

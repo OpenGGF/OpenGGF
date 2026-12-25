@@ -1,4 +1,4 @@
-package com.openggf.tools.modsdk;
+package com.openggf.tools.modpack;
 
 import com.openggf.StockMusicDomains;
 import com.openggf.io.ModAssetRoot;

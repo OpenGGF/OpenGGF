@@ -1,4 +1,4 @@
-package com.openggf.tools.modsdk;
+package com.openggf.tools.modpack;
 
 import com.openggf.serialization.EngineMappers;
 
@@ -34,7 +34,7 @@ public final class ArtConverter {
     private final ObjectMapper yaml;
     private final Runnable beforePublish;
     public ArtConverter(){this(ModInputLimits.production(),()->{});}
-    ArtConverter(ModInputLimits limits){this(limits,()->{});}
+    public ArtConverter(ModInputLimits limits){this(limits,()->{});}
     ArtConverter(ModInputLimits limits,Runnable beforePublish){
         this.limits=Objects.requireNonNull(limits,"limits");
         this.beforePublish=Objects.requireNonNull(beforePublish);
@@ -61,7 +61,7 @@ public final class ArtConverter {
         }finally{if(!published)Files.deleteIfExists(staging);}
     }
 
-    BuiltSheet buildSheet(Path imagePath, Path manifestPath) throws IOException {
+    public BuiltSheet buildSheet(Path imagePath, Path manifestPath) throws IOException {
         Objects.requireNonNull(imagePath, "imagePath");
         Objects.requireNonNull(manifestPath, "manifestPath");
         byte[] encodedImage = readBounded(imagePath, limits.maxAssetBytes(), "PNG exceeds asset byte limit");
@@ -145,7 +145,7 @@ public final class ArtConverter {
         return new BuiltSheet(verified, bytes, manifest);
     }
 
-    record BuiltSheet(BakedSheetReader.BakedSheet sheet, byte[] encodedGgfs, Manifest manifest) {}
+    public record BuiltSheet(BakedSheetReader.BakedSheet sheet, byte[] encodedGgfs, Manifest manifest) {}
 
     private void validateDimensions(int width,int height){
         if(width<=0||height<=0||width%8!=0||height%8!=0)throw new IllegalArgumentException("PNG dimensions must each be a positive multiple of 8");

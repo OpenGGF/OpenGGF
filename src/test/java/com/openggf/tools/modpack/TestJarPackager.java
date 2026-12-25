@@ -1,4 +1,4 @@
-package com.openggf.tools.modsdk;
+package com.openggf.tools.modpack;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

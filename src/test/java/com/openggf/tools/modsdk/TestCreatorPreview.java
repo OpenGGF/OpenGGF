@@ -1,5 +1,6 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.tools.modpack.ArtConverter;
 import com.openggf.io.ModInputLimits;
 import com.openggf.mods.PreparedTrack;
 import com.openggf.platform.image.PixelImage;

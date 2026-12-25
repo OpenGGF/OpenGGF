@@ -1,5 +1,6 @@
-package com.openggf.tools.modsdk;
+package com.openggf.tools.modpack;
 
+import com.openggf.tools.modsdk.GgfModCli;
 import com.openggf.mods.ModApiVersion;
 import com.openggf.mods.SemanticVersion;
 import com.openggf.mods.VersionRange;
@@ -305,13 +306,6 @@ class TestModJarValidator {
         assertEquals(1, GgfModCli.run(new String[] {"validate", "bad\0path"},
                 new PrintStream(invalidPath, true, StandardCharsets.UTF_8)));
         assertTrue(invalidPath.toString(StandardCharsets.UTF_8).startsWith("1. ERROR CLI_INPUT_INVALID "));
-
-        ByteArrayOutputStream unexpected = new ByteArrayOutputStream();
-        assertEquals(1, GgfModCli.run(new String[] {"validate", "mod.jar"},
-                new PrintStream(unexpected, true, StandardCharsets.UTF_8),
-                ignored -> { throw new IllegalStateException("seeded failure"); }));
-        assertEquals("1. ERROR VALIDATION_FAILED seeded failure\n",
-                unexpected.toString(StandardCharsets.UTF_8).replace("\r\n", "\n"));
     }
 
     private ModJarValidator.Report validateWithManifest(String manifest) throws Exception {

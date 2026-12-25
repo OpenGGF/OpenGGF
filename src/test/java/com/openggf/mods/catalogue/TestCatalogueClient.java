@@ -27,7 +27,7 @@ import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
-import com.openggf.tools.modsdk.JarPackager;
+import com.openggf.tools.modpack.JarPackager;
 import com.openggf.tools.modsdk.ProjectScaffolder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

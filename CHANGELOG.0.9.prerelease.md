@@ -176,6 +176,8 @@ matching area heading; see the
     window and plays, in a protected process of its own; later it starts from
     **Play** in **Mods**, and New Game stays the original game. Bundle several levels into a campaign, add your own music,
     and share single sprites too.
+- Exporting a campaign and importing art from the level editor no longer close the
+  game in the downloaded packages.
 - Custom levels show spikes, springs and badniks in Sonic 2 and Sonic 3 & Knuckles
   with their usual colours.
 - Accented capital letters are as tall as plain ones in menus.

@@ -1,5 +1,6 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.tools.modpack.JarPackager;
 import com.openggf.mods.catalogue.CatalogueVerifier;
 import com.openggf.mods.catalogue.ModCatalogue;
 import com.openggf.mods.catalogue.ModCatalogue.Kind;

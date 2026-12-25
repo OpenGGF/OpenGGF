@@ -1,5 +1,7 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.tools.modpack.ArtConverter;
+import com.openggf.tools.modpack.JarPackager;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.sonic2.Sonic2ObjectArtProvider;

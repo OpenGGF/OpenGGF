@@ -1,5 +1,6 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.tools.modpack.JarPackager;
 import com.openggf.serialization.EngineMappers;
 
 import com.openggf.StockMusicDomains;

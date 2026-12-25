@@ -25,7 +25,7 @@ import com.openggf.mods.PreparedModMusic;
 import com.openggf.io.ModInputLimits;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.tools.modsdk.GgfModCli;
-import com.openggf.tools.modsdk.JarPackager;
+import com.openggf.tools.modpack.JarPackager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

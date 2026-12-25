@@ -1,4 +1,4 @@
-package com.openggf.tools.modsdk;
+package com.openggf.tools.modpack;
 
 import com.openggf.io.ModInputLimits;
 import com.openggf.level.Pattern;

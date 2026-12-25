@@ -44,7 +44,7 @@ Start at the first step that went wrong. If you already have a code such as
 `NON_API_ENGINE_REFERENCE` warning means the internal type can change between builds.
 Use `--format json` for scripts. See the [command reference](ggfmod.md) for full examples.
 
-The checks are implemented by [ModJarValidator](../../src/main/java/com/openggf/tools/modsdk/ModJarValidator.java),
+The checks are implemented by [ModJarValidator](../../src/main/java/com/openggf/tools/modpack/ModJarValidator.java),
 [ModCatalogValidator](../../src/main/java/com/openggf/mods/ModCatalogValidator.java),
 [ModValidator](../../src/main/java/com/openggf/mods/validation/ModValidator.java)
 and [EffectiveCatalogBuilder](../../src/main/java/com/openggf/mods/EffectiveCatalogBuilder.java).

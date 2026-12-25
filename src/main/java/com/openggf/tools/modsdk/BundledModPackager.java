@@ -1,5 +1,7 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.tools.modpack.JarPackager;
+import com.openggf.tools.modpack.ModJarValidator;
 import com.openggf.io.ModInputLimits;
 import com.openggf.mods.BundledModManifest;
 import com.openggf.mods.ModManifest;
