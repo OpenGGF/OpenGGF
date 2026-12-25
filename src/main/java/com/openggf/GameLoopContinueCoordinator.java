@@ -10,6 +10,7 @@ import com.openggf.game.resources.PlcFrameLifecycleCoordinator.PlcLifecycleFrame
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.PlayedZone;
 import com.openggf.level.NativeLevelLoadAccess;
 
 /** Owns the Continue mode's provider, fade transitions and return to the level. */
@@ -91,6 +92,16 @@ final class GameLoopContinueCoordinator {
     }
 
     private void returnToTitleScreen(boolean direct) {
+        if (loop.hostedRuns.isActive() && loop.hostedRuns.spec().policy().returnsToHostOnActCompletion()) {
+            // For example a test play, which belongs to the editor that started it.
+            loop.endHostedRun(com.openggf.mods.run.RunEndReason.ABORTED);
+            return;
+        }
+        if (ModSubsystem.current().bringsOwnLevels(PlayedZone.owner())) {
+            // The game's own title belongs to a game that was not played.
+            loop.returnToMasterTitle();
+            return;
+        }
         GameLoopGameOverExit.exitToTitleScreen(loop.spriteManager, loop.levelManager, loop.camera,
                 () -> loop.setGameMode(GameMode.TITLE_SCREEN), loop.getTitleScreenProviderLazy(),
                 loop.fadeManager, loop.resolveGameplayModeContext(), direct);

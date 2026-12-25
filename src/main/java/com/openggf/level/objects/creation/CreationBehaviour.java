@@ -7,13 +7,15 @@ import java.util.Objects;
  * so a level that uses creations stays data-only and needs no creator code.
  */
 public sealed interface CreationBehaviour {
-    default Actions actions() { return Actions.NONE; }
-    default CreationBehaviour withActions(Actions value) { throw new IllegalArgumentException("Unsupported action"); }
+    Actions actions();
+    CreationBehaviour withActions(Actions value);
 
     enum Option {
         DEVICE(2), TRIGGER(2), MODE(2), COLOR(3), GATE(8), KEYS(99), KEY(1),
         PATH(2), WAIT(1), ATTACK(4), BOUNCE(1), BOSS(1), FASTER(1),
-        SECONDS(60, 2), LIMIT(12, 3), AIM(5), EFFECT(8), VANISH(1), LIGHT(1);
+        SECONDS(60, 2), LIMIT(12, 3), AIM(5), EFFECT(8), VANISH(1), LIGHT(1),
+        /** Each holds the position of a {@link CreationSound}. */
+        SOUND(CreationSound.values().length - 1), BEATEN_SOUND(CreationSound.values().length - 1);
         final int max, initial;
         Option(int max) { this(max, 0); }
         Option(int max, int initial) { this.max = max; this.initial = initial; }
@@ -96,8 +98,12 @@ public sealed interface CreationBehaviour {
     }
 
     /** Launches the player. Power is in 1/256 pixels per frame, as native springs use. */
-    record Spring(Direction direction, int power) implements CreationBehaviour {
+    record Spring(Direction direction, int power, Actions actions) implements CreationBehaviour {
+        public Spring(Direction direction, int power) { this(direction, power, Actions.NONE); }
+        public Spring withActions(Actions value) { return new Spring(direction, power, value); }
+
         public Spring {
+            Objects.requireNonNull(actions);
             Objects.requireNonNull(direction, "direction");
             requireRange(power, 0x100, 0x1800, "Spring power");
         }

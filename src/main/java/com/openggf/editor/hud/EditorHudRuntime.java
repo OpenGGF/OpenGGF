@@ -172,6 +172,13 @@ public final class EditorHudRuntime implements EditorWindowChrome {
     }
 
     @Override
+    public boolean showOverview() {
+        if (!active || hud == null) return false;
+        hud.openOverview();
+        return true;
+    }
+
+    @Override
     public void finishPendingEdits() {
         if (hud != null) hud.finishPendingEdits();
         if (stageplay != null) stageplay.finishPendingEdits();

@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
@@ -28,7 +27,7 @@ import java.util.stream.Collectors;
 public final class SourceStages {
     private static final Logger LOGGER = Logger.getLogger(SourceStages.class.getName());
 
-    private static final Map<GameId, Optional<ModZoneStockObjects>> HOSTS = new ConcurrentHashMap<>();
+    private static final Map<GameId, ModZoneStockObjects> HOSTS = new ConcurrentHashMap<>();
     /** What the ROM lists for a stage never changes, and finding it takes a moment. */
     private static final Map<List<Object>, BitSet> TILES = new ConcurrentHashMap<>();
     private static final Map<List<Object>, Set<List<Integer>>> PLACES = new ConcurrentHashMap<>();
@@ -119,22 +118,21 @@ public final class SourceStages {
 
     /** Whether a thing of the game works, with its picture, in a level made from {@code stage} when it is played or shared. */
     public static boolean works(GameModule module, ModObjectZoneSet family, SourceStage stage, int objectId) {
-        return !(module.getModZoneAdapter() instanceof ModZoneStockObjects host) || host.runsOutsideItsStage(family, stage, objectId);
+        return ModZoneStockObjects.of(module).runsOutsideItsStage(family, stage, objectId);
     }
 
     /** Whether it also works wherever it is placed. Some follow a way that the game lays down for them in their stage. */
     public static boolean worksAnywhere(GameModule module, ModObjectZoneSet family, SourceStage stage, int objectId) {
-        return works(module, family, stage, objectId)
-                && !(module.getModZoneAdapter() instanceof ModZoneStockObjects host && host.boundToTheirPlace(family).get(objectId));
+        return works(module, family, stage, objectId) && !ModZoneStockObjects.of(module).boundToTheirPlace(family).get(objectId);
     }
 
     /** Whether {@code spawn} is where the game has put it in {@code stage}, which is the only place for what does not work anywhere. */
     public static boolean atItsPlace(GameModule module, SourceStage stage, ObjectSpawn spawn) {
-        if (stage == null || !(module.getModZoneAdapter() instanceof ModZoneStockObjects host)) return false;
+        if (stage == null) return false;
         List<Object> key = List.of(module.getGameId(), stage.zone(), stage.act());
         var places = PLACES.get(key);
         if (places == null) try {
-            places = host.placements(stage).stream().map(SourceStages::place).collect(Collectors.toUnmodifiableSet());
+            places = ModZoneStockObjects.of(module).placements(stage).stream().map(SourceStages::place).collect(Collectors.toUnmodifiableSet());
             PLACES.put(key, places);
         } catch (IOException unreadable) {
             LOGGER.log(java.util.logging.Level.WARNING, "Could not read where the game puts its things", unreadable);
@@ -146,8 +144,7 @@ public final class SourceStages {
     private static List<Integer> place(ObjectSpawn spawn) { return List.of(spawn.objectId(), spawn.subtype(), spawn.x(), spawn.y()); }
 
     private static ModZoneStockObjects host(GameId game, SourceStage stage) {
-        return stage == null || game == null ? null : HOSTS.computeIfAbsent(game, id ->
-                Optional.ofNullable(GameModuleRegistry.createStockModule(id).getModZoneAdapter() instanceof ModZoneStockObjects host ? host : null)).orElse(null);
+        return stage == null || game == null ? null : HOSTS.computeIfAbsent(game, id -> ModZoneStockObjects.of(GameModuleRegistry.createStockModule(id)));
     }
 
     private static boolean ofGame(int zone) { return zone >= 0 && zone < EditorProjectRuntimeModule.DATA_ZONE_INDEX; }

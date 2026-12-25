@@ -138,10 +138,7 @@ public final class EditorStarterTemplates {
         int heightBlocks = Math.max(3, COURSE_HEIGHT_PX / blockPx);
 
         EditorProjectLevel blank = EditorProjectLevel.blank(authoringLib, widthBlocks, heightBlocks);
-        ModObjectZoneSet family = game == GameId.S3K
-                ? ModObjectZoneSet.valueOf((authoringLib instanceof Sonic3kLevel nativeLevel
-                        ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(authoringLib.getZoneIndex())).name())
-                : null;
+        ModObjectZoneSet family = objectFamily(game, authoringLib);
 
         int pixelWidth = widthBlocks * blockPx;
         int pixelHeight = heightBlocks * blockPx;
@@ -179,6 +176,12 @@ public final class EditorStarterTemplates {
         return document;
     }
 
+    /** Which of its two sets of objects a level of Sonic 3 & Knuckles uses; null for the other games. */
+    public static ModObjectZoneSet objectFamily(GameId game, Level level) {
+        return game != GameId.S3K ? null : ModObjectZoneSet.valueOf((level instanceof Sonic3kLevel nativeLevel
+                ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(level.getZoneIndex())).name());
+    }
+
     private static EditorProjectDocument buildStockCopy(
             GameModule module, Level rawLibrary, int zone, int act, String fingerprint, String name) throws IOException {
         Level source = rawLibrary;
@@ -190,10 +193,7 @@ public final class EditorStarterTemplates {
         var zones = module.getZoneRegistry();
         int[] start = source instanceof com.openggf.game.internal.NativeProjectLevel nativeLevel
                 ? nativeLevel.nativeProjectStart() : zones.getStartPosition(zone, act);
-        ModObjectZoneSet family = module.getGameId() == GameId.S3K
-                ? ModObjectZoneSet.valueOf((source instanceof Sonic3kLevel nativeLevel
-                        ? nativeLevel.getObjectZoneSet() : S3kZoneSet.forZone(source.getZoneIndex())).name())
-                : null;
+        ModObjectZoneSet family = objectFamily(module.getGameId(), source);
         var metadata = new EditorProjectMetadata(module.getGameId(), name, zone, act, fingerprint,
                 start[0], start[1], source.getMinX(), source.getMaxX(), source.getMinY(), source.getMaxY(),
                 exportMusic(zones.getMusicReference(zone, act)), family,

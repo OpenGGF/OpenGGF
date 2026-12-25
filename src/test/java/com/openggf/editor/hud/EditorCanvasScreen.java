@@ -103,6 +103,7 @@ final class EditorCanvasScreen implements AutoCloseable {
             public boolean update(InputHandler in) { return hud.update(in); }
             public void finishPendingEdits() { hud.finishPendingEdits(); }
             public boolean showStamps() { return hud.showStamps(); }
+            public boolean showOverview() { return hud.showOverview(); }
         });
         EditorCommandPalette.forController(controller).setHostActions(() -> { }, () -> { });
         hud.init(new EditorWindowChrome.Host() {

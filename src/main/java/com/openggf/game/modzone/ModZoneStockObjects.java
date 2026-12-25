@@ -1,5 +1,6 @@
 package com.openggf.game.modzone;
 
+import com.openggf.game.GameModule;
 import com.openggf.game.modzone.ModLevelSettings.SourceStage;
 import com.openggf.level.objects.ObjectSpawn;
 
@@ -23,4 +24,12 @@ public interface ModZoneStockObjects {
 
     /** The colours that the game cycles in a level made from {@code source}: one mask of colour numbers for each palette line. */
     default int[] cycledColors(SourceStage source) { return new int[4]; }
+
+    /** Whether the ground of such a level may be drawn with the colours of a palette line. */
+    default boolean groundMayUse(int paletteLine) { return true; }
+
+    /** What the levels of a game may hold; everything, unless its host says otherwise. */
+    static ModZoneStockObjects of(GameModule module) {
+        return module.getModZoneAdapter() instanceof ModZoneStockObjects limits ? limits : (family, source, objectId) -> true;
+    }
 }

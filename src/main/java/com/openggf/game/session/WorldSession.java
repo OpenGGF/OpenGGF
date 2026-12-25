@@ -35,6 +35,8 @@ public final class WorldSession {
     private int apparentAct = 0;
     // False while a title, menu or ending is shown over the zone that is still loaded; see PlayedZone.
     volatile boolean zonePlayed;
+    /** The zone before {@link #currentZone}. */
+    int zoneBefore;
     // The currently-loaded Level (full record: tilemap, blocks, palettes,
     // mutable layout). Lives on WorldSession because the loaded world data
     // must survive editor mode swaps. LevelManager mirrors this via
@@ -160,6 +162,7 @@ public final class WorldSession {
 
     public void setCurrentZone(int currentZone) {
         requireLifecycleCaller();
+        zoneBefore = this.currentZone;
         this.currentZone = currentZone;
         zonePlayed = true;
     }

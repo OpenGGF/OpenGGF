@@ -4837,7 +4837,7 @@ public class AudioManager implements MusicRestoreSink {
                         presentationBinding.shadowSmpsSession.prepareRestore(
                                 selected.presentation().smpsSession(),
                                 selected.presentation().smpsLogical(),
-                                presentationBinding.shadowFactory::resolveDac);
+                                presentationBinding.shadowFactory.smpsDependencies());
                 sessionMutation = presentationBinding.shadowSmpsSession.captureLiveMutation();
                 presentationBinding.shadowSmpsSession.commitRestore(preparedSession);
                 if (nativePause != null) presentationBinding.shadowSmpsSession.replayNativePause(nativePause);

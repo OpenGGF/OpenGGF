@@ -52,10 +52,16 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             var next = progress().activate(a.get(COLOR),tick(),a.get(MODE),60*a.get(SECONDS));
             (a.get(MODE)==1 ? next.complete(spawn,false,false) : next).install(services().objectManager());
             action = 15;
-            var sounds = services().gameModule().getGameService(CreationSounds.class);
-            if (sounds!=null) services().playSfx(sounds.press());
+            sound(SOUND);
         }
         lastPress = 3;
+    }
+
+    /** A moment that can be heard: what the creator chose for it, or its usual sound. */
+    private void sound(Option moment) {
+        var sounds = services().gameModule().getGameService(CreationSounds.class);
+        int effect = sounds==null ? -1 : sounds.effect(behaviour(),moment);
+        if (effect>=0) services().playSfx(effect);
     }
 
     private boolean allowsAction(int rings, int enemies) {
@@ -71,7 +77,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         if (a.get(EFFECT)==7) next = next.activate(a.get(COLOR),tick(),0,0);
         next.install(services().objectManager());
         switch (a.get(EFFECT)) {
-            case 1,2,3,4,5 -> reward(player,new Pickup(Reward.values()[a.get(EFFECT)-1],10));
+            case 1,2,3,4,5 -> reward(player,new Pickup(Reward.values()[a.get(EFFECT)-1],10),true);
             case 6 -> emit(a.result(),false,0,0);
             case 8 -> next.requestFinish(true).install(services().objectManager());
             default -> { }
@@ -89,20 +95,21 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         return family;
     }
 
-    private void emit(String target, boolean projectile, int dx, int dy) {
+    /** Leaves a sprite or sends one out; false when there are enough of them already. */
+    private boolean emit(String target, boolean projectile, int dx, int dy) {
         var manager = services().objectManager();
-        if (!manager.hasFreeDynamicSlot()) return;
+        if (!manager.hasFreeDynamicSlot()) return false;
         int source = family(), count = 0, total = 0;
         var a = behaviour().actions();
         for (var object : manager.getActiveObjects()) {
             if (object instanceof CreationInstance child && child.generated && !child.isDestroyed()) {
-                if (++total >= 32) return;
-                if (child.origin==source && ++count >= a.get(LIMIT)) return;
+                if (++total >= 32) return false;
+                if (child.origin==source && ++count >= a.get(LIMIT)) return false;
             }
         }
         var picture = projectile && target.isEmpty() ? sprite()
                 : com.openggf.level.LevelCreations.find(services().currentLevel(),target);
-        if (picture == null) return;
+        if (picture == null) return false;
         // A sprite can bob, hop or fall past the coordinates a native placement can hold.
         // What it leaves behind has to stand inside them; what flies starts where it was thrown.
         int atX = getX(), atY = getY();
@@ -126,6 +133,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             }
             return child;
         });
+        return true;
     }
 
     private void travel() {
@@ -212,8 +220,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                 timer = 0;
             }
         } else if (--windup==0) {
-            var sounds = services().gameModule().getGameService(CreationSounds.class);
-            if (sounds!=null) services().playSfx(sounds.throwShot());
+            sound(SOUND);
             double angle = switch (a.get(ATTACK)) {
                 case 2 -> StrictMath.atan2(dy,dx);
                 case 3 -> direction>0 ? -Math.PI/3 : -2*Math.PI/3;
@@ -229,12 +236,14 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     private void puff() {
         if (!services().objectManager().hasFreeDynamicSlot()) return;
         var sounds = services().gameModule().getGameService(CreationSounds.class);
+        // A sound of the creator's own was heard once as the boss was beaten.
+        int explosion = sounds==null || behaviour().actions().has(BEATEN_SOUND) ? -1 : sounds.id(CreationSound.BOOM);
         int atX = getX() + (fighting ? (burst*13%41)-20 : 0);
         int atY = getY() + (fighting ? (burst*17%33)-16 : 0);
         if (fighting && sounds!=null && services().renderManager().getBossExplosionRenderer()!=null)
-            spawnFreeChild(() -> new com.openggf.level.objects.boss.BossExplosionObjectInstance(atX,atY,sounds.explosion()));
+            spawnFreeChild(() -> new com.openggf.level.objects.boss.BossExplosionObjectInstance(atX,atY,explosion));
         else spawnFreeChild(() -> new ExplosionObjectInstance(0,atX,atY,services().renderManager(),
-                fighting && sounds!=null ? sounds.explosion() : -1));
+                fighting ? explosion : -1));
     }
 
     private void letGo() {
@@ -252,23 +261,24 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     public int hitsLeft() { return fighting && behaviour() instanceof Enemy e ? e.hits()-wounds : 0; }
     public int keysNeeded() { return shot || behaviour()==null ? 0 : behaviour().actions().get(KEYS); }
 
-    private void reward(PlayableEntity player, Pickup p) {
+    /** {@code heard} is false for something collected that has a sound of its own; music that lasts plays anyway. */
+    private void reward(PlayableEntity player, Pickup p, boolean heard) {
         if (player instanceof AbstractPlayableSprite nativePlayer) {
             switch (p.reward()) {
                 case RINGS -> {
                     if (!com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())) return;
                     nativePlayer.addRings(p.amount());
-                    services().playSfx(GameSound.RING);
+                    if (heard) services().playSfx(GameSound.RING);
                 }
                 case EXTRA_LIFE -> {
                     services().gameState().addLife();
-                    services().playMusic(GameMusic.EXTRA_LIFE);
+                    if (heard) services().playMusic(GameMusic.EXTRA_LIFE);
                 }
                 case SHIELD -> {
                     if (!player.isSuperSonic()) {
                         nativePlayer.giveShield();
                         var sounds = services().gameModule().getGameService(CreationSounds.class);
-                        if (sounds != null) services().playSfx(sounds.shield());
+                        if (heard && sounds != null) services().playSfx(sounds.shield());
                     }
                 }
                 case SPEED_SHOES -> {
@@ -384,7 +394,9 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             int rings = p.reward()==Reward.RINGS && com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())
                     ? p.amount() : 0;
             if (!allowsAction(rings,0)) return;
-            reward(player,p);
+            boolean usual = !p.actions().has(SOUND);
+            if (!usual) sound(SOUND);
+            reward(player,p,usual);
             complete(player);
             ObjectLifetimeOps.destroyLatched(this);
         } else if (behaviour() instanceof Spring spring) {
@@ -411,7 +423,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                     if (dy == 0) nativePlayer.setMoveLockTimer(lock);
                 }
             }
-            services().playSfx(GameSound.SPRING);
+            sound(SOUND);
             action = 18;
         }
     }
@@ -431,9 +443,10 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         if (++wounds < e.hits()) {
             flash = 48;
             var sounds = services().gameModule().getGameService(CreationSounds.class);
-            if (sounds != null) services().playSfx(sounds.wound());
+            if (sounds != null) services().playSfx(sounds.id(CreationSound.HIT));
             return;
         }
+        if (e.actions().has(BEATEN_SOUND)) sound(BEATEN_SOUND);
         if (fighting) {
             burst = defeat = 81;
             return;
@@ -449,6 +462,8 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         letGo();
         complete(player);
         var config = services().gameModule().getGameService(DestructionEffects.DestructionConfig.class);
+        if (behaviour().actions().has(BEATEN_SOUND)) config = new DestructionEffects.DestructionConfig(-1,config.animalFactory(),
+                config.useRespawnTracking(),config.pointsFactory(),config.explosionFactory(),config.pointsAllocatedBeforeAnimal());
         int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
         ObjectLifetimeOps.destroyLatched(this);
         if (powered) DestructionEffects.destroyBadnikPowered(getX(), getY(), spawn, slot, player, services(), config);
@@ -508,8 +523,8 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                         timer = 0;
                         action = 18;
                         int aim = a.get(AIM);
-                        emit(a.target(), false, direction * (aim==1 || aim==3 ? -512 : aim==2 || aim==4 ? 512 : 0),
-                                (verticalFlip() ? -1 : 1) * (aim<=2 ? -512 : aim==5 ? 512 : 0));
+                        if (emit(a.target(), false, direction * (aim==1 || aim==3 ? -512 : aim==2 || aim==4 ? 512 : 0),
+                                (verticalFlip() ? -1 : 1) * (aim<=2 ? -512 : aim==5 ? 512 : 0))) sound(SOUND);
                     }
                 }
                 case Talker t -> {
@@ -521,6 +536,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                     } else if ((pressed & ~previousButtons) != 0) {
                         // Speak even when the goal is not met yet: that is how a creator explains it.
                         talk = Math.max(180,t.message().length()*6);
+                        sound(SOUND);
                         if (allowsAction(0,0)) complete((pressed&1)!=0 ? player : services().playerQuery().nativeP2OrNull());
                     }
                     previousButtons = pressed;
@@ -548,6 +564,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     private void platform(Platform p) {
         if (p.falls()) {
             if (fall > 0 && ++fall > 24) {
+                if (fall == 25) sound(SOUND);
                 vy = Math.min(0x800, vy + GRAVITY);
                 y += vy;
                 if (!isOnScreen(getOnScreenHalfHeight())) {
@@ -689,7 +706,10 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         riding = 0;
         vy = 0;
         flash = 48;
-        if (returned && allowsAction(0,1)) burst = defeat = 1;
+        if (returned && allowsAction(0,1)) {
+            burst = defeat = 1;
+            if (behaviour().actions().has(BEATEN_SOUND)) sound(BEATEN_SOUND);
+        }
         returned = true;
     }
 
@@ -724,6 +744,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     private void takeOff(Enemy enemy, CreationBlocks blocks) {
         vy = -HOP_SPEED;
         hopInPlace = false;
+        if (!enemy.actions().has(ATTACK) && isOnScreen(16)) sound(SOUND);
         if (!turnsAtEdges(enemy)) return;
         if (canLand(enemy, blocks)) return;
         direction = -direction;

@@ -16,6 +16,8 @@ import com.openggf.level.objects.creation.CreationBehaviour.Talker;
 
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.level.objects.creation.CreationSound;
+import com.openggf.level.objects.creation.CreationSounds;
 import com.openggf.level.objects.creation.CreationBehaviour.Actions;
 import com.openggf.level.objects.creation.CreationBehaviour.Option;
 import static com.openggf.level.objects.creation.CreationBehaviour.Option.*;
@@ -39,16 +41,17 @@ public final class SpriteStudioBehaviours {
         Family(Choice... choices) { this.choices = List.of(choices); }
     }
 
-    /** A {@code SPRITE} is a choice among the project's other sprites. */
-    public enum Control { TOGGLE, NUMBER, CHOICE, TEXT, SPRITE }
+    /** A {@code SPRITE} is a choice among the project's other sprites, and a {@code SOUND} one among {@link #sounds}. */
+    public enum Control { TOGGLE, NUMBER, CHOICE, TEXT, SPRITE, SOUND }
 
     /**
      * One setting. {@code step} gives the behaviour one notch lower (-1) or higher (+1); a toggle
      * changes either way. {@code fill} is how full a number's meter is, from 0 to 1, and
      * {@code sprite} the id of the sprite a {@link Control#SPRITE} has chosen, or empty.
+     * {@code moment} is when a {@link Control#SOUND} is heard, and null for the rest.
      */
-    public record Setting(String label, String value, Control control, boolean on, float fill, String sprite, IntFunction<CreationBehaviour> step) {
-        Setting(String label, String value, Control control, boolean on, float fill, IntFunction<CreationBehaviour> step) { this(label, value, control, on, fill, "", step); }
+    public record Setting(String label, String value, Control control, boolean on, float fill, String sprite, Option moment, IntFunction<CreationBehaviour> step) {
+        Setting(String label, String value, Control control, boolean on, float fill, IntFunction<CreationBehaviour> step) { this(label, value, control, on, fill, "", null, step); }
     }
 
     private static final int SPEED_STEP = 0x40, POWER_STEP = 0x100, DISTANCE_STEP = 16, PERIOD_STEP = 30;
@@ -176,7 +179,7 @@ public final class SpriteStudioBehaviours {
                 settings.add(toggle(UiMessages.text("editor.sprite_studio.setting.press_up"), b.pressUp(), new Talker(b.message(), !b.pressUp())));
             }
         }
-        if (!(behaviour instanceof Spring)) settings.replaceAll(row -> new Setting(row.label(),row.value(),
+        settings.replaceAll(row -> new Setting(row.label(),row.value(),
                 row.control(),row.on(),row.fill(),d -> row.step().apply(d).withActions(behaviour.actions())));
         return settings;
     }
@@ -185,7 +188,6 @@ public final class SpriteStudioBehaviours {
         var b = sprite.behaviour();
         var a = b.actions();
         var rows = new ArrayList<>(settings(b));
-        if (b instanceof Spring) return rows;
         var choice = of(b);
         if (choice==Choice.SWITCH || choice==Choice.MAKER) rows.clear();
         if (choice==Choice.SCENERY)
@@ -282,7 +284,34 @@ public final class SpriteStudioBehaviours {
             rows.add(number(UiMessages.text("editor.creation.keys"), String.valueOf(a.get(KEYS)), a.get(KEYS)/99f,
                     d -> b.withActions(a.set(KEYS,Math.clamp(a.get(KEYS)+d,0,99)))));
         }
+        for (var moment : moments(b)) {
+            var sounds = sounds(b,moment);
+            int now = sounds.indexOf(CreationSounds.chosen(b,moment));
+            rows.add(new Setting(SpriteStudioText.moment(b,moment),SpriteStudioText.sound(b,moment),Control.SOUND,true,0,"",moment,
+                    d -> withSound(b,moment,sounds.get(Math.floorMod(now+d,sounds.size())))));
+        }
         return rows;
+    }
+
+    /** When a sprite like this can be heard: as it does what it is for, and as it is beaten. */
+    public static List<Option> moments(CreationBehaviour b) {
+        boolean acts = switch (of(b)) {
+            case HOP, SPRING, CRUMBLE, PICKUP, TALKER, SWITCH, MAKER -> true;
+            case WALK, FLY, CHASE -> b.actions().has(ATTACK);
+            case HAZARD, SOLID, LIFT, SCENERY -> false;
+        };
+        return !(b instanceof Enemy) ? acts ? List.of(SOUND) : List.of() : acts ? List.of(SOUND,BEATEN_SOUND) : List.of(BEATEN_SOUND);
+    }
+
+    /** What there is to choose from. "No sound" is on the list once, also where that is the usual thing. */
+    public static List<CreationSound> sounds(CreationBehaviour b, Option moment) {
+        var sounds = new ArrayList<>(List.of(CreationSound.values()));
+        if (CreationSounds.usual(b,moment) == CreationSound.NONE) sounds.remove(CreationSound.NONE);
+        return sounds;
+    }
+
+    public static CreationBehaviour withSound(CreationBehaviour b, Option moment, CreationSound sound) {
+        return b.withActions(b.actions().set(moment,sound.ordinal()));
     }
 
     /** Whether settings are in use that show only behind "More". */
@@ -339,7 +368,7 @@ public final class SpriteStudioBehaviours {
                 : !result && b instanceof Enemy ? UiMessages.text("editor.creation.ball") : UiMessages.text("editor.creation.choose");
         String label = result ? UiMessages.text("editor.sprite_studio.setting.appears") : b instanceof Enemy
                 ? UiMessages.text("editor.sprite_studio.setting.throws") : UiMessages.text("editor.sprite_studio.setting.sends");
-        return new Setting(label,value,Control.SPRITE,true,0,current,d -> {
+        return new Setting(label,value,Control.SPRITE,true,0,current,null,d -> {
             String id = ids.get(Math.floorMod(ids.indexOf(current)+d,ids.size()));
             return b.withActions(new Actions(a.values(),result ? a.target() : id,result ? id : a.result()));
         });

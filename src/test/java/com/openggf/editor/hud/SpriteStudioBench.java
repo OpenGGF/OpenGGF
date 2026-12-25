@@ -11,7 +11,9 @@ import com.openggf.editor.LevelEditorController;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
 import com.openggf.editor.sprite.SpriteStudioSession;
+import com.openggf.editor.sprite.SpriteStudioText;
 import com.openggf.editor.sprite.SpriteStudioWorkspace;
+import com.openggf.level.objects.creation.CreationBehaviour;
 
 import java.util.List;
 
@@ -30,6 +32,8 @@ final class SpriteStudioBench {
     EditorProjectDocument offered;
     Adoption made = Adoption.COPIED;
     int saves;
+    /** The sounds the studio played, by name. */
+    final List<String> heard = new java.util.ArrayList<>();
     /** The game's own objects, and the one chosen in the level. */
     com.openggf.editor.EditorStockObjectPalette stockObjects;
     com.openggf.level.objects.ObjectSpawn chosen;
@@ -53,6 +57,7 @@ final class SpriteStudioBench {
             public void status(String message) { }
             public void execute(EditorCommand command) { level.executeCommand(command); }
             public void saveProject() { saves++; }
+            public void hear(CreationBehaviour behaviour, CreationBehaviour.Option moment) { heard.add(SpriteStudioText.sound(behaviour, moment)); }
             public String keyName(int key) { return keyboard.apply(key); }
             public com.openggf.editor.ground.GroundSession.Editor ground() { return level.ground(); }
             public com.openggf.editor.EditorStockObjectPalette stockObjects() { return stockObjects; }

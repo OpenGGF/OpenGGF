@@ -88,6 +88,35 @@ class TestMasterTitleSecondaryActions {
     }
 
     @Test
+    void levelsChosenInTheManagerStartOnceAfterTheFrame() {
+        MasterTitleScreen title = activeScreen(SonicConfigurationService.createStandalone(tempDir));
+        var played = new java.util.ArrayList<String>();
+        title.setModLevelsPlayHandler(played::add);
+        title.setModManagerScreenFactory(font -> new MasterTitleScreen.ModManagerView() {
+            private String request = "my-level";
+            @Override public void update(InputHandler input) { }
+            @Override public void render() { }
+            @Override public boolean consumeCloseRequested() { return false; }
+            @Override public void suppressInputUntilNeutral() { }
+            @Override public String consumePlayRequest() {
+                String id = request;
+                request = null;
+                return id;
+            }
+        });
+        InputHandler input = new InputHandler();
+        focusMods(title, input);
+        input.setLogicalOverride(logical(0, InputActionMasks.ACTION_A));
+        title.update(input);
+        input.setLogicalOverride(LogicalInputSnapshot.neutral());
+        title.update(input);
+        assertEquals(java.util.List.of(), played, "the title is still in use until the frame is finished");
+        title.finishPendingModApply();
+        title.finishPendingModApply();
+        assertEquals(java.util.List.of("my-level"), played);
+    }
+
+    @Test
     void masterTitleConsumesFocusTransitionAndOpensThroughHandlerExactlyOnce() {
         MasterTitleScreen screen = activeScreen(SonicConfigurationService.createStandalone(tempDir));
         AtomicInteger opened = new AtomicInteger();

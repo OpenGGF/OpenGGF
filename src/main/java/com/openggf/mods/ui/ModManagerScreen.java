@@ -60,10 +60,11 @@ public final class ModManagerScreen {
     private static final int ACTION_Y = 178;
     private static final int ACTION_HEIGHT = 16;
     private enum Action {
-        DETAILS, ORDER, NOTICES, DISCOVER, APPLY, BACK;
+        PLAY, DETAILS, ORDER, NOTICES, DISCOVER, APPLY, BACK;
 
         String label() {
             return switch (this) {
+                case PLAY -> UiMessages.text("menu.isolated.play");
                 case DETAILS -> UiMessages.text("menu.mods.ui.details");
                 case ORDER -> UiMessages.text("menu.mods.ui.order");
                 case NOTICES -> UiMessages.text("menu.mods.ui.notices");
@@ -87,6 +88,14 @@ public final class ModManagerScreen {
     private static final List<ActionButton> FIXED_WITH_DISCOVER = List.of(
             new ActionButton(Action.DETAILS, 8, 73), new ActionButton(Action.NOTICES, 85, 73),
             new ActionButton(Action.DISCOVER, 162, 73), new ActionButton(Action.BACK, 239, 73));
+    /** Levels without code have Play in place of Order: they compete with no other mod. */
+    private static final List<ActionButton> LEVELS = List.of(
+            new ActionButton(Action.PLAY, 8, 56), new ActionButton(Action.DETAILS, 68, 74),
+            new ActionButton(Action.NOTICES, 146, 76), new ActionButton(Action.APPLY, 226, 86));
+    private static final List<ActionButton> LEVELS_WITH_DISCOVER = List.of(
+            new ActionButton(Action.PLAY, 8, 48), new ActionButton(Action.DETAILS, 60, 58),
+            new ActionButton(Action.NOTICES, 122, 58), new ActionButton(Action.DISCOVER, 184, 66),
+            new ActionButton(Action.APPLY, 254, 58));
     private static final int PROMPT_Y = 112;
     private static final int PROMPT_HEIGHT = 22;
     private static final int[] PROMPT_X = {33, 87, 168};
@@ -107,7 +116,6 @@ public final class ModManagerScreen {
     private final Set<ModCatalogEntry> bundledEntries = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private List<Row> rows = List.of();
-    private List<ActionButton> actions;
     private List<Integer> bundledRows = List.of();
     private ModDiscoverScreen discover;
     private final CatalogueClient catalogue;
@@ -117,6 +125,7 @@ public final class ModManagerScreen {
     private String lastDiscoveredId;
     private Map<String, Boolean> cartridgeAvailability = Map.of();
     private String locateRomRequest;
+    private String playRequest;
     private String gameFilter;
     private int selectedIndex;
     private int scrollOffset;
@@ -242,7 +251,7 @@ public final class ModManagerScreen {
         return List.of(selectedIndex, detailScrollOffset, actionFocus, selectedAction, detailsPage,
                 noticesPage, orderPage, orderReading, pageOffset, closeRequested, discardPrompt, promptChoice, confirmChoice, statusMessage, editor.pendingState(),
                 java.util.Optional.ofNullable(armedTrust), java.util.Optional.ofNullable(armedCascade),
-                discover == null ? false : discover.feedbackState(),
+                playRequest == null ? false : playRequest, discover == null ? false : discover.feedbackState(),
                 browser == null ? false : browser.feedbackState());
     }
 
@@ -484,11 +493,12 @@ public final class ModManagerScreen {
         }
         if (actionFocus || rows.isEmpty()) {
             actionFocus = true;
-            if (left || right) selectedAction = Math.floorMod(selectedAction + (right ? 1 : -1), actions.size());
+            if (left || right) selectedAction = Math.floorMod(selectedAction + (right ? 1 : -1), actions().size());
             if ((up || down) && !rows.isEmpty()) { actionFocus = false; return; }
             if (accept) {
                 pageOffset = 0;
-                switch (actions.get(selectedAction).action()) {
+                switch (actions().get(selectedAction).action()) {
+                    case PLAY -> playSelected();
                     case DETAILS -> { detailsPage = true; detailScrollOffset = 0; }
                     case ORDER -> { orderPage = true; orderReading = false; }
                     case NOTICES -> noticesPage = true;
@@ -607,7 +617,7 @@ public final class ModManagerScreen {
             if (!statusMessage.isBlank()) text.status(statusMessage, 9, budgetY() + 2 * (lineHeight() + 1), Tone.WARNING);
             ButtonRow buttons = actionButtons();
             for (int i = 0; i < buttons.labels().length; i++) {
-                boolean primary = actions.get(i).action() == Action.APPLY && editor.dirty();
+                boolean primary = actions().get(i).action() == Action.APPLY && editor.dirty();
                 button(buttons.x()[i], actionY(), buttons.width()[i], actionHeight(), buttons.labels()[i],
                         actionFocus && selectedAction == i, primary);
             }
@@ -1075,6 +1085,13 @@ public final class ModManagerScreen {
         return game;
     }
 
+    /** The mod whose levels the player wants to play now; it is switched on and saved. */
+    public String consumePlayRequest() {
+        String id = playRequest;
+        playRequest = null;
+        return id;
+    }
+
     /** Filters presentation only; pending state and dependency operations retain the full catalog. */
     public void setGameFilter(String gameId) {
         gameFilter = gameId;
@@ -1104,6 +1121,38 @@ public final class ModManagerScreen {
 
     private void toggleSelected() {
         toggleSelected(true);
+    }
+
+    private boolean levelsSelected() {
+        if (rows.isEmpty() || rows.get(selectedIndex).descriptor() == null) return false;
+        var manifest = rows.get(selectedIndex).descriptor().manifest();
+        return manifest.campaign() != null && descriptorCounts.getOrDefault(manifest.id(), 0) == 1;
+    }
+
+    /** Switches the levels on when they are off, saves the draft, and asks the host to start them. */
+    private void playSelected() {
+        ModDescriptor levels = rows.get(selectedIndex).descriptor();
+        String id = levels.manifest().id();
+        if (Boolean.FALSE.equals(cartridgeAvailability.get(levels.manifest().baseGame()))) {
+            locateRomRequest = levels.manifest().baseGame();
+            return;
+        }
+        LinkedHashSet<String> needed = disabledDependencyClosure(id);
+        if (needed.size() > (isEnabled(id) ? 0 : 1)) {
+            // Other mods come along: that is the player's decision, as when switching it on.
+            toggleSelected();
+            return;
+        }
+        needed.add(id);
+        String refusal = enableRefusal(needed, id);
+        if (refusal != null) {
+            statusMessage = UiMessages.text("menu.mods.enable_refused", Map.of("id", id, "reason", refusal));
+            feedbackError = true;
+            return;
+        }
+        if (!isEnabled(id)) editor.setEnabled(id, true);
+        if (editor.dirty() && !saveDraft()) return;
+        playRequest = id;
     }
 
     private boolean selectedEnabledCodeNeedsTrust() {
@@ -1360,19 +1409,25 @@ public final class ModManagerScreen {
     }
 
     private void applyDraft() {
+        if (saveDraft()) activationRequested = true;
+    }
+
+    private boolean saveDraft() {
         ModStateSaveResult result = editor.save();
         if (result instanceof ModStateSaveResult.Saved) {
             saveFailure = null;
             reloadFailure = null;
             statusMessage = UiMessages.text("menu.mods.ui.saved_reloading_mods");
-            activationRequested = true;
             closeRequested = false;
-        } else if (result instanceof ModStateSaveResult.Failed failed) {
+            return true;
+        }
+        if (result instanceof ModStateSaveResult.Failed failed) {
             saveFailure = failed.message();
             feedbackError = true;
             statusMessage = UiMessages.text("menu.mods.ui.pending_changes_were_not_saved");
             closeRequested = false;
         }
+        return false;
     }
 
     private void rebuildRows(String preserveIdentity) {
@@ -1399,13 +1454,10 @@ public final class ModManagerScreen {
         rows = List.copyOf(rebuilt);
         discover = null;
         bundledRows = List.copyOf(bundled);
-        boolean hasDiscover = catalogue != null || !bundled.isEmpty();
-        actions = editor.editable() ? (hasDiscover ? EDITABLE_WITH_DISCOVER : EDITABLE)
-                : (hasDiscover ? FIXED_WITH_DISCOVER : FIXED);
         if (rows.isEmpty()) {
             if (catalogue != null) {
-                for (int i = 0; i < actions.size(); i++)
-                    if (actions.get(i).action() == Action.DISCOVER) selectedAction = i;
+                for (int i = 0; i < actions().size(); i++)
+                    if (actions().get(i).action() == Action.DISCOVER) selectedAction = i;
             }
             selectedIndex = 0;
             scrollOffset = 0;
@@ -1656,7 +1708,15 @@ public final class ModManagerScreen {
     /** Labels and places of one row of buttons, shared by drawing and the mouse. */
     private record ButtonRow(String[] labels, int[] x, int[] width) { }
 
+    private List<ActionButton> actions() {
+        boolean hasDiscover = catalogue != null || !bundledRows.isEmpty();
+        if (!editor.editable()) return hasDiscover ? FIXED_WITH_DISCOVER : FIXED;
+        if (levelsSelected()) return hasDiscover ? LEVELS_WITH_DISCOVER : LEVELS;
+        return hasDiscover ? EDITABLE_WITH_DISCOVER : EDITABLE;
+    }
+
     private ButtonRow actionButtons() {
+        List<ActionButton> actions = actions();
         return buttonRow(actions.stream().mapToInt(ActionButton::x).toArray(),
                 actions.stream().mapToInt(ActionButton::width).toArray(), 8, 312,
                 actions.stream().map(button -> button.action().label()).toArray(String[]::new));

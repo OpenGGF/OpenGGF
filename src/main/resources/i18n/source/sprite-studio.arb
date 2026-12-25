@@ -1726,5 +1726,121 @@
         "example": "2"
       }
     }
+  },
+  "editor.sprite_studio.sound.usual": "The usual sound",
+  "@editor.sprite_studio.sound.usual": {
+    "description": "A choice in a list of sounds for a drawn sprite: whatever a sprite like this sounds like when nothing is chosen"
+  },
+  "editor.sprite_studio.sound.none": "No sound",
+  "@editor.sprite_studio.sound.none": {
+    "description": "A choice in a list of sounds for a drawn sprite: it stays silent"
+  },
+  "editor.sprite_studio.sound.jump": "Jump",
+  "@editor.sprite_studio.sound.jump": {
+    "description": "Name of a sound in a list: the character's jump"
+  },
+  "editor.sprite_studio.sound.spring": "Boing",
+  "@editor.sprite_studio.sound.spring": {
+    "description": "Name of a sound in a list: a metal spring that bounces the player. A playful sound word is best"
+  },
+  "editor.sprite_studio.sound.bumper": "Bumper",
+  "@editor.sprite_studio.sound.bumper": {
+    "description": "Name of a sound in a list: a round pinball bumper"
+  },
+  "editor.sprite_studio.sound.hit": "Clonk",
+  "@editor.sprite_studio.sound.hit": {
+    "description": "Name of a sound in a list: the dull metal knock of hitting a boss. A playful sound word is best"
+  },
+  "editor.sprite_studio.sound.whoosh": "Whoosh",
+  "@editor.sprite_studio.sound.whoosh": {
+    "description": "Name of a sound in a list: something shooting off fast. A playful sound word is best"
+  },
+  "editor.sprite_studio.sound.fire": "Fire",
+  "@editor.sprite_studio.sound.fire": {
+    "description": "Name of a sound in a list: a burst of flame"
+  },
+  "editor.sprite_studio.sound.bubble": "Bubble",
+  "@editor.sprite_studio.sound.bubble": {
+    "description": "Name of a sound in a list: breathing in an air bubble under water"
+  },
+  "editor.sprite_studio.sound.splash": "Splash",
+  "@editor.sprite_studio.sound.splash": {
+    "description": "Name of a sound in a list: falling into water"
+  },
+  "editor.sprite_studio.sound.click": "Click",
+  "@editor.sprite_studio.sound.click": {
+    "description": "Name of a sound in a list: a very short click, as of a button"
+  },
+  "editor.sprite_studio.sound.chime": "Chime",
+  "@editor.sprite_studio.sound.chime": {
+    "description": "Name of a sound in a list: the bright ping of a checkpoint"
+  },
+  "editor.sprite_studio.sound.ring": "Ring",
+  "@editor.sprite_studio.sound.ring": {
+    "description": "Name of a sound in a list: collecting one of the game's golden rings"
+  },
+  "editor.sprite_studio.sound.cash": "Cash till",
+  "@editor.sprite_studio.sound.cash": {
+    "description": "Name of a sound in a list: an old cash register"
+  },
+  "editor.sprite_studio.sound.magic": "Magic",
+  "@editor.sprite_studio.sound.magic": {
+    "description": "Name of a sound in a list: the shimmer of jumping into a giant ring"
+  },
+  "editor.sprite_studio.sound.pop": "Pop",
+  "@editor.sprite_studio.sound.pop": {
+    "description": "Name of a sound in a list: the short pop of a beaten enemy. A playful sound word is best"
+  },
+  "editor.sprite_studio.sound.crumble": "Crumbling",
+  "@editor.sprite_studio.sound.crumble": {
+    "description": "Name of a sound in a list: rock breaking up and falling"
+  },
+  "editor.sprite_studio.sound.boom": "Boom",
+  "@editor.sprite_studio.sound.boom": {
+    "description": "Name of a sound in a list: an explosion. A playful sound word is best"
+  },
+  "editor.sprite_studio.sound.when_throwing": "Sound when it throws",
+  "@editor.sprite_studio.sound.when_throwing": {
+    "description": "Setting of a drawn enemy: the sound it makes each time it throws something. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_hopping": "Sound when it hops",
+  "@editor.sprite_studio.sound.when_hopping": {
+    "description": "Setting of a drawn enemy that hops: the sound of each hop. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_bouncing": "Sound when it bounces you",
+  "@editor.sprite_studio.sound.when_bouncing": {
+    "description": "Setting of a drawn spring: the sound as it throws the player into the air. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_falling": "Sound when it falls",
+  "@editor.sprite_studio.sound.when_falling": {
+    "description": "Setting of a drawn platform that drops soon after the player lands on it. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_collected": "Sound when you collect it",
+  "@editor.sprite_studio.sound.when_collected": {
+    "description": "Setting of a drawn item: the sound as the player picks it up. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_talking": "Sound when it talks",
+  "@editor.sprite_studio.sound.when_talking": {
+    "description": "Setting of a drawn character: the sound as its speech bubble opens. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_pressed": "Sound when you press it",
+  "@editor.sprite_studio.sound.when_pressed": {
+    "description": "Setting of a drawn switch: the sound as the player presses it. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_sending": "Sound when it sends one out",
+  "@editor.sprite_studio.sound.when_sending": {
+    "description": "Setting of a drawn sprite that sends out copies of another sprite: the sound each time one comes out. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_beaten": "Sound when you beat it",
+  "@editor.sprite_studio.sound.when_beaten": {
+    "description": "Setting of a drawn enemy: the sound as the player defeats it. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.hint": "Press a sound to hear it.",
+  "@editor.sprite_studio.sound.hint": {
+    "description": "Line over a list of sounds; pressing one plays it without choosing it yet"
+  },
+  "editor.sprite_studio.sound.take": "Use this sound",
+  "@editor.sprite_studio.sound.take": {
+    "description": "Button under a list of sounds: the sprite gets the sound that was heard last"
   }
 }

@@ -256,7 +256,7 @@ public final class EditorLevelCheck {
         return spawn.objectKey() == null && (spawn.objectId() == 0x0D || spawn.objectId()==0x3E) && (game == GameId.S1 || game == GameId.S2);
     }
 
-    private static List<ObjectSpawn> findGoals(EditorProjectDocument document) {
+    public static List<ObjectSpawn> findGoals(EditorProjectDocument document) {
         List<ObjectSpawn> result = new ArrayList<>();
         for (ObjectSpawn spawn : document.level().getObjects()) {
             if (isGoal(document.metadata().gameId(), spawn) || GoalSupplyCheck.finishes(spawn, document.creations())) result.add(spawn);

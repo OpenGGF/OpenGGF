@@ -26,6 +26,7 @@ final class EditorCanvasInfo {
         LevelEditorController controller = hud.controller();
         EditorCanvas canvas = controller.canvas();
         if (canvas.dragging()) return new Line(Tone.BUSY, busy(controller, canvas));
+        if (controller.groundBrush().drawing()) return EditorGroundHud.busy(controller.groundBrush());
         CanvasHit hover = controller.isPastePreviewActive() ? null : canvas.hover();
         // News stays until the cursor goes on to something else.
         if (hud.toastFrames > 0 && hud.toast != null && (hover == null || !hud.cursorLeftToast())) return new Line(Tone.NEWS, hud.toast);
@@ -53,6 +54,7 @@ final class EditorCanvasInfo {
     }
 
     private static String next(LevelEditorController controller, EditorCanvas canvas, boolean pad) {
+        if (controller.groundBrush().active()) return EditorGroundHud.hint(pad);
         if (controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS && controller.objectPaletteOrNull() != null) {
             var brush = Map.<String, Object>of("name", CanvasText.brushName(controller));
             return pad ? UiMessages.text("editor.canvas.hint.objects_pad", brush) : UiMessages.text("editor.canvas.hint.objects", brush);
@@ -112,6 +114,7 @@ final class EditorCanvasInfo {
                 new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.place_19ykfb"), hud.press(Action.APPLY_PRIMARY_ACTION)),
                 new Prompt(Glyph.EAST, "Esc", UiMessages.text(controller.placingStamp() == null ? "editor.editor_hud.cancel_x9d2fu" : "editor.canvas.prompt.done"),
                         controller::cancelPastePreview));
+        if (controller.groundBrush().active()) return EditorGroundHud.prompts(hud);
         if (!controller.isSpawnEditing()) return null;
         boolean rings = controller.spawnEditMode() == EditorSpawnEditMode.RINGS;
         Prompt tools = new Prompt(Glyph.VIEW, "Q", UiMessages.text("editor.editor_hud.tools_1c7yd7"), hud::pressTools);

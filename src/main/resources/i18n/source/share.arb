@@ -491,14 +491,6 @@
   "@share.check.issue.preflight.s3k_palette_zero": {
     "description": "Level check error when reachable S3K tiles reference palette line 0 reserved for playable characters"
   },
-  "share.check.issue.preflight.score_colors": "The ground uses a colour that Sonic 3 & Knuckles keeps for its score.",
-  "@share.check.issue.preflight.score_colors": {
-    "description": "Level check issue: ground tiles are drawn with one of the few palette colours the game needs for the score and lives display"
-  },
-  "share.check.issue.preflight.score_colors.next": "Paint that ground in another colour.",
-  "@share.check.issue.preflight.score_colors.next": {
-    "description": "Suggested next step for share.check.issue.preflight.score_colors"
-  },
   "share.check.issue.preflight.asset_limit": "This level has more different tiles or blocks than one file can hold.",
   "@share.check.issue.preflight.asset_limit": {
     "description": "Level check error when a level has too many patterns, chunks, or blocks to export"

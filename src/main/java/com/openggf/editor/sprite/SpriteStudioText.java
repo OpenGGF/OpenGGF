@@ -3,9 +3,13 @@ package com.openggf.editor.sprite;
 import com.openggf.editor.ground.GroundSession;
 import com.openggf.editor.ground.GroundShape;
 import com.openggf.i18n.UiMessages;
+import com.openggf.level.objects.creation.CreationBehaviour;
+import com.openggf.level.objects.creation.CreationBehaviour.Option;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationDefinition.Loop;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
+import com.openggf.level.objects.creation.CreationSound;
+import com.openggf.level.objects.creation.CreationSounds;
 
 import java.util.Map;
 
@@ -80,6 +84,52 @@ public final class SpriteStudioText {
             case SWITCH -> UiMessages.text("editor.sprite_studio.behaviour.switch");
             case MAKER -> UiMessages.text("editor.sprite_studio.behaviour.maker");
             case SCENERY -> UiMessages.text("editor.sprite_studio.behaviour.scenery");
+        };
+    }
+
+    /** When a sprite is heard, in the words of what it does. */
+    public static String moment(CreationBehaviour behaviour, Option moment) {
+        if (moment == Option.BEATEN_SOUND) return UiMessages.text("editor.sprite_studio.sound.when_beaten");
+        return switch (SpriteStudioBehaviours.of(behaviour)) {
+            case HOP -> behaviour.actions().has(Option.ATTACK) ? UiMessages.text("editor.sprite_studio.sound.when_throwing")
+                    : UiMessages.text("editor.sprite_studio.sound.when_hopping");
+            case SPRING -> UiMessages.text("editor.sprite_studio.sound.when_bouncing");
+            case CRUMBLE -> UiMessages.text("editor.sprite_studio.sound.when_falling");
+            case PICKUP -> UiMessages.text("editor.sprite_studio.sound.when_collected");
+            case TALKER -> UiMessages.text("editor.sprite_studio.sound.when_talking");
+            case SWITCH -> UiMessages.text("editor.sprite_studio.sound.when_pressed");
+            case MAKER -> UiMessages.text("editor.sprite_studio.sound.when_sending");
+            case WALK, FLY, CHASE, HAZARD, SOLID, LIFT, SCENERY -> UiMessages.text("editor.sprite_studio.sound.when_throwing");
+        };
+    }
+
+    /** What a creator chose for a moment. Where sprites are quiet by nature, the usual sound is called what it is. */
+    public static String sound(CreationBehaviour behaviour, Option moment) { return sound(behaviour, moment, CreationSounds.chosen(behaviour, moment)); }
+
+    public static String sound(CreationBehaviour behaviour, Option moment, CreationSound sound) {
+        return sound(sound == CreationSound.USUAL && CreationSounds.usual(behaviour, moment) == CreationSound.NONE ? CreationSound.NONE : sound);
+    }
+
+    private static String sound(CreationSound sound) {
+        return switch (sound) {
+            case USUAL -> UiMessages.text("editor.sprite_studio.sound.usual");
+            case NONE -> UiMessages.text("editor.sprite_studio.sound.none");
+            case JUMP -> UiMessages.text("editor.sprite_studio.sound.jump");
+            case SPRING -> UiMessages.text("editor.sprite_studio.sound.spring");
+            case BUMPER -> UiMessages.text("editor.sprite_studio.sound.bumper");
+            case HIT -> UiMessages.text("editor.sprite_studio.sound.hit");
+            case WHOOSH -> UiMessages.text("editor.sprite_studio.sound.whoosh");
+            case FIRE -> UiMessages.text("editor.sprite_studio.sound.fire");
+            case BUBBLE -> UiMessages.text("editor.sprite_studio.sound.bubble");
+            case SPLASH -> UiMessages.text("editor.sprite_studio.sound.splash");
+            case CLICK -> UiMessages.text("editor.sprite_studio.sound.click");
+            case CHIME -> UiMessages.text("editor.sprite_studio.sound.chime");
+            case RING -> UiMessages.text("editor.sprite_studio.sound.ring");
+            case CASH -> UiMessages.text("editor.sprite_studio.sound.cash");
+            case MAGIC -> UiMessages.text("editor.sprite_studio.sound.magic");
+            case POP -> UiMessages.text("editor.sprite_studio.sound.pop");
+            case CRUMBLE -> UiMessages.text("editor.sprite_studio.sound.crumble");
+            case BOOM -> UiMessages.text("editor.sprite_studio.sound.boom");
         };
     }
 

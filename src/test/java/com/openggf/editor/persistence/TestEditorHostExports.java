@@ -346,9 +346,9 @@ class TestEditorHostExports {
                 request(GameId.S3K,temp.resolve("character")))).getMessage().contains("line 0"));
         assertFalse(Files.exists(temp.resolve("character")));
         fixture.getChunk(0).setPatternDesc(0,0,new PatternDesc(0x2000));
-        assertThrows(ModZoneRegistrationException.class,()->exporter.export(MutableLevel.snapshot(fixture),
-                request(GameId.S3K,temp.resolve("hud"))));
-        assertFalse(Files.exists(temp.resolve("hud")));
+        // Ground may show the score's colours, as Hydrocity does, but nobody claims them.
+        data=exporter.prepareHostData(MutableLevel.snapshot(fixture),request(GameId.S3K,temp.resolve("hud")));
+        assertTrue(data.paletteClaims().stream().noneMatch(claim->claim.line()==1 && claim.color()!=2),data.paletteClaims().toString());
     }
 
     @Test void s3kSpritesInTheScoresColoursTakeTheirOwnCopyAlong() throws Exception {

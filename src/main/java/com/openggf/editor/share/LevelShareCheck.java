@@ -315,10 +315,9 @@ public final class LevelShareCheck {
                         messages.text("share.check.issue.preflight.next")));
             } catch (ModZoneRegistrationException refused) {
                 LOG.log(Level.WARNING, "The game refuses this level", refused);
-                boolean scoreColors = refused.findingCode().equals("MOD_PALETTE_RESERVED");
                 issues.add(new Issue(IssueCode.PREFLIGHT_FAILED, Severity.ERROR,
-                        messages.text(scoreColors ? "share.check.issue.preflight.score_colors" : "share.check.issue.preflight.general"),
-                        messages.text(scoreColors ? "share.check.issue.preflight.score_colors.next" : "share.check.issue.preflight.next")));
+                        messages.text("share.check.issue.preflight.general"),
+                        messages.text("share.check.issue.preflight.next")));
             }
         }
 

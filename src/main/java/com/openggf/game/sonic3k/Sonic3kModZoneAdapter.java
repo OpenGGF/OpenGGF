@@ -4,6 +4,7 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.Level;
 import com.openggf.level.objects.ObjectRegistryCatalog;
@@ -174,6 +175,9 @@ public final class Sonic3kModZoneAdapter implements ModZoneAdapter, ModZoneDataS
         return new Sonic3kObjectPlacement(RomByteReader.fromRom(GameServices.rom().getRom())).load(source.zone(), source.act());
     }
 
+    /** The first line belongs to the player. */
+    @Override public boolean groundMayUse(int paletteLine) { return paletteLine != 0; }
+
     @Override
     public void validate(String ownerModId, ModZoneLevelData level) {
         Objects.requireNonNull(ownerModId, "ownerModId");
@@ -209,7 +213,7 @@ public final class Sonic3kModZoneAdapter implements ModZoneAdapter, ModZoneDataS
                         null, null);
             }
         }
-        ModPaletteUsageValidator.validate(ownerModId, level);
+        ModPaletteUsageValidator.validate(ownerModId, level, S3kHudPaletteUseContract::isShown);
         S3kCustomZonePaletteBridge.validateCreatorClaims(ownerModId, level.paletteClaims());
     }
 

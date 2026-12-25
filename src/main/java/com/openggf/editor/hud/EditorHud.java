@@ -41,7 +41,7 @@ import static org.lwjgl.glfw.GLFW.*;
 public final class EditorHud {
     private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(EditorHud.class.getName());
     public enum LibraryKind { BLOCK, CHUNK, PATTERN, OBJECT, STAMP, NONE }
-    enum Modal { NONE, LIBRARY, WHEEL, MENU, PROPERTIES, PALETTE, SETTINGS }
+    enum Modal { NONE, LIBRARY, WHEEL, MENU, PROPERTIES, PALETTE, SETTINGS, OVERVIEW }
 
     /** Which control a prompt names; drawn as a pad glyph or a keyboard keycap. */
     enum Glyph { SOUTH, EAST, WEST, NORTH, LB, RB, LT, RT, VIEW, MENU, DPAD, LSTICK, BUMPERS }
@@ -97,6 +97,11 @@ public final class EditorHud {
     // On the palette sheet: a colour, and a channel (times 8) with the strength to give it.
     static final int HIT_SWATCH = 19;
     static final int HIT_STRENGTH = 20;
+    // In the level view: the ground brush, the way to the whole level and its small map; on the page of the whole level: the map.
+    static final int HIT_GROUND = 21;
+    static final int HIT_OVERVIEW = 22;
+    static final int HIT_CORNER = 23;
+    static final int HIT_MAP = 24;
 
     /** The parts of the top bar that can be clicked; the place names lead back up to that view. */
     enum Bar { MENU, WORLD, BLOCK, SAVE, MODE, LAYER, COLLISION, ZOOM, SHOW_BARS }
@@ -117,6 +122,7 @@ public final class EditorHud {
     boolean controllerPrompts;
     // Library sheet
     final EditorLibrary library;
+    final EditorOverview overview = new EditorOverview(this);
     int libraryCursor;
     void setObjectLibrary(java.util.List<Integer> indices) {
         boolean first = !library.seeded();
@@ -183,11 +189,15 @@ public final class EditorHud {
     /** South started the current level-view gesture and ends it when let go. */
     private boolean padGesture;
     private boolean padFree;
+    /** The pad holds the ground brush down. */
+    boolean padGround;
     private int paintedCell = -1;
     private EditorHierarchyDepth lastDepth;
     private float cursorRemainderX;
     private float cursorRemainderY;
     boolean contentChanged;
+    /** Whether the window has room for the small map, as last drawn. */
+    boolean roomy;
 
     public EditorHud(LevelEditorController controller) {
         this.controller = controller;
@@ -248,6 +258,7 @@ public final class EditorHud {
             case PROPERTIES -> { updateProperties(input, click); yield true; }
             case PALETTE -> { updatePalette(input, click); yield true; }
             case SETTINGS -> { updateSettings(input, click); yield true; }
+            case OVERVIEW -> { overview.update(input, pad, click); yield true; }
             case NONE -> updateCanvas(input, level, click, rightClick);
         };
     }
@@ -300,6 +311,8 @@ public final class EditorHud {
         stroke = null;
         paintedCell = -1;
         controller.canvas().settle();
+        padGround = false;
+        controller.groundBrush().release();
         if (finishing != null) finishing.commit(controller);
     }
 
@@ -331,6 +344,8 @@ public final class EditorHud {
                 if (controller.canvasView().fullView()) controller.setStatus(UiMessages.text("editor.canvas.status.full_view_pad"));
                 pad.consumeHeld();
             }
+            if (pad.pressed(WEST) && EditorGroundHud.offered(controller)) { act(Action.TOGGLE_GROUND_BRUSH); pad.consumeHeld(); }
+            if (pad.pressed(NORTH)) openOverview();
             return true;
         }
         if (controller.projects() != null) {
@@ -362,8 +377,13 @@ public final class EditorHud {
                 }
             }
         }
+        if (overview.updateCorner(input, click || rightClick ? hitAt(Modal.NONE) : null)) return true;
         if (click || rightClick) {
             Hit hit = hitAt(Modal.NONE);
+            if (hit != null && (hit.kind() == HIT_GROUND || hit.kind() == HIT_OVERVIEW)) {
+                if (click) { if (hit.kind() == HIT_GROUND) act(Action.TOGGLE_GROUND_BRUSH); else openOverview(); }
+                return true;
+            }
             if (hit != null && hit.kind() == HIT_HOTBAR) {
                 selectSlot(hit.index());
                 return true;
@@ -397,6 +417,7 @@ public final class EditorHud {
         if (pad.pressed(NORTH)) { finishPendingEdits(); openLibrary(); return true; }
         if (pad.pressed(VIEW)) { finishPendingEdits(); openWheel(true); return true; }
         if (controller.canvas().active()) { updateGesturePad(); return false; }
+        if (controller.groundBrush().active()) { EditorGroundHud.updatePad(this, () -> moveCursorByPad(false)); return false; }
         boolean rings = controller.spawnEditMode() == EditorSpawnEditMode.RINGS && controller.depth() == EditorHierarchyDepth.WORLD;
         if (pad.pressed(LB)) { if (rings) controller.nextRingTool(-1); else cycleBrush(-1); }
         if (pad.pressed(RB)) { if (rings) controller.nextRingTool(1); else cycleBrush(1); }
@@ -677,7 +698,13 @@ public final class EditorHud {
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.terrain_3zm3o5"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.TILES)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.objects_2z9is"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.OBJECTS)));
             items.add(playtestItem());
+        } else if (controller.groundBrush().active()) {
+            EditorGroundHud.wheelItems(this, items);
+            items.add(new WheelItem(UiMessages.text("editor.editor_hud.collision_1scywwi"), onOff(controller.isCollisionOverlayEnabled()),
+                    () -> act(Action.TOGGLE_COLLISION_OVERLAY)));
+            items.add(playtestItem());
         } else {
+            EditorGroundHud.wheelItems(this, items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.layer_17kv1t"), (controller.activeLayer() == 0 ? UiMessages.text("editor.editor_hud.fg_bg_1v53zhi") : UiMessages.text("editor.editor_hud.bg_fg_8fiuou")),
                     () -> act(Action.TOGGLE_LAYER)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.collision_1scywwi"), onOff(controller.isCollisionOverlayEnabled()),
@@ -786,6 +813,21 @@ public final class EditorHud {
         if (pad.pressed(EAST) || MenuInput.back(input) || input.isKeyPressed(GLFW_KEY_F3) || pointer.outside()) closeModal();
     }
 
+    /** Shows the whole level at once, to look at it or to go somewhere else in it. */
+    void openOverview() {
+        if (controller.currentLevel() == null) return;
+        finishPendingEdits();
+        // Going somewhere means the level view, whatever part of a block was open.
+        while (controller.depth() != EditorHierarchyDepth.WORLD) controller.ascend();
+        modal = Modal.OVERVIEW;
+        notePointer();
+        pad.consumeHeld();
+        overview.open();
+    }
+
+    double pointerX() { return pointerX; }
+    double pointerY() { return pointerY; }
+
     void openPalette() { finishPendingEdits(); modal = Modal.PALETTE; pad.consumeHeld(); }
 
     /** The strengths from 0 to 7 the chosen colour has now. */
@@ -873,6 +915,7 @@ public final class EditorHud {
         if (project != null && project.nativeSource() == null)
             items.add(new MenuItem(UiMessages.text("share.menu.command"), "", controller.projects()::shareLevel));
         items.add(new MenuItem(UiMessages.text("editor.menu.main.group.level"), "", null));
+        items.add(new MenuItem(UiMessages.text("editor.overview.title"), "W", this::openOverview));
         items.add(new MenuItem(UiMessages.text("editor.editor_hud.library_ua1q57"), "Tab", new PadCap(Glyph.NORTH, ""), this::openLibrary));
         items.add(new MenuItem(UiMessages.text("editor.editor_hud.object_properties_1cbq7pw"), "F2", this::openProperties));
         items.add(new MenuItem(UiMessages.text("editor.editor_hud.level_settings_q9wkm7"), "F3", this::openSettings));
@@ -1147,7 +1190,8 @@ public final class EditorHud {
     // ------------------------------------------------------------------ shared
 
     private void act(Action action) {
-        if (!controller.canvas().active() || !com.openggf.editor.EditorInputHandler.keepsGesture(action)) finishPendingEdits();
+        if (!controller.canvas().active() && !controller.groundBrush().drawing()
+                || !com.openggf.editor.EditorInputHandler.keepsGesture(action)) finishPendingEdits();
         dispatch.accept(action);
         contentChanged = true;
     }
@@ -1230,7 +1274,7 @@ public final class EditorHud {
                     prompts.add(new Prompt(Glyph.WEST, "X", library.showInternalObjects ? UiMessages.text("editor.menu.editor_hud.placeable") : UiMessages.text("editor.menu.editor_hud.all_objects"), library::toggleInternal));
                 boolean fresh = library.selected() == EditorLibrary.DRAW_NEW;
                 if (filled && !fresh && library.keepsFavourites()) prompts.add(new Prompt(Glyph.VIEW, "S", UiMessages.text("editor.canvas.prompt.favourite"), library::toggleFavourite));
-                if (filled && stamps) {
+                if (filled && library.ownStamp(library.selected())) {
                     prompts.add(new Prompt(Glyph.WEST, "X", UiMessages.text("editor.canvas.stamp.rename"), library::renameStamp));
                     prompts.add(new Prompt(Glyph.VIEW, "Del", UiMessages.text("editor.canvas.prompt.delete"), library::deleteStamp));
                 }
@@ -1259,6 +1303,7 @@ public final class EditorHud {
                 prompts.add(new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.run_1ror"), this::runMenuItem));
                 prompts.add(new Prompt(Glyph.EAST, "Esc", UiMessages.text(menuSheet ? "editor.editor_hud.back_187if" : "editor.editor_hud.close_12tjh4"), this::leaveMenu));
             }
+            case OVERVIEW -> { return overview.prompts(roomy); }
             case NONE -> {
                 EditorHierarchyDepth depth = controller.depth();
                 boolean spawns = controller.isSpawnEditing();

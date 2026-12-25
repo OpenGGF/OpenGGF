@@ -43,7 +43,6 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         implements SolidObjectProvider, RomObjectCodePointerProvider,
         SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional, com.openggf.level.objects.homing.HomingTargetSource {
 
-
     private static final int[][] SIZE_TABLE = {
             {24, 39},
             {24, 23},
