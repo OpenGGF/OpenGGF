@@ -291,27 +291,153 @@ native placement branches are unavailable.
 ## Experimental Level Editor
 
 Open **Advanced → Editor projects** at the master title. To enter from ordinary
-gameplay, set `debug.flags.editor: true` in `config.yaml`. See the
-[level editor guide](../creating/level-editor.md) for creation, hierarchy editing,
-properties, resizing, and export limits.
+gameplay, set `debug.flags.editor: true` in `config.yaml` and press `Shift+Tab`. The
+[level editor guide](../creating/level-editor.md) shows how to build a level. These keys
+are fixed. In the editor, **All commands and shortcuts** in the menu (`F1`) lists them
+too, for the keyboard or the controller you're using.
+
+### Everywhere in the editor
 
 | Key | Action |
 |-----|--------|
-| Shift+Tab | Switch between the project editor and its playtest |
-| F5 | Fresh playtest of the current project at its authored start |
-| F1 / controller Menu (Start/Options) | Open the editor command menu |
-| Tab / north controller button | Open the brush library |
-| Q / hold controller View (Select) | Open the tools wheel |
-| Ctrl+S | Save the complete `.ogfproject` |
-| Ctrl+Shift+E | Export to a new chosen directory |
-| Ctrl+Z / Ctrl+Y | Undo / redo |
-| H / J | Flip a selected block/chunk cell or object |
-| G / T in Chunk view | Cycle pattern palette / toggle priority |
-| = / - with an object selected | Change the selected object's subtype |
-| R with an object selected | Toggle its respawn tracking |
+| `F1` | Open the editor menu |
+| `Tab` | Open the library |
+| `Q` | Tools wheel |
+| `1`–`0` | Pick a brush from the hotbar. With rings, `1`–`4` pick the shape |
+| `O` | Next: terrain, objects, rings |
+| `F2` / `F3` | Object properties / level settings |
+| `F4` | Switch to [Stageplay](../creating/stageplay.md) and back |
+| `F5` | Playtest from the level's start |
+| `Shift+Tab` | Playtest from the cursor, and return |
+| `Ctrl+Z` | Undo |
+| `Ctrl+Y` or `Ctrl+Shift+Z` | Redo |
+| `Ctrl+S` | Save the project |
+| `Ctrl+Shift+E` | Export the level to a new folder |
+| `Alt+Right` / `Alt+Left` | Next / previous step of the tour |
+| `Esc` | Cancel what you're doing, clear the selection, or go back |
 
-Playtest uses a fresh runtime copy and retains the authored document and history.
-It does not auto-save the project or write stock gameplay saves.
+### Move and look around
+
+| Input | Action |
+|-------|--------|
+| Arrows | Move the cursor one block, or 8 pixels for objects and rings |
+| `Ctrl` + arrows, or middle drag | Pan |
+| Mouse wheel, `Ctrl+=` / `Ctrl+-` | Zoom |
+| `Ctrl+0` | Zoom back to 1× |
+| `F` | Hide or show the bars |
+| `W` | Whole level |
+| `C` / `P` | Show collision / switch the collision path |
+| `L` | Switch between foreground and background |
+| `X` | Wheel to lock, and to hide objects, rings or level marks |
+| `Ctrl+Shift+L` | Show and unlock everything |
+
+On the whole level page, arrows and `Enter` or a click choose where to go, `Home` and
+`End` go to the start and the goal, `M` turns the small map on or off, and `Esc` or `W`
+closes the page.
+
+### Terrain
+
+| Input | Action |
+|-------|--------|
+| `Space`, left click or drag | Place the brush |
+| `E` or right click | Pick the block at the cursor |
+| `I` or middle click | Pick whatever is there, also an object or ring |
+| `Del` | Erase, or delete the selected region |
+| `D` | [Paint the ground](../creating/sprite-studio.md#paint-the-ground) here |
+| `G` | Take the ground brush, or put it away |
+| `Shift` + left drag, or `F6` at two corners | Select a region |
+| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copy / cut / paste with a preview |
+| `K` / `U` | Save the selection as a stamp / choose a stamp to place |
+| `Enter` / `Esc` | Go into the block and its chunk / go back |
+
+| With the ground brush | Action |
+|-------|--------|
+| Left drag, or `Space` + arrows | Draw |
+| Right drag, or `Del` + arrows | Erase |
+| `[` / `]` | Smaller / larger brush |
+| `N` | Slopes or ledges |
+| `Esc` | Take back the stroke, or put the brush away |
+
+| Inside a block or chunk | Action |
+|-------|--------|
+| `H` / `J` | Flip sideways / upside down |
+| `V` | Next collision mode (block) |
+| `[` / `]` | Previous / next collision shape (block) |
+| `G` | Next palette line (chunk) |
+| `T` | Priority (chunk) |
+
+### Objects and rings
+
+| Input | Action |
+|-------|--------|
+| `Space` or left click | Place the brush, or select what is there |
+| Left drag | Move it. Hold `Ctrl` to leave the 8-pixel grid |
+| `Alt` + drag, or `Ctrl+D` | Copy it |
+| `Shift` + click, or `A` | Add to the selection, or take out of it |
+| `B` | Select with a box |
+| `Ctrl+A` | Select all objects and rings |
+| `G` | Pick up and move with the arrows. `Ctrl` + arrows moves one pixel |
+| `M` | Move the selected object to the cursor |
+| `H` / `J` | Flip sideways / upside down |
+| `=` / `-` | Next / previous subtype. While drawing a ring arc: bend it |
+| `R` | Switch respawn tracking |
+| `Enter` or double-click | Edit your sprite, or change how a stock object looks |
+| `Ctrl+L` | Lock or unlock |
+| `Del` | Delete |
+| `N` | Next ring shape: single, line, arc, circle |
+| `[` / `]` | Rings closer together / further apart |
+
+Copy, cut, paste and stamps work as they do for terrain.
+
+### Library
+
+| Key | Action |
+|-----|--------|
+| `1` / `2` / `3` | Blocks / objects / stamps |
+| `[` / `]` | Previous / next page of the library |
+| Arrows, `Page Up` / `Page Down` | Move through the pictures |
+| `Enter` or click | Use it |
+| `F` | Find by name |
+| `S` | Add to or take out of the favourites |
+| `E` | Edit your own sprite, or paint a block |
+| `X` | Objects: also show internal ones. Your stamps: rename |
+| `Del` | Delete your own stamp |
+
+### Controller
+
+Names are for Xbox and PlayStation. The bottom of the screen shows the buttons of your
+own controller.
+
+| Controller | Action |
+|------------|--------|
+| Left stick / right stick / D-pad | Move the cursor / move it fast / one step |
+| A / Cross | Place. Hold to paint or drag |
+| X / Square | Pick what is under the cursor |
+| Y / Triangle | Library |
+| B / Circle | Clear the selection, or go back |
+| LB / RB | Previous / next brush, or ring shape. While you draw rings: closer together / further apart |
+| RT | Terrain: go into the block or chunk. Objects and rings: add to the selection |
+| LT | Pick whatever is there. Inside a block: go back |
+| Hold View | Tools wheel. Steer and let go |
+| Menu | Editor menu |
+| L3 / R3 | Switch layer / show collision |
+| Hold LB+RB | Left stick pans, D-pad up and down zooms, A hides the bars, X takes the ground brush, Y shows the whole level |
+
+| With the ground brush | Action |
+|------------|--------|
+| A / Cross, X / Square | Draw, erase |
+| LB / RB | Smaller / larger brush |
+| RT | Slopes or ledges |
+| B / Circle | Take back the stroke, or put the brush away |
+
+In the library, RT and LT switch between blocks, objects and stamps, LB and RB change the
+page, X edits or renames, View marks a favourite and Menu finds by name. In object
+properties and level settings, up and down choose a row, and left and right change it. In
+the level palette, LB and RB choose a colour.
+
+The [Sprite Studio](../creating/sprite-studio.md#draw) and
+[Stageplay](../creating/stageplay-reference.md#in-engine-editor-commands-and-keys) have
+keys of their own.
 
 ## Super Sonic / Emerald Debug
 
@@ -400,16 +526,6 @@ press controller Back or tap **II** to pause. Choose **Send Back to game**
 for a mod's own menu or **Save and exit** to finish a regular session.
 In an authoring run, a tap reaches the mod directly and holding Escape for
 one second returns to the master title.
-
-### Editor command menu
-
-The experimental level editor opens its command menu with F1 or controller
-Menu (Start/Options). The north button opens the brush library. Directions choose
-a command, Confirm executes it, and Back closes the menu. It includes placement, hierarchy/focus, library/filter,
-undo/redo, Editor projects, Save project as, Level properties, Resize level,
-Playtest from level start/cursor, Export level, and Close project. Project forms
-use the shared text editor and file browser; their final action applies the fields and Back cancels the form. Modal input suppresses
-underlying painting and global playtest shortcuts.
 
 ## Knuckles in Sonic 2 title and sound-test codes
 
