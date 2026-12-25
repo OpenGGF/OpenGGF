@@ -1,6 +1,6 @@
 # Mod API compatibility surface
 
-Mod API `0.8.0` is the first published contract. OpenGGF `0.8.20261225`
+Mod API `0.8.0` is the first published contract. OpenGGF `0.8.20261226`
 supports that version alone. The runtime-visible, type-only
 `com.openggf.game.ModApi` annotation marks the API roots.
 

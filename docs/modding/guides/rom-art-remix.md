@@ -13,8 +13,8 @@ Build OpenGGF before the sample so both artifacts expected by the scripts exist:
 python tools/testing/maven_queue.py -Dmse=off -DskipTests package
 $out = Join-Path $PWD ("target/sample-remix-" + [guid]::NewGuid())
 & .\src\test\resources\mods\sample-rom-art-remix-src\build.ps1 `
-  (Resolve-Path "target/OpenGGF-0.8.20261225.jar") `
-  (Resolve-Path "target/OpenGGF-0.8.20261225-openggf-mod-sdk.jar") `
+  (Resolve-Path "target/OpenGGF-0.8.20261226.jar") `
+  (Resolve-Path "target/OpenGGF-0.8.20261226-openggf-mod-sdk.jar") `
   $out
 ```
 

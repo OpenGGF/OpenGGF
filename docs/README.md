@@ -3,7 +3,7 @@
 OpenGGF's documentation is organized by audience and purpose. Start with the
 [user guide](guide/index.md) for playing, creating, contributing or cross-referencing,
 or the [features page](guide/features.md) for an overview of what the engine does.
-The guides describe [OpenGGF 0.8.20261225](changelog/v0.8-release-summary.md).
+The guides describe [OpenGGF 0.8.20261226](changelog/v0.8-release-summary.md).
 Dated engineering reports describe the commits they tested.
 
 Level authors can start with the [level editor guide](guide/creating/level-editor.md)

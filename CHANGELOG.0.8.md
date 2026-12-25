@@ -1,3 +1,18 @@
+# OpenGGF 0.8.20261226
+
+26 December 2026. Fixes three crashes in 0.8.20261225. Gameplay and
+Mod API 0.8.0 are unchanged, so players on the two versions can race each
+other in the same rooms.
+
+- **Teams with two partners:** the title screen no longer stops with "Mod key
+  must contain exactly one colon" when a team has more than one partner.
+- **Super Sonic in mods:** loading Super Sonic's sprites no longer uses up the
+  memory on a phone. This crashed Super Sonic Bros when Sonic broke a Super
+  monitor. It could also affect Slay the Robotnik and Three Islands.
+- **Blue Spheres:** clearing a stage as Sonic no longer runs out of memory on
+  a phone. This was the Blue Spheres game in **Extras**. Special Stages in
+  Sonic 3 & Knuckles weren't affected.
+
 # OpenGGF 0.8.20261225
 
 25 December 2026. Changes since [0.7.20261105](CHANGELOG.0.7.md).

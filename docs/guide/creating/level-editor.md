@@ -5,7 +5,7 @@ using assets from your supplied ROMs or an imported level. It supports foregroun
 and background layouts, block/chunk composition, collision assignments,
 object/ring placement, launch properties, project saves, and playtesting.
 
-The project and export workflows below describe **OpenGGF 0.8.20261225**
+The project and export workflows below describe **OpenGGF 0.8.20261226**
 with Mod API 0.8.0. The editor is experimental.
 
 Start at **Advanced → Editor projects** on the master title (**More** replaces

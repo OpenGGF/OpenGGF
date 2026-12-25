@@ -22,7 +22,7 @@ You can also [change one playable pose](quickstarts/playable-skin.md) or
    Java files into code the game can run. A player installation of OpenGGF alone
    doesn't include the tools to build a mod.
 2. Get **one creator kit**. Download `OpenGGF-creator-kit.zip` from the
-   [0.8 release](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261225)
+   [0.8 release](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261226)
    for the first published API, `0.8.0`.
    For a development build, sign in to GitHub, open [Candidate creator kit](https://github.com/OpenGGF/OpenGGF/actions/workflows/creator-kit.yml)
    and choose a successful build of a revision you trust. Under **Artifacts** download
