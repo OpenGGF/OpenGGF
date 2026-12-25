@@ -27,16 +27,6 @@ final class ZoneBackground {
     private ZoneBackground() { }
 
     /**
-     * The scrolling that belongs to the look of an act; none when it needs the act itself.
-     *
-     * @param copied whether the level is a copy of the act, with its ground at the same height
-     */
-    static ModLevelSettings settings(GameModule module, int zone, int act, boolean copied) {
-        if (!(module.getModLevelSettingsProvider() instanceof StockModLevelSettingsProvider stock)) return ModLevelSettings.DEFAULT;
-        return ModLevelSettings.DEFAULT.withBackground(copied ? stock.sourceFor(zone, act) : stock.sourceForNewLevel(zone, act));
-    }
-
-    /**
      * Fills the background layer of {@code target} and makes sure that something is seen there.
      *
      * @param act     the act the background comes from

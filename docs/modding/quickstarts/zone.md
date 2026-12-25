@@ -144,16 +144,17 @@ You wouldn't build a whole level out of numbers. The engine has a level editor t
 ground and scenery from your own ROM.
 
 1. Start the game and choose **Advanced**, which is called **More** in a narrow window.
-2. Choose **Editor projects**, then **New blank level**. Pick Sonic 2 and Emerald Hill.
-3. Paint a floor, then press F5 to play the level. Shift and Tab together bring you back.
+2. Choose **Editor projects**, then **New project**. Pick Sonic 2 and **Flat ground**, then
+   **Start building**. You get a small level made from Emerald Hill's art.
+3. Change what you like, then press F5 to play the level. Shift and Tab together bring you back.
 4. Save the project. The saved `.ogfproject` file is the one you keep and edit.
 
-The [level editor guide](../../guide/creating/level-editor.md) goes through each step with
-pictures. When you're ready, there are two ways to turn the level into a mod.
+The [level editor guide](../../guide/creating/level-editor.md) goes through each step.
+When you're ready, there are two ways to turn the level into a mod.
 
 - **Without Java.** Put a goal in the level and choose **Export playable campaign**. The editor
   makes the finished mod for you. Players start it with **Play** in **Mods**. See
-  [campaigns](../../guide/creating/level-editor.md#campaigns-and-art-import).
+  [campaigns](../../guide/creating/level-editor-reference.md#campaigns-and-art-import).
 - **With this project.** Choose **Export level** and give it a new folder. Copy the exported files
   over the ones in `src/main/mod/level-source/`, then build as usual. Use this if your level needs
   your own enemies or rules.

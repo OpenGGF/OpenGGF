@@ -236,7 +236,7 @@ public final class EditorCampaignExportService {
                         staging.resolve(directory), metadata.name(),
                         EditorProjectRuntimeModule.DATA_ZONE_INDEX, EditorProjectRuntimeModule.LEVEL_INDEX,
                         metadata.startX(), metadata.startY(), exportedMusic,
-                        metadata.gameId(), metadata.objectZoneSet(), metadata.settings());
+                        metadata.gameId(), metadata.objectZoneSet(), document.playSettings());
                 com.openggf.level.LevelCreations.installLooks(exportLevel, looks);
                 exporter.export(exportLevel, levelRequest);
 

@@ -1,6 +1,6 @@
 # Creator studio
 
-Status: in progress, 24 December 2026. Target: `next` (0.9). One engine PR from
+Status: built, 25 December 2026; follow-up lanes are still being merged. Target: `next` (0.9). One engine PR from
 `feature/ai-creator-studio`, one companion PR in OpenGGF-Editor.
 
 ## Outcome
@@ -74,8 +74,8 @@ that cannot be reached with what is placed.
 
 ## New looks for things the game already has
 
-A **look** redraws a character or a stock object: "Change how it looks" in the inspector, or
-"Characters" in the Sprite Studio gallery.
+A **look** redraws a character or a stock object: "Redraw a character or object" in the editor
+menu and the Sprite Studio, or a double click on an object in the level.
 
 1. A look opens in the ordinary `SpriteStudioSession` as an ordinary `CreationLibrary`, read from the
    player's ROM: one creation per animation ("Walking", "Rolling"), whose frames are the stock
@@ -110,12 +110,48 @@ Terrain painting uses the studio's drawing tools on level tiles instead of a spr
    and palette lines; each 8x8 tile keeps its own line.
 2. A tile is usually used in many places. The studio says how many, and offers "everywhere" or
    "only here". Only here makes copies through the existing derive commands. Animated tiles are
-   marked and left alone.
+   marked and can't be painted.
 3. The same page has a "Shape" view that draws the solid surface over the picture: drag column
    heights, or pick a ready slope. The angle follows from the shape, can be set by hand, and both
    collision paths are reachable where the game has two.
 4. Edits are level edits: they use the level's undo history through `MutableLevel` setters and
    the existing commands, and are stored with the project's tiles as imported art already is.
+
+## Drawing ground
+
+The ground brush (`GroundBrush`) lays terrain in the level view that joins itself.
+
+1. It has no tile tables. When a project opens, `ZoneLessons` studies the act its art comes from
+   and learns which pieces stand next to each other, so the ground looks like the zone.
+2. New pieces take free block and chunk numbers. The brush says when few are left and stops when
+   there are none. Shapes that exist already still work.
+3. A zone without gentle slopes gets ledges. A stage without ordinary ground gets a sentence that
+   says so instead of a brush.
+4. The level shows the stroke while it is drawn. Letting go makes it one undo step, cancelling
+   takes it back. Hand-placed blocks it would change are marked first.
+
+Ready-made pieces are places in the stock acts (`ReadyMadePieces`), not copies: zone, act, rectangle
+and name. Each is cut from the player's own ROM and behaves like a stamp. It brings objects and
+rings but no enemies, and is offered only when the project has the art and objects it needs.
+
+## The level view
+
+- Stamps, favourites, recently used things and locks belong to the project (its shelf). Locking is
+  an undo step. Hiding is a view setting: it changes no playtest, save or shared file.
+- "Whole level" and the small map draw one picture of the level (`LevelMapPicture`). Clicking it
+  moves the view, never the level.
+- After a playtest the path the player ran is drawn over the level. It belongs to the session and
+  isn't saved.
+
+## Projects and safety
+
+- The project hub is the first page. It lists projects with pictures, keeps the last five saved
+  versions of each, and moves deleted ones to a Trash of its own.
+- A recovery copy is written every two minutes while there are unsaved changes, never during a
+  stroke. Restoring one doesn't touch the saved file, and the first save afterwards asks whether to
+  replace it.
+- Templates are built at run time from the first zone's art. A copied act leaves out objects that
+  need their own stage.
 
 ## Sharing
 
@@ -175,7 +211,18 @@ Terrain painting uses the studio's drawing tools on level tiles instead of a spr
   The creator gets a fresh level in the same style.
 - Names of stock objects are English in every language.
 - Panels are not mirrored for right-to-left languages; their text is.
-- The desktop editor has no controller support.
+- The desktop editor has no controller support and can't edit route tapes.
+- Sonic CD projects depend on the disc's stage, so they are exported as editable projects and can't
+  be shared as one playable file. There are no ready-made pieces for Sonic CD.
+- Locks cover objects and rings, not terrain.
+- Some zones offer ledges only, and a few bonus and boss stages have no ground to learn from. The
+  [reference](../../guide/creating/level-editor-reference.md#ground-brush) lists them.
+
+## Left out
+
+- **Hosting levels online.** One file a creator hands over is the unit of sharing.
+- **Forced scrolling.** It would also need crushing by the camera, which the rules don't have.
+- **Copying acts with Sonic 1 loops.** Their loops remap collision, which an authored level can't.
 
 ## Rejected
 

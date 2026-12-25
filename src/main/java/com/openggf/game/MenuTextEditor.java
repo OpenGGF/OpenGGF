@@ -73,6 +73,16 @@ public final class MenuTextEditor {
         return window == null ? null : window.readClipboard();
     };
 
+    private java.util.function.Consumer<String> clipboardWriter = text -> {
+        var window = com.openggf.platform.PlatformRuntime.window();
+        if (window != null) window.writeClipboard(text);
+    };
+
+    /** Where Ctrl/Cmd+C puts the field's text. */
+    public void setClipboardWriter(java.util.function.Consumer<String> clipboardWriter) {
+        this.clipboardWriter = Objects.requireNonNull(clipboardWriter, "clipboardWriter");
+    }
+
     /** Where Ctrl/Cmd+V takes its text from: a LAN invite, a file path, a name. */
     public void setClipboardReader(Supplier<String> clipboardReader) {
         this.clipboardReader = Objects.requireNonNull(clipboardReader, "clipboardReader");
@@ -203,6 +213,12 @@ public final class MenuTextEditor {
             keypadFocused = false;
             setCaret(value.length());
             allSelected = !value.isEmpty();
+            return;
+        }
+        // A field is one line and is selected as a whole, so copying takes all of it.
+        if (command && MenuInput.textKeyPressed(input, GLFW_KEY_C) && !value.isEmpty()) {
+            clipboardWriter.accept(value);
+            MenuFeedback.emit(CONFIRM);
             return;
         }
         if (command && MenuInput.textKeyPressed(input, GLFW_KEY_V)) {

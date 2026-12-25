@@ -102,6 +102,12 @@ public final class ObjectRegistryCatalog {
                         Semantics.NONE);
     }
 
+    /** Whether the engine builds a thing with this ID and it is not a boss, which needs the arena of its own act. */
+    public static boolean worksAlone(ObjectRegistry registry, Context context, int objectId) {
+        var entry = entry(registry, context, objectId);
+        return entry.status() == FactoryStatus.REGISTERED && entry.semantics().role() != Role.BOSS;
+    }
+
     /** Native non-layout animal allocation, deliberately separate from the byte-ID table. */
     public static Optional<AuxiliaryFactory> releasedAnimalFactory(
             ObjectRegistry registry, Context context) {

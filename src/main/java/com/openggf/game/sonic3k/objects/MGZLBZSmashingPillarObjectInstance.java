@@ -125,7 +125,7 @@ public class MGZLBZSmashingPillarObjectInstance extends AbstractObjectInstance
             return;
         }
         resolved = true;
-        isMgzVariant = services().romZoneId() == Sonic3kZoneIds.ZONE_MGZ;
+        isMgzVariant = com.openggf.level.AuthoredRules.homeZone(services()) == Sonic3kZoneIds.ZONE_MGZ;
         if (isMgzVariant) {
             halfWidth = MGZ_HALF_WIDTH;
             halfHeight = MGZ_HALF_HEIGHT;

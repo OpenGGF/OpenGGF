@@ -1,17 +1,20 @@
 package com.openggf.editor.stamp;
 
+import com.openggf.editor.selection.PlacementSelection;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * What a creator keeps at hand in the library: named stamps, favourites and what was used last.
- * Objects are named by {@link com.openggf.editor.EditorStockObjectPalette.Entry#id()}, blocks by number.
+ * What a creator keeps beside the level: named stamps, favourites and what was used last in the library, and which
+ * placed things are locked. Library objects are named by {@link com.openggf.editor.EditorStockObjectPalette.Entry#id()},
+ * blocks by number and locked things by their placement in the level.
  */
 public record ProjectShelf(List<Stamp> stamps, List<String> favouriteObjects, List<String> recentObjects,
-                           List<Integer> favouriteBlocks, List<Integer> recentBlocks) {
+                           List<Integer> favouriteBlocks, List<Integer> recentBlocks, PlacementSelection locked) {
     public static final int MAX_STAMPS = 128, MAX_FAVOURITES = 256, MAX_RECENT = 24;
-    public static final ProjectShelf EMPTY = new ProjectShelf(List.of(), List.of(), List.of(), List.of(), List.of());
+    public static final ProjectShelf EMPTY = new ProjectShelf(List.of(), List.of(), List.of(), List.of(), List.of(), PlacementSelection.EMPTY);
 
     public ProjectShelf {
         stamps = List.copyOf(stamps);
@@ -19,6 +22,7 @@ public record ProjectShelf(List<Stamp> stamps, List<String> favouriteObjects, Li
         recentObjects = distinct(recentObjects, MAX_RECENT);
         favouriteBlocks = distinct(favouriteBlocks, MAX_FAVOURITES);
         recentBlocks = distinct(recentBlocks, MAX_RECENT);
+        Objects.requireNonNull(locked, "locked");
         if (stamps.size() > MAX_STAMPS) throw new IllegalArgumentException("Too many stamps");
         if (stamps.stream().map(stamp -> stamp.name().toLowerCase(java.util.Locale.ROOT)).distinct().count() != stamps.size())
             throw new IllegalArgumentException("Two stamps share a name");
@@ -36,7 +40,11 @@ public record ProjectShelf(List<Stamp> stamps, List<String> favouriteObjects, Li
     }
 
     public ProjectShelf withStamps(List<Stamp> next) {
-        return new ProjectShelf(next, favouriteObjects, recentObjects, favouriteBlocks, recentBlocks);
+        return new ProjectShelf(next, favouriteObjects, recentObjects, favouriteBlocks, recentBlocks, locked);
+    }
+
+    public ProjectShelf withLocked(PlacementSelection next) {
+        return next.equals(locked) ? this : new ProjectShelf(stamps, favouriteObjects, recentObjects, favouriteBlocks, recentBlocks, next);
     }
 
     public ProjectShelf withStamp(Stamp stamp) {
@@ -56,27 +64,27 @@ public record ProjectShelf(List<Stamp> stamps, List<String> favouriteObjects, Li
     }
 
     public ProjectShelf togglingObject(String id) {
-        return new ProjectShelf(stamps, toggled(favouriteObjects, id), recentObjects, favouriteBlocks, recentBlocks);
+        return new ProjectShelf(stamps, toggled(favouriteObjects, id), recentObjects, favouriteBlocks, recentBlocks, locked);
     }
 
     public ProjectShelf togglingBlock(int block) {
-        return new ProjectShelf(stamps, favouriteObjects, recentObjects, toggled(favouriteBlocks, block), recentBlocks);
+        return new ProjectShelf(stamps, favouriteObjects, recentObjects, toggled(favouriteBlocks, block), recentBlocks, locked);
     }
 
     public ProjectShelf usedObject(String id) {
         return !recentObjects.isEmpty() && recentObjects.getFirst().equals(id) ? this
-                : new ProjectShelf(stamps, favouriteObjects, first(recentObjects, id), favouriteBlocks, recentBlocks);
+                : new ProjectShelf(stamps, favouriteObjects, first(recentObjects, id), favouriteBlocks, recentBlocks, locked);
     }
 
     public ProjectShelf usedBlock(int block) {
         return !recentBlocks.isEmpty() && recentBlocks.getFirst() == block ? this
-                : new ProjectShelf(stamps, favouriteObjects, recentObjects, favouriteBlocks, first(recentBlocks, block));
+                : new ProjectShelf(stamps, favouriteObjects, recentObjects, favouriteBlocks, first(recentBlocks, block), locked);
     }
 
     /** Whether saving would keep the same choices; what was used last is not worth a warning on closing. */
     public boolean sameChoices(ProjectShelf other) {
         return other != null && stamps.equals(other.stamps) && favouriteObjects.equals(other.favouriteObjects)
-                && favouriteBlocks.equals(other.favouriteBlocks);
+                && favouriteBlocks.equals(other.favouriteBlocks) && locked.equals(other.locked);
     }
 
     private static <T> List<T> toggled(List<T> source, T value) {

@@ -131,6 +131,62 @@ class TestEditorPagesInAWindow {
     }
 
     @Test
+    void oneClickAnswersAQuestionAndADoubleClickNeverAnswersTheNextOne() {
+        var gone = new ArrayList<String>();
+        var menu = new EditorProjectMenu();
+        menu.showActions("Level", List.of(new EditorProjectMenu.Action("Open", () -> gone.add("open")),
+                new EditorProjectMenu.Action("Delete", () -> menu.showActions("Delete it?", List.of(
+                        new EditorProjectMenu.Action("Keep it", () -> gone.add("kept")),
+                        new EditorProjectMenu.Action("Delete it", () -> gone.add("deleted")))))));
+        var input = new InputHandler();
+        int[] size = SIZES[0];
+        var delete = draw(menu, size).last("Delete");
+        click(menu, input, size, delete);
+        assertEquals("Delete it?", menu.title(), "the first click opens the question");
+        assertEquals(delete.y(), draw(menu, size).last("Delete it").y(), "the dangerous answer lies under the pointer");
+        click(menu, input, size, delete);
+        assertEquals(List.of(), gone, "the second press of a double click is no answer");
+        for (int i = 0; i < 20; i++) menu.update(input);
+        click(menu, input, size, delete);
+        assertEquals(List.of("deleted"), gone);
+
+        // A different spot is a choice of its own, however soon it is pressed.
+        menu.showActions("First", List.of(new EditorProjectMenu.Action("Open", () -> gone.add("open")),
+                new EditorProjectMenu.Action("More", () -> menu.showActions("Second", List.of(new EditorProjectMenu.Action("Go", () -> gone.add("gone")))))));
+        click(menu, input, size, draw(menu, size).last("More"));
+        click(menu, input, size, draw(menu, size).last("Go"));
+        assertEquals(List.of("deleted", "gone"), gone);
+    }
+
+    @Test
+    void oneClickTakesAValueOrOpensAFieldHoweverShortThePressWas() {
+        var menu = new EditorProjectMenu();
+        menu.showForm("Level", List.of(new EditorProjectMenu.Field("name", "Name", "Hill", com.openggf.game.MenuTextEditor.Mode.TEXT),
+                new EditorProjectMenu.Field("speed", "Speed", "Slow", List.of("Slow", "Middling", "Fast"))), "Save", values -> { });
+        var input = new InputHandler();
+        int[] size = SIZES[0];
+        click(menu, input, size, draw(menu, size).last("Fast"));
+        assertEquals("Fast", menu.values().get("speed"));
+        click(menu, input, size, draw(menu, size).last("Fast"));
+        assertEquals("Fast", menu.values().get("speed"), "a second click on the same value changes nothing");
+        click(menu, input, size, draw(menu, size).last("Speed"));
+        assertEquals("Slow", menu.values().get("speed"), "the row itself still steps through the values");
+
+        // A tap on a touchpad is down and up again between two frames.
+        var name = draw(menu, size).last("Name");
+        aim(menu, input, size, name.x() + 2, name.y() + 1);
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS);
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_LEFT, GLFW_RELEASE);
+        menu.update(input);
+        input.update();
+        assertTrue(menu.capturesText());
+        menu.update(input);
+        assertTrue(menu.capturesText());
+        press(menu, input, GLFW_KEY_ESCAPE);
+        assertFalse(menu.capturesText(), "one tap is one press");
+    }
+
+    @Test
     void theMouseMeetsWhatALevelCheckPageShowsAtEverySize() {
         for (int[] size : SIZES) {
             var went = new ArrayList<EditorLevelCheck.Finding>();
@@ -218,6 +274,15 @@ class TestEditorPagesInAWindow {
                         ProjectSafetyService.Reason.PRE_PLAYTEST, project, null)), 1, new Hub(), now));
         render(renderer, menu, size, folder, "24-hub-recovery");
         menu.close();
+        menu.showForm("Level", List.of(new EditorProjectMenu.Field("name", "Name", "Emerald Sprint", com.openggf.game.MenuTextEditor.Mode.TEXT),
+                new EditorProjectMenu.Field("speed", "Speed", "Slow", List.of("Slow", "Middling", "Fast")),
+                new EditorProjectMenu.Field("time", "Time of day", "Noon", List.of("Noon", "Night"))), "Save", values -> { });
+        draw(menu, size);
+        menu.update(input);
+        aim(menu, input, size, draw(menu, size).last("Speed").x() + 2, draw(menu, size).last("Speed").y() + 1);
+        menu.update(input);
+        render(renderer, menu, size, folder, "25-form-pointed-at");
+        menu.close();
     }
 
     private EditorProjectWorkspace workspace() throws Exception {
@@ -281,16 +346,20 @@ class TestEditorPagesInAWindow {
     }
 
     private void clickAt(EditorProjectMenu menu, InputHandler input, int[] size, int x, int y) {
-        var area = place(menu, size);
-        int[] grid = grid(menu, size);
-        // Window rows run down, the viewport's up.
-        double top = size[1] - area.y() - area.height();
-        input.handleMouseMove(area.x() + (x + .5) * area.width() / grid[0], top + (y + .5) * area.height() / grid[1]);
+        aim(menu, input, size, x, y);
         input.handleMouseButton(GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS);
         menu.update(input);
         input.update();
         input.handleMouseButton(GLFW_MOUSE_BUTTON_LEFT, GLFW_RELEASE);
         input.update();
+    }
+
+    private void aim(EditorProjectMenu menu, InputHandler input, int[] size, int x, int y) {
+        var area = place(menu, size);
+        int[] grid = grid(menu, size);
+        // Window rows run down, the viewport's up.
+        double top = size[1] - area.y() - area.height();
+        input.handleMouseMove(area.x() + (x + .5) * area.width() / grid[0], top + (y + .5) * area.height() / grid[1]);
     }
 
     private static void press(EditorProjectMenu menu, InputHandler input, int key) {

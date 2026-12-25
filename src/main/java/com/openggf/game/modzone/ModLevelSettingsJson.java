@@ -16,7 +16,7 @@ public final class ModLevelSettingsJson {
 
     public static ModLevelSettings parse(JsonNode node) throws IOException {
         if (node == null || node.isNull()) return ModLevelSettings.DEFAULT;
-        only(node, Set.of("background", "waterHeight", "team", "rules"), "settings");
+        only(node, Set.of("background", "waterHeight", "team", "rules", "source"), "settings");
         try {
             ModLevelSettings.StockScrollSource source = null;
             JsonNode bg = node.get("background");
@@ -45,7 +45,21 @@ public final class ModLevelSettingsJson {
                     rules.put(ModLevelSettings.Rule.valueOf(name),integer(entries.get(name)));
                 }
             }
-            return new ModLevelSettings(source, height, team, rules);
+            ModLevelSettings.SourceStage stage = null;
+            JsonNode from = node.get("source");
+            if (from != null && !from.isNull()) {
+                only(from, Set.of("zone", "act", "movingTiles", "steadyColors"), "settings.source");
+                var steady = new ArrayList<Integer>();
+                if (from.has("steadyColors")) {
+                    if (!from.get("steadyColors").isArray()) throw new IOException("settings.source.steadyColors must be an array");
+                    for (JsonNode color : from.get("steadyColors")) steady.add(integer(color));
+                }
+                if (from.has("movingTiles") && !from.get("movingTiles").isBoolean())
+                    throw new IOException("settings.source.movingTiles must be true or false");
+                stage = new ModLevelSettings.SourceStage(integer(from.get("zone")), integer(from.get("act")),
+                        from.path("movingTiles").booleanValue(), steady);
+            }
+            return new ModLevelSettings(source, height, team, rules, stage);
         } catch (IllegalArgumentException | NullPointerException error) {
             throw new IOException("Invalid level settings: " + error.getMessage(), error);
         }
@@ -68,6 +82,15 @@ public final class ModLevelSettingsJson {
             var rules=node.putObject("rules");
             for (var rule : ModLevelSettings.Rule.values())
                 if (settings.rules().containsKey(rule)) rules.put(rule.name(),settings.value(rule));
+        }
+        if (settings.source() != null) {
+            var stage = settings.source();
+            var from = node.putObject("source").put("zone", stage.zone()).put("act", stage.act());
+            if (stage.movingTiles()) from.put("movingTiles", true);
+            if (!stage.steadyColors().isEmpty()) {
+                var steady = from.putArray("steadyColors");
+                stage.steadyColors().forEach(steady::add);
+            }
         }
         return node;
     }

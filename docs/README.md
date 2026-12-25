@@ -7,7 +7,8 @@ Live guides follow the `0.9.prerelease` development line, after the `0.7.2026110
 release records describe their recorded commits, not current verification.
 
 Level authors can start with the [level editor guide](guide/creating/level-editor.md)
-for project creation, safe saves, playtesting, and all-game exports.
+and look up exact rules and exports in its
+[reference](guide/creating/level-editor-reference.md).
 Film and cutscene authors can use [OpenGGF Stageplay](guide/creating/stageplay.md)
 in the engine or the external editor: start with
 [your first film](guide/creating/stageplay-first-film.md), then the

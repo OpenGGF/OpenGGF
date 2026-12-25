@@ -289,6 +289,73 @@ class TestGroundSession {
     }
 
     @Test
+    void aTileTheGameRedrawsCanBePaintedInOnePlaceAndItsSlotIsNeverTaken() {
+        open(GameId.S2);
+        ground.color(SOIL);
+        ground.tool(Tool.RECTANGLE);
+        ground.filled(true);
+        stroke(16, 16, 23, 23);
+        stroke(160, 16, 167, 23);
+        int waterfall = ground.thing(16, 16);
+        assertEquals(waterfall, ground.thing(160, 16));
+        // The stage redraws this tile and has two of the empty ones for itself; exactly two more are free.
+        var redrawn = new java.util.BitSet();
+        redrawn.set(waterfall);
+        var free = new java.util.ArrayList<Integer>();
+        for (int tile = 1; tile < level.getPatternCount(); tile++) {
+            byte[] pixels = new byte[com.openggf.level.Pattern.PATTERN_SIZE_IN_MEM];
+            level.getPattern(tile).copyInto(pixels, 0);
+            if (ground.places(tile) == 0 && GroundPlan.blank(pixels)) free.add(tile);
+        }
+        assertTrue(free.size() > 4);
+        free.subList(2, free.size()).forEach(redrawn::set);
+        assertFalse(ground.anyMoves());
+        ground.moving(redrawn, true);
+        assertTrue(ground.anyMoves());
+        assertTrue(ground.moves(18, 18));
+        assertFalse(ground.moves(200, 100), "an empty place");
+
+        byte[] before = window();
+        ground.reach(Reach.EVERYWHERE);
+        ground.tool(Tool.PENCIL);
+        ground.color(2 * 16 + 7);
+        stroke(18, 18);
+        assertEquals(Refusal.MOVING, ground.consumeRefusal());
+        assertArrayEquals(before, window());
+
+        // In one place it becomes a tile of its own, which stands still; the other place keeps the game's.
+        ground.reach(Reach.HERE);
+        stroke(18, 18);
+        assertNull(ground.consumeRefusal());
+        assertEquals(2 * 16 + 7, ground.pixel(18, 18));
+        assertEquals(free.get(0), ground.thing(18, 18));
+        assertFalse(ground.moves(18, 18));
+        assertTrue(ground.moves(162, 18));
+        // Painting it back gives a still picture that looks the same, not the moving one.
+        ground.color(SOIL);
+        stroke(18, 18);
+        assertFalse(ground.moves(18, 18));
+
+        stroke(40, 40);
+        assertNull(ground.consumeRefusal());
+        assertEquals(free.get(1), ground.thing(40, 40));
+        stroke(80, 41);
+        assertEquals(Refusal.NO_TILES, ground.consumeRefusal());
+
+        // With the moving tiles switched off this one may change everywhere, and the slots stay reserved for switching them on again.
+        ground.moving(redrawn, false);
+        assertFalse(ground.anyMoves());
+        ground.reach(Reach.EVERYWHERE);
+        ground.color(2 * 16 + 7);
+        stroke(162, 20);
+        assertNull(ground.consumeRefusal());
+        assertEquals(2 * 16 + 7, ground.pixel(162, 20));
+        ground.reach(Reach.HERE);
+        stroke(80, 41);
+        assertEquals(Refusal.NO_TILES, ground.consumeRefusal());
+    }
+
+    @Test
     void aFullLevelRefusesAndStaysAsItWas() {
         open(GameId.S2);
         var every = new HashSet<Integer>();

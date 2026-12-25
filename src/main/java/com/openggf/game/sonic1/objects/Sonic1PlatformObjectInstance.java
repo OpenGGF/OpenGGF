@@ -156,7 +156,7 @@ public class Sonic1PlatformObjectInstance extends AbstractObjectInstance
         if (initialized) return;
         initialized = true;
 
-        this.zoneIndex = services().romZoneId();
+        this.zoneIndex = com.openggf.level.AuthoredRules.homeZone(services());
 
         // SLZ forces subtype 3 (fall-when-stood-on) regardless of placed subtype.
         // Disasm: move.b #3,obSubtype(a0) — overwrites full byte before frame selection.

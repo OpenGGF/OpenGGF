@@ -369,10 +369,10 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
 
 The experimental editor is available from **Advanced → Editor projects** at the
 master title; `debug.flags.editor` enables gameplay entry with `Shift+Tab`.
-It supports named blank levels and supported layout clones for S1, S2 and S3K,
-canonical imports, foreground/background painting, local block/chunk composition,
-pattern descriptor flags, collision assignments, object/ring editing, and
-project properties/resizing.
+For S1, S2 and S3K it offers ready-to-play starting points, copies of stock levels
+and blank levels, a ground brush that joins its own edges, block, chunk and pattern
+editing, objects, rings, stamps and ready-made pieces, level settings, resizing, and
+imports. Sonic CD projects edit a stage from the disc.
 
 Complete `.ogfproject` saves reopen independently of stock gameplay saves.
 Playtests use fresh runtime copies and preserve the document, selection and
@@ -382,7 +382,8 @@ features produce visible errors without discarding project data.
 
 Creators can also draw sprites with their own behaviour, paint terrain and share a
 level as one data-only file. The editor does not change native zone scripts. See the
-[level editor guide](../creating/level-editor.md) for the workflow and limits.
+[level editor guide](../creating/level-editor.md) for the workflow and its
+[reference](../creating/level-editor-reference.md) for the limits.
 
 ---
 

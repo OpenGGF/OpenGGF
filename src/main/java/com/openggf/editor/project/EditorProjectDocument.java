@@ -93,6 +93,7 @@ public final class EditorProjectDocument {
     public static EditorProjectDocument cloneLevel(EditorProjectMetadata metadata, Level source) {
         if (source instanceof com.openggf.game.internal.NativeProjectLevel) return create(metadata, source);
         var copy = EditorProjectLevel.withSpareSlots(EditorProjectLevel.copyOf(source));
+        SourceStages.settleColors(copy, metadata);
         return create(bounded(metadata, copy, copy.getMinX(), copy.getMaxX(), copy.getMinY(), copy.getMaxY()), copy);
     }
 
@@ -301,13 +302,22 @@ public final class EditorProjectDocument {
         };
     }
 
-    /** Stamps, favourites and recently used things. */
+    /** Stamps, favourites, recently used things and what is locked. */
     public com.openggf.editor.stamp.ProjectShelf shelf() { return shelf; }
-    public void setShelf(com.openggf.editor.stamp.ProjectShelf value) { shelf = Objects.requireNonNull(value, "shelf"); }
+    /** Locks on what is no longer in the level go: a later placement may be given the same number. */
+    public void setShelf(com.openggf.editor.stamp.ProjectShelf value) {
+        shelf = value.withLocked(com.openggf.editor.selection.EditorPlacementOperations.normalize(level, value.locked()));
+    }
 
     void restoreAssets(EditorProjectAssets value) {
         Objects.requireNonNull(value, "assets").validateAgainst(level.getPatternCount());
         assets = value;
+    }
+
+    /** The settings the level is played and shared with, which name the stage its tiles and its things' pictures come from. */
+    public com.openggf.game.modzone.ModLevelSettings playSettings() {
+        var stage = SourceStages.of(this);
+        return metadata.settings().withSource(stage == null || !stage.movingTiles() ? stage : stage.withSteadyColors(SourceStages.steadyColors(this, stage)));
     }
 
     /** Duplicate authored assets, including unused transparent imported tiles, without a savepoint. */
@@ -333,7 +343,10 @@ public final class EditorProjectDocument {
         Objects.requireNonNull(refreshArt, "refreshArt");
         MutableLevel target = level;
         EditorProjectAssets previous = assets;
-        var prepared = EditorArtImport.prepare(folder, png, sheet, target, previous.slots(), importPalette,
+        // The game would draw over new art in the slots of its moving tiles.
+        var taken = SourceStages.movingTiles(metadata.gameId(), metadata.settings().source());
+        taken.or(previous.slots());
+        var prepared = EditorArtImport.prepare(folder, png, sheet, target, taken, importPalette,
                 editablePaletteCell, refreshPalette);
         EditorProjectAssets replacement = previous.plus(prepared.patternIndices());
         EditorCommand command = new EditorCommand() {
@@ -378,6 +391,7 @@ public final class EditorProjectDocument {
     EditorProjectDocument copyForReplacement() {
         var candidate = restore(metadata, level, nativeSource);
         candidate.assets = assets;
+        candidate.shelf = shelf;
         candidate.carryFrom(this);
         return candidate;
     }
@@ -397,7 +411,8 @@ public final class EditorProjectDocument {
         savedLooks = other.savedLooks;
         media = other.media;
         savedMedia = other.savedMedia;
-        shelf = other.shelf;
+        // Locks have their own steps in the history and name the placements of one level, so each copy keeps its own.
+        setShelf(other.shelf.withLocked(shelf.locked()));
         savedShelf = other.savedShelf;
         objectPreviewLibraryMissing = other.objectPreviewLibraryMissing;
     }
@@ -435,6 +450,7 @@ public final class EditorProjectDocument {
         var start = metadata.withStart(width < level.getMap().getWidth() ? cropped.startX() : metadata.startX(),
                 height < level.getMap().getHeight() ? cropped.startY() : metadata.startY());
         replace(bounded(start, resized, minX, maxX, minY, maxY), resized);
+        setShelf(shelf);
     }
 
     private static int retainedCameraInset(int canvasPixels, int maximum, int nativeViewportPixels) {

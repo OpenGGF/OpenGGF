@@ -2,7 +2,6 @@ package com.openggf.editor.project;
 
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
-import com.openggf.game.modzone.ModZoneStockObjects;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.ChunkDesc;
 import com.openggf.level.Level;
@@ -42,7 +41,9 @@ public final class EditorLevelCheck {
         GOAL_IN_SOLID,
         GOAL_UNREACHABLE,
         MISSING_OBJECT_ART,
-        OBJECTS_WITHOUT_PICTURE,
+        /** An object that only works in the stage of the game it was made for. */
+        OBJECT_NEEDS_ITS_STAGE,
+        OBJECT_NEEDS_ITS_PLACE,
         UNAVAILABLE_OBJECT_KEY,
         STOCK_COLORS_CHANGED,
         SPRITE_COLORS_SHARED,
@@ -236,7 +237,6 @@ public final class EditorLevelCheck {
 
         // 5. Missing or unavailable object art / keys.
         checkObjects(document, module, findings);
-        checkPictures(document, module, findings);
         checkColors(document, module, findings);
 
         // 6. Optional contributors (e.g., share packaging & custom media checks).
@@ -302,12 +302,26 @@ public final class EditorLevelCheck {
         }
     }
 
+    /** The name that the library shows: Sonic 3 & Knuckles gives many numbers to other things in its second half. */
+    private static String label(ObjectRegistry registry, EditorProjectDocument document, int objectId) {
+        var table = document.metadata().objectZoneSet();
+        String name = table != null && registry instanceof com.openggf.level.metadata.ObjectTableNameProvider tables
+                ? tables.objectTableName(objectId, table) : registry.getPrimaryName(objectId);
+        return name != null && !name.isBlank() ? com.openggf.editor.EditorStockObjectPalette.displayName(name)
+                : String.format(Locale.ROOT, "0x%02X", objectId);
+    }
+
     private static void checkObjects(EditorProjectDocument document, GameModule module, List<Finding> findings) {
         Level level = document.level();
         ObjectRegistry registry = module == null ? null : module.createObjectRegistry();
         var sheets = LevelObjectArt.sheets(level);
         var sourceIds = LevelObjectArt.sourceIds(level);
         boolean hasArtCatalogue = !sheets.isEmpty() || !sourceIds.isEmpty();
+        boolean shared = module != null && document.nativeSource() == null;
+        var stage = shared ? SourceStages.of(document) : null;
+        var family = document.metadata().objectZoneSet();
+        var works = new HashMap<Integer, Boolean>();
+        var anywhere = new HashMap<Integer, Boolean>();
 
         for (ObjectSpawn spawn : level.getObjects()) {
             String key = spawn.objectKey();
@@ -329,17 +343,33 @@ public final class EditorLevelCheck {
                 }
                 continue;
             }
-            // Stock object: check art availability when preview art is loaded.
-            if (isGoal(document.metadata().gameId(), spawn)) continue;
-            if (registry != null && hasArtCatalogue && showsHere(document, module, spawn)) {
+            if (shared && !works.computeIfAbsent(spawn.objectId(), id -> SourceStages.works(module, family, stage, id))) {
+                findings.add(new Finding(
+                        Code.OBJECT_NEEDS_ITS_STAGE,
+                        Severity.BLOCKER,
+                        UiMessages.text("editor.welcome.check.needs_stage_title", Map.of("label", label(registry, document, spawn.objectId()))),
+                        UiMessages.text("editor.welcome.check.needs_stage_guide"),
+                        spawn.x(), spawn.y()));
+                continue;
+            }
+            if (shared && !anywhere.computeIfAbsent(spawn.objectId(), id -> SourceStages.worksAnywhere(module, family, stage, id))
+                    && !SourceStages.atItsPlace(module, stage, spawn)) {
+                findings.add(new Finding(
+                        Code.OBJECT_NEEDS_ITS_PLACE,
+                        Severity.WARNING,
+                        UiMessages.text("editor.welcome.check.needs_place_title", Map.of("label", label(registry, document, spawn.objectId()))),
+                        UiMessages.text("editor.welcome.check.needs_place_guide"),
+                        spawn.x(), spawn.y()));
+                continue;
+            }
+            // A level to share brings the art of what works in it; one that stays in its game has the art of its stage only.
+            if (shared || isGoal(document.metadata().gameId(), spawn)) continue;
+            if (registry != null && hasArtCatalogue) {
                 var artKey = registry.editorPreviewArtKey(spawn.objectId());
                 boolean hasSheet = artKey.isPresent() && sheets.containsKey(artKey.get());
                 boolean inSource = sourceIds.contains(spawn.objectId());
                 if (!hasSheet && !inSource) {
-                    String name = registry.getPrimaryName(spawn.objectId());
-                    String label = name != null && !name.isBlank()
-                            ? name
-                            : String.format(Locale.ROOT, "0x%02X", spawn.objectId());
+                    String label = label(registry, document, spawn.objectId());
                     findings.add(new Finding(
                             Code.MISSING_OBJECT_ART,
                             Severity.WARNING,
@@ -353,35 +383,6 @@ public final class EditorLevelCheck {
 
     /** The most names a finding lists; more would not be read. */
     private static final int MOST_NAMES = 3;
-
-    /** Some of the game's scenery is drawn with the tiles of its own stage, which a level of one's own does not have. */
-    private static boolean showsHere(EditorProjectDocument document, GameModule module, ObjectSpawn spawn) {
-        return document.nativeSource() != null || spawn.objectKey() != null
-                || ModZoneStockObjects.of(module).isDrawnOutsideItsStage(document.metadata().objectZoneSet(), spawn);
-    }
-
-    /** A copied act keeps such scenery, because it still works; the creator should know why it looks wrong. */
-    private static void checkPictures(EditorProjectDocument document, GameModule module, List<Finding> findings) {
-        if (module == null) return;
-        var unseen = document.level().getObjects().stream().filter(spawn -> !showsHere(document, module, spawn)).toList();
-        if (unseen.isEmpty()) return;
-        var registry = module.createObjectRegistry();
-        var table = document.metadata().objectZoneSet();
-        var names = new java.util.LinkedHashSet<String>();
-        for (ObjectSpawn spawn : unseen) {
-            String name = table != null && registry instanceof com.openggf.level.metadata.ObjectTableNameProvider tables
-                    ? tables.objectTableName(spawn.objectId(), table) : registry.getPrimaryName(spawn.objectId());
-            names.add(com.openggf.editor.EditorStockObjectPalette.displayName(name == null ? "" : name));
-        }
-        String list = String.join(", ", names.stream().limit(MOST_NAMES).toList());
-        findings.add(new Finding(
-                Code.OBJECTS_WITHOUT_PICTURE,
-                Severity.WARNING,
-                names.size() <= MOST_NAMES ? UiMessages.text("editor.ground.check.no_picture_title", Map.of("things", list))
-                        : UiMessages.text("editor.ground.check.no_picture_more_title", Map.of("things", list, "count", names.size() - MOST_NAMES)),
-                UiMessages.text("editor.ground.check.no_picture_guide"),
-                unseen.getFirst().x(), unseen.getFirst().y()));
-    }
 
     /** Ground, sprites and the game's own things share colours, so a colour changed for one also changes the others. */
     private static void checkColors(EditorProjectDocument document, GameModule module, List<Finding> findings) {
@@ -414,8 +415,7 @@ public final class EditorLevelCheck {
                 x = spawn.x();
                 y = spawn.y();
             }
-            var name = registry.getPrimaryName(spawn.objectId());
-            names.add(com.openggf.editor.EditorStockObjectPalette.displayName(name == null ? "" : name));
+            names.add(label(registry, document, spawn.objectId()));
         }
         if (names.isEmpty()) return;
         String list = String.join(", ", names.stream().limit(MOST_NAMES).toList());

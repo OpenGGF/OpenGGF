@@ -21,6 +21,7 @@ import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMenuRenderer;
 import com.openggf.editor.project.EditorProjectMetadata;
 import com.openggf.editor.project.EditorProjectWorkspace;
+import com.openggf.editor.project.SourceStages;
 import com.openggf.editor.share.LevelShareService;
 import com.openggf.game.GameId;
 import com.openggf.game.GameMode;
@@ -31,7 +32,6 @@ import com.openggf.game.LevelLoadMode;
 import com.openggf.game.StockGameDataSources;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import com.openggf.game.modzone.ModZoneLevelData;
-import com.openggf.game.modzone.ModZoneStockObjects;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplaySessionFactory;
@@ -421,11 +421,9 @@ class TestFirstTenMinutesRealRom {
                 approachX, approachY, authoredGhz1.getMinX(), authoredGhz1.getMaxX(),
                 authoredGhz1.getMinY(), authoredGhz1.getMaxY(),
                 new FullLevelExporter.ExportMusic.Stock(0x81), null,
-                ZoneBackground.settings(module, 0, 0, true));
+                com.openggf.editor.project.SourceStages.settings(module, authoredGhz1, 0, 0, true));
         EditorProjectDocument flattenedDoc = EditorProjectDocument.cloneLevel(flattenedMeta, flattenedView);
-        if (module.getModZoneAdapter() instanceof ModZoneStockObjects stock) {
-            flattenedDoc.leaveOut(s -> s.objectKey() == null && !stock.runsOutsideItsStage(null, s.objectId()));
-        }
+        flattenedDoc.leaveOut(s -> s.objectKey() == null && !SourceStages.works(module, null, SourceStages.of(flattenedDoc), s.objectId()));
         Path flattenedJar = temp.resolve("s1-flattened-ghz1.jar");
         new LevelShareService().shareLevel(flattenedDoc,
                 new LevelShareService.ShareRequest("Flattened GHZ1", "Test", "Loop physics test", true, flattenedJar),

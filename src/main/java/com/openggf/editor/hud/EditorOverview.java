@@ -5,6 +5,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.editor.LevelEditorController;
 import com.openggf.editor.canvas.CanvasText;
+import com.openggf.editor.canvas.EditorReach;
 import com.openggf.editor.canvas.LevelMarks;
 import com.openggf.editor.hud.EditorHud.Glyph;
 import com.openggf.editor.hud.EditorHud.Hit;
@@ -23,6 +24,7 @@ import com.openggf.graphics.PngTextureLoader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.openggf.editor.hud.EditorHudPad.Button.*;
 import static com.openggf.editor.hud.EditorHudTheme.*;
@@ -117,7 +119,8 @@ final class EditorOverview implements AutoCloseable {
         private int edits = -1, history = -1, across, down, texture;
         private long changed;
         private Places places;
-        private boolean objects, rings;
+        private boolean objects, rings, marked;
+        private Set<EditorReach.Kind> hidden = Set.of();
         /** The part of the map that is shown, in pixels of the level. */
         private int width = 1, height = 1;
         private Rect area = new Rect(0, 0, 1, 1);
@@ -126,8 +129,12 @@ final class EditorOverview implements AutoCloseable {
         private boolean look(LevelEditorController controller, long tick, int patience) {
             MutableLevel now = controller.currentLevel();
             boolean fresh = now != level;
-            if (!fresh && edits == controller.editGeneration() && history == controller.historyRevision()) { changed = tick; return false; }
-            if (!fresh && tick - changed < patience) return false;
+            // What a creator has hidden while building is not on the map either.
+            var reach = controller.reach();
+            boolean same = hidden.equals(reach.hidden());
+            if (!fresh && same && edits == controller.editGeneration() && history == controller.historyRevision()) { changed = tick; return false; }
+            if (!fresh && same && tick - changed < patience) return false;
+            hidden = Set.copyOf(reach.hidden());
             level = now;
             edits = controller.editGeneration();
             history = controller.historyRevision();
@@ -143,8 +150,9 @@ final class EditorOverview implements AutoCloseable {
             // The unused end of a roomy map would only make the rest smaller.
             width = Math.clamp(Math.ceilDiv(right, size), 1, map.getWidth()) * size;
             height = Math.clamp(Math.ceilDiv(bottom, size), 1, map.getHeight()) * size;
-            objects = !level.getObjects().isEmpty();
-            rings = !level.getRings().isEmpty();
+            objects = reach.shows(EditorReach.Kind.OBJECTS) && !level.getObjects().isEmpty();
+            rings = reach.shows(EditorReach.Kind.RINGS) && !level.getRings().isEmpty();
+            marked = reach.shows(EditorReach.Kind.MARKS);
             return true;
         }
 
@@ -164,8 +172,8 @@ final class EditorOverview implements AutoCloseable {
                 int size = level.getBlockPixelSize();
                 byte[] picture = tiles.draw(level, width / size, height / size, w, h);
                 int dot = Math.max(2, Math.round(uiScale * 1.5f));
-                for (var ring : level.getRings()) dot(picture, ring.x(), ring.y(), dot, RING);
-                for (var spawn : level.getObjects()) dot(picture, spawn.x(), spawn.y(), dot + 1, OBJECT);
+                if (rings) for (var ring : level.getRings()) dot(picture, ring.x(), ring.y(), dot, RING);
+                if (objects) for (var spawn : level.getObjects()) dot(picture, spawn.x(), spawn.y(), dot + 1, OBJECT);
                 PngTextureLoader.deleteTexture(texture);
                 texture = EditorHudCanvas.upload(w, h, picture);
             }
@@ -184,6 +192,7 @@ final class EditorOverview implements AutoCloseable {
 
         /** Camera limits, water, start and goals over the picture. */
         private void marks(EditorHudCanvas c, float flag) {
+            if (!marked) return;
             float left = x(places.left()), top = y(places.top()), right = x(places.right()), bottom = y(places.bottom());
             if (places.water() != null && places.water() < height) {
                 float surface = y(places.water());
@@ -331,12 +340,12 @@ final class EditorOverview implements AutoCloseable {
     private float legend(EditorHudCanvas c, Rect sheet) {
         var entries = new ArrayList<Entry>(6);
         entries.add(new Entry(GOLD, UiMessages.text("editor.overview.legend.view")));
-        if (page.places.start() != null) entries.add(new Entry(START, UiMessages.text("editor.overview.start")));
-        if (!page.places.goals().isEmpty()) entries.add(new Entry(0xFFFFFF, UiMessages.text("editor.overview.goal")));
-        entries.add(new Entry(LIMIT, UiMessages.text("editor.overview.legend.camera")));
+        if (page.marked && page.places.start() != null) entries.add(new Entry(START, UiMessages.text("editor.overview.start")));
+        if (page.marked && !page.places.goals().isEmpty()) entries.add(new Entry(0xFFFFFF, UiMessages.text("editor.overview.goal")));
+        if (page.marked) entries.add(new Entry(LIMIT, UiMessages.text("editor.overview.legend.camera")));
         if (page.objects) entries.add(new Entry(OBJECT, UiMessages.text("editor.editor_hud.objects_2z9is")));
         if (page.rings) entries.add(new Entry(RING, UiMessages.text("editor.editor_hud.rings_1b0ieb")));
-        if (page.places.water() != null) entries.add(new Entry(WATER, UiMessages.text("editor.overview.legend.water")));
+        if (page.marked && page.places.water() != null) entries.add(new Entry(WATER, UiMessages.text("editor.overview.legend.water")));
         var rows = new ArrayList<List<Entry>>();
         float room = sheet.w() - 24, used = room + 1;
         for (Entry entry : entries) {

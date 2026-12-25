@@ -215,7 +215,7 @@ retired — prefer explicit dependencies from `GameplayModeContext`, `GameServic
 
 `com.openggf.editor.project` owns complete authored documents (`EditorProjectDocument`),
 validated atomic `.ogfproject` storage, project menus and the snapshot-only
-`EditorProjectRuntimeModule`. **Tools → Editor projects** supports S1/S2/S3K
+`EditorProjectRuntimeModule`. **Advanced → Editor projects** supports S1/S2/S3K
 create/open/import/save/playtest/export. Authored data and history survive temporary
 playtesting; native game hosts run without campaign events or stock save writes.
 `FullLevelExporter` validates parser and selected native host before publication.

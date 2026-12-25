@@ -6,10 +6,9 @@ starts from develop `4a0e714d5e29b65a5b1ba8e6cbb6a8223f560c75`.
 
 ## Editor examples
 
-The [level-editor guide](../../guide/creating/level-editor.md) includes example
-pictures of project creation, world editing, focused block/chunk composition and
-level properties. These show the current editor with Sonic 2 Emerald Hill assets
-from the supplied ROM, rendered offscreen at 426×224 and enlarged exactly 2×.
+These pictures show the editor of October 2026 with Sonic 2 Emerald Hill assets
+from the supplied ROM. The [level-editor guide](../../guide/creating/level-editor.md)
+describes the editor of today.
 
 ![World editing with the Emerald Hill block library and selected terrain.](../../guide/creating/images/level-editor/world.png)
 

@@ -5,6 +5,7 @@ import com.openggf.editor.EditorHierarchyDepth;
 import com.openggf.editor.canvas.CanvasHit;
 import com.openggf.editor.canvas.CanvasText;
 import com.openggf.editor.canvas.EditorCanvas;
+import com.openggf.editor.canvas.EditorReach;
 import com.openggf.editor.canvas.LevelMarks;
 import com.openggf.editor.canvas.PlacementMotion;
 import com.openggf.editor.EditorSpawnEditMode;
@@ -23,7 +24,8 @@ public final class EditorPlacementScene {
         void chip(String label, float x, float y, int color, float alpha);
     }
     private static final int SELECTED = 0xffd36b, HOVERED = 0x70c8f0, RING_LINE = 0xffd36b, WATER = 0x4c9aff,
-            LIMIT = 0xff9bdd, START = 0x5bd68a, PUFF = 0xe8eef8;
+            LIMIT = 0xff9bdd, START = 0x5bd68a, PUFF = 0xe8eef8,
+            LOCKED = 0xa8b3ce;
     /** Side of a resize grip, in the front end's own units: it stays the same size at every zoom. */
     private static final float GRIP = 6;
 
@@ -46,8 +48,10 @@ public final class EditorPlacementScene {
         if (controller.currentLevel() == null || controller.depth() != EditorHierarchyDepth.WORLD) return;
         var view = new View(left, top, width, height, unit, cameraX, cameraY);
         var labels = new java.util.ArrayList<Chip>();
+        var reach = controller.reach();
+        boolean showsObjects = reach.shows(EditorReach.Kind.OBJECTS), showsRings = reach.shows(EditorReach.Kind.RINGS), showsMarks = reach.shows(EditorReach.Kind.MARKS);
         var doc = controller.projects() == null ? null : controller.projects().document();
-        if (doc != null && doc.level() == controller.currentLevel() && !doc.looks().entries().isEmpty()) {
+        if (showsMarks && doc != null && doc.level() == controller.currentLevel() && !doc.looks().entries().isEmpty()) {
             float x = left + (short)(doc.metadata().startX() - cameraX) * unit;
             float y = top + (short)(doc.metadata().startY() - cameraY) * unit;
             for (String key : doc.looks().entries().keySet()) {
@@ -62,18 +66,19 @@ public final class EditorPlacementScene {
         EditorCanvas canvas = controller.canvas();
         canvas.motion().frame(controller);
         CanvasHit hover = controller.isPastePreviewActive() ? null : canvas.hover();
-        LevelMarks marks = controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS
+        LevelMarks marks = showsMarks && controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS
                 ? canvas.draggedMarks() != null ? canvas.draggedMarks() : controller.levelMarks() : null;
         if (marks != null) levelMarks(painter, labels, view, marks, canvas.active() ? canvas.held() : hover);
         boolean resizing = canvas.gesture() == EditorCanvas.Gesture.RESIZE;
         ObjectSpawn gripped = controller.placementSelection().size() == 1 && controller.selectedObjectSpawn() != null
                 && com.openggf.editor.selection.EditorPlacements.isRegion(controller.selectedObjectSpawn()) ? controller.selectedObjectSpawn() : null;
-        for (var spawn : controller.currentLevel().getObjects())
+        if (showsObjects) for (var spawn : controller.currentLevel().getObjects())
             if (gripped == null || spawn.layoutIndex() != gripped.layoutIndex()) object(controller, cache, painter, labels, spawn, view, hover, false, 0, 0);
-        for (var ring : controller.currentLevel().getRings()) ring(controller, cache, painter, ring, view, hover, 0, 0, false);
+        if (showsRings) for (var ring : controller.currentLevel().getRings()) ring(controller, cache, painter, ring, view, hover, 0, 0, false);
+        if (controller.isSpawnEditing() && reach.lockedCount() > 0) padlocks(controller, painter, view, showsObjects, showsRings);
         // Last, so nothing in the level hides the grips.
         if (gripped != null) object(controller, cache, painter, labels, resizing ? resized(gripped, canvas.box()) : gripped, view, hover, false, 0, 0);
-        for (var gone : canvas.motion().gone()) puff(cache, painter, view, gone, canvas.motion().progress(gone));
+        for (var gone : canvas.motion().gone()) if (gone.ring() != null ? showsRings : showsObjects) puff(cache, painter, view, gone, canvas.motion().progress(gone));
         var ghosts = canvas.ghosts();
         if (ghosts != null) {
             for (var spawn : ghosts.objects()) if (!ghosts.groups().containsKey(spawn))
@@ -176,10 +181,10 @@ public final class EditorPlacementScene {
         float x = view.x(ring.x() + dx), y = view.y(ring.y() + dy), unit = view.unit();
         if (view.misses(x, y, 8 * unit)) return;
         boolean leaving = !ghost && controller.canvas().leaving(ring);
-        ringPicture(cache, painter, view, ring.x() + dx, ring.y() + dy, leaving ? .3f : 1, ghost ? 1 : controller.canvas().motion().scale(ring));
+        ringPicture(cache, painter, view, ring.x() + dx, ring.y() + dy, leaving ? .3f : !ghost && controller.reach().locked(ring) ? DIMMED : 1, ghost ? 1 : controller.canvas().motion().scale(ring));
         if (leaving) return;
         boolean selected = ghost || (controller.canvas().gesture() == EditorCanvas.Gesture.SELECT
-                ? controller.canvas().box().contains(ring.x(), ring.y()) : controller.placementSelection().rings().contains(ring.placementId()));
+                ? controller.canvas().boxes(ring) : controller.placementSelection().rings().contains(ring.placementId()));
         boolean hovered = hover != null && hover.kind() == CanvasHit.Kind.RING && hover.id() == ring.placementId();
         if (selected || hovered) painter.rectangle(x - 9 * unit, y - 9 * unit, 18 * unit, 18 * unit, selected ? SELECTED : HOVERED, 1, false);
     }
@@ -198,8 +203,9 @@ public final class EditorPlacementScene {
                 ? controller.canvas().boxes(spawn) : controller.placementSelection().objects().contains(spawn.layoutIndex()));
         boolean hovered = hover != null && hover.kind() != CanvasHit.Kind.RING && hover.id() == spawn.layoutIndex();
         boolean carried = ghost && controller.canvas().active();
-        int accent = selected || carried ? SELECTED : HOVERED;
-        float alpha = leaving ? .3f : ghost && !carried ? .5f : 1;
+        boolean locked = !ghost && controller.reach().locked(spawn);
+        int accent = selected || carried ? SELECTED : locked ? LOCKED : HOVERED;
+        float alpha = leaving ? .3f : ghost && !carried ? .5f : locked ? DIMMED : 1;
         if (properties != null) {
             float w = properties.width() * unit, h = properties.height() * unit;
             painter.rectangle(x, y, w, h, accent, ghost ? .08f : hovered ? .22f : .13f, true);
@@ -223,6 +229,38 @@ public final class EditorPlacementScene {
                 && !controller.currentLevel().ringObjectPlacementMapping().containsKey(spawn)) {
             labels.add(new Chip(controller.objectName(spawn), x, y, selected || carried ? SELECTED : hovered ? HOVERED : 0xa8b3ce, leaving ? .3f : ghost && !carried ? .5f : .9f));
         }
+    }
+
+    /** How strongly a locked thing is drawn: it steps back a little behind what can be edited. */
+    private static final float DIMMED = .6f;
+
+    /** A small padlock on the upper right corner of everything locked, above all pictures: locks matter most where things crowd. */
+    private static void padlocks(LevelEditorController controller, Painter painter, View view, boolean objects, boolean rings) {
+        var reach = controller.reach();
+        float unit = view.unit();
+        if (objects) for (var spawn : controller.currentLevel().getObjects()) {
+            if (!reach.locked(spawn)) continue;
+            var size = controller.canvas().sizeOf(spawn);
+            float x = view.x(spawn.x()), y = view.y(spawn.y());
+            float left = size == null ? x - 8 * unit : x + size.x() * unit, top = size == null ? y - 8 * unit : y + size.y() * unit;
+            float right = size == null ? x + 8 * unit : x + size.right() * unit, bottom = size == null ? y + 8 * unit : y + size.bottom() * unit;
+            if (right >= view.left() && left <= view.right() && bottom >= view.top() && top <= view.bottom()) padlock(painter, view, right, top);
+        }
+        if (rings) for (var ring : controller.currentLevel().getRings()) {
+            float x = view.x(ring.x()), y = view.y(ring.y());
+            if (reach.locked(ring) && !view.misses(x, y, 8 * unit)) padlock(painter, view, x + 8 * unit, y - 8 * unit);
+        }
+    }
+
+    private static void padlock(Painter painter, View view, float right, float top) {
+        float x = Math.clamp(right - 5, view.left() + 1, Math.max(view.left() + 1, view.right() - 10));
+        float y = Math.clamp(top - 4, view.top() + 1, Math.max(view.top() + 1, view.bottom() - 11));
+        painter.rectangle(x, y, 9, 10, 0x05070F, .8f, true);
+        painter.rectangle(x + 1, y + 4, 7, 5, PUFF, 1, true);
+        painter.rectangle(x + 2, y + 1, 5, 1, PUFF, 1, true);
+        painter.rectangle(x + 2, y + 2, 1, 2, PUFF, 1, true);
+        painter.rectangle(x + 6, y + 2, 1, 2, PUFF, 1, true);
+        painter.rectangle(x + 4, y + 6, 1, 2, 0x05070F, 1, true);
     }
 
     /** The last look of something just deleted: it swells and fades while six specks fly off. */

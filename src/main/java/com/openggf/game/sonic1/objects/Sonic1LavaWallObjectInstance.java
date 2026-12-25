@@ -399,9 +399,8 @@ public class Sonic1LavaWallObjectInstance extends AbstractObjectInstance
      * </pre>
      */
     private void updateSolidAndAnimate(AbstractPlayableSprite player) {
-        // Check stop position
-        if (currentX >= STOP_X) {
-            currentX = STOP_X;
+        // cmpi.w #$6A0,obX(a0) / bne.s .animate: only that very place, so a wall that a creator put further on stays there.
+        if (currentX == STOP_X) {
             velX = 0;
             moveFlag = false;
         }

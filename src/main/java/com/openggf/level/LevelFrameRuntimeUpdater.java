@@ -138,6 +138,7 @@ final class LevelFrameRuntimeUpdater {
 
     void updateParallaxAndAnimatedContent() {
         updateParallax(false);
+        int[] heldColors = AuthoredRules.holdColors(levelManager.level);
         if (levelManager.animatedPatternManager != null) {
             levelManager.animatedPatternManager.update();
         }
@@ -158,6 +159,7 @@ final class LevelFrameRuntimeUpdater {
                 && levelManager.animatedPaletteManager != levelManager.animatedPatternManager) {
             levelManager.animatedPaletteManager.update();
         }
+        AuthoredRules.releaseColors(levelManager.level, heldColors, levelManager.graphicsManager);
         if (levelManager.camera != null && levelManager.parallaxManager != null) {
             levelManager.camera.setShakeOffsets(
                     levelManager.parallaxManager.getShakeOffsetX(),

@@ -21,6 +21,8 @@ import static com.openggf.editor.hud.EditorHudTheme.*;
  */
 public final class SpriteStudioGroundView {
     private static final int CELL = GroundSession.CELL, TILE = GroundSession.TILE, PAUSE = 40, BACK = EditorHudTheme.TILE;
+    /** What the game redraws in play, on the canvas and in words. */
+    public static final int MOVES = 0xFF9AD8;
 
     private final SpriteStudioView view;
     private SpriteStudioPainter ui;
@@ -31,6 +33,7 @@ public final class SpriteStudioGroundView {
     private int pause;
     /** What was last pointed at; it stays while the pointer is on the panel. */
     private int thing = -1, line = -1;
+    private boolean moves;
     /** Corners of every place in the window that looks like {@link #thing}, as x and y in turn. */
     private int[] places = new int[0];
     private int placed, placedThing = -1, placedSize;
@@ -40,15 +43,17 @@ public final class SpriteStudioGroundView {
     public SpriteStudioGroundView(SpriteStudioView view) { this.view = view; }
 
     /** Forgets the ball and what was pointed at, for a new visit or another way of working. */
-    public void restart() { ball = null; pause = 0; thing = line = -1; }
+    public void restart() { ball = null; pause = 0; thing = line = -1; moves = false; }
 
     /** Notes the pixel of the window under the pointer or cursor. */
-    public void point(GroundSession session, int x, int y) { thing = session.thing(x, y); line = session.line(x, y); }
+    public void point(GroundSession session, int x, int y) { thing = session.thing(x, y); line = session.line(x, y); moves = session.moves(x, y); }
 
     /** What was last pointed at, for {@link GroundSession#places}; -1 for nothing. */
     public int thing() { return thing; }
     /** The row of colours of the tile last pointed at; -1 for one that takes any. */
     public int line() { return line; }
+    /** Whether the game redraws the tile last pointed at in play. */
+    public boolean moves() { return moves; }
 
     /** One step of the ball, which rolls over the shape as it is now, again and again. */
     public void update(GroundSession session) {
@@ -117,6 +122,7 @@ public final class SpriteStudioGroundView {
         int top = Math.max(0, view.cellY(area.y())), bottom = Math.min(ground.height() - 1, view.cellY(area.bottom()));
         if (view.grid) grid(left, top, right, bottom, x, y, w, h);
         if (ground.shaped() && (shape || ground.guide())) outline(left, top, right, bottom, shape);
+        if (!shape && ground.anyMoves()) moving(left, top, right, bottom);
         if (ground.reach() == Reach.EVERYWHERE) others(left, top, right, bottom, shape ? CELL : TILE);
         if (ground.carriedArea() != null) view.ants(ui, ground.carriedArea());
         if (shape && ground.chosen() && !ground.stroking()) chosen();
@@ -185,6 +191,19 @@ public final class SpriteStudioGroundView {
     }
 
     private void edge(float x, float y, float w, float h, boolean strong) { ui.rect(x, y, w, h, strong ? TEXT : 0x9CC8FF, strong ? 1 : .75f); }
+
+    /** Frames the areas that the game redraws in play. */
+    private void moving(int left, int top, int right, int bottom) {
+        float span = TILE * view.cell(), thin = Math.max(1f / ui.scale(), .75f);
+        for (int y = top / TILE * TILE; y <= bottom; y += TILE) for (int x = left / TILE * TILE; x <= right; x += TILE) {
+            if (!ground.moves(x, y)) continue;
+            float at = view.x(x), down = view.y(y);
+            if (!ground.moves(x, y - TILE)) ui.rect(at, down, span, thin, MOVES, 1);
+            if (!ground.moves(x, y + TILE)) ui.rect(at, down + span - thin, span, thin, MOVES, 1);
+            if (!ground.moves(x - TILE, y)) ui.rect(at, down, thin, span, MOVES, 1);
+            if (!ground.moves(x + TILE, y)) ui.rect(at + span - thin, down, thin, span, MOVES, 1);
+        }
+    }
 
     /** Frames every other place in sight that changes together with the one pointed at. */
     private void others(int left, int top, int right, int bottom, int size) {

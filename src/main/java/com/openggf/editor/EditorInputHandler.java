@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputActionMasks;
 import com.openggf.control.MenuRepeat;
+import com.openggf.editor.canvas.EditorReach;
 import com.openggf.editor.commands.StrokeCommand;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.i18n.UiMessages;
@@ -129,6 +130,11 @@ public final class EditorInputHandler {
         SAVE_STAMP,
         PLACE_STAMP,
         TOGGLE_FULL_VIEW,
+        TOGGLE_LOCK,
+        SHOW_OR_HIDE_OBJECTS,
+        SHOW_OR_HIDE_RINGS,
+        SHOW_OR_HIDE_MARKS,
+        BRING_EVERYTHING_BACK,
         TOGGLE_GROUND_BRUSH,
         TOGGLE_GROUND_SLOPES,
         GROUND_LARGER,
@@ -267,6 +273,7 @@ public final class EditorInputHandler {
         if (plain.test(GLFW_KEY_L)) {
             handleAction(Action.TOGGLE_LAYER);
         }
+        if (controlDown && inputHandler.isKeyPressed(GLFW_KEY_L)) handleAction(shiftDown ? Action.BRING_EVERYTHING_BACK : Action.TOGGLE_LOCK);
         // Enter owns descent even when it is also the configured P1 Start key.
         if (rawModeCycle || (logical.menuStart() && !inputHandler.isKeyPressed(GLFW_KEY_ENTER))) {
             handleAction(Action.CYCLE_SPAWN_EDIT_MODE);
@@ -480,6 +487,11 @@ public final class EditorInputHandler {
             case NEXT_RING_TOOL -> controller.nextRingTool(1);
             case RING_SPACING_UP -> controller.changeRingSpacing(1);
             case RING_SPACING_DOWN -> controller.changeRingSpacing(-1);
+            case TOGGLE_LOCK -> controller.reach().toggleLock();
+            case SHOW_OR_HIDE_OBJECTS -> controller.reach().toggle(EditorReach.Kind.OBJECTS);
+            case SHOW_OR_HIDE_RINGS -> controller.reach().toggle(EditorReach.Kind.RINGS);
+            case SHOW_OR_HIDE_MARKS -> controller.reach().toggle(EditorReach.Kind.MARKS);
+            case BRING_EVERYTHING_BACK -> controller.reach().bringBack();
         }
         } catch (IllegalArgumentException | IllegalStateException failure) {
             com.openggf.game.MenuFeedback.emit(com.openggf.game.MenuFeedback.Cue.ERROR);

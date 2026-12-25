@@ -78,12 +78,12 @@ public final class EditorPlacementOperations {
         return new PlacementSelection(objects, rings);
     }
 
-    /** How many placements {@link #within} would find, without collecting them. */
-    public static int count(MutableLevel level, EditorPlacements.Box box, boolean objects, boolean rings) {
+    /** How many placements that {@code reach} allows {@link #within} would find, without collecting them. */
+    public static int count(MutableLevel level, EditorPlacements.Box box, boolean objects, boolean rings, PlacementFilter reach) {
         int count = 0;
         var mapping = level.ringObjectPlacementMapping();
-        if (objects) for (ObjectSpawn object : level.getObjects()) if (inside(object, box) && !mapping.containsKey(object)) count++;
-        if (rings) for (RingSpawn ring : level.getRings()) if (box.contains(ring.x(), ring.y())) count++;
+        if (objects) for (ObjectSpawn object : level.getObjects()) if (inside(object, box) && reach.reaches(object) && !mapping.containsKey(object)) count++;
+        if (rings) for (RingSpawn ring : level.getRings()) if (box.contains(ring.x(), ring.y()) && reach.reaches(ring)) count++;
         return count;
     }
 

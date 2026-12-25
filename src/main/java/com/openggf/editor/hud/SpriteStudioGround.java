@@ -188,12 +188,22 @@ final class SpriteStudioGround {
         }
         // The line keeps its place, so nothing below jumps while the pointer moves.
         String own = UiMessages.text("editor.sprite_studio.ground.own_colors");
-        if (canvas.line() >= 0 && ground.color() != 0 && ground.color() / COLORS != canvas.line()) ui.wrapped(own, x, y + 2, w, GOLD);
-        y += SpriteStudioUi.rows(own, w) * (SpriteStudioUi.line() + 2) + 5;
+        if (compact && canvas.moves() && ground.anyMoves()) ui.wrapped(moving(ground.reach()), x, y + 2, w, SpriteStudioGroundView.MOVES);
+        else if (canvas.line() >= 0 && ground.color() != 0 && ground.color() / COLORS != canvas.line()) ui.wrapped(own, x, y + 2, w, GOLD);
+        y += Math.max(SpriteStudioUi.rows(own, w), compact ? movingRows(w) : 0) * (SpriteStudioUi.line() + 2) + 5;
         String[] edits = {"edit.cut", "edit.copy", "edit.paste", "edit.clear"};
         float each = (float) Math.floor((w + 2) / edits.length), height = compact ? 15 : 20;
         for (int i = 0; i < edits.length; i++) hud.screen.command(edits[i], new Rect(x + i * each, y, each - 2, height), null);
         return y + height + 5;
+    }
+
+    private static String moving(Reach reach) {
+        return reach == Reach.HERE ? UiMessages.text("editor.sprite_studio.ground.moving.here") : UiMessages.text("editor.sprite_studio.ground.moving.everywhere");
+    }
+
+    /** The room that the words about moving tiles take; none in a level without them. */
+    private int movingRows(float w) {
+        return ground.anyMoves() ? Math.max(SpriteStudioUi.rows(moving(Reach.HERE), w), SpriteStudioUi.rows(moving(Reach.EVERYWHERE), w)) : 0;
     }
 
     private void pick(int value) {
@@ -231,12 +241,17 @@ final class SpriteStudioGround {
     /** How far an edit reaches, with how many places that is, and how much more can be painted. */
     private float reach(float x, float y, float w, boolean shape) {
         int places = ground.places(canvas.thing());
-        String now = places == 0 ? UiMessages.text("editor.sprite_studio.ground.nothing") : shape
+        boolean moving = !shape && canvas.moves() && ground.anyMoves();
+        String now = moving ? moving(ground.reach()) : places == 0 ? UiMessages.text("editor.sprite_studio.ground.nothing") : shape
                 ? UiMessages.text("editor.sprite_studio.ground.piece_places", Map.of("count", places)) : UiMessages.text("editor.sprite_studio.ground.tile_places", Map.of("count", places));
         ui.rect(x, y, w, 1, LINE, 1);
-        ui.wrapped(now, x, y + 5, w, TEXT);
-        int rows = Math.max(2, SpriteStudioUi.rows(now, w));
-        y += 7 + rows * (SpriteStudioUi.line() + 2);
+        // With little room the number of places stands on the button below, and moving tiles are explained under the colours.
+        if (shape || !compact || !ground.anyMoves()) {
+            ui.wrapped(now, x, y + 5, w, moving ? SpriteStudioGroundView.MOVES : TEXT);
+            // Whatever is pointed at, the panel below stays where it is.
+            int rows = Math.max(Math.max(2, SpriteStudioUi.rows(now, w)), shape ? 0 : movingRows(w));
+            y += 7 + rows * (SpriteStudioUi.line() + 2);
+        }
         if (!compact) {
             y = choice("panel.here", x, y, w, UiMessages.text("editor.sprite_studio.ground.here"), ground.reach() == Reach.HERE, Reach.HERE);
             y = choice("panel.everywhere", x, y, w, UiMessages.text("editor.sprite_studio.ground.everywhere"), ground.reach() == Reach.EVERYWHERE, Reach.EVERYWHERE);

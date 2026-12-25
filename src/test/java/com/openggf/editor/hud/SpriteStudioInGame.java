@@ -109,9 +109,10 @@ class SpriteStudioInGame {
         click("ground.shape");
         click("piece.HILL");
         var ground = studio().ground();
-        // Far enough from Sonic to see him run up, and with its middle still on the page.
-        int column = Math.min((start.x() + 48 >> 4) - (ground.originX() >> 4), (hud().view.middleX() + 104 >> 4) - 4), surface = ground(level().currentLevel(), start.x() + 96, Math.max(0, start.y() - 24));
-        int row = Math.round(surface / 16f) - 1, x = (column + 4) * 16, y = row * 16 + 8 - ground.originY();
+        int worldX = ((start.x() + 48 >> 4) + 4) * 16, surface = ground(level().currentLevel(), start.x() + 96, Math.max(0, start.y() - 24));
+        int worldY = (Math.round(surface / 16f) - 1) * 16 + 8;
+        bringIntoView(worldX, worldY);
+        int x = worldX - ground.originX(), y = worldY - ground.originY();
         aim(x, y);
         live.frames(40);
         picture("ground-hill");
@@ -214,7 +215,7 @@ class SpriteStudioInGame {
         live.tap(GLFW_KEY_ESCAPE);
         live.frames(20);
         picture("sonic-changed");
-        click("gallery.looks");
+        click(hud().ui().find("gallery.looks") != null ? "gallery.looks" : "page.back"); // a small window has only the back arrow
         while (hud().ui().find("subject.monitor").rect.h() < 60) { hud().ui().scrollBy("looks", 24); live.frame(); }
         click("subject.monitor");
         live.frames(4);
@@ -344,6 +345,27 @@ class SpriteStudioInGame {
         int scale = layout().uiScale();
         live.click((widget.rect.x() + widget.rect.w() / 2) * scale, (widget.rect.y() + widget.rect.h() / 2) * scale);
         live.frame();
+    }
+
+    /** Drags the ground with the middle button until a spot and a little around it can be seen, as a small window needs. */
+    private void bringIntoView(int worldX, int worldY) {
+        var view = hud().view;
+        var ground = studio().ground();
+        for (int i = 0; i < 20; i++) {
+            var area = view.area();
+            // The ground is a window on the level: its origin moves along with the view.
+            double x = view.x(worldX - ground.originX()), y = view.y(worldY - ground.originY());
+            if (area.contains(x - 40, y - 24) && area.contains(x + 40, y + 24)) return;
+            double middleX = area.x() + area.w() / 2, middleY = area.y() + area.h() / 2;
+            double dx = Math.clamp(middleX - x, -area.w() / 3, area.w() / 3), dy = Math.clamp(middleY - y, -area.h() / 3, area.h() / 3);
+            int scale = layout().uiScale();
+            live.point((middleX - dx / 2) * scale, (middleY - dy / 2) * scale);
+            live.button(GLFW_MOUSE_BUTTON_MIDDLE, true);
+            live.point((middleX + dx / 2) * scale, (middleY + dy / 2) * scale);
+            live.button(GLFW_MOUSE_BUTTON_MIDDLE, false);
+            live.frame();
+        }
+        throw new AssertionError(worldX + "," + worldY + " cannot be dragged into view");
     }
 
     /** Points at a pixel of the picture. */

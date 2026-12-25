@@ -388,6 +388,51 @@ class TestEditorHostExports {
         assertEquals(List.of(bug),FullLevelExporter.inScoreColors(level,GameId.S3K));
     }
 
+    @Test void spritesInColoursTheStageCyclesTakeTheirOwnCopyAlong() throws Exception {
+        // Emerald Hill cycles colours 3, 4, 14 and 15 of the second line for its water.
+        var fixture=new Fixture(GameId.S2);
+        for(int[] c:new int[][]{{1,3,0x0EE},{1,5,0x4E0},{1,14,0xEEE}}) fixture.getPalette(c[0]).getColor(c[1]).fromSegaFormat(c[2]);
+        var level=MutableLevel.snapshot(fixture);
+        var hazard=new com.openggf.level.objects.creation.CreationBehaviour.Hazard();
+        var blank=com.openggf.level.objects.creation.CreationDefinition.blank("drop","Drop",8,8,1,hazard);
+        byte[] wet=new byte[64], dry=new byte[64]; wet[0]=3; wet[1]=5; dry[0]=5;
+        var drop=new com.openggf.level.objects.creation.CreationDefinition("drop","Drop",8,8,1,
+                List.of(new com.openggf.level.objects.creation.CreationDefinition.Frame(wet)),blank.animations(),blank.hitbox(),hazard);
+        var stone=new com.openggf.level.objects.creation.CreationDefinition("stone","Stone",8,8,1,
+                List.of(new com.openggf.level.objects.creation.CreationDefinition.Frame(dry)),blank.animations(),blank.hitbox(),hazard);
+        var both=com.openggf.level.objects.creation.CreationLibrary.EMPTY.with(List.of(stone,drop));
+        com.openggf.level.LevelCreations.install(level,both);
+        var exporter=new FullLevelExporter(new ModLevelExportStagingValidator());
+        var stage=new com.openggf.game.modzone.ModLevelSettings.SourceStage(0,0,true);
+        var data=exporter.prepareHostData(level,moving(stage));
+        var played=com.openggf.game.modzone.ModZoneCreations.library(data);
+        assertEquals(stone,played.find("stone"),"a sprite in still colours stays in the level's line");
+        int[] colors=played.palettes().get(played.find("drop").palette()-4).colors();
+        assertArrayEquals(new int[]{0x0EE,0x4E0,0xEEE},new int[]{colors[3],colors[5],colors[14]});
+        assertEquals(drop,com.openggf.level.LevelCreations.library(level).find("drop"),"the project keeps what was drawn");
+
+        // A colour that stands still, or a stage that does, needs no copy.
+        for(var still:List.of(stage.withMovingTiles(false),stage.withSteadyColors(List.of(16+3))))
+            assertEquals(both,com.openggf.game.modzone.ModZoneCreations.library(exporter.prepareHostData(level,moving(still))));
+
+        // With all eight sets in use the sprite's own colours are the ones that have to stand still.
+        assertArrayEquals(new int[4],FullLevelExporter.spriteColorsWithoutRoom(level,GameId.S2,com.openggf.editor.project.SourceStages.cycledColors(GameId.S2,stage)));
+        var sets=new java.util.ArrayList<com.openggf.level.objects.creation.CreationPalette>();
+        var many=new java.util.ArrayList<>(List.of(drop));
+        for(int i=0;i<8;i++) {
+            int[] words=new int[16]; words[1]=i<<1;
+            sets.add(new com.openggf.level.objects.creation.CreationPalette("Set "+i,words));
+            many.add(com.openggf.level.objects.creation.CreationDefinition.blank("other-"+i,"Other",8,8,4+i,hazard));
+        }
+        com.openggf.level.LevelCreations.install(level,new com.openggf.level.objects.creation.CreationLibrary(sets,many));
+        assertArrayEquals(new int[]{0,1<<3,0,0},FullLevelExporter.spriteColorsWithoutRoom(level,GameId.S2,com.openggf.editor.project.SourceStages.cycledColors(GameId.S2,stage)));
+    }
+
+    private FullLevelExporter.ExportRequest moving(com.openggf.game.modzone.ModLevelSettings.SourceStage stage) {
+        return new FullLevelExporter.ExportRequest(temp.resolve("moving"),"Authored",64,1024,32,64,new FullLevelExporter.ExportMusic.Stock(1),
+                GameId.S2,null,com.openggf.game.modzone.ModLevelSettings.DEFAULT.withSource(stage));
+    }
+
     @Test void s1RejectsLoopCollisionRemapsAndStockBossesWithoutPublishing() {
         var exporter=new FullLevelExporter(new ModLevelExportStagingValidator());
         Fixture loop=new Fixture(GameId.S1) {
