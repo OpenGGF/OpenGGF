@@ -162,6 +162,9 @@ final class EditorObjectIcons {
         draw(c, STAR, x, y, 7, 7, 1, color);
     }
 
+    /** A sign of one colour as large as fits. */
+    static void icon(EditorHudCanvas c, String[] rows, float x, float y, float w, float h, int color) { draw(c, rows, x, y, w, h, 6, color); }
+
     private static void draw(EditorHudCanvas c, String[] rows, float x, float y, float w, float h, int most, int color) {
         int scale = Math.clamp((int) Math.min(w / rows[0].length(), h / rows.length), 1, most);
         float left = Math.round(x + (w - rows[0].length() * scale) / 2), top = Math.round(y + (h - rows.length * scale) / 2);

@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k;
 
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.resources.CompressionType;
 
@@ -385,6 +386,17 @@ public final class Sonic3kPlcArtRegistry {
                 Collections.unmodifiableList(standalone),
                 Collections.unmodifiableList(levelArt)
         );
+    }
+
+    /** Whether art is only ever drawn with the tiles of one stage, so that no other level can show it. */
+    static boolean needsItsStage(String key) {
+        boolean fromLevel = false;
+        for (int zone = 0; zone < Sonic3kZoneIds.TOTAL_ZONE_COUNT; zone++) for (int act = 0; act <= 1; act++) {
+            var plan = getPlan(zone, act);
+            if (plan.standaloneArt().stream().anyMatch(entry -> entry.key().equals(key))) return false;
+            fromLevel |= plan.levelArt().stream().anyMatch(entry -> entry.key().equals(key));
+        }
+        return fromLevel && SHARED_LEVEL_ART.stream().noneMatch(entry -> entry.key().equals(key));
     }
 
     /**

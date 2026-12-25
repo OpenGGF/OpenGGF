@@ -281,6 +281,8 @@ public final class FullLevelExporter {
         }
         List<ModPaletteClaim> claims=new ArrayList<>();
         for(int line=1;line<4;line++) for(int color=0;color<16;color++) if(used[line][color]) {
+            // Ground drawn in the score's colours shows them as the game has them.
+            if(!com.openggf.game.sonic3k.Sonic3kEditorPalettePolicy.isEditable(line,color)) continue;
             if(line>=level.getPaletteCount()) throw new IllegalArgumentException("Missing reachable palette line "+line);
             Palette.Color c=level.getPalette(line).getColor(color);
             int r=(Byte.toUnsignedInt(c.r)*7+127)/255,g=(Byte.toUnsignedInt(c.g)*7+127)/255,b=(Byte.toUnsignedInt(c.b)*7+127)/255;

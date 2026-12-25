@@ -375,6 +375,13 @@ public final class Sonic3kLevelTitlePlcService
         append(playerArt.lifePlc);
     }
 
+    /** A zone that is not in the ROM has no entry in the level load block and brings its own art. */
+    public void beginFreshZoneTitle(S3kPlayerArt playerArt) throws IOException {
+        requireRom();
+        resetForMissingSnapshot();
+        append(playerArt.lifePlc);
+    }
+
     /** SpecialStage_Results: Load_PLC_Raw PLC_SpecialResultsText before loc_2E0C4. */
     public void beginSpecialStageResults() throws IOException {
         Rom rom = requireRom();

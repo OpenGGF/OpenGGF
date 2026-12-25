@@ -121,6 +121,52 @@ class TestEditorHudPointer extends EditorCanvasTestBase {
     }
 
     @Test
+    void theWholeLevelIsOneKeyAwayAndLettingGoOfItGoesThere() {
+        place(SPRING, 900, 400);
+        var before = controller.worldCursor();
+        press(GLFW_KEY_W);
+        assertEquals(Modal.OVERVIEW, hud.modal);
+        press(GLFW_KEY_ESCAPE);
+        assertEquals(Modal.NONE, hud.modal);
+        assertEquals(before, controller.worldCursor(), "Only looking changes nothing");
+
+        // The level is 1024 by 512 pixels and all of it is shown.
+        press(GLFW_KEY_W);
+        var map = find(EditorHud.HIT_MAP, 0).rect().inset(6);
+        assertEquals(2, map.w() / map.h(), .05);
+        point((int) map.x() + 4, (int) map.y() + 4);
+        mouse(GLFW_MOUSE_BUTTON_LEFT, true);
+        point((int) (map.x() + map.w() * .75f), (int) (map.y() + map.h() / 2));
+        assertEquals(Modal.OVERVIEW, hud.modal, "The frame follows until the button is let go");
+        mouse(GLFW_MOUSE_BUTTON_LEFT, false);
+        assertEquals(Modal.NONE, hud.modal);
+        // In the terrain the cursor sits in the middle of a block.
+        assertEquals(768, controller.worldCursor().x(), 64);
+        assertEquals(256, controller.worldCursor().y(), 64);
+
+        press(GLFW_KEY_W);
+        press(GLFW_KEY_HOME);
+        press(GLFW_KEY_ENTER);
+        assertEquals(64, controller.worldCursor().x());
+        assertEquals(64, controller.worldCursor().y());
+    }
+
+    @Test
+    void theSmallMapMovesTheViewAndCanBeSwitchedOff() {
+        var view = controller.canvasView();
+        var corner = find(EditorHud.HIT_CORNER, 0).rect();
+        assertTrue(corner.w() * corner.h() < WIDTH * HEIGHT / 20f, "It leaves the level alone: " + corner);
+        editor.handleAction(com.openggf.editor.EditorInputHandler.Action.TOGGLE_CORNER_MAP);
+        draw();
+        assertTrue(hud.hits.stream().noneMatch(hit -> hit.kind() == EditorHud.HIT_CORNER));
+        click(EditorHud.HIT_OVERVIEW, 0);
+        assertEquals(Modal.OVERVIEW, hud.modal);
+        prompt("Show small map");
+        prompt("Close");
+        assertTrue(view.cornerMap());
+    }
+
+    @Test
     void aColourIsMixedByMouse() {
         hud.openPalette();
         click(EditorHud.HIT_SWATCH, 2 * 16 + 5);

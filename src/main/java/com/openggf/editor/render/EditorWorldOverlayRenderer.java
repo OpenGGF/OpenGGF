@@ -84,7 +84,8 @@ public class EditorWorldOverlayRenderer {
             return;
         }
         List<GLCommand> commands = new ArrayList<>();
-        if (controller == null || !controller.isSpawnEditing())
+        // The ground brush has squares of its own, which the chrome draws.
+        if (controller == null || !controller.isSpawnEditing() && !controller.groundBrush().active())
             appendWorldCommands(commands,cursorInCameraDomain(editorMode.getCursor(),editorMode.getCamera()));
         appendCollisionOverlayCommands(commands, currentCollisionOverlay(editorMode));
         if (!commands.isEmpty()) {

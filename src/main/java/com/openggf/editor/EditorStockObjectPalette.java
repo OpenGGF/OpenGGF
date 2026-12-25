@@ -139,9 +139,11 @@ public final class EditorStockObjectPalette {
     /** Whether the game's own registry declares this object a badnik or a boss in {@code zone}. */
     public boolean isEnemy(Entry entry, int zone) {
         if (entry.creationId() != null) return offers(entry) && sprites.find(entry.creationId()).behaviour() instanceof com.openggf.level.objects.creation.CreationBehaviour.Enemy;
-        if (entry.stockObjectId() == null) return false;
+        return entry.stockObjectId() != null && isEnemy(registry, entry.stockObjectId(), zone, 0);
+    }
+    public static boolean isEnemy(ObjectRegistry registry, int objectId, int zone, int act) {
         var role = com.openggf.level.objects.ObjectRegistryCatalog.entry(registry,
-                new com.openggf.level.objects.ObjectRegistryCatalog.Context(zone, 0), entry.stockObjectId()).semantics().role();
+                new com.openggf.level.objects.ObjectRegistryCatalog.Context(zone, act), objectId).semantics().role();
         return role == com.openggf.level.objects.ObjectRegistryCatalog.Role.BADNIK || role == com.openggf.level.objects.ObjectRegistryCatalog.Role.BOSS;
     }
     /** Query-only: previews never execute registry factories or gameplay initialization. */
