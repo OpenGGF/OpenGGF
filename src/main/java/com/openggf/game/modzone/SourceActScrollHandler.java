@@ -7,16 +7,22 @@ import java.util.Objects;
 
 /** Pins the selected stock act while retaining every scroll output and its logical rewind state. */
 final class SourceActScrollHandler implements ZoneScrollHandler {
+    private final StockModLevelSettingsProvider.StockScroll source;
     private final ZoneScrollHandler delegate;
     private final int sourceAct;
 
-    SourceActScrollHandler(ZoneScrollHandler delegate, int sourceAct) {
-        this.delegate = Objects.requireNonNull(delegate, "delegate");
+    SourceActScrollHandler(StockModLevelSettingsProvider.StockScroll source, int sourceAct) {
+        this.source = Objects.requireNonNull(source, "source");
+        this.delegate = Objects.requireNonNull(source.handler(), "handler");
         this.sourceAct = sourceAct;
     }
 
-    @Override public void init(int act, int cameraX, int cameraY) { delegate.init(sourceAct, cameraX, cameraY); }
+    @Override public void init(int act, int cameraX, int cameraY) {
+        source.start().at(cameraX, cameraY);
+        delegate.init(sourceAct, cameraX, cameraY);
+    }
     @Override public void update(int[] words, int cameraX, int cameraY, int frame, int act) {
+        source.frame().at(cameraX, cameraY);
         delegate.update(words, cameraX, cameraY, frame, sourceAct);
     }
     @Override public BgTilemapUpdateMode getBgTilemapUpdateMode() { return delegate.getBgTilemapUpdateMode(); }
