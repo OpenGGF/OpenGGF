@@ -1,8 +1,9 @@
 # OpenGGF 0.8.20261226
 
-26 December 2026. Fixes three crashes in 0.8.20261225. Gameplay and
-Mod API 0.8.0 are unchanged, so players on the two versions can race each
-other in the same rooms.
+26 December 2026. Fixes three crashes in 0.8.20261225 and four Boss Rush
+fights that could break. Time Attack gameplay and Mod API 0.8.0 are
+unchanged, so players on the two versions can race each other in the same
+rooms.
 
 - **Teams with two partners:** the title screen no longer stops with "Mod key
   must contain exactly one colon" when a team has more than one partner.
@@ -12,6 +13,10 @@ other in the same rooms.
 - **Blue Spheres:** clearing a stage as Sonic no longer runs out of memory on
   a phone. This was the Blue Spheres game in **Extras**. Special Stages in
   Sonic 3 & Knuckles weren't affected.
+- **Boss Rush:** the Chemical Plant, Casino Night and Metropolis bosses no
+  longer vanish when you run in from the previous fight. That left the arena
+  locked with nothing to hit. The Mystic Cave fight no longer crashes after
+  the same kind of arrival.
 
 # OpenGGF 0.8.20261225
 
