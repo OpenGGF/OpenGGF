@@ -227,6 +227,7 @@ class TestEditorProjectWorkspace {
         host.controller.executeCommand(new com.openggf.editor.commands.PlaceObjectSpawnCommand(level, far));
         var before = original.snapshot();
         assertFalse(before.getRings().isEmpty());
+        host.controller.setProjects(workspace);
         var locks = new com.openggf.editor.selection.PlacementSelection(java.util.Set.of(far.layoutIndex()), java.util.Set.of());
         host.controller.shelf().lock(locks);
 

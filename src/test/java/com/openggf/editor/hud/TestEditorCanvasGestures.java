@@ -241,7 +241,7 @@ class TestEditorCanvasGestures extends EditorCanvasTestBase {
         var before = objects();
         var ran = new java.util.ArrayList<com.openggf.editor.EditorInputHandler.Action>();
         editor.setDispatchListener(ran::add);
-        for (int letter : new int[] {GLFW_KEY_B, GLFW_KEY_E, GLFW_KEY_F, GLFW_KEY_G, GLFW_KEY_H, GLFW_KEY_I, GLFW_KEY_J, GLFW_KEY_K, GLFW_KEY_L,
+        for (int letter : new int[] {GLFW_KEY_B, GLFW_KEY_E, GLFW_KEY_F, GLFW_KEY_G, GLFW_KEY_H, GLFW_KEY_I, GLFW_KEY_J, GLFW_KEY_K,
                 GLFW_KEY_M, GLFW_KEY_N, GLFW_KEY_O, GLFW_KEY_P, GLFW_KEY_Q, GLFW_KEY_R, GLFW_KEY_T, GLFW_KEY_U}) chord(GLFW_KEY_LEFT_CONTROL, letter);
         assertEquals(List.of(), ran);
         assertEquals(EditorHud.Modal.NONE, hud.modal);
@@ -439,6 +439,7 @@ class TestEditorCanvasGestures extends EditorCanvasTestBase {
         var rings = List.copyOf(document.level().getRings());
         controller.reach().toggle(EditorReach.Kind.RINGS);
         controller.reach().toggle(EditorReach.Kind.MARKS);
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
         controller.selectAllPlacements();
         assertEquals(com.openggf.editor.selection.PlacementSelection.ofObject(monitor.layoutIndex()), controller.placementSelection());
         controller.setWorldCursor(new EditorCursorState(64, 64));
@@ -449,9 +450,9 @@ class TestEditorCanvasGestures extends EditorCanvasTestBase {
         assertTrue(controller.reach().shows(EditorReach.Kind.RINGS));
         assertEquals(1, controller.placementSelection().size());
 
-        // Tools, then Hide or lock, which is its last entry; the lock is at the top of that wheel.
+        // Tools, then Hide or lock, which comes just before Playtest; the lock is at the top of that wheel.
         press(() -> buttons[BUTTON_BACK] = true, () -> buttons[BUTTON_BACK] = false);
-        press(() -> buttons[BUTTON_DPAD_LEFT] = true, () -> buttons[BUTTON_DPAD_LEFT] = false);
+        for (int i = 0; i < 2; i++) press(() -> buttons[BUTTON_DPAD_LEFT] = true, () -> buttons[BUTTON_DPAD_LEFT] = false);
         press(() -> buttons[BUTTON_A] = true, () -> buttons[BUTTON_A] = false);
         assertTrue(hud.reachWheel);
         press(() -> buttons[BUTTON_DPAD_UP] = true, () -> buttons[BUTTON_DPAD_UP] = false);

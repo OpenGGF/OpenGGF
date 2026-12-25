@@ -1175,7 +1175,7 @@ final class EditorHudPainter implements AutoCloseable {
             size = Size.SMALL;
             float names = 0;
             for (var item : items) names = Math.max(names, EditorHudCanvas.textWidth(item.label(), size) + 6);
-            tileW = Math.max(48, Math.min(names, 72));
+            tileW = Math.clamp(names, 48, Math.max(48, Math.min(96, (g.w() - 20) / 3)));
             tileH = detailH + 8;
             maxX = g.w() / 2f - tileW / 2f - 4;
             maxY = g.h() / 2f - tileH / 2f - 3;
@@ -1187,19 +1187,15 @@ final class EditorHudPainter implements AutoCloseable {
             radiusX = Math.min(maxX, radiusX + 4);
             radiusY = Math.min(maxY, radiusY + 2);
         }
+        float[][] places = wheelTouches(count, radiusX, radiusY, tileW + 2, tileH + 2) && count > 5
+                ? frame(count, maxX, maxY, tileW + 4) : ring(count, radiusX, radiusY);
         // Spokes from the hub to the highlighted tool.
-        if (hud.wheelSlot >= 0) {
-            double angle = hud.wheelSlot * 2 * Math.PI / count;
-            for (int i = 2; i <= 5; i++) {
-                float t = i / 7f;
-                c.rect(cx + (float) Math.sin(angle) * radiusX * t - 1.5f, cy - (float) Math.cos(angle) * radiusY * t - 1.5f,
-                        3, 3, GOLD, .9f);
-            }
+        if (hud.wheelSlot >= 0 && hud.wheelSlot < count) for (int i = 2; i <= 5; i++) {
+            float t = i / 7f;
+            c.rect(cx + places[hud.wheelSlot][0] * t - 1.5f, cy + places[hud.wheelSlot][1] * t - 1.5f, 3, 3, GOLD, .9f);
         }
         for (int i = 0; i < count; i++) {
-            double angle = i * 2 * Math.PI / count;
-            float tx = cx + (float) Math.sin(angle) * radiusX - tileW / 2f;
-            float ty = cy - (float) Math.cos(angle) * radiusY - tileH / 2f;
+            float tx = cx + places[i][0] - tileW / 2f, ty = cy + places[i][1] - tileH / 2f;
             boolean selected = i == hud.wheelSlot;
             float grow = selected ? 3 : 0;
             c.panel(tx - grow, ty - grow, tileW + 2 * grow, tileH + 2 * grow, selected ? ACCENT : PANEL_RAISED, 1);
@@ -1231,6 +1227,32 @@ final class EditorHudPainter implements AutoCloseable {
 
     /** The least width of a tool on the wheel. */
     private static final float WHEEL_TILE = 84;
+
+    /** Middles of the tools around the hub, clockwise from the top. */
+    private static float[][] ring(int count, float radiusX, float radiusY) {
+        float[][] places = new float[count][];
+        for (int i = 0; i < count; i++) {
+            double angle = i * 2 * Math.PI / count;
+            places[i] = new float[] {(float) Math.sin(angle) * radiusX, (float) -Math.cos(angle) * radiusY};
+        }
+        return places;
+    }
+
+    /** The same order along the edges of a window too small for a ring: three above, two or three below, the rest at the sides. */
+    private static float[][] frame(int count, float x, float y, float apart) {
+        float[][] places = new float[count][];
+        places[0] = new float[] {0, -y};
+        boolean even = count % 2 == 0;
+        if (even) places[count / 2] = new float[] {0, y};
+        int below = even ? count / 2 - 1 : count / 2, sides = below - 2;
+        for (int i = 1; i <= below; i++) {
+            float px = i == 1 ? apart : i < below ? x : even ? apart : apart / 2;
+            float py = i == 1 ? -y : i < below ? -y + 2 * y * (i - 1) / (sides + 1) : y;
+            places[i] = new float[] {px, py};
+            places[count - i] = new float[] {-px, py};
+        }
+        return places;
+    }
 
     /** Whether neighbours on a ring of {@code count} boxes would touch. */
     private static boolean wheelTouches(int count, float radiusX, float radiusY, float w, float h) {

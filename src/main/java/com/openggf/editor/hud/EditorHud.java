@@ -715,10 +715,12 @@ public final class EditorHud {
             placementItems(items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.flip_1azrh"), UiMessages.text("editor.editor_hud.selected_krx2nv"), () -> act(Action.TOGGLE_H_FLIP)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.rings_1b0ieb"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.RINGS)));
+            items.add(reachItem());
         } else if (controller.spawnEditMode() == EditorSpawnEditMode.RINGS) {
             placementItems(items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.terrain_3zm3o5"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.TILES)));
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.objects_2z9is"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.OBJECTS)));
+            items.add(reachItem());
             items.add(playtestItem());
         } else {
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.layer_17kv1t"), (controller.activeLayer() == 0 ? UiMessages.text("editor.editor_hud.fg_bg_1v53zhi") : UiMessages.text("editor.editor_hud.bg_fg_8fiuou")),
@@ -731,11 +733,14 @@ public final class EditorHud {
             paintItem(items);
             items.add(new WheelItem(UiMessages.text("editor.editor_hud.objects_2z9is"), UiMessages.text("editor.editor_hud.mode_1firn"), () -> setMode(EditorSpawnEditMode.OBJECTS)));
             items.add(stampItem(controller.regionSelection() != null));
+            items.add(reachItem());
             items.add(playtestItem());
         }
-        if (controller.depth() == EditorHierarchyDepth.WORLD)
-            items.add(new WheelItem(UiMessages.text("editor.canvas.wheel.reach"), UiMessages.text("editor.canvas.wheel.reach_detail"), this::openReachWheel));
         return List.copyOf(items);
+    }
+
+    private WheelItem reachItem() {
+        return new WheelItem(UiMessages.text("editor.canvas.wheel.reach"), UiMessages.text("editor.canvas.wheel.reach_detail"), this::openReachWheel);
     }
 
     /** Paints the terrain here pixel by pixel, where that can be done. */

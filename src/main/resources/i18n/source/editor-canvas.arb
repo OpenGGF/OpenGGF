@@ -1081,7 +1081,7 @@
   "@editor.canvas.wheel.bring_back_detail": {
     "description": "Small second line under Show all: it also unlocks everything."
   },
-  "editor.canvas.status.locked": "{count, plural, one {Locked. It stays as it is until you unlock it} other {Locked #. They stay as they are until you unlock them}}",
+  "editor.canvas.status.locked": "{count, plural, one {Locked until you unlock it} other {Locked # things until you unlock them}}",
   "@editor.canvas.status.locked": {
     "description": "Level editor status after locking objects or rings.",
     "placeholders": {

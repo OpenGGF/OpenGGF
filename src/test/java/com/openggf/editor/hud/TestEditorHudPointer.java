@@ -122,6 +122,25 @@ class TestEditorHudPointer extends EditorCanvasTestBase {
     }
 
     @Test
+    void theToolsNeverLieOnEachOtherInTheSmallestWindow() {
+        place(MONITOR, 200, 100);
+        for (var mode : EditorSpawnEditMode.values()) {
+            controller.setSpawnEditMode(mode);
+            if (mode == EditorSpawnEditMode.OBJECTS) controller.selectAllPlacements();
+            hud.openWheel(false);
+            draw(320, 224);
+            var tools = hud.hits.stream().filter(hit -> hit.kind() == EditorHud.HIT_WHEEL).map(EditorHud.Hit::rect).toList();
+            assertEquals(hud.wheelItems.size(), tools.size());
+            for (var tool : tools) {
+                assertTrue(tool.x() >= 0 && tool.x() + tool.w() <= 320, mode + " " + tool);
+                for (var other : tools) assertTrue(tool == other || tool.x() + tool.w() <= other.x() || other.x() + other.w() <= tool.x()
+                        || tool.y() + tool.h() <= other.y() || other.y() + other.h() <= tool.y(), mode + " " + tool + " " + other);
+            }
+            outside();
+        }
+    }
+
+    @Test
     void levelSettingsAndObjectSettingsChangeAndCloseByMouse() {
         int liquid = 1, rings = 5;
         hud.openSettings();
@@ -228,11 +247,13 @@ class TestEditorHudPointer extends EditorCanvasTestBase {
 
     // ------------------------------------------------------------------ the mouse
 
-    private void draw() {
+    private void draw() { draw(WIDTH, HEIGHT); }
+
+    private void draw(int width, int height) {
         var layout = controller.depth() == EditorHierarchyDepth.WORLD
-                ? EditorHudLayout.world(WIDTH, HEIGHT, 320, 224, EditorHudPainter.barWidth(hud, WIDTH), hud.chromeHidden())
-                : EditorHudLayout.of(WIDTH, HEIGHT, 320, 224, true);
-        canvas.begin(WIDTH, HEIGHT, 1);
+                ? EditorHudLayout.world(width, height, 320, 224, EditorHudPainter.barWidth(hud, width), hud.chromeHidden())
+                : EditorHudLayout.of(width, height, 320, 224, true);
+        canvas.begin(width, height, 1);
         try { painter.draw(canvas, layout, hud); } finally { canvas.end(); }
     }
 
