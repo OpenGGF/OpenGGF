@@ -623,11 +623,13 @@ class TestLevelEditorController {
                         EditorInputHandler.Action.ADD_TO_SELECTION,
                         EditorInputHandler.Action.SELECT_ALL_PLACEMENTS,
                         EditorInputHandler.Action.DUPLICATE_SELECTION,
+                        EditorInputHandler.Action.EDIT_PICTURE,
                         EditorInputHandler.Action.NEXT_RING_TOOL,
                         EditorInputHandler.Action.RING_SPACING_UP,
                         EditorInputHandler.Action.RING_SPACING_DOWN,
                         EditorInputHandler.Action.SAVE_STAMP,
-                        EditorInputHandler.Action.PLACE_STAMP
+                        EditorInputHandler.Action.PLACE_STAMP,
+                        EditorInputHandler.Action.TOGGLE_FULL_VIEW
                 },
                 EditorInputHandler.Action.values());
     }

@@ -105,6 +105,16 @@ public class EditorWorldOverlayRenderer {
     }
 
     protected void appendGridCommands(List<GLCommand> commands, EditorCursorState cursor) {
+        int size = blockSize();
+        if (size > 0) {
+            // The chunks of the block under the cursor, which is what the next stroke replaces.
+            int left = Math.floorDiv(cursor.x(), size) * size, top = Math.floorDiv(cursor.y(), size) * size;
+            for (int at = 16; at < size; at += 16) {
+                appendLine(commands, left + at, top, left + at, top + size, GRID_R, GRID_G, GRID_B);
+                appendLine(commands, left, top + at, left + size, top + at, GRID_R, GRID_G, GRID_B);
+            }
+            return;
+        }
         int baseX = cursor.x() & ~15;
         int baseY = cursor.y() & ~15;
         int span = 64;
@@ -117,20 +127,22 @@ public class EditorWorldOverlayRenderer {
         }
     }
 
+    /** Size of the block being painted, or 0 where no block is a target. */
+    private int blockSize() {
+        return controller == null || controller.isSpawnEditing() || controller.currentLevel() == null ? 0
+                : controller.currentLevel().getBlockPixelSize();
+    }
+
     protected void appendCursorCommands(List<GLCommand> commands, EditorCursorState cursor) {
         int x = cursor.x();
         int y = cursor.y();
         int outer = 16;
         int inner = 6;
-        if(controller!=null&&!controller.isSpawnEditing()&&controller.currentLevel()!=null) {
-            int size=controller.currentLevel().getBlockPixelSize();
-            if(size>0) {
-                int left=Math.floorDiv(x,size)*size,top=Math.floorDiv(y,size)*size;
-                appendRectOutline(commands,left,top,left+size,top+size,CURSOR_R,CURSOR_G,CURSOR_B);
-            }
-        }
-
-        appendRectOutline(commands, x - outer, y - outer, x + outer, y + outer,
+        int size = blockSize();
+        if (size > 0) {
+            int left = Math.floorDiv(x, size) * size, top = Math.floorDiv(y, size) * size;
+            appendRectOutline(commands, left, top, left + size, top + size, CURSOR_R, CURSOR_G, CURSOR_B);
+        } else appendRectOutline(commands, x - outer, y - outer, x + outer, y + outer,
                 CURSOR_R, CURSOR_G, CURSOR_B);
         appendLine(commands, x - outer, y, x - inner, y, CURSOR_R, CURSOR_G, CURSOR_B);
         appendLine(commands, x + inner, y, x + outer, y, CURSOR_R, CURSOR_G, CURSOR_B);

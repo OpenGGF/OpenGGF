@@ -65,6 +65,12 @@ public final class EditorStampPictures implements AutoCloseable {
     /** Draws a stamp as large as fits in the box, at most at twice its size. */
     public void draw(Target c, Stamp stamp, EditorObjectPreviewCache sprites, float x, float y, float w, float h) {
         if (level == null) return;
+        sprites.lend(stamp.sprites());
+        try { drawLent(c, stamp, sprites, x, y, w, h); }
+        finally { sprites.lend(null); }
+    }
+
+    private void drawLent(Target c, Stamp stamp, EditorObjectPreviewCache sprites, float x, float y, float w, float h) {
         int block = level.getBlockPixelSize();
         Frame frame = frames.computeIfAbsent(stamp, value -> frame(value, sprites, block));
         float scale = Math.min(2, Math.min(w / frame.width(), h / frame.height()));

@@ -12,6 +12,10 @@ import com.openggf.editor.stamp.ProjectShelfJson;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.level.MutableLevel;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.authored.AuthoredObjectProperties;
+import com.openggf.level.objects.creation.CreationBehaviour;
+import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.level.objects.creation.CreationLibrary;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -110,6 +114,30 @@ class TestEditorLibrary extends EditorCanvasTestBase {
         press(GLFW_KEY_ENTER);
         assertNull(controller.placingStamp());
         assertTrue(controller.statusText().contains("Ledge"), controller.statusText());
+    }
+
+    @Test
+    void pastedTerrainTakesNoSlotThatTheLibraryOrTheBrushNames() {
+        controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
+        select(1, 0, 1, 1);
+        controller.copyRegion();
+        MutableLevel level = document.level();
+        // The piece was changed since, so pasting the old one needs a block of its own.
+        level.restoreChunkState(1, new int[] {0x2001, 1, 1, 1, 0, 0});
+        controller.shelf().toggleFavouriteBlock(2);
+        controller.shelf().usedBlock(3);
+        controller.selectBlock(4);
+        controller.selectChunk(2);
+        int[] unused = level.getBlock(2).saveState(), unusedChunk = level.getChunk(2).saveState();
+
+        controller.beginPastePreview();
+        controller.setWorldCursor(new EditorCursorState(2 * 128 + 5, 133));
+        controller.commitPastePreview();
+        int pasted = blockAt(2, 1);
+        assertArrayEquals(new int[] {1, 1, 1, 1, 0, 0}, level.getChunk(level.getBlock(pasted).getChunkDesc(0, 0).getChunkIndex()).saveState());
+        for (int named : new int[] {2, 3, 4}) assertArrayEquals(unused, level.getBlock(named).saveState(), "Block " + named + " still means what it did");
+        assertArrayEquals(unusedChunk, level.getChunk(2).saveState(), "So does the chunk in hand");
+        assertEquals(5, pasted);
     }
 
     private void placeLedge() {
@@ -268,4 +296,190 @@ class TestEditorLibrary extends EditorCanvasTestBase {
     }
 
     private void button(int button) { press(() -> buttons[button] = true, () -> buttons[button] = false); }
+
+    // ------------------------------------------------------------------ the creator's own sprites
+
+    private static CreationDefinition sprite(String id, String name, CreationBehaviour behaviour) {
+        var blank = CreationDefinition.blank(id, name, 32, 24, 1, behaviour);
+        byte[] pixels = new byte[32 * 24];
+        java.util.Arrays.fill(pixels, (byte) 5);
+        return new CreationDefinition(id, name, 32, 24, 1, List.of(new CreationDefinition.Frame(pixels)), blank.animations(), blank.hitbox(), behaviour);
+    }
+
+    private void draw(CreationDefinition... sprites) { document.setCreations(new CreationLibrary(List.of(), List.of(sprites))); }
+    private String highlighted() { return hud.library.ownSprite(hud.library.selected()); }
+    private String placedSprite() {
+        return objects().getLast().authoredProperties() instanceof AuthoredObjectProperties.Creation placed ? placed.creationId() : null;
+    }
+
+    @Test
+    void ownSpritesAreFoundPlacedPickedAndKeptOneByOne() {
+        var opened = new java.util.ArrayList<String>();
+        controller.pictures().joinSpriteStudio(opened::add, () -> opened.add("new"));
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        press(GLFW_KEY_TAB);
+        assertEquals(EditorLibrary.Filter.MINE, hud.library.filters.getLast(), "Before the first sprite the page waits at the end");
+        press(GLFW_KEY_ESCAPE);
+
+        draw(sprite("snail", "Speedy Snail", new CreationBehaviour.Enemy(CreationBehaviour.Movement.WALK, 1, 64, true, 1)), sprite("bush", "mossBush", new CreationBehaviour.Scenery(false)));
+        press(GLFW_KEY_TAB);
+        assertEquals(EditorLibrary.Filter.MINE, hud.library.filters.getFirst());
+        hud.library.show(EditorLibrary.Filter.MINE);
+        assertEquals(3, hud.library.count(), "A card to draw a new one, then one card each");
+        assertEquals("bush", highlighted());
+        press(GLFW_KEY_S);
+        press(GLFW_KEY_E);
+        assertEquals(List.of("bush"), opened);
+        assertEquals(Modal.NONE, hud.modal);
+        press(GLFW_KEY_TAB);
+        press(GLFW_KEY_LEFT);
+        press(GLFW_KEY_ENTER);
+        assertEquals(List.of("bush", "new"), opened);
+
+        press(GLFW_KEY_TAB);
+        press(GLFW_KEY_RIGHT);
+        press(GLFW_KEY_ENTER);
+        assertEquals("Speedy Snail", CanvasText.brushName(controller));
+        controller.setWorldCursor(new EditorCursorState(96, 96));
+        press(GLFW_KEY_SPACE);
+        assertEquals("snail", placedSprite());
+        assertEquals("mossBush", CanvasText.objectName(controller.objectPalette().entries().getLast()), "The creator's own spelling");
+
+        press(GLFW_KEY_TAB);
+        hud.library.show(EditorLibrary.Filter.FAVOURITES);
+        assertEquals("bush", highlighted());
+        hud.library.show(EditorLibrary.Filter.RECENT);
+        assertEquals("snail", highlighted());
+        hud.library.show(EditorLibrary.Filter.HERE);
+        assertEquals("snail", highlighted());
+        assertEquals(1, hud.library.uses(hud.library.selected()));
+        hud.library.show(EditorLibrary.Filter.ENEMIES);
+        assertTrue(java.util.stream.IntStream.range(0, hud.library.count()).mapToObj(i -> hud.library.ownSprite(hud.library.value(i))).anyMatch("snail"::equals));
+        press(GLFW_KEY_F);
+        type("moss");
+        assertEquals("bush", highlighted());
+        press(GLFW_KEY_ESCAPE);
+        type("");
+        hud.library.show(EditorLibrary.Filter.ALL);
+        for (int i = 0; i < hud.library.count(); i++)
+            assertNotEquals("openggf:creation", controller.objectPalette().entries().get(hud.library.value(i)).id(), "The unnamed record behind every sprite is not offered");
+        press(GLFW_KEY_ESCAPE);
+
+        controller.objectPalette().setObjectId(MONITOR);
+        controller.setWorldCursor(new EditorCursorState(96, 96));
+        press(GLFW_KEY_E);
+        assertEquals("snail", controller.objectPalette().creationId());
+        press(GLFW_KEY_ENTER);
+        assertEquals("snail", opened.getLast(), "Enter opens the drawing of the sprite in hand");
+        int bar = hud.currentBrush(LibraryKind.OBJECT);
+        assertEquals(bar, hud.hotbar.value(LibraryKind.OBJECT));
+    }
+
+    @Test
+    void terrainOpensForPaintingWhereTheCreatorIsLooking() {
+        var opened = new java.util.ArrayList<String>();
+        controller.setSpawnEditMode(EditorSpawnEditMode.TILES);
+        controller.setWorldCursor(new EditorCursorState(200, 60));
+        press(GLFW_KEY_Q);
+        assertTrue(hud.wheelItems.stream().noneMatch(item -> item.label().equals("Paint this")), "Nothing is offered without a page that paints");
+        press(GLFW_KEY_ESCAPE);
+        controller.pictures().joinGround(new com.openggf.editor.EditorPictures.GroundPainter() {
+            public void at(int x, int y, int layer) { opened.add(x + "," + y + "," + layer); }
+            public void block(int block, int x, int y, int layer) { opened.add("block " + block + " near " + x + "," + y + "," + layer); }
+        });
+        press(GLFW_KEY_D);
+        assertEquals("200,60,0", opened.getLast());
+        press(GLFW_KEY_L);
+        button(BUTTON_BACK);
+        int wheel = 0;
+        while (!hud.wheelItems.get(wheel).label().equals("Paint this")) wheel++;
+        for (int i = 0; i <= wheel; i++) button(BUTTON_DPAD_RIGHT);
+        button(BUTTON_A);
+        assertEquals("200,60,1", opened.getLast(), "The layer that is being edited");
+        press(GLFW_KEY_L);
+
+        press(GLFW_KEY_TAB);
+        assertEquals(LibraryKind.BLOCK, hud.library.kind);
+        hud.library.show(EditorLibrary.Filter.HERE);
+        assertEquals(1, hud.library.selected());
+        press(GLFW_KEY_E);
+        assertEquals("block 1 near 200,60,0", opened.getLast());
+        assertEquals(Modal.NONE, hud.modal);
+
+        // Block 1 fills column 1, so the piece chosen in the block view is a place in the level.
+        controller.selectBlock(1);
+        press(GLFW_KEY_ENTER);
+        assertNotEquals(com.openggf.editor.EditorHierarchyDepth.WORLD, controller.depth());
+        controller.selectActiveCell(3, 2);
+        int cell = 128 / controller.blockGridSide();
+        press(GLFW_KEY_D);
+        assertEquals((128 + 3 * cell + cell / 2) + "," + (2 * cell + cell / 2) + ",0", opened.getLast());
+        assertEquals(4, opened.size(), "Each press opened one page");
+    }
+
+    @Test
+    void aDoubleClickOpensASpriteAndASlowOneOnlySelectsIt() {
+        var opened = new java.util.ArrayList<String>();
+        controller.pictures().joinSpriteStudio(opened::add, () -> { });
+        draw(sprite("snail", "Snail", new CreationBehaviour.Scenery(false)));
+        controller.selectCreationBrush("snail");
+        controller.setWorldCursor(new EditorCursorState(96, 96));
+        controller.placeSpawnAtCursor();
+        press(GLFW_KEY_TAB);
+        assertEquals(EditorLibrary.Filter.MINE, hud.library.filter, "A project with sprites opens on them");
+        press(GLFW_KEY_ESCAPE);
+        controller.selectPlacements(PlacementSelection.EMPTY);
+        click(96, 96);
+        assertNotNull(controller.selectedObjectSpawn());
+        for (int i = 0; i < 40; i++) tick();
+        click(96, 96);
+        assertEquals(List.of(), opened);
+        click(96, 96);
+        assertEquals(List.of("snail"), opened);
+        assertEquals(1, objects().size());
+        assertAt(96, 96, objects().getFirst());
+    }
+
+    @Test
+    void aStampBringsItsDrawingsAlongOrSaysWhyNot(@TempDir Path folder) throws Exception {
+        draw(sprite("snail", "Snail", new CreationBehaviour.Scenery(false)));
+        controller.selectCreationBrush("snail");
+        controller.setWorldCursor(new EditorCursorState(96, 96));
+        controller.placeSpawnAtCursor();
+        document.setShelf(document.shelf().withStamp(controller.selectionAsStamp("Snails")));
+        controller.deletePlacements();
+        document.setCreations(CreationLibrary.EMPTY);
+
+        // As the project is after it was closed and opened again: only the stamp still knows the drawing.
+        Path file = folder.resolve("snails.ogfproject");
+        new EditorProjectStore().save(file, document);
+        var shelf = new EditorProjectStore().open(file).shelf();
+        assertEquals(document.shelf(), shelf);
+        document = com.openggf.editor.project.EditorProjectDocument.create(document.metadata(), document.level());
+        document.setShelf(shelf);
+        projects.openProject(document);
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        assertNull(document.creations().find("snail"));
+        controller.beginStamp(shelf().stamp("Snails"));
+        assertNull(document.creations().find("snail"), "Holding a stamp changes nothing");
+        controller.setWorldCursor(new EditorCursorState(160, 96));
+        press(GLFW_KEY_ENTER);
+        press(GLFW_KEY_ESCAPE);
+        assertEquals("snail", placedSprite());
+        assertEquals("Snail", document.creations().find("snail").name());
+        assertEquals(5, document.creations().find("snail").frames().getFirst().pixel(0));
+        controller.undo();
+        assertEquals(List.of(), objects());
+        assertNull(document.creations().find("snail"));
+        controller.redo();
+        assertNotNull(document.creations().find("snail"));
+        controller.undo();
+
+        document.setCreations(new CreationLibrary(List.of(), java.util.stream.IntStream.range(0, CreationLibrary.MAX_CREATIONS)
+                .mapToObj(i -> sprite("full-" + i, "Full", new CreationBehaviour.Scenery(false))).toList()));
+        var refused = assertThrows(IllegalStateException.class, () -> controller.beginStamp(shelf().stamp("Snails")));
+        assertTrue(refused.getMessage().contains("Snails"), refused.getMessage());
+        assertNull(controller.placingStamp());
+        assertEquals(List.of(), objects());
+    }
 }

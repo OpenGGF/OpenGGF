@@ -18,7 +18,7 @@ public final class PpzBossObjects implements CdBossFragment {
 
     @Override
     public void register(Registrar registrar) {
-        registrar.object(PpzBossEggman.ID, "Palmtree Panic boss", (spawn, r) -> new PpzBossEggman(spawn));
+        registrar.boss(PpzBossEggman.ID, "Palmtree Panic boss", (spawn, r) -> new PpzBossEggman(spawn));
         registrar.object(CAPSULE_ID, "Flower capsule", (spawn, r) -> new CdCapsule(spawn));
     }
 

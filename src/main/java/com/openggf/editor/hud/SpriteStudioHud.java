@@ -221,6 +221,8 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
                 : count == 0 ? Page.NEW : count == 1 || workspace.direct() ? Page.STUDIO : Page.GALLERY;
         if (page == Page.GROUND) ground.enter();
         focusPage();
+        var asked = workspace.takeStart();
+        if (asked != SpriteStudioWorkspace.Start.USUAL) open(asked == SpriteStudioWorkspace.Start.NEW ? Page.NEW : Page.STUDIO);
     }
 
     void open(Page next) {
