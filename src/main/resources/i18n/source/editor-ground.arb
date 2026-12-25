@@ -233,5 +233,65 @@
   "editor.ground.piece.rings": "Rings",
   "@editor.ground.piece.rings": {
     "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A few rings in the air."
+  },
+  "editor.overview.title": "Whole level",
+  "@editor.overview.title": {
+    "description": "Whole-level map of the level editor. Its title, its command in the menu and the label of the button that opens it."
+  },
+  "editor.overview.size": "{width} by {height} pixels",
+  "@editor.overview.size": {
+    "description": "Whole-level map of the level editor. Size of the level, under the title. The numbers are already formatted.",
+    "placeholders": {
+      "width": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.overview.start": "Start",
+  "@editor.overview.start": {
+    "description": "Whole-level map of the level editor. Marks where the player starts."
+  },
+  "editor.overview.goal": "Goal",
+  "@editor.overview.goal": {
+    "description": "Whole-level map of the level editor. Marks where the level ends."
+  },
+  "editor.overview.legend.view": "Your view",
+  "@editor.overview.legend.view": {
+    "description": "Whole-level map of the level editor. Legend: the frame shows the part of the level the editor shows."
+  },
+  "editor.overview.legend.camera": "Camera limits",
+  "@editor.overview.legend.camera": {
+    "description": "Whole-level map of the level editor. Legend: the frame shows how far the camera goes in play."
+  },
+  "editor.overview.legend.water": "Water",
+  "@editor.overview.legend.water": {
+    "description": "Whole-level map of the level editor. Legend: the line shows the water surface."
+  },
+  "editor.overview.prompt.go": "Go there",
+  "@editor.overview.prompt.go": {
+    "description": "Short label beside a key or gamepad button in the level editor. Leaves the map of the whole level at the chosen place."
+  },
+  "editor.overview.prompt.hide_corner": "Hide small map",
+  "@editor.overview.prompt.hide_corner": {
+    "description": "Short label beside a key or gamepad button in the level editor. Switches off the small map in the corner of the level view."
+  },
+  "editor.overview.prompt.show_corner": "Show small map",
+  "@editor.overview.prompt.show_corner": {
+    "description": "Short label beside a key or gamepad button in the level editor. Switches on the small map in the corner of the level view."
+  },
+  "editor.overview.action.corner_map": "Show or hide the small map",
+  "@editor.overview.action.corner_map": {
+    "description": "Command in the level editor's menu, in sentence case. The small map is in the corner of the level view."
+  },
+  "editor.overview.status.corner_on": "The small map is on. It shows in the corner when the window has room for it.",
+  "@editor.overview.status.corner_on": {
+    "description": "One-line help under the level view. The small map of the whole level was switched on."
+  },
+  "editor.overview.status.corner_off": "The small map is off. Press W to see the whole level.",
+  "@editor.overview.status.corner_off": {
+    "description": "One-line help under the level view. The small map of the whole level was switched off. W is a key."
   }
 }

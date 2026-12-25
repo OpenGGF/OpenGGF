@@ -40,6 +40,8 @@ final class EditorHudPainter implements AutoCloseable {
     static final float MENU_CAP_GAP = 16;
     static final float MENU_SCROLL_LANE = 6;
     private final EditorTileAtlas atlas = new EditorTileAtlas();
+    /** The map pages last drawn; their pictures go with this painter. */
+    private EditorOverview overview;
     private final EditorTileAtlas ghostAtlas = new EditorTileAtlas();
     private final com.openggf.editor.render.EditorObjectPreviewCache objectArt = new com.openggf.editor.render.EditorObjectPreviewCache();
     private List<Hit> hits;
@@ -79,6 +81,12 @@ final class EditorHudPainter implements AutoCloseable {
         if (level != null && layout.workbench() == null) region(c, layout, controller, level);
         if (!layout.bare()) topBar(c, layout, hud);
         else offerBars(c, layout, hud);
+        hud.roomy = layout.width() >= EditorOverview.ROOMY;
+        if (overview != hud.overview && overview != null) overview.close();
+        overview = hud.overview;
+        // The tour's cards point at the same corner.
+        if (overLevel && !layout.bare() && level != null && (controller.projects() == null || !controller.projects().tour().isActive()))
+            hud.overview.drawCorner(c, layout, hits);
         if (layout.workbench() != null && level != null) {
             if (!layout.workbenchCoversGame()) highlightEditedBlock(c, layout, controller, level);
             workbench(c, layout.workbench(), hud, controller, level);
@@ -112,6 +120,7 @@ final class EditorHudPainter implements AutoCloseable {
             case PROPERTIES -> properties(c, layout, hud);
             case PALETTE -> palette(c, layout, hud);
             case SETTINGS -> settings(c, layout, hud);
+            case OVERVIEW -> hud.overview.draw(c, layout, hits);
             case NONE -> { }
         }
         if (hud.reader.isOpen()) hud.reader.draw(c, layout);
@@ -1523,6 +1532,7 @@ final class EditorHudPainter implements AutoCloseable {
     @Override
     public void close() {
         library.close();
+        if (overview != null) overview.close();
         atlas.close();
         ghostAtlas.close();
         objectArt.close();

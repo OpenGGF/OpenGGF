@@ -73,6 +73,7 @@ abstract class EditorCanvasTestBase {
             public boolean update(InputHandler in) { return hud.update(in, editor::handleAction); }
             public void finishPendingEdits() { hud.finishPendingEdits(); }
             public boolean showStamps() { hud.openStamps(); return true; }
+            public boolean showOverview() { hud.openOverview(); return true; }
         });
         GamepadStateSource source = () -> List.of(GamepadStateSource.DeviceState.connected(0, "Xbox Controller", buttons, axes));
         input = new InputHandler(InputBindingFactory.standaloneSupplier(), source);

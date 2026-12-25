@@ -51,6 +51,8 @@ public final class EditorInputHandler {
         void finishPendingEdits();
         /** Shows the stamps to choose from; false when there is no page for them. */
         default boolean showStamps() { return false; }
+        /** Shows the whole level at once; false when there is no page for it. */
+        default boolean showOverview() { return false; }
     }
 
     private FrontEnd frontEnd;
@@ -126,7 +128,9 @@ public final class EditorInputHandler {
         TOGGLE_GROUND_BRUSH,
         TOGGLE_GROUND_SLOPES,
         GROUND_LARGER,
-        GROUND_SMALLER
+        GROUND_SMALLER,
+        SHOW_OVERVIEW,
+        TOGGLE_CORNER_MAP
     }
 
     /** Commands that change the view or the shape being drawn; a drag in progress carries on through them. */
@@ -135,7 +139,7 @@ public final class EditorInputHandler {
             Action.TOGGLE_COLLISION_OVERLAY, Action.TOGGLE_COLLISION_PATH, Action.APPLY_PRIMARY_ACTION,
             Action.NEXT_RING_TOOL, Action.RING_SPACING_UP, Action.RING_SPACING_DOWN,
             Action.INCREMENT_SELECTED_SUBTYPE, Action.DECREMENT_SELECTED_SUBTYPE,
-            Action.GROUND_LARGER, Action.GROUND_SMALLER);
+            Action.GROUND_LARGER, Action.GROUND_SMALLER, Action.TOGGLE_CORNER_MAP);
 
     /** Whether {@code action} leaves the running level-view gesture alone. */
     public static boolean keepsGesture(Action action) { return KEEP_GESTURE.contains(action); }
@@ -266,6 +270,7 @@ public final class EditorInputHandler {
         boolean placing = controller.isSpawnEditing();
         if(plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_G))handleAction(placing ? Action.GRAB_SELECTION
                 : controller.depth() == EditorHierarchyDepth.WORLD ? Action.TOGGLE_GROUND_BRUSH : Action.CYCLE_PATTERN_PALETTE);
+        if (plain.test(com.openggf.platform.Keys.GLFW_KEY_W)) handleAction(Action.SHOW_OVERVIEW);
         if (plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_I)) handleAction(Action.PICK_ANYTHING);
         if (plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_K)) handleAction(Action.SAVE_STAMP);
         if (plain.test(org.lwjgl.glfw.GLFW.GLFW_KEY_F)) handleAction(Action.TOGGLE_FULL_VIEW);
@@ -440,6 +445,11 @@ public final class EditorInputHandler {
             case TOGGLE_GROUND_SLOPES -> controller.groundBrush().toggleSlopes();
             case GROUND_LARGER -> controller.groundBrush().resize(1);
             case GROUND_SMALLER -> controller.groundBrush().resize(-1);
+            case SHOW_OVERVIEW -> { if (frontEnd != null) frontEnd.showOverview(); }
+            case TOGGLE_CORNER_MAP -> {
+                controller.canvasView().toggleCornerMap();
+                controller.setStatus(controller.canvasView().cornerMap() ? UiMessages.text("editor.overview.status.corner_on") : UiMessages.text("editor.overview.status.corner_off"));
+            }
             case SELECT_REGION_CORNER -> controller.toggleRegionCorner();
             case COPY_REGION -> controller.copyRegion();
             case CUT_REGION -> controller.cutRegion();

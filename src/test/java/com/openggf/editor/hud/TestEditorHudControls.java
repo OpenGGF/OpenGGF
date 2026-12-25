@@ -607,7 +607,7 @@ class TestEditorHudControls {
         assertFalse(hud.menuSheet);
         var labels = hud.menuItems.stream().map(EditorHud.MenuItem::label).toList();
         assertEquals(List.of("Resume", "Save", "Playtest from cursor", "Playtest from level start",
-                "Level", "Library", "Object properties", "Level settings", "Level palette (Genesis colors)", "Stageplay workspace",
+                "Level", "Whole level", "Library", "Object properties", "Level settings", "Level palette (Genesis colors)", "Stageplay workspace",
                 "More", "All commands and shortcuts", "Exit to title"), labels);
         assertEquals(0, hud.menuIndex, "Resume is focused, so a stray confirm changes nothing");
         assertTrue(hud.menuItems.size() <= 16, "the front page fits without scrolling");

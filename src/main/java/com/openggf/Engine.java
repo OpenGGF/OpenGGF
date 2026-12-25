@@ -449,6 +449,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public boolean update(InputHandler input) { return updateEditorFrontEnd(input); }
 			public void finishPendingEdits() { if (editorChrome != null) editorChrome.finishPendingEdits(); }
 			public boolean showStamps() { return editorChromeActive && editorChrome.showStamps(); }
+			public boolean showOverview() { return editorChromeActive && editorChrome.showOverview(); }
 		});
 		this.editorProjects = new EditorProjectWorkspace(new EditorProjectWorkspace.Host() {
 			public GameModule selectGame(GameId game) throws IOException { return selectEditorProjectGame(game); }

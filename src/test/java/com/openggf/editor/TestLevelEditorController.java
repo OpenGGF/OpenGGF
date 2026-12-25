@@ -633,7 +633,9 @@ class TestLevelEditorController {
                         EditorInputHandler.Action.TOGGLE_GROUND_BRUSH,
                         EditorInputHandler.Action.TOGGLE_GROUND_SLOPES,
                         EditorInputHandler.Action.GROUND_LARGER,
-                        EditorInputHandler.Action.GROUND_SMALLER
+                        EditorInputHandler.Action.GROUND_SMALLER,
+                        EditorInputHandler.Action.SHOW_OVERVIEW,
+                        EditorInputHandler.Action.TOGGLE_CORNER_MAP
                 },
                 EditorInputHandler.Action.values());
     }
