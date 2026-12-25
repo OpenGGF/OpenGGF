@@ -175,6 +175,7 @@ matching area heading; see the
   - See the whole level as a map, and where you ran in your last test play.
   - Start from a template or one of the game's levels, and follow a short tour. The
     project hub keeps your last five saves and recovers unsaved work after a crash.
+    Copied Sonic 1 and Sonic 2 levels keep their moving tiles.
   - Share a level as one file with a cover picture. A friend drops it on the
     window and plays; later it starts from **Play** in **Mods**, and New Game
     stays the original game. Bundle several levels into a campaign, add your own music,
