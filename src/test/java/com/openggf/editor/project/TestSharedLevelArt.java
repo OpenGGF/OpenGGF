@@ -286,10 +286,10 @@ class TestSharedLevelArt {
         GameServices.camera().setY((short) (GROUND - 160));
     }
 
-    /** Pixels in the middle of the picture, over the ground and clear of the counters, that are not the sky. */
+    /** Pixels in the middle of the picture, over the ground with its tufts and clear of the counters, that are not the sky. */
     private static int drawn(RgbaImage image) {
         var colors = new HashMap<Integer, Integer>();
-        for (int y = 60; y < 158; y++) for (int x = 60; x < 260; x++) colors.merge(image.pixels()[y * image.width() + x], 1, Integer::sum);
-        return 98 * 200 - java.util.Collections.max(colors.values());
+        for (int y = 60; y < 150; y++) for (int x = 60; x < 260; x++) colors.merge(image.pixels()[y * image.width() + x], 1, Integer::sum);
+        return 90 * 200 - java.util.Collections.max(colors.values());
     }
 }
