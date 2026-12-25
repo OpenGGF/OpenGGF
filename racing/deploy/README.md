@@ -691,7 +691,7 @@ after each drill.
 |---|---|
 | Player endpoint | `multi.openggf.com`, SRV `_openggf._tcp` → `wss://multi.openggf.com:27900/master` |
 | Admin listener | `127.0.0.1:27901` (host networking); token in `secrets/admin-token` |
-| Container | 2 vCPU, 2048 MB, heap 1024 MB; **Start on boot** off until cutover |
+| Container | 2 vCPU, 2048 MB, heap 1024 MB; [boot settings](#start-after-a-host-reboot) off until cutover |
 | Mode | [Launch mode](#launch-mode): TLS, Quick Chat, no verifier registration, default trust thresholds |
 | Certificate | certbot lineage `openggf-multi-prod`, `multi.openggf.com` only |
 
@@ -780,7 +780,8 @@ commit. Do this only after the lead approves opening the service.
    `install-server OpenGGFMulti-Prod01 <zip> --sha256 <hex> --source "<tag, commit, builder>"`,
    then `verify`. Install the release's `prestart.sh` as production's
    `ops/prestart.sh`, and copy the list that passed on Staging to production's
-   `ops/official-rooms.yaml`.
+   `ops/official-rooms.yaml`. Turn on both
+   [boot settings](#start-after-a-host-reboot) now, while nobody is connected.
 6. Start production. Its console must show the new release ID,
    `verifier registration off` and `official rooms from ops/official-rooms.yaml`,
    and `official-rooms list` must show every room `open`. From outside, run
@@ -798,8 +799,22 @@ commit. Do this only after the lead approves opening the service.
    `systemctl restart openggf-multi-firewall`. This removes the pre-launch rule
    on 27900 now and stops the unit adding it back at boot. Check that
    `iptables -S INPUT` no longer lists `openggf-prod: closed until cutover`.
-   Then turn on Start on boot. Repeat create and join with the release build
-   from two networks.
+   Repeat create and join with the release build from two networks.
+
+### Start after a host reboot
+
+This needs two AMP settings. Change them before opening, because the second one
+stops the instance.
+
+- **Startup Mode: Start** (`Core.AMP.AppStartupMode` = 2) starts the server
+  when its instance starts. It applies to a running instance without a restart.
+- **Start on boot** starts the instance with the host. The panel changes it
+  through `UpdateInstanceInfo`, which shuts the instance down.
+  `ampinstmgr --SetStartBoot` refuses while ADS01 is running.
+
+Prod01 opened on 25 December 2026 with only the first one on. Until the second
+is set, start the instance by hand after a host reboot, then check that the
+server follows. That automatic start has not been tested.
 
 ### Rollback
 
