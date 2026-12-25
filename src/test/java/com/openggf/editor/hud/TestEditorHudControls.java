@@ -367,8 +367,9 @@ class TestEditorHudControls {
             tick();
             // The plainest editor state (no paste preview where possible) in which the context holds.
             int state = 0;
-            while (!descriptor.context().matches((state & 1) != 0, (state & 2) != 0, (state & 4) != 0)) state++;
+            while (!descriptor.context().matches((state & 1) != 0, (state & 2) != 0, (state & 4) != 0, (state & 8) != 0)) state++;
             enterState((state & 1) != 0, (state & 2) != 0, (state & 4) != 0);
+            if ((state & 8) != 0) controller.descend();
             var dispatched = new ArrayList<EditorInputHandler.Action>();
             dispatcher.setDispatchListener(dispatched::add);
             pressChord(descriptor.shortcut());
@@ -405,7 +406,7 @@ class TestEditorHudControls {
                 pressChord(key);
                 dispatcher.setDispatchListener(action -> { });
                 var expected = com.openggf.editor.EditorCommandPalette.descriptors().stream()
-                        .filter(d -> d.shortcut().equals(key) && d.context().matches(region, objects, preview))
+                        .filter(d -> d.shortcut().equals(key) && d.context().matches(region, objects, preview, false))
                         .map(com.openggf.editor.EditorCommandPalette.Descriptor::action).toList();
                 assertTrue(expected.size() <= 1, key + " is ambiguous in state " + state + ": " + expected);
                 var shown = dispatched.stream().filter(action -> {
@@ -606,7 +607,7 @@ class TestEditorHudControls {
         assertFalse(hud.menuSheet);
         var labels = hud.menuItems.stream().map(EditorHud.MenuItem::label).toList();
         assertEquals(List.of("Resume", "Save", "Playtest from cursor", "Playtest from level start",
-                "Level", "Library", "Object properties", "Level settings", "Level palette (Genesis colors)", "Stageplay workspace",
+                "Level", "Whole level", "Library", "Object properties", "Level settings", "Level palette (Genesis colors)", "Stageplay workspace",
                 "More", "All commands and shortcuts", "Exit to title"), labels);
         assertEquals(0, hud.menuIndex, "Resume is focused, so a stray confirm changes nothing");
         assertTrue(hud.menuItems.size() <= 16, "the front page fits without scrolling");

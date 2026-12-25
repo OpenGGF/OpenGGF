@@ -13,14 +13,15 @@ experimental.
 | Make a sprite and play with it | [Your first sprite](#your-first-sprite) |
 | Draw, animate and colour | [Draw](#draw), [Animate](#animate), [Colours](#colours) |
 | Choose what a sprite does | [Behaviour](#behaviour) |
-| Give Sonic, a ring or a badnik a new look | [Change a character or object](#change-a-character-or-object) |
+| Give Sonic, a ring or a badnik a new look | [Redraw a character or object](#redraw-a-character-or-object) |
 | Draw new terrain and slopes | [Paint the ground](#paint-the-ground) |
 | Bring in a PNG or give a sprite to a friend | [Pictures and sprite files](#pictures-and-sprite-files) |
 
 ## Your first sprite
 
-1. Open a project in the level editor. Press `F1` (Menu on a controller) and
-   choose **Sprite Studio**. If the level isn't a project yet, choose **Make a
+1. Open a project in the [level editor](level-editor.md). Press `Tab` for the
+   library and choose **Objects**, **My sprites**, then **Draw a new sprite**. **Sprite
+   Studio** in the menu (`F1`) gets you there too. If the level isn't a project yet, choose **Make a
    project** and carry on.
 2. Pick one of the ready-made sprites, such as **Dawdle** the snail, or start
    from a blank one and say what it will be.
@@ -29,7 +30,12 @@ experimental.
 5. Choose **Place in level** (`Ctrl+Enter`), then click where it should go.
 6. Press `Shift+Tab` to play from there, and `Shift+Tab` again to return.
 
-If you change a sprite later, every copy of it in the level changes too.
+![The Sprite Studio with an orange snail on a large pixel grid, drawing tools on the left, colours on the right and five animation frames along the bottom.](images/sprite-studio/drawing.png)
+
+*Dawdle on the **Draw** page.*
+
+Your sprites wait under **My sprites** in the library. To change one, press `E` there, or
+double-click it in the level. Every copy of it in the level changes too.
 
 ## Draw
 
@@ -113,6 +119,11 @@ takes. **More settings** has the rest:
 - **Afterwards.** Beating, collecting or talking to a sprite can give rings, a
   shield, invincibility, speed shoes or a life. It can also make another sprite
   appear, flip a switch or finish the level.
+- **Sounds.** Choose what is heard when a sprite throws, bounces, breaks, switches,
+  talks or is collected, and when an enemy is beaten. Press a sound to hear it before
+  you take it. **The usual sound** is what the game would play by itself, and **No
+  sound** keeps it quiet. Every sound exists in all three games, so a shared sprite
+  sounds much the same in each of them.
 - **Switches and keys.** There are four switches, each with its own colour and mark. A
   block, platform, enemy or hazard can be there only while a switch is on or off, or
   until the player has enough keys. Any sprite the player collects can count as a key.
@@ -123,28 +134,29 @@ Time limits, starting rings, ring and enemy goals, weather, darkness, low gravit
 the moves the player may use belong to the level. Set them in **Level settings**
 (`F3`).
 
-## Change a character or object
+## Redraw a character or object
 
-Choose **Change a character or object** (`Ctrl+L`) to redraw something the game
-already has. Pick a character, badnik, ring or other object from the level, and draw
-over its poses with the usual tools. It keeps doing what it always did.
+Choose **Redraw a character or object** in the editor menu, or press `Ctrl+L` in the
+studio. Pick a character, badnik, ring or other object from the level, and draw over its
+poses with the usual tools. It keeps doing what it always did. You can also double-click
+an object in the level to redraw it.
 
 - Hold `A` to see the original.
 - `Shift+A` puts the original back for one pose, and `Ctrl+Shift+A` for all of them.
 - A new look can use the level's colours or have its own.
 
 The look works in every level of this project and in what you share from it, including
-a campaign. The game itself
-doesn't change. Your project and shared files hold only the pixels you changed, and
-the rest comes from each player's own ROM.
+a campaign. The game itself doesn't change. Your project and shared files hold only the
+pixels you changed, and the rest comes from each player's own ROM.
 
 Some objects can't be redrawn in every level. The game gives each pose a fixed amount
 of room, and the studio says so if a drawing needs more.
 
 ## Paint the ground
 
-Choose **Paint the ground** from the project menu (`F1`). Here the picture is the level
-itself.
+Point at some ground in the level view and press `D`, or choose **Paint the ground** in the
+editor menu (`F1`). Here the picture is the level itself. To lay out new ground quickly,
+use the level editor's [ground brush](level-editor.md#draw-ground) instead.
 
 **Picture** draws on the tiles. A tile is often used in many places, and the studio
 tells you how many. Choose **Change it only here** to leave the others alone, or

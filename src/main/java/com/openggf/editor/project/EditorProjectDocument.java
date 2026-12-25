@@ -119,6 +119,23 @@ public final class EditorProjectDocument {
     public void setOriginPath(Path originalProjectFile) {
         this.originPath = originalProjectFile == null ? null : originalProjectFile.toAbsolutePath().normalize();
     }
+
+    /** Detaches an open document from its deleted backing file so the editor clearly marks it unsaved. */
+    public void detachFromFile() {
+        this.path = null;
+        this.originPath = null;
+        this.savedLevel = null;
+        this.savedMetadata = null;
+        this.recoverySlotId = null;
+    }
+
+    /** Updates the saved-baseline name after an in-place hub rename of a clean open project. */
+    public void syncRenamedMetadata(EditorProjectMetadata renamed) {
+        this.metadata = Objects.requireNonNull(renamed, "renamed");
+        if (this.savedMetadata != null) {
+            this.savedMetadata = this.savedMetadata.withName(renamed.name());
+        }
+    }
     /** Stable per-project slot key used for isolated crash-recovery snapshots. */
     public String recoverySlotId() { return recoverySlotId; }
     public void setRecoverySlotId(String slotId) { this.recoverySlotId = slotId; }
@@ -257,7 +274,7 @@ public final class EditorProjectDocument {
     }
 
     /** Drops objects a freshly copied level cannot run; not an edit, so there is nothing to undo. */
-    boolean leaveOut(java.util.function.Predicate<ObjectSpawn> unusable) {
+    public boolean leaveOut(java.util.function.Predicate<ObjectSpawn> unusable) {
         var kept = level.getObjects().stream().filter(unusable.negate()).toList();
         if (kept.size() == level.getObjects().size()) return false;
         level.replaceObjectSpawnsPersisted(kept);
@@ -284,9 +301,12 @@ public final class EditorProjectDocument {
         };
     }
 
-    /** Stamps, favourites and recently used things. */
+    /** Stamps, favourites, recently used things and what is locked. */
     public com.openggf.editor.stamp.ProjectShelf shelf() { return shelf; }
-    public void setShelf(com.openggf.editor.stamp.ProjectShelf value) { shelf = Objects.requireNonNull(value, "shelf"); }
+    /** Locks on what is no longer in the level go: a later placement may be given the same number. */
+    public void setShelf(com.openggf.editor.stamp.ProjectShelf value) {
+        shelf = value.withLocked(com.openggf.editor.selection.EditorPlacementOperations.normalize(level, value.locked()));
+    }
 
     void restoreAssets(EditorProjectAssets value) {
         Objects.requireNonNull(value, "assets").validateAgainst(level.getPatternCount());
@@ -361,6 +381,7 @@ public final class EditorProjectDocument {
     EditorProjectDocument copyForReplacement() {
         var candidate = restore(metadata, level, nativeSource);
         candidate.assets = assets;
+        candidate.shelf = shelf;
         candidate.carryFrom(this);
         return candidate;
     }
@@ -380,7 +401,8 @@ public final class EditorProjectDocument {
         savedLooks = other.savedLooks;
         media = other.media;
         savedMedia = other.savedMedia;
-        shelf = other.shelf;
+        // Locks have their own steps in the history and name the placements of one level, so each copy keeps its own.
+        setShelf(other.shelf.withLocked(shelf.locked()));
         savedShelf = other.savedShelf;
         objectPreviewLibraryMissing = other.objectPreviewLibraryMissing;
     }
@@ -418,6 +440,7 @@ public final class EditorProjectDocument {
         var start = metadata.withStart(width < level.getMap().getWidth() ? cropped.startX() : metadata.startX(),
                 height < level.getMap().getHeight() ? cropped.startY() : metadata.startY());
         replace(bounded(start, resized, minX, maxX, minY, maxY), resized);
+        setShelf(shelf);
     }
 
     private static int retainedCameraInset(int canvasPixels, int maximum, int nativeViewportPixels) {

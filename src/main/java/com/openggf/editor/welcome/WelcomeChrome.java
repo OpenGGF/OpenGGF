@@ -42,7 +42,24 @@ public final class WelcomeChrome {
     static final float[] GOLD_BTN_FOCUS = {1.00f, 0.83f, 0.34f};
     static final float[] RECOVERY_BG = {0.14f, 0.095f, 0.035f};
 
+    private static volatile Boolean reducedMotionOverride;
+
     private WelcomeChrome() { }
+
+    /**
+     * Returns true when UI motion should stay still (e.g. template card focus animation).
+     * Honors {@code -Dopenggf.reduced.motion=true} and test overrides; the engine does not
+     * currently define a dedicated {@code SonicConfiguration} reduced-motion key.
+     */
+    public static boolean isReducedMotion() {
+        Boolean override = reducedMotionOverride;
+        if (override != null) return override;
+        return Boolean.getBoolean("openggf.reduced.motion");
+    }
+
+    static void setReducedMotionOverride(Boolean value) {
+        reducedMotionOverride = value;
+    }
 
     public static boolean isRtl() {
         var lang = HostTextContext.current();
@@ -104,45 +121,53 @@ public final class WelcomeChrome {
         MenuChrome.fill(font, 0, fy, width, 1, MenuChrome.EDGE, 0.65f);
         if (hints == null || hints.isEmpty()) return Spot.NONE;
 
-        // Measure total width and drop optional middle hints only if narrow viewport cannot fit all.
+        // Measure total width and drop optional middle hints or tighten spacing so bottom line never clips.
         int maxW = width - 16;
         List<MenuChrome.Hint> shown = new java.util.ArrayList<>(hints);
-        while (shown.size() > 2 && measureHints(shown, controller) > maxW) {
+        int gap = 10;
+        while (shown.size() > 2 && measureHints(shown, gap) > maxW) {
             shown.remove(shown.size() - 2);
         }
-        int totalW = measureHints(shown, controller);
+        if (measureHints(shown, gap) > maxW) gap = 5;
+        int totalW = Math.min(maxW, measureHints(shown, gap));
         int x = isRtl() ? 8 : Math.max(8, width - 8 - totalW);
         int above = MenuChrome.compactMetrics().above();
         int capY = fy + (FOOTER_H - 12) / 2;
         int textY = fy + (FOOTER_H - MenuChrome.compactLineHeight()) / 2 + above;
+        int rightLimit = width - 8;
         int last = x;
         for (MenuChrome.Hint h : shown) {
             last = x;
             int kw = MenuChrome.keyCapWidth(h.key());
+            if (x + kw > rightLimit) break;
             MenuChrome.keyCap(font, x, capY, h.key(), controller);
-            x += kw + 4;
+            x += kw + 3;
             if (!h.label().isEmpty()) {
                 String lbl = h.label().toUpperCase(Locale.ROOT);
-                MenuChrome.compact(font, lbl, x, textY, MenuChrome.TEXT);
-                x += MenuChrome.compactWidth(lbl) + 10;
+                int avail = Math.max(0, rightLimit - x);
+                if (avail > 8) {
+                    String fitted = MenuChrome.fitCompact(lbl, avail);
+                    MenuChrome.compact(font, fitted, x, textY, MenuChrome.TEXT);
+                    x += MenuChrome.compactWidth(fitted) + gap;
+                }
             } else {
-                x += 6;
+                x += Math.max(4, gap - 4);
             }
         }
         return new Spot(last - 4, fy, x - last, FOOTER_H);
     }
 
-    private static int measureHints(List<MenuChrome.Hint> hints, boolean controller) {
+    private static int measureHints(List<MenuChrome.Hint> hints, int gap) {
         int total = 0;
         for (MenuChrome.Hint h : hints) {
-            total += MenuChrome.keyCapWidth(h.key()) + 4;
+            total += MenuChrome.keyCapWidth(h.key()) + 3;
             if (!h.label().isEmpty()) {
-                total += MenuChrome.compactWidth(h.label().toUpperCase(Locale.ROOT)) + 10;
+                total += MenuChrome.compactWidth(h.label().toUpperCase(Locale.ROOT)) + gap;
             } else {
-                total += 6;
+                total += Math.max(4, gap - 4);
             }
         }
-        return Math.max(0, total - 8);
+        return Math.max(0, total - gap);
     }
 
     /** Warm primary (gold) or secondary (navy) button with crisp breathing focus highlight. */
@@ -260,9 +285,15 @@ public final class WelcomeChrome {
         }
 
         int forFile(Path thumbFile, GameId fallbackGame) {
-            String key = (thumbFile != null && Files.isRegularFile(thumbFile))
-                    ? "file:" + thumbFile.toAbsolutePath().normalize()
-                    : "placeholder:" + (fallbackGame == null ? "s2" : fallbackGame.code());
+            String key;
+            if (thumbFile != null && Files.isRegularFile(thumbFile)) {
+                long mtime = 0L;
+                try { mtime = Files.getLastModifiedTime(thumbFile).toMillis(); }
+                catch (IOException ignored) { }
+                key = "file:" + thumbFile.toAbsolutePath().normalize() + ":" + mtime;
+            } else {
+                key = "placeholder:" + (fallbackGame == null ? "s2" : fallbackGame.code());
+            }
             Integer existing = map.get(key);
             if (existing != null) return existing;
             PixelImage image = null;
@@ -277,10 +308,18 @@ public final class WelcomeChrome {
         }
 
         int forTemplate(EditorStarterTemplates.Template template) {
-            String key = "tpl:" + template.name();
+            return forTemplate(template, false, 0);
+        }
+
+        int forTemplate(EditorStarterTemplates.Template template, boolean focused, int frame) {
+            int animStep = (focused && !WelcomeChrome.isReducedMotion())
+                    ? Math.floorMod(frame / 8, ProjectThumbnailRenderer.TEMPLATE_ANIM_FRAMES)
+                    : 0;
+            String key = "tpl:" + template.name() + ":" + animStep;
             Integer existing = map.get(key);
             if (existing != null) return existing;
-            int id = upload(ProjectThumbnailRenderer.renderTemplatePreview(template));
+            float phase = animStep / (float) ProjectThumbnailRenderer.TEMPLATE_ANIM_FRAMES;
+            int id = upload(ProjectThumbnailRenderer.renderTemplatePreview(template, phase));
             if (id != 0) map.put(key, id);
             return id;
         }

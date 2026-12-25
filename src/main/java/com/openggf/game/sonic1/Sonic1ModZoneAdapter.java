@@ -24,6 +24,7 @@ public final class Sonic1ModZoneAdapter implements ModZoneAdapter, ModZoneStockO
                     Sonic1ObjectIds.CHOPPER, Sonic1ObjectIds.MOTOBUG, Sonic1ObjectIds.NEWTRON,
                     Sonic1ObjectIds.CATERKILLER, Sonic1ObjectIds.BATBRAIN,
                     Sonic1ObjectIds.YADRIN, Sonic1ObjectIds.ROLLER,
+                    Sonic1ObjectIds.BRIDGE, Sonic1ObjectIds.SCENERY, Sonic1ObjectIds.WATERFALL_SOUND,
                     Sonic1ObjectIds.INVISIBLE_BARRIER, Sonic1ObjectIds.HIDDEN_BONUS -> true;
             default -> false;
         };

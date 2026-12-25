@@ -3,6 +3,7 @@ package com.openggf.editor.hud;
 import com.openggf.editor.hud.SpriteStudioCommands.Tab;
 import com.openggf.editor.hud.SpriteStudioHud.Page;
 import com.openggf.editor.project.SpriteStudioProjects;
+import com.openggf.editor.sprite.SpriteStudioBehaviours;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioStarters;
 import com.openggf.editor.sprite.SpriteStudioText;
@@ -13,6 +14,8 @@ import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition.Loop;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
 import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.level.objects.creation.CreationSound;
+import com.openggf.level.objects.creation.CreationSounds;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.Test;
@@ -317,6 +320,50 @@ class TestSpriteStudioHud {
         bench.tick();
         assertNotNull(bench.hud.ui().find("setting.1"), "a block that is only there sometimes says so");
         assertNull(bench.hud.ui().find("panel.more"));
+    }
+
+    @Test
+    void aSoundIsHeardBeforeItIsTaken() {
+        withSprites("frog");
+        bench.click("tab.behaviour");
+        var sounds = bench.hud.ui().widgets.stream().filter(widget -> widget.id.equals("setting.2")).toList();
+        assertEquals(1, sounds.size(), "a spring has a direction, a power and a sound");
+        bench.click("setting.2");
+        assertEquals(Page.SOUND, bench.hud.page);
+        var before = saved();
+        var tones = new ArrayList<com.openggf.game.MenuFeedback.Cue>();
+        com.openggf.game.MenuFeedback.withSink(tones::add, () -> bench.click("sound.SPLASH"));
+        bench.click("sound.USUAL");
+        bench.click("sound.BUMPER");
+        assertEquals(List.of("Splash", "The usual sound", "Bumper"), bench.heard);
+        assertEquals(List.of(), tones, "the menu does not sound over it");
+        assertEquals(before, saved());
+        bench.key(GLFW_KEY_ESCAPE);
+        assertEquals(before, saved(), "listening changes nothing");
+
+        // The same with a pad: one row down from the first pair, listen, and down to the button.
+        bench.hud.ui().focus = "setting.2";
+        bench.pad(BUTTON_A);
+        assertEquals("sound.USUAL", bench.hud.ui().focus);
+        bench.pad(BUTTON_DPAD_DOWN);
+        bench.pad(BUTTON_A);
+        for (int i = 0; i < 20 && !"sound.take".equals(bench.hud.ui().focus); i++) bench.pad(BUTTON_DPAD_DOWN);
+        bench.pad(BUTTON_A);
+        assertEquals(Page.STUDIO, bench.hud.page);
+        assertEquals(List.of("Jump"), bench.heard.subList(3, 4));
+        assertEquals(CreationSound.JUMP, CreationSounds.chosen(saved().creations().getFirst().behaviour(), CreationBehaviour.Option.SOUND));
+        bench.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+        assertEquals(before, saved(), "one step");
+    }
+
+    /** A sprite that is quiet by nature says so, instead of offering a usual sound nobody can hear. */
+    @Test
+    void aQuietSpriteOffersNoSoundOnce() {
+        var talker = new CreationBehaviour.Talker("Hi", false);
+        var names = SpriteStudioBehaviours.sounds(talker, CreationBehaviour.Option.SOUND).stream()
+                .map(sound -> SpriteStudioText.sound(talker, CreationBehaviour.Option.SOUND, sound)).toList();
+        assertEquals("No sound", names.getFirst());
+        assertEquals(names.size(), new HashSet<>(names).size(), names.toString());
     }
 
     @Test
@@ -642,7 +689,9 @@ class TestSpriteStudioHud {
             small.hud.tab(tab);
             check(small, "tab " + tab);
         }
-        for (Page page : List.of(Page.GALLERY, Page.NEW, Page.SIZE, Page.PALETTES, Page.HELP, Page.MENU, Page.WHEEL)) {
+        for (Page page : List.of(Page.GALLERY, Page.NEW, Page.SIZE, Page.PALETTES, Page.HELP, Page.MENU, Page.WHEEL, Page.SOUND)) {
+            small.hud.moment = CreationBehaviour.Option.BEATEN_SOUND;
+            small.hud.heard = CreationSound.USUAL;
             small.hud.open(Page.STUDIO);
             small.hud.tab(Tab.DRAW);
             small.hud.open(page);

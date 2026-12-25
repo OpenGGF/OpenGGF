@@ -11,6 +11,7 @@ import com.openggf.level.MutableLevel;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
+import com.openggf.level.objects.creation.CreationBehaviour;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
@@ -57,6 +58,8 @@ public final class SpriteStudioWorkspace {
         default Palette levelPalette(int line) { return null; }
         /** How the ground of the open project's level is changed, or null when that is not possible. */
         default GroundSession.Editor ground() { return null; }
+        /** Plays what a sprite with this behaviour sounds like at a moment, in the game on screen. */
+        default void hear(CreationBehaviour behaviour, CreationBehaviour.Option moment) { }
         /** What a key types without Shift in the keyboard layout in use, or null when that is not known. */
         default String keyName(int key) {
             var window = PlatformRuntime.window();

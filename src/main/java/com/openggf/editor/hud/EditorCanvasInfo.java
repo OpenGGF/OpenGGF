@@ -26,12 +26,17 @@ final class EditorCanvasInfo {
         LevelEditorController controller = hud.controller();
         EditorCanvas canvas = controller.canvas();
         if (canvas.dragging()) return new Line(Tone.BUSY, busy(controller, canvas));
+        if (hud.pointerOnLimits) return new Line(Tone.THING, limits(controller) + " " + UiMessages.text("editor.canvas.limits.click"));
+        if (controller.groundBrush().drawing()) return EditorGroundHud.busy(controller.groundBrush());
         CanvasHit hover = controller.isPastePreviewActive() ? null : canvas.hover();
         // News stays until the cursor goes on to something else.
         if (hud.toastFrames > 0 && hud.toast != null && (hover == null || !hud.cursorLeftToast())) return new Line(Tone.NEWS, hud.toast);
         if (hover != null) return new Line(Tone.THING, CanvasText.describe(controller, hover));
         boolean pad = hud.controllerPrompts;
         int selected = controller.placementSelection().size();
+        CanvasHit locked = selected > 0 || controller.isPastePreviewActive() ? null : canvas.lockedHere();
+        if (locked != null) return new Line(Tone.THING, CanvasText.locked(controller, locked) + " "
+                + UiMessages.text(pad ? "editor.canvas.hint.unlock_pad" : "editor.canvas.hint.unlock"));
         if (selected == 1 && controller.selectedObjectSpawn() != null) {
             var name = Map.<String, Object>of("name", controller.objectName(controller.selectedObjectSpawn()));
             return new Line(Tone.HINT, pad ? UiMessages.text("editor.canvas.hint.one_selected_pad", name)
@@ -52,7 +57,18 @@ final class EditorCanvasInfo {
         return new Line(Tone.HINT, next(controller, canvas, pad));
     }
 
+    /** What is hidden from the view and how much is locked. */
+    static String limits(LevelEditorController controller) {
+        var reach = controller.reach();
+        var parts = new java.util.ArrayList<String>(2);
+        if (!reach.hidden().isEmpty()) parts.add(UiMessages.text("editor.canvas.limits.hidden", Map.of("kinds",
+                String.join(", ", reach.hidden().stream().map(EditorHud::name).toList()))));
+        if (reach.lockedCount() > 0) parts.add(UiMessages.text("editor.canvas.limits.locked", Map.of("count", reach.lockedCount())));
+        return String.join(" ", parts);
+    }
+
     private static String next(LevelEditorController controller, EditorCanvas canvas, boolean pad) {
+        if (controller.groundBrush().active()) return EditorGroundHud.hint(pad);
         if (controller.spawnEditMode() == EditorSpawnEditMode.OBJECTS && controller.objectPaletteOrNull() != null) {
             var brush = Map.<String, Object>of("name", CanvasText.brushName(controller));
             return pad ? UiMessages.text("editor.canvas.hint.objects_pad", brush) : UiMessages.text("editor.canvas.hint.objects", brush);
@@ -112,6 +128,7 @@ final class EditorCanvasInfo {
                 new Prompt(Glyph.SOUTH, "Enter", UiMessages.text("editor.editor_hud.place_19ykfb"), hud.press(Action.APPLY_PRIMARY_ACTION)),
                 new Prompt(Glyph.EAST, "Esc", UiMessages.text(controller.placingStamp() == null ? "editor.editor_hud.cancel_x9d2fu" : "editor.canvas.prompt.done"),
                         controller::cancelPastePreview));
+        if (controller.groundBrush().active()) return EditorGroundHud.prompts(hud);
         if (!controller.isSpawnEditing()) return null;
         boolean rings = controller.spawnEditMode() == EditorSpawnEditMode.RINGS;
         Prompt tools = new Prompt(Glyph.VIEW, "Q", UiMessages.text("editor.editor_hud.tools_1c7yd7"), hud::pressTools);

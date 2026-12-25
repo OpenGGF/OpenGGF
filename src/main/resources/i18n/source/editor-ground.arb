@@ -1,0 +1,329 @@
+{
+  "@@locale": "en",
+  "editor.ground.name": "Ground",
+  "@editor.ground.name": {
+    "description": "Name of the ground brush in the round tool menu. The ground brush draws solid ground whose edges join up by themselves."
+  },
+  "editor.ground.action.brush": "Draw ground that joins itself",
+  "@editor.ground.action.brush": {
+    "description": "Command in the level editor's menu, in sentence case. The ground brush draws solid ground whose edges join up by themselves."
+  },
+  "editor.ground.action.slopes": "Ground: slopes or ledges",
+  "@editor.ground.action.slopes": {
+    "description": "Command in the level editor's menu, in sentence case. Switches the ground brush between gentle slopes and straight ledges where the ground changes height."
+  },
+  "editor.ground.action.larger": "Larger ground brush",
+  "@editor.ground.action.larger": {
+    "description": "Command in the level editor's menu, in sentence case. The ground brush covers more at once."
+  },
+  "editor.ground.action.smaller": "Smaller ground brush",
+  "@editor.ground.action.smaller": {
+    "description": "Command in the level editor's menu, in sentence case. The ground brush covers less at once."
+  },
+  "editor.ground.status.ready": "Drag to draw ground. The edges join up by themselves.",
+  "@editor.ground.status.ready": {
+    "description": "One-line help under the level view. The ground brush was taken in hand."
+  },
+  "editor.ground.status.ready_no_slopes": "Drag to draw ground. Steps stay ledges in this zone.",
+  "@editor.ground.status.ready_no_slopes": {
+    "description": "One-line help under the level view. The ground brush was taken in hand in a zone whose art has no slopes."
+  },
+  "editor.ground.status.plain": "Drag to draw ground. Little of this zone's art fits together, so the ground comes out plain and flat.",
+  "@editor.ground.status.plain": {
+    "description": "One-line help under the level view. The ground brush was taken in hand in a zone whose art gives it few choices."
+  },
+  "editor.ground.status.put_down": "Ground brush put away. Blocks are in hand again.",
+  "@editor.ground.status.put_down": {
+    "description": "One-line help under the level view. The ground brush was put away; clicking places whole blocks again."
+  },
+  "editor.ground.status.size": "The brush covers {width} by {height} pixels.",
+  "@editor.ground.status.size": {
+    "description": "One-line help under the level view. The size of the ground brush was changed.",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.ground.status.slopes": "Steps become gentle slopes where there is room.",
+  "@editor.ground.status.slopes": {
+    "description": "One-line help under the level view. Slopes were switched on for the ground brush."
+  },
+  "editor.ground.status.ledges": "Steps stay straight ledges.",
+  "@editor.ground.status.ledges": {
+    "description": "One-line help under the level view. Slopes were switched off for the ground brush."
+  },
+  "editor.ground.status.room_left": "{count, plural, =0 {The level has no room for more new pieces. Shapes you already have still work.} one {The level has room for one more new piece.} other {The level has room for # more new pieces.}}",
+  "@editor.ground.status.room_left": {
+    "description": "One-line help under the level view. The level can hold a limited number of different blocks, and only a few places are left after this stroke.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.ground.status.cancelled": "Taken back. The ground is as it was.",
+  "@editor.ground.status.cancelled": {
+    "description": "One-line help under the level view. A stroke of the ground brush was cancelled before it was finished."
+  },
+  "editor.ground.error.nothing_to_learn": "This zone has no ground to learn from. Choose blocks from the library instead.",
+  "@editor.ground.error.nothing_to_learn": {
+    "description": "One-line help under the level view. The ground brush cannot work here."
+  },
+  "editor.ground.error.no_slopes": "This zone has no gentle slopes that fit together. Steps stay ledges.",
+  "@editor.ground.error.no_slopes": {
+    "description": "One-line help under the level view. Slopes were asked for in a zone whose art has none."
+  },
+  "editor.ground.error.no_room": "The level has no room for more new pieces. Repeat a shape you already have, or erase some ground first.",
+  "@editor.ground.error.no_room": {
+    "description": "One-line help under the level view. The stroke needs more different blocks than the level can hold."
+  },
+  "editor.ground.error.not_in_hand": "Take the ground brush first. Press G in the level view.",
+  "@editor.ground.error.not_in_hand": {
+    "description": "One-line help under the level view. A setting of the ground brush was changed while another tool is in hand. G is a key."
+  },
+  "editor.ground.hint.mouse": "Drag to draw ground. Drag with the right button to erase it.",
+  "@editor.ground.hint.mouse": {
+    "description": "One-line help under the level view. Shown while the ground brush is in hand."
+  },
+  "editor.ground.hint.pad": "Hold and move to draw ground. The edges join up by themselves.",
+  "@editor.ground.hint.pad": {
+    "description": "One-line help under the level view. Shown while the ground brush is in hand and a gamepad is used."
+  },
+  "editor.ground.busy.drawing": "Drawing ground",
+  "@editor.ground.busy.drawing": {
+    "description": "One-line help under the level view. Shown while a stroke of the ground brush is being drawn."
+  },
+  "editor.ground.busy.erasing": "Erasing ground",
+  "@editor.ground.busy.erasing": {
+    "description": "One-line help under the level view. Shown while a stroke of the ground brush takes ground away."
+  },
+  "editor.ground.busy.redrawing": "Marked blocks change to fit",
+  "@editor.ground.busy.redrawing": {
+    "description": "One-line help under the level view. Shown while a stroke of the ground brush also redraws blocks the creator placed by hand; those are tinted in the level."
+  },
+  "editor.ground.prompt.size": "Size",
+  "@editor.ground.prompt.size": {
+    "description": "Short label beside a key or gamepad button in the level editor. Changes how much the ground brush covers."
+  },
+  "editor.ground.prompt.slopes": "Slopes",
+  "@editor.ground.prompt.slopes": {
+    "description": "Short label beside a key or gamepad button in the level editor. Lets the ground brush draw gentle slopes; also in the round tool menu."
+  },
+  "editor.ground.prompt.ledges": "Ledges",
+  "@editor.ground.prompt.ledges": {
+    "description": "Short label beside a key or gamepad button in the level editor. Lets the ground brush draw straight ledges; also in the round tool menu."
+  },
+  "editor.ground.wheel.detail": "joins itself",
+  "@editor.ground.wheel.detail": {
+    "description": "Short label in the round tool menu of the level editor. Second line under \"Ground\": its edges join up by themselves."
+  },
+  "editor.ground.wheel.larger": "Larger",
+  "@editor.ground.wheel.larger": {
+    "description": "Short label in the round tool menu of the level editor. The ground brush covers more."
+  },
+  "editor.ground.wheel.smaller": "Smaller",
+  "@editor.ground.wheel.smaller": {
+    "description": "Short label in the round tool menu of the level editor. The ground brush covers less."
+  },
+  "editor.ground.wheel.slopes_detail": "where they fit",
+  "@editor.ground.wheel.slopes_detail": {
+    "description": "Short label in the round tool menu of the level editor. Second line under \"Slopes\"."
+  },
+  "editor.ground.wheel.ledges_detail": "straight steps",
+  "@editor.ground.wheel.ledges_detail": {
+    "description": "Short label in the round tool menu of the level editor. Second line under \"Ledges\"."
+  },
+  "editor.ground.wheel.blocks": "Blocks",
+  "@editor.ground.wheel.blocks": {
+    "description": "Short label in the round tool menu of the level editor. Puts the ground brush away and places whole blocks again."
+  },
+  "editor.ground.wheel.blocks_detail": "one by one",
+  "@editor.ground.wheel.blocks_detail": {
+    "description": "Short label in the round tool menu of the level editor. Second line under \"Blocks\"."
+  },
+  "editor.ground.library.ready_made": "Ready-made",
+  "@editor.ground.library.ready_made": {
+    "description": "Page of the library with pieces of the game's own levels that can be placed at once."
+  },
+  "editor.ground.library.my_stamps": "My stamps",
+  "@editor.ground.library.my_stamps": {
+    "description": "Page of the library with the pieces the creator saved."
+  },
+  "editor.ground.library.ready_made_from": "Ready-made, from act {act} of this zone",
+  "@editor.ground.library.ready_made_from": {
+    "description": "Note beside a ready-made piece in the library.",
+    "placeholders": {
+      "act": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.ground.piece.numbered": "{name} {number}",
+  "@editor.ground.piece.numbered": {
+    "description": "Tells apart several ready-made pieces of the same kind, for example \"Hill 2\". At most 32 characters.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.ground.piece.loop": "Loop",
+  "@editor.ground.piece.loop": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A loop to run through."
+  },
+  "editor.ground.piece.hill": "Hill",
+  "@editor.ground.piece.hill": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters."
+  },
+  "editor.ground.piece.slope": "Slope",
+  "@editor.ground.piece.slope": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. Ground that leads down."
+  },
+  "editor.ground.piece.dip": "Dip",
+  "@editor.ground.piece.dip": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. Ground that goes down and up again, like a small valley."
+  },
+  "editor.ground.piece.ramp": "Ramp",
+  "@editor.ground.piece.ramp": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A slope that throws a fast player into the air."
+  },
+  "editor.ground.piece.ledge": "Ledge",
+  "@editor.ground.piece.ledge": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A low piece of ground to jump on."
+  },
+  "editor.ground.piece.island": "Island",
+  "@editor.ground.piece.island": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. Ground that hangs in the air."
+  },
+  "editor.ground.piece.bridge": "Bridge",
+  "@editor.ground.piece.bridge": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters."
+  },
+  "editor.ground.piece.platforms": "Platforms",
+  "@editor.ground.piece.platforms": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. Platforms to jump on."
+  },
+  "editor.ground.piece.waterfall": "Waterfall",
+  "@editor.ground.piece.waterfall": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters."
+  },
+  "editor.ground.piece.tunnel": "Tunnel",
+  "@editor.ground.piece.tunnel": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A closed way to roll through."
+  },
+  "editor.ground.piece.corkscrew": "Corkscrew",
+  "@editor.ground.piece.corkscrew": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A twisted path a fast player runs along."
+  },
+  "editor.ground.piece.drum": "Drum",
+  "@editor.ground.piece.drum": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A big turning drum that the player runs through."
+  },
+  "editor.ground.piece.temple": "Temple",
+  "@editor.ground.piece.temple": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. The front of an old temple."
+  },
+  "editor.ground.piece.rings": "Rings",
+  "@editor.ground.piece.rings": {
+    "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A few rings in the air."
+  },
+  "editor.ground.object.only_in_its_stage": "This only shows in its own stage. Choose something else to place.",
+  "@editor.ground.object.only_in_its_stage": {
+    "description": "One-line help under the level view, after trying to place an object of the original game. The game draws it with the tiles of one stage, so it would have no picture in the creator's own level."
+  },
+  "editor.ground.check.no_picture_title": "No picture in this level: {things}",
+  "@editor.ground.check.no_picture_title": {
+    "description": "Level check finding title. The level holds objects of the original game that cannot be drawn properly here",
+    "placeholders": {
+      "things": {
+        "type": "String",
+        "example": "Still Sprite, Falling Log"
+      }
+    }
+  },
+  "editor.ground.check.no_picture_more_title": "No picture in this level: {things} and {count} more",
+  "@editor.ground.check.no_picture_more_title": {
+    "description": "As editor.ground.check.no_picture_title, when more kinds of objects have no picture than are named",
+    "placeholders": {
+      "things": {
+        "type": "String",
+        "example": "Still Sprite, Falling Log, Cork Floor"
+      },
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.ground.check.no_picture_guide": "The game draws these with the tiles of their own stage. In your level they show as a plain box or not at all. You can keep them or take them out.",
+  "@editor.ground.check.no_picture_guide": {
+    "description": "Level check guidance for objects of the original game that have no picture in a level of one's own. Nothing is broken and the level can still be shared"
+  },
+  "editor.overview.title": "Whole level",
+  "@editor.overview.title": {
+    "description": "Whole-level map of the level editor. Its title, its command in the menu and the label of the button that opens it."
+  },
+  "editor.overview.size": "{width} by {height} pixels",
+  "@editor.overview.size": {
+    "description": "Whole-level map of the level editor. Size of the level, under the title. The numbers are already formatted.",
+    "placeholders": {
+      "width": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.overview.start": "Start",
+  "@editor.overview.start": {
+    "description": "Whole-level map of the level editor. Marks where the player starts."
+  },
+  "editor.overview.goal": "Goal",
+  "@editor.overview.goal": {
+    "description": "Whole-level map of the level editor. Marks where the level ends."
+  },
+  "editor.overview.legend.view": "Your view",
+  "@editor.overview.legend.view": {
+    "description": "Whole-level map of the level editor. Legend: the frame shows the part of the level the editor shows."
+  },
+  "editor.overview.legend.camera": "Camera limits",
+  "@editor.overview.legend.camera": {
+    "description": "Whole-level map of the level editor. Legend: the frame shows how far the camera goes in play."
+  },
+  "editor.overview.legend.water": "Water",
+  "@editor.overview.legend.water": {
+    "description": "Whole-level map of the level editor. Legend: the line shows the water surface."
+  },
+  "editor.overview.prompt.go": "Go there",
+  "@editor.overview.prompt.go": {
+    "description": "Short label beside a key or gamepad button in the level editor. Leaves the map of the whole level at the chosen place."
+  },
+  "editor.overview.prompt.hide_corner": "Hide small map",
+  "@editor.overview.prompt.hide_corner": {
+    "description": "Short label beside a key or gamepad button in the level editor. Switches off the small map in the corner of the level view."
+  },
+  "editor.overview.prompt.show_corner": "Show small map",
+  "@editor.overview.prompt.show_corner": {
+    "description": "Short label beside a key or gamepad button in the level editor. Switches on the small map in the corner of the level view."
+  },
+  "editor.overview.action.corner_map": "Show or hide the small map",
+  "@editor.overview.action.corner_map": {
+    "description": "Command in the level editor's menu, in sentence case. The small map is in the corner of the level view."
+  },
+  "editor.overview.status.corner_on": "The small map is on. It shows in the corner when the window has room for it.",
+  "@editor.overview.status.corner_on": {
+    "description": "One-line help under the level view. The small map of the whole level was switched on."
+  },
+  "editor.overview.status.corner_off": "The small map is off. Press W to see the whole level.",
+  "@editor.overview.status.corner_off": {
+    "description": "One-line help under the level view. The small map of the whole level was switched off. W is a key."
+  }
+}

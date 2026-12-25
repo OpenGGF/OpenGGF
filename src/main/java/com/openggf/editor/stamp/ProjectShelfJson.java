@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.editor.selection.CellRectangle;
+import com.openggf.editor.selection.PlacementSelection;
 import com.openggf.game.ModKeySyntax;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectPropertiesJson;
@@ -22,6 +23,8 @@ import java.util.Set;
 /** The one strict JSON shape of a {@link ProjectShelf}, stored in the project beside the level. */
 public final class ProjectShelfJson {
     private static final int MAX_STATE = 256;
+    /** As many as a level can hold. */
+    private static final int MAX_LOCKED = 65535;
 
     private ProjectShelfJson() { }
 
@@ -33,19 +36,31 @@ public final class ProjectShelfJson {
         shelf.recentObjects().forEach(root.putArray("recentObjects")::add);
         shelf.favouriteBlocks().forEach(root.putArray("favouriteBlocks")::add);
         shelf.recentBlocks().forEach(root.putArray("recentBlocks")::add);
+        if (!shelf.locked().isEmpty()) {
+            ObjectNode locked = root.putObject("locked");
+            shelf.locked().objects().stream().sorted().forEach(locked.putArray("objects")::add);
+            shelf.locked().rings().stream().sorted().forEach(locked.putArray("rings")::add);
+        }
         return root;
     }
 
     public static ProjectShelf parse(JsonNode node) throws IOException {
         try {
-            only(node, "stamps", "favouriteObjects", "recentObjects", "favouriteBlocks", "recentBlocks");
+            only(node, "stamps", "favouriteObjects", "recentObjects", "favouriteBlocks", "recentBlocks", "locked");
             var stamps = new ArrayList<Stamp>();
             for (JsonNode stamp : array(node, "stamps", ProjectShelf.MAX_STAMPS)) stamps.add(stamp(stamp));
             return new ProjectShelf(stamps, names(node, "favouriteObjects", ProjectShelf.MAX_FAVOURITES), names(node, "recentObjects", ProjectShelf.MAX_RECENT),
-                    numbers(node, "favouriteBlocks", ProjectShelf.MAX_FAVOURITES, 255), numbers(node, "recentBlocks", ProjectShelf.MAX_RECENT, 255));
+                    numbers(node, "favouriteBlocks", ProjectShelf.MAX_FAVOURITES, 255), numbers(node, "recentBlocks", ProjectShelf.MAX_RECENT, 255),
+                    node.has("locked") ? locked(node.get("locked")) : PlacementSelection.EMPTY);
         } catch (IllegalArgumentException | NullPointerException invalid) {
             throw new IOException("Invalid library shelf: " + invalid.getMessage(), invalid);
         }
+    }
+
+    private static PlacementSelection locked(JsonNode node) throws IOException {
+        only(node, "objects", "rings");
+        return new PlacementSelection(Set.copyOf(numbers(node, "objects", MAX_LOCKED, Integer.MAX_VALUE)),
+                Set.copyOf(numbers(node, "rings", MAX_LOCKED, Integer.MAX_VALUE)));
     }
 
     private static ObjectNode stamp(Stamp stamp) {

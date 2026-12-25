@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.Level;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.game.modzone.ModPaletteUsageValidator;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import com.openggf.game.modzone.ModZoneAdapter;
@@ -28,6 +29,16 @@ public final class Sonic3kModZoneAdapter implements ModZoneAdapter, ModZoneDataS
         return ((Sonic3kObjectRegistry) gameModule.createObjectRegistry())
                 .canCreateInCustomZone(S3kZoneSet.valueOf(family.name()), objectId);
     }
+
+    @Override
+    public boolean isDrawnOutsideItsStage(ModObjectZoneSet family, ObjectSpawn object) {
+        if (object.objectKey() != null) return true;
+        if (S3kStageTileObjects.contains(S3kZoneSet.valueOf(family.name()), object.objectId())) return false;
+        return Sonic3kObjectRegistry.staticPlacementPreview(object).parts().stream().noneMatch(part -> Sonic3kPlcArtRegistry.needsItsStage(part.artKey()));
+    }
+
+    /** The first line belongs to the player. */
+    @Override public boolean groundMayUse(int paletteLine) { return paletteLine != 0; }
 
     @Override
     public void validate(String ownerModId, ModZoneLevelData level) {
@@ -60,7 +71,7 @@ public final class Sonic3kModZoneAdapter implements ModZoneAdapter, ModZoneDataS
                         null, null);
             }
         }
-        ModPaletteUsageValidator.validate(ownerModId, level);
+        ModPaletteUsageValidator.validate(ownerModId, level, S3kHudPaletteUseContract::isShown);
         S3kCustomZonePaletteBridge.validateCreatorClaims(ownerModId, level.paletteClaims());
     }
 

@@ -152,9 +152,9 @@ See the [audio system guide](contributing/audio-system.md).
 ## Level editor
 
 Experimental. Build playable levels for Sonic 1, Sonic 2 and Sonic 3 & Knuckles from
-the art in your own ROMs. Start from a template, paint terrain, place objects and
-rings, and play the result straight away. Recovery copies protect work you haven't
-saved.
+the art in your own ROMs. Pick a starting point, draw ground that joins up by itself,
+place objects, rings and ready-made pieces, and play the result straight away. Recovery
+copies protect work you haven't saved.
 
 Draw your own animated sprites in the [Sprite Studio](creating/sprite-studio.md) and
 choose what they do without writing code. You can also redraw the games' characters

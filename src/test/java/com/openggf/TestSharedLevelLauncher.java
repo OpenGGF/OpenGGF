@@ -48,49 +48,51 @@ class TestSharedLevelLauncher {
     void titleLaunchDelegatesThroughUnifiedInitializeGameAndRecoversOnReloadFailure() {
         var config = SonicConfigurationService.createStandalone();
         List<String> events = new ArrayList<>();
-        AtomicReference<ZoneKey> receivedTarget = new AtomicReference<>();
+        AtomicReference<String> receivedTarget = new AtomicReference<>();
         AtomicReference<String> errorGame = new AtomicReference<>();
         AtomicReference<String> errorMod = new AtomicReference<>();
 
         SharedLevelLauncher.launchFromTitle(new SharedLevelLauncher.TitleHost() {
             @Override public SonicConfigurationService config() { return config; }
+            @Override public void applyLaunchProfile(String gameCode) { events.add("setup " + gameCode); }
             @Override public void reloadExternalContent() { events.add("reload"); }
             @Override public void refreshLaunchConfig() { events.add("refresh"); }
             @Override public void applyDisplayDimensions() { events.add("display"); }
             @Override public void retireMasterTitle() { events.add("retire"); }
-            @Override public void initializeGame(ZoneKey startTarget) {
+            @Override public void initializeGame(String levelMod) {
                 events.add("init");
-                receivedTarget.set(startTarget);
+                receivedTarget.set(levelMod);
             }
             @Override public void showSharedLevelLaunchError(String gameCode, String modId) {
                 events.add("error");
                 errorGame.set(gameCode);
                 errorMod.set(modId);
             }
-        }, "level-sam-1234", "sam-run", GameId.S2);
+        }, "level-sam-1234", GameId.S2);
 
-        assertEquals(List.of("reload", "refresh", "display", "retire", "init"), events);
+        assertEquals(List.of("setup s2", "reload", "refresh", "display", "retire", "init"), events);
         assertEquals("s2", config.getString(SonicConfiguration.DEFAULT_ROM));
-        assertEquals(ZoneKey.mod("level-sam-1234", "sam-run"), receivedTarget.get());
+        assertEquals("level-sam-1234", receivedTarget.get());
         assertNull(errorGame.get());
 
         // Reload failure (including ModZoneRegistrationException) lands on title error offering switch-off.
         events.clear();
         SharedLevelLauncher.launchFromTitle(new SharedLevelLauncher.TitleHost() {
             @Override public SonicConfigurationService config() { return config; }
+            @Override public void applyLaunchProfile(String gameCode) { }
             @Override public void reloadExternalContent() {
                 throw new ModZoneRegistrationException("level-broken", "Zone registration failed");
             }
             @Override public void refreshLaunchConfig() { events.add("refresh"); }
             @Override public void applyDisplayDimensions() { events.add("display"); }
             @Override public void retireMasterTitle() { events.add("retire"); }
-            @Override public void initializeGame(ZoneKey startTarget) { events.add("init"); }
+            @Override public void initializeGame(String levelMod) { events.add("init"); }
             @Override public void showSharedLevelLaunchError(String gameCode, String modId) {
                 events.add("error");
                 errorGame.set(gameCode);
                 errorMod.set(modId);
             }
-        }, "level-broken", "broken", GameId.S3K);
+        }, "level-broken", GameId.S3K);
 
         assertEquals(List.of("error"), events);
         assertEquals("s3k", errorGame.get());
@@ -256,4 +258,3 @@ class TestSharedLevelLauncher {
         return EditorProjectDocument.create(meta, source);
     }
 }
-

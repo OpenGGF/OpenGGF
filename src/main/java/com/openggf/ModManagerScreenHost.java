@@ -58,6 +58,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         screen.setCartridgeAvailability(availability);
     }
     @Override public String consumeLocateRomRequest() { return screen.consumeLocateRomRequest(); }
+    @Override public String consumePlayRequest() { return screen.consumePlayRequest(); }
     /** The neutral screen this host adapts; for same-package composition tests. */
     ModManagerScreen screen() { return screen; }
     @Override public boolean consumeCloseRequested() { return screen.consumeCloseRequested(); }

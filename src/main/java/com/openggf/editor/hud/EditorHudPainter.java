@@ -40,6 +40,8 @@ final class EditorHudPainter implements AutoCloseable {
     static final float MENU_CAP_GAP = 16;
     static final float MENU_SCROLL_LANE = 6;
     private final EditorTileAtlas atlas = new EditorTileAtlas();
+    /** The map pages last drawn; their pictures go with this painter. */
+    private EditorOverview overview;
     private final EditorTileAtlas ghostAtlas = new EditorTileAtlas();
     private final com.openggf.editor.render.EditorObjectPreviewCache objectArt = new com.openggf.editor.render.EditorObjectPreviewCache();
     private List<Hit> hits;
@@ -79,6 +81,12 @@ final class EditorHudPainter implements AutoCloseable {
         if (level != null && layout.workbench() == null) region(c, layout, controller, level);
         if (!layout.bare()) topBar(c, layout, hud);
         else offerBars(c, layout, hud);
+        hud.roomy = layout.width() >= EditorOverview.ROOMY;
+        if (overview != hud.overview && overview != null) overview.close();
+        overview = hud.overview;
+        // The tour's cards point at the same corner.
+        if (overLevel && !layout.bare() && level != null && (controller.projects() == null || !controller.projects().tour().isActive()))
+            hud.overview.drawCorner(c, layout, hits);
         if (layout.workbench() != null && level != null) {
             if (!layout.workbenchCoversGame()) highlightEditedBlock(c, layout, controller, level);
             workbench(c, layout.workbench(), hud, controller, level);
@@ -92,10 +100,11 @@ final class EditorHudPainter implements AutoCloseable {
                 layout.game(), hotbarRect != null ? hotbarRect : layout.dock(),
                 topBarMenuRect != null ? topBarMenuRect : layout.topBar(),
                 layout.promptBar(), topBarUnsavedRect != null ? topBarUnsavedRect : layout.topBar(), rtl);
+        hud.celebrationRect = null;
         if (controller.projects() != null) {
             controller.projects().tour().tickCelebration();
             if (hud.modal == Modal.NONE) {
-                com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawFirstClearCelebration(
+                hud.celebrationRect = com.openggf.editor.welcome.EditorWelcomeOverlayPainter.drawFirstClearCelebration(
                         welcomePort(c), layout, controller.projects().tour(), hud.tick);
             }
         }
@@ -112,6 +121,7 @@ final class EditorHudPainter implements AutoCloseable {
             case PROPERTIES -> properties(c, layout, hud);
             case PALETTE -> palette(c, layout, hud);
             case SETTINGS -> settings(c, layout, hud);
+            case OVERVIEW -> hud.overview.draw(c, layout, hits);
             case NONE -> { }
         }
         if (hud.reader.isOpen()) hud.reader.draw(c, layout);
@@ -176,10 +186,52 @@ final class EditorHudPainter implements AutoCloseable {
 
     /** With the bars hidden, a mouse near the top of the window finds the button that brings them back. */
     private void offerBars(EditorHudCanvas c, EditorHudLayout layout, EditorHud hud) {
+        hud.pointerOnLimits = false;
+        if (hud.controller().reach().limited()) limits(c, 4, true, hud);
         if (!hud.pointerAtTop()) return;
         String label = UiMessages.text("editor.canvas.plate.show_bars");
         float w = plateWidth("F", label);
         live(plate(c, (layout.width() - w) / 2, w, "F", label), hud, EditorHud.Bar.SHOW_BARS);
+    }
+
+    /**
+     * Says that something is hidden or locked, for as long as it is; a click brings everything back.
+     * A crossed-out eye stands before the hidden kinds and a padlock before the number of locked things.
+     * Returns the next free x.
+     */
+    private float limits(EditorHudCanvas c, float x, boolean brief, EditorHud hud) {
+        var reach = hud.controller().reach();
+        String hidden = brief ? "" : hiddenKinds(reach);
+        float w = limitsWidth(hud, brief), h = chipHeight();
+        Rect area = new Rect(x, CHIP_CENTRE - h / 2, w, h);
+        boolean lit = hud.pointerOnLimits = live(area, hud, EditorHud.Bar.BRING_BACK);
+        c.pill(area.x(), area.y(), area.w(), area.h(), lit ? PANEL_HIGHLIGHT : PANEL_RAISED, 1);
+        float at = x + 6;
+        if (!reach.hidden().isEmpty()) {
+            c.mask(EditorHudGlyphs.HIDDEN, at, CHIP_CENTRE - 5.5f, GOLD, 1);
+            at += EditorHudGlyphs.HIDDEN.w() + 4;
+            if (!hidden.isEmpty()) {
+                c.middleText(hidden, at, CHIP_CENTRE, Size.BODY, TEXT, 1);
+                at += EditorHudCanvas.textWidth(hidden, Size.BODY) + 6;
+            }
+        }
+        if (reach.lockedCount() > 0) {
+            c.mask(EditorHudGlyphs.LOCKED, at, CHIP_CENTRE - 5, GOLD, 1);
+            c.middleText(Integer.toString(reach.lockedCount()), at + EditorHudGlyphs.LOCKED.w() + 4, CHIP_CENTRE, Size.BODY, TEXT, 1);
+        }
+        return area.right() + CHIP_GAP;
+    }
+
+    private static float limitsWidth(EditorHud hud, boolean brief) {
+        var reach = hud.controller().reach();
+        float w = 8;
+        if (!reach.hidden().isEmpty()) w += EditorHudGlyphs.HIDDEN.w() + 4 + (brief ? 0 : EditorHudCanvas.textWidth(hiddenKinds(reach), Size.BODY) + 6);
+        if (reach.lockedCount() > 0) w += EditorHudGlyphs.LOCKED.w() + 4 + EditorHudCanvas.textWidth(Integer.toString(reach.lockedCount()), Size.BODY) + 4;
+        return w;
+    }
+
+    private static String hiddenKinds(com.openggf.editor.canvas.EditorReach reach) {
+        return tag(String.join(", ", reach.hidden().stream().map(EditorHud::name).toList()));
     }
 
     /** Makes a part of the top bar clickable; true while the pointer is on it. */
@@ -215,7 +267,6 @@ final class EditorHudPainter implements AutoCloseable {
                 x += 10;
             }
         }
-        topBarFreeLeft = x + 6;
         boolean modified = controller.isModified();
         Chip saved = Chip.of(modified ? UiMessages.text("editor.editor_hud_painter.unsaved_mxocq6") : UiMessages.text("editor.editor_hud_painter.saved_1bfcyv"), modified ? GOLD : GOOD, true);
         Chip layer = Chip.of(controller.activeLayer() == 0 ? UiMessages.text("editor.editor_hud_painter.fg_1q9") : UiMessages.text("editor.editor_hud_painter.bg_1mt"), TEXT, false);
@@ -230,6 +281,14 @@ final class EditorHudPainter implements AutoCloseable {
         // What is most worth knowing keeps its place; the rest goes, last first, when the window is too narrow for all.
         float room = bar.w() - 6 - x;
         room -= saved.width() + CHIP_GAP;
+        hud.pointerOnLimits = false;
+        if (controller.reach().limited()) {
+            // In words when the usual chips still fit beside it, else as signs; it is never left out.
+            boolean brief = room < limitsWidth(hud, false) + mode.width() + layer.width() + zoom.width() + 4 * CHIP_GAP;
+            room -= limitsWidth(hud, brief) + CHIP_GAP;
+            x = limits(c, x, brief, hud);
+        }
+        topBarFreeLeft = x + 6;
         if (room < mode.width() + CHIP_GAP) mode = null; else room -= mode.width() + CHIP_GAP;
         if (room < layer.width() + CHIP_GAP) layer = null; else room -= layer.width() + CHIP_GAP;
         if (solid != null) { if (room < solid.width() + CHIP_GAP) solid = null; else room -= solid.width() + CHIP_GAP; }
@@ -348,25 +407,32 @@ final class EditorHudPainter implements AutoCloseable {
         }
         int[] slots = hud.hotbar.slots(kind);
         int selected = hud.hotbar.selected(kind);
+        boolean ground = controller.groundBrush().active();
+        float groundX = x0 - EditorGroundHud.room(controller, SLOT) - (hud.controllerPrompts ? BUMPER_ROOM : 0);
+        if (EditorGroundHud.offered(controller) && bar != null) EditorGroundHud.button(c, new Rect(groundX, y0, SLOT, SLOT), hud, hits);
         // A narrow window shows the slots around the chosen one.
         int from = Math.max(0, Math.min(slots.length - shown, selected - shown / 2));
         for (int i = from; i < from + shown; i++) {
-            if (i == selected) continue;
+            if (i == selected && !ground) continue;
             float x = x0 + (i - from) * (SLOT + SLOT_GAP);
             slot(c, kind, slots[i], x, y0, SLOT, false, hud.tick, controller);
             c.rect(x + 1, y0 + SLOT - 10, 8, 9, SHADOW, .7f);
             c.cellText(Integer.toString((i + 1) % 10), x + 2, y0 + SLOT - 9, Size.SMALL, TEXT_DIM, 1);
             hits.add(new Hit(new Rect(x, y0, SLOT, SLOT), Modal.NONE, EditorHud.HIT_HOTBAR, i));
         }
+        if (hud.controllerPrompts) {
+            glyph(c, Glyph.LB, x0 - 31, y0 + SLOT / 2f, hud);
+            glyph(c, Glyph.RB, x0 + barW + 8, y0 + SLOT / 2f, hud);
+        }
+        if (ground) {
+            slotName(c, dock, UiMessages.text("editor.ground.name"), groundX + SLOT / 2f);
+            return;
+        }
         float sx = x0 + (selected - from) * (SLOT + SLOT_GAP);
         slot(c, kind, slots[selected], sx - 2, y0 - 3, SLOT + 4, true, hud.tick, controller);
         hits.add(new Hit(new Rect(sx, y0, SLOT, SLOT), Modal.NONE, EditorHud.HIT_HOTBAR, selected));
         String name = entryName(kind, slots[selected], controller);
         slotName(c, dock, name, sx + SLOT / 2f);
-        if (hud.controllerPrompts) {
-            glyph(c, Glyph.LB, x0 - 31, y0 + SLOT / 2f, hud);
-            glyph(c, Glyph.RB, x0 + barW + 8, y0 + SLOT / 2f, hud);
-        }
         // Over the level the brush is named above its slot and the help line says what the cursor is on.
         if (bar != null) return;
         // Left: what the brush is; right: what is under the cursor.
@@ -401,12 +467,12 @@ final class EditorHudPainter implements AutoCloseable {
     private static final float BUMPER_ROOM = 34;
 
     private static float slotsX(Rect bar, EditorHud hud) {
-        return bar.x() + EditorHudLayout.BAR_PAD + (hud.controllerPrompts ? BUMPER_ROOM : 0);
+        return bar.x() + EditorHudLayout.BAR_PAD + EditorGroundHud.room(hud.controller(), SLOT) + (hud.controllerPrompts ? BUMPER_ROOM : 0);
     }
 
     /** How many slots of the hotbar fit across a window. */
     private static int shownSlots(EditorHud hud, float window) {
-        float room = window - 8 - 2 * EditorHudLayout.BAR_PAD - (hud.controllerPrompts ? 2 * BUMPER_ROOM : 0);
+        float room = window - 8 - 2 * EditorHudLayout.BAR_PAD - EditorGroundHud.room(hud.controller(), SLOT) - (hud.controllerPrompts ? 2 * BUMPER_ROOM : 0);
         return Math.max(1, Math.min(EditorHudHotbar.SLOTS, (int) ((room + SLOT_GAP) / (SLOT + SLOT_GAP))));
     }
 
@@ -414,7 +480,7 @@ final class EditorHudPainter implements AutoCloseable {
     static float barWidth(EditorHud hud, float window) {
         var controller = hud.controller();
         boolean rings = layingRings(controller);
-        float width = slotsWidth(rings ? RingTool.values().length : shownSlots(hud, window)) + 2 * EditorHudLayout.BAR_PAD;
+        float width = slotsWidth(rings ? RingTool.values().length : shownSlots(hud, window)) + 2 * EditorHudLayout.BAR_PAD + EditorGroundHud.room(controller, SLOT);
         if (hud.controllerPrompts) width += 2 * BUMPER_ROOM;
         if (rings && controller.canvas().ringTool() != RingTool.ONE) {
             float detail = Math.max(56, EditorHudCanvas.textWidth(ringDetail(controller), Size.SMALL)) + 14;
@@ -876,7 +942,9 @@ final class EditorHudPainter implements AutoCloseable {
         float cy = g.y() + (cursor.y() - editor.getCamera().getYCopy()) * unitsPerPixel;
         float pulse = .7f + .3f * (float) Math.sin(tick * .12);
         c.clip(g);
-        if (!controller.isSpawnEditing()) {
+        if (controller.groundBrush().active()) EditorGroundHud.footprint(c, g, unitsPerPixel,
+                Short.toUnsignedInt(editor.getCamera().getXCopy()), editor.getCamera().getYCopy(), controller.groundBrush(), tick);
+        else if (!controller.isSpawnEditing()) {
             int size = level.getBlockPixelSize();
             float bx = g.x() + (Math.floorDiv(cursor.x(), size) * size - Short.toUnsignedInt(editor.getCamera().getXCopy())) * unitsPerPixel;
             float by = g.y() + (Math.floorDiv(cursor.y(), size) * size - editor.getCamera().getYCopy()) * unitsPerPixel;
@@ -1126,7 +1194,7 @@ final class EditorHudPainter implements AutoCloseable {
             size = Size.SMALL;
             float names = 0;
             for (var item : items) names = Math.max(names, EditorHudCanvas.textWidth(item.label(), size) + 6);
-            tileW = Math.max(48, Math.min(names, 72));
+            tileW = Math.clamp(names, 48, Math.max(48, Math.min(96, (g.w() - 20) / 3)));
             tileH = detailH + 8;
             maxX = g.w() / 2f - tileW / 2f - 4;
             maxY = g.h() / 2f - tileH / 2f - 3;
@@ -1138,19 +1206,15 @@ final class EditorHudPainter implements AutoCloseable {
             radiusX = Math.min(maxX, radiusX + 4);
             radiusY = Math.min(maxY, radiusY + 2);
         }
+        float[][] places = wheelTouches(count, radiusX, radiusY, tileW + 2, tileH + 2) && count > 5
+                ? frame(count, maxX, maxY, tileW + 4) : ring(count, radiusX, radiusY);
         // Spokes from the hub to the highlighted tool.
-        if (hud.wheelSlot >= 0) {
-            double angle = hud.wheelSlot * 2 * Math.PI / count;
-            for (int i = 2; i <= 5; i++) {
-                float t = i / 7f;
-                c.rect(cx + (float) Math.sin(angle) * radiusX * t - 1.5f, cy - (float) Math.cos(angle) * radiusY * t - 1.5f,
-                        3, 3, GOLD, .9f);
-            }
+        if (hud.wheelSlot >= 0 && hud.wheelSlot < count) for (int i = 2; i <= 5; i++) {
+            float t = i / 7f;
+            c.rect(cx + places[hud.wheelSlot][0] * t - 1.5f, cy + places[hud.wheelSlot][1] * t - 1.5f, 3, 3, GOLD, .9f);
         }
         for (int i = 0; i < count; i++) {
-            double angle = i * 2 * Math.PI / count;
-            float tx = cx + (float) Math.sin(angle) * radiusX - tileW / 2f;
-            float ty = cy - (float) Math.cos(angle) * radiusY - tileH / 2f;
+            float tx = cx + places[i][0] - tileW / 2f, ty = cy + places[i][1] - tileH / 2f;
             boolean selected = i == hud.wheelSlot;
             float grow = selected ? 3 : 0;
             c.panel(tx - grow, ty - grow, tileW + 2 * grow, tileH + 2 * grow, selected ? ACCENT : PANEL_RAISED, 1);
@@ -1171,7 +1235,8 @@ final class EditorHudPainter implements AutoCloseable {
         }
         float hubW = tileW, hubH = Math.max(30, labelH + detailH + 6);
         c.panel(cx - hubW / 2f, cy - hubH / 2f, hubW, hubH, PANEL, 1);
-        c.middleText(UiMessages.text("editor.editor_hud_painter.tools_1bmu9n"), cx - EditorHudCanvas.textWidth(UiMessages.text("editor.editor_hud_painter.tools_1bmu9n"), Size.SMALL) / 2f, cy - labelH / 2f - 2, Size.SMALL, TEXT_FAINT, 1);
+        String title = com.openggf.game.MenuStyle.pageText(UiMessages.text(hud.reachWheel ? "editor.canvas.wheel.reach" : "editor.editor_hud_painter.tools_1bmu9n"), (int) hubW - 6, Size.SMALL.scale, (int) hud.tick);
+        c.middleText(title, cx - EditorHudCanvas.textWidth(title, Size.SMALL) / 2f, cy - labelH / 2f - 2, Size.SMALL, TEXT_FAINT, 1);
         if (hud.wheelSlot >= 0 && hud.wheelSlot < count) {
             var chosen = items.get(hud.wheelSlot);
             String name = com.openggf.game.MenuStyle.pageText(brief && !chosen.detail().isBlank() ? chosen.detail() : chosen.label(), (int) hubW - 6, size.scale, (int) hud.tick);
@@ -1181,6 +1246,32 @@ final class EditorHudPainter implements AutoCloseable {
 
     /** The least width of a tool on the wheel. */
     private static final float WHEEL_TILE = 84;
+
+    /** Middles of the tools around the hub, clockwise from the top. */
+    private static float[][] ring(int count, float radiusX, float radiusY) {
+        float[][] places = new float[count][];
+        for (int i = 0; i < count; i++) {
+            double angle = i * 2 * Math.PI / count;
+            places[i] = new float[] {(float) Math.sin(angle) * radiusX, (float) -Math.cos(angle) * radiusY};
+        }
+        return places;
+    }
+
+    /** The same order along the edges of a window too small for a ring: three above, two or three below, the rest at the sides. */
+    private static float[][] frame(int count, float x, float y, float apart) {
+        float[][] places = new float[count][];
+        places[0] = new float[] {0, -y};
+        boolean even = count % 2 == 0;
+        if (even) places[count / 2] = new float[] {0, y};
+        int below = even ? count / 2 - 1 : count / 2, sides = below - 2;
+        for (int i = 1; i <= below; i++) {
+            float px = i == 1 ? apart : i < below ? x : even ? apart : apart / 2;
+            float py = i == 1 ? -y : i < below ? -y + 2 * y * (i - 1) / (sides + 1) : y;
+            places[i] = new float[] {px, py};
+            places[count - i] = new float[] {-px, py};
+        }
+        return places;
+    }
 
     /** Whether neighbours on a ring of {@code count} boxes would touch. */
     private static boolean wheelTouches(int count, float radiusX, float radiusY, float w, float h) {
@@ -1298,12 +1389,26 @@ final class EditorHudPainter implements AutoCloseable {
                            List<String> labels, List<String> values, int index, String footnote, EditorHud hud) {
         int ticks = (int) hud.tick;
         int rowPitch = Math.max(SHEET_ROW, EditorHudCanvas.lineHeight(Size.SMALL) + 8);
-        int count = labels.size();
-        int visible = Math.min(count, Math.max(3, (layout.height() - 120) / rowPitch));
-        int first = Math.clamp(index - visible / 2, 0, Math.max(0, count - visible));
+        int footPitch = Math.max(10, EditorHudCanvas.lineHeight(Size.SMALL) + 2);
         float w = Math.min(460, layout.width() - 24);
-        float h = 42 + visible * rowPitch + (footnote.isEmpty() ? 6 : 22);
-        float x = (layout.width() - w) / 2, y = (layout.height() - h) / 2;
+        List<String> wrappedFoot = footnote.isEmpty()
+                ? List.of()
+                : com.openggf.graphics.text.HostText.shared().wrap(
+                        footnote, Math.max(40, (int) w - 28),
+                        com.openggf.graphics.text.TextFace.COMPACT,
+                        com.openggf.graphics.text.HostTextContext.current());
+        int footLines = Math.min(3, wrappedFoot.size());
+        float footBlock = footLines == 0 ? 6 : (footLines * footPitch + 10);
+        int count = labels.size();
+        float safeTop = EditorHudLayout.TOP_BAR + 4;
+        float safeBottom = layout.promptBar().y() - 4;
+        float maxSheetH = Math.max(42 + rowPitch * 2 + footBlock, safeBottom - safeTop);
+        int maxRowsHeight = Math.max(rowPitch * 2, (int) (maxSheetH - 42 - footBlock));
+        int visible = Math.min(count, Math.max(2, maxRowsHeight / rowPitch));
+        int first = Math.clamp(index - visible / 2, 0, Math.max(0, count - visible));
+        float h = 42 + visible * rowPitch + footBlock;
+        float x = (layout.width() - w) / 2;
+        float y = Math.max(safeTop, safeTop + (safeBottom - safeTop - h) / 2f);
         c.panel(x, y, w, h, PANEL, .99f);
         hits.add(new Hit(new Rect(x, y, w, h), hud.modal, EditorHud.HIT_SHEET, 0));
         c.text(com.openggf.game.MenuStyle.pageText(title, (int) w - 24, Size.BODY.scale, ticks), x + 12, y + 10, Size.BODY, TEXT, 1);
@@ -1336,7 +1441,15 @@ final class EditorHudPainter implements AutoCloseable {
             }
         }
         scrollbar(c, x + w - 9, y + 34, visible * rowPitch - 2, first, visible, count);
-        if (!footnote.isEmpty()) c.text(com.openggf.game.MenuStyle.pageText(footnote, (int) w - 28, Size.SMALL.scale, ticks), x + 14, y + h - 16, Size.SMALL, TEXT_FAINT, 1);
+        if (footLines > 0) {
+            boolean rtl = com.openggf.editor.welcome.WelcomeChrome.isRtl();
+            float footY = y + 38 + visible * rowPitch + 2;
+            for (int i = 0; i < footLines; i++) {
+                String line = wrappedFoot.get(i);
+                float fx = rtl ? (x + w - 14 - EditorHudCanvas.textWidth(line, Size.SMALL)) : (x + 14);
+                c.text(line, fx, footY + i * footPitch, Size.SMALL, TEXT_FAINT, 1);
+            }
+        }
     }
 
     /** Menu column widths: rows fit the widest label, then one left-aligned column of shortcut caps. */
@@ -1514,6 +1627,7 @@ final class EditorHudPainter implements AutoCloseable {
     @Override
     public void close() {
         library.close();
+        if (overview != null) overview.close();
         atlas.close();
         ghostAtlas.close();
         objectArt.close();

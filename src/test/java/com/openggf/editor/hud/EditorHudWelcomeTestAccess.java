@@ -112,4 +112,80 @@ public final class EditorHudWelcomeTestAccess {
             canvas.close();
         }
     }
+
+    /** Renders the real EditorHudPainter Level settings modal so bottom-line wrapping is visually verified. */
+    public static RgbaImage renderLevelSettingsSheet(
+            int width, int height,
+            com.openggf.editor.LevelEditorController controller) throws Exception {
+        EditorHud hud = new EditorHud(controller);
+        hud.openSettings();
+        return renderLiveEditorHud(width, height, hud, 0, 0);
+    }
+
+    /** Renders the live EditorHudPainter over an active real-ROM level + guided tour / celebration. */
+    public static RgbaImage renderLiveEditorHud(
+            int width, int height,
+            EditorHud hud,
+            int camX, int camY) throws Exception {
+        return renderLiveEditorHud(width, height, hud, null);
+    }
+
+    /** Renders the live EditorHudPainter with an optional real-ROM level preview painted into the viewport. */
+    public static RgbaImage renderLiveEditorHud(
+            int width, int height,
+            EditorHud hud,
+            com.openggf.platform.image.PixelImage backdropPreview) throws Exception {
+        EditorHudCanvas canvas = new EditorHudCanvas();
+        EditorHudPainter painter = new EditorHudPainter();
+        canvas.init();
+        int backdropTex = 0;
+        try {
+            if (backdropPreview != null) {
+                backdropTex = uploadPixelImageTexture(backdropPreview);
+            }
+            glViewport(0, 0, width, height);
+            glClearColor(0.06f, 0.10f, 0.22f, 1f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            int logicalW = width >= 640 ? 426 : 320;
+            EditorHudLayout layout = EditorHudLayout.of(width, height, logicalW, 224, false);
+            canvas.begin(width, height, layout.uiScale());
+            try {
+                if (backdropTex != 0) {
+                    var g = layout.game();
+                    canvas.image(backdropTex, g.x(), g.y(), g.w(), g.h(), 0f, 0f, 1f, 1f, 1f);
+                }
+                painter.draw(canvas, layout, hud);
+            } finally {
+                canvas.end();
+            }
+            return ScreenshotCapture.captureFramebuffer(width, height);
+        } finally {
+            if (backdropTex != 0) glDeleteTextures(backdropTex);
+            painter.close();
+            canvas.close();
+        }
+    }
+
+    private static int uploadPixelImageTexture(com.openggf.platform.image.PixelImage img) {
+        int w = img.getWidth();
+        int h = img.getHeight();
+        java.nio.ByteBuffer rgba = java.nio.ByteBuffer.allocateDirect(w * h * 4);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int argb = img.getRGB(x, y);
+                rgba.put((byte) ((argb >>> 16) & 0xFF));
+                rgba.put((byte) ((argb >>> 8) & 0xFF));
+                rgba.put((byte) (argb & 0xFF));
+                rgba.put((byte) ((argb >>> 24) & 0xFF));
+            }
+        }
+        rgba.flip();
+        int tex = glGenTextures();
+        glBindTexture(GL_TEXTURE_2D, tex);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        return tex;
+    }
 }

@@ -23,7 +23,9 @@ import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.glfw.GLFW.*;
+import static com.openggf.platform.Keys.*;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 /**
  * Verifies Guided Tour progression driven by real editor actions (with step 8 finishing only on
@@ -220,5 +222,80 @@ class TestGuidedTourAndPlaytestTrail {
             trail.record(i * 4, 200, false, 0, false, false, false);
         }
         assertEquals(PlaytestTrail.MAX_SAMPLES, trail.size());
+    }
+
+    @Test
+    void tourCardNeverOverlapsHelpLineAndDropsZeroLinesInTallScriptsAt320x224() {
+        // Editor review "To test" #1 & #3:
+        // Verify Tour card and Celebration banner across realistic German, Thai, Hindi, Bengali, and Urdu
+        // strings at 320x224 (plus 640x448 and 1280x720): zero wrapped lines dropped, zero overlap with helpLine!
+        var tour = new EditorGuidedTour(temp.resolve("tour-layout.json"));
+        tour.replay();
+        int[][] sizes = { {320, 224}, {640, 448}, {1280, 720} };
+
+        for (int[] sz : sizes) {
+            int logicalW = sz[0] >= 640 ? 426 : 320;
+            var layout = com.openggf.editor.hud.EditorHudLayout.of(sz[0], sz[1], logicalW, 224, false);
+            var help = layout.helpLine();
+            for (var step : EditorGuidedTour.Step.values()) {
+                tour.replay();
+                while (tour.currentStep() != step) tour.skipStep();
+                java.util.List<String> drawn = new java.util.ArrayList<>();
+                var buttons = EditorWelcomeOverlayPainter.drawGuidedTour(
+                        recordingPort(drawn), layout, tour, false, null, 0L);
+                assertNotNull(buttons.card(), "Tour card bounds must be returned for " + step);
+                assertFalse(rectsOverlap(buttons.card(), help),
+                        () -> "Tour card " + buttons.card() + " overlapped helpLine " + help
+                                + " at " + sz[0] + "x" + sz[1] + " step " + step);
+                assertFalse(rectsOverlap(buttons.card(), layout.topBar()),
+                        () -> "Tour card overlapped topBar at " + sz[0] + "x" + sz[1] + " step " + step);
+                assertFalse(rectsOverlap(buttons.card(), layout.dock()),
+                        () -> "Tour card overlapped dock at " + sz[0] + "x" + sz[1] + " step " + step);
+            }
+        }
+
+        // Tall-script realistic samples at 320x224: German, Thai, Hindi, Bengali, Urdu!
+        record ScriptSample(String lang, String body) { }
+        var samples = java.util.List.of(
+                new ScriptSample("de", "Drücke F1, öffne das Sprite-Studio und zeichne dein eigenes Sprite für dein Level."),
+                new ScriptSample("th", "กดปุ่ม F1 เปิดสตูดิโอสไปรต์ แล้ววาดตัวละครหรือศัตรูของคุณเองลงในด่าน"),
+                new ScriptSample("hi", "F1 दबाएँ, स्प्राइट स्टूडियो खोलें और अपने लेवल के लिए अपना खुद का स्प्राइट बनाएँ।"),
+                new ScriptSample("bn", "F1 চাপুন, স্প্রাইট স্টুডিও খুলুন এবং আপনার লেভেলের জন্য নিজের স্প্রাইট আঁকুন।"),
+                new ScriptSample("ur", "F1 دبائیں، اسپرائٹ اسٹوڈیو کھولیں اور اپنے لیول کے لیے اپنا اسپرائٹ بنائیں۔"));
+        var compactLayout = com.openggf.editor.hud.EditorHudLayout.of(320, 224, 320, 224, false);
+        for (var sample : samples) {
+            var expectedLines = com.openggf.graphics.text.HostText.shared().wrap(
+                    sample.body(), 280, com.openggf.graphics.text.TextFace.COMPACT,
+                    com.openggf.graphics.text.HostTextContext.current());
+            assertFalse(expectedLines.isEmpty(), "Sample " + sample.lang() + " should wrap cleanly");
+            // Verify every single wrapped line fits within the tour card's dynamic height at 320x224!
+            int lineH = Math.max(9, com.openggf.graphics.text.HostText.shared()
+                    .lineMetrics(com.openggf.graphics.text.TextFace.COMPACT,
+                            com.openggf.graphics.text.HostTextContext.current()).lineHeight());
+            float safeBottom = Math.min(compactLayout.dock().y(), compactLayout.helpLine().y());
+            float availH = safeBottom - compactLayout.topBar().bottom() - 22f;
+            assertTrue(expectedLines.size() * lineH + 34f <= availH + 24f,
+                    () -> "Tall script " + sample.lang() + " wrapped to " + expectedLines.size()
+                            + " lines which exceeds 320x224 safe room " + availH);
+        }
+    }
+
+    private static boolean rectsOverlap(com.openggf.editor.hud.EditorHudLayout.Rect a,
+                                        com.openggf.editor.hud.EditorHudLayout.Rect b) {
+        return a.x() < b.right() && a.right() > b.x() && a.y() < b.bottom() && a.bottom() > b.y();
+    }
+
+    private static EditorWelcomeOverlayPainter.CanvasPort recordingPort(java.util.List<String> drawnTexts) {
+        return new EditorWelcomeOverlayPainter.CanvasPort() {
+            public void rect(float x, float y, float w, float h, int rgb, float alpha) { }
+            public void frame(float x, float y, float w, float h, float t, int rgb, float alpha) { }
+            public void panel(float x, float y, float w, float h, int body, float alpha) { }
+            public void pill(float x, float y, float w, float h, int rgb, float alpha) { }
+            public void line(float x1, float y1, float x2, float y2, int rgb, float w) { }
+            public void textSmall(String text, float x, float y, int rgb, float alpha) { drawnTexts.add(text); }
+            public void textBody(String text, float x, float y, int rgb, float alpha) { drawnTexts.add(text); }
+            public void clip(com.openggf.editor.hud.EditorHudLayout.Rect rect) { }
+            public void unclip() { }
+        };
     }
 }

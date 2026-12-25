@@ -34,10 +34,13 @@ import static com.openggf.platform.Keys.*;
  */
 final class EditorLibrary {
     /** Which entries of a kind are listed. */
-    enum Filter { MINE, ALL, HERE, BESIDE, ENEMIES, AREAS, RECENT, FAVOURITES }
+    enum Filter { MINE, ALL, READY, HERE, BESIDE, ENEMIES, AREAS, RECENT, FAVOURITES }
 
     /** The card that starts a new sprite, among the numbers of real entries. */
     static final int DRAW_NEW = Integer.MAX_VALUE;
+
+    /** Ready-made pieces are numbered from here, after any stamps of the creator's own. */
+    private static final int READY = 1 << 20;
 
     static final int MAX_QUERY = 32;
 
@@ -57,6 +60,7 @@ final class EditorLibrary {
     private List<Integer> placeable;
     private int[] values = {};
     private int[] uses = {};
+    private List<Stamp> ready = List.of();
     private float stickRows;
 
     EditorLibrary(EditorHud hud) {
@@ -80,9 +84,13 @@ final class EditorLibrary {
     /** How often an entry is used: blocks in the map, chunks in blocks, patterns in chunks, objects in the level. */
     int uses(int value) { return value >= 0 && value < uses.length ? uses[value] : 0; }
     Stamp stamp(int value) {
+        if (value >= READY) return value - READY < ready.size() ? ready.get(value - READY) : null;
         var stamps = controller.shelf().contents().stamps();
         return value >= 0 && value < stamps.size() ? stamps.get(value) : null;
     }
+
+    /** A stamp the creator made, which they can also rename and delete. */
+    boolean ownStamp(int value) { return kind == LibraryKind.STAMP && value < READY && stamp(value) != null; }
 
     /** What the sheet can switch between here. */
     List<LibraryKind> kinds() {
@@ -107,7 +115,7 @@ final class EditorLibrary {
         lastFilter.put(kind, filter);
         int brush = hud.currentBrush(kind), at = -1;
         for (int i = 0; i < values.length; i++) if (values[i] == brush) at = i;
-        hud.libraryCursor = at >= 0 ? at : filter == Filter.MINE && values.length > 1 ? 1 : 0;
+        hud.libraryCursor = at >= 0 ? at : kind == LibraryKind.OBJECT && filter == Filter.MINE && values.length > 1 ? 1 : 0;
         scroll = Math.max(0, hud.libraryCursor / Math.max(1, columns) - 1);
     }
 
@@ -124,6 +132,7 @@ final class EditorLibrary {
         MutableLevel level = controller.currentLevel();
         if (level == null) { values = new int[0]; return; }
         uses = uses(level);
+        ready = kind == LibraryKind.STAMP ? controller.shelf().ready() : List.of();
         filters = filters();
         if (!filters.contains(filter)) filter = Filter.ALL;
         String[] words = query.strip().toLowerCase(Locale.ROOT).split("\\s+");
@@ -162,6 +171,8 @@ final class EditorLibrary {
                 if (!own && drawsSprites()) list.add(Filter.MINE);
                 yield list;
             }
+            case STAMP -> ready.isEmpty() || controller.shelf().contents().stamps().isEmpty() ? List.of(Filter.ALL)
+                    : List.of(Filter.ALL, Filter.MINE, Filter.READY);
             default -> List.of(Filter.ALL);
         };
     }
@@ -218,7 +229,8 @@ final class EditorLibrary {
                 case FAVOURITES -> positions(shelf.favouriteObjects());
                 default -> byName(offered());
             };
-            case STAMP -> IntStream.range(0, shelf.stamps().size());
+            case STAMP -> IntStream.concat(filter == Filter.READY ? IntStream.empty() : IntStream.range(0, shelf.stamps().size()),
+                    filter == Filter.MINE ? IntStream.empty() : IntStream.range(READY, READY + ready.size()));
             case NONE -> IntStream.empty();
         };
     }
@@ -380,10 +392,10 @@ final class EditorLibrary {
         hud.libraryCursor = hud.libraryCursor >= last ? 0 : Math.min(last, hud.libraryCursor + columns * Math.max(1, visibleRows));
     }
 
-    void renameStamp() { if (stamp(selected()) != null) controller.shelf().rename(stamp(selected())); }
+    void renameStamp() { if (ownStamp(selected())) controller.shelf().rename(stamp(selected())); }
 
     void deleteStamp() {
-        if (stamp(selected()) == null) return;
+        if (!ownStamp(selected())) return;
         controller.shelf().delete(stamp(selected()));
         refresh();
     }
@@ -425,7 +437,7 @@ final class EditorLibrary {
     }
 
     private boolean manageStamp(InputHandler input, EditorHudPad pad, boolean plain) {
-        if (stamp(selected()) == null) return false;
+        if (!ownStamp(selected())) return false;
         if (pad.pressed(WEST) || plain && input.isKeyPressed(GLFW_KEY_X)) renameStamp();
         else if (pad.pressed(VIEW) || input.isKeyPressed(GLFW_KEY_DELETE)) deleteStamp();
         else return false;
@@ -490,7 +502,8 @@ final class EditorLibrary {
 
     String label(Filter filter) {
         return switch (filter) {
-            case MINE -> UiMessages.text("editor.canvas.library.my_sprites");
+            case MINE -> UiMessages.text(kind == LibraryKind.STAMP ? "editor.ground.library.my_stamps" : "editor.canvas.library.my_sprites");
+            case READY -> UiMessages.text("editor.ground.library.ready_made");
             case ALL -> UiMessages.text(kind == LibraryKind.OBJECT && showInternalObjects ? "editor.canvas.library.everything" : "editor.canvas.library.all");
             case HERE -> UiMessages.text("editor.canvas.library.here");
             case BESIDE -> UiMessages.text("editor.canvas.library.beside", Map.of("block", EditorHudPainter.hex(Math.max(0, hud.currentBrush(LibraryKind.BLOCK)))));

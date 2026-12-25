@@ -23,19 +23,24 @@ public final class EditorRegionOperations {
     private final MutableLevel level;
     private final EditorSpawnFactory factory;
     private final Kept kept;
+    private final PlacementFilter reach;
 
     /** Blocks and chunks that stand nowhere yet but that something names, such as a favourite or a brush. */
     public record Kept(Set<Integer> blocks, Set<Integer> chunks) {
         public static final Kept NOTHING = new Kept(Set.of(), Set.of());
     }
 
-    public EditorRegionOperations(MutableLevel level, EditorSpawnFactory factory) { this(level, factory, Kept.NOTHING); }
+    public EditorRegionOperations(MutableLevel level, EditorSpawnFactory factory) { this(level, factory, Kept.NOTHING, PlacementFilter.ALL); }
 
-    /** @param kept slots that a paste must leave alone although nothing in the level uses them */
-    public EditorRegionOperations(MutableLevel level, EditorSpawnFactory factory, Kept kept) {
+    /**
+     * @param kept slots that a paste must leave alone although nothing in the level uses them
+     * @param reach the placements that are copied or removed along with the terrain they stand on
+     */
+    public EditorRegionOperations(MutableLevel level, EditorSpawnFactory factory, Kept kept, PlacementFilter reach) {
         this.level = Objects.requireNonNull(level);
         this.factory = Objects.requireNonNull(factory);
         this.kept = Objects.requireNonNull(kept);
+        this.reach = Objects.requireNonNull(reach);
     }
 
     /** Immutable source snapshot; object/ring coordinates remain source-world coordinates. */
@@ -116,6 +121,7 @@ public final class EditorRegionOperations {
         Set<Integer> ringIds = new HashSet<>();
         java.util.Map<ObjectSpawn, List<RingSpawn>> groups = new LinkedHashMap<>();
         for (var entry : level.ringObjectPlacementMapping().entrySet()) {
+            if (!entry.getValue().stream().allMatch(reach::reaches)) continue;
             if (contains(rectangle, entry.getKey().x(), entry.getKey().y())
                     || entry.getValue().stream().anyMatch(r -> contains(rectangle, r.x(), r.y()))) {
                 groups.put(entry.getKey(), entry.getValue());
@@ -124,9 +130,10 @@ public final class EditorRegionOperations {
             }
         }
         List<ObjectSpawn> objects = level.getObjects().stream()
-                .filter(o -> objectIds.contains(o.layoutIndex()) || contains(rectangle, o.x(), o.y())).toList();
+                .filter(o -> objectIds.contains(o.layoutIndex()) || contains(rectangle, o.x(), o.y()) && reach.reaches(o)
+                        && !level.ringObjectPlacementMapping().containsKey(o)).toList();
         List<RingSpawn> rings = level.getRings().stream()
-                .filter(r -> ringIds.contains(r.placementId()) || contains(rectangle, r.x(), r.y())).toList();
+                .filter(r -> ringIds.contains(r.placementId()) || contains(rectangle, r.x(), r.y()) && reach.reaches(r)).toList();
         return new Clipboard(level, rectangle, blocks, objects, rings, groups);
     }
 

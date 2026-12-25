@@ -252,12 +252,14 @@ class TestShareMenuRendering {
         var host = new ModManagerScreenHost(screen);
         try {
             var input = new InputHandler();
-            // Focus Details button (RIGHT) and open it (ENTER)
-            input.handleKeyEvent(GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_PRESS);
-            host.update(input);
-            input.handleKeyEvent(GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_RELEASE);
-            input.update();
-            host.update(input);
+            // Pass Play, focus Details and open it (ENTER)
+            for (int press = 0; press < 2; press++) {
+                input.handleKeyEvent(GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_PRESS);
+                host.update(input);
+                input.handleKeyEvent(GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_RELEASE);
+                input.update();
+                host.update(input);
+            }
             input.handleKeyEvent(GLFW.GLFW_KEY_ENTER, GLFW.GLFW_PRESS);
             host.update(input);
             input.handleKeyEvent(GLFW.GLFW_KEY_ENTER, GLFW.GLFW_RELEASE);

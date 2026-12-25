@@ -2494,6 +2494,9 @@ public class GameLoop {
         masterTitleLaunchCoordinator.runAfterStepLaunchCallbackIfPresent();
     }
 
+    /** Applies the Game Setup of {@code gameId}, as starting the game from its card does. */
+    void applyLaunchProfile(String gameId) { masterTitleLaunchCoordinator.prepareExit(gameId, false); }
+
     void setReturnToMasterTitleHandler(Runnable returnToMasterTitleHandler) {
         masterTitleLaunchCoordinator.setReturnToMasterTitleHandler(returnToMasterTitleHandler);
     }
@@ -3368,6 +3371,10 @@ public class GameLoop {
         @Override public void requestSessionSave(SaveReason reason) { GameLoop.this.requestSessionSave(reason); }
         @Override public TitleScreenProvider titleScreen() { return getTitleScreenProviderLazy(); }
         @Override public void returnToTitleScreen() { continueScreen.returnToTitleScreen(); }
+        @Override public boolean ownLevelsFinished() {
+            return ModSubsystem.current().bringsOwnLevels(com.openggf.game.session.PlayedZone.finishedOwner());
+        }
+        @Override public void returnToMasterTitle() { GameLoop.this.returnToMasterTitle(); }
     }
 
     /**

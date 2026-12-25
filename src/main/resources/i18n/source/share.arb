@@ -61,7 +61,7 @@
   "@share.form.field_title": {
     "description": "Label for the shared level or bundle title field"
   },
-  "share.form.field_author": "Author",
+  "share.form.field_author": "Name or nickname",
   "@share.form.field_author": {
     "description": "Label for the creator name field on the Share form"
   },
@@ -259,7 +259,7 @@
   "@share.check.issue.settings.wind_requires_precipitation": {
     "description": "Level check error when wind is enabled without rain or snow weather"
   },
-  "share.check.issue.settings.rule_unsupported": "This game has no {rule}.",
+  "share.check.issue.settings.rule_unsupported": "Not possible in this game: {rule}",
   "@share.check.issue.settings.rule_unsupported": {
     "description": "Level check error when a level forces on a player ability that the host game does not support",
     "placeholders": {
@@ -284,19 +284,19 @@
   "@share.check.issue.settings.team_unsupported": {
     "description": "Level check error when the required character or team cannot be loaded by the host game"
   },
-  "share.check.rule.spin_dash": "Spin Dash",
+  "share.check.rule.spin_dash": "Spin dash",
   "@share.check.rule.spin_dash": {
     "description": "Display name for the Spin Dash player ability rule in level check messages"
   },
-  "share.check.rule.flight": "Tails flight",
+  "share.check.rule.flight": "Flying as Tails",
   "@share.check.rule.flight": {
     "description": "Display name for Tails flight ability rule in level check messages"
   },
-  "share.check.rule.glide": "Knuckles glide",
+  "share.check.rule.glide": "Gliding as Knuckles",
   "@share.check.rule.glide": {
     "description": "Display name for Knuckles glide ability rule in level check messages"
   },
-  "share.check.rule.shield_moves": "elemental shield moves",
+  "share.check.rule.shield_moves": "Shield moves",
   "@share.check.rule.shield_moves": {
     "description": "Display name for elemental shield ability rule in level check messages"
   },
@@ -304,7 +304,7 @@
   "@share.check.rule.super": {
     "description": "Display name for Super transformation ability rule in level check messages"
   },
-  "share.check.rule.other": "that ability",
+  "share.check.rule.other": "A move from the level rules",
   "@share.check.rule.other": {
     "description": "Fallback display name for an unsupported ability rule in level check messages"
   },
@@ -359,7 +359,7 @@
   "@share.check.issue.music_zone_missing.next": {
     "description": "Suggested next step when a MusicZone references a missing or external track"
   },
-  "share.check.issue.external_music.summary": "The level music {track} comes from another mod.",
+  "share.check.issue.external_music.summary": "The music \"{track}\" comes from another mod.",
   "@share.check.issue.external_music.summary": {
     "description": "Level check error when the level selects music owned by an external mod",
     "placeholders": {
@@ -372,7 +372,7 @@
   "@share.check.issue.external_music.next": {
     "description": "Suggested next step when level music belongs to an external mod"
   },
-  "share.check.issue.missing_level_music.summary": "The level music {track} is missing.",
+  "share.check.issue.missing_level_music.summary": "The music \"{track}\" is missing.",
   "@share.check.issue.missing_level_music.summary": {
     "description": "Level check error when the level's chosen custom music track is missing from project media",
     "placeholders": {
@@ -490,14 +490,6 @@
   "share.check.issue.preflight.s3k_palette_zero": "Some ground uses the characters' colours, which belong to the game.",
   "@share.check.issue.preflight.s3k_palette_zero": {
     "description": "Level check error when reachable S3K tiles reference palette line 0 reserved for playable characters"
-  },
-  "share.check.issue.preflight.score_colors": "The ground uses a colour that Sonic 3 & Knuckles keeps for its score.",
-  "@share.check.issue.preflight.score_colors": {
-    "description": "Level check issue: ground tiles are drawn with one of the few palette colours the game needs for the score and lives display"
-  },
-  "share.check.issue.preflight.score_colors.next": "Paint that ground in another colour.",
-  "@share.check.issue.preflight.score_colors.next": {
-    "description": "Suggested next step for share.check.issue.preflight.score_colors"
   },
   "share.check.issue.preflight.asset_limit": "This level has more different tiles or blocks than one file can hold.",
   "@share.check.issue.preflight.asset_limit": {
@@ -667,7 +659,7 @@
       }
     }
   },
-  "share.error.author_required": "Enter your name first.",
+  "share.error.author_required": "Enter a name or nickname first.",
   "@share.error.author_required": {
     "description": "Validation error when the Author field on the Share form is left blank"
   },
@@ -691,7 +683,7 @@
   "@share.error.png_wrong_file": {
     "description": "User error when a file chosen for PNG sprite import is not a PNG image"
   },
-  "share.error.png_too_big": "That picture is too large. Use one of up to 4096 x 4096 pixels and 16 MiB.",
+  "share.error.png_too_big": "This picture is too big. Use one of up to 2048 x 2048 pixels and 16 MiB.",
   "@share.error.png_too_big": {
     "description": "User error when a PNG exceeds dimension, pixel count, or file size limits"
   },
@@ -868,7 +860,7 @@
   "@share.result.add_to_mods": {
     "description": "Primary action button installing and enabling the shared file in the local mods folder"
   },
-  "share.result.add_to_mods_note": "Play it from the start menu whenever you like",
+  "share.result.add_to_mods_note": "Play it from the main menu whenever you like",
   "@share.result.add_to_mods_note": {
     "description": "Consequence line under Add to my mods"
   },
@@ -1024,7 +1016,7 @@
   "@share.music.hear_join": {
     "description": "Button or row on custom track options that plays the last 3 seconds into the loop start"
   },
-  "share.music.hear_join_hint": "The last 3 seconds, then back to the start",
+  "share.music.hear_join_hint": "The last 3 seconds, then back to the start of the loop",
   "@share.music.hear_join_hint": {
     "description": "Short value/hint shown beside Hear the join"
   },
@@ -1082,7 +1074,7 @@
   "@share.music.confirm_title": {
     "description": "Form title confirming a chosen or dropped WAV/OGG file before using it for the level"
   },
-  "share.music.confirm_subtitle": "Copied into your project as {file}",
+  "share.music.confirm_subtitle": "It will be copied into your project as {file}",
   "@share.music.confirm_subtitle": {
     "description": "Subtitle on the Add custom music confirmation form",
     "placeholders": {

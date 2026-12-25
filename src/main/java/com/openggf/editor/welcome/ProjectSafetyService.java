@@ -1,6 +1,7 @@
 package com.openggf.editor.welcome;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.project.EditorProjectMetadata;
@@ -105,6 +106,11 @@ public final class ProjectSafetyService implements AutoCloseable {
             boolean hasBaseline
     ) { }
 
+    @FunctionalInterface
+    interface ThumbnailWriter {
+        void write(EditorProjectStore.Snapshot snapshot, EditorStockObjectPalette palette, Path target) throws IOException;
+    }
+
     private record SnapshotStamp(
             int editGeneration,
             EditorProjectMetadata metadata,
@@ -114,23 +120,52 @@ public final class ProjectSafetyService implements AutoCloseable {
             Object shelf,
             int importedTileCount,
             int objectCount,
+            int objectHash,
             int ringCount,
+            int ringHash,
             int mapDigest,
             Path originPath
     ) { }
 
-    private record PendingWrite(String slotId, EditorProjectStore.Snapshot snapshot, long timestampMillis, Reason reason) { }
+    private record QuickStateKey(
+            int editGeneration,
+            EditorProjectMetadata metadata,
+            EditorProjectMedia media,
+            CreationLibrary creations,
+            Object looks,
+            Object shelf,
+            int importedTileCount,
+            int objectCount,
+            int objectHash,
+            int ringCount,
+            int ringHash,
+            Path originPath
+    ) { }
+
+    private record PendingWrite(
+            String slotId,
+            SnapshotStamp stamp,
+            EditorProjectStore.Snapshot snapshot,
+            EditorStockObjectPalette objectPalette,
+            long timestampMillis,
+            Reason reason) { }
 
     private final Path recoveryDir;
     private final Path versionsDir;
     private final long intervalMillis;
+    private final ThumbnailWriter thumbnailWriter;
     private final EditorProjectStore store = new EditorProjectStore();
     private final ObjectMapper mapper = EngineMappers.json();
     private final ExecutorService worker;
     private final ConcurrentHashMap<String, PendingWrite> pendingBySlot = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, SnapshotStamp> lastStampBySlot = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, QuickStateKey> lastIdleKeyBySlot = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Long> lastAutosaveMillisBySlot = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> lastAttemptMillisBySlot = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Integer> consecutiveFailuresBySlot = new ConcurrentHashMap<>();
+    private final Set<String> ownedSlots = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean drainScheduled = new AtomicBoolean();
+    private final AtomicBoolean failureNoticePending = new AtomicBoolean();
     private volatile Future<?> lastFuture;
     private volatile long lastCompletedAutosaveMillis;
 
@@ -139,11 +174,16 @@ public final class ProjectSafetyService implements AutoCloseable {
     }
 
     public ProjectSafetyService(Path hubRoot, long intervalMillis) {
+        this(hubRoot, intervalMillis, ProjectSafetyService::defaultWriteThumbnail);
+    }
+
+    ProjectSafetyService(Path hubRoot, long intervalMillis, ThumbnailWriter thumbnailWriter) {
         Objects.requireNonNull(hubRoot, "hubRoot");
         if (intervalMillis < 1L) throw new IllegalArgumentException("Autosave interval must be positive");
         this.recoveryDir = hubRoot.toAbsolutePath().normalize().resolve("recovery");
         this.versionsDir = hubRoot.toAbsolutePath().normalize().resolve("versions");
         this.intervalMillis = intervalMillis;
+        this.thumbnailWriter = Objects.requireNonNull(thumbnailWriter, "thumbnailWriter");
         this.worker = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "openggf-editor-autosave");
             t.setDaemon(true);
@@ -151,42 +191,109 @@ public final class ProjectSafetyService implements AutoCloseable {
         });
     }
 
+    private static void defaultWriteThumbnail(
+            EditorProjectStore.Snapshot snapshot, EditorStockObjectPalette palette, Path target) throws IOException {
+        PixelImage thumb = ProjectThumbnailRenderer.render(
+                snapshot.metadata(), snapshot.level(), snapshot.creations(), palette);
+        ProjectThumbnailRenderer.writePngAtomic(target, thumb);
+    }
+
     public long lastCompletedAutosaveMillis() { return lastCompletedAutosaveMillis; }
 
-    /** Stable recovery slot identifier for {@code document}. */
+    /** Consumes the one-shot failure alert raised when an autosave write fails. */
+    public boolean consumeAutosaveFailureNotice() {
+        return failureNoticePending.getAndSet(false);
+    }
+
+    /** Number of consecutive failed autosave writes for {@code slotId} (0 once a write succeeds). */
+    public int consecutiveFailureCount(String slotId) {
+        return slotId == null ? 0 : consecutiveFailuresBySlot.getOrDefault(slotId, 0);
+    }
+
+    /** Whether this session owns (wrote or restored) {@code slotId}. */
+    public boolean ownsRecoverySlot(String slotId) {
+        return slotId != null && ownedSlots.contains(slotId);
+    }
+
+    /**
+     * Stable recovery slot identifier for {@code document}. Never collides with an unrestored
+     * recovery left on disk by an earlier crashed session that this session did not write or restore.
+     */
     public String slotIdFor(EditorProjectDocument document) {
         Objects.requireNonNull(document, "document");
         String existing = document.recoverySlotId();
         if (existing != null && !existing.isBlank()) return existing;
         Path origin = document.originPath();
-        String computed = origin != null
-                ? hashPath(origin)
-                : "unsaved-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String computed;
+        if (origin != null) {
+            String base = hashPath(origin);
+            if (!ownedSlots.contains(base) && hasDiskRecoveryInSlot(base)) {
+                computed = base + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+            } else {
+                computed = base;
+            }
+        } else {
+            computed = "unsaved-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        }
         document.setRecoverySlotId(computed);
         return computed;
     }
 
+    private boolean hasDiskRecoveryInSlot(String slotId) {
+        Path slotDir = recoverySlotDir(slotId);
+        return Files.isRegularFile(slotDir.resolve(RECOVERY_META))
+                && Files.isRegularFile(slotDir.resolve(RECOVERY_PROJECT));
+    }
+
     /**
-     * Periodic main-thread tick: when the document has unsaved edits and {@link #intervalMillis}
-     * has elapsed since the previous autosave for this project, detects changes across ALL
-     * snapshot state (terrain, objects, rings, sprites, music/media, metadata, assets) and queues
-     * an off-thread recovery snapshot.
+     * Periodic main-thread tick: checks the autosave timer FIRST (doing zero whole-level comparison
+     * between intervals or while idle), then detects changes across ALL snapshot state (terrain,
+     * objects, rings, sprites, music/media, looks, shelf, metadata, assets) and queues an off-thread
+     * recovery snapshot.
      */
     public boolean maybeAutosave(EditorProjectDocument document, int editGeneration, long nowMillis) {
-        if (document == null || !document.isModified()) return false;
+        return maybeAutosave(document, editGeneration, nowMillis, null);
+    }
+
+    public boolean maybeAutosave(
+            EditorProjectDocument document, int editGeneration, long nowMillis, EditorStockObjectPalette objectPalette) {
+        if (document == null) return false;
         String slotId = slotIdFor(document);
-        long prevTime = lastAutosaveMillisBySlot.getOrDefault(slotId, 0L);
-        if (prevTime > 0 && nowMillis - prevTime < intervalMillis) return false;
-        SnapshotStamp stamp = stampOf(document, editGeneration);
-        if (stamp.equals(lastStampBySlot.get(slotId)) && prevTime > 0) return false;
-        return submitAutosave(document, slotId, stamp, nowMillis, Reason.PERIODIC);
+        long prevAttempt = lastAttemptMillisBySlot.getOrDefault(slotId, 0L);
+        if (prevAttempt > 0 && nowMillis - prevAttempt < intervalMillis) return false;
+
+        boolean hasFailedAttempt = consecutiveFailuresBySlot.getOrDefault(slotId, 0) > 0;
+        QuickStateKey quick = quickKeyOf(document, editGeneration);
+        if (!hasFailedAttempt && prevAttempt > 0 && quick.equals(lastIdleKeyBySlot.get(slotId))) {
+            // Nothing changed since the last full check and no failed write needs retrying: O(1) exit.
+            return false;
+        }
+        if (!document.isModified()) {
+            lastIdleKeyBySlot.put(slotId, quick);
+            lastAttemptMillisBySlot.put(slotId, nowMillis);
+            return false;
+        }
+        SnapshotStamp stamp = stampOf(document, editGeneration, quick);
+        if (!hasFailedAttempt && stamp.equals(lastStampBySlot.get(slotId)) && lastAutosaveMillisBySlot.getOrDefault(slotId, 0L) > 0) {
+            lastIdleKeyBySlot.put(slotId, quick);
+            lastAttemptMillisBySlot.put(slotId, nowMillis);
+            return false;
+        }
+        return submitAutosave(document, slotId, stamp, quick, objectPalette, nowMillis, Reason.PERIODIC);
     }
 
     /** Captures an immediate off-thread recovery autosave right before launching a playtest. */
     public boolean autosaveBeforePlaytest(EditorProjectDocument document, int editGeneration, long nowMillis) {
+        return autosaveBeforePlaytest(document, editGeneration, nowMillis, null);
+    }
+
+    public boolean autosaveBeforePlaytest(
+            EditorProjectDocument document, int editGeneration, long nowMillis, EditorStockObjectPalette objectPalette) {
         if (document == null || !document.isModified()) return false;
         String slotId = slotIdFor(document);
-        return submitAutosave(document, slotId, stampOf(document, editGeneration), nowMillis, Reason.PRE_PLAYTEST);
+        QuickStateKey quick = quickKeyOf(document, editGeneration);
+        return submitAutosave(document, slotId, stampOf(document, editGeneration, quick), quick,
+                objectPalette, nowMillis, Reason.PRE_PLAYTEST);
     }
 
     /**
@@ -198,24 +305,48 @@ public final class ProjectSafetyService implements AutoCloseable {
         // What is still being written came earlier, so its time cannot be taken for this one's.
         flush();
         long stamp = Math.max(nowMillis, lastCompletedAutosaveMillis + 1);
-        submitAutosave(document, slotIdFor(document), stampOf(document, 0), stamp, Reason.PERIODIC);
+        QuickStateKey quick = quickKeyOf(document, 0);
+        submitAutosave(document, slotIdFor(document), stampOf(document, 0, quick), quick, null, stamp, Reason.PERIODIC);
         flush();
         return lastCompletedAutosaveMillis == stamp;
     }
 
     private boolean submitAutosave(
-            EditorProjectDocument document, String slotId, SnapshotStamp stamp, long nowMillis, Reason reason) {
+            EditorProjectDocument document,
+            String slotId,
+            SnapshotStamp stamp,
+            QuickStateKey quick,
+            EditorStockObjectPalette objectPalette,
+            long nowMillis,
+            Reason reason) {
         EditorProjectStore.Snapshot snapshot = EditorProjectStore.captureSnapshot(document);
-        lastAutosaveMillisBySlot.put(slotId, nowMillis);
-        lastStampBySlot.put(slotId, stamp);
-        pendingBySlot.put(slotId, new PendingWrite(slotId, snapshot, nowMillis, reason));
+        ownedSlots.add(slotId);
+        lastAttemptMillisBySlot.put(slotId, nowMillis);
+        lastIdleKeyBySlot.remove(slotId);
+        pendingBySlot.put(slotId, new PendingWrite(slotId, stamp, snapshot, objectPalette, nowMillis, reason));
         scheduleDrain();
         return true;
     }
 
-    private static SnapshotStamp stampOf(EditorProjectDocument doc, int editGeneration) {
+    private static QuickStateKey quickKeyOf(EditorProjectDocument doc, int editGeneration) {
         var level = doc.level();
-        var map = level.getMap();
+        return new QuickStateKey(
+                editGeneration,
+                doc.metadata(),
+                doc.media(),
+                doc.creations(),
+                doc.looks(),
+                doc.shelf(),
+                doc.importedPatternSlots().cardinality(),
+                level.getObjects().size(),
+                level.getObjects().hashCode(),
+                level.getRings().size(),
+                level.getRings().hashCode(),
+                doc.originPath());
+    }
+
+    private static SnapshotStamp stampOf(EditorProjectDocument doc, int editGeneration, QuickStateKey quick) {
+        var map = doc.level().getMap();
         int digest = 1;
         int layers = Math.min(2, map.getLayerCount());
         int w = map.getWidth(), h = map.getHeight();
@@ -228,16 +359,18 @@ public final class ProjectSafetyService implements AutoCloseable {
         }
         return new SnapshotStamp(
                 editGeneration,
-                doc.metadata(),
-                doc.media(),
-                doc.creations(),
-                doc.looks(),
-                doc.shelf(),
-                doc.importedPatternSlots().cardinality(),
-                level.getObjects().size(),
-                level.getRings().size(),
+                quick.metadata(),
+                quick.media(),
+                quick.creations(),
+                quick.looks(),
+                quick.shelf(),
+                quick.importedTileCount(),
+                quick.objectCount(),
+                quick.objectHash(),
+                quick.ringCount(),
+                quick.ringHash(),
                 digest,
-                doc.originPath());
+                quick.originPath());
     }
 
     private void scheduleDrain() {
@@ -269,10 +402,9 @@ public final class ProjectSafetyService implements AutoCloseable {
             Path thumbTarget = slotDir.resolve(RECOVERY_THUMB);
             Path metaTarget = slotDir.resolve(RECOVERY_META);
 
+            // 1. Write the recovery payload and its manifest BEFORE rendering the thumbnail so a
+            // thumbnail failure can never hide a valid recovery copy.
             store.saveSnapshot(projTarget, write.snapshot());
-            PixelImage thumb = ProjectThumbnailRenderer.render(
-                    write.snapshot().metadata(), write.snapshot().level(), write.snapshot().creations());
-            ProjectThumbnailRenderer.writePngAtomic(thumbTarget, thumb);
 
             RecoveryManifest manifest = new RecoveryManifest(
                     write.slotId(),
@@ -288,9 +420,24 @@ public final class ProjectSafetyService implements AutoCloseable {
             } finally {
                 Files.deleteIfExists(tmpMeta);
             }
+
+            // 2. Record success ONLY once the recovery project and manifest are safely on disk.
+            lastStampBySlot.put(write.slotId(), write.stamp());
+            lastAutosaveMillisBySlot.put(write.slotId(), write.timestampMillis());
+            consecutiveFailuresBySlot.remove(write.slotId());
+            failureNoticePending.set(false);
             lastCompletedAutosaveMillis = write.timestampMillis();
-        } catch (IOException | IllegalArgumentException failure) {
-            LOGGER.warning("Editor autosave skipped: " + failure.getMessage());
+
+            // 3. Render thumbnail best-effort; failure never invalidates the recovery bundle.
+            try {
+                thumbnailWriter.write(write.snapshot(), write.objectPalette(), thumbTarget);
+            } catch (IOException | IllegalArgumentException | IllegalStateException thumbFailure) {
+                LOGGER.warning("Editor autosave thumbnail skipped (recovery is safe): " + thumbFailure.getMessage());
+            }
+        } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
+            consecutiveFailuresBySlot.merge(write.slotId(), 1, Integer::sum);
+            failureNoticePending.set(true);
+            LOGGER.warning("Editor autosave failed (will retry): " + failure.getMessage());
         }
     }
 
@@ -364,6 +511,22 @@ public final class ProjectSafetyService implements AutoCloseable {
         }
     }
 
+    /** Returns the newest unrestored recovery associated with {@code projectFile}, if any. */
+    public Optional<RecoveryInfo> findRecoveryForPath(Path projectFile) {
+        if (projectFile == null) return Optional.empty();
+        Path abs = projectFile.toAbsolutePath().normalize();
+        String pathHash = hashPath(abs);
+        for (RecoveryInfo info : listRecoveries()) {
+            if (info.originalPath() != null && info.originalPath().toAbsolutePath().normalize().equals(abs)) {
+                return Optional.of(info);
+            }
+            if (pathHash.equals(info.slotId())) {
+                return Optional.of(info);
+            }
+        }
+        return Optional.empty();
+    }
+
     /** Restores the newest recovery snapshot as an unsaved working document preserving its origin folder. */
     public EditorProjectDocument restoreRecovery() throws IOException {
         RecoveryInfo info = findRecovery().orElseThrow(() -> new IOException("No recovery snapshot is available"));
@@ -374,20 +537,20 @@ public final class ProjectSafetyService implements AutoCloseable {
     public EditorProjectDocument restoreRecovery(RecoveryInfo info) throws IOException {
         Objects.requireNonNull(info, "info");
         EditorProjectDocument restored = store.openAsUnsaved(info.projectFile(), info.originalPath());
+        ownedSlots.add(info.slotId());
         restored.setRecoverySlotId(info.slotId());
         return restored;
     }
 
-    /** Clears ONLY {@code document}'s own recovery slot; other unrestored projects stay intact. */
+    /**
+     * Clears ONLY a recovery slot that THIS session wrote or restored for {@code document}.
+     * Never deletes an unrestored recovery left by a prior crashed session.
+     */
     public void clearRecoveryFor(EditorProjectDocument document) {
         if (document == null) return;
         String slotId = document.recoverySlotId();
-        if (slotId != null && !slotId.isBlank()) {
+        if (slotId != null && !slotId.isBlank() && ownedSlots.contains(slotId)) {
             clearRecoverySlot(slotId);
-        }
-        Path origin = document.originPath();
-        if (origin != null) {
-            clearRecoverySlot(hashPath(origin));
         }
     }
 
@@ -397,7 +560,11 @@ public final class ProjectSafetyService implements AutoCloseable {
         pendingBySlot.remove(slotId);
         flush();
         lastStampBySlot.remove(slotId);
+        lastIdleKeyBySlot.remove(slotId);
         lastAutosaveMillisBySlot.remove(slotId);
+        lastAttemptMillisBySlot.remove(slotId);
+        consecutiveFailuresBySlot.remove(slotId);
+        ownedSlots.remove(slotId);
         Path slotDir = recoverySlotDir(slotId);
         deleteQuietly(slotDir.resolve(RECOVERY_META));
         deleteQuietly(slotDir.resolve(RECOVERY_PROJECT));
@@ -410,7 +577,11 @@ public final class ProjectSafetyService implements AutoCloseable {
         pendingBySlot.clear();
         flush();
         lastStampBySlot.clear();
+        lastIdleKeyBySlot.clear();
         lastAutosaveMillisBySlot.clear();
+        lastAttemptMillisBySlot.clear();
+        consecutiveFailuresBySlot.clear();
+        ownedSlots.clear();
         for (RecoveryInfo info : listRecoveries()) {
             clearRecoverySlot(info.slotId());
         }
@@ -431,6 +602,10 @@ public final class ProjectSafetyService implements AutoCloseable {
      * together with a real thumbnail and a compact change summary relative to the previous version.
      */
     public void backupBeforeOverwrite(Path projectFile) {
+        backupBeforeOverwrite(projectFile, null);
+    }
+
+    public void backupBeforeOverwrite(Path projectFile, EditorStockObjectPalette objectPalette) {
         if (projectFile == null || !Files.isRegularFile(projectFile)) return;
         try {
             Path absProject = projectFile.toAbsolutePath().normalize();
@@ -456,7 +631,7 @@ public final class ProjectSafetyService implements AutoCloseable {
             try {
                 EditorProjectDocument archived = store.openAsUnsaved(dest, absProject);
                 PixelImage thumb = ProjectThumbnailRenderer.render(
-                        archived.metadata(), archived.level(), archived.creations());
+                        archived.metadata(), archived.level(), archived.creations(), objectPalette);
                 ProjectThumbnailRenderer.writePngAtomic(dir.resolve(stamp + ".thumb.png"), thumb);
 
                 int blocksChanged = 0, objectsChanged = 0, ringsChanged = 0, spritesChanged = 0;

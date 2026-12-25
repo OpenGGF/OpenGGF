@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "editor.canvas.error.cannot_copy_object": "One of these objects cannot be copied. Leave it out and try again.",
+  "editor.canvas.error.cannot_copy_object": "One of these can't be copied. Leave it out and try again.",
   "@editor.canvas.error.cannot_copy_object": {
     "description": "Level editor status: the selection holds a native object type the editor cannot create."
   },
@@ -493,7 +493,7 @@
       }
     }
   },
-  "editor.canvas.prompt.clear": "Clear",
+  "editor.canvas.prompt.clear": "Deselect",
   "@editor.canvas.prompt.clear": {
     "description": "Short label beside a key or gamepad button in the level editor. Selects nothing."
   },
@@ -662,11 +662,11 @@
   "@editor.canvas.error.nothing_to_stamp": {
     "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
   },
-  "editor.canvas.error.stamps_need_project": "Stamps are kept in a project. Choose Projects in the menu to make one",
+  "editor.canvas.error.stamps_need_project": "Stamps are kept in a project. Choose Projects and files in the menu to make one",
   "@editor.canvas.error.stamps_need_project": {
     "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
   },
-  "editor.canvas.error.no_stamps": "No stamps yet. Select terrain with F6, or some objects, then press K",
+  "editor.canvas.error.no_stamps": "No stamps yet. Select terrain with F6 or select some objects, then press K",
   "@editor.canvas.error.no_stamps": {
     "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
   },
@@ -899,7 +899,7 @@
   "@editor.canvas.status.full_view": {
     "description": "Level editor status after hiding the top bar, the hotbar and the button prompts. F is a key."
   },
-  "editor.canvas.status.full_view_pad": "Just the level. Hold both bumpers and press the lower button to bring the bars back",
+  "editor.canvas.status.full_view_pad": "Just the level. Hold both bumpers and press the bottom button to bring the bars back",
   "@editor.canvas.status.full_view_pad": {
     "description": "Level editor status after hiding the bars with a gamepad. The bumpers are the shoulder buttons."
   },
@@ -911,7 +911,7 @@
   "@editor.canvas.help.view": {
     "description": "Level editor help on the full-text page. F and Ctrl are keyboard keys, + and - too; wheel and middle-drag are mouse actions. The bars are the strips of buttons at the top and bottom of the screen. |"
   },
-  "editor.canvas.help.view_pad": "Hold both bumpers: the left stick moves the view, up and down zoom, and the lower button shows just the level without the bars.",
+  "editor.canvas.help.view_pad": "Hold both bumpers: the left stick moves the view, up and down zoom, and the bottom button shows just the level.",
   "@editor.canvas.help.view_pad": {
     "description": "Level editor help on the full-text page, for gamepad players. Bumpers are the shoulder buttons; up and down are the direction pad; the bars are the strips of buttons at the top and bottom of the screen. |"
   },
@@ -1016,5 +1016,154 @@
   "editor.canvas.plate.show_bars": "Show the bars",
   "@editor.canvas.plate.show_bars": {
     "description": "Button at the top of the level view while its bars are hidden. It appears when the mouse comes near and brings the bars back."
+  },
+  "editor.canvas.action.lock": "Lock or unlock",
+  "@editor.canvas.action.lock": {
+    "description": "Level editor command. Locks the selected objects and rings so they cannot be picked, moved or deleted, or unlocks the one under the cursor."
+  },
+  "editor.canvas.action.hide_objects": "Show or hide objects",
+  "@editor.canvas.action.hide_objects": {
+    "description": "Level editor command. Takes all placed objects out of sight while building, or shows them again. They stay in the level."
+  },
+  "editor.canvas.action.hide_rings": "Show or hide rings",
+  "@editor.canvas.action.hide_rings": {
+    "description": "Level editor command. Takes all rings out of sight while building, or shows them again. They stay in the level."
+  },
+  "editor.canvas.action.hide_marks": "Show or hide level marks",
+  "@editor.canvas.action.hide_marks": {
+    "description": "Level editor command. Level marks are the player's start, the camera limits and the water surface."
+  },
+  "editor.canvas.action.bring_back": "Show and unlock everything",
+  "@editor.canvas.action.bring_back": {
+    "description": "Level editor command. Ends all hiding and unlocks everything that is locked."
+  },
+  "editor.canvas.wheel.reach": "Hide or lock",
+  "@editor.canvas.wheel.reach": {
+    "description": "Entry on the level editor's round tool menu, and the title of the round menu it opens: hide kinds of things or lock single ones. Keep it short."
+  },
+  "editor.canvas.wheel.reach_detail": "while you build",
+  "@editor.canvas.wheel.reach_detail": {
+    "description": "Small second line under the menu entry Hide or lock."
+  },
+  "editor.canvas.wheel.lock": "Lock",
+  "@editor.canvas.wheel.lock": {
+    "description": "Entry on the round menu Hide or lock: the selected things can no longer be picked, moved or deleted. A verb. Keep it short."
+  },
+  "editor.canvas.wheel.lock_detail": "what is selected",
+  "@editor.canvas.wheel.lock_detail": {
+    "description": "Small second line under Lock: it acts on the selected things."
+  },
+  "editor.canvas.wheel.unlock": "Unlock",
+  "@editor.canvas.wheel.unlock": {
+    "description": "Entry on the round menu Hide or lock: the thing under the cursor can be edited again. A verb. Keep it short."
+  },
+  "editor.canvas.wheel.unlock_detail": "the thing here",
+  "@editor.canvas.wheel.unlock_detail": {
+    "description": "Small second line under Unlock: it acts on the thing under the cursor."
+  },
+  "editor.canvas.wheel.marks": "Level marks",
+  "@editor.canvas.wheel.marks": {
+    "description": "Entry on the round menu Hide or lock, beside Objects and Rings: the player's start, the camera limits and the water surface as drawn in the level editor."
+  },
+  "editor.canvas.wheel.shown": "shown",
+  "@editor.canvas.wheel.shown": {
+    "description": "Small second line under Objects, Rings or Level marks: this kind is visible now. Choosing it hides them."
+  },
+  "editor.canvas.wheel.hidden": "hidden",
+  "@editor.canvas.wheel.hidden": {
+    "description": "Small second line under Objects, Rings or Level marks: this kind is hidden now. Choosing it shows them again."
+  },
+  "editor.canvas.wheel.bring_back": "Show all",
+  "@editor.canvas.wheel.bring_back": {
+    "description": "Entry on the round menu Hide or lock: shows everything hidden and unlocks everything locked. Keep it short."
+  },
+  "editor.canvas.wheel.bring_back_detail": "and unlock",
+  "@editor.canvas.wheel.bring_back_detail": {
+    "description": "Small second line under Show all: it also unlocks everything."
+  },
+  "editor.canvas.status.locked": "{count, plural, one {Locked until you unlock it} other {Locked # things until you unlock them}}",
+  "@editor.canvas.status.locked": {
+    "description": "Level editor status after locking objects or rings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.unlocked": "{count, plural, one {Unlocked} other {Unlocked #}}",
+  "@editor.canvas.status.unlocked": {
+    "description": "Level editor status after unlocking objects or rings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.hidden": "Hidden here, but still in the level",
+  "@editor.canvas.status.hidden": {
+    "description": "Level editor status after hiding objects, rings or level marks. Only the editor stops drawing them; players still see them."
+  },
+  "editor.canvas.status.shown_again": "Shown again",
+  "@editor.canvas.status.shown_again": {
+    "description": "Level editor status after showing objects, rings or level marks that were hidden."
+  },
+  "editor.canvas.status.everything_back": "Everything is shown and unlocked",
+  "@editor.canvas.status.everything_back": {
+    "description": "Level editor status after ending all hiding and locking."
+  },
+  "editor.canvas.status.nothing_put_away": "Nothing is hidden or locked",
+  "@editor.canvas.status.nothing_put_away": {
+    "description": "Level editor status when everything is asked back but nothing was hidden or locked."
+  },
+  "editor.canvas.error.nothing_to_lock": "Nothing to lock. Point at an object or ring first.",
+  "@editor.canvas.error.nothing_to_lock": {
+    "description": "Level editor status when the lock command has nothing to act on."
+  },
+  "editor.canvas.about.locked": "{name} is locked.",
+  "@editor.canvas.about.locked": {
+    "description": "Shown when the cursor is on a locked object or ring, and when a command cannot act on it. The name is the thing's own name, such as Spring.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.hint.unlock": "Ctrl+L unlocks it.",
+  "@editor.canvas.hint.unlock": {
+    "description": "Follows '{name} is locked.' on the same line. Ctrl+L is a key combination; keep it."
+  },
+  "editor.canvas.hint.unlock_pad": "Unlock it with Tools, then Hide or lock.",
+  "@editor.canvas.hint.unlock_pad": {
+    "description": "Follows '{name} is locked.' on the same line when a gamepad is used. Tools is the round tool menu; Hide or lock is the entry in it."
+  },
+  "editor.canvas.limits.hidden": "Hidden: {kinds}.",
+  "@editor.canvas.limits.hidden": {
+    "description": "Explains the sign in the level editor's top bar. The kinds are a list such as Objects, Rings.",
+    "placeholders": {
+      "kinds": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.limits.locked": "{count, plural, one {1 thing is locked.} other {# things are locked.}}",
+  "@editor.canvas.limits.locked": {
+    "description": "Explains the sign in the level editor's top bar. Things are objects and rings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.limits.click": "Click to show and unlock everything.",
+  "@editor.canvas.limits.click": {
+    "description": "Follows what is hidden or locked while the mouse is on the sign in the level editor's top bar."
+  },
+  "editor.canvas.help.reach": "X: hide objects, rings or level marks, or lock what is selected. Ctrl+L: lock or unlock. Ctrl+Shift+L: show and unlock everything.",
+  "@editor.canvas.help.reach": {
+    "description": "Help page of the level editor with a keyboard. W, Ctrl+L and Ctrl+Shift+L are keys; keep them."
+  },
+  "editor.canvas.help.reach_pad": "Tools, then Hide or lock: hide objects, rings or level marks, lock what is selected, or show and unlock everything.",
+  "@editor.canvas.help.reach_pad": {
+    "description": "Help page of the level editor with a gamepad. Tools is the round tool menu; Hide or lock is the entry in it."
   }
 }

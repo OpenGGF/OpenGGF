@@ -98,8 +98,17 @@ public interface EditorWindowChrome extends AutoCloseable {
     /** The computer's own windows for finding files; null leaves that to the engine's pages. */
     default FileDialogs fileDialogs() { return null; }
 
+    /** Shows the whole level at once; false when this chrome has no page for it. */
+    default boolean showOverview() { return false; }
+
     /** Commit any edit in progress, e.g. before undo or save. */
     default void finishPendingEdits() { }
+
+    /** True when the chrome runs page-aware welcome/autosave ticks inside {@link #update}. */
+    default boolean ownsWelcomeTick() { return false; }
+
+    /** True while a drawing or painting stroke is in progress so autosave waits for release. */
+    default boolean isStroking() { return false; }
 
     /**
      * True when the chrome reads the gamepads itself; while it is active the engine's Genesis and

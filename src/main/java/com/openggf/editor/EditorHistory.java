@@ -11,7 +11,7 @@ public final class EditorHistory {
     private boolean running;
 
     /** Goes up with every edit, undo and redo. */
-    int revision() { return revision; }
+    public int revision() { return revision; }
 
     public void execute(EditorCommand command) {
         EditorCommand nonNullCommand = Objects.requireNonNull(command, "command");

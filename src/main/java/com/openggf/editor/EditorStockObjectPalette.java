@@ -47,8 +47,18 @@ public final class EditorStockObjectPalette {
     /** Where the creator's own sprites begin in {@link #entries()}. */
     public int ownSprites() { return own; }
 
-    /** Whether this can be chosen: not the unnamed record behind every sprite, nor one since deleted. */
+    /** The game's objects this level has no pictures for. */
+    private final java.util.BitSet unseen = new java.util.BitSet();
+
+    /** Offers only those of the game's objects that can be seen in the level. */
+    void offerOnly(java.util.function.Predicate<ObjectSpawn> seen) {
+        unseen.clear();
+        for (Entry entry : entries) if (entry.stockObjectId() != null && !seen.test(previewSpawn(entry, 0, 0))) unseen.set(entry.stockObjectId());
+    }
+
+    /** Whether this can be chosen: not the unnamed record behind every sprite, nor one since deleted, nor what would not show. */
     public boolean offers(Entry entry) {
+        if (entry.stockObjectId() != null) return !unseen.get(entry.stockObjectId());
         return entry.creationId() == null ? !CREATION.equals(entry.objectKey()) : sprites.find(entry.creationId()) != null;
     }
 
@@ -139,9 +149,11 @@ public final class EditorStockObjectPalette {
     /** Whether the game's own registry declares this object a badnik or a boss in {@code zone}. */
     public boolean isEnemy(Entry entry, int zone) {
         if (entry.creationId() != null) return offers(entry) && sprites.find(entry.creationId()).behaviour() instanceof com.openggf.level.objects.creation.CreationBehaviour.Enemy;
-        if (entry.stockObjectId() == null) return false;
+        return entry.stockObjectId() != null && isEnemy(registry, entry.stockObjectId(), zone, 0);
+    }
+    public static boolean isEnemy(ObjectRegistry registry, int objectId, int zone, int act) {
         var role = com.openggf.level.objects.ObjectRegistryCatalog.entry(registry,
-                new com.openggf.level.objects.ObjectRegistryCatalog.Context(zone, 0), entry.stockObjectId()).semantics().role();
+                new com.openggf.level.objects.ObjectRegistryCatalog.Context(zone, act), objectId).semantics().role();
         return role == com.openggf.level.objects.ObjectRegistryCatalog.Role.BADNIK || role == com.openggf.level.objects.ObjectRegistryCatalog.Role.BOSS;
     }
     /** Query-only: previews never execute registry factories or gameplay initialization. */
