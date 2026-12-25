@@ -381,10 +381,17 @@ public final class EditorProjectWorkspace {
     }
 
     public record SettingRow(String label, String value) { }
+    /** The name of the background the open project has. */
+    public String backgroundLabel() {
+        var background = requireDocument().metadata().settings().background();
+        if (background == null) return UiMessages.text("editor.editor_project_workspace.flat_1azkp");
+        return backgroundOptions().stream().filter(option -> option.source().equals(background)).map(this::backgroundName).findFirst()
+                .orElse(UiMessages.text("editor.menu.editor_project_workspace.unavailable_source"));
+    }
+
     public List<SettingRow> settingsRows() {
         var settings = requireDocument().metadata().settings();
-        String background = (settings.background() == null ? UiMessages.text("editor.editor_project_workspace.flat_1azkp") : backgroundOptions().stream().filter(option -> option.source().equals(settings.background())).map(this::backgroundName).findFirst().orElse(UiMessages.text("editor.menu.editor_project_workspace.unavailable_source")));
-        var rows = new java.util.ArrayList<>(List.of(new SettingRow(UiMessages.text("editor.editor_project_workspace.background_axpbv2"), background),
+        var rows = new java.util.ArrayList<>(List.of(new SettingRow(UiMessages.text("editor.editor_project_workspace.background_axpbv2"), backgroundLabel()),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.liquid_11n8b4s"), (settings.waterHeight() == null ? UiMessages.text("editor.editor_project_workspace.off_1p3j") : UiMessages.text("editor.editor_project_workspace.water_1dmhvb"))),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.water_height_1lbg5tc"), (settings.waterHeight() == null ? UiMessages.text("editor.editor_project_workspace.disabled_5jsqzg") : settings.waterHeight().toString())),
                 new SettingRow(UiMessages.text("editor.editor_project_workspace.allowed_team_1v8wstx"), EditorLevelTeams.label(settings.team()))));

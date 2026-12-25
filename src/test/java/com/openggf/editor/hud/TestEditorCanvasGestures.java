@@ -443,11 +443,11 @@ class TestEditorCanvasGestures extends EditorCanvasTestBase {
         assertEquals(2, before.size());
         chord(GLFW_KEY_LEFT_CONTROL, GLFW_KEY_L);
         controller.selectPlacements(com.openggf.editor.selection.PlacementSelection.ofObject(before.getFirst().layoutIndex()));
-        assertThrows(IllegalArgumentException.class, () -> controller.setSelectedGizmoProperty("twoWay", true));
+        assertThrows(IllegalArgumentException.class, () -> controller.setSelectedGizmoProperty("twoWay", false));
         assertEquals(before, objects());
         controller.reach().bringBack();
         controller.selectPlacements(com.openggf.editor.selection.PlacementSelection.ofObject(before.getFirst().layoutIndex()));
-        controller.setSelectedGizmoProperty("twoWay", true);
+        controller.setSelectedGizmoProperty("twoWay", false);
         assertNotEquals(before, objects());
     }
 

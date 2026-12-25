@@ -1545,6 +1545,13 @@ public final class LevelEditorController {
     public void toggleDescriptorHFlip() { editDescriptorFlag(0); }
     public void toggleDescriptorVFlip() { editDescriptorFlag(1); }
     public void cyclePatternPalette() { editDescriptorFlag(2); }
+    /** Gives the chosen pattern one of the four palette lines, as one thing to undo. */
+    public void setPatternPalette(int line) {
+        if (depth != EditorHierarchyDepth.CHUNK) { cyclePatternPalette(); return; }
+        finishPendingEdits();
+        int cell = selectedChunkCellY * 2 + selectedChunkCellX;
+        editLocalComposition(null, state -> state[cell] = state[cell] & ~0x6000 | (line & 3) << 13);
+    }
     public void togglePatternPriority() { editDescriptorFlag(3); }
     private void editDescriptorFlag(int property) {
         finishPendingEdits();
