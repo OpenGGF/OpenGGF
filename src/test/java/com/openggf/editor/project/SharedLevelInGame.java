@@ -3,8 +3,10 @@ package com.openggf.editor.project;
 import com.openggf.Engine;
 import com.openggf.LiveEngineScript;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.RomIdentity;
 import com.openggf.desktop.DesktopWorker;
+import com.openggf.editor.share.LevelShareService;
 import com.openggf.game.*;
 import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.isolation.SessionClient;
@@ -51,22 +53,142 @@ class SharedLevelInGame {
     void aBundleIsPlayedFromTheModsScreenAndLeavesTheGameAlone(GameId id) throws Exception {
         File rom = rom(id);
         installSwitchedOff(id);
-        LiveEngineScript.play(data, 1280, 720, config -> {
-            config.setConfigValue(switch (id) {
-                case S1 -> SonicConfiguration.SONIC_1_ROM;
-                case S2 -> SonicConfiguration.SONIC_2_ROM;
-                default -> SonicConfiguration.SONIC_3K_ROM;
-            }, rom.getAbsolutePath());
-            config.setConfigValue(SonicConfiguration.SHOW_LEGAL_DISCLAIMER_ON_STARTUP, false);
-            config.setConfigValue(SonicConfiguration.MASTER_TITLE_SCREEN_ON_STARTUP, true);
-            config.setConfigValue(SonicConfiguration.SETUP_GUIDE, "done");
-            config.setConfigValue(SonicConfiguration.TITLE_SCREEN_ON_STARTUP, false);
-            config.setConfigValue(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
-            config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS, true);
-            config.setConfigValue(SonicConfiguration.LIVE_REWIND_ENABLED, true);
-            config.setConfigValue(SonicConfiguration.LIVE_REWIND_KEY, GLFW_KEY_R);
-            config.setConfigValue(SonicConfiguration.AUDIO_MUSIC_VOLUME, 0);
-        }, engine -> { live = engine; script(id); });
+        LiveEngineScript.play(data, 1280, 720, config -> configure(config, id, rom), engine -> { live = engine; script(id); });
+    }
+
+    private static void configure(SonicConfigurationService config, GameId id, File rom) {
+        config.setConfigValue(switch (id) {
+            case S1 -> SonicConfiguration.SONIC_1_ROM;
+            case S2 -> SonicConfiguration.SONIC_2_ROM;
+            default -> SonicConfiguration.SONIC_3K_ROM;
+        }, rom.getAbsolutePath());
+        config.setConfigValue(SonicConfiguration.SHOW_LEGAL_DISCLAIMER_ON_STARTUP, false);
+        config.setConfigValue(SonicConfiguration.MASTER_TITLE_SCREEN_ON_STARTUP, true);
+        config.setConfigValue(SonicConfiguration.SETUP_GUIDE, "done");
+        config.setConfigValue(SonicConfiguration.TITLE_SCREEN_ON_STARTUP, false);
+        config.setConfigValue(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
+        config.setConfigValue(SonicConfiguration.S3K_SKIP_INTROS, true);
+        config.setConfigValue(SonicConfiguration.LIVE_REWIND_ENABLED, true);
+        config.setConfigValue(SonicConfiguration.LIVE_REWIND_KEY, GLFW_KEY_R);
+        config.setConfigValue(SonicConfiguration.AUDIO_MUSIC_VOLUME, 0);
+    }
+
+    /**
+     * The build that players have never opens a file from somebody else. There the levels run in a second process,
+     * and they do here: a dropped file, the library and the editor's finished file. Only the sandbox of the
+     * operating system around that process is missing.
+     */
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void thePlayersBuildPlaysAFriendsFileInAnotherProcess(GameId id) throws Exception {
+        File rom = rom(id);
+        var module = GameModuleRegistry.createStockModule(id);
+        Path drop = Files.createDirectories(data.resolve("drop")), bundle = drop.resolve("bundle.jar");
+        var files = List.of(drop.resolve("one.ogfproject"), drop.resolve("two.ogfproject"));
+        for (Path file : files) new EditorProjectStore().save(file, act(id));
+        var sharing = new LevelShareService();
+        sharing.shareBundle(files, new LevelShareService.ShareRequest("My bundle", "A friend", "Two short levels", true, bundle), module);
+        var document = act(id);
+        var finished = sharing.shareLevel(document, new LevelShareService.ShareRequest("My level", "Me", "One level", true,
+                drop.resolve("level.jar")), module);
+        LiveEngineScript.play(data, 1280, 720, () -> new WorkerProcess(data.resolve("worker.log")), config -> configure(config, id, rom),
+                engine -> { live = engine; playerScript(id, bundle, document, finished); });
+    }
+
+    private void playerScript(GameId id, Path bundle, EditorProjectDocument document, LevelShareService.ShareResult finished) throws Exception {
+        var page = live.importPage();
+        reach("the title", 600, () -> mode() == GameMode.MASTER_TITLE_SCREEN);
+        live.frames(120);
+        var title = live.engine().getMasterTitleScreen();
+        String chosen = title.getSelectedGameId();
+        live.drop(bundle);
+        reach("the page of the file", 3000, () -> page.isOpen() && !page.busy());
+        picture(id, "player-dropped");
+        assertNull(page.error());
+        live.tap(GLFW_KEY_ENTER);
+        reach("the first level", 3000, () -> page.session() != null && page.session().playing());
+        live.frames(200);
+        picture(id, "player-level");
+        live.hold(GLFW_KEY_RIGHT);
+        reach("the end of the bundle", 3600, () -> !page.isOpen());
+        live.frames(60);
+        live.release(GLFW_KEY_RIGHT);
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, mode());
+        live.frames(30);
+        assertEquals(chosen, title.getSelectedGameId(), "running to the goal does not choose another game");
+        picture(id, "player-title-again");
+
+        String kept;
+        try (var library = Files.list(data.resolve("isolated-imports"))) {
+            kept = library.map(file -> file.getFileName().toString()).filter(name -> name.endsWith(".jar")).findFirst().orElseThrow();
+        }
+        live.inEngine(() -> TitleContentImportAccess.showInMods(title, kept));
+        live.frames(60);
+        picture(id, "player-mods");
+        live.tap(GLFW_KEY_ENTER);
+        picture(id, "player-mods-level");
+        live.tap(GLFW_KEY_ENTER);
+        reach("the level from the library", 3000, title::playingIsolatedSession);
+        live.frames(60);
+        live.tap(GLFW_KEY_ESCAPE);
+        picture(id, "player-paused");
+        assertFalse(title.playingIsolatedSession());
+        live.tap(GLFW_KEY_DOWN);
+        live.tap(GLFW_KEY_ENTER);
+        live.frames(30);
+        picture(id, "player-left");
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, mode());
+
+        var workspace = live.engine().getEditorProjectWorkspace();
+        live.inEngine(() -> workspace.openProject(document));
+        reach("the editor", 600, () -> mode() == GameMode.EDITOR);
+        live.tap(GLFW_KEY_TAB, GLFW_KEY_LEFT_SHIFT);
+        reach("the test play", 900, () -> mode() == GameMode.LEVEL && player() != null && !player().getAir() && !player().isControlLocked());
+        picture(id, "player-test-play");
+        live.hold(GLFW_KEY_RIGHT);
+        reach("the editor after the goal", 1800, () -> mode() == GameMode.EDITOR);
+        live.release(GLFW_KEY_RIGHT);
+        live.frames(5);
+        assertSame(document, workspace.document());
+
+        live.inEngine(() -> workspace.shareFlow().showShareResult(finished, false));
+        live.frames(5);
+        picture(id, "player-shared");
+        live.tap(GLFW_KEY_ENTER);
+        reach("the finished file", 3000, () -> page.session() != null && page.session().playing());
+        live.frames(60);
+        picture(id, "player-as-a-friend");
+        live.hold(GLFW_KEY_RIGHT);
+        reach("the end of the finished file", 3600, () -> !page.isOpen());
+        live.release(GLFW_KEY_RIGHT);
+        live.frames(30);
+        picture(id, "player-editor-again");
+        assertEquals(GameMode.EDITOR, mode());
+        assertSame(document, workspace.document());
+        assertTrue(workspace.menu().isOpen(), "the page of the finished file waits");
+        try (var library = Files.list(data.resolve("isolated-imports"))) {
+            assertEquals(2, library.count(), "a try does not add the level to the mods");
+        }
+    }
+
+    /** The packaged game's worker without its sandbox. */
+    private static final class WorkerProcess implements SessionTransport {
+        private final Process process;
+
+        private WorkerProcess(Path log) throws java.io.IOException {
+            process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx800m",
+                    "-cp", System.getProperty("java.class.path"), WorkerProcess.class.getName())
+                    .redirectError(ProcessBuilder.Redirect.appendTo(log.toFile())).start();
+        }
+
+        public static void main(String[] none) throws java.io.IOException {
+            var frames = new java.io.FileOutputStream(java.io.FileDescriptor.out);
+            System.setOut(System.err);
+            SessionWorker.run(new DesktopWorker(), System.in, frames);
+        }
+
+        @Override public InputStream input() { return process.getInputStream(); }
+        @Override public OutputStream output() { return process.getOutputStream(); }
+        @Override public void close() { process.destroyForcibly(); }
     }
 
     /**
@@ -95,7 +217,7 @@ class SharedLevelInGame {
                     try { requests.close(); answers.close(); } catch (java.io.IOException ignored) { }
                 }
             }, plan, null, null)) {
-                playSession(id, client);
+                playSession(client);
             } catch (Throwable failure) { problem.set(failure); }
         }, "session player");
         player.start();
@@ -108,20 +230,16 @@ class SharedLevelInGame {
         if (problem.get() != null) throw new AssertionError(problem.get());
     }
 
-    private void playSession(GameId id, SessionClient client) throws InterruptedException {
+    private void playSession(SessionClient client) throws InterruptedException {
         session = client;
-        SessionInput none = SessionInput.NONE, right = new SessionInput(8, 0, false, false, -1, -1, false, 0),
-                start = new SessionInput(128, 0, false, false, -1, -1, false, 0);
+        SessionInput none = SessionInput.NONE, right = new SessionInput(8, 0, false, false, -1, -1, false, 0);
         during(none, "the first level, with no title or menu before it", () -> client.acceptedFrames() > 0 && standing(0));
         during(right, "the second level", () -> standing(1));
-        during(right, "the session's own title", () -> title());
-        during(none, "the title at rest", 180);
-        during(start, "a press", 4);
-        if (id == GameId.S3K) { // The note that its support is in beta.
-            during(none, "the note", 30);
-            during(start, "Continue", 4);
+        for (long end = System.nanoTime() + 30_000_000_000L; client.state() == SessionClient.State.PLAYING; Thread.sleep(8)) {
+            assertTrue(System.nanoTime() < end, "The last level has no end");
+            client.update(right);
         }
-        during(none, "the levels again from their game's card", () -> standing(0));
+        assertEquals(SessionClient.State.CANCELLED, client.state(), "the session ends with the last level, and keeps nothing");
     }
 
     private SessionClient session;
@@ -138,11 +256,6 @@ class SharedLevelInGame {
         }
     }
 
-    private void during(SessionInput input, String what, int frames) throws InterruptedException {
-        long until = session.acceptedFrames() + frames;
-        during(input, what, () -> session.acceptedFrames() >= until);
-    }
-
     private void sessionPicture(String name) {
         var pixels = java.nio.ByteBuffer.allocateDirect(320 * 224 * 4);
         if (!session.copyLatest(pixels)) return;
@@ -154,8 +267,6 @@ class SharedLevelInGame {
         try { com.openggf.platform.image.PngCodec.write(Files.createDirectories(Path.of("target/shared-level-in-game")).resolve("session-" + name + ".png"), image); }
         catch (java.io.IOException unwritten) { throw new java.io.UncheckedIOException(unwritten); }
     }
-
-    private static boolean title() { return Engine.getInstance().getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN; }
 
     private static boolean standing(int act) {
         return Engine.getInstance() != null && Engine.getInstance().getCurrentGameMode() == GameMode.LEVEL && GameServices.levelOrNull() != null
