@@ -109,7 +109,8 @@ class SpriteStudioInGame {
         click("ground.shape");
         click("piece.HILL");
         var ground = studio().ground();
-        int column = (start.x() + 48 >> 4) - (ground.originX() >> 4), surface = ground(level().currentLevel(), start.x() + 96, Math.max(0, start.y() - 24));
+        // Far enough from Sonic to see him run up, and with its middle still on the page.
+        int column = Math.min((start.x() + 48 >> 4) - (ground.originX() >> 4), (hud().view.middleX() + 104 >> 4) - 4), surface = ground(level().currentLevel(), start.x() + 96, Math.max(0, start.y() - 24));
         int row = Math.round(surface / 16f) - 1, x = (column + 4) * 16, y = row * 16 + 8 - ground.originY();
         aim(x, y);
         live.frames(40);

@@ -13,7 +13,8 @@ public final class ModPaletteUsageValidator {
 
     private ModPaletteUsageValidator() {}
 
-    public static void validate(String ownerModId, ModZoneLevelData level) {
+    /** @param host colours the game itself puts there; art may use them without a claim */
+    public static void validate(String ownerModId, ModZoneLevelData level, IndexedPaletteUsage.HostColors host) {
         Objects.requireNonNull(ownerModId, "ownerModId");
         Objects.requireNonNull(level, "level");
         if (level.formatVersion() != 2) {
@@ -40,7 +41,7 @@ public final class ModPaletteUsageValidator {
         IndexedPaletteUsage.validate(new IndexedPaletteUsage.Input(
                 level.width(), level.height(), level.blockGridSide(), level.blockCount(),
                 level.chunkCount(), level.patternCount(), level::foregroundMap,
-                level::backgroundMap, level::paletteClaims), patterns, chunks, blocks,
+                level::backgroundMap, level::paletteClaims, host), patterns, chunks, blocks,
                 message -> invalid(ownerModId, message));
     }
 

@@ -33,6 +33,11 @@ final class S3kHudPaletteUseContract {
         return (RESERVED_COLOR_MASKS[paletteLine] & (1 << color)) != 0;
     }
 
+    /** A colour that ground may be drawn with although no creator can choose it: the score's, on the line both share. */
+    static boolean isShown(int paletteLine, int color) {
+        return paletteLine == 1 && isReserved(paletteLine, color);
+    }
+
     static int hostSegaWord(int paletteLine, int color) {
         if (paletteLine != 1 || !isReserved(paletteLine, color)) {
             throw new IllegalArgumentException(

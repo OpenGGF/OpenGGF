@@ -548,8 +548,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		levelEditorController.setModifiedStateSupplier(() -> editorProjects.document() != null
 				? editorProjects.document().isModified()
 				: levelEditorController.currentLevel() != null && levelEditorController.currentLevel().isModifiedSinceLastSave());
-		levelEditorController.setCanvasNavigationSupplier(() -> getCurrentGameMode() == GameMode.EDITOR
-				|| editorProjects.document() != null || shownEditorProject != null);
+		// The cursor may go anywhere on the level's map, not only where the camera does; also while the editor opens.
+		levelEditorController.setCanvasNavigationSupplier(() -> true);
 		this.stageplaySession = new com.openggf.stageplay.editor.StageplayEditorSession(
 				() -> editorProjectBaseModule != null ? editorProjectBaseModule : GameServices.module(), romManager, audioManager);
 		this.stageplay = new com.openggf.editor.stageplay.StageplayWorkspace(new com.openggf.editor.stageplay.StageplayWorkspace.Host() {
