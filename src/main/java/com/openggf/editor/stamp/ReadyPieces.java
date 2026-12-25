@@ -65,7 +65,7 @@ public final class ReadyPieces {
             var family = EditorStarterTemplates.objectFamily(module.getGameId(), level);
             var limits = ModZoneStockObjects.of(module);
             Predicate<ObjectSpawn> leftOut = object -> EditorStockObjectPalette.isEnemy(registry, object.objectId(), zone, act)
-                    || !limits.runsOutsideItsStage(family, object.objectId()) || !limits.isDrawnOutsideItsStage(object);
+                    || !limits.runsOutsideItsStage(family, object.objectId()) || !limits.isDrawnOutsideItsStage(family, object);
             found.replaceAll((place, piece) -> {
                 Stamp stamp = place.act() == act ? cut(level, place, leftOut) : null;
                 return stamp == null ? piece : new Piece(piece.kind(), piece.number(), act, stamp, solids(level, stamp));

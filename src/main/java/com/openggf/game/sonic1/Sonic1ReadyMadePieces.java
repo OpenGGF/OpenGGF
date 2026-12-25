@@ -3,6 +3,7 @@ package com.openggf.game.sonic1;
 import com.openggf.game.internal.ReadyMadePieces;
 
 import java.util.List;
+import java.util.Set;
 
 import static com.openggf.game.internal.ReadyMadePieces.Kind.*;
 
@@ -29,4 +30,9 @@ final class Sonic1ReadyMadePieces implements ReadyMadePieces {
     }
 
     private static Place first(Kind kind, int x, int y, int width, int height) { return new Place(kind, 0, x, y, width, height); }
+
+    @Override public Set<Integer> ground(int zone, int act) {
+        // Labyrinth: light blocks around dark ones, instead of the same light ones everywhere.
+        return zone == 3 ? Set.of(9, 10) : Set.of();
+    }
 }

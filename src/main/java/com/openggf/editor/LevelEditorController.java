@@ -299,9 +299,11 @@ public final class LevelEditorController {
     public boolean createsObject(int id) { return spawnFactory != null && spawnFactory.canCreateObject(id); }
 
     public boolean isPlaceableObject(EditorStockObjectPalette.Entry entry) {
-        return entry.objectKey() != null ? objectPalette == null || objectPalette.offers(entry)
-                : spawnFactory != null && spawnFactory.canCreateObject(entry.stockObjectId());
+        return (objectPalette == null || objectPalette.offers(entry)) && (entry.objectKey() != null || createsObject(entry.stockObjectId()));
     }
+
+    /** Leaves out of the object list what the level has no pictures for. Objects it already holds stay as they are. */
+    public void offerOnly(java.util.function.Predicate<ObjectSpawn> seen) { objectPalette().offerOnly(seen); }
 
     private final EditorPictures pictures = new EditorPictures(this);
     /** Opens the drawing behind things in the level. */
@@ -334,6 +336,12 @@ public final class LevelEditorController {
         if (!objectPalette().selectedIsKeyed()
                 && !requireSpawnFactory().canCreateObject(objectPalette().selectedObjectId())) {
             setStatus(UiMessages.text("editor.level_editor_controller.this_object_id_is_reserved_or_unsupported_choose_anothe_1ca2u00"));
+            MenuFeedback.emit(MenuFeedback.Cue.ERROR);
+            return;
+        }
+        var brush = objectPalette().entries().get(objectPalette().selectedIndex());
+        if (brush.stockObjectId() != null && !objectPalette().offers(brush)) {
+            setStatus(UiMessages.text("editor.ground.object.only_in_its_stage"));
             MenuFeedback.emit(MenuFeedback.Cue.ERROR);
             return;
         }

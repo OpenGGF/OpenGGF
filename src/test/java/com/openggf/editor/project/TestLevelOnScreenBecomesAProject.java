@@ -7,14 +7,18 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.editor.EditorCommand;
+import com.openggf.editor.EditorSpawnEditMode;
+import com.openggf.editor.LevelEditorController;
 import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.modzone.ModZoneStockObjects;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.StockGameDataSources;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Level;
 import com.openggf.game.LevelLoadMode;
@@ -66,6 +70,7 @@ class TestLevelOnScreenBecomesAProject {
         GameplaySessionFactory.attachManagers(session, EngineServices.current());
         var levels = session.getLevelManager();
         var made = new EnumMap<Adoption, Integer>(Adoption.class);
+        int unseen = 0;
         int bonusStages = game == GameId.S3K ? 13 : module.getZoneRegistry().getZoneCount();
         for (int zone = 0; zone < bonusStages; zone++)
             for (int act = 0; act < module.getZoneRegistry().getActCount(zone); act++) {
@@ -78,9 +83,41 @@ class TestLevelOnScreenBecomesAProject {
                 var project = workspace.document();
                 EditorProjectRuntimeModule.prepare(module, project, project.metadata().startX(), project.metadata().startY());
                 made.merge(adoption, 1, Integer::sum);
+                if (tellsWhatHasNoPicture(module, project)) unseen++;
                 workspace.close();
             }
         assertTrue(made.keySet().stream().anyMatch(kind -> kind != Adoption.FRESH), "no stage could be copied");
+        // Only Sonic 3 & Knuckles draws scenery with the tiles of its stage.
+        assertEquals(game == GameId.S3K, unseen > 0, "acts with such scenery: " + unseen);
+    }
+
+    /** A copied act keeps scenery that only shows in its own stage, the level check says so without holding the level back, and no more of it is offered. */
+    private static boolean tellsWhatHasNoPicture(GameModule module, EditorProjectDocument project) {
+        var stock = ModZoneStockObjects.of(module);
+        var family = project.metadata().objectZoneSet();
+        var held = project.level().getObjects().stream().filter(object -> !stock.isDrawnOutsideItsStage(family, object)).toList();
+        var said = EditorLevelCheck.check(project, module).findings().stream()
+                .filter(finding -> finding.code() == EditorLevelCheck.Code.OBJECTS_WITHOUT_PICTURE).toList();
+        assertEquals(held.isEmpty() ? 0 : 1, said.size());
+        if (held.isEmpty()) return false;
+        assertEquals(EditorLevelCheck.Severity.WARNING, said.getFirst().severity());
+        assertFalse(said.getFirst().affectsSharing());
+        assertEquals(held.getFirst().x(), said.getFirst().jumpX());
+
+        var controller = new LevelEditorController();
+        controller.attachLevel(project.level());
+        controller.configureSpawnEditing(module.createObjectRegistry(), module.getObjectPlacementEncoding());
+        controller.offerOnly(object -> stock.isDrawnOutsideItsStage(family, object));
+        controller.setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        int objects = project.level().getObjects().size();
+        controller.objectPalette().eyedrop(held.getFirst());
+        assertFalse(controller.isPlaceableObject(controller.objectPalette().entries().get(controller.objectPalette().selectedIndex())));
+        controller.placeObjectSpawnAtCursor();
+        assertEquals(objects, project.level().getObjects().size(), "it is not placed again");
+        controller.objectPalette().setObjectId(Sonic3kObjectIds.SPRING);
+        controller.placeObjectSpawnAtCursor();
+        assertEquals(objects + 1, project.level().getObjects().size(), "a spring still is");
+        return true;
     }
 
     private static final class OnScreen implements EditorProjectWorkspace.Host {

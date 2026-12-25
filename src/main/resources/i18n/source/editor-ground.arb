@@ -234,6 +234,38 @@
   "@editor.ground.piece.rings": {
     "description": "Name of a ready-made piece of a level in the editor's library, at most 32 characters. A few rings in the air."
   },
+  "editor.ground.object.only_in_its_stage": "This only shows in its own stage. Choose something else to place.",
+  "@editor.ground.object.only_in_its_stage": {
+    "description": "One-line help under the level view, after trying to place an object of the original game. The game draws it with the tiles of one stage, so it would have no picture in the creator's own level."
+  },
+  "editor.ground.check.no_picture_title": "No picture in this level: {things}",
+  "@editor.ground.check.no_picture_title": {
+    "description": "Level check finding title. The level holds objects of the original game that cannot be drawn properly here",
+    "placeholders": {
+      "things": {
+        "type": "String",
+        "example": "Still Sprite, Falling Log"
+      }
+    }
+  },
+  "editor.ground.check.no_picture_more_title": "No picture in this level: {things} and {count} more",
+  "@editor.ground.check.no_picture_more_title": {
+    "description": "As editor.ground.check.no_picture_title, when more kinds of objects have no picture than are named",
+    "placeholders": {
+      "things": {
+        "type": "String",
+        "example": "Still Sprite, Falling Log, Cork Floor"
+      },
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.ground.check.no_picture_guide": "The game draws these with the tiles of their own stage. In your level they show as a plain box or not at all. You can keep them or take them out.",
+  "@editor.ground.check.no_picture_guide": {
+    "description": "Level check guidance for objects of the original game that have no picture in a level of one's own. Nothing is broken and the level can still be shared"
+  },
   "editor.overview.title": "Whole level",
   "@editor.overview.title": {
     "description": "Whole-level map of the level editor. Its title, its command in the menu and the label of the button that opens it."

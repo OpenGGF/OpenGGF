@@ -4,7 +4,9 @@ import com.openggf.editor.terrain.GroundKit.Side;
 import com.openggf.editor.terrain.GroundKit.Slope;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static com.openggf.editor.terrain.GroundKit.EMPTY;
 
@@ -20,6 +22,8 @@ final class GroundShaper {
         boolean free(int x, int y);
         /** Steps between cells drawn with slopes become slopes. */
         boolean gentle(int x, int y);
+        /** Whether everything here is up to the brush. */
+        default boolean drawn(int x, int y) { return true; }
     }
 
     /** What a cell is for: two cells with the same job next to the same edges need no change. */
@@ -32,7 +36,7 @@ final class GroundShaper {
 
     private static final Role FILL = new Role(Job.FILL, false, 0, 0, 0, 0), NOTHING = new Role(Job.NOTHING, false, 0, 0, 0, 0);
     /** How far a change can be seen: a slope beside it may no longer have the room it had. */
-    static final int REACH_X = GroundKit.LONGEST_SLOPE + 20, REACH_Y = 24;
+    static final int REACH_X = GroundKit.LONGEST_SLOPE + 20, REACH_Y = 32;
     private static final int TALLEST = 16;
 
     private final GroundKit kit;
@@ -41,6 +45,8 @@ final class GroundShaper {
     private final int left, top, width, height;
     private final boolean[] ground;
     private final List<Slope> slopes = new ArrayList<>();
+    /** Blocks of the map that lie deep enough inside to show something else there, as far as anybody asked. */
+    private final Map<Long, Boolean> deep = new HashMap<>();
 
     /** Shapes the area from {@code x0, y0} to just before {@code x1, y1}. */
     GroundShaper(GroundKit kit, Site site, int x0, int y0, int x1, int y1) {
@@ -79,11 +85,23 @@ final class GroundShaper {
             return ground(x, y) && shell(x, y) ? kit.solid(slope.at(x, y)) : slope.at(x, y);
         }
         if (ground(x, y)) {
-            int word = word(role(x, y), x, y);
+            Role role = role(x, y);
+            int side = kit.act().side, bx = Math.floorDiv(x, side), by = Math.floorDiv(y, side);
+            int[] other = role.job == Job.FILL ? kit.instead(bx, by) : null;
+            if (other != null && deep.computeIfAbsent((long) by << 32 | bx & 0xFFFFFFFFL, ignored -> deep(bx * side, by * side, side)))
+                return other[(y - by * side) * side + x - bx * side];
+            int word = word(role, x, y);
             return shell(x, y) ? kit.solid(word) : word;
         }
         // What grows on the ground below.
         return ground(x, y + 1) && slopeAt(x, y + 1) == null ? growing(role(x, y + 1), x, y) : EMPTY;
+    }
+
+    /** Whether a whole block is nothing but the inside of drawn ground. */
+    private boolean deep(int x, int y, int side) {
+        for (int cy = y; cy < y + side; cy++) for (int cx = x; cx < x + side; cx++)
+            if (!ground(cx, cy) || shell(cx, cy) || slopeAt(cx, cy) != null || role(cx, cy).job != Job.FILL || !site.drawn(cx, cy)) return false;
+        return true;
     }
 
     private boolean open(int x, int y) { return !ground(x, y); }
@@ -132,6 +150,8 @@ final class GroundShaper {
         int depth = kit.depth(), soffit = kit.soffit(), wall = kit.wall();
         int up = run(x, y, 0, -1, depth), down = run(x, y, 0, 1, soffit), west = run(x, y, -1, 0, wall), east = run(x, y, 1, 0, wall);
         boolean surface = up < depth, underside = down < soffit && !(surface && up <= down);
+        // Thin ground keeps its whole surface unless the act has something else to show at the lower edge.
+        if (underside && surface && !kit.hasUnderside(y + down)) underside = false;
         if (underside) surface = false;
         boolean right = east < west;
         int in = Math.min(east, west), column = right ? x + east : x - west;
@@ -161,6 +181,7 @@ final class GroundShaper {
                 if (j > (below ? soffit : depth)) continue;
                 int dx = right ? 1 : -1, dy = below ? 1 : -1, cx = x + i * dx, cy = y + j * dy;
                 if (!open(cx, cy) || open(cx - dx, cy) || open(cx, cy - dy)) continue;
+                if (below && edge.job == Job.SURFACE && !kit.hasUnderside(cy - dy)) continue;
                 nearest = i + j;
                 best = new Role(below ? Job.INNER_BOTTOM : Job.INNER_TOP, right, cx - dx, cy - dy, i - 1, j - 1);
             }
