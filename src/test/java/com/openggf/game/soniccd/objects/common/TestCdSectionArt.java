@@ -21,6 +21,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
+import com.openggf.level.rings.LostRingObjectInstance;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
@@ -112,31 +113,46 @@ class TestCdSectionArt {
 
     /**
      * The zones' own objects draw the section the main loop chose: a camera that moves without a game step changes no
-     * sheet, and the next choice does.
+     * sheet, and the next choice does. Each stage here places an object of the zone's own whose art differs between
+     * sections. Stardust Speedway has no such stage, so its goal post stands for the zone.
      */
     @ParameterizedTest
-    @EnumSource(value = CdStagePayload.class, names = {"R31A", "R41A", "R51A", "R71A", "R81A"})
+    @EnumSource(value = CdStagePayload.class, names = {"R31A", "R42B", "R52B", "R71A", "R81A"})
     void aCameraMoveAloneChangesNoZoneObjectsArt(CdStagePayload payload) throws Exception {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
             var camera = GameServices.camera();
             var sonic = (com.openggf.sprites.playable.AbstractPlayableSprite) camera.getFocusedSprite();
             var runner = new HeadlessTestRunner(sonic);
-            for (int i = 0; i < 240 && ((CdLevel) GameServices.level().getCurrentLevel()).flags().ctrlLocked; i++) runner.stepIdleFrames(1);
-            var spawns = GameServices.level().getCurrentLevel().getObjects();
-            moveNear(runner, sonic, spawns.get(spawns.size() / 2));
+            var level = (CdLevel) GameServices.level().getCurrentLevel();
+            for (int i = 0; i < 240 && level.flags().ctrlLocked; i++) runner.stepIdleFrames(1);
+            var columns = new TreeMap<Integer, ObjectSpawn>();
+            for (var spawn : GameServices.level().getCurrentLevel().getObjects()) columns.putIfAbsent(spawn.x() / 512, spawn);
 
-            var sheets = drawnSheets();
-            boolean changes = false;
-            for (int cameraX : new int[] {0, camera.getMaxX()}) {
-                camera.setX((short) cameraX);
-                assertEquals(sheets, drawnSheets(), "camera at " + cameraX + ", but the level loop has not run");
+            // The whole stage, one screen of objects at a time, against the sections at both of its ends.
+            var differing = new TreeSet<String>();
+            for (var spawn : columns.values()) {
+                moveNear(runner, sonic, spawn);
+                var sheets = drawnSheets();
                 int chosen = art().section();
-                art().chooseSection(cameraX);
-                changes |= !sheets.equals(drawnSheets());
-                ((CdLevel) GameServices.level().getCurrentLevel()).flags().artSection = chosen;
+                for (int cameraX : new int[] {0, camera.getMaxX()}) {
+                    camera.setX((short) cameraX);
+                    assertEquals(sheets, drawnSheets(), "objects near " + spawn.x() + " with the camera at " + cameraX
+                            + ", but the level loop has not run");
+                    art().chooseSection(cameraX);
+                    var other = drawnSheets();
+                    for (int i = 0; i < sheets.size(); i++) if (!sheets.get(i).equals(other.get(i))) differing.add(sheets.get(i));
+                    level.flags().artSection = chosen;
+                }
             }
-            assertTrue(changes, "an object here draws a sheet that differs between sections: " + sheets);
+            String own = switch (payload.stage().zone()) {
+                case COLLISION_CHAOS -> "cd.ccz.";
+                case TIDAL_TEMPEST -> "cd.ttz.";
+                case QUARTZ_QUADRANT -> "cd.qqz.";
+                case METALLIC_MADNESS -> "cd.mmz.";
+                default -> CommonObjectArt.GOAL_POST;
+            };
+            assertTrue(differing.stream().anyMatch(key -> key.startsWith(own)), own + " sheets that differ between sections: " + differing);
         }
     }
 
@@ -236,8 +252,9 @@ class TestCdSectionArt {
             var captured = SpriteFrameCaptureInternalAccess.capture(() -> object.appendRenderCommands(new ArrayList<>()));
             for (var call : captured.calls()) {
                 if (!(call instanceof SpriteFrameCaptureInternalAccess.FrameCall frame)) continue;
-                // CdRing draws through RingManager.drawRingFrameAt, whose renderer is the ring manager's own.
-                sheets.add(object instanceof CdRing ? "ring manager" : sheetKey(art, frame, object));
+                // Rings, placed or dropped, ask the ring manager to draw them. It uses its own renderer and has no sections.
+                boolean ring = object instanceof CdRing || object instanceof LostRingObjectInstance;
+                sheets.add(ring ? "ring manager" : sheetKey(art, frame, object));
             }
         }
         return sheets;
