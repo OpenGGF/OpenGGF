@@ -17,6 +17,7 @@ import com.openggf.game.soniccd.objects.projector.ProjectorObjectCatalogue;
 import com.openggf.game.soniccd.objects.projector.ProjectorVariant;
 import com.openggf.game.soniccd.objects.shared.SharedObjectArt;
 import com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue;
+import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
@@ -192,14 +193,18 @@ class TestCdSectionArt {
             if (object.isDestroyed()) continue;
             var captured = SpriteFrameCaptureInternalAccess.capture(() -> object.appendRenderCommands(new ArrayList<>()));
             for (var call : captured.calls()) {
-                if (call instanceof SpriteFrameCaptureInternalAccess.FrameCall frame) sheets.add(sheetKey(art, frame));
+                if (!(call instanceof SpriteFrameCaptureInternalAccess.FrameCall frame)) continue;
+                // CdRing draws through RingManager.drawRingFrameAt, whose renderer is the ring manager's own.
+                sheets.add(object instanceof CdRing ? "ring manager" : sheetKey(art, frame, object));
             }
         }
         return sheets;
     }
 
-    private static String sheetKey(CdObjectArtProvider art, SpriteFrameCaptureInternalAccess.FrameCall frame) {
-        return art.getRendererKeys().stream().filter(k -> art.getRenderer(k) == frame.renderer()).findFirst().orElseThrow();
+    private static String sheetKey(CdObjectArtProvider art, SpriteFrameCaptureInternalAccess.FrameCall frame, ObjectInstance object) {
+        return art.getRendererKeys().stream().filter(k -> art.getRenderer(k) == frame.renderer()).findFirst()
+                .orElseThrow(() -> new AssertionError(object.getClass().getName() + " at " + object.getX() + "," + object.getY()
+                        + " draws frame " + frame.frameIndex() + " with a renderer that the stage's object art does not hold"));
     }
 
     /** The picture the live object asks the renderer for, from the object's own drawing call. */
@@ -211,7 +216,7 @@ class TestCdSectionArt {
             var captured = SpriteFrameCaptureInternalAccess.capture(() -> object.appendRenderCommands(new ArrayList<>()));
             for (var call : captured.calls()) {
                 if (!(call instanceof SpriteFrameCaptureInternalAccess.FrameCall frame)) continue;
-                pictures.add(picture(art.getSheet(sheetKey(art, frame)), frame.frameIndex()));
+                pictures.add(picture(art.getSheet(sheetKey(art, frame, object)), frame.frameIndex()));
             }
         }
         assertEquals(1, pictures.size(), idColumn + " pictures");
