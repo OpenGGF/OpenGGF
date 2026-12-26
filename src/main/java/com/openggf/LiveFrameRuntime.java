@@ -150,7 +150,13 @@ final class LiveFrameRuntime {
             // The anchor stays put, so the wait still counts toward the next service.
             if (now < pending.deadline()) return new Step(0, false, pending.deadline(), NO_REANCHOR);
             pendingPresent = null;
+            swapPacing.observeWake(now - pending.deadline());
             if (now < pending.nextTickDeadline()) {
+                if (!swapPacing.swapFits(now, pending.nextTickDeadline())) {
+                    // A late wake spent the time kept for the swap. Drop this picture, never the next service.
+                    skippedPictures++;
+                    return new Step(0, false, pending.nextTickDeadline(), NO_REANCHOR);
+                }
                 long returned = swap();
                 policy.observeSwap(returned);
                 swapPacing.observeSwap(returned, swapBlockedNanos);

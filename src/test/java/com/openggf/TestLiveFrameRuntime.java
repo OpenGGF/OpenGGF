@@ -1267,8 +1267,9 @@ class TestLiveFrameRuntime {
         int ticks, deviceServices;
         boolean focused = true, interpolation, capture;
         long extraWork, swapWait;
-        int slowWorkTick = -1, slowSwapTick = -1;
-        long slowWork, slowSwap;
+        int slowSwapTick = -1;
+        long slowSwap;
+        final java.util.Map<Integer, Long> slowWork = new java.util.HashMap<>();
         PictureSelection modulePicture;
         Object boundary = "start";
         final List<Long> returns = new ArrayList<>();
@@ -1289,7 +1290,7 @@ class TestLiveFrameRuntime {
             ticksAt.add(now);
             ticks++;
             now += extraWork + (ticks % 2 == 0 ? 2_000_000 : 500_000);
-            if (ticks == slowWorkTick) now += slowWork;
+            now += slowWork.getOrDefault(ticks, 0L);
             return true;
         }
         public PictureSelection modulePicture() { return modulePicture; }
@@ -1423,8 +1424,7 @@ class TestLiveFrameRuntime {
         var host = new MeasuredHost(60, 144, false);
         host.swapWait = 3_500_000;
         // One expensive update raises the work margin to where its hold plus a swap would cross the next service.
-        host.slowWorkTick = 130;
-        host.slowWork = 13_000_000;
+        host.slowWork.put(130, 13_000_000L);
         host.slowSwapTick = 133;
         host.slowSwap = 19_000_000;
         var runtime = new LiveFrameRuntime(host, () -> now);
@@ -1438,6 +1438,35 @@ class TestLiveFrameRuntime {
             if (i >= 130 && i <= 135) continue;
             assertEquals((long) Math.ceil((i + 1) * (double) SECOND / 60), host.ticksAt.get(i), "service " + i);
         }
+    }
+
+    @Test void aLateWakeFromAHoldGivesUpThePictureNotTheNextService() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        // A 12 ms update leaves under 1 ms spare around later holds; service 134 then needs almost two periods.
+        host.slowWork.put(130, 10_000_000L);
+        host.slowWork.put(134, 27_000_000L);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runtime.iterate();
+        boolean overslept = false;
+        int swapsBefore = 0;
+        while (now < 5 * SECOND) {
+            now = Math.max(now, last.wakeAtNanos());
+            boolean held = last.services() == 1 && !last.presented();
+            if (!overslept && host.ticks == 133 && held) {
+                overslept = true;
+                swapsBefore = host.returns.size();
+                now += 3_000_000;
+                last = runtime.iterate();
+                assertEquals(swapsBefore, host.returns.size(), "the swap no longer fits before the next service");
+                continue;
+            }
+            last = runtime.iterate();
+        }
+        assertTrue(overslept, "service 133 was held");
+        assertEquals((long) Math.ceil(134 * (double) SECOND / 60), host.ticksAt.get(133));
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+        assertTrue(host.requests.size() - host.returns.size() <= 2, "one dropped picture, and perhaps one still held");
     }
 
     @Test void aModuleBlendIsNeitherMeasuredNorHeld() {

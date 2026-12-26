@@ -469,8 +469,13 @@ sample from the last second. This empirical 100th percentile covers every recent
 observed cost. The runtime returns the hold deadline to the existing polling loop.
 Input polling and device service continue. The next iteration swaps without
 reserving another service. The hold also leaves room for the longest swap wait in the
-measurement window. A picture that cannot fit both before the next tick is shown at once,
-and a late wake services due input and audio before replacing the stale picture.
+measurement window and the latest wake from a hold in the last second. A picture that
+cannot fit them all before the next tick is shown at once. The swap reserve is checked
+again on waking: if a late wake has spent it, the picture is dropped and the next service
+starts on time. These reserves are measured, so a swap longer than any in the window can
+still run into the next service, and at an explicit rate that can cost one that an unheld
+picture would have kept. The longer wait then counts toward later holds.
+A wake past the next tick services due input and audio before replacing the stale picture.
 Focus, capture, interpolation, screenshots, configuration, and boundary changes
 cancel a pending hold. Capture draws and recording are never held. Interpolation
 keeps its existing behavior and is never disabled automatically.
@@ -504,7 +509,7 @@ swap models. This does not qualify the user's KDE Wayland displays.
 
 Ported from `05829196b9` to the 0.9 runtime. Load-shed interpolation, overdue recovery and
 batches that discarded wall time present at once and restart the measurement. Under `AUTO` or an
-explicit rate, a hold ends before the next service deadline and never spends its time.
+explicit rate, a hold ends before the next service deadline, with room for every recently observed swap.
 
 ## Speaker recovery validation — 2026-12-19
 
