@@ -45,7 +45,8 @@ final class WadFinder {
     }
 
     static WadFinder onThisComputer(Path working, Path userHome, Map<String, String> environment) {
-        String home = environment.getOrDefault("XDG_DATA_HOME", userHome.resolve(".local/share").toString());
+        String home = environment.get("XDG_DATA_HOME");
+        if (home == null || home.isEmpty()) home = userHome.resolve(".local/share").toString();
         return new WadFinder(working, environment, List.of(Path.of(home, "games/doom"), Path.of("/usr/local/share/games/doom"),
                 Path.of("/usr/local/share/doom"), Path.of("/usr/share/games/doom"), Path.of("/usr/share/doom")));
     }
