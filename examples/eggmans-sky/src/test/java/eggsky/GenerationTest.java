@@ -351,4 +351,22 @@ class GenerationTest {
         tickSurface(s, "updateEntities");
         assertEquals(1, game.player.statSonicRepelled);
     }
+
+    @Test void carvingRefreshesBothSidesOfTheCellBoundary() {
+        Game game = new ArtFixture().game();
+        game.newExpedition(42, 1, null);
+        var terrain = game.buildPlanet(0).terrain;
+        int size = terrain.blockSize();
+        for (int y = size; y < terrain.height(); y += size) {
+            if (!terrain.solid(0, y) || !terrain.solid(0, y - 1)) continue;
+            terrain.carve(0, y - 3, 11);
+            for (int dy : new int[]{-1, 0}) {
+                assertFalse(terrain.solid(0, y + dy));
+                var image = terrain.image(0, (y + dy) / size);
+                assertEquals(0, image.pixels()[((y + dy) % size) * size]);
+            }
+            return;
+        }
+        fail("fixture needs two adjacent solid cells");
+    }
 }
