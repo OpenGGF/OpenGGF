@@ -272,12 +272,16 @@ public final class Combat {
     private void runEnemyTurn() {
         phase = ENEMY_TURN;
         events.add(new CombatEvent.TurnStarted(turn, false));
-        for (Enemy e : List.copyOf(enemies)) {
+        List<Enemy> acting = List.copyOf(enemies);
+        // Clear the previous round before an ally can grant fresh Block.
+        for (Enemy e : acting) {
+            if (e.isPresent() && !retainsBlock(e)) {
+                e.setBlock(0);
+            }
+        }
+        for (Enemy e : acting) {
             if (!e.isPresent()) {
                 continue;
-            }
-            if (!retainsBlock(e)) {
-                e.setBlock(0);
             }
             for (Power p : e.powers()) {
                 p.atTurnStart(this);

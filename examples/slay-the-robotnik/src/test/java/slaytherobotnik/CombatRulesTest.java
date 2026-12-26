@@ -319,6 +319,19 @@ class CombatRulesTest {
     }
 
     @Test
+    void fortifyShieldsBothEggRobosUntilTheNextEnemyPhase() {
+        var guard = new SkySanctuary.EggRobo(new Rng(1), true);
+        var gunner = new SkySanctuary.EggRobo(new Rng(2), false);
+        Combat c = sonic().fight(guard, gunner);
+        c.endTurn();
+        assertEquals(30, guard.block());
+        assertEquals(30, gunner.block());
+        c.endTurn();
+        assertEquals(0, guard.block());
+        assertEquals(0, gunner.block());
+    }
+
+    @Test
     void rhinobotOpensWithACharge() {
         Harness h = sonic();
         AngelIsland.Rhinobot rhino = new AngelIsland.Rhinobot(new Rng(1));
