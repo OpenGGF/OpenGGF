@@ -29,10 +29,9 @@ final class LegacyTimeAttackSettings {
         if (storage == null || storage.list().contains(TimeAttackSettings.FILE_NAME)) return TimeAttackSettings.load(storage);
         TimeAttackSettings settings = new TimeAttackSettings();
         IOException brokenBackup = null;
-        for (String name : List.of("config.json", "config.yaml")) {
-            // The engine preserves original files before converting/replacing unknown settings.
-            List<Path> sources = backups(directory, name);
-            sources.add(directory.resolve(name));
+        // Both live formats outrank backups. YAML wins ties.
+        for (boolean live : new boolean[]{false, true}) for (String name : List.of("config.json", "config.yaml")) {
+            List<Path> sources = live ? List.of(directory.resolve(name)) : backups(directory, name);
             for (Path source : sources) {
                 if (!Files.isRegularFile(source)) continue;
                 byte[] bytes;
