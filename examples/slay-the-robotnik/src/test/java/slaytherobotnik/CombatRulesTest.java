@@ -10,11 +10,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import slaytherobotnik.content.AngelIsland;
 import slaytherobotnik.content.CommonCards;
+import slaytherobotnik.content.LaunchBase;
 import slaytherobotnik.content.Relics;
+import slaytherobotnik.content.SkySanctuary;
 import slaytherobotnik.content.SonicCards;
 import slaytherobotnik.content.TailsCards;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.Combat;
+import slaytherobotnik.core.DamageType;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.IntentKind;
 import slaytherobotnik.core.Powers;
@@ -22,6 +25,30 @@ import slaytherobotnik.core.Rng;
 
 /** The combat rules, checked against Slay the Spire's numbers. */
 class CombatRulesTest {
+
+    @Test
+    void bigArmEndsTheTurnOnTheTwelfthCard() {
+        var arm = new LaunchBase.BigArm();
+        Combat c = sonic().fight(arm);
+        c.gainEnergy(12);
+        for (int i = 0; i < 12; i++) {
+            assertEquals(1, c.turn());
+            assertTrue(c.playCard(Harness.give(c, SonicCards.SIDE_STEP), null));
+        }
+        assertEquals(2, c.turn());
+        assertEquals(2, arm.amount(Powers.STRENGTH));
+        assertEquals(0, arm.amount("lbz:grab"));
+    }
+
+    @Test
+    void ribotCommanderScalesDamageForTheCurrentTurn() {
+        var commander = new LaunchBase.RibotCommander(new Rng(2));
+        Combat fight = sonic().fight(commander);
+        assertTrue(fight.playCard(Harness.give(fight, SonicCards.SIDE_STEP), null));
+        assertEquals(11, fight.calculateDamage(commander, fight.player(), 10, DamageType.ATTACK));
+        fight.endTurn();
+        assertEquals(0, commander.amount("lbz:slow"));
+    }
 
     private static Harness sonic() {
         return new Harness("sonic").noRelics().deck(SonicCards.SIDE_STEP, SonicCards.SIDE_STEP, SonicCards.SIDE_STEP,
@@ -87,6 +114,29 @@ class CombatRulesTest {
     }
 
     @Test
+    void spinCycloneConsumesTheSneakerBonusAndRespectsItsLimit() {
+        Harness h = sonic().relic(Relics.RED_SNEAKERS);
+        assertTrue(h.run.addPotion(h.catalog.potion("potion:speed_shoes")));
+        TestDummy first = new TestDummy(100, 0);
+        Combat c = h.fight(first);
+        assertTrue(c.playCard(Harness.give(c, "sonic:spin_cyclone"), null));
+        assertEquals(80, first.hp());
+        assertTrue(c.usePotion(0, null));
+        assertTrue(c.playCard(Harness.give(c, SonicCards.HOMING_ATTACK), first));
+        assertEquals(74, first.hp());
+
+        TestDummy second = new TestDummy(100, 0);
+        Combat next = sonic().relic("relic:light_speed_shoes").fight(second);
+        for (int i = 0; i < 2; i++) {
+            assertTrue(next.playCard(Harness.give(next, SonicCards.HOMING_ATTACK), second));
+        }
+        assertEquals(82, second.hp());
+        assertEquals(2, next.comboCount(Harness.give(next, SonicCards.HOMING_ATTACK)));
+        assertTrue(next.playCard(Harness.give(next, "sonic:spin_cyclone"), null));
+        assertEquals(77, second.hp());
+    }
+
+    @Test
     void dexterityAndFrailModifyCardBlockOnly() {
         Harness h = sonic();
         Combat c = h.fight(new TestDummy(10, 0));
@@ -100,6 +150,16 @@ class CombatRulesTest {
         assertEquals(7 + 5, c.player().block(), "(5 + 2) * 0.75 floored = 5");
         c.gainBlock(c.player(), 4, null);
         assertEquals(16, c.player().block(), "non-card Block ignores Dexterity and Frail");
+    }
+
+    @Test
+    void blueShieldSurvivesOpeningTurnOnly() {
+        Combat c = sonic().relic("relic:blue_shield").fight(new TestDummy(25, 8));
+        int hp = c.player().hp();
+        assertEquals(10, c.player().block());
+        c.endTurn();
+        assertEquals(hp, c.player().hp());
+        assertEquals(0, c.player().block());
     }
 
     @Test
@@ -147,6 +207,26 @@ class CombatRulesTest {
         assertTrue(c.player().has(Powers.WEAK), "Weak 1 applied on the enemy turn is still there on your turn");
         c.endTurn();
         assertFalse(c.player().has(Powers.WEAK));
+    }
+
+    @Test
+    void invincibilityCapsFlameCraftThornsBeforeBlock() {
+        Harness h = new Harness("knuckles").noRelics();
+        h.run.setHp(2);
+        assertTrue(h.run.addPotion(h.catalog.potion("potion:invincibility")));
+        var boss = new AngelIsland.FlameCraft();
+        Combat c = h.fight(boss);
+        c.attack(c.player(), boss, 30);
+        c.endTurn();
+        assertEquals(3, boss.amount(Powers.THORNS));
+        assertTrue(c.usePotion(0, null));
+        assertTrue(c.playCard(Harness.give(c, "knuckles:punch"), boss));
+        assertEquals(1, c.player().hp());
+        assertFalse(c.isOver());
+        c.gainBlock(c.player(), 1, null);
+        c.damagePlayer(2);
+        assertEquals(1, c.player().hp());
+        assertEquals(0, c.player().block());
     }
 
     @Test
@@ -235,6 +315,22 @@ class CombatRulesTest {
     }
 
     @Test
+    void reflectedHitStopsMechaSonicBeforeRemainingSpikes() {
+        var boss = new SkySanctuary.MechaSonic();
+        boss.setStartingHp(3);
+        Combat c = sonic().fight(boss);
+        c.applyPower(c.player(), c.player(), Powers.thorns(3));
+        int hp = c.player().hp();
+        c.endTurn();
+        assertEquals(hp - 3, c.player().hp());
+        assertTrue(boss.halfDead());
+        assertEquals("transform", boss.nextMove().id());
+        c.endTurn();
+        assertEquals(400, boss.hp());
+        assertTrue(boss.isActive());
+    }
+
+    @Test
     void defeatEndsTheCombat() {
         Harness h = sonic();
         h.run.setHp(5);
@@ -243,6 +339,19 @@ class CombatRulesTest {
         assertTrue(c.isOver());
         assertFalse(c.won());
         assertEquals(0, h.run.hp());
+    }
+
+    @Test
+    void fortifyShieldsBothEggRobosUntilTheNextEnemyPhase() {
+        var guard = new SkySanctuary.EggRobo(new Rng(1), true);
+        var gunner = new SkySanctuary.EggRobo(new Rng(2), false);
+        Combat c = sonic().fight(guard, gunner);
+        c.endTurn();
+        assertEquals(30, guard.block());
+        assertEquals(30, gunner.block());
+        c.endTurn();
+        assertEquals(0, guard.block());
+        assertEquals(0, gunner.block());
     }
 
     @Test

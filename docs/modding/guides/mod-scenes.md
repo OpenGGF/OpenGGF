@@ -99,13 +99,14 @@ Use `baseGame: any` for a game-independent ROM-backed startup scene or a mod tha
 plays in several stock games. It registers the same scene on each installed stock
 game; `ggfmod run` chooses an available configured game. An `any` mod may also
 register objects, object art, service bundles and game patches: each patch names
-its own game (`s1`, `s2` or `s3k`) and applies only when that game launches, so one
+its own game (`s1`, `s2`, `s3k` or `scd`) and applies only when that game launches, so one
 jar can carry a patch per game while sharing its code and its save folder. A startup
 scene, title entry or at least one per-game patch gives the package a code role
 that may publish those shared objects, art and services. A typed mutator catalogue
 can stand alone, but needs a code role to add shared runtime content. Mixed code
 and mutator packages keep both capabilities; patches alone need no scene.
-Characters, mod zones, ROM art intake, zone policies, decoded level patches,
+An `any` patch can also register playable characters on their own.
+Mod zones, ROM art intake, zone policies, decoded level patches,
 stock override tables and insertion declarations
 need a single base game and are rejected. It does not create a no-ROM standalone
 game or imply that a missing ROM is available.
@@ -666,12 +667,13 @@ zones 0-12, 22 and 23 today). Slay the Robotnik stages its fights, Starposts and
 over the overview (`scene/MapView`).
 
 `ggfmod sprites` draws every frame of a sprite into one numbered PNG, with each frame's origin
-marked, so you can pick frames and check a request before writing any scene code:
+marked. Run these from the unpacked kit. Replace `/path/to/s3k.gen` with your
+own combined image path.
 
 ```bash
-ggfmod sprites s3k.gen s3k rhinobot.png art=0x36732A comp=UNCOMPRESSED size=0xAA0 map=0x3615A8 \
+sh ./ggfmod sprites /path/to/s3k.gen s3k rhinobot.png art=0x36732A comp=UNCOMPRESSED size=0xAA0 map=0x3615A8 \
   dplc=0x36156E layout=OBJECT line=1 pal=0x0A8A3C:16:0 pal=0x0A8B7C:48:1
-ggfmod sprites s3k.gen s3k knuckles.png char=knuckles   # a playable character, plus its animation scripts
+sh ./ggfmod sprites /path/to/s3k.gen s3k knuckles.png char=knuckles   # a playable character, plus its animation scripts
 ```
 
 ## 5. Audio and storage
