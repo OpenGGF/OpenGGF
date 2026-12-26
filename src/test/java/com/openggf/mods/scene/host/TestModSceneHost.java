@@ -217,6 +217,13 @@ class TestModSceneHost {
         assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(48001, new short[1]));
         assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(24000, new short[0]));
         assertThrows(IllegalArgumentException.class, () -> audio.playGeneratedSfx(24000, null));
+        assertTrue(audio.playSample(8000, new short[80_000], 1, -1).isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> audio.playSample(8000, new short[80_001], 1, 0));
+        assertThrows(IllegalArgumentException.class, () -> audio.playSample(48001, new short[1], 1, 0));
+        assertThrows(IllegalArgumentException.class, () -> audio.playSample(24000, new short[1], 1.1f, 0));
+        assertThrows(IllegalArgumentException.class, () -> audio.playSample(24000, new short[1], 1, Float.NaN));
+        assertFalse(audio.playSfx("s2", 0xB5));
+        assertFalse(audio.playMusic(Map.of()));
         assertThrows(IllegalArgumentException.class, () -> retained[0].audio().playSfx("../alert"));
         host.close();
     }

@@ -60,6 +60,14 @@ the contributor acknowledgements above preserve that history. Genesis Plus GX
 remains part of the external reference toolchain, and its modifications to
 Shay Green's LGPL blip_buf remain credited separately above.
 
+## Doom, for the Will It Run? mod
+
+| Contributor | Contribution |
+|---|---|
+| **id Software** | Doom, and its source code under the GPL <br/><br/> https://github.com/id-Software/DOOM |
+| **Simon Howard** and the Chocolate Doom contributors | Chocolate Doom 3.1.0, which `examples/will-it-run` is translated from and checked against (GPL-2.0-or-later) <br/><br/> https://www.chocolate-doom.org |
+| **The Freedoom project** | Free WADs that stood in for the commercial games in testing; not included <br/><br/> https://freedoom.github.io |
+
 ## Libraries and tools
 
 ### Runtime dependencies

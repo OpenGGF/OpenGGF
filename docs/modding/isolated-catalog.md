@@ -4,7 +4,8 @@ Phase 6 introduces a standalone, host-safe package verification and local storag
 `com.openggf.mods.marketplace` for distributing user-generated Java mods to the isolated mod
 runtime without relying on legacy in-process discovery or `modstate.json` trust.
 
-For legacy in-process executable-mod trust rules, see [Executable-mod trust](concepts/trust.md).
+Only the developer [isolated player](isolated-sessions.md) uses this layer, and no build
+carries a feed for it. For the ordinary game, see [Executable-mod trust](concepts/trust.md).
 
 ## Security Invariants
 
@@ -12,12 +13,12 @@ For legacy in-process executable-mod trust rules, see [Executable-mod trust](con
    as an opaque byte stream. It never opens `ZipFile`, `JarFile`, `JarInputStream`, `URLClassLoader`,
    or bytecode analyzers in the host process.
 2. **Caller-supplied Ed25519 trust anchors:** The player reads its Marketplace URL and public key
-   from the [distribution settings](../../src/main/resources/META-INF/openggf/isolated-catalog.properties).
+   from [distribution settings](../../tools/mod-isolation/catalog/README.md#distribution-configuration-meta-infopenggfisolated-catalogproperties), which no build includes.
    It passes pinned keys to the verifier through `CatalogTrustPolicy`. The feed cannot supply
    its own trust anchor.
 3. **Exact raw-byte signatures:** Signatures are verified over
    `"openggf-isolated-catalog-v1\0" || exactPayloadBytes` using the JCA Ed25519
-   provider on desktop or Bouncy Castle in Android sideload builds. Each ID must pin a distinct
+   provider on desktop or Bouncy Castle in the isolated Android apps. Each ID must pin a distinct
    public key, including revoked IDs. The verifier rejects a second ID for the same key even when
    one is raw and the other uses SPKI encoding. It verifies the exact signed payload before
    parsing its JSON.

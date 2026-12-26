@@ -17,7 +17,7 @@ import java.util.Objects;
  * {@link com.openggf.mods.mutators.MutatorScope} timing declarations so ordinary mods share
  * the engine's bounded option validation and host controls without custom menu code.</p>
  */
-public final class ModSettingsSchema {
+public final class ModSettingsSchema implements SettingsDeclaration {
     public static final int CURRENT_FORMAT_VERSION = 1;
     public static final int MAX_SETTINGS = 32;
     public static final int MAX_CHOICE_LABEL_CHARS = 40;

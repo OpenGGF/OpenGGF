@@ -14,7 +14,10 @@ public final class AppVersion {
     private static final String COMMIT_PROPERTY = "app.commit";
     private static final String DIRTY_PROPERTY = "app.dirty";
     private static final String DEFAULT_VERSION = "dev";
-    private static final BuildIdentity IDENTITY = loadIdentity();
+    private static final BuildIdentity ENGINE_BUILD =
+            loadIdentity(AppVersion.class.getResourceAsStream(RESOURCE_PATH));
+    private static final BuildIdentity IDENTITY = withReleaseName(ENGINE_BUILD,
+            System.getProperty(AppVersion.RELEASE_NAME_PROPERTY));
 
     private AppVersion() {
     }
@@ -27,16 +30,16 @@ public final class AppVersion {
         return IDENTITY;
     }
 
+    /** What the engine was compiled as, whatever name its package shows players. */
+    public static BuildIdentity engineBuild() {
+        return ENGINE_BUILD;
+    }
+
     /**
      * Set by a packaged host, such as the Android app with its release name, before the engine starts.
      * Players then see one version: the name the package was released under.
      */
     public static final String RELEASE_NAME_PROPERTY = "openggf.releaseName";
-
-    private static BuildIdentity loadIdentity() {
-        return withReleaseName(loadIdentity(AppVersion.class.getResourceAsStream(RESOURCE_PATH)),
-                System.getProperty(RELEASE_NAME_PROPERTY));
-    }
 
     static BuildIdentity withReleaseName(BuildIdentity identity, String releaseName) {
         String name = trim(releaseName);

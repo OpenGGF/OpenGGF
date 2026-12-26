@@ -138,8 +138,9 @@ public final class BrosMessages {
             default -> {
                 if (device.startsWith("PAD")) {
                     try {
-                        int n = Integer.parseInt(device.substring(3)) + 1;
-                        yield m.text("device.gamepad", Map.of("number", n));
+                        // Pads without a small index (such as the touch pad) get the plain name.
+                        int id = Integer.parseInt(device.substring(3));
+                        if (id >= 0 && id < 64) yield m.text("device.gamepad", Map.of("number", id + 1));
                     } catch (NumberFormatException ignored) { }
                 }
                 yield m.text("device.gamepad_generic");

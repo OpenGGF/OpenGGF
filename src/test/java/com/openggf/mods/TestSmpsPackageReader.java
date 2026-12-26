@@ -296,6 +296,96 @@ class TestSmpsPackageReader {
         }
     }
 
+    @Test
+    void aSceneSongIsReadFromMemoryForWhicheverDriverItNames() throws Exception {
+        byte[] bank = songBank();
+        var files = new java.util.HashMap<>(Map.of("manifest.json", utf8(manifest(bank).toString()), "track.bin", bank));
+        var song = SceneSmpsSong.read(files);
+        assertEquals("s3k", song.driver());
+        assertArrayEquals(bank, ((Sonic3kSmpsData) song.data()).getBankData());
+        files.put("extra.bin", new byte[1]);
+        assertTrue(assertThrows(IOException.class, () -> SceneSmpsSong.read(files)).getMessage().contains("extra.bin"));
+        assertThrows(IOException.class, () -> SceneSmpsSong.read(Map.of()));
+        // A scene has no ROM to complete a song with, so a reference to one is refused.
+        var document = manifest(bank);
+        stock(document);
+        ObjectNode dac = asset(document, "dac/0", "DAC_SAMPLE");
+        reference(dac, "dac", "note", 129, new byte[] {1});
+        assertThrows(IOException.class, () -> SceneSmpsSong.read(
+                Map.of("manifest.json", utf8(document.toString()), "track.bin", bank)));
+    }
+
+    /** Opened from the title menu, a scene has no running game: its song still plays, at its own volume. */
+    @Test
+    void aSceneSongPlaysWithoutARunningGame() throws Exception {
+        var audio = com.openggf.audio.AudioManager.getInstance();
+        audio.resetState();
+        audio.setBackend(new com.openggf.audio.NullAudioBackend());
+        // One FM voice that holds a plain sine.
+        byte[] bank = songBank(), voices = new byte[25];
+        voices[0] = 7;
+        for (int i = 1; i < 5; i++) voices[i] = 1;
+        for (int i = 5; i < 9; i++) voices[i] = 31;
+        for (int i = 17; i < 21; i++) voices[i] = 15;
+        java.util.Arrays.fill(voices, 21, 25, (byte) 0x90);
+        bank = java.util.Arrays.copyOf(bank, 27);
+        // DAC, then FM1: voice 0, a note for eight frames, and round again.
+        bank[2] = 2;
+        bank[3] = 0;
+        System.arraycopy(new byte[] {20, 0, 0, 0}, 0, bank, 10, 4);
+        System.arraycopy(new byte[] {(byte) 0xf2, 0, 0, 0, 0, 0, (byte) 0xef, 0, (byte) 0xb1, 8, (byte) 0xf6, 22, 0}, 0, bank, 14, 13);
+        bank[6] = 14;
+        var document = manifest(bank);
+        document.withObject("/bank").putArray("relocations");
+        document.withObject("/bank").put("relocationsComplete", false);
+        document.putObject("globalVoices").put("path", "voices/global.bin").put("sha256", sha256(voices)).putArray("voices").add("fm/0");
+        asset(document, "fm/0", "FM_VOICE").put("path", "voices/global.bin").put("sha256", sha256(voices));
+        var files = Map.of("manifest.json", utf8(document.toString()), "track.bin", bank, "voices/global.bin", voices);
+        var host = new com.openggf.mods.scene.host.ModSceneHost();
+        com.openggf.mods.scene.SceneAudio[] scene = new com.openggf.mods.scene.SceneAudio[1];
+        var factory = com.openggf.mods.code.ModContextTestAccess.ownedScene("songs", () -> new com.openggf.mods.scene.ModScene() {
+            @Override public void enter(com.openggf.mods.scene.SceneContext ctx) { scene[0] = ctx.audio(); }
+            @Override public void update(com.openggf.mods.scene.SceneContext ctx) { }
+            @Override public void draw(com.openggf.mods.scene.SceneContext ctx, com.openggf.mods.scene.SceneCanvas canvas) { }
+        }, new com.openggf.mods.code.ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
+                owners -> new ModStateSaveResult.Saved(), owners -> { }));
+        audio.beginCaptureMode(48000, 60);
+        try {
+            host.open(factory, new com.openggf.mods.scene.host.SceneServices(audio, null, null, null, () -> { }, () -> { }), 320, 224);
+            assertThrows(IllegalArgumentException.class, () -> scene[0].playMusic(Map.of("track.bin", new byte[8])));
+            assertTrue(scene[0].playMusic(files));
+            double full = loudness(audio, 30);
+            assertTrue(full > 200, "heard at " + full);
+            scene[0].setMusicVolumePercent(0);
+            loudness(audio, 2);
+            assertEquals(0, loudness(audio, 10), 0.5);
+            scene[0].setMusicVolumePercent(100);
+            loudness(audio, 2);
+            assertEquals(full, loudness(audio, 30), full / 5);
+            // Songs a scene has left behind are let go, however many it plays.
+            for (int i = 0; i < 5; i++) assertTrue(scene[0].playMusic(files));
+            assertEquals(full, loudness(audio, 30), full / 5);
+            host.close();
+            loudness(audio, 2);
+            assertEquals(0, loudness(audio, 10), 0.5, "the song ends with its scene");
+        } finally {
+            host.cleanup();
+            audio.endCaptureMode();
+            audio.resetState();
+        }
+    }
+
+    private static double loudness(com.openggf.audio.AudioManager audio, int frames) {
+        double sum = 0;
+        short[] pcm = new short[1600];
+        for (int i = 0; i < frames; i++) {
+            audio.presentFrame(PresentationMode.FORWARD);
+            audio.drainCaptureFrame(pcm);
+            for (short value : pcm) sum += value * (double) value;
+        }
+        return Math.sqrt(sum / frames / 1600);
+    }
+
     static byte[] songBank() {
         return new byte[]{0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 1,
                 (byte) 0xa5, 8, (byte) 0xf6, 16, 0};

@@ -332,11 +332,16 @@ class TestModSettingsSchemaAndStore {
         }
         ModCatalog catalog = new EffectiveCatalogBuilder()
                 .build(validated.entries(), new ModState(ModState.CURRENT_FORMAT_VERSION, enabled));
-        // Opening the menu must not rescan paths that have changed since the snapshot was validated.
-        Files.delete(modsDir.resolve("valid.jar"));
-        ModSettingsCatalog settingsCatalog = ModSettingsCatalog.fromEffectiveCatalog(catalog.effective(), savesDir);
-        assertEquals(1, settingsCatalog.owners().size());
-        assertEquals("valid-mod", settingsCatalog.owners().getFirst().ownerId());
+        var loaders = new com.openggf.mods.code.ModClassLoaderFactory(getClass().getClassLoader());
+        try (var runtime = loaders.create(catalog.effective())) {
+            runtime.installStorageRoot(savesDir);
+            runtime.newRegistrationPlan();
+            // Opening the menu must not rescan paths that have changed since the snapshot was validated.
+            Files.delete(modsDir.resolve("valid.jar"));
+            var settingsCatalog = ModSettingsCatalog.fromRegistered(runtime.settingsPages());
+            assertEquals(1, settingsCatalog.owners().size());
+            assertEquals("valid-mod", settingsCatalog.owners().getFirst().ownerId());
+        }
         for (String id : List.of("broken-mod", "oversized-mod")) {
             var enabledMod = catalog.effective().orderedEnabled().stream()
                     .filter(d -> d.manifest().id().equals(id)).findFirst().orElseThrow();
@@ -357,7 +362,7 @@ class TestModSettingsSchemaAndStore {
                 authors:
                   - Test Author
                 description: Test mod %s
-                engineApiRange: ">=0.7.0 <0.8.0"
+                engineApiRange: ">=0.8.0 <0.9.0"
                 type: patch
                 baseGame: s3k
                 dependencies: []

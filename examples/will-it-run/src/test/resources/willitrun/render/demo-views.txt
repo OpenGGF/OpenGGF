@@ -1,0 +1,10 @@
+# CRC32s of the original's view (the top 168 rows of 320x200, before the HUD draws on them), one per 175 views.
+# iwad SHA-1, demo lump, map, views (every tic from the second), CRC32s
+# Origin: Chocolate Doom 3.1.0, screen size 10, dumped at the end of R_RenderPlayerView, 2026-12-24. Zeros follow each
+# picture lump and composed texture in memory, where the original has whatever the heap held: a scaled column can read
+# up to 127 bytes past its end. Without that padding, 130 of these 20772 views differ, by a few pixels each.
+5b2e249b9c5133ec987b3ea77596381dc0d6bc1d DEMO1 E1M5 5025 16f2c9ad e3e55fc2 6e006506 16eda57d beb737d0 09841a7b 0d3f2d57 662276f8 08eefe89 60529fae 68173bc8 543ccbf6 c51b577e a21f9e23 1463e9b2 d69780e5 24e9fa91 3221843b d7147620 e995db94 0c49a1cf 5ef2e108 05cdfcea 6aa60f1f 6685b91c 75f39523 46f140b9 a077e95c 6a874d7d
+5b2e249b9c5133ec987b3ea77596381dc0d6bc1d DEMO2 E1M3 3835 2fb569b0 1bf685c8 e3d0476f 91489c1e 81795acc 18ab883b 97f27f5c fac314ec bf63edf5 9473c265 4304e42b 9f0a46c5 24e13803 5fcfd99a 959b922e c52999a5 55c52fec fa8f10fa 70f052b3 4473ea7f f39dc97a f88c63af
+5b2e249b9c5133ec987b3ea77596381dc0d6bc1d DEMO3 E1M7 2133 411ac767 79231f15 e85d1730 ae49fd99 ad6ca7ab 85644a2f 64f7c2d6 1e3301c8 1c99414b c2ee7aa5 dfd6a08b 9943c19d e834ef65
+97bb88094a51457a8dcad98c58be22a2d0fa9a37 DEMO1 E1M6 7116 47008fe2 4e4b0681 7daf0e90 165a84f6 4bae0b90 3ba96292 31c3c6db a2ddef1c 14954c46 dc1d6970 3a251d0f b12fbebe 30d3e30d 7cf6b880 2f305e69 6917541c 84d1180d 9caa431a 7edd0129 22e350e5 9a8906c8 d06e23c9 57dbebc4 7e27505e 94813f65 b93ccba3 2e49df7d 4561c423 3d7c24f0 aea99647 6597c03d 8e280a29 0718163a 2721deb6 90450200 7107be44 bbaff2a9 4998bc73 74750e9b eee5c15e 5c761119
+975f781e6d801c0a23e3caa33f70493efe68a880 DEMO1 MAP03 2663 459dbc65 ba196e6f 27faf944 788c34c9 7d57219b e4d44b67 8348d989 dbf3c1a9 3cd5d731 6675e7b3 996edaf3 69811dcf 327449c8 832f3bdf 7abedcd0 3e5c0f1f

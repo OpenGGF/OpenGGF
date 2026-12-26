@@ -20,10 +20,11 @@ Use the engine and SDK from the same kit. Here `ggfmod` means `sh ./ggfmod`
 or `.\ggfmod.ps1` from the kit folder. [Checkout wrappers](tools/project-setup.md#build-a-kit-from-source)
 also take both JAR paths.
 
-Mod API `0.7.0` on `develop` is a candidate and no creator contract has been published yet.
-Maintained samples use `engineApiRange: ">=0.7.0 <0.8.0"`.
-[Check compatibility](../architecture/mod-api-compatibility.md) and rebuild code
-when switching kit commits.
+Mod API `0.8.0` is the first published contract. Rebuild mods made with the
+unpublished 0.7.0 SDK using the 0.8 Creator Kit before updating their manifests.
+Changing the range alone leaves the old bytecode in the JAR.
+Maintained samples use `engineApiRange: ">=0.8.0 <0.9.0"`.
+[Check compatibility](../architecture/mod-api-compatibility.md) before distributing a mod.
 
 ## Bounded native placements
 
@@ -103,8 +104,8 @@ available. Placing it tells the engine where to create it.
 - **Edit and replay.** Rebuild and restart. A development launch reads the specified
   directory once and trusts that code for the session. Run only code you trust.
 - **Install or share.** [Validate the JAR](getting-started.md#verify-and-share), then
-  [open it from **Mods**](installing-mods.md). Both the JVM and native players
-  need a matching isolation runtime to start the session.
+  [enable it and choose Apply](installing-mods.md). Both the JVM and native packages
+  check and prompt for trust before running installed code mods.
 - **Build by hand.** The [build guide](tools/project-setup.md) covers Maven and
   local paths. Manual `convert` and `package` commands require fresh output paths.
   The standard build recreates its own generated files.
@@ -389,7 +390,7 @@ destination-scoped while the gameplay controller remains ordinary mod object cod
 The Mod API lets a complete-zone patch mark one owned zone as a fresh-game start and
 attach launch-only policies to that tagged destination. Set the `gameStart`
 argument of `ModZoneContribution.singleAct(...)` or `multiAct(...)` to `true`;
-pass `false` for an ordinary contributed zone. A mod using these contracts should declare `>=0.7.0 <0.8.0`:
+pass `false` for an ordinary contributed zone. A mod using these contracts should declare `>=0.8.0 <0.9.0`:
 
 ```java
 var destination = ZoneKey.mod("my-mod", "flappy");
@@ -453,18 +454,18 @@ filter unwanted directions, and use already-published character ability state.
 
 ## Make a data-only art reskin
 
-A reskin needs no Java entrypoint. Set `type: patch` and the appropriate
-`baseGame`, omit `entrypoint`, convert the sheet, and map an exact stock art key
-in `artOverrides`.
+A reskin needs no Java entrypoint and no trust grant. Set `type: patch` and the
+appropriate `baseGame`, omit `entrypoint`, convert the sheet, and map an exact stock
+art key in `artOverrides`:
 
 ```yaml
 artOverrides:
   signpost: art/reskin.ggfs
 ```
 
-Package the directory and validate the resulting JAR with the same commands.
-Ordinary gameplay keeps the original provider instance and behaviour. Selecting
-the reskin in an isolated **Mods** session decorates only the named art lookup. Run `ggfmod art-keys` to list
+Package the directory and validate the resulting jar with the same commands. With the
+mod disabled, the engine retains the original provider instance and behavior; with it
+enabled, only the named art lookup is decorated. Run `ggfmod art-keys` to list
 known exact stock provider keys; unknown keys produce `UNKNOWN_ART_OVERRIDE_KEY`.
 Availability still depends on the game/zone. Preserve every mapping frame consumed
 by the stock animation. Sonic 2 signpost uses frames 0–5: Sonic, Tails, Eggman and
@@ -475,6 +476,24 @@ an arbitrary new palette over stock gameplay. Author against the host's active
 palette line. This sample uses line 0/index 6, white in normal S2 Sonic/Tails art.
 Donated/super character palette changes can affect that line; verify those routes
 if your mod claims to support them.
+
+### Sonic 3 & Knuckles shields
+
+A shield sheet replaces that shield for every player who holds it. The game's own
+animation picks the frame, so number yours like the original. A frame you leave out
+draws nothing. A frame can use more tiles than the original.
+
+| Key | Frames used | Behaviour |
+| --- | --- | --- |
+| `fire_shield` | 0–23 | 9–14 are the dash. Frames from 15 draw behind the player. Mirrors when the player faces left. |
+| `lightning_shield` | 0–11, 14–22 | Frames from 14 draw behind the player. |
+| `bubble_shield` | 0–12 | 11 and 12 are the bounce. |
+| `insta_shield` | 0–7 | 6 and 7 are blank in the original. Mirrors when the player faces left. |
+| `lightning_spark` | 0–2 | The four sparks of a double jump. 2 is blank in the original. |
+| `surface_splash` | 22–29 | The splash as players burst out of the ground at the start of Launch Base Act 1. |
+
+Two shields keep the original art: the gold one the whole team shares in Heroes mode,
+and the insta-shield Sonic borrows from this game in Sonic 1 or Sonic 2.
 
 For the complete CLI invocation and launcher details, see [the `ggfmod` guide](ggfmod.md).
 For streamed stock-music replacement metadata, see [Music packs](music-packs.md).
@@ -653,9 +672,7 @@ tails and use the caller's presentation clock, without changing animation,
 physics or dynamic-art clocks in the playable world.
 [Putt Putt Paradise](../../examples/putt-putt-paradise/README.md) demonstrates
 independent golfer checkpoints and a host-authoritative direct TCP room. Its
-transport is separate from time-attack ghost races. Direct network features are
-unavailable in the normal isolated player, where desktop multiplayer uses
-[controller pairing](installing-mods.md#pair-a-second-controller).
+transport is separate from time-attack ghost races.
 
 
 Module title screens can read `MenuInput.pointer(input, width, height)`, an
@@ -812,13 +829,12 @@ Audio is reported separately by `PreparedModMusic.overrideReport()` after actual
 decoding and publication, with winner and shadowed track identities. Failed audio
 preparation excludes that owner's tracks and retains the previous healthy override.
 Stock data claim validity is checked in catalog eligibility before audio preparation;
-compiled claim validity is checked before registration publication. The authoring tools and worker engine combine declaration warnings with published
-contribution overlap, attributed callback evidence and verified preparation
-blockers. Blockers separately identify the content that cannot be prepared and
-other participants supplying context. The normal player keeps creator-supplied
-findings inside the isolation boundary. See
-[compatibility evidence](installing-mods.md#compatibility-evidence) for the
-evidence levels and their observation limits.
+compiled claim validity is checked before registration publication. The Mod Manager
+combines declaration warnings with published contribution overlap, attributed
+callback evidence and verified preparation blockers. Blockers separately identify
+the content that cannot be prepared and other participants supplying context.
+See [compatibility evidence](installing-mods.md#compatibility-evidence) for the
+player-facing levels and their observation limits.
 
 ## Advanced module session controls
 

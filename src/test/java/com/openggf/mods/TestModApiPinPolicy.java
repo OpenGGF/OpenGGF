@@ -35,7 +35,8 @@ class TestModApiPinPolicy {
     void decemberReleaseKeepsTheReviewedSignatures() throws IOException, NoSuchAlgorithmException {
         // The surface and its candidate pin can normally change together. Freeze that pair
         // through promotion, then check only the published baseline as later candidates evolve.
-        // Includes the one approved post-freeze exception (SceneMusicPlayer.setPartEcho, Dec 22).
+        // Includes the approved post-freeze exception (SceneMusicPlayer.setPartEcho, Dec 22) and the
+        // scene audio additions of Dec 24, which the runbook lists as waiting for approval.
         var policy = ModApiReleasePolicy.read(POLICY);
         var release = SemanticVersion.parse("0.8.0");
         var line = ModApiReleasePolicy.ReleaseLine.of(release);
@@ -51,7 +52,7 @@ class TestModApiPinPolicy {
 
         String signatures = Files.readString(PIN_DIRECTORY.resolve(pin)).replace("\r\n", "\n");
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures.getBytes(StandardCharsets.UTF_8));
-        assertEquals("5452f40c7c1df2f3b10588c108fac71bb6a027b3056d21fa4a7f6c4888edfd9c",
+        assertEquals("a7986f6108e8790908b18a81ff475c45acefd3f3f5514f830d4b2107c49d3147",
                 HexFormat.of().formatHex(digest),
                 pin + " differs from the Dec 21 API freeze. See docs/project/v0.8-mod-api-publication-runbook.md");
     }
@@ -123,6 +124,32 @@ class TestModApiPinPolicy {
             }
         }
         assertEquals(retained + "\n", Files.readString(baseline));
+    }
+
+    @Test
+    void developOnTheReleasedLineRejectsEverySignatureChange(@TempDir Path pins) throws IOException {
+        var policy = ModApiReleasePolicy.parse("""
+                schemaVersion=1
+                targetBranch=develop
+                masterLine=0.8
+                developLine=0.8
+                nextLine=0.9
+                currentApi=0.8.0
+                currentStatus=published
+                publishedBaselines=0.8.0
+                """);
+        String retained = "METHOD Example value()I";
+        String added = "METHOD Example extra()I";
+        String changed = "METHOD Example value()J";
+        Path baseline = Files.writeString(pins.resolve("mod-api-signatures-0.8.0.txt"), retained + "\n");
+        assertPins(policy, pins, Set.of(retained));
+        for (Set<String> surface : List.of(Set.of(retained, added), Set.of(changed), Set.<String>of())) {
+            var failure = assertThrows(AssertionError.class, () -> assertPins(policy, pins, surface));
+            assertTrue(failure.getMessage().contains("Published pin " + baseline.getFileName()), failure.getMessage());
+        }
+        // A candidate pin beside the published one cannot admit an addition either.
+        Files.writeString(pins.resolve("mod-api-signatures-0.8.txt"), retained + "\n" + added + "\n");
+        assertThrows(AssertionError.class, () -> assertPins(policy, pins, Set.of(retained, added)));
     }
 
     @Test

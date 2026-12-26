@@ -9,21 +9,37 @@ import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
 import com.openggf.isolation.PlayerPlatform;
 import com.openggf.isolation.SessionLauncher;
+import com.openggf.mods.code.ModExecutionHost;
 import com.openggf.platform.StorageLocations;
 
 public final class DesktopHost implements PlayerPlatform {
-    private final boolean authoring;
+    private final Role role;
 
-    public DesktopHost() { this(false); }
-    private DesktopHost(boolean authoring) { this.authoring = authoring; }
+    public DesktopHost() { this(ModExecutionHost.ordinaryRole()); }
+    private DesktopHost(Role role) { this.role = role; }
+
+    /** Runs every mod in a separate restricted process. Without an installed worker, mods cannot play. */
+    public static DesktopHost forIsolatedMods() { return new DesktopHost(Role.PLAYER); }
 
     public static DesktopHost forAuthor() {
         if (!com.openggf.mods.DevelopmentModSource.isConfigured()) {
             throw new IllegalStateException("Missing developer input");
         }
-        return new DesktopHost(true);
+        return new DesktopHost(Role.AUTHORING);
     }
-    @Override public Role modRole() { return authoring ? Role.AUTHORING : Role.PLAYER; }
+    @Override public Role modRole() { return role; }
+
+    /** An author run differs from an ordinary launch only once ordinary launches isolate mods. */
+    private static boolean unusualAccess(Role role) {
+        return role == Role.AUTHORING && ModExecutionHost.ordinaryRole() == Role.PLAYER;
+    }
+
+    /** Developer entry point for the isolated player. No menu, setting or fallback starts it. */
+    public static final class IsolatedRun {
+        private IsolatedRun() { }
+
+        public static void main(String[] args) { com.openggf.Engine.run(forIsolatedMods()); }
+    }
 
     /** SDK-only entry point. Supplying a JVM property to the game cannot select this role. */
     public static final class AuthorRun {
@@ -34,8 +50,9 @@ public final class DesktopHost implements PlayerPlatform {
                 throw new IllegalArgumentException("An author build directory is required");
             }
             System.setProperty(com.openggf.mods.DevelopmentModSource.PROPERTY, args[0]);
-            System.err.println("UNSANDBOXED author session. Run only your own code here.");
-            com.openggf.Engine.run(forAuthor());
+            var host = forAuthor();
+            if (unusualAccess(host.role)) System.err.println("UNSANDBOXED author session. Run only your own code here.");
+            com.openggf.Engine.run(host);
         }
     }
     @Override public SessionLauncher sessionLauncher() { return DesktopSessionLauncher.installed(); }
@@ -54,7 +71,7 @@ public final class DesktopHost implements PlayerPlatform {
     }
 
     @Override public HostWindow openWindow(String title, int width, int height, HostWindow.Events events) {
-        return new GlfwHostWindow(authoring ? "[UNSANDBOXED SDK] " + title : title,
+        return new GlfwHostWindow(unusualAccess(role) ? "[UNSANDBOXED SDK] " + title : title,
                 width, height, events, mouseTouch);
     }
     @Override public StorageLocations storage() { return storage; }

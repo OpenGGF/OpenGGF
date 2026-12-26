@@ -42,39 +42,13 @@ from `android/` after packaging the engine.
 The packager rewrites newer Java calls against the APIs available on Android
 10. Run `python3 tools/android/check_portability.py` after packaging to check
 the resulting DEX against the app's minimum API. Add `--min-api 34` to check
-the Android 14 baseline. Pass `--apk PATH` to inspect a sideload APK
-which retains the full engine. Add `--release-apk RELEASE_PATH` to check the distribution APK from
-the same build. The sideload app checks for stale exceptions. Every reviewed
-exception that survives shrinking must also occur there and belong to the
-engine. Sideload dependencies have no exceptions in the distribution APK.
-
-## Build a sideload distribution
-
-Use the `sideload` build for a separately signed APK with isolated sessions.
-It includes the example packages and accepts imports. Its application ID is
-`com.openggf.android.sideload`, so it has its own private library and saves.
-It cannot replace a developer build or the standard release. The standard
-`release` build omits the isolated service, creator DEX loader and internet
-permission.
-
-```sh
-python3 tools/android/build_apk.py --with-example-mods
-(cd android && ./gradlew :app:assembleSideload)
-```
-
-Use the signed **sideload** output for distribution. The first command
-also creates a local build signed with the debug key. The second writes to
-`android/app/build/outputs/apk/sideload/`. Without signing credentials it
-produces `app-sideload-unsigned.apk`. To produce `app-sideload.apk`, provide
-the keystore settings above when running Gradle. Keep that signing key for
-future updates.
+the Android 14 baseline. Pass `--apk PATH` to inspect an assembled app.
 
 ## Build with a data pack catalogue
 
-The standard release has no internet permission and omits both feeds.
-Session builds use the same [packaged settings](../CONFIGURATION.md#optional-mod-catalogue)
-as desktop by default. To override [WebZone packs](../docs/modding/installing-mods.md#discover-a-data-pack),
-set both variables before building. Obtain the public key
+The default app has no catalogue endpoint or internet permission. To enable
+[Discover](../docs/modding/installing-mods.md#discover-a-data-pack) for a
+reviewed feed, set both variables before building. Obtain the public key
 independently from the operator. Use the HTTPS directory for the signed
 assets and the Base64 Ed25519 public key (X.509 SPKI DER).
 
@@ -85,16 +59,64 @@ python3 tools/android/build_apk.py --non-debuggable
 ```
 
 The equivalent Gradle properties are `openggfCatalogueUrl` and
-`openggfCatalogueKey`. With neither set through Gradle or the Android
-environment, the build checks WebZone's `PUBLIC_MOD_CATALOGUE_URL`
-and `PUBLIC_MOD_CATALOGUE_KEY` pair before using `webzone-catalogue.properties`.
+`openggfCatalogueKey`. A configured APK adds internet permission and a
+signature verifier for API 29+. It stores data packs in private app storage,
+excluded from backup. The app connects only when the player chooses
+**Online mods** in Discover, which fetches the signed listings. Tap a pack for
+details and confirm the install, then enable it in Mods and choose **Apply**.
+Updates keep one eligible previous version. Android ignores loose JARs.
+Downloaded packages cannot add Java classes or native libraries. The
+example build continues to run only the code already compiled into the APK.
 
-Choose **Mods → Discover → Online mods → WebZone packs**. Tap a pack for
-details and confirm the install. The worker checks the pack before it
-enters the private library. WebZone packs cannot add Java or native code.
-Choose **Play** in Mods and grant the required game. Updates keep one
-eligible previous version. The [Marketplace](../tools/mod-isolation/catalog/README.md)
-uses a separate signed source. Both stores are excluded from backup.
+## Signed release with the built-in mods
+
+The `releaseMods` build type is the signed release with the built-in mods. It
+uses the release ID `com.openggf.android`, the release signing settings and the
+same R8 rules as `release`. It is not debuggable and links the engine package
+that carries the mods. With the keystore variables set, run from the
+repository root:
+
+```sh
+python3 tools/android/build_apk.py --release-mods
+python3 tools/android/android_mods.py --apk android/app/build/outputs/apk/releaseMods/app-releaseMods.apk
+```
+
+The second command checks the APK. Its built-in mods must be exactly the
+desktop all-mods edition's list (the `all-builtin-mods` profile in `pom.xml`)
+less the projects in
+[`tools/android/android-mods-excluded.json`](../tools/android/android-mods-excluded.json).
+Each archive must match its pinned hash, no mod may start switched on and
+the package may hold no WAD file. Every mod starts off until the player turns
+it on in **Mods**. The app runs only the code compiled into the APK. It never
+downloads or imports code.
+
+The first start with a voiced mod decodes its Vorbis clips, which can take
+several seconds; a spinner shows over the game while it runs. Decoded clips go
+to `vorbis-pcm` in the app's cache folder, keyed by each clip's SHA-256, the
+cache format, sample rate and channel count, and capped at 128 MB with the
+oldest removed first. Each entry carries a digest of its samples. A missing,
+short or damaged entry, a full disk or a cleared cache means a normal decode.
+
+The exclusion file gives each left-out mod's reason. **Will It Run?** is left
+out because Android has no way to supply its Doom WAD. **Stageplay Demo** is
+left out because Stageplay scenes need a second program that Android cannot
+run. For the same reason no Stageplay scene plays on Android: **Three Islands**
+shows its written version of each cutscene instead. **Time Attack** offers
+solo runs only on Android: the app has no multiplayer, so the Mode row with its
+LAN, hosting and online room choices is hidden and online racing stays on
+desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on
+Android: Host and Join need a typed address and show no message when nobody
+answers. The plain `release` type still builds without mods.
+
+Three more built-in mods have Android limits:
+
+- **Post Two Ambush** (`hardened-s3k`) starts only with Sonic alone and a 4:3
+  picture. Choose both in the Sonic 3&K **Game Setup** before you press
+  **Start**; otherwise the start fails and the mod is switched off.
+- **Typing of the Hedgehog** needs a physical or Bluetooth keyboard. The
+  on-screen keyboard covers most of the game.
+- **Sitar Hero**'s menus work by touch, but playing a song needs a controller
+  or a keyboard. The touch buttons cannot be bound to its frets or drums.
 
 ## Build with example mods
 
@@ -109,9 +131,56 @@ This non-debuggable APK uses the same `com.openggf.android.dev` ID and debug
 signing key as the other local builds. It can replace a local build signed
 with that key while keeping your games, settings and saves.
 
-Open **Mods** and choose an included package. Choose **Play**, select a cartridge if needed, then choose **Start game** or **Open game menu**. The example build compiles the examples into the APK. Each selected group gets its own [isolated service](https://developer.android.com/guide/topics/manifest/service-element). The main player never executes an example. The worker owns the game loop, mod callbacks, rendering and rewind. The player sends input and presents the results.
+Open **Mods → Discover** on the game shelf. Swipe left and right to change
+category or up and down to browse. Tap an example to read its description, then
+tap **Show in Mods**. Tap its row to switch it on and choose **Apply**.
+The app remembers your choices.
+For example, **Act Practice** appears under **Extras**. **Flappy Tails**
+launches when you open Sonic 3 & Knuckles. Try one startup replacement at a
+time for each game. Mods still require their usual games and play settings.
 
-Use the pad and A, B, C and Start. Tap **II** to open the player's pause menu. Some mods require controls that are unavailable on a phone. See [installing mods](../docs/modding/installing-mods.md) for groups, save recovery and catalogue behaviour.
+In mod scenes, steer with the directional pad and use **A**, **B**, **C**
+and **Start**. Tap or drag on the picture for mouse controls. Android Back
+opens the pause menu. Keyboard-specific actions still need a keyboard.
+Android's multiplayer restrictions still apply.
+
+The build takes the same list as the signed mod release: the desktop all-mods
+list less the Android exclusions. It validates and
+compiles their Java code into the APK and keeps each mod's assets in its
+own verified archive. Examples start switched off. Android runs only code
+linked into the APK at build time and skips external mod discovery and
+installation. The ordinary Android builds omit the example catalog.
+
+For background on running mods in a separate process, see the
+[draw list benchmark](../docs/architecture/validation/performance/2026-12-20-android-mod-sandbox.md)
+and [startup scene measurements](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md).
+Both reports describe experiments.
+
+## Build the isolated mod player
+
+The builds above run built-in mods inside the game, as in 0.8. For development,
+a separate app runs every mod in its own [isolated service](https://developer.android.com/guide/topics/manifest/service-element).
+Nothing in the other apps can start one: they carry no service, creator DEX
+loader or importer.
+
+```sh
+python3 tools/android/build_apk.py --isolated-mods
+adb install -r android/app/build/outputs/apk/isolatedMods/app-isolatedMods.apk
+```
+
+The app's ID is `com.openggf.android.isolated`, so it keeps its own library and saves
+beside the other builds. It is signed with the debug key.
+Check it with `tools/android/check_portability.py --isolated --apk PATH`.
+The flag allows this app's extra libraries. The other apps never get them.
+
+Open **Mods**, choose a package, then follow [Isolated mod sessions](../docs/modding/isolated-sessions.md).
+The worker owns the game loop, mod callbacks, rendering and rewind. The player
+sends input and presents the results.
+
+`(cd android && ./gradlew :app:assembleSideload)` builds the same app as
+`com.openggf.android.sideload`, signed with the release key when the keystore settings
+above are present and unsigned otherwise. It is not a release: it cannot replace
+the developer build or `com.openggf.android`.
 
 The isolated worker uses [J-Ogg Vorbis](../NOTICE.md#android-isolated-sessions)
 for music pack checks and playback. It can decode a single Vorbis stream in
@@ -119,7 +188,7 @@ memory without access to Android's media extractor service.
 
 ### Import a mod
 
-The debug, localRelease, exampleMods and sideload variants accept data packages on Android 10 and later. Imported Java code requires Android 14 or later. Use **Import a file** to choose a JAR through the system document picker. The picker needs no general storage grant. **Try once** uses a temporary copy. **Install** keeps it in the private library.
+The isolated apps accept data packages on Android 10 and later. Imported Java code requires Android 14 or later. Use **Import a file** to choose a JAR through the system document picker. The picker needs no general storage grant. **Try once** uses a temporary copy. **Install** keeps it in the private library.
 
 For Java packages, authors should run the ordinary SDK packaging and validation first. Build the Android engine JAR with the normal local build, then use JDK 25 and the Android SDK to add a DEX entry to a new package.
 
@@ -134,22 +203,21 @@ Android record for Jackson and rewind. The converter handles `Class.isRecord()`.
 Direct `Class.getRecordComponents()` reflection on the converted class is
 unavailable. The new JAR needs a fresh catalogue digest and signature.
 
-The worker checks the package and links its Android bytecode only inside the isolated process. Platform-specific desktop APIs and unsupported classes can still prevent launch. The standard release APK has external code disabled. Keep executable downloads out of [Google Play builds](https://support.google.com/googleplay/android-developer/answer/9888379).
+The worker checks the package and links its Android bytecode only inside the isolated process. Platform-specific desktop APIs and unsupported classes can still prevent launch. Keep executable downloads out of [Google Play builds](https://support.google.com/googleplay/android-developer/answer/9888379).
 
 ### Check session isolation
 
-The sideload variants verify catalogue signatures with Bouncy Castle on all
+The isolated apps verify catalogue signatures with Bouncy Castle on all
 devices. The Android [system signature provider](https://developer.android.com/reference/java/security/Signature)
-only supports Ed25519 from API 33. Session builds include separate public
-keys for WebZone packs and Marketplace. See the [publisher instructions](../tools/mod-isolation/catalog/README.md)
-to change the Marketplace settings for a distribution.
+only supports Ed25519 from API 33. They include WebZone's public key. No build
+carries a [Marketplace feed](../tools/mod-isolation/catalog/README.md).
 
-After building and installing the example APK, run the instrumentation on a disposable device. It restarts the app and uses private test storage.
+After building and installing the isolated app, run the instrumentation on a disposable device. It restarts the app and uses private test storage.
 
 ```sh
-(cd android && ./gradlew :app:assembleExampleModsAndroidTest)
-adb install -t -r android/app/build/outputs/apk/androidTest/exampleMods/app-exampleMods-androidTest.apk
-adb shell am instrument -w com.openggf.android.dev.test/com.openggf.android.SessionIsolationCheck
+(cd android && ./gradlew :app:assembleIsolatedModsAndroidTest)
+adb install -t -r android/app/build/outputs/apk/androidTest/isolatedMods/app-isolatedMods-androidTest.apk
+adb shell am instrument -w com.openggf.android.isolated.test/com.openggf.android.SessionIsolationCheck
 ```
 
 Look for `SESSION_ISOLATION_OK`. The player and each isolated worker must
@@ -164,14 +232,14 @@ alias permits a fresh launch and that a symbolic link in place of the
 catalogue store blocks it. The ROM-free test opens the game menu. It does
 not certify every mod or game route.
 
-To require a creator DEX test, use a freshly built Boss Rush JAR and the normal Android engine JAR. Boss Rush is absent from the prelinked example set. Generate this fixture before assembling the instrumentation APK. Only the test APK includes it.
+To require a creator DEX test, use a freshly built Boss Rush JAR and the normal Android engine JAR. The isolated app leaves Boss Rush and Time Attack out of its built-in mods so the check can import them. Generate this fixture before assembling the instrumentation APK. Only the test APK includes it.
 
 ```sh
 mkdir -p target/android/isolated-test-assets
 python3 tools/android/package_mod_dex.py target/bundled/boss-rush-*.jar target/android/isolated-test-assets/creator.jar
-(cd android && ./gradlew :app:assembleExampleModsAndroidTest)
-adb install -t -r android/app/build/outputs/apk/androidTest/exampleMods/app-exampleMods-androidTest.apk
-adb shell am instrument -w -e requireHybrid true com.openggf.android.dev.test/com.openggf.android.SessionIsolationCheck
+(cd android && ./gradlew :app:assembleIsolatedModsAndroidTest)
+adb install -t -r android/app/build/outputs/apk/androidTest/isolatedMods/app-isolatedMods-androidTest.apk
+adb shell am instrument -w -e requireHybrid true com.openggf.android.isolated.test/com.openggf.android.SessionIsolationCheck
 ```
 
 For the full catalogue check, also package Time Attack as
@@ -254,7 +322,8 @@ without changing it. Choose **Use global** or **Use stock** to reset an override
 Tap the title to start. Native menus show a directional pad, a gold check to
 confirm, and Back where available. Tap a Data Select slot, a visible title
 choice, a level row or a Sonic 2 Competition card to select it, then tap the
-same choice again to confirm.
+same choice again to confirm. On the Sonic CD title screen, tap either
+arrow to change the option, then tap the option itself to choose it.
 
 On the Blue Spheres menu, tap **Back** to return to the game shelf. If the
 shelf shows a paused card, choose **Resume** to return to the same level

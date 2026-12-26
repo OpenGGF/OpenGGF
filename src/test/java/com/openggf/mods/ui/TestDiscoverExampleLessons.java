@@ -34,6 +34,9 @@ class TestDiscoverExampleLessons {
                 localRow("mica-and-talon"));
         assertTrue(localImpostor.lesson().isEmpty());
 
+        // A listing outside the verified manager population cannot borrow a bundled ID.
+        var noOwner = new ModDiscoverScreen.Listing(-1, manifest("mica-and-talon", "MICA and TALON", "any"), bundledMica.row());
+        assertTrue(noOwner.lesson().isEmpty());
         // Same-ID online / Marketplace listing must never inherit a lesson.
         var onlineImpostor = new ModDiscoverScreen.Listing(-1, new PlayerModBrowser.Card(
                 "mica-and-talon", "MICA and TALON", "1.0", "Authors", "Online", "any",

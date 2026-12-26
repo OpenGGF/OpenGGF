@@ -1,13 +1,7 @@
 # MICA and TALON
 
-MICA and TALON ships with OpenGGF under **Included** in **Mods**. Open **Mods**
-on the game shelf, select **MICA and TALON**, grant the cartridge you want to
-play, choose **Play** or **Try once**, and choose **Start game**. Launching a
-mod session requires a matching
-[isolation runtime](../../tools/mod-isolation/README.md), with no in-process
-fallback. Each session keeps its own separate saves, and leaving through the
-player's pause menu returns to the ordinary game. See
-[Installing mods](../../docs/modding/installing-mods.md).
+MICA and TALON ships with OpenGGF as a bundled mod, turned off by default.
+Enable it in the mod manager to use the characters; your choice is saved.
 
 An official character-mod example for Sonic 1, Sonic 2 and Sonic 3 & Knuckles,
 with an in-level Sonic CD MVP (see [Sonic CD](#sonic-cd)).
@@ -56,10 +50,8 @@ All four versions use the title instruments from your cartridge and end
 on the held high note. The demo timers and Sonic CD title stay as they were.
 
 For the full song, open Level Select in Sonic 3 & Knuckles with either
-character as your default leader. In a mod session, use the
-[Angel Island vine code](../../docs/guide/playing/controls.md#level-select).
-In an authoring run with debug tools enabled, **F9** during a level also
-opens Level Select. Press **Up** from the first row to reach **Sound Test**.
+character as your default leader. With debug tools enabled, press **F9**
+during a level. Press **Up** from the first row to reach **Sound Test**.
 From **00**, tap **A** twice, then **Right** five times for **25**. Press
 **C** to play. These are Mega Drive buttons. Bind **C** if you play on a
 keyboard. The performance runs for about 2 minutes 47 seconds and ends on

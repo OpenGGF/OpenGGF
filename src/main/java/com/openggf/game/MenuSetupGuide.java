@@ -228,7 +228,7 @@ public final class MenuSetupGuide {
         }
         if (prompt == Prompt.NONE && (step == Step.STYLE || step == Step.ASPECT)) refreshSurface();
         if (step != Step.LANGUAGE && step != Step.ASPECT && MenuInput.textDetails(input)) { openDetails(); return; }
-        int hovered = hovered(mouse);
+        int hovered = pointerTarget(mouse);
         boolean click = mouse != null && mouse.click() && hovered >= 0;
         boolean back = MenuInput.textBack(input) || mouse != null && mouse.backClick();
         boolean accept = MenuInput.textAccept(input) || click;
@@ -237,7 +237,7 @@ public final class MenuSetupGuide {
         if (prompt != Prompt.NONE) { updatePrompt(back, accept, previous, next, hovered); return; }
         if (step == Step.LANGUAGE) { updateLanguage(input, mouse, back); return; }
         // A resize remaps the last touch into menu coordinates. The touch-only aspect page needs a new tap.
-        if (click || (step != Step.ASPECT && mouse != null && mouse.moved() && hovered >= 0)) focus = hovered;
+        if (hovered >= 0 && (step != Step.ASPECT || click)) focus = hovered;
         switch (step) {
             case LANGUAGE -> { }
             case GAMES -> updateGames(back, accept, previous, next);
@@ -248,8 +248,9 @@ public final class MenuSetupGuide {
         }
     }
 
-    private int hovered(MasterTitlePointer mouse) {
-        if (mouse == null) return -1;
+    private int pointerTarget(MasterTitlePointer mouse) {
+        // A pointer resting over a button must not undo the next keyboard or pad choice.
+        if (mouse == null || (!mouse.moved() && !mouse.click())) return -1;
         for (int[] t : targets) if (mouse.over(t[1], t[2], t[3], t[4])) return t[0];
         return -1;
     }

@@ -303,6 +303,20 @@ final class SmpsAssetCatalog {
         dependencies.keySet().removeIf(key -> key.kind() == DependencyKind.PACKAGE);
     }
 
+    /** Forgets a donor's songs registered before the given generation. A song still playing keeps its own data. */
+    void retireDonorMusic(String gameId, long before) {
+        programs.keySet().removeIf(key -> key.assetKey().route() == SmpsAssetKey.Route.DONOR_MUSIC
+                && key.assetKey().gameId().equals(gameId) && key.generation() < before);
+        descriptors.keySet().removeIf(source -> isDonorMusic(source, gameId, before));
+        dependencies.keySet().removeIf(key -> key.kind() == DependencyKind.DONOR
+                && key.gameId().equals(gameId) && key.generation() < before);
+    }
+
+    static boolean isDonorMusic(SmpsSourceDescriptor source, String gameId, long before) {
+        return source.kind() == SmpsSourceDescriptor.Kind.DONOR_MUSIC
+                && gameId.equals(source.donorGameId()) && source.dependencyGeneration() < before;
+    }
+
     Snapshot snapshot() {
         return new Snapshot(dependencies, programs, descriptors);
     }

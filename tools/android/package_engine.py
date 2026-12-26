@@ -22,7 +22,10 @@ from common import HERE, JAR, OUTPUT, ROOT, java_source, jdk, tool
 JACKSON_DATABIND_VERSION = "2.22.4"
 JACKSON_DATABIND_METADATA = "META-INF/maven/com.fasterxml.jackson.core/jackson-databind/pom.properties"
 BUNDLED_MANIFEST = "META-INF/openggf/bundled-mods.json"
+ISOLATED_FEED = "META-INF/openggf/isolated-catalog.properties"
 EXAMPLES_JAR = OUTPUT / "openggf-engine-android-examples.jar"
+# The isolated developer apps link their own package, so building one never changes a release input.
+ISOLATED_JAR = OUTPUT / "openggf-engine-android-isolated.jar"
 LICENCE_ROOT = "META-INF/openggf/"
 LICENCE_INDEX = LICENCE_ROOT + "licences.index"
 # Notices for LWJGL and the native libraries it loads on desktop: GLFW, OpenAL Soft, FreeType and
@@ -77,11 +80,18 @@ def runtime_jars(classpath):
 def add_example_mods(output, classes, seen):
     # Retain each validated archive as the bounded asset root and ownership inventory.
     # Only the classes join the engine's API rewrite, record index and DEX compilation.
-    manifest = (classes / BUNDLED_MANIFEST).read_bytes()
-    mods = json.loads(manifest)["mods"]
-    if not mods or any(mod.get("enabledByDefault", True) for mod in mods):
-        raise ValueError("Expected a nonempty, disabled-by-default example mod catalog")
-    output.writestr(BUNDLED_MANIFEST, manifest)
+    catalog = json.loads((classes / BUNDLED_MANIFEST).read_bytes())
+    mods = catalog["mods"]
+    if not mods:
+        raise ValueError("Expected a nonempty example mod catalog")
+    # Android starts every built-in mod switched off, including the first-party extras whose
+    # bundled.properties switch them on in the desktop editions. The player turns each one on.
+    switched_on = [mod["id"] for mod in mods if mod.get("enabledByDefault", True)]
+    for mod in mods:
+        mod["enabledByDefault"] = False
+    if switched_on:
+        print(f"Android starts these built-in mods switched off: {', '.join(switched_on)}")
+    output.writestr(BUNDLED_MANIFEST, json.dumps(catalog, indent=2) + "\n")
     for mod in mods:
         jar = classes.parent / "bundled" / mod["file"]
         data = jar.read_bytes()
@@ -125,6 +135,8 @@ def merge(classes, libraries, destination, *, with_example_mods=False):
         # A desktop package left in target/classes must never enable Android mods.
         if name == BUNDLED_MANIFEST or name.startswith("openggf-bundled/"):
             return
+        if name == ISOLATED_FEED:
+            raise ValueError("The isolated code-mod feed must not be packaged. Remove " + name)
         if name in DESKTOP_ONLY_LICENCES or name == LICENCE_INDEX:
             return
         # javac discovers this desktop mod compiler plugin from its compile classpath.
@@ -182,7 +194,7 @@ def merge(classes, libraries, destination, *, with_example_mods=False):
             add_example_mods(output, classes, seen)
 
 
-def package_engine(build_dir, *, with_example_mods=False):
+def package_engine(build_dir, *, with_example_mods=False, isolated=False):
     classes = build_dir / "classes"
     if not classes.is_dir():
         raise SystemExit("Compile the engine before packaging.")
@@ -208,7 +220,7 @@ def package_engine(build_dir, *, with_example_mods=False):
                        check=True)
         java_source("PackageRecords.java", [tool("asm.jar")], work / "engine.jar",
                     work / "jackson", work / "indexed.jar")
-        destination = EXAMPLES_JAR if with_example_mods else JAR
+        destination = ISOLATED_JAR if isolated else EXAMPLES_JAR if with_example_mods else JAR
         (work / "indexed.jar").replace(destination)
     print(f"{destination.relative_to(ROOT)}: {destination.stat().st_size:,} bytes")
 

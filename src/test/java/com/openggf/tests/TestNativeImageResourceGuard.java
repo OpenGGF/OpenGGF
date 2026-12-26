@@ -65,11 +65,11 @@ class TestNativeImageResourceGuard {
 
     @Test
     void feedSettingsDoNotPullOtherDistributionFilesIntoTheNativeImage() throws IOException {
-        // The build recipe adds the bundled manifest separately. The shared rules should
-        // match the two public settings files without admitting the whole directory.
+        // The build recipe adds the bundled manifest separately. The shared rules admit only
+        // WebZone's public settings. No build ships the isolated code-mod feed.
         List<Pattern> includes = readIncludePatterns();
         for (String file : List.of("bundled-mods.json", "other.properties", "extras/mod.jar",
-                "webzone-catalogue.properties.bak", "isolated-catalogXproperties")) {
+                "webzone-catalogue.properties.bak", "isolated-catalog.properties")) {
             String path = "META-INF/openggf/" + file;
             for (Pattern pattern : includes) {
                 assertFalse(pattern.matcher(path).matches(), () -> pattern + " also includes " + path);

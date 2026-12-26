@@ -8,6 +8,7 @@ import com.openggf.audio.smps.AbstractSmpsData;
 import com.openggf.audio.smps.AbstractSmpsLoader;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.LoadedSmpsMusic;
+import com.openggf.data.RetailRomRevision;
 import com.openggf.data.Rom;
 import com.openggf.data.compression.DcmDecoder;
 import com.openggf.data.compression.SaxmanDecompressor;
@@ -576,7 +577,24 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
         try {
             return Sonic2PackageEnvelopes.extract(rom);
         } catch (IOException failure) {
+            // Unknown full-size images stay playable (RetailRomRevision). A changed
+            // sound driver costs them the PSG volume envelopes, not the whole game.
+            if (isCompleteUnknownImage()) {
+                LOGGER.log(Level.WARNING, "This Sonic 2 ROM has a changed sound driver, so PSG notes play"
+                        + " without volume envelopes. Use an unmodified World REV00 or REV01 ROM for full sound.",
+                        failure);
+                return Map.of();
+            }
             throw new UncheckedIOException("Could not decode Sonic 2 PSG envelopes", failure);
+        }
+    }
+
+    private boolean isCompleteUnknownImage() {
+        try {
+            return rom.getSize() >= RetailRomRevision.S2_REV01.knownImage().size()
+                    && RetailRomRevision.detect(rom) == RetailRomRevision.UNKNOWN;
+        } catch (IOException unreadable) {
+            return false;
         }
     }
 

@@ -14,7 +14,6 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.sprites.render.PlayerSpriteRenderer;
 
 import java.util.List;
 
@@ -64,14 +63,13 @@ public class FireShieldObjectInstance extends ShieldObjectInstance implements Ca
             return;
         }
         animationLifecycle.ensureArtLoaded(this::loadShieldArt);
-        PlayerSpriteRenderer dplcRenderer = animationLifecycle.renderer();
-        if (dplcRenderer != null) {
+        if (animationLifecycle.hasArt()) {
             AbstractPlayableSprite player = ((AbstractPlayableSprite) getPlayer());
             if (player == null) return;
             int cx = player.getCentreX();
             int cy = player.getCentreY();
             boolean hFlip = player.getDirection() == Direction.LEFT;
-            dplcRenderer.drawFrame(animationLifecycle.mappingFrame(), cx, cy, hFlip, shieldRenderVFlip());
+            animationLifecycle.draw(cx, cy, hFlip, shieldRenderVFlip());
             return;
         }
         if (hasRenderer()) {
@@ -116,7 +114,9 @@ public class FireShieldObjectInstance extends ShieldObjectInstance implements Ca
     }
 
     @Override public Playback detachedPlayback() {
-        var art = getS3kArtProvider().getShieldArtSet(Sonic3kObjectArtKeys.FIRE_SHIELD);
+        var override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.FIRE_SHIELD);
+        var art = override != null ? override.streamed()
+                : getS3kArtProvider().getShieldArtSet(Sonic3kObjectArtKeys.FIRE_SHIELD);
         return animationLifecycle.detachedPlayback(art, REAR_FRAME_THRESHOLD, true);
     }
 
@@ -128,6 +128,8 @@ public class FireShieldObjectInstance extends ShieldObjectInstance implements Ca
     }
 
     private ShieldAnimationArtLifecycle.Art loadShieldArt() {
+        StreamedArtOverride override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.FIRE_SHIELD);
+        if (override != null) return new ShieldAnimationArtLifecycle.Art(override);
         Sonic3kObjectArtProvider artProvider = getS3kArtProvider();
         if (artProvider == null) {
             return null;

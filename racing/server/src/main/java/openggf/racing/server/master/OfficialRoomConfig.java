@@ -55,7 +55,7 @@ public record OfficialRoomConfig(String id, String name, String game, List<Strin
     private static final Set<String> FIELDS = Set.of("id", "name", "game", "tracks", "maxPlayers",
             "windowMinutes", "nextTrack", "determinismFingerprint");
     /**
-     * What {@code DeterminismFingerprint.asString()} produces: the engine version (no spaces or
+     * What {@code DeterminismFingerprint.asString()} produces: the racing build (no spaces or
      * colons), a colon and the ROM's 16-bit checksum from {@code Integer.toHexString}, so lowercase
      * hex with no leading zeros. A zero checksum is what a player whose ROM checksum failed reports,
      * so it never identifies a ROM.

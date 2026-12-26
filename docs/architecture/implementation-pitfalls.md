@@ -521,7 +521,10 @@ method references such as `List.forEach(registry::register)`. Preserve inherited
 owned adapters while validating fresh publication against its verified owner.
 Use the internal `EngineCallerAccess` inspection bridge for new admission gates;
 its immutable JDK walker comes from `EngineCallerInspectionBootstrap`, without
-locating a live gameplay session. On Android the isolated worker admits external Java only with exact frame identity on API 34 and later. Earlier API levels use prelinked examples. Keep lower-level consumers on the utility bridge
+locating a live gameplay session. Android's ordinary builds keep externally
+loaded creator classes disabled, because API 29 exposes frame names without
+defining loaders. The isolated worker admits external Java only with exact frame
+identity on API 34 and later. Keep lower-level consumers on the utility bridge
 and inspect a module-lineage provider's actual defining loader before calling it.
 Each inspection walks and allocates stack frames, so a per-tile or per-bucket
 gate on the draw path is a measurable garbage source. Hot engine loops take

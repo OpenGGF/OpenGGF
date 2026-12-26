@@ -304,9 +304,14 @@
   "@choose.keys_career": {
     "description": "Footer key help on career setlist."
   },
-  "choose.keys_default": "ENTER / A: SELECT / TAB: SETTINGS / ESC / B: BACK",
+  "choose.keys_default": "ENTER / A: SELECT / {view}: SETTINGS / ESC / B: BACK",
   "@choose.keys_default": {
-    "description": "Default footer key help on selection screens."
+    "description": "Default footer key help on selection screens.",
+    "placeholders": {
+      "view": {
+        "type": "String"
+      }
+    }
   },
   "career.choose_journey": "CHOOSE YOUR JOURNEY",
   "@career.choose_journey": {
@@ -675,21 +680,53 @@
       }
     }
   },
-  "hud.keys_practice": "PRACTICE / RECORDS DISABLED / ESC: PAUSE",
+  "hud.keys_practice": "PRACTICE / RECORDS DISABLED / {pause}: PAUSE",
   "@hud.keys_practice": {
-    "description": "Performance footer key help in Practice."
+    "description": "Performance footer key help in Practice.",
+    "placeholders": {
+      "pause": {
+        "type": "String"
+      }
+    }
   },
-  "hud.keys_two_drums": "P1: ASDF + SPACE / P2: JKL; + P / ESC: PAUSE",
+  "hud.keys_two_drums": "P1: {p1} / P2: {p2} / {pause}: PAUSE",
   "@hud.keys_two_drums": {
-    "description": "Performance footer key help in 2P bongos."
+    "description": "Performance footer key help in 2P bongos.",
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      },
+      "p2": {
+        "type": "String"
+      },
+      "pause": {
+        "type": "String"
+      }
+    }
   },
-  "hud.keys_two_frets": "P1: ASDFG / P2: JKL;' / ESC: PAUSE",
+  "hud.keys_two_frets": "P1: {p1} / P2: {p2} / {pause}: PAUSE",
   "@hud.keys_two_frets": {
-    "description": "Performance footer key help in 2P melodic."
+    "description": "Performance footer key help in 2P melodic.",
+    "placeholders": {
+      "p1": {
+        "type": "String"
+      },
+      "p2": {
+        "type": "String"
+      },
+      "pause": {
+        "type": "String"
+      }
+    }
   },
-  "hud.keys_solo": "ESC / START: PAUSE / STAR POWER DOUBLES SCORE",
+  "hud.keys_solo": "{pause}: PAUSE / STAR POWER DOUBLES SCORE",
   "@hud.keys_solo": {
-    "description": "Performance footer key help in solo play."
+    "description": "Performance footer key help in solo play.",
+    "placeholders": {
+      "pause": {
+        "type": "String"
+      }
+    }
   },
   "hud.go": "GO!",
   "@hud.go": {
@@ -967,9 +1004,14 @@
   "@records.status": {
     "description": "Records footer status line."
   },
-  "records.keys": "TAB: INSTRUMENT / ESC / B: TITLE",
+  "records.keys": "{view}: INSTRUMENT / ESC / B: TITLE",
   "@records.keys": {
-    "description": "Records footer key help."
+    "description": "Records footer key help.",
+    "placeholders": {
+      "view": {
+        "type": "String"
+      }
+    }
   },
   "help.heading": "HOW TO PLAY",
   "@help.heading": {
@@ -1164,6 +1206,90 @@
   "@online.err.send_queue": {
     "description": "Online error on send backpressure."
   },
+  "settings.global.p1_frets": "Player 1 · Frets",
+  "@settings.global.p1_frets": {
+    "description": "Hub settings group for player 1's frets."
+  },
+  "settings.global.fret_1": "Fret 1",
+  "@settings.global.fret_1": {
+    "description": "Hub label for a single fret."
+  },
+  "settings.global.fret_2": "Fret 2",
+  "@settings.global.fret_2": {
+    "description": "Hub label for a single fret."
+  },
+  "settings.global.fret_3": "Fret 3",
+  "@settings.global.fret_3": {
+    "description": "Hub label for a single fret."
+  },
+  "settings.global.fret_4": "Fret 4",
+  "@settings.global.fret_4": {
+    "description": "Hub label for a single fret."
+  },
+  "settings.global.fret_5": "Fret 5",
+  "@settings.global.fret_5": {
+    "description": "Hub label for a single fret."
+  },
+  "settings.global.p1_bongos": "Player 1 · Bongos",
+  "@settings.global.p1_bongos": {
+    "description": "Hub settings group for player 1's bongos."
+  },
+  "settings.global.pad_1": "Pad 1",
+  "@settings.global.pad_1": {
+    "description": "Hub label for a single pad."
+  },
+  "settings.global.pad_2": "Pad 2",
+  "@settings.global.pad_2": {
+    "description": "Hub label for a single pad."
+  },
+  "settings.global.pad_3": "Pad 3",
+  "@settings.global.pad_3": {
+    "description": "Hub label for a single pad."
+  },
+  "settings.global.pad_4": "Pad 4",
+  "@settings.global.pad_4": {
+    "description": "Hub label for a single pad."
+  },
+  "settings.global.input_help": "Adjust the timing of your hits. You can also run Tap calibration in Sitar Hero.",
+  "@settings.global.input_help": {
+    "description": "Input timing help in global settings."
+  },
+  "settings.global.display_help": "Move the notes on screen earlier or later without changing how hits are scored.",
+  "@settings.global.display_help": {
+    "description": "Display timing help in global settings."
+  },
+  "settings.global.lefty_help": "Reverse the lane order on screen.",
+  "@settings.global.lefty_help": {
+    "description": "Left handed lane order."
+  },
+  "settings.global.flashes_help": "Dim hit effects and reduce stage flashes.",
+  "@settings.global.flashes_help": {
+    "description": "Help for reduced flashes."
+  },
+  "settings.global.speed_help": "Change how fast the notes approach the line. The music stays at the same speed.",
+  "@settings.global.speed_help": {
+    "description": "Help for highway speed."
+  },
+  "settings.global.crowd_help": "Play crowd cheers for both players. The stars still appear when this is off.",
+  "@settings.global.crowd_help": {
+    "description": "Crowd audio help."
+  },
+  "settings.global.p1_options": "Player 1 · Options",
+  "@settings.global.p1_options": {
+    "description": "Player 1 timing and presentation preferences."
+  },
+  "settings.global.p2_frets": "Player 2 · Frets",
+  "@settings.global.p2_frets": {
+    "description": "Hub settings group for player 2's frets."
+  },
+  "settings.global.p2_bongos": "Player 2 · Bongos",
+  "@settings.global.p2_bongos": {
+    "description": "Hub settings group for player 2's bongos."
+  },
+  "settings.global.p2_options": "Player 2 · Options",
+  "@settings.global.p2_options": {
+    "description": "Player 2 timing and presentation preferences."
+  },
   "settings.heading": "P{player} / {profile, select, drums {BONGOS} other {FRETS}} / {device, select, pad {GAMEPAD} other {KEYBOARD}}",
   "@settings.heading": {
     "description": "Heading on Settings screen showing active player, instrument profile and input device.",
@@ -1287,27 +1413,49 @@
       }
     }
   },
-  "settings.status_capture": "Press a key, button or move an axis / ESC cancels",
+  "settings.value.listening": "LISTENING...",
+  "@settings.value.listening": {
+    "description": "Selected action while waiting for a replacement key, button, trigger or stick direction."
+  },
+  "settings.status_capture": "Press a key, button or trigger, or move a stick",
   "@settings.status_capture": {
     "description": "Settings footer status while capturing a binding."
   },
-  "settings.keys_capture": "Waiting for your new binding...",
+  "settings.keys_capture": "HOLD {button} OR PRESS ESC TO CANCEL    TAP {button} TO BIND",
   "@settings.keys_capture": {
-    "description": "Settings footer key help while capturing a binding."
+    "description": "Settings footer key help while capturing a binding.",
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
   },
-  "settings.status_default": "ENTER / A: REMAP    TAB: DEVICE    LEFT / RIGHT: ADJUST",
+  "settings.status_default": "{confirm} TO REMAP    LEFT / RIGHT TO ADJUST",
   "@settings.status_default": {
-    "description": "Settings footer status."
+    "description": "Settings footer status.",
+    "placeholders": {
+      "confirm": {
+        "type": "String"
+      }
+    }
   },
-  "settings.keys_default": "DELETE: UNBIND    ESC / B: SAVE AND RETURN",
+  "settings.keys_default": "{clear} TO UNBIND    {back} TO SAVE AND RETURN",
   "@settings.keys_default": {
-    "description": "Settings footer key help."
+    "description": "Settings footer key help.",
+    "placeholders": {
+      "clear": {
+        "type": "String"
+      },
+      "back": {
+        "type": "String"
+      }
+    }
   },
   "calibration.heading": "TAP CALIBRATION",
   "@calibration.heading": {
     "description": "Heading on Tap Calibration screen."
   },
-  "calibration.instructions": "Listen to the ROM drum hits. Tap {key} / your PAD A on the beat. Use at least 8 taps. The median sets your input offset.",
+  "calibration.instructions": "Listen to the drums. Tap {key} on the beat at least eight times to measure your input offset.",
   "@calibration.instructions": {
     "description": "Tap calibration instructions.",
     "placeholders": {
@@ -1333,7 +1481,7 @@
   "@calibration.keep_tapping": {
     "description": "Status before 8 calibration taps are recorded."
   },
-  "calibration.status": "{key} / YOUR PAD A: TAP WITH THE DRUMS",
+  "calibration.status": "Tap {key} with the drums",
   "@calibration.status": {
     "description": "Calibration footer status.",
     "placeholders": {
@@ -1342,9 +1490,17 @@
       }
     }
   },
-  "calibration.keys": "ENTER: SAVE OFFSET AFTER 8 TAPS    ESC / B: CANCEL",
+  "calibration.keys": "{save} TO SAVE    {cancel} TO CANCEL",
   "@calibration.keys": {
-    "description": "Calibration footer key help."
+    "description": "Calibration footer with buttons distinct from the mapped kick.",
+    "placeholders": {
+      "save": {
+        "type": "String"
+      },
+      "cancel": {
+        "type": "String"
+      }
+    }
   },
   "notice.save_preserved": "Existing unsupported/corrupt save preserved; this visit only",
   "@notice.save_preserved": {

@@ -4,6 +4,7 @@ import android.app.Application;
 import android.content.SharedPreferences;
 import com.openggf.isolation.PlayerPlatform;
 import com.openggf.isolation.SessionLauncher;
+import com.openggf.mods.code.ModExecutionHost;
 import com.openggf.mods.marketplace.Ed25519SignatureProvider;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.TouchPreferences.Control;
@@ -35,6 +36,7 @@ final class AndroidHost implements PlayerPlatform {
     private final AtomicReference<RomImport.ModCopy> copying = new AtomicReference<>();
     private RomImport.ModCopy picked;
     private final SharedPreferences touchSettings;
+    private volatile VorbisPcmCache vorbisPcmCache;
     private volatile TouchPreferences touchPreferences;
 
     AndroidHost(AndroidSession session, Application application) {
@@ -71,7 +73,10 @@ final class AndroidHost implements PlayerPlatform {
         return new TouchPreferences(size, opacity, right, vibration);
     }
 
-    /** Mod code never runs in this process. Null when this build has no isolated sessions. */
+    /** The isolated builds never run mod code in this process. The other builds link only their built-in mods. */
+    @Override public Role modRole() { return sessions != null ? Role.PLAYER : ModExecutionHost.ordinaryRole(); }
+
+    /** Null when this build has no isolated sessions. */
     @Override public SessionLauncher sessionLauncher() { return sessions; }
 
     @Override public Ed25519SignatureProvider catalogSignatures() {
@@ -128,7 +133,7 @@ final class AndroidHost implements PlayerPlatform {
     @Override public StorageLocations storage() { return storage; }
     @Override public CatalogueFeed catalogueFeed() { return catalogue; }
     @Override public HostCapabilities capabilities() {
-        return new HostCapabilities(false, false, false, sessions != null, false, false, true, catalogue != null);
+        return new HostCapabilities(false, false, false, BuildConfig.EXAMPLE_MODS || sessions != null, false, false, true, catalogue != null);
     }
     @Override public void touchPulse() {
         session.withActivity(MainActivity::touchPulse);
@@ -148,7 +153,17 @@ final class AndroidHost implements PlayerPlatform {
     @Override public boolean gameFolderPickerRestricted() { return true; }
     @Override public boolean importsGameCopies() { return true; }
     @Override public HostGamepads gamepads() { return session.gamepads; }
-    @Override public VorbisDecoder vorbisDecoder() { return new AndroidVorbisDecoder(); }
+    @Override public VorbisDecoder vorbisDecoder() { return new AndroidVorbisDecoder(vorbisPcmCache()); }
+
+    // Decoded voice clips for later starts; Android may clear the cache folder at any time.
+    private VorbisPcmCache vorbisPcmCache() {
+        VorbisPcmCache cache = vorbisPcmCache;
+        if (cache == null) {
+            cache = new VorbisPcmCache(application.getCacheDir().toPath().resolve("vorbis-pcm"));
+            vorbisPcmCache = cache;
+        }
+        return cache;
+    }
     @Override public FontShaper fontShaper() { return AndroidFont::new; }
     @Override public HostWindow openWindow(String title, int width, int height, HostWindow.Events events) {
         return new AndroidWindow(session, application, events);

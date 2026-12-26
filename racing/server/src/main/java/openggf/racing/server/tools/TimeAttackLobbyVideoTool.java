@@ -13,7 +13,6 @@ import com.openggf.net.ghost.GhostFrame;
 import com.openggf.net.identity.PlayerIdentity;
 import com.openggf.net.protocol.ControlMessage;
 import com.openggf.tools.TimeAttackVideoCaptureTool;
-import com.openggf.version.AppVersion;
 import openggf.timeattack.mp.LobbyAreas;
 
 import java.io.BufferedOutputStream;
@@ -199,7 +198,7 @@ public final class TimeAttackLobbyVideoTool {
         String fingerprint;
         try (Rom rom = new Rom()) {
             if (!rom.open(root.resolve(romFile(gameId)).toString())) throw new IOException(gameId + " ROM not available");
-            fingerprint = new DeterminismFingerprint(AppVersion.get(), rom.calculateChecksum()).asString();
+            fingerprint = DeterminismFingerprint.ofThisBuild(rom.calculateChecksum()).asString();
         }
         capture.openTimeAttack();
         Object ownedScene = field(field(capture.engine().getGameLoop(), "modSceneHost"), "scene");
