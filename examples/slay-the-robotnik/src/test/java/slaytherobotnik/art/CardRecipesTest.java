@@ -142,4 +142,10 @@ class CardRecipesTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new CardRecipes("x:y: wobble 3\n".getBytes(StandardCharsets.UTF_8)));
     }
+
+    @Test
+    void aStrayRowCannotBecomePartOfTheNextSprite() {
+        String text = "palette\nK 000000\n\nsprite a\nKK\n\nKK\n\nsprite b\nKK";
+        assertThrows(IllegalArgumentException.class, () -> TextArt.parse(text.getBytes(StandardCharsets.UTF_8)));
+    }
 }
