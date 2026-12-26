@@ -7565,6 +7565,14 @@
       "reviewed": false
     }
   },
+  "mutator.menu.continue_unsaved": "सेटिंग सहेजी नहीं जा सकीं। बिना सहेजे आगे बढ़ें?",
+  "@mutator.menu.continue_unsaved": {
+    "x-openggf": {
+      "sourceHash": "da9214fcc711c359a922e1b2b32832992a2c93c9cee0105720f4edf30f332a05",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": "सहेजना विफल। मसौदा रखा गया; फिर प्रयास करें।",
   "@mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": {
     "x-openggf": {

@@ -6,13 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **When OpenGGF closes after an error, the next launch says so.** On Windows,
-  Linux and macOS, an error the crash page cannot show (running out of memory, a
-  stack overflow, or a second error while the crash page is open) used to close
-  the game with no message and no file. It now saves a crash report in
-  `crash-reports/` first, and the games menu names the report the next time you
-  start OpenGGF, in every menu language. Quitting normally or ending the
-  process does not count.
+- **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
+  the original goes into an archive beside the new record. Damaged or newer
+  ghosts are also kept there so you can carry on saving best times.
 - **Sonic CD** now shows Amy waiting in Collision Chaos. She and Metal Sonic
   turn as soon as you cross their path. Restarting the act after Metal
   Sonic takes her no longer repeats the chase. The scenery stops cycling colours
@@ -43,18 +39,32 @@ under the matching area heading; see the
   in Palmtree Panic act 2's past.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
+- **When OpenGGF closes after an error, the next launch says so.** On Windows,
+  Linux and macOS, an error the crash page cannot show (running out of memory, a
+  stack overflow, or a second error while the crash page is open) used to close
+  the game with no message and no file. It now saves a crash report in
+  `crash-reports/` first, and the games menu names the report the next time you
+  start OpenGGF, in every menu language. Quitting normally or ending the
+  process does not count.
 - **Stardust Speedway Act 3 in widescreen:** the background street lamps hold still
   with the rest of the picture near the ends of the act. They used to slide.
 - **Sonic 3 & Knuckles save select:** opening save select a second time after
   returning to the title screen keeps its normal colours instead of showing the
-  title screen's palette on the background and card frames.
+  title screen's palette on the background and card frames. Choosing a save
+  the game cannot read in Delete mode now leaves it untouched.
 - **Blue Spheres and Sonic 3 & Knuckles Competition menus in widescreen:**
   the Blue Spheres menu and results screen, and the Sonic 3 & Knuckles
   Competition menus and results screens, now centre their 4:3 picture inside
   wide displays instead of stretching across the screen.
+- **Sonic 1 and Sonic 2 SEGA boot screens in widescreen:** the white backdrop
+  now fills the full screen width and fades out with the logo instead of
+  leaving black bars at the sides, and Sonic 2's dashing Sonic now enters and
+  exits across the real screen edges while staying aligned with the centred
+  logo reveal.
 
 ## Mods
 
+- **Starfall Frontier** keeps saves made just as enemies fall and preserves backup data after a read error. Menu and toolbar clicks now follow the displayed controls. Treasure rooms no longer bury shrines.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
   You can also return to the title after victory or defeat, and leave a Starpost
   when your relics rule out every action. Losing your last HP in an event now
@@ -65,6 +75,8 @@ under the matching area heading; see the
   mod's name, version, the game and zone, and where the mod's code failed. The
   games menu then names the mod and the report's file. Each mod saves at most one
   report per session. On desktop and Android.
+- **Mica & Talon and Mutator Lab** can save settings on Windows. If a save
+  fails, you can still start, resume, restart or return to the Game Hub.
 
 ## Android
 
@@ -82,6 +94,11 @@ under the matching area heading; see the
 
 ## Multiplayer
 
+- **Racing master** repairs damaged recordings on upload and keeps the job
+  leased if saving its verdict fails. A failed maintenance tick no longer stops
+  later ticks. Admin requests reject malformed sanctions and an unwritable
+  audit log prevents an attack mode change. These fixes need a server update.
+
 - **Official rooms:** a build with local changes, or one that doesn't know which
   commit it was made from, no longer passes as an official release. Its gameplay
   may differ, so it reports its own name and can't join. The 0.8.20261225 and
@@ -89,10 +106,10 @@ under the matching area heading; see the
 
 ## Installation
 
-- Sonic CD retries a single bad block during a parallel CHD read. If the error
-  persists, the launch screen names the file, block and codec and points to
-  **Settings → Files**. In 0.8.20261226 it said **ROM NOT FOUND** even when it
-  had found the disc.
+- Sonic CD rechecks failed CHD blocks one at a time after a parallel read,
+  even when several fail together. If a block fails twice, the launch screen names
+  the file, block and codec and points to **Settings → Files**. In 0.8.20261226
+  it said **ROM NOT FOUND** even when it had found the disc.
 - **Opening a JAR with an older Java version** now tells you which version
   opened it and offers a link to Java 25. This works with Java 8 to 24 for
   both the standard and all-mods JARs. The Windows launcher used to say only

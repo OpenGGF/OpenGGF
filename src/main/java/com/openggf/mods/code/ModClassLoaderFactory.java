@@ -161,7 +161,7 @@ public final class ModClassLoaderFactory {
                     try {
                         // Taken from the snapshot whose hash was just matched to the signed list.
                         byte[] code = snapshot.readBounded(ANDROID_CODE, limits.maxAssetBytes());
-                        loaders.put(owner, ModClasses.downloaded(
+                        loaders.put(owner, ModClasses.downloaded(owner,
                                 PlatformRuntime.host().modClasses(snapshotHash, code), snapshot));
                     } catch (IOException | IllegalArgumentException | SecurityException refused) {
                         rejections.put(owner, rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,

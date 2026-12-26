@@ -194,7 +194,7 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
     }
 
     /** Host-selected settings directory, created without following existing ancestor symlinks.
-     * Publication separately pins directory identity and uses SecureDirectoryStream.
+     * Publication rechecks root identity and pins the directory where supported.
      * This creates empty directories only; creator code never supplies this path. */
     private static void provisionPreferenceRoot(java.nio.file.Path root) throws java.io.IOException {
         var pending = new java.util.ArrayDeque<java.nio.file.Path>();
