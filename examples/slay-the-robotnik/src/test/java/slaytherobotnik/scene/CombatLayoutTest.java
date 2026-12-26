@@ -243,4 +243,19 @@ class CombatLayoutTest {
     private static <T> T proxy(Class<T> type, InvocationHandler handler) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, handler));
     }
+
+    @Test
+    void victoryAcceptsTheFirstVisibleDismissPrompt() throws Exception {
+        var scene = fixture();
+        scene.shell.attach(Run.start(scene.shell.catalog, "knuckles", 7));
+        var end = new EndView(scene.shell, null, null, 0, true);
+        RunScreen screen = new RunScreen();
+        for (int i = 0; i < 60; i++) {
+            end.update(scene.shell, screen);
+            end.draw(scene.shell, screen, scene.canvas);
+        }
+        scene.shell.in.accept = true;
+        end.update(scene.shell, screen);
+        assertTrue(scene.shell.transitioning());
+    }
 }
