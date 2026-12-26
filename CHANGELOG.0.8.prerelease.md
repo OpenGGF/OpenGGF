@@ -40,6 +40,7 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Slay the Robotnik** keeps your Tornado offers and skipped rewards when you continue. The victory prompt works as soon as it appears.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
   You can also return to the title after victory or defeat, and leave a Starpost
   when your relics rule out every action. Losing your last HP in an event now

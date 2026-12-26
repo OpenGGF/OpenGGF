@@ -124,4 +124,28 @@ class SaveCodecTest {
         new RunBot(b, 1).play(3000);
         assertEquals(describe(a), describe(b));
     }
+
+    @Test
+    void continuingAtTheTornadoKeepsTheSameOffersAndTheNextRoll() throws Exception {
+        Run original = Run.start(catalog, "sonic", 7);
+        for (int act = 1; act <= 3; act++) {
+            if (act > 1) {
+                original.state().advanceAct();
+                var begin = Run.class.getDeclaredMethod("beginAct");
+                begin.setAccessible(true);
+                begin.invoke(original);
+            }
+            var start = (slaytherobotnik.run.StartRoom) original.room();
+            Run continued = original;
+            for (int reload = 0; reload < 2; reload++) {
+                continued = SaveCodec.decode(catalog, SaveCodec.encode(continued));
+                assertNotNull(continued);
+                var loaded = (slaytherobotnik.run.StartRoom) continued.room();
+                assertEquals(start.speech(), loaded.speech());
+                assertEquals(start.options().stream().map(o -> o.label().id()).toList(),
+                        loaded.options().stream().map(o -> o.label().id()).toList());
+                assertEquals(original.state().rngs().states(), continued.state().rngs().states());
+            }
+        }
+    }
 }
