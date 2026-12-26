@@ -681,6 +681,13 @@ public class AudioManager implements MusicRestoreSink {
         }
     }
 
+    String speakerDiagnostics() {
+        return presentationBinding.presentationSink instanceof QueuedPcmSink sink
+                ? "underruns=" + sink.cumulativeUnderrunCount() + " backlogFrames=" + sink.backlogStereoFrames()
+                    + " fifoFrames=" + sink.queuedStereoFrames() + " droppedFrames=" + sink.droppedStereoFrames()
+                : "speaker=inactive";
+    }
+
     /** Audible device coordinate, or -1 for a device-free presentation. */
     public long consumedPresentationStereoFrames() {
         return presentationBinding.consumedPresentationStereoFrames();
@@ -3851,7 +3858,7 @@ public class AudioManager implements MusicRestoreSink {
             }
             shadowParity = new AudioPresentationParityProbe(sampleRate, frameRate);
             // A staged producer cannot present. At publication crossfadeFrom
-            // moves the live device's history into it and retires this packet.
+            // moves the live device's history into it before recording can arm.
             int history = prepared != null ? maxFrames : Math.max(maxFrames, configuredPcmHistoryFrames(sampleRate));
             shadowProducer = new AudioPresentationProducer(sampleRate, frameRate, history,
                     Math.max(1, sampleRate * REVERSE_RELEASE_CROSSFADE_MS / 1000),

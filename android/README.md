@@ -188,7 +188,12 @@ current scaling setting. On a 1200 × 900 screen, for example, **Fit** favours
 Tap the highlighted ratio to use it, choose **Native 4:3** for the original
 view, or tap any other ratio. For example, a 2400 × 1080 phone gets **Ultra-wide
 21:9** as its closest match. The 21:9 and 32:9 presets are experimental.
-**Stock** always uses Native 4:3.
+**Stock** and **Performance (Fast FM)** both use Native 4:3. Stock uses
+Accurate FM, which takes more processor time. Performance selects Fast FM,
+turns off interpolation and rewind and sets FPS and display pacing to Auto.
+You can review the changes before saving. Game-specific overrides still apply.
+
+For local measurements see the [Android performance checks](../docs/architecture/validation/performance/2026-12-26-android-performance.md).
 
 Check your choice on **Ready to play**. Finishing setup saves the ratio as
 the default for games that use the global setting. It stays the same when you

@@ -40,6 +40,10 @@ public final class AudioManagerInternalAccess {
         manager.playObservedAbilitySound(sound);
     }
 
+    public static String speakerDiagnostics(AudioManager manager) {
+        return manager.speakerDiagnostics();
+    }
+
     /** Window-thread service between semantic ticks, without a synthesis/history/command clock. */
     public static void serviceDevice(AudioManager manager) {
         Objects.requireNonNull(manager, "manager").servicePresentationDevice();
