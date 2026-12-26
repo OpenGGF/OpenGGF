@@ -1,0 +1,264 @@
+package com.openggf.tools.modsdk;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.io.ModAssetRoot;
+import com.openggf.mods.catalogue.CatalogueClient;
+import com.openggf.mods.catalogue.CatalogueFiles;
+import com.openggf.mods.catalogue.CataloguePack;
+import com.openggf.mods.catalogue.CatalogueShelf;
+import com.openggf.mods.catalogue.CatalogueVerifier;
+import com.openggf.mods.catalogue.ModCatalogue;
+import com.openggf.mods.catalogue.ModCatalogue.Kind;
+import com.openggf.mods.catalogue.ModCatalogue.Official;
+import com.openggf.mods.catalogue.ModCatalogue.Release;
+import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.mods.code.ModClassLoaderFactory;
+import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.mods.marketplace.ModShelf.State;
+import com.openggf.mods.marketplace.ModShelf.Transfer;
+import com.openggf.mods.validation.ModValidator;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.security.GeneralSecurityException;
+import java.security.KeyFactory;
+import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
+import java.security.Signature;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+/**
+ * Checks OpenGGF's own mod packages, signs a feed for review and rehearses it through the real store.
+ * Run it with {@code tools/modding/marketplace/build.py}. It only ever signs with test keys it made
+ * itself: publishing with the real keys is a separate step which Farrell controls.
+ */
+final class MarketplaceBuild {
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
+    private static final int DAYS = 30;
+
+    private MarketplaceBuild() { }
+
+    private record Item(Release release, Official details, byte[] cover) { }
+
+    /** Arguments: packages, covers, settings JSON, test key folder, revision, new output folder. */
+    public static void main(String[] args) throws Exception {
+        if (args.length != 6) throw new IllegalArgumentException("Run tools/modding/marketplace/build.py");
+        build(Path.of(args[0]), Path.of(args[1]), new ObjectMapper().readTree(Path.of(args[2]).toFile()),
+                Path.of(args[3]), Long.parseLong(args[4]), Path.of(args[5]).toAbsolutePath().normalize());
+    }
+
+    static void build(Path packages, Path covers, JsonNode settings, Path keys, long revision, Path output)
+            throws Exception {
+        Files.createDirectory(output);
+        String minimum = settings.required("minimumEngine").asText();
+        PrivateKey code = key(keys, "code"), list = key(keys, "list");
+        var items = new ArrayList<Item>();
+        var problems = new ArrayList<String>();
+        var expected = new TreeMap<String, JsonNode>();
+        settings.required("mods").properties().forEach(mod -> expected.put(mod.getKey(), mod.getValue()));
+        List<Path> jars;
+        try (var files = Files.list(packages)) {
+            jars = files.filter(file -> file.toString().endsWith(".jar")).sorted().toList();
+        }
+        for (Path jar : jars) {
+            try {
+                Item item = item(jar, covers, expected, minimum, code);
+                if (expected.remove(item.release().id()) == null) throw new IOException("More than one package");
+                items.add(item);
+            } catch (IOException | IllegalArgumentException refused) {
+                problems.add(jar.getFileName() + ": " + refused.getMessage());
+            }
+        }
+        expected.keySet().forEach(id -> problems.add(id + ": no package was built"));
+        if (!problems.isEmpty()) throw new IOException("Not published:\n  " + String.join("\n  ", problems));
+        items.sort(Comparator.comparing(item -> item.release().id()));
+
+        Path feed = output.resolve("feed");
+        Files.createDirectories(feed.resolve("packages"));
+        Files.createDirectories(feed.resolve("previews"));
+        for (Item item : items) {
+            Files.write(feed.resolve("previews").resolve(item.details().cover().fileName()), item.cover());
+        }
+        for (Path jar : jars) Files.copy(jar, feed.resolve("packages").resolve(CatalogueFiles.sha256(Files.readAllBytes(jar)) + ".jar"));
+        byte[] index = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, revision,
+                Instant.now().plus(DAYS, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString(),
+                items.stream().map(Item::release).toList(), List.of(), List.of(),
+                items.stream().map(Item::details).toList()).encode();
+        Files.write(feed.resolve(CatalogueVerifier.INDEX), index);
+        Files.write(feed.resolve(CatalogueVerifier.SIGNATURE), sign(list, index));
+        Path downloads = Files.createDirectory(output.resolve("downloads"));
+        for (Item item : items) download(feed, item, downloads);
+        rehearse(feed, downloads, items, keys, output);
+        report(items, output.resolve("review.md"));
+        System.out.println(items.size() + " mods checked, signed with test keys and installed from the feed and from files: "
+                + output.resolve("review.md"));
+    }
+
+    private static Item item(Path jar, Path covers, Map<String, JsonNode> expected, String minimum, PrivateKey code)
+            throws IOException, GeneralSecurityException {
+        try (var assets = ModAssetRoot.jar(jar.toAbsolutePath().getParent(), jar.toAbsolutePath(),
+                CataloguePack.LIMITS, Files.size(jar))) {
+            // The kind and the platforms come from the settings, which are keyed by the ID inside the package.
+            Release unlisted = CataloguePack.inspectOfficial(assets, Kind.GAME);
+            JsonNode listed = expected.get(unlisted.id());
+            if (listed == null) throw new IOException("Not listed in mods.json");
+            Release release = CataloguePack.inspectOfficial(assets, Kind.valueOf(listed.required("kind").asText()));
+            var unavailable = new HashMap<String, String>();
+            listed.path("unavailable").properties().forEach(reason -> unavailable.put(reason.getKey(), reason.getValue().asText()));
+            var entries = Set.copyOf(assets.validatedEntryNames());
+            if (entries.contains(ModClassLoaderFactory.ANDROID_CODE) == unavailable.containsKey("android"))
+                throw new IOException("Expected Android code, or a reason why the mod does not run there");
+
+            String entrypoint = new com.openggf.mods.ModManifestParser(CataloguePack.LIMITS).parse(assets.readBounded(
+                    com.openggf.mods.DefaultModRepositoryScanner.MANIFEST_PATH, CataloguePack.LIMITS.maxMetadataBytes())).entrypoint();
+            var checked = new ModValidator().validate(assets.immutableContentPath(), entrypoint);
+            // Anything outside the published Mod API would tie the mod to one engine build.
+            var outside = checked.findings().stream().filter(finding -> !checked.eligible()
+                    || finding.code().equals("NON_API_ENGINE_REFERENCE")).map(Object::toString).distinct().limit(5).toList();
+            if (!outside.isEmpty()) throw new IOException("Uses code outside the Mod API: " + outside);
+
+            byte[] cover = Files.readAllBytes(covers.resolve(release.id() + ".png"));
+            var picture = new Screenshot(CatalogueFiles.sha256(cover), cover.length, ModShelf.COVER_WIDTH, ModShelf.COVER_HEIGHT);
+            requireOpaque(cover);
+            CatalogueFiles.image(cover, picture);
+            var details = new Official(release.id(), minimum, unavailable, picture, Base64.getEncoder().encodeToString(
+                    sign(code, Official.statement(release, minimum, unavailable))));
+            return new Item(release, details, cover);
+        } catch (com.openggf.mods.ModManifestException invalid) {
+            throw new IOException(invalid.getMessage(), invalid);
+        }
+    }
+
+    /** Eight-bit RGB without interlacing, which every platform's decoder handles alike. */
+    private static void requireOpaque(byte[] png) throws IOException {
+        if (png.length < 29 || !Arrays.equals(png, 0, 8, PNG, 0, 8)
+                || ByteBuffer.wrap(png, 24, 5).getInt() != 0x08020000 || png[28] != 0)
+            throw new IOException("Expected an opaque, non-interlaced RGB cover");
+    }
+
+    private static void download(Path feed, Item item, Path target) throws IOException {
+        Path file = target.resolve(item.release().id() + "-" + item.release().version() + ".zip");
+        try (var zip = new ZipOutputStream(Files.newOutputStream(file, StandardOpenOption.CREATE_NEW))) {
+            for (String name : List.of(CatalogueVerifier.INDEX, CatalogueVerifier.SIGNATURE,
+                    "previews/" + item.details().cover().fileName(), "packages/" + item.release().fileName())) {
+                var entry = new ZipEntry(name);
+                entry.setTimeLocal(java.time.LocalDateTime.of(1980, 1, 1, 0, 0));
+                zip.putNextEntry(entry);
+                Files.copy(feed.resolve(name), zip);
+                zip.closeEntry();
+            }
+        }
+    }
+
+    /** Installs everything as a player would, once from the feed and once from the files alone. */
+    private static void rehearse(Path feed, Path downloads, List<Item> items, Path keys, Path output) throws Exception {
+        var settings = new java.util.Properties();
+        settings.setProperty("openggf.marketplace.directory", feed.toString());
+        settings.setProperty("openggf.marketplace.listKey", publicKey(keys, "list"));
+        settings.setProperty("openggf.marketplace.codeKeys", publicKey(keys, "code"));
+        try (var writer = Files.newBufferedWriter(output.resolve("test-feed.properties"))) {
+            settings.store(writer, "Test feed for one computer. Pass each line to Java or the native build with -D.");
+        }
+        Path scratch = Files.createTempDirectory(output, ".rehearsal-");
+        settings.stringPropertyNames().forEach(name -> System.setProperty(name, settings.getProperty(name)));
+        try {
+            ModShelf online = shelf(scratch.resolve("online")), offline = shelf(scratch.resolve("files"));
+            var offered = online.refresh(new Transfer());
+            for (Item item : items) {
+                String id = item.release().id();
+                if (item.details().unavailable().containsKey("java")) continue;
+                online.install(entry(offered, id), new Transfer());
+                offline.importFile(downloads.resolve(id + "-" + item.release().version() + ".zip"), new Transfer());
+            }
+            for (var shelf : List.of(online, offline)) {
+                var now = shelf.current();
+                for (Item item : items)
+                    if (!item.details().unavailable().containsKey("java")
+                            && entry(now, item.release().id()).state() != State.INSTALLED)
+                        throw new IOException("Did not install: " + entry(now, item.release().id()));
+            }
+        } finally {
+            settings.stringPropertyNames().forEach(System::clearProperty);
+            try (var files = Files.walk(scratch)) {
+                for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);
+            }
+        }
+    }
+
+    private static ModShelf shelf(Path mods) throws IOException {
+        Files.createDirectories(mods);
+        var official = CatalogueClient.official(mods, Set.of(), true);
+        if (official == null) throw new IOException("The store refused the test feed");
+        return new CatalogueShelf(official, null, mods, game -> true, Set.of());
+    }
+
+    private static ModShelf.Entry entry(ModShelf.Snapshot snapshot, String id) throws IOException {
+        return snapshot.entries().stream().filter(entry -> entry.id().equals(id)).findFirst()
+                .orElseThrow(() -> new IOException("Not on the shelf: " + id));
+    }
+
+    private static void report(List<Item> items, Path file) throws IOException {
+        var text = new StringBuilder("# Marketplace feed for review\n\nSigned with test keys. Nothing here is live.\n\n"
+                + "| Mod | Version | Kind | Game | Size | Not available on |\n|---|---|---|---|---:|---|\n");
+        long total = 0;
+        for (Item item : items) {
+            Release mod = item.release();
+            total += mod.size();
+            var reasons = new ArrayList<String>();
+            item.details().unavailable().forEach((platform, reason) -> reasons.add(platform + ": " + reason));
+            text.append("| ").append(mod.name()).append(" | ").append(mod.version()).append(" | ")
+                    .append(mod.kind().name().toLowerCase(java.util.Locale.ROOT)).append(" | ").append(mod.baseGame())
+                    .append(" | ").append(size(mod.size())).append(" | ").append(String.join("<br>", reasons)).append(" |\n");
+        }
+        text.append("\n**").append(items.size()).append(" mods, ").append(size(total)).append(".** Lowest engine build: ")
+                .append(items.isEmpty() ? "none" : items.getFirst().details().minimumEngine())
+                .append(". Every mod uses only the published Mod API, has a valid cover, and installed from both the feed and its file.\n");
+        Files.write(file, text.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String size(long bytes) { return String.format(java.util.Locale.ROOT, "%.1f MB", bytes / 1_000_000.0); }
+
+    private static PrivateKey key(Path folder, String name) throws IOException, GeneralSecurityException {
+        Path file = folder.resolve("test-" + name + ".pkcs8");
+        if (Files.notExists(file)) {
+            Files.createDirectories(folder);
+            var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+            if (Files.getFileStore(folder).supportsFileAttributeView("posix"))
+                Files.createFile(file, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+            Files.write(file, pair.getPrivate().getEncoded());
+            Files.writeString(folder.resolve("test-" + name + ".pub"),
+                    Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()));
+        }
+        return KeyFactory.getInstance("Ed25519").generatePrivate(new PKCS8EncodedKeySpec(Files.readAllBytes(file)));
+    }
+
+    private static String publicKey(Path folder, String name) throws IOException {
+        return Files.readString(folder.resolve("test-" + name + ".pub"));
+    }
+
+    private static byte[] sign(PrivateKey key, byte[] bytes) throws GeneralSecurityException {
+        var signer = Signature.getInstance("Ed25519");
+        signer.initSign(key);
+        signer.update(bytes);
+        return signer.sign();
+    }
+}

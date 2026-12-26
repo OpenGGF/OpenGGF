@@ -1,0 +1,115 @@
+package com.openggf.tools.modsdk;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.mods.code.ModClassLoaderFactory;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
+import java.util.zip.ZipFile;
+import javax.tools.ToolProvider;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TestMarketplaceBuild {
+    @TempDir Path temp;
+    private Path packages, covers;
+
+    @BeforeEach void setUp() throws Exception {
+        packages = Files.createDirectory(temp.resolve("packages"));
+        covers = Files.createDirectory(temp.resolve("covers"));
+        try (var in = Files.newInputStream(Path.of("tools/modding/marketplace/covers/hello-scene.png"))) {
+            Files.write(covers.resolve("sample.png"), in.readAllBytes());
+        }
+    }
+
+    private void pack(String body, boolean android) throws IOException {
+        Path source = Files.writeString(Files.createDirectories(temp.resolve("sample")).resolve("Mod.java"), """
+                package sample;
+                public final class Mod implements com.openggf.mods.code.GgfMod {
+                    @Override public void register(com.openggf.mods.code.ModContext context) { %s }
+                }
+                """.formatted(body));
+        assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, "-proc:none", "-cp",
+                System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")), source.toString()));
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        files.put("META-INF/openggf-mod.yaml", """
+                formatVersion: 1
+                id: sample
+                name: Sample
+                version: 1.0.0
+                authors: [OpenGGF]
+                description: A sample.
+                engineApiRange: ">=0.8.0 <0.9.0"
+                type: patch
+                baseGame: s2
+                entrypoint: sample.Mod
+                dependencies: []
+                audioOverrides: {}
+                artOverrides: {}
+                """.getBytes(StandardCharsets.UTF_8));
+        files.put("sample/Mod.class", Files.readAllBytes(source.resolveSibling("Mod.class")));
+        if (android) files.put(ModClassLoaderFactory.ANDROID_CODE, new byte[]{1});
+        try (var jar = new JarOutputStream(Files.newOutputStream(packages.resolve("sample.jar")))) {
+            for (var file : files.entrySet()) {
+                jar.putNextEntry(new JarEntry(file.getKey()));
+                jar.write(file.getValue());
+            }
+        }
+    }
+
+    private Path build(String name, String mods) throws Exception {
+        Path output = temp.resolve(name);
+        MarketplaceBuild.build(packages, covers, new ObjectMapper().readTree(
+                "{\"minimumEngine\":\"0.8.1\",\"mods\":" + mods + "}"), temp.resolve("keys"), 1, output);
+        return output;
+    }
+
+    private void refused(String reason, String name, String mods) {
+        var failure = assertThrows(IOException.class, () -> build(name, mods));
+        assertTrue(failure.getMessage().contains(reason), failure::getMessage);
+        assertFalse(Files.exists(temp.resolve(name).resolve("feed")));
+    }
+
+    @Test void signsAFeedAndFilesWhichTheRealStoreInstalls() throws Exception {
+        pack("", true);
+        Path output = build("out", "{\"sample\":{\"kind\":\"GAME\"}}");
+        try (var zip = new ZipFile(output.resolve("downloads/sample-1.0.0.zip").toFile())) {
+            assertEquals(4, zip.size());
+        }
+        assertTrue(Files.readString(output.resolve("review.md")).contains("| Sample | 1.0.0 | game | s2 |"));
+        assertTrue(Files.readString(output.resolve("test-feed.properties")).contains("openggf.marketplace.codeKeys"));
+        assertNull(System.getProperty("openggf.marketplace.directory"));
+        try (var left = Files.list(output)) { assertEquals(4, left.count()); }
+        // The same keys sign the next list, so an update reaches the same test build.
+        byte[] key = Files.readAllBytes(temp.resolve("keys/test-code.pkcs8"));
+        build("again", "{\"sample\":{\"kind\":\"GAME\"}}");
+        assertEquals(java.util.Arrays.hashCode(key), java.util.Arrays.hashCode(Files.readAllBytes(temp.resolve("keys/test-code.pkcs8"))));
+    }
+
+    @Test void refusesWhatAPlayerCouldNotUse() throws Exception {
+        pack("", false);
+        refused("Expected Android code, or a reason", "no-android", "{\"sample\":{\"kind\":\"GAME\"}}");
+        refused("other: no package was built", "missing", "{\"sample\":{\"kind\":\"GAME\"},\"other\":{\"kind\":\"GAME\"}}");
+        refused("Not listed", "unlisted", "{}");
+        pack("com.openggf.GameLoop.class.getName();", true);
+        refused("outside the Mod API", "outsider", "{\"sample\":{\"kind\":\"GAME\"}}");
+        pack("", true);
+        Files.write(covers.resolve("sample.png"), PngCodec.encode(PixelImage.blank(103, 60)));
+        refused("sample.jar", "wrong-cover", "{\"sample\":{\"kind\":\"GAME\"}}");
+    }
+}

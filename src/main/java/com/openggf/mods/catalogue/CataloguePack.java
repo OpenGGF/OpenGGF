@@ -54,6 +54,11 @@ public final class CataloguePack {
         return validate(assets, Check.INSTALL).release();
     }
 
+    /** Our own mods may contain code, so nothing in the package says what kind it is. */
+    public static Release inspectOfficial(PackedModAssetRoot assets, Kind kind) throws IOException {
+        return validate(assets, Check.INSTALL, java.util.Objects.requireNonNull(kind)).release();
+    }
+
     enum Check { INSTALL, BOOT }
     record Validated(Release release, ModManifest manifest) { }
 

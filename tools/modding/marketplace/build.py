@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Build OpenGGF's own mods as marketplace packages, check them, and make a signed feed for review.
+
+    python3 tools/modding/marketplace/build.py --output NEW_FOLDER
+
+The packages come from a clean compile of this checkout. Each mod is one JAR for every platform:
+its Java classes, plus Android bytecode unless mods.json or tools/android/android-mods-excluded.json
+says why it does not run there. The output folder holds
+
+    feed/         the signed list, packages and covers, as a web server would offer them
+    downloads/    one file per mod for players without a connection, for Import from file
+    review.md     what is in the feed
+    test-feed.properties    settings which point a build on this computer at the feed
+
+The feed is signed with test keys, made on first use in --keys. Nothing is uploaded, and there is
+no option for the real keys. Needs JDK 25 and the pinned Android tools (downloaded once), not an SDK.
+"""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT / "tools/android"))
+from android_mods import all_mods_projects, excluded_projects, mod_id  # noqa: E402
+from common import OUTPUT, jdk  # noqa: E402
+from package_engine import package_engine  # noqa: E402
+from package_mod_dex import package_mod  # noqa: E402
+
+
+def settings():
+    """mods.json with the reasons Android already records for the mods it leaves out."""
+    data = json.loads((HERE / "mods.json").read_text(encoding="utf-8"))
+    projects = [project for project in all_mods_projects() if project not in data["builtIn"]]
+    ids = {project: mod_id(project) for project in projects}
+    if sorted(ids.values()) != sorted(data["mods"]):
+        raise SystemExit("mods.json and the pom's all-builtin-mods list name different mods: "
+                         + ", ".join(sorted(set(ids.values()) ^ set(data["mods"]))))
+    for project, reason in excluded_projects().items():
+        if project in ids:
+            data["mods"][ids[project]].setdefault("unavailable", {}).setdefault("android", reason)
+    return projects, data
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--output", type=Path, required=True, help="folder to create")
+    parser.add_argument("--keys", type=Path, default=ROOT / "target/marketplace-test-keys",
+                        help="folder for the test keys; keep it to publish an update to the same test build")
+    parser.add_argument("--revision", type=int, default=1, help="raise this for each new list")
+    args = parser.parse_args()
+    output = args.output.resolve()
+    if output.exists():
+        raise SystemExit(f"Choose a new folder: {output} exists.")
+    projects, data = settings()
+
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="marketplace-", dir=OUTPUT) as directory:
+        work = Path(directory)
+        classpath = work / "cp.txt"
+        subprocess.run([sys.executable, "tools/testing/maven_queue.py", "-Dmse=off",
+                        f"-Dopenggf.android.buildDirectory={work}", "compile", "exec:exec@pack-host-catalogs",
+                        f"-Dopenggf.bundled.mods={','.join(projects)}", "-Dopenggf.bundled.default.enabled=false",
+                        f"-Dbundled.python={sys.executable}", "exec:exec@generate-bundled-mod-resources",
+                        "exec:exec@prepare-mica-bundled-resources", "exec:exec@prepare-bundled-mods",
+                        "dependency:build-classpath", "-DincludeScope=runtime", f"-Dmdep.outputFile={classpath}"],
+                       cwd=ROOT, check=True)
+        package_engine(work)
+        packages = work / "marketplace"
+        packages.mkdir()
+        listed = json.loads((work / "classes/META-INF/openggf/bundled-mods.json").read_bytes())["mods"]
+        for mod in listed:
+            source, target = work / "bundled" / mod["file"], packages / mod["file"]
+            if "android" in data["mods"][mod["id"]].get("unavailable", {}):
+                target.write_bytes(source.read_bytes())
+                continue
+            with tempfile.TemporaryDirectory(dir=work) as conversion:
+                package_mod(source, target, Path(conversion))
+            print(f"{mod['id']}: added Android code", flush=True)
+        merged = work / "mods.json"
+        merged.write_text(json.dumps(data), encoding="utf-8")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([jdk("java"), "-Xmx2g", "--enable-native-access=ALL-UNNAMED",
+                        "-cp", os.pathsep.join((str(work / "classes"), classpath.read_text().strip())),
+                        "com.openggf.tools.modsdk.MarketplaceBuild", str(packages), str(HERE / "covers"),
+                        str(merged), str(args.keys.resolve()), str(args.revision), str(output)], check=True)
+
+
+if __name__ == "__main__":
+    main()
