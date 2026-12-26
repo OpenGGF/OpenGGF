@@ -150,6 +150,26 @@ class CombatRulesTest {
     }
 
     @Test
+    void invincibilityCapsFlameCraftThornsBeforeBlock() {
+        Harness h = new Harness("knuckles").noRelics();
+        h.run.setHp(2);
+        assertTrue(h.run.addPotion(h.catalog.potion("potion:invincibility")));
+        var boss = new AngelIsland.FlameCraft();
+        Combat c = h.fight(boss);
+        c.attack(c.player(), boss, 30);
+        c.endTurn();
+        assertEquals(3, boss.amount(Powers.THORNS));
+        assertTrue(c.usePotion(0, null));
+        assertTrue(c.playCard(Harness.give(c, "knuckles:punch"), boss));
+        assertEquals(1, c.player().hp());
+        assertFalse(c.isOver());
+        c.gainBlock(c.player(), 1, null);
+        c.damagePlayer(2);
+        assertEquals(1, c.player().hp());
+        assertEquals(0, c.player().block());
+    }
+
+    @Test
     void artifactNegatesADebuff() {
         Harness h = sonic();
         TestDummy dummy = new TestDummy(50, 0);

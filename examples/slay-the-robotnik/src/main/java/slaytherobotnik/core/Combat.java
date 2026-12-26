@@ -643,7 +643,7 @@ public final class Combat {
         dealDamage(source, target, calculateDamage(source, target, base, DamageType.ATTACK), DamageType.ATTACK);
     }
 
-    /** Applies already-calculated damage: Block first (unless HP loss), then HP. */
+    /** Attacks arrive pre-calculated. Apply final caps to indirect damage and HP loss before Block. */
     public void dealDamage(Creature source, Creature target, int amount, String type) {
         if (target == null || isOver() || target.isDead()) {
             return;
@@ -651,12 +651,13 @@ public final class Combat {
         if (target instanceof Enemy enemy && enemy.escaped()) {
             return;
         }
+        if (type.equals(DamageType.THORNS) || type.equals(DamageType.HP_LOSS)) {
+            amount = calculateDamage(source, target, amount, type);
+        }
         int blocked = 0;
         if (!type.equals(DamageType.HP_LOSS)) {
             blocked = Math.min(target.block(), amount);
             target.setBlock(target.block() - blocked);
-        } else {
-            amount = calculateDamage(source, target, amount, DamageType.HP_LOSS);
         }
         int hpLoss = amount - blocked;
         for (CombatListener l : listenersOf(target)) {
