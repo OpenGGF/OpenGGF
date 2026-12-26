@@ -113,6 +113,26 @@ class TestCdGeneratorCampaign {
         playable(game, target);
     }
 
+    @Test
+    void firstRampLocksReturnAtCameraThreshold(@TempDir Path save) throws Exception {
+        try (var game = campaign(save)) {
+            game.newGame();
+            playable(game, CdStagePayload.R11A);
+            var camera = GameServices.camera();
+            game.place(0x8DF, 0x280, 0x83F, 0x210);
+            game.idle(1);
+            assertEquals(0, camera.getMinX());
+            game.pokePosition(0x8E0, 0x280, 0x840, 0x210);
+            game.idle(1);
+            assertEquals(0x820, camera.getMinX());
+            assertEquals(0x820, camera.getMinXTarget());
+            camera.setMinX((short) 0x830);
+            game.pokePosition(0x8E0, 0x280, 0x840, 0x210);
+            game.idle(1);
+            assertEquals(0x830, camera.getMinX());
+        }
+    }
+
     private static void playable(CdFlowHarness game, CdStagePayload target) {
         game.until(() -> game.loop.getCurrentGameMode() == GameMode.LEVEL && game.level() != null
                 && game.level().payload() == target && !game.row().ctrlLocked() && !game.row().fading(), 3000, 0);
