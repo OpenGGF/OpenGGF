@@ -83,6 +83,11 @@ under the matching area heading; see the
 
 ## Multiplayer
 
+- **Racing master** repairs damaged recordings on upload and keeps the job
+  leased if saving its verdict fails. A failed maintenance tick no longer stops
+  later ticks. Admin requests reject malformed sanctions and an unwritable
+  audit log prevents an attack mode change. These fixes need a server update.
+
 - **Official rooms:** a build with local changes, or one that doesn't know which
   commit it was made from, no longer passes as an official release. Its gameplay
   may differ, so it reports its own name and can't join. The 0.8.20261225 and
