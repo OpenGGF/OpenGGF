@@ -23,6 +23,14 @@ under the matching area heading; see the
   returning to the title screen keeps its normal colours instead of showing the
   title screen's palette on the background and card frames.
 
+## Mods
+
+- **A mod that fails during play now says so.** When a mod's code fails and the
+  game turns the mod off, a crash report is saved in `crash-reports/` with the
+  mod's name, version, the game and zone, and where the mod's code failed. The
+  games menu then names the mod and the report's file. Each mod saves at most one
+  report per session. On desktop and Android.
+
 ## Android
 
 - On Android, skip excess audio still waiting in the engine after a stall.

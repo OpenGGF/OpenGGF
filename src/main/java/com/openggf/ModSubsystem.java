@@ -324,9 +324,42 @@ public final class ModSubsystem implements AutoCloseable {
         };
         return new com.openggf.mods.code.ModFaultBoundary(runtime.ownerDependencies(),
                 runtimeFindings, sink, runtime::disableOwnersForProcess,
-                (owner, failure) -> runtimeFindings.upsertCompatibility("callbacks",
-                        compatibilityReporter.callbackFailure(owner, failure,
-                                runtime.registrationPlans().keySet(), compatibilityGameCode)));
+                (owner, failure) -> {
+                    // Runs inside the failing boundary, so the caller's frame is still on the stack.
+                    reportModFault(owner, "callback", callbackSite(), failure);
+                    runtimeFindings.upsertCompatibility("callbacks",
+                            compatibilityReporter.callbackFailure(owner, failure,
+                                    runtime.registrationPlans().keySet(), compatibilityGameCode));
+                });
+    }
+
+    /**
+     * Saves a crash report and queues the player's notice for a mod the engine turned off. The
+     * catalogue is final and read without this subsystem's monitor: the callback observer must
+     * not take it. A failure here reaches the fault boundary's own observer handling.
+     */
+    private void reportModFault(String owner, String stage, String callback, Throwable failure) {
+        com.openggf.mods.ModDescriptor descriptor = processCatalog == null ? null
+                : processCatalog.scanned().stream()
+                        .filter(com.openggf.mods.ModDescriptor.class::isInstance)
+                        .map(com.openggf.mods.ModDescriptor.class::cast)
+                        .filter(candidate -> candidate.manifest().id().equals(owner))
+                        .findFirst().orElse(null);
+        com.openggf.game.crash.ModFaultReports.report(new com.openggf.game.crash.ModFaultReports.Mod(owner,
+                descriptor == null ? null : descriptor.displayName(),
+                descriptor == null ? null : descriptor.manifest().version().toString()), stage, callback, failure);
+    }
+
+    /** The engine frame that entered the fault boundary, read while the boundary is on the stack. */
+    private static String callbackSite() {
+        String boundary = com.openggf.mods.code.ModFaultBoundary.class.getName();
+        return java.util.Arrays.stream(new Throwable().getStackTrace())
+                .dropWhile(frame -> !frame.getClassName().startsWith(boundary))
+                .dropWhile(frame -> frame.getClassName().startsWith(boundary))
+                .findFirst()
+                .map(frame -> frame.getClassName().substring(frame.getClassName().lastIndexOf('.') + 1)
+                        + "." + frame.getMethodName() + "(" + frame.getFileName() + ":" + frame.getLineNumber() + ")")
+                .orElse(null);
     }
 
     /** Publishes one launch-preparation failure batch and pending-disables its owners. */
@@ -337,6 +370,7 @@ public final class ModSubsystem implements AutoCloseable {
             java.util.logging.Logger.getLogger(ModSubsystem.class.getName()).log(
                     java.util.logging.Level.SEVERE, "Compiled-mod registration failed for " + owner,
                     failure);
+            reportModFault(owner, "registration", null, failure);
             runtimeFindings.replaceOwner(owner, List.of(registrationFinding(failure)));
         });
         if (failures.isEmpty() || pendingEditor == null) return;
@@ -370,6 +404,7 @@ public final class ModSubsystem implements AutoCloseable {
                 compatibilityReporter.ownerFailure(affected, failure, findingCode));
         java.util.logging.Logger.getLogger(ModSubsystem.class.getName()).log(
                 java.util.logging.Level.SEVERE, "Compiled-mod owner failure: " + affected, failure);
+        affected.forEach(owner -> reportModFault(owner, "patch (" + findingCode + ")", null, failure));
         affected.forEach(owner -> runtimeFindings.replaceOwner(owner, List.of(
                 new com.openggf.mods.ModFinding(com.openggf.mods.ModFindingSeverity.ERROR,
                         findingCode, "Compiled-mod owner failed; re-enable and Apply at title", null))));
