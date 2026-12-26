@@ -53,6 +53,7 @@ public final class HostText {
             + DIGITS + "|\u2068" + DIGITS + "\u2069)[%\u00B0]?");
 
     private record Key(String text, TextFace role, TextLanguage language) { }
+    private record MetricsKey(TextFace role, TextLanguage language) { }
     private record WrapKey(String text, int width, TextFace role, TextLanguage language) { }
     private record Segment(int start, int end, HostFace face, UnicodeScript script) { }
 
@@ -62,6 +63,8 @@ public final class HostText {
 
     private final FontRegistry registry;
     private final Map<Key, ShapedLine> cache = lru();
+    private final Map<MetricsKey, LineMetrics> metrics = lru();
+    private final Map<Key, Integer> blockWidths = lru();
     private final Map<WrapKey, List<String>> wraps = lru();
     private final Map<Key, Boolean> truncationWarnings = lru();
 
@@ -101,13 +104,37 @@ public final class HostText {
 
     /** Widest line of {@code text} in unscaled pixels. */
     public int width(String text, TextFace role, TextLanguage language) {
+        // The shaped line already caches its width. Only multiline blocks need another entry.
+        if (singleLine(text)) return shape(text, role, language).width();
+        Key key = new Key(text, role, language);
+        synchronized (blockWidths) {
+            Integer cached = blockWidths.get(key);
+            if (cached != null) return cached;
+        }
         int width = 0;
         for (String line : lines(text)) width = Math.max(width, shape(line, role, language).width());
+        synchronized (blockWidths) {
+            blockWidths.put(key, width);
+        }
         return width;
     }
 
     /** Line pitch and overhang for stacking lines of this role in this language. */
     public LineMetrics lineMetrics(TextFace role, TextLanguage language) {
+        // Each HostText owns one registry. Scale is applied by the caller after lookup.
+        MetricsKey key = new MetricsKey(role, language);
+        synchronized (metrics) {
+            LineMetrics cached = metrics.get(key);
+            if (cached != null) return cached;
+        }
+        LineMetrics measured = measureLine(role, language);
+        synchronized (metrics) {
+            metrics.put(key, measured);
+        }
+        return measured;
+    }
+
+    private LineMetrics measureLine(TextFace role, TextLanguage language) {
         NativeFace nativeFace = registry.nativeFace(role);
         LineMetrics metrics = new LineMetrics(nativeFace.cellHeight(), nativeFace.baseline(),
                 nativeFace.ascent(), nativeFace.descent());
@@ -117,8 +144,13 @@ public final class HostText {
         return metrics;
     }
 
+    private static boolean singleLine(String text) {
+        return text.indexOf('\r') < 0 && text.indexOf('\n') < 0;
+    }
+
     /** Lines of a block, split at CR, LF or CRLF; empty lines are kept. */
     public static List<String> lines(String text) {
+        if (singleLine(text)) return List.of(text);
         return List.of(text.split("\\r\\n|\\r|\\n", -1));
     }
 

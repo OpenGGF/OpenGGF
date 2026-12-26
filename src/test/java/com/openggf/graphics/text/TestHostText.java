@@ -29,6 +29,35 @@ class TestHostText {
     private static final TextLanguage EN = TextLanguage.of("en");
 
     @Test
+    void cachedMeasurementsStayWithTheirLanguageRoleAndLineBreaks() {
+        FontRegistry registry = FontRegistry.bundled();
+        HostText host = new HostText(registry);
+        String mixed = "OpenGGF العربية ไทย 42";
+        String block = "\r\n" + mixed + "\rA\n";
+        assertEquals(List.of("", mixed, "A", ""), HostText.lines(block));
+        assertEquals(List.of(""), HostText.lines(""));
+        for (String tag : List.of("en", "ar", "th", "zh-Hant", "zh-Hans", "en")) {
+            TextLanguage language = TextLanguage.of(tag);
+            for (TextFace role : TextFace.values()) {
+                NativeFace face = registry.nativeFace(role);
+                LineMetrics expected = new LineMetrics(face.cellHeight(), face.baseline(),
+                        face.ascent(), face.descent());
+                for (HostFace preferred : registry.preferred(role, language)) {
+                    if (preferred.available()) expected = expected.include(preferred.ascent(), preferred.descent());
+                }
+                LineMetrics metrics = host.lineMetrics(role, language);
+                assertEquals(expected, metrics);
+                assertSame(metrics, host.lineMetrics(role, TextLanguage.of(tag)));
+                assertEquals(expected.scaled(2), metrics.scaled(2));
+                int width = host.shape(mixed, role, language).width();
+                assertEquals(width, host.width(mixed, role, language));
+                assertEquals(width, host.width(block, role, language));
+                assertEquals(width, host.width(block, role, TextLanguage.of(tag)));
+            }
+        }
+    }
+
+    @Test
     void printableAsciiUsesProportionalMenuMetricsAndFixedOverlayCells() {
         ShapedLine compact = TEXT.shape("OpenGGF 1.0", TextFace.COMPACT, EN);
         ShapedLine label = TEXT.shape("OpenGGF 1.0", TextFace.LABEL, EN);
