@@ -484,17 +484,33 @@ public final class SpriteSatMaskPostProcessor {
         List<SpriteSatEntry> fragments = entry.replayFragments();
         for (int i = 0, n = fragments.size(); i < n; i++) {
             SpriteSatEntry fragment = fragments.get(i);
-            int firstScreenCol = Math.max(0, Math.floorDiv(left - fragment.piece().x() + 7, 8));
-            int endScreenCol = Math.min(fragment.piece().widthTiles(), Math.floorDiv(right - fragment.piece().x(), 8));
-            int sourceLeft = fragment.piece().hFlip() ? fragment.piece().widthTiles() - endScreenCol : firstScreenCol;
-            int sourceRight = fragment.piece().hFlip() ? fragment.piece().widthTiles() - firstScreenCol : endScreenCol;
-            sourceLeft = Math.max(sourceLeft, fragment.piece().startColTile());
-            sourceRight = Math.min(sourceRight, fragment.piece().startColTile() + fragment.piece().colCountTiles());
-            int top = Math.max(groupTop, Math.max(fragment.piece().y(), fragment.visibleTopY()));
-            int bottom = Math.min(groupBottom, Math.min(fragment.piece().endYExclusive(), fragment.visibleBottomY()));
+            SpritePiece fp = fragment.piece();
+            int fx = fp.x();
+            int fy = fp.y();
+            int fw = fp.widthTiles();
+            int fh = fp.heightTiles();
+            int fRight = fx + fw * 8;
+            int fBottom = fy + fh * 8;
+            if (fRight <= left || fx >= right || fBottom <= groupTop || fy >= groupBottom) {
+                continue;
+            }
+            if (fx >= left && fRight <= right && fy >= groupTop && fBottom <= groupBottom
+                    && fragment.visibleTopY() == fy && fragment.visibleBottomY() == fBottom
+                    && fp.colCountTiles() > 0 && fh > 0) {
+                output.add(fragment);
+                continue;
+            }
+            int firstScreenCol = Math.max(0, Math.floorDiv(left - fx + 7, 8));
+            int endScreenCol = Math.min(fw, Math.floorDiv(right - fx, 8));
+            int sourceLeft = fp.hFlip() ? fw - endScreenCol : firstScreenCol;
+            int sourceRight = fp.hFlip() ? fw - firstScreenCol : endScreenCol;
+            sourceLeft = Math.max(sourceLeft, fp.startColTile());
+            sourceRight = Math.min(sourceRight, fp.startColTile() + fp.colCountTiles());
+            int top = Math.max(groupTop, Math.max(fy, fragment.visibleTopY()));
+            int bottom = Math.min(groupBottom, Math.min(fBottom, fragment.visibleBottomY()));
             if (sourceRight > sourceLeft && bottom > top) {
                 output.add(fragment.clipRectAndScanlines(sourceLeft, sourceRight - sourceLeft,
-                        fragment.piece().startRowTile(), fragment.piece().rowCountTiles(), top, bottom));
+                        fp.startRowTile(), fp.rowCountTiles(), top, bottom));
             }
         }
     }

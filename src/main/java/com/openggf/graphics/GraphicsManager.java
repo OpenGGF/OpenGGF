@@ -113,6 +113,9 @@ public class GraphicsManager {
 	// ArrayList and PatternDesc allocations on the SAT replay hot path.
 	private final ArrayList<PatternRenderCommand> reusableReplayCommands = new ArrayList<>();
 	private final PatternDesc reusableReplayDesc = new PatternDesc();
+	// Single-pass bucket linked lists for SAT replay (eliminates 8xN bucket scans).
+	private final int[] satBucketHead = new int[RenderPriority.MAX + 1];
+	private int[] satBucketNext = new int[128];
 	// True while replaySpriteSatEntriesBatched has an instanced batch open.
 	private boolean satReplayBatchOpen = false;
 	private String currentSpriteSatDebugSource = null;
@@ -1138,7 +1141,11 @@ public class GraphicsManager {
 		return true;
 	}
 
-	private int adjustVerticalWrapY(int y) {
+	boolean isVerticalWrapAdjustEnabled() {
+		return verticalWrapAdjustEnabled && verticalWrapRange > 0;
+	}
+
+	int adjustVerticalWrapY(int y) {
 		if (verticalWrapAdjustEnabled && verticalWrapRange > 0) {
 			int diff = y - verticalWrapCameraY;
 			diff = ((diff % verticalWrapRange) + verticalWrapRange) % verticalWrapRange;
@@ -2427,20 +2434,18 @@ public class GraphicsManager {
 			}
 
 			if (spritePresentationBuilder != null) {
+				binSatEntriesDescending(processedEntries);
+				SpriteSatEntry lastReplayed = null;
 				for (int bucket = RenderPriority.MAX; bucket >= RenderPriority.MIN; bucket--) {
-					for (int i = processedEntries.size() - 1; i >= 0; i--) {
+					for (int i = satBucketHead[bucket]; i >= 0; i = satBucketNext[i]) {
 						SpriteSatEntry entry = processedEntries.get(i);
-						if (entry.priorityBucket() != bucket) continue;
-						if (entry.piece().debugSource() != null)
-							spritePresentationBuilder.layer = SpritePresentation.layerNamed(entry.piece().debugSource());
-						setCurrentSpriteHighPriority(entry.piece().globalHighPriority());
-                        setCurrentSpriteTileOcclusionPaletteMask(entry.tileOcclusionPaletteMask());
-						// SpritePresentation.withSubject without a per-entry capturing lambda.
-						SpritePresentation.Subject previousSubject = spritePresentationSubject;
-						spritePresentationSubject = java.util.Objects.requireNonNull(entry.presentationSubject(), "subject");
-						try { appendBatchedReplayCommands(entry, -1); }
-						finally { spritePresentationSubject = previousSubject; }
+						lastReplayed = entry;
+						spritePresentationBuilder.addSatEntry(this, entry);
 					}
+				}
+				if (lastReplayed != null) {
+					setCurrentSpriteHighPriority(lastReplayed.piece().globalHighPriority());
+					setCurrentSpriteTileOcclusionPaletteMask(lastReplayed.tileOcclusionPaletteMask());
 				}
 				return;
 			}
@@ -2462,10 +2467,11 @@ public class GraphicsManager {
                 // Mask admission already expanded immutable art fragments. Flatten
                 // the actual bucket order before planning real/ghost coverage spans.
                 var frontToBack = new ArrayList<SpriteSatEntry>(processedEntries.size());
+                binSatEntriesAscending(processedEntries);
                 for (int bucket = RenderPriority.MIN; bucket <= RenderPriority.MAX; bucket++) {
-                    for (SpriteSatEntry entry : processedEntries) {
-                        if (entry.priorityBucket() == bucket && !entry.presentationSubject().suppressed())
-                            frontToBack.add(entry);
+                    for (int i = satBucketHead[bucket]; i >= 0; i = satBucketNext[i]) {
+                        SpriteSatEntry entry = processedEntries.get(i);
+                        if (!entry.presentationSubject().suppressed()) frontToBack.add(entry);
                     }
                 }
                 replayNativeLayers(frontToBack, SpriteSatEntry::isGhost, this::replayOrderedSpriteSatEntries);
@@ -2554,16 +2560,45 @@ public class GraphicsManager {
 	 * join the batch (overflow atlas, batch full) flushes the open batch first so
 	 * the final draw order matches the direct path's command order.
 	 */
+	/** Bins processed entries into priority buckets in exact descending index order (n-1..0). */
+	private void binSatEntriesDescending(List<SpriteSatEntry> entries) {
+		int n = entries.size();
+		if (satBucketNext.length < n) {
+			satBucketNext = new int[Math.max(n, satBucketNext.length * 2)];
+		}
+		java.util.Arrays.fill(satBucketHead, -1);
+		for (int i = 0; i < n; i++) {
+			int bucket = entries.get(i).priorityBucket();
+			satBucketNext[i] = satBucketHead[bucket];
+			satBucketHead[bucket] = i;
+		}
+	}
+
+	/** Bins processed entries into priority buckets in exact ascending index order (0..n-1). */
+	private void binSatEntriesAscending(List<SpriteSatEntry> entries) {
+		int n = entries.size();
+		if (satBucketNext.length < n) {
+			satBucketNext = new int[Math.max(n, satBucketNext.length * 2)];
+		}
+		java.util.Arrays.fill(satBucketHead, -1);
+		for (int i = n - 1; i >= 0; i--) {
+			int bucket = entries.get(i).priorityBucket();
+			satBucketNext[i] = satBucketHead[bucket];
+			satBucketHead[bucket] = i;
+		}
+	}
+
 	private void replaySpriteSatEntriesBatched(List<SpriteSatEntry> processedEntries) {
 		ensurePatternAtlas();
 		Integer paletteTextureId = resolveSpriteSatReplayPaletteTextureId();
 		try {
 			satReplayBatchOpen = false;
 			int paletteTexId = paletteTextureId == null ? -1 : paletteTextureId;
+			binSatEntriesAscending(processedEntries);
 			for (int bucket = RenderPriority.MIN; bucket <= RenderPriority.MAX; bucket++) {
-				for (int i = 0; i < processedEntries.size(); i++) {
+				for (int i = satBucketHead[bucket]; i >= 0; i = satBucketNext[i]) {
 					SpriteSatEntry processedEntry = processedEntries.get(i);
-					if (processedEntry.priorityBucket() == bucket && !processedEntry.presentationSubject().suppressed()
+					if (!processedEntry.presentationSubject().suppressed()
                             && (paletteTextureId != null || processedEntry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15)) {
 						setCurrentSpriteTileOcclusionPaletteMask(processedEntry.tileOcclusionPaletteMask());
 						appendBatchedReplayCommands(processedEntry, paletteTexId);
@@ -2755,10 +2790,11 @@ public class GraphicsManager {
 		}
 		ensurePatternAtlas();
 		Integer paletteTextureId = resolveSpriteSatReplayPaletteTextureId();
+		binSatEntriesAscending(processedEntries);
 		for (int bucket = RenderPriority.MIN; bucket <= RenderPriority.MAX; bucket++) {
-			for (int i = 0; i < processedEntries.size(); i++) {
+			for (int i = satBucketHead[bucket]; i >= 0; i = satBucketNext[i]) {
 				SpriteSatEntry processedEntry = processedEntries.get(i);
-				if (processedEntry.priorityBucket() == bucket && !processedEntry.presentationSubject().suppressed()
+				if (!processedEntry.presentationSubject().suppressed()
                         && (paletteTextureId != null || processedEntry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15)) {
 					setCurrentSpriteTileOcclusionPaletteMask(processedEntry.tileOcclusionPaletteMask());
 					appendDirectReplayCommands(processedEntry, paletteTextureId == null ? -1 : paletteTextureId, reusableReplayCommands);

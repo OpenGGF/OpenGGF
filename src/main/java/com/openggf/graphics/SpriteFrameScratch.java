@@ -31,6 +31,8 @@ final class SpriteFrameScratch {
     private final int[] style = new int[STYLE_INTS];
     private int lastStyle = -1;
     private int lastSubject = -1;
+    private int lastStylePalette, lastStyleMask, lastStyleWBits, lastStyleHBits, lastStyleABits;
+    private int lastStyleRowStart, lastStyleRowEnd, lastStyleSubject, lastStyleFlags;
 
     private int[] patternTable = new int[128];
     private int[] patternIds = new int[64];
@@ -81,27 +83,75 @@ final class SpriteFrameScratch {
              float x, float y, float width, float height, boolean priorityShader, int mask, boolean ghost,
              float alpha, int rowStart, int rowEnd, Subject subject, boolean ghostColour,
              SpriteSatEntry.PixelOperation operation) {
-        if (lastSubject < 0 || subjects[lastSubject] != subject) lastSubject = subjectIndex(subject);
-        style[0] = palette;
-        style[1] = mask;
-        // Tile record equality distinguishes signed zero and compares all NaNs as equal.
-        style[2] = Float.floatToIntBits(width);
-        style[3] = Float.floatToIntBits(height);
-        style[4] = Float.floatToIntBits(alpha);
-        style[5] = rowStart;
-        style[6] = rowEnd;
-        style[7] = lastSubject;
-        style[8] = layer.ordinal() | (hFlip ? 1 << 4 : 0) | (vFlip ? 1 << 5 : 0)
-                | (priority ? 1 << 6 : 0) | (priorityShader ? 1 << 7 : 0)
-                | (ghost ? 1 << 8 : 0) | (ghostColour ? 1 << 9 : 0) | operation.ordinal() << 10;
-        if (lastStyle < 0 || !sameStyle(lastStyle)) lastStyle = findOrAddStyle();
-
+        int styleIdx = resolveStyle(layer, palette, hFlip, vFlip, priority, width, height, priorityShader,
+                mask, ghost, alpha, rowStart, rowEnd, subject, ghostColour, operation);
         int row = tileCount++ * TILE_INTS;
         if (row == tiles.length) tiles = Arrays.copyOf(tiles, tiles.length * 2);
         tiles[row] = id;
         tiles[row + 1] = Float.floatToIntBits(x);
         tiles[row + 2] = Float.floatToIntBits(y);
-        tiles[row + 3] = lastStyle;
+        tiles[row + 3] = styleIdx;
+    }
+
+    /** Resolves (or interns) the style row once; multi-tile pieces reuse the returned index across all tiles. */
+    int resolveStyle(Layer layer, int palette, boolean hFlip, boolean vFlip, boolean priority,
+                     float width, float height, boolean priorityShader, int mask, boolean ghost,
+                     float alpha, int rowStart, int rowEnd, Subject subject, boolean ghostColour,
+                     SpriteSatEntry.PixelOperation operation) {
+        if (lastSubject < 0 || subjects[lastSubject] != subject) lastSubject = subjectIndex(subject);
+        // Tile record equality distinguishes signed zero and compares all NaNs as equal.
+        int wBits = Float.floatToIntBits(width);
+        int hBits = Float.floatToIntBits(height);
+        int aBits = Float.floatToIntBits(alpha);
+        int flags = layer.ordinal() | (hFlip ? 1 << 4 : 0) | (vFlip ? 1 << 5 : 0)
+                | (priority ? 1 << 6 : 0) | (priorityShader ? 1 << 7 : 0)
+                | (ghost ? 1 << 8 : 0) | (ghostColour ? 1 << 9 : 0) | operation.ordinal() << 10;
+        if (lastStyle >= 0 && lastStyleFlags == flags && lastStylePalette == palette
+                && lastStyleMask == mask && lastStyleSubject == lastSubject
+                && lastStyleRowStart == rowStart && lastStyleRowEnd == rowEnd
+                && lastStyleWBits == wBits && lastStyleHBits == hBits && lastStyleABits == aBits) {
+            return lastStyle;
+        }
+        style[0] = palette;
+        style[1] = mask;
+        style[2] = wBits;
+        style[3] = hBits;
+        style[4] = aBits;
+        style[5] = rowStart;
+        style[6] = rowEnd;
+        style[7] = lastSubject;
+        style[8] = flags;
+        int resolved = findOrAddStyle();
+        lastStyle = resolved;
+        lastStylePalette = palette;
+        lastStyleMask = mask;
+        lastStyleWBits = wBits;
+        lastStyleHBits = hBits;
+        lastStyleABits = aBits;
+        lastStyleRowStart = rowStart;
+        lastStyleRowEnd = rowEnd;
+        lastStyleSubject = lastSubject;
+        lastStyleFlags = flags;
+        return resolved;
+    }
+
+    /** Ensures capacity for {@code extraTiles} additional tiles before a tight multi-tile write loop. */
+    void ensureTileCapacity(int extraTiles) {
+        int needed = (tileCount + extraTiles) * TILE_INTS;
+        if (needed > tiles.length) {
+            int next = tiles.length;
+            while (next < needed) next *= 2;
+            tiles = Arrays.copyOf(tiles, next);
+        }
+    }
+
+    /** Appends one tile whose style was already resolved and whose backing array already has capacity. */
+    void addTileFast(int id, float x, float y, int styleIdx) {
+        int row = tileCount++ * TILE_INTS;
+        tiles[row] = id;
+        tiles[row + 1] = Float.floatToIntBits(x);
+        tiles[row + 2] = Float.floatToIntBits(y);
+        tiles[row + 3] = styleIdx;
     }
 
     private int subjectIndex(Subject subject) {
@@ -250,9 +300,18 @@ final class SpriteFrameScratch {
         private int cursor;
 
         int[] freeze(int[] source, int length) {
-            for (int[] column : recent) {
-                if (column != null && column.length == length && Arrays.equals(column, 0, length, source, 0, length))
+            int last = length - 1;
+            int firstVal = source[0];
+            int secondVal = length > 1 ? source[1] : 0;
+            int lastVal = source[last];
+            for (int i = 0; i < RECENT_COLUMNS; i++) {
+                int[] column = recent[(cursor + RECENT_COLUMNS - 1 - i) % RECENT_COLUMNS];
+                if (column != null && column.length == length
+                        && column[0] == firstVal && column[last] == lastVal
+                        && (length <= 1 || column[1] == secondVal)
+                        && Arrays.equals(column, 0, length, source, 0, length)) {
                     return column;
+                }
             }
             int[] frozen = Arrays.copyOf(source, length);
             recent[cursor] = frozen;
