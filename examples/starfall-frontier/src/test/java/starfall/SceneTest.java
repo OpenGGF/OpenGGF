@@ -80,6 +80,30 @@ class SceneTest {
             assertEquals(8192,width(kit));assertTrue(kit.findings().isEmpty(),kit.findings()::toString);
         }
     }
+    @Test void translatedPanelTargetsFollowThePaintedRows() throws Exception {
+        var loader=getClass().getClassLoader();
+        var view=new FrontierView(loader.getResourceAsStream("art/font.txt").readAllBytes(),null);
+        var messages=(com.openggf.mods.ModMessages)java.lang.reflect.Proxy.newProxyInstance(loader,
+                new Class<?>[]{com.openggf.mods.ModMessages.class},(p,m,a)->"Zurück");
+        var canvas=(com.openggf.mods.scene.SceneCanvas)java.lang.reflect.Proxy.newProxyInstance(loader,
+                new Class<?>[]{com.openggf.mods.scene.SceneCanvas.class},(p,m,a)->switch(m.getName()){
+                    case "width" -> 528;case "height" -> 224;
+                    case "textHeight" -> 16;case "textWidth" -> 48;
+                    default -> null;
+                });
+        view.pause(canvas,0,messages);
+        assertEquals(6,view.pauseRow(264,167,528));
+        assertEquals(1,view.pauseRow(264,58,528));
+        view.inventory(canvas,new World(73,false,256,96),0,messages);
+        assertEquals(8,view.inventoryCell(64,65));
+    }
+    @Test void topOfSecondTitleChoiceOpensNewWorld() throws Exception {
+        try(var kit=open(work.resolve("mods"),work.resolve("saves"))) {
+            assertFalse(kit.draw().isEmpty());
+            click(kit,264,125);
+            assertEquals("NEW",call(kit,"screen"));
+        }
+    }
     @Test void keyboardPanelsPauseAndRepeatedDrawsNeverAdvanceWorld() throws Exception {
         try(var kit=open(work.resolve("mods"),work.resolve("saves"))) {
             assertFalse(kit.draw().isEmpty());begin(kit);assertEquals("PLAY",call(kit,"screen"));

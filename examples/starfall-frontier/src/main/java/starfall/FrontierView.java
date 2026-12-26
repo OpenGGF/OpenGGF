@@ -23,6 +23,29 @@ public final class FrontierView {
     private final EnemyArt enemyArt;
     private final BiomeArt[][] biomes;
     private final BackdropBlend background=new BackdropBlend();
+    // Pointer targets follow the last painted page, including host-font row heights.
+    private int titleWidth=194,beginWidth=180;
+    private int pauseWidth=208,pauseTop=46,pauseStep=17,pauseHeight=15;
+    private int inventoryTop=55,inventoryStep=28,inventoryHeight=25,assignY=185,assignHeight=16;
+    boolean titleHit(SceneMouse mouse,int width,int i) {
+        return mouse.over(width/2-titleWidth/2,106+i*19,titleWidth,18);
+    }
+    boolean beginHit(SceneMouse mouse,int width) {
+        return mouse.over(width/2-beginWidth/2,168,beginWidth,19);
+    }
+    int pauseRow(int x,int y,int width) {
+        int left=width/2-pauseWidth/2;
+        if(x<left||x>=left+pauseWidth||y<pauseTop)return -1;
+        int dy=y-pauseTop;
+        return dy/pauseStep<8&&dy%pauseStep<pauseHeight?dy/pauseStep:-1;
+    }
+    int inventoryCell(int x,int y) {
+        int dx=x-51,dy=y-inventoryTop;
+        if(dx<0||dy<0||dx>=8*53||dx%53>=49||dy%inventoryStep>=inventoryHeight)return -1;
+        int i=dy/inventoryStep*8+dx/53;
+        return i<Content.Item.values().length?i:-1;
+    }
+    boolean assignHit(SceneMouse mouse){return mouse.over(250,assignY,236,assignHeight);}
     public FrontierView(byte[] bytes,SceneRomArt rom) {
         font=AtlasFont.parse(bytes,5);
         glyphs=parseGlyphs(bytes);
@@ -412,6 +435,7 @@ public final class FrontierView {
         int maxW=0;
         for(String ch:choices)maxW=Math.max(maxW,width(c,ch));
         int boxW=Math.min(c.width()-20,Math.max(194,maxW+36));
+        titleWidth=boxW;
         for(int i=0;i<4;i++) {
             String label=fit(c,choices[i],boxW-24);
             int rowY=106+i*19;
@@ -591,6 +615,7 @@ public final class FrontierView {
         int gridTop=compact?55:bodyTop+2;
         int rowStep=compact?28:26;
         int cellH=compact?25:23;
+        inventoryTop=gridTop;inventoryStep=rowStep;inventoryHeight=cellH;
         for(int i=0;i<Content.Item.values().length;i++) {
             Content.Item item=Content.Item.values()[i];int x=51+i%8*53,y=gridTop+i/8*rowStep;
             c.fill(x,y,49,cellH,i==selected?GOLD:EDGE);c.fill(x+1,y+1,47,cellH-2,w.count(item)>0?0xFF293E4C:INK);
@@ -606,6 +631,7 @@ public final class FrontierView {
         text(c,fit(c,slotHint,195),42,row2Y,MUTED);
         int btnH=compact?16:Math.max(16,lineHeight(c,assignBtn)+4);
         int btnY=Math.min(boxY+boxH-btnH-4,row2Y-2);
+        assignY=btnY;assignHeight=btnH;
         box(c,250,btnY,236,btnH);
         center(c,fit(c,assignBtn,224),368,btnY+(ownFont(assignBtn)?5:Math.max(1,(btnH-lineHeight(c,assignBtn))/2)),MINT,1);
     }
@@ -714,6 +740,7 @@ public final class FrontierView {
         int boxY=compact?25:10,boxH=compact?170:204;
         int rowStep=compact?17:20,rowH=compact?15:18;
         int listTop=compact?46:34;
+        pauseTop=listTop;pauseStep=rowStep;pauseHeight=rowH;pauseWidth=boxW-16;
         box(c,c.width()/2-boxW/2,boxY,boxW,boxH);
         center(c,fit(c,title,boxW-16),c.width()/2,compact?33:14,GOLD,1);
         for(int i=0;i<choices.length;i++) {
@@ -791,6 +818,7 @@ public final class FrontierView {
         center(c,note,c.width()/2,ownFont(note)?150:148,MINT,1);
         String begin=m.text("new.begin");
         int btnW=Math.min(408,Math.max(180,width(c,begin)+28));
+        beginWidth=btnW;
         box(c,c.width()/2-btnW/2,168,btnW,19);
         center(c,fit(c,begin,btnW-12),c.width()/2,ownFont(begin)?174:168+Math.max(1,(19-lineHeight(c,begin))/2),GOLD,1);
         String controls=fit(c,m.text("new.controls"),420);

@@ -110,7 +110,7 @@ public final class FrontierScene implements ModScene,DebuggableScene {
     private void titleInput(SceneContext ctx) {
         if(up(ctx))cursor=Math.floorMod(cursor-1,4);if(down(ctx))cursor=(cursor+1)%4;
         int picked=confirm(ctx)?cursor:-1;
-        for(int i=0;i<4;i++)if(ctx.mouse().over(ctx.width()/2-96,108+i*19,192,17)) {
+        for(int i=0;i<4;i++)if(view.titleHit(ctx.mouse(),ctx.width(),i)) {
             if(ctx.mouse().lastInputWasMouse())cursor=i;if(ctx.mouse().leftPressed())picked=i;
         }
         switch(picked) {
@@ -126,7 +126,7 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         WorldSize[] sizes=WorldSize.values();
         worldSize=sizes[Math.floorMod(worldSize.ordinal()+change,sizes.length)];
         for(int i=0;i<sizes.length;i++)if(ctx.mouse().leftPressed()&&ctx.mouse().over(60,74+i*24,408,22))worldSize=sizes[i];
-        if(confirm(ctx)||ctx.mouse().leftPressed()&&ctx.mouse().over(ctx.width()/2-90,168,180,19))newWorld(ctx);
+        if(confirm(ctx)||ctx.mouse().leftPressed()&&view.beginHit(ctx.mouse(),ctx.width()))newWorld(ctx);
     }
     private void newWorld(SceneContext ctx) {
         world=new World(java.util.concurrent.ThreadLocalRandom.current().nextLong(),worldSize);screen="PLAY";
@@ -139,8 +139,10 @@ public final class FrontierScene implements ModScene,DebuggableScene {
             if(back(ctx)||ctx.buttonPressed(SceneButtons.START)||ctx.keyPressed(SceneKeys.P)){screen="PLAY";return;}
             if(up(ctx))cursor=Math.floorMod(cursor-1,8);if(down(ctx))cursor=(cursor+1)%8;
             int picked=confirm(ctx)?cursor:-1;
-            for(int i=0;i<8;i++)if(ctx.mouse().over(ctx.width()/2-100,47+i*17,200,15)) {
-                if(ctx.mouse().lastInputWasMouse())cursor=i;if(ctx.mouse().leftPressed())picked=i;
+            var mouse=ctx.mouse();
+            int row=mouse.inside()?view.pauseRow(mouse.x(),mouse.y(),ctx.width()):-1;
+            if(row>=0) {
+                if(mouse.lastInputWasMouse())cursor=row;if(mouse.leftPressed())picked=row;
             }
             switch(picked) {
                 case 0 -> screen="PLAY";case 1 -> screen="INVENTORY";case 2 -> screen="CRAFT";
@@ -179,11 +181,14 @@ public final class FrontierScene implements ModScene,DebuggableScene {
             if(right(ctx))inventoryCursor=(inventoryCursor+1)%n;
             if(up(ctx))inventoryCursor=Math.floorMod(inventoryCursor-8,n);
             if(down(ctx))inventoryCursor=(inventoryCursor+8)%n;
-            for(int i=0;i<n;i++)if(ctx.mouse().over(51+(i%8)*53,55+(i/8)*28,49,25)&&ctx.mouse().leftPressed())inventoryCursor=i;
+            if(ctx.mouse().inside()&&ctx.mouse().leftPressed()) {
+                int cell=view.inventoryCell(ctx.mouse().x(),ctx.mouse().y());
+                if(cell>=0)inventoryCursor=cell;
+            }
             for(int i=0;i<8;i++)if(ctx.keyPressed(SceneKeys.DIGIT_1+i))world.slot=i;
             if(ctx.keyPressed(SceneKeys.Q))world.slot=(world.slot+7)%8;if(ctx.keyPressed(SceneKeys.R))world.slot=(world.slot+1)%8;
             if(ctx.buttonPressed(SceneButtons.C))world.slot=(world.slot+1)%8;
-            if(ctx.buttonPressed(SceneButtons.A)||ctx.keyPressed(SceneKeys.ENTER)||ctx.mouse().leftPressed()&&ctx.mouse().over(260,182,208,16)) {
+            if(ctx.buttonPressed(SceneButtons.A)||ctx.keyPressed(SceneKeys.ENTER)||ctx.mouse().leftPressed()&&view.assignHit(ctx.mouse())) {
                 Content.Item item=Content.Item.values()[inventoryCursor];
                 if(world.count(item)>0){world.equip(item);dirty=true;ctx.audio().playSfx(0x33);}else world.say("notice.not_collected");
             }
