@@ -83,6 +83,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     private final SpriteTableBuildProfile spriteTableProfile;
     private PatternSpriteRenderer.FrameBounds spinBounds;
     private final AttractedRing[] attractedRings;
+    /** Every index from here up is inactive. Attraction and restore raise it; the slot pass lowers it. */
+    private int attractedRingLimit;
     private int attractedRingTargetX;
     private int attractedRingTargetY;
     private boolean attractedRingTargetCaptured;
@@ -383,7 +385,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
      */
     public void prepareAttractedRingTouchSnapshot() {
         attractedRingTargetCaptured = false;
-        for (AttractedRing ring : attractedRings) {
+        for (int i = 0; i < attractedRingLimit; i++) {
+            AttractedRing ring = attractedRings[i];
             ring.listedForTouchThisFrame = ring.active && !ring.collected;
         }
     }
@@ -997,8 +1000,10 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     void beginNativeSlotPass() {
         nativeRingPassClock = nativeRingClock();
         nativeRingPassBegun = true; // even empty/truncated passes suppress late fallback
+        while (attractedRingLimit > 0 && !attractedRings[attractedRingLimit - 1].active) attractedRingLimit--;
         ObjectManager objects = nativeSlotObjectManager();
-        if (objects != null) for (AttractedRing ring : attractedRings) {
+        if (objects != null) for (int i = 0; i < attractedRingLimit; i++) {
+            AttractedRing ring = attractedRings[i];
             if (ring.active && ring.objectSlotIndex >= 0
                     && objects.objectIdInSlot(ring.objectSlotIndex) >= 0) {
                 // A real SST replacement owns its reservation. Retiring an old
@@ -1010,7 +1015,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
 
     /** Whether {@link #dispatchNativeSlot} can find a ring for this slot; reads no other state. */
     boolean reservesNativeSlot(int slot) {
-        for (AttractedRing ring : attractedRings) {
+        for (int i = 0; i < attractedRingLimit; i++) {
+            AttractedRing ring = attractedRings[i];
             if (ring.active && !ring.slotAllocationPending && ring.objectSlotIndex == slot) return true;
         }
         return false;
@@ -1051,7 +1057,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     /** The queue dereferences this frame's current reserved occupant, never a captured ring DTO. */
     com.openggf.level.render.SpriteSlotEmission resolveNativeSlot(int slot) {
         if (!ringsAllowed() || renderer == null) return null;
-        for (AttractedRing ring : attractedRings) {
+        for (int i = 0; i < attractedRingLimit; i++) {
+            AttractedRing ring = attractedRings[i];
             if (ring.active && !ring.slotAllocationPending && ring.objectSlotIndex == slot)
                 return attractedRenderEntry(ring);
         }
@@ -1480,7 +1487,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private boolean addAttractedRing(int sourceIndex, int x, int y) {
-        for (AttractedRing ar : attractedRings) {
+        for (int i = 0; i < attractedRings.length; i++) {
+            AttractedRing ar = attractedRings[i];
             if (!ar.active) {
                 ObjectManager objectManager = levelManager != null ? levelManager.getObjectManager() : null;
                 // Test_Ring_Collisions_AttractRing runs from the player's SST inside
@@ -1508,6 +1516,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 ar.animationFrameTimer = 0;
                 ar.sparkleAnimationFrame = 0;
                 ar.active = true;
+                attractedRingLimit = Math.max(attractedRingLimit, i + 1);
                 return true;
             }
         }
@@ -1660,7 +1669,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
 
     private List<AttractedRing> activeAttractedRingsInSlotOrder() {
         List<AttractedRing> active = new ArrayList<>();
-        for (AttractedRing ring : attractedRings) {
+        for (int i = 0; i < attractedRingLimit; i++) {
+            AttractedRing ring = attractedRings[i];
             if (ring.active) {
                 active.add(ring);
             }
@@ -1686,7 +1696,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private boolean hasActiveAttractedRings() {
-        for (AttractedRing ar : attractedRings) {
+        for (int i = 0; i < attractedRingLimit; i++) {
+            AttractedRing ar = attractedRings[i];
             if (ar.active) {
                 return true;
             }
@@ -1775,7 +1786,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         if (renderer == null || renderer.getSparkleFrameCount() <= 0) {
             return;
         }
-        for (AttractedRing ar : attractedRings) {
+        for (int i = 0; i < attractedRingLimit; i++) {
+            AttractedRing ar = attractedRings[i];
             if (ar.active && ar.collected && ar.sparkleStartFrame != -1
                     && ar.sparkleAnimationFrame > renderer.getSparkleFrameCount()) {
                 deactivateAttractedRing(ar);
@@ -1802,7 +1814,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         if (objectManager == null) {
             return;
         }
-        for (AttractedRing ar : attractedRings) {
+        for (int i = 0; i < attractedRingLimit; i++) {
+            AttractedRing ar = attractedRings[i];
             if (!ar.active || !ar.slotAllocationPending) {
                 continue;
             }
@@ -1879,7 +1892,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
 
         // --- AttractedRing state ---
         List<RingSnapshot.AttractedRingEntry> atEntries = new ArrayList<>();
-        for (int i = 0; i < attractedRings.length; i++) {
+        for (int i = 0; i < attractedRingLimit; i++) {
             AttractedRing ar = attractedRings[i];
             if (!ar.active) {
                 continue;
@@ -1970,6 +1983,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         AttractedRing ar = attractedRings[slotIndex];
         int objectSlotIndex = restoreAttractedRingObjectSlot(entry);
         ar.active = entry.active() && (entry.objectSlotIndex() < 0 || objectSlotIndex >= 0);
+        attractedRingLimit = Math.max(attractedRingLimit, slotIndex + 1);
         ar.sourceIndex = entry.sourceIndex();
         ar.x = (short) (entry.x() + dx);
         ar.y = (short) (entry.y() + dy);
