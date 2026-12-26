@@ -159,6 +159,19 @@ class WorldTest {
         w.x=w.campTileX()*12+6;w.y=cy*12;assertTrue(w.interact(w.campTileX(),w.campTileY()-2));assertTrue(w.won);assertEquals(7,w.quest);
         assertEquals(0,w.count(BEACON));assertEquals(0,w.count(RELIC));
     }
+    @Test void saveOnTheKillingFrameRetainsLootAndSurvivors() {
+        World w=blank();
+        w.add(IRON_SWORD,1);
+        w.enemies.add(new World.Enemy(w.x+16,w.y,EnemyType.RHINOBOT.ordinal()));
+        w.enemies.add(new World.Enemy(w.x+90,w.y,EnemyType.SPIKER.ordinal()));
+        assertTrue(w.attack(w.x+16,w.y,IRON_SWORD));
+        World loaded=SaveCodec.decode(SaveCodec.encode(w)).orElseThrow();
+        assertEquals(1,loaded.kills);
+        assertEquals(2,loaded.count(GEL));
+        assertEquals(1,loaded.enemies.size());
+        assertEquals(EnemyType.SPIKER,loaded.enemies.getFirst().type());
+    }
+
     @Test void saveRestoresTilesInventoryCombatAndDeterministicForwardReplay() {
         World a=new World(123,true,256,96);a.add(WOOD,30);a.set(43,28,World.BENCH);a.quest=2;
         a.enemies.add(new World.Enemy(a.x+70,a.y-10,1));a.shots.add(new World.Shot(a.x,a.y,2,-1,12,false,true));
