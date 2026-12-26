@@ -1474,6 +1474,34 @@ class TestLiveFrameRuntime {
         assertEquals(1, runtime.statistics().skippedPictures());
     }
 
+    @Test void aServiceThatFallsDueWhileResumingAHoldRunsInTheSamePoll() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        host.extraWork = 10_800_000;
+        // Service 134 takes 29 ms with its draw, so little further delay would cost the one after it.
+        host.slowWork.put(134, 15_900_000L);
+        long nextService = (long) Math.ceil(134 * (double) SECOND / 60);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runtime.iterate();
+        boolean crossed = false;
+        while (now < 5 * SECOND) {
+            now = Math.max(now, last.wakeAtNanos());
+            boolean resume = !crossed && host.ticks == 133 && last.services() == 1 && !last.presented();
+            if (resume) {
+                crossed = true;
+                now += 3_000_000;
+                assertTrue(now < nextService, "the host wakes before the service");
+                host.hostWork = 900_000;
+            }
+            last = runtime.iterate();
+            if (resume) assertEquals(1, last.services(), "the due service does not wait for another poll");
+        }
+        assertTrue(crossed, "service 133 was held");
+        assertTrue(host.ticksAt.get(133) - nextService < 900_000);
+        assertEquals(1, runtime.statistics().skippedPictures());
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+    }
+
     @ParameterizedTest
     @CsvSource({"0,150000", "3600000,3600000"})
     void borderlineWorkWithWakeJitterDoesNotKeepDroppingPictures(long earliest, long latest) {
