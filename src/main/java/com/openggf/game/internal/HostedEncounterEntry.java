@@ -28,6 +28,13 @@ public interface HostedEncounterEntry {
         boolean playingDefeat();
     }
 
+    /**
+     * An act's goal capsule. A positioned encounter runs on into another
+     * arena, so it admits no capsule, whether the layout places it or the
+     * defeated boss creates it.
+     */
+    interface GoalCapsule { }
+
     /** Platform floors stay resident when the arena's other objects retire. */
     interface Support {
         boolean supportsRunway();
