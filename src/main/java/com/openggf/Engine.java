@@ -1665,17 +1665,26 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Detection-free boot for one effective standalone descriptor. */
 	void initializeStandaloneGame(com.openggf.mods.ModDescriptor descriptor) {
-		initializeStandaloneGame(descriptor, com.openggf.game.MasterTitleEntry.Action.NEW_GAME);
+		launchStandaloneGame(descriptor, com.openggf.game.MasterTitleEntry.Action.NEW_GAME);
+	}
+
+	private void launchStandaloneGame(com.openggf.mods.ModDescriptor descriptor,
+			com.openggf.game.MasterTitleEntry.Action action) {
+		boolean previousLaunch = gameplayLaunchInProgress;
+		gameplayLaunchInProgress = true;
+		try {
+			restoreGameplayProjectionWidth();
+			initializeStandaloneGame(descriptor, action);
+		} finally {
+			gameplayLaunchInProgress = previousLaunch;
+		}
 	}
 
 	void initializeStandaloneGame(com.openggf.mods.ModDescriptor descriptor,
 			com.openggf.game.MasterTitleEntry.Action action) {
 		Objects.requireNonNull(descriptor, "descriptor");
 		Objects.requireNonNull(action, "action");
-		boolean previousLaunch = gameplayLaunchInProgress;
-		gameplayLaunchInProgress = true;
 		try {
-			restoreGameplayProjectionWidth();
 			StandaloneSessionLaunch launch = openStandaloneSession(descriptor, action);
 			GameplayModeContext gameplay = launch.gameplay();
 			GameModule module = gameplay.getWorldSession().getGameModule();
@@ -1697,8 +1706,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		} catch (IOException | RuntimeException failure) {
 			LOGGER.log(java.util.logging.Level.SEVERE, "Standalone mod launch failed", failure);
 			showStandaloneLaunchError(descriptor.manifest().id());
-		} finally {
-			gameplayLaunchInProgress = previousLaunch;
 		}
 	}
 
@@ -2050,7 +2057,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen = null;
 		}
 		resetForGameplayFromMasterTitle();
-		initializeStandaloneGame(descriptor, launch.action());
+		launchStandaloneGame(descriptor, launch.action());
 	}
 
 	private void requestApplicationExit() {
