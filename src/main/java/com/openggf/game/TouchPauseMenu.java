@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.graphics.PixelFont;
+import com.openggf.platform.PerformanceReport;
 import com.openggf.i18n.UiMessages;
 import java.util.List;
 
@@ -14,8 +15,20 @@ public final class TouchPauseMenu {
     private static final int ROW_HEIGHT = 26;
     private static final int PAD = 12;
     private boolean confirmingLoss;
+    private final PerformanceReport.ShareOffer offer;
     private boolean shareAvailable;
     private int selectedRow;
+
+    public TouchPauseMenu() {
+        var host = PerformanceReport.host();
+        offer = host == null ? null : host.pauseOffer();
+        refreshReport();
+    }
+
+    TouchPauseMenu(PerformanceReport.ShareOffer offer) {
+        this.offer = offer;
+        refreshReport();
+    }
 
     public Action choose(int row, boolean suspendable) {
         if (row < 0 || row >= rowCount()) return Action.NONE;
@@ -111,8 +124,9 @@ public final class TouchPauseMenu {
     }
 
     private void refreshReport() {
-        var host = com.openggf.platform.PerformanceReport.host();
-        shareAvailable = host != null && host.reportSaved();
+        boolean available = offer != null && offer.available();
+        if (shareAvailable && !available && !confirmingLoss) selectedRow = 0;
+        shareAvailable = available;
     }
 
     private int rowCount() {

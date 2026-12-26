@@ -38,6 +38,9 @@ final class AndroidHost implements PlatformHost, com.openggf.platform.Performanc
         if (savedReport == null) savedReport = ReportProvider.latest(application) != null;
         return savedReport;
     }
+    @Override public com.openggf.platform.PerformanceReport.ShareOffer pauseOffer() {
+        return ReportProvider.OFFER;
+    }
     @Override public void shareReport() { session.withActivity(ReportProvider::share); }
 
     private final AndroidSession session;

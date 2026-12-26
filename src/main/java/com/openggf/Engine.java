@@ -1129,6 +1129,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				}
 			}
 			case CONTEXT_LOST -> {
+				PerformanceReport.contextLost();
 				contextLost = true;
 				LOGGER.warning("Graphics context lost. The engine must restart to rebuild its graphics resources.");
 			}

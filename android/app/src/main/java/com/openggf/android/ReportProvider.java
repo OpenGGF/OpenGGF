@@ -1,5 +1,7 @@
 package com.openggf.android;
 
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -10,6 +12,7 @@ import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
+import com.openggf.platform.PerformanceReport;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -20,6 +23,14 @@ import java.util.UUID;
 
 /** Grants read access to a single immutable generation only after the player taps Share. */
 public final class ReportProvider extends ContentProvider {
+    static final PerformanceReport.ShareOffer OFFER = new PerformanceReport.ShareOffer();
+
+    public static final class Chosen extends BroadcastReceiver {
+        @Override public void onReceive(Context context, Intent intent) {
+            OFFER.shared(intent.getAction());
+        }
+    }
+
     private static final String NAME = "OpenGGF-performance.txt";
     private static final String TYPE = "text/plain";
     private static final String PREFIX = "performance-";
@@ -48,6 +59,7 @@ public final class ReportProvider extends ContentProvider {
             if (files != null) for (File old : files) {
                 if (!old.equals(next) && old.getName().startsWith(PREFIX)) old.delete();
             }
+            OFFER.saved(next.getName());
             return true;
         } catch (IOException | SecurityException unavailable) {
             temp.delete();
@@ -67,7 +79,11 @@ public final class ReportProvider extends ContentProvider {
         Intent send = new Intent(Intent.ACTION_SEND).setType(TYPE).putExtra(Intent.EXTRA_STREAM, content)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(ClipData.newRawUri(NAME, content));
-        activity.startActivity(Intent.createChooser(send, null));
+        // Only choosing a target dismisses the shortcut. Back leaves it on the pause menu.
+        Intent chosen = new Intent(activity, Chosen.class).setAction(file.getName());
+        var callback = PendingIntent.getBroadcast(activity, 0, chosen,
+                PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
+        activity.startActivity(Intent.createChooser(send, null, callback.getIntentSender()));
     }
 
     private File resolve(Uri requested) {

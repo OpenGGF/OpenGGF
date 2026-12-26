@@ -271,7 +271,8 @@ cover simulation, audio synthesis and heap usage.
 Open Settings → Advanced → Performance report and choose Start report.
 Play for 30 seconds where the game slows down. Pausing stops the timer.
 When the ready message appears, pause to share the text file or return to
-Performance report later. The app keeps only the latest report in private
+Performance report later. The pause shortcut lasts until you choose a share
+target or restart the app. The app keeps only the latest report in private
 storage. You choose whether to share it and with whom.
 
 The report describes the first gameplay scene, settings and device, then

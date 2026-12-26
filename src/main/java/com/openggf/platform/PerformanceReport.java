@@ -8,7 +8,19 @@ public final class PerformanceReport extends FrameDiagnostics {
     public interface Host {
         Device openReport();
         boolean reportSaved();
+        ShareOffer pauseOffer();
         void shareReport();
+    }
+
+    /** Process-local shortcut. A late chooser result cannot dismiss a newer report. */
+    public static final class ShareOffer {
+        private String pending;
+
+        public synchronized void saved(String generation) { pending = generation; }
+        public synchronized boolean available() { return pending != null; }
+        public synchronized void shared(String generation) {
+            if (pending != null && pending.equals(generation)) pending = null;
+        }
     }
 
     public interface Device {
@@ -53,6 +65,13 @@ public final class PerformanceReport extends FrameDiagnostics {
         currentReport = null;
         noticeUntil = 0;
         if (old != null) old.device.close();
+    }
+
+    /** EGL loss ends the engine. The lost context owns the queries and cannot delete them now. */
+    public static void contextLost() {
+        var old = currentReport;
+        currentReport = null;
+        if (old != null) old.measuring = false;
     }
 
     public static boolean notice() {

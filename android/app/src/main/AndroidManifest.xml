@@ -11,6 +11,7 @@
         android:hasCode="true"
         android:label="OpenGGF"
         android:theme="@style/AppTheme">
+        <receiver android:name=".ReportProvider$Chosen" android:exported="false" />
         <provider
             android:name=".ReportProvider"
             android:authorities="${applicationId}.performance"

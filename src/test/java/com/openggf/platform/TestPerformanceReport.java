@@ -47,6 +47,21 @@ class TestPerformanceReport {
         return hits;
     }
 
+    @Test void lostContextAbandonsQueriesEvenIfSwapIsStillReturning() {
+        var device = mock(PerformanceReport.Device.class);
+        var host = mock(PerformanceReport.Host.class);
+        when(host.openReport()).thenReturn(device);
+        PerformanceReport.arm(host);
+        var report = PerformanceReport.active();
+        report.play(true, 0);
+        clearInvocations(device);
+        PerformanceReport.contextLost();
+        report.swapped(0);
+        PerformanceReport.cancel();
+        assertNull(PerformanceReport.active());
+        verifyNoInteractions(device);
+    }
+
     @Test void discardsInvalidGpuSamplesAndNeverUsesMissingDataAsFastGpuEvidence() {
         var report = new PerformanceReport(mock(PerformanceReport.Device.class));
         report.gpu(20_000_000, true);
