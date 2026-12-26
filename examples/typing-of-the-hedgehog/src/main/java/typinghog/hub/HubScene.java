@@ -381,8 +381,11 @@ public final class HubScene implements ModScene, DebuggableScene {
                 refuse(msg("toast.switch_team_failed", java.util.Map.of("game", gameName(g))));
                 return false;
             }
-            ctx.storage().write(Handoff.PENDING,
-                    new Handoff.Pending(mode, g, zone, act, demo, demo ? 0 : sessionPerfectCombo).encode());
+            if (!ctx.storage().write(Handoff.PENDING,
+                    new Handoff.Pending(mode, g, zone, act, demo, demo ? 0 : sessionPerfectCombo).encode())) {
+                refuse(msg("toast.save_failed"));
+                return false;
+            }
             save();
             if (ctx.relaunch(new SceneLaunch(g, Handoff.MAIN_CHARACTER, Handoff.sidekicks(g)))) {
                 leave();
@@ -399,9 +402,12 @@ public final class HubScene implements ModScene, DebuggableScene {
         } else {
             intent = Handoff.intent(mode, g, zone, act, profile, bossStars, Handoff.seed(profile.nextLaunch(), ticks),
                     sessionPerfectCombo);
-            ctx.storage().write(Handoff.LAUNCHED, intent.encode());
         }
-        ctx.storage().write(LaunchIntent.FILE, intent.encode());
+        if (!Handoff.prepare(intent, ctx.storage()::write)) {
+            ctx.storage().delete(Handoff.LAUNCHED);
+            refuse(msg("toast.save_failed"));
+            return false;
+        }
         save();
         if (ctx.startStockAct(zone, act)) {
             leave();
@@ -417,7 +423,10 @@ public final class HubScene implements ModScene, DebuggableScene {
     boolean startRush(String g, List<String> bosses) {
         if (bosses.isEmpty()) return false;
         Handoff.Rush state = new Handoff.Rush(g, bosses, 0, 0);
-        ctx.storage().write(Handoff.RUSH, state.encode());
+        if (!ctx.storage().write(Handoff.RUSH, state.encode())) {
+            refuse(msg("toast.save_failed"));
+            return false;
+        }
         boolean ok = play(LaunchIntent.Mode.BOSS_RUSH, g, state.nextZone(), state.nextAct(),
                 profile.stars(g, state.nextZone(), state.nextAct()) + 1);
         if (!ok) ctx.storage().delete(Handoff.RUSH);

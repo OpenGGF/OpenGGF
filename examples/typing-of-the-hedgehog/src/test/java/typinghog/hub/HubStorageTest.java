@@ -70,4 +70,14 @@ class HubStorageTest {
         hub.save();
         assertEquals("unreadable", files.get(Profile.FILE));
     }
+
+    @Test void missingLaunchDataStopsTheAct() throws Exception {
+        HubScene hub = hub();
+        for (String missing : List.of(Handoff.LAUNCHED, LaunchIntent.FILE, Handoff.PENDING)) {
+            reject = missing;
+            hub.game = missing.equals(Handoff.PENDING) ? "s2" : "s1";
+            assertFalse(hub.play(LaunchIntent.Mode.ARCADE, "s1", 0, 0, 1));
+            assertFalse(launched, missing);
+        }
+    }
 }
