@@ -322,7 +322,8 @@ public class Sonic2TrackAnimator {
                                  (trackFrame == TRIGGER_RISE14) ||
                                  (trackFrame == TRIGGER_DROP6);
 
-        if (isTriggerFrame && trackFrame != lastOrientationFrame) {
+        // SSTrackSetOrientation (s2.asm:9028-9073) samples each occurrence.
+        if (isTriggerFrame) {
             // Update orientation based on current segment's flip bit
             boolean newOrientation = currentSegmentFlipped;
             if (newOrientation != orientationFlipped) {

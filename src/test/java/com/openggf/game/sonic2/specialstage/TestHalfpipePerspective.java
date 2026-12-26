@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.specialstage;
 
 import org.junit.jupiter.api.Test;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestHalfpipePerspective {
@@ -9,5 +10,26 @@ class TestHalfpipePerspective {
             var entry = new Sonic2PerspectiveData.PerspectiveEntry(128, base, 145, 182, 0, 255);
             assertEquals(174, entry.calculateScreenPosition(0x40, false)[1]);
         }
+    }
+
+    @Test void sameTriggerReadsTheNextSegmentsFlip() throws Exception {
+        var loader = org.mockito.Mockito.mock(Sonic2SpecialStageDataLoader.class);
+        byte[] layouts = new byte[16];
+        layouts[1] = 14;
+        layouts[3] = 16;
+        layouts[14] = 3;
+        layouts[15] = (byte) 0x84;
+        org.mockito.Mockito.when(loader.getLevelLayouts()).thenReturn(layouts);
+        var track = new Sonic2TrackAnimator(loader);
+        track.initialize(0);
+        for (int i = 0; i < 17; i++) {
+            assertFalse(track.getEffectiveFlipState());
+            track.drawTrackFrame(0);
+        }
+        assertEquals(1, track.getCurrentSegmentIndex());
+        assertEquals(0x12, track.getCurrentTrackFrameIndex());
+        assertTrue(track.getEffectiveFlipState());
+        track.drawTrackFrame(0);
+        assertTrue(track.isNativeOrientationFlipped());
     }
 }
