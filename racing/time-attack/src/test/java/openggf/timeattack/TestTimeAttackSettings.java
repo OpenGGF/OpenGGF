@@ -193,6 +193,27 @@ class TestTimeAttackSettings {
     }
 
     @Test
+    void logicalBackAloneCancelsRetryKeyCapture() {
+        for (boolean online : new boolean[]{false, true}) {
+            TimeAttackSettings settings = new TimeAttackSettings();
+            int original = settings.retryKey();
+            SettingsView view = new SettingsView(settings, () -> org.junit.jupiter.api.Assertions.fail("unexpected save"),
+                    cue -> { }, "s2", "sonic", null, null, online);
+            FakeViewInput input = new FakeViewInput();
+            for (int row = 0; row < (online ? 6 : 2); row++) input.tapDown(view::update);
+            input.accept = true;
+            view.update(input);
+            input.idle(view::update);
+            assertTrue(view.isEditingText());
+            input.back = true;
+            view.update(input);
+            assertFalse(view.isEditingText());
+            assertFalse(view.consumeCloseRequested());
+            assertEquals(original, settings.retryKey());
+        }
+    }
+
+    @Test
     void retryKeyCaptureSavesAndEscapeCancelsWithoutLosingTheCurrentBinding() {
         TimeAttackSettings settings = new TimeAttackSettings();
         AtomicInteger saves = new AtomicInteger();
