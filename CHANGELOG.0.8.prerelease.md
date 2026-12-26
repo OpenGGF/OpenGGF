@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
+  the original goes into an archive beside the new record. Damaged or newer
+  ghosts are also kept there so you can carry on saving best times.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
