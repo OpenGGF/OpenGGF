@@ -11,6 +11,9 @@ under the matching area heading; see the
   Sonic takes her no longer repeats the chase. The scenery stops cycling colours
   as the final boss scene fades to white. The Tidal Tempest geyser also
   sets its water colours when it appears.
+- **Sonic CD** now sends you to the good future boss if you win the seventh
+  Time Stone at the end of act 2. Holding A after the cloud cheat no longer
+  crashes the title screen.
 - **Sonic CD** leaves the wreck of a destroyed robot generator on screen
   in the past. Broken monitors stay broken when you backtrack, and
   passing a goal clears any time travel you had armed.
