@@ -24,6 +24,7 @@ public final class Combatant {
     public boolean guarding;
     public Element shield;
     public int haste;
+    private boolean hastedThisRound;
     public int defDown;
     public int invincible;
     public int taunt;
@@ -130,6 +131,16 @@ public final class Combatant {
     public int def() {
         int def = defDown > 0 ? baseDef * 3 / 5 : baseDef;
         return superForm ? def * 2 : def;
+    }
+
+    /** Keep the tag through the last round whose turn order used haste. */
+    public boolean hasted() {
+        return haste > 0 || hastedThisRound;
+    }
+
+    void consumeHaste() {
+        hastedThisRound = alive() && haste > 0;
+        if (hastedThisRound) haste--;
     }
 
     public int spd() {

@@ -94,7 +94,10 @@ class BattleTest {
             for (int i = 0; i < 10; i++) {
                 toHeroTurn(battle);
                 int expected = Math.max(0, 3 - (battle.round() - start));
-                for (var ally : battle.party) assertEquals(expected, ally.haste);
+                for (var ally : battle.party) {
+                    assertEquals(expected, ally.haste);
+                    assertEquals(battle.round() - start <= 3, ally.hasted(), "haste tag in round " + battle.round());
+                }
                 battle.submit(Command.guard());
             }
         }

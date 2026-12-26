@@ -186,7 +186,8 @@ public final class Battle {
         List<long[]> keyed = new ArrayList<>();
         for (int i = 0; i < all.size(); i++) keyed.add(new long[] {all.get(i).spd() * 8L + rng.nextInt(24), i});
         // Haste affects initiative only. Consume it once per queue it actually changes.
-        for (Combatant c : all) if (c.haste > 0) c.haste--;
+        for (Combatant c : party) c.consumeHaste();
+        for (Combatant c : foes) c.consumeHaste();
         keyed.sort((a, b) -> Long.compare(b[0], a[0]));
         queue.clear();
         for (long[] k : keyed) queue.addLast(all.get((int) k[1]));
