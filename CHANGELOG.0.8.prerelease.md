@@ -40,6 +40,7 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Act Practice** keeps your ghost across retries and clears it when you switch games.
 - **Robotnik Tower Defense** accepts clicks right up to the edges of its menu buttons.
 - **Flappy Tails** clears the Super Tails banner on restart and announces medals only when you earn a new tier outside practice.
 - **Sonic Survivors** clears enemies hit just before the boss falls, applies Elite Horde to the opening wave and shows the correct starting level bonus.
