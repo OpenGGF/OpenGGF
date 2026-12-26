@@ -83,7 +83,11 @@ final class DigSpot implements Actor {
             return true;
         }
         if (cap) {
-            if (!game.inventory.fits(game.item(MuseumContent.CAP), 1)) {
+            var bag = game.inventory;
+            var trial = new starpost.core.Inventory();
+            trial.resize(bag.size());
+            for (int i = 0; i < bag.size(); i++) trial.set(i, bag.id(i), bag.count(i));
+            if (trial.add(game.item(MuseumContent.CAP), 1) != 0 || !trial.fits(game.item("palm_coconut"), 1)) {
                 game.restore(DigSpots.COST);
                 shell.toast(shell.t("shop.no_room"));
                 shell.sfx(Sfx.ERROR);
@@ -97,28 +101,32 @@ final class DigSpot implements Actor {
             return true;
         }
         sys.museum.dugToday.add(key);
-        if (view == FARM) {
-            Plot plot = game.farm.plot(row, column);
-            if (plot != null) {
-                plot.tilled = true;
-            }
-        }
+        long before = game.rng.snapshot();
         String[] find = Finds.spot(game).split(":");
         int count = Integer.parseInt(find[1]);
         if (find[0].equals("rings")) {
             game.rings += count;
             shell.toast(shell.t("farm.buried_rings", java.util.Map.of("count", count)));
             shell.sfx(Sfx.RING);
-        } else if (game.inventory.add(game.item(find[0]), count) < count) {
+        } else if (game.inventory.fits(game.item(find[0]), count)) {
+            game.inventory.add(game.item(find[0]), count);
             game.xp(starpost.core.Skills.RANGING, 4);
             shell.toast(shell.t("museum.dug_up", java.util.Map.of(
                     "count", count, "item", starpost.core.Msg.itemName(shell.messages(), game.item(find[0])))));
             shell.sfx(Sfx.GRAB);
         } else {
+            game.rng.restore(before);
             sys.museum.dugToday.remove(key);
             game.restore(DigSpots.COST);
             shell.toast(shell.t("shop.no_room"));
             shell.sfx(Sfx.ERROR);
+            return true;
+        }
+        if (view == FARM) {
+            Plot plot = game.farm.plot(row, column);
+            if (plot != null) {
+                plot.tilled = true;
+            }
         }
         return true;
     }
