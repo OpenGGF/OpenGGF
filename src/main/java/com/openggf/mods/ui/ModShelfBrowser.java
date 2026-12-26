@@ -6,9 +6,9 @@ import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.marketplace.ModShelf.*;
 import com.openggf.mods.ui.ModManagerScreen.MenuInput;
 import com.openggf.platform.EngineThreads;
+import com.openggf.platform.PickedModPackage;
 import com.openggf.platform.image.PixelImage;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -23,9 +23,9 @@ import static com.openggf.mods.ui.ModManagerScreen.over;
 
 /** One visit to Discover. The manager owns Apply, the file chooser and rebuilding its draft after changes. */
 final class ModShelfBrowser implements AutoCloseable {
-    enum Result { NONE, CLOSE, INSTALLED, RELOAD, IMPORT, LOCATE, BUILT_IN }
+    enum Result { NONE, CACHED, CLOSE, INSTALLED, RELOAD, IMPORT, LOCATE, BUILT_IN }
     enum Action {
-        GET("menu.mods.discover.get"), UPDATE("menu.mods.catalogue.update"),
+        CURRENT("menu.mods.catalogue.loading"), GET("menu.mods.discover.get"), UPDATE("menu.mods.catalogue.update"),
         REMOVE("menu.mods.catalogue.remove"), ROLLBACK("menu.mods.catalogue.rollback"),
         SCREENSHOTS("menu.mods.catalogue.preview"), REFRESH("menu.mods.catalogue.refresh"),
         IMPORT("hub.ui.import_content"), INSTALLED("menu.mods.discover.manage"),
@@ -42,6 +42,8 @@ final class ModShelfBrowser implements AutoCloseable {
     private final Set<String> enabled;
     private final int installedCount;
     private Snapshot snapshot;
+    private final String initialId;
+    private boolean checking;
     private ModShelfScreen list;
     private Entry detail;
     private Action confirmation;
@@ -61,7 +63,11 @@ final class ModShelfBrowser implements AutoCloseable {
         this.builtIns = List.copyOf(builtIns);
         this.enabled = Set.copyOf(enabled);
         this.installedCount = installedCount;
-        show(snapshot, lastId);
+        initialId = lastId;
+        if (snapshot == null) {
+            show(new Snapshot(List.of(), true, false), lastId);
+            start(Action.CURRENT, null);
+        } else show(snapshot, lastId);
     }
 
     private void show(Snapshot next, String lastId) {
@@ -92,7 +98,7 @@ final class ModShelfBrowser implements AutoCloseable {
     }
     boolean busy() { return task != null; }
     PixelImage screenshot() { return image; }
-    private boolean browsing() { return !more && detail == null && error == null && selected() != null && !busy(); }
+    private boolean browsing() { return !more && detail == null && error == null && selected() != null && (!busy() || checking); }
     PixelImage cover() { return browsing() || detail != null && image == null ? list.cover(store) : null; }
 
     List<Action> actions() {
@@ -119,15 +125,15 @@ final class ModShelfBrowser implements AutoCloseable {
     }
 
     /** Called by the file chooser only after an explicit selection. */
-    void importFile(Path file) {
+    void importFile(PickedModPackage file) {
         if (!busy() && file != null) start(Action.IMPORT, file);
     }
 
-    private void start(Action action, Path file) {
+    private void start(Action action, PickedModPackage file) {
         Entry shown = detail;
         int number = shot;
         Transfer request = switch (action) {
-            case REMOVE, ROLLBACK -> null;
+            case CURRENT, REMOVE, ROLLBACK -> null;
             default -> new Transfer();
         };
         reset();
@@ -139,8 +145,13 @@ final class ModShelfBrowser implements AutoCloseable {
             if (action == Action.SCREENSHOTS)
                 return new Completion(null, store.screenshot(shown.screenshots().get(number), request));
             Snapshot next = switch (action) {
+                case CURRENT -> store.current();
                 case REFRESH -> store.refresh(request);
-                case IMPORT -> store.importFile(file, request);
+                case IMPORT -> {
+                    try (file) {
+                        yield store.importFile(file.file(), request);
+                    }
+                }
                 case GET, UPDATE -> store.install(shown, request);
                 case ROLLBACK -> store.rollback(shown);
                 case REMOVE -> store.remove(shown);
@@ -151,6 +162,18 @@ final class ModShelfBrowser implements AutoCloseable {
         EngineThreads.start("mod-shelf", task);
     }
 
+    void checkOnOpen() {
+        checking = true;
+        start(Action.REFRESH, null);
+    }
+
+    private void clearTask() {
+        checking = false;
+        task = null;
+        transfer = null;
+        busy = null;
+    }
+
     private Result finish() {
         try {
             Completion done = task.get();
@@ -158,8 +181,12 @@ final class ModShelfBrowser implements AutoCloseable {
                 if (!cancelling) image = done.image();
                 return Result.NONE;
             }
+            if (busy == Action.CURRENT) {
+                show(done.snapshot(), initialId);
+                return Result.CACHED;
+            }
             // Refresh can withdraw an installed copy even though the player did not install anything.
-            boolean reload = busy != Action.REFRESH || !installed(snapshot).equals(installed(done.snapshot()));
+            boolean reload = busy != Action.REFRESH || !installedState(snapshot).equals(installedState(done.snapshot()));
             String focus = selected() == null ? null : selected().id();
             if (busy == Action.IMPORT) {
                 var before = installed(snapshot);
@@ -177,10 +204,19 @@ final class ModShelfBrowser implements AutoCloseable {
             Thread.currentThread().interrupt();
             return Result.CLOSE;
         } finally {
-            task = null;
-            transfer = null;
-            busy = null;
+            clearTask();
         }
+    }
+
+    // A new offer or a reordered list does not change the code loaded at title.
+    private record InstalledState(Version version, boolean playable, boolean withdrawn) { }
+
+    private static Map<String, InstalledState> installedState(Snapshot snapshot) {
+        var result = new java.util.HashMap<String, InstalledState>();
+        for (var entry : installed(snapshot)) {
+            result.put(entry.id(), new InstalledState(entry.installed(), entry.playable(), entry.state() == State.WITHDRAWN));
+        }
+        return result;
     }
 
     private static List<Entry> installed(Snapshot snapshot) {
@@ -200,6 +236,21 @@ final class ModShelfBrowser implements AutoCloseable {
         boolean click = input.pointerClick();
         if (busy()) {
             if (task.isDone()) return finish();
+            if (busy == Action.CURRENT && back) return Result.CLOSE;
+            if (checking && back && transfer.cancel()) return Result.CLOSE;
+            if (checking && browsing()) {
+                // Keep the cached cards usable. Once the store commits we must consume its result.
+                if (back) return Result.NONE;
+                if (options || accept || click || dx != 0 || input.horizontalSwipe() != 0) {
+                    if (!transfer.cancel()) return Result.NONE;
+                    clearTask();
+                } else {
+                    list.update(input, touch, dx, dy, false, false);
+                    return Result.NONE;
+                }
+            }
+        }
+        if (busy()) {
             // Get and Cancel share a hit target. Back stays available from the first frame.
             boolean cancelPressed = cancelGuard == 0 && (accept || click && hit(x, y, 0, 1));
             if (cancelGuard > 0) cancelGuard--;
@@ -298,7 +349,7 @@ final class ModShelfBrowser implements AutoCloseable {
             long total = transfer == null ? 0 : transfer.total();
             long done = transfer == null ? 0 : transfer.done();
             paragraphs.add(text(switch (busy) {
-                case REFRESH -> "menu.mods.catalogue.loading";
+                case CURRENT, REFRESH -> "menu.mods.catalogue.loading";
                 case SCREENSHOTS -> "menu.mods.catalogue.imageBusy";
                 case REMOVE, ROLLBACK -> "menu.mods.catalogue.applying";
                 case GET, UPDATE -> done < (total > 0 ? total : detail.offered().bytes())
@@ -375,13 +426,14 @@ final class ModShelfBrowser implements AutoCloseable {
             hints.add(new Hint(input.horizontalKey(), text("menu.mods.merge.choose")));
             if (image == null) hints.add(new Hint(input.confirmLabel(), text("menu.mods.merge.select")));
         }
-        if (!busy() || transfer != null && !cancelling)
-            hints.add(new Hint(input.backLabel(), text(busy() ? "menu.mods.catalogue.cancel" : "menu.mods.merge.back")));
+        if (!busy() || busy == Action.CURRENT || transfer != null && !cancelling)
+            hints.add(new Hint(input.backLabel(), text(busy() && busy != Action.CURRENT ? "menu.mods.catalogue.cancel" : "menu.mods.merge.back")));
         footer(font, 320, null, hints, input.controller(), ticks);
     }
 
     @Override public void close() {
         list.close();
+        if (busy == Action.CURRENT) task.cancel(true);
         if (transfer != null) transfer.cancel();
         image = null;
     }

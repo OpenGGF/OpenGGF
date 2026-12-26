@@ -19,6 +19,7 @@ import com.openggf.mods.PendingModStateEditor;
 import com.openggf.mods.RepositoryScanFailure;
 import com.openggf.mods.catalogue.CatalogueClient;
 import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.platform.PickedModPackage;
 import com.openggf.graphics.PixelFont;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.game.session.PatternWindowState;
@@ -252,9 +253,9 @@ public final class ModManagerScreen {
                 shelfOpen() ? shelf.feedbackState() : false);
     }
 
-    /** The store and its initial snapshot are supplied together by a capable host before first input. */
+    /** Attach before first input. A null snapshot defers the local read until Discover opens. */
     public void connectShelf(ModShelf store, ModShelf.Snapshot snapshot, PixelFont font,
-                             Supplier<CompletableFuture<Path>> chooseFile) {
+                             Supplier<CompletableFuture<PickedModPackage>> chooseFile) {
         if (!editor.editable() || shelf != null) throw new IllegalStateException("Cannot attach a store");
         shelf = new ModShelfSession(store, snapshot, font, chooseFile);
         rebuildRows(null);
