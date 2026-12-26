@@ -184,8 +184,8 @@ Nothing was written.
 
 ## Problems found along the way
 
-These affect OpenGGF whether or not the importer is built. They come from reading or probing `next`, and none has been
-fixed.
+These affect OpenGGF whether or not the importer is built. They come from reading or probing `next` on 24 December. The
+shield fault was fixed in 0.8 (#1132), and so was most of the Ogg one (#1134). The level-copy result is still open.
 
 - **S3&K shield overrides do nothing.** `StockArtOverrideCatalog` accepts `fire_shield`, `lightning_shield`, `bubble_shield`
   and `insta_shield`, but those four objects get their art through `Sonic3kObjectArtProvider.of()`, which steps around
