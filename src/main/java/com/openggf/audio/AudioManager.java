@@ -124,17 +124,18 @@ public class AudioManager implements MusicRestoreSink {
         private AudioPresentationProducer.PresentationResult result;
         private boolean outerFrameClosed;
         private boolean speakerRateRegulated;
+        private int musicResumptions;
 
         private boolean lend(PresentationMode mode) {
-            // Creator music, observers and capture code expect the host thread.
+            // Observers and capture code expect the host thread.
             if (!enabled || mode != PresentationMode.FORWARD
-                    || streamedMusicPort != StreamedMusicPort.EMPTY
                     || !diagnosticInstallation.currentDiagnosticObservers().isNone()
                     || !presentationBinding.shadowProducer.canPresentAwayFromHost()) {
                 return false;
             }
             commandFrame = commandTimeline.currentFrame();
             outerFrameClosed = false;
+            musicResumptions = 0;
             handover.lend(work, whenTakenBack);
             return true;
         }
@@ -151,7 +152,19 @@ public class AudioManager implements MusicRestoreSink {
             return true;
         }
 
+        /** The driver resumed the song a jingle interrupted. Listeners hear of it on the host. */
+        private void musicResumed() {
+            if (com.openggf.audio.presentation.AudioPresentationHandover.currentOwner() == Thread.currentThread()) {
+                mutatorMusicIntent(AudioMutatorAccess.Kind.NATURAL_RESTORE, 0);
+            } else {
+                musicResumptions++;
+            }
+        }
+
         private void finish() {
+            for (; musicResumptions > 0; musicResumptions--) {
+                mutatorMusicIntent(AudioMutatorAccess.Kind.NATURAL_RESTORE, 0);
+            }
             framePresented(PresentationMode.FORWARD, result);
             if (outerFrameClosed) finishOuterAudioFrame();
         }
@@ -3583,7 +3596,7 @@ public class AudioManager implements MusicRestoreSink {
 
     private void restoreShadowMusic() {
         // The restore request belongs to the same snapshot as the saved song.
-        mutatorMusicIntent(AudioMutatorAccess.Kind.NATURAL_RESTORE, 0);
+        presentationLoan.musicResumed();
         presentationBinding.shadowRegistry.requestMusicOverrideRestore();
     }
 

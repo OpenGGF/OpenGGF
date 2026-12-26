@@ -1,6 +1,8 @@
 package com.openggf.audio.presentation;
 
 import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 
 /**
  * Lends one audio presentation at a time to a second thread.
@@ -18,10 +20,10 @@ public final class AudioPresentationHandover {
     private final Object monitor;
     private volatile Worker worker;
     /** Guarded by the monitor; null while the second thread has nothing to do. */
-    private Runnable work;
-    private Throwable failure;
+    private FutureTask<Void> work;
     /** Written by the host only. */
     private volatile boolean lent;
+    private FutureTask<Void> loan;
     private Runnable completion;
 
     public AudioPresentationHandover(Object monitor) {
@@ -62,9 +64,10 @@ public final class AudioPresentationHandover {
             target.start();
         }
         completion = whenTakenBack;
+        loan = new FutureTask<>(task, null);
         synchronized (monitor) {
             target.host = Thread.currentThread();
-            work = task;
+            work = loan;
             lent = true;
             monitor.notifyAll();
         }
@@ -83,18 +86,27 @@ public final class AudioPresentationHandover {
         Thread caller = Thread.currentThread();
         Worker lentTo = worker;
         if (caller == lentTo) return;
-        Throwable failed;
         synchronized (monitor) {
             awaitIdle();
             // Another thread only needs the presentation to be over.
             if (!lent || lentTo == null || caller != lentTo.host) return;
             lent = false;
-            failed = failure;
-            failure = null;
         }
-        if (failed instanceof RuntimeException unchecked) throw unchecked;
-        if (failed instanceof Error error) throw error;
+        requireSuccess(loan);
         completion.run();
+    }
+
+    /** Raises what stopped the finished work, as if the host had run it. */
+    private static void requireSuccess(FutureTask<Void> finished) {
+        try {
+            finished.get();
+        } catch (ExecutionException stopped) {
+            if (stopped.getCause() instanceof RuntimeException unchecked) throw unchecked;
+            if (stopped.getCause() instanceof Error error) throw error;
+            throw new IllegalStateException(stopped.getCause());
+        } catch (InterruptedException e) {
+            throw new AssertionError("finished work never waits", e);
+        }
     }
 
     private void awaitIdle() {
@@ -140,7 +152,7 @@ public final class AudioPresentationHandover {
         @Override
         public void run() {
             while (true) {
-                Runnable next;
+                FutureTask<Void> next;
                 synchronized (monitor) {
                     while (work == null && !stopping) {
                         try {
@@ -152,14 +164,9 @@ public final class AudioPresentationHandover {
                     if (stopping) return;
                     next = work;
                 }
-                Throwable failed = null;
-                try {
-                    next.run();
-                } catch (Throwable t) {
-                    failed = t;
-                }
+                // The task keeps any failure for the host.
+                next.run();
                 synchronized (monitor) {
-                    failure = failed;
                     work = null;
                     monitor.notifyAll();
                 }
