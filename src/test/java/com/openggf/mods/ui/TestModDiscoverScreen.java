@@ -288,8 +288,10 @@ class TestModDiscoverScreen {
         click("Discover");
         assertTrue(render().containsAll(List.of("Built in", "Flight")));
         press(Key.ACCEPT);
+        assertTrue(render().contains("Turn on"));
+        press(Key.DETAILS, Key.ACCEPT);
         assertTrue(render().contains("Show in Mods"));
-        press(Key.BACK);
+        press(Key.BACK, Key.BACK);
         assertTrue(render().contains("Built in"));
         press(Key.RIGHT);
         press(Key.ACCEPT);
@@ -298,6 +300,46 @@ class TestModDiscoverScreen {
         click("Discover");
         assertFalse(render().contains("Built in"));
         assertEquals(draft, screen.pendingState());
+        verifyNoInteractions(store);
+    }
+
+    @Test void installedDetailsAndMoreShareTheDraftAndKeepTheManagerReport() {
+        var mod = mod("my-pack", "Island Music", "s3k", "Music for the islands");
+        open(List.of(mod), Set.of(), true);
+        var store = mock(ModShelf.class);
+        screen.connectShelf(store, new ModShelf.Snapshot(List.of(), false, false), shelfFont,
+                () -> CompletableFuture.completedFuture(null));
+        assertTrue(render().containsAll(List.of("Discover", "Installed 1", "Island Music", "Off")));
+        press(Key.DETAILS, Key.ACCEPT);
+        assertTrue(render().containsAll(List.of("Turn on", "Requires Sonic 3 & Knuckles")));
+        press(Key.DETAILS, Key.ACCEPT);
+        assertTrue(render().contains("MOD DETAILS"));
+        press(Key.BACK);
+        click("Island Music");
+        click("Turn on");
+        assertTrue(screen.pendingState().entries().getFirst().enabled());
+        press(Key.LEFT);
+        assertTrue(render().contains("On"));
+        press(Key.DETAILS);
+        assertTrue(render().containsAll(List.of("Details", "Order", "Notices", "Apply")));
+        press(Key.BACK, Key.BACK);
+        assertFalse(screen.closeRequested());
+        verifyNoInteractions(store);
+    }
+
+    @Test void withdrawnDownloadsRemainReachableWithoutAnEditableDescriptor() {
+        open(List.of(), Set.of(), true);
+        var removed = new ModShelf.Entry("old-pack", ModShelf.Source.REVIEWED_DATA, ModShelf.Kind.MUSIC,
+                "Retired music", "Album", List.of(), "s2", null, List.of(), null,
+                new ModShelf.Version("1.0", 10, "a".repeat(64)), null, ModShelf.State.WITHDRAWN, false, "");
+        var store = mock(ModShelf.class);
+        screen.connectShelf(store, new ModShelf.Snapshot(List.of(removed), false, false), shelfFont,
+                () -> CompletableFuture.completedFuture(null));
+        assertTrue(render().containsAll(List.of("Retired music", "Withdrawn")));
+        press(Key.ACCEPT);
+        assertTrue(render().contains("Remove"));
+        press(Key.ACCEPT, Key.BACK, Key.BACK);
+        assertTrue(render().contains("Withdrawn"));
         verifyNoInteractions(store);
     }
 

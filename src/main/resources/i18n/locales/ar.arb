@@ -33215,6 +33215,30 @@
       "reviewed": false
     }
   },
+  "menu.mods.discover.turn_on": "تشغيل",
+  "@menu.mods.discover.turn_on": {
+    "x-openggf": {
+      "sourceHash": "73a0c22fe5f1e8459c1fbc6fc92eb9ec924d60913b2925f03dea314cd8cbcce3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.turn_off": "إيقاف",
+  "@menu.mods.discover.turn_off": {
+    "x-openggf": {
+      "sourceHash": "ab6928db437d19c6f9209da8d61d8579aaa315e7b1c2e9b0ecf8fe8dcec22a37",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.alongside": "تظهر التعديلات المنزّلة هنا إلى جانب التعديلات المرفقة.",
+  "@menu.mods.discover.alongside": {
+    "x-openggf": {
+      "sourceHash": "5f7e27e8fbd5994882536ac58afe0af652df742d62ecc5d74de600e131f33d24",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.discover.title": "استكشاف",
   "@menu.mods.discover.title": {
     "x-openggf": {

@@ -9,7 +9,6 @@ import com.openggf.mods.ui.DiscoverShelfView.Row;
 import com.openggf.mods.ui.ModDiscoverScreen.Category;
 import com.openggf.mods.ui.ModDiscoverScreen.Listing;
 import com.openggf.mods.ui.ModManagerScreen.MenuInput;
-import com.openggf.platform.EngineThreads;
 import com.openggf.platform.image.PixelImage;
 
 import java.util.AbstractList;
@@ -18,8 +17,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
 import java.util.stream.Collectors;
 
 import static com.openggf.game.MenuChrome.*;
@@ -105,9 +102,7 @@ final class ModShelfScreen implements AutoCloseable {
     private final Set<String> enabled;
     private final int installedCount;
     private int index, first;
-    private ModShelf.Transfer transfer;
-    private FutureTask<PixelImage> pending;
-    private Screenshot requested;
+    private final ShelfCover loader = new ShelfCover();
     private PixelImage picture;
 
     ModShelfScreen(List<Listing> builtIns, ModShelf.Snapshot snapshot, Set<String> enabled,
@@ -162,38 +157,17 @@ final class ModShelfScreen implements AutoCloseable {
     }
 
     /** Called on a frame tick. Only the worker touches the store. A missing or failed cover keeps the icon. */
-    PixelImage cover(ModShelf store) {
+    PixelImage cover(ModShelf store) { return cover(store, false); }
+
+    PixelImage cover(ModShelf store, boolean installed) {
         Screenshot next = selected() == null ? null : selected().cover();
-        if (next == null) return null;
-        // A cancelled read can still be unwinding. Never start a second one while it runs.
-        if (pending != null) {
-            if (!pending.isDone()) return null;
-            try {
-                if (next.equals(requested)) picture = pending.get();
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-            } catch (ExecutionException unavailable) {
-                // The icon remains until the player moves off this item and returns.
-            }
-            pending = null;
-            transfer = null;
-        }
-        if (!next.equals(requested)) {
-            requested = next;
-            var request = new ModShelf.Transfer();
-            transfer = request;
-            pending = new FutureTask<>(() -> store.screenshot(next, request));
-            EngineThreads.start("discover-cover", pending);
-        }
-        return picture;
+        return picture = loader.read(store, next, installed);
     }
 
     @Override public void close() { resetCover(); }
 
     private void resetCover() {
-        if (transfer != null) transfer.cancel();
-        transfer = null;
-        requested = null;
+        loader.close();
         picture = null;
     }
 
@@ -205,21 +179,13 @@ final class ModShelfScreen implements AutoCloseable {
     void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
         var view = new DiscoverShelfView(touch);
         scroll(view.visible());
-        String found = games.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
-                .sorted().map(MenuChrome::gameBadgeText).collect(Collectors.joining(" · "));
-        String banner = snapshot.expired() ? text("menu.mods.catalogue.expired")
-                : snapshot.offline() ? text("menu.mods.catalogue.offline")
-                : found.isEmpty() ? text("menu.mods.catalogue.missing")
-                : text("menu.mods.discover.rom_found", Map.of("game", found));
-        var header = new Header(text("launch.item.mods"), text("menu.mods.discover.title"),
-                text("menu.mods.catalogue.installed") + " " + installedCount, banner, !snapshot.offline() && !snapshot.expired());
+        var header = header(snapshot, games, installedCount);
         var hints = new ArrayList<Hint>();
         if (items.size() > 1) hints.add(new Hint(input.verticalKey(), text("menu.mods.merge.choose")));
         hints.add(new Hint(input.horizontalKey(), text("hub.ui.tab_caps")));
         if (!items.isEmpty()) hints.add(new Hint(input.confirmLabel(), text("menu.mods.merge.details")));
         else hints.add(new Hint(input.backLabel(), text("menu.mods.merge.back")));
         hints.add(new Hint(input.detailsLabel(), text("hub.ui.more_caps")));
-        // Localize only the visible slice, even for a long catalogue.
         var rows = new AbstractList<Row>() {
             @Override public Row get(int i) {
                 Item item = items.get(i);
@@ -229,5 +195,16 @@ final class ModShelfScreen implements AutoCloseable {
         };
         view.render(font, header, false, rows, index, first, picture != null, text("menu.mods.discover.empty"),
                 hints, input.controller(), ticks);
+    }
+
+    static Header header(ModShelf.Snapshot snapshot, Map<String, Boolean> games, int installedCount) {
+        String found = games.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
+                .sorted().map(MenuChrome::gameBadgeText).collect(Collectors.joining(" · "));
+        String banner = snapshot.expired() ? text("menu.mods.catalogue.expired")
+                : snapshot.offline() ? text("menu.mods.catalogue.offline")
+                : found.isEmpty() ? text("menu.mods.catalogue.missing")
+                : text("menu.mods.discover.rom_found", Map.of("game", found));
+        return new Header(text("launch.item.mods"), text("menu.mods.discover.title"),
+                text("menu.mods.catalogue.installed") + " " + installedCount, banner, !snapshot.offline() && !snapshot.expired());
     }
 }

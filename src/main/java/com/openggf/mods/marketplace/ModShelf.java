@@ -38,6 +38,9 @@ public interface ModShelf {
     /** A signed cover or screenshot, from the stored copy when there is one. */
     PixelImage screenshot(Screenshot screenshot, Transfer transfer) throws ShelfException;
 
+    /** Local-only thumbnail for Installed. Never starts a download. */
+    default PixelImage cachedCover(Screenshot shot, Transfer transfer) throws ShelfException { return null; }
+
     /** Installed copies which pass every check for this boot, for {@code EffectiveCatalogBuilder}. Offline. */
     List<ModCatalogEntry> launchable();
 

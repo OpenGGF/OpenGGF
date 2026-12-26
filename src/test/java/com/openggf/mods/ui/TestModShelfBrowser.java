@@ -72,7 +72,7 @@ class TestModShelfBrowser {
         });
         open(new Snapshot(List.of(shown), false, false));
         String read = String.join(" ", page.lines());
-        for (String part : List.of("2.0", "4 KiB", "Requires S2")) assertTrue(read.contains(part), read);
+        for (String part : List.of("2.0", "4 KiB", "Requires Sonic 2")) assertTrue(read.contains(part), read);
         assertEquals(Action.GET, page.actions().getFirst());
         enter(0);
         try {
@@ -267,14 +267,20 @@ class TestModShelfBrowser {
         when(store.screenshot(eq(PHOTO), any())).thenReturn(image);
         when(store.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.WITHDRAWN)), false, false));
         open(new Snapshot(List.of(shown), false, false));
+        enter(page.actions().indexOf(Action.INFO));
+        assertTrue(String.join(" ", page.lines()).contains("theme"));
         enter(page.actions().indexOf(Action.SCREENSHOTS));
         assertEquals(Result.NONE, finish());
         assertSame(image, page.screenshot());
         back();
         assertNull(page.screenshot());
+        assertFalse(page.actions().contains(Action.REFRESH));
+        assertFalse(page.actions().contains(Action.IMPORT));
+        back();
+        page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
         enter(page.actions().indexOf(Action.REFRESH));
         assertEquals(Result.RELOAD, finish());
         enter(0);
-        assertEquals(List.of(Action.REMOVE, Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
+        assertEquals(List.of(Action.REMOVE, Action.INFO, Action.BACK), page.actions());
     }
 }

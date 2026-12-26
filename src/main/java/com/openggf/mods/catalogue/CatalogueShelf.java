@@ -142,12 +142,20 @@ public final class CatalogueShelf implements ModShelf {
     }
 
     @Override public PixelImage screenshot(Screenshot screenshot, Transfer transfer) throws ShelfException {
+        return picture(screenshot, transfer, false);
+    }
+
+    @Override public PixelImage cachedCover(Screenshot shot, Transfer transfer) throws ShelfException {
+        return picture(shot, transfer, true);
+    }
+
+    private PixelImage picture(Screenshot screenshot, Transfer transfer, boolean offline) throws ShelfException {
         return run(() -> {
             transfer.advance(0, screenshot.size());
             IOException failure = null;
             for (var client : clients()) {
                 try {
-                    PixelImage image = client.preview(screenshot, false);
+                    PixelImage image = client.preview(screenshot, offline);
                     transfer.advance(screenshot.size(), screenshot.size());
                     return image;
                 } catch (IOException missing) {

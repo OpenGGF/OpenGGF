@@ -27,6 +27,11 @@ final class DiscoverShelfView {
 
     void render(PixelFont f, Header header, boolean installed, List<Row> rows, int index,
                        int first, boolean cover, String empty, List<Hint> hints, boolean controller, int ticks) {
+        header(f, header, installed, ticks);
+        body(f, installed, rows, index, first, cover, empty, hints, controller, ticks);
+    }
+
+    static void header(PixelFont f, Header header, boolean installed, int ticks) {
         page(f, 320, MenuStyle.pageText(header.title(), 48, 1, ticks), null, null);
         tab(f, 60, header.discover(), !installed, ticks);
         tab(f, 133, header.installed(), installed, ticks);
@@ -36,6 +41,10 @@ final class DiscoverShelfView {
         icon(f, header.online() ? Icon.CARTRIDGE : Icon.FOLDER, left - 11, 10, colour);
         compact(f, found, left, 10, colour);
 
+    }
+
+    private void body(PixelFont f, boolean installed, List<Row> rows, int index, int first,
+                      boolean cover, String empty, List<Hint> hints, boolean controller, int ticks) {
         if (rows.isEmpty()) {
             icon(f, Icon.FOLDER, 146, 66, CYAN, 1, 4);
             String message = MenuStyle.pageText(empty, 294, MenuStyle.COMPACT, ticks);
@@ -64,6 +73,11 @@ final class DiscoverShelfView {
                     153, textY, selected ? TEXT : MUTED);
             tag(f, stateX, textY - 1, state, row.tone());
         }
+        int noteY = 116 + (rows.size() - first) * stride();
+        if (installed && noteY + compactLineHeight() < FOOTER_Y - 2) {
+            String note = com.openggf.i18n.UiMessages.text("menu.mods.discover.alongside");
+            if (compactWidth(note) <= 298) compact(f, note, 11, noteY, MUTED);
+        }
         scrollbar(f, 314, 110, 91, first, visible(), rows.size());
         footer(f, 320, null, hints, controller, ticks);
     }
@@ -83,10 +97,9 @@ final class DiscoverShelfView {
         int pitch = Math.max(10, compactLineHeight());
         var lines = MenuStyle.wrap(current.description(), 181, MenuStyle.COMPACT);
         int count = Math.min(3, (102 - y) / pitch);
-        for (int i = 0; i < Math.min(count, lines.size()); i++) {
-            String line = lines.get(i);
-            if (i == count - 1 && lines.size() > count) line = ModDiscoverScreen.previewEnd(line, 181);
-            compact(f, line, 124, y + i * pitch, TEXT);
-        }
+        if (count <= 0 || lines.isEmpty()) return;
+        int start = ticks / 150 % Math.ceilDiv(lines.size(), count) * count;
+        for (int i = 0; i < count && start + i < lines.size(); i++)
+            compact(f, lines.get(start + i), 124, y + i * pitch, TEXT);
     }
 }
