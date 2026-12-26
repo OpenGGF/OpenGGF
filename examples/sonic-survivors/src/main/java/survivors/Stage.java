@@ -1666,7 +1666,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         int banked = earned * (100 + Rules.totalBonus(run.rules)) / 100;
         var settlement = profile.settle(run, banked, won,
                 endless() && run.mode == RunState.ENDLESS ? arena().stage() : -1, fightFrames / 60);
-        newUnlocks = settlement.unlocks();
+        newUnlocks |= settlement.unlocks();
         bankedThisRun = settlement.banked();
         run.end();
         return bankedThisRun;

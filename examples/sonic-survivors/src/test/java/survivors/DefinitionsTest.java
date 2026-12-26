@@ -266,4 +266,32 @@ class DefinitionsTest {
             assertEquals(5, shots.get());
         }
     }
+
+    @Test void victoryKeepsBothStageAndSettlementUnlocks() throws Exception {
+        var storage = (com.openggf.mods.ModStorage) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{com.openggf.mods.ModStorage.class}, (p, m, a) -> switch (m.getName()) {
+                    case "read" -> java.util.Optional.empty();
+                    case "list" -> List.of();
+                    default -> true;
+                });
+        var profile = new Profile(storage);
+        var run = new RunState();
+        run.begin(Stages.DEZ, profile, 17);
+        var stage = new Stage(Stage.spawnAt(100, 200));
+        var camera = new com.openggf.camera.Camera();
+        stage.setServices((ObjectServices) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{ObjectServices.class}, (p, m, a) -> switch (m.getName()) {
+                    case "gameService" -> a[0] == RunState.class ? run : a[0] == Profile.class ? profile : Arena.of(Stages.DEZ, 0);
+                    case "camera" -> camera;
+                    default -> null;
+                }));
+        run.bestCombo = 25;
+        stage.newUnlocks = profile.claimNewUnlocks(profile.upgradePool(run, 0, 0));
+        run.elitesDefeated = 20;
+        var bank = Stage.class.getDeclaredMethod("bank", boolean.class, boolean.class);
+        bank.setAccessible(true);
+        bank.invoke(stage, true, false);
+        assertTrue((stage.newUnlocks & (1 << Upgrades.COMBO_KEEPER)) != 0);
+        assertTrue((stage.newUnlocks & (1 << Upgrades.REACH)) != 0);
+    }
 }
