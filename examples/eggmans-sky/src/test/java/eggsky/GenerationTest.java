@@ -186,4 +186,48 @@ class GenerationTest {
         assertEquals(1, g.player.statDeaths);
         assertTrue(again.ship.invulnerable > 0);
     }
+
+    private static void tickSurface(eggsky.surface.SurfaceMode surface, String method) throws Exception {
+        var tick = surface.getClass().getDeclaredMethod(method, Game.class);
+        tick.setAccessible(true);
+        tick.invoke(surface, surface.game);
+    }
+
+    private static eggsky.surface.SurfaceMode resumeSurface(Game game) {
+        game.player.surfaceX = 100;
+        game.player.surfaceY = 20;
+        var surface = new eggsky.surface.SurfaceMode(game.buildPlanet(0), eggsky.surface.SurfaceMode.ARRIVE_RESUME);
+        game.setMode(surface);
+        return surface;
+    }
+
+    @Test void partiallyRecoveredWreckSurvivesReload() throws Exception {
+        Game game = new ArtFixture().game();
+        game.newExpedition(42, 1, null);
+        var p = game.player;
+        p.graveSystem = p.systemId;
+        p.gravePlanet = 0;
+        p.graveX = 100;
+        p.graveY = 22;
+        var cargo = new eggsky.game.Inventory(game.catalog, p.slots());
+        int ferrite = eggsky.game.Catalog.FERRITE;
+        cargo.add(ferrite, 250);
+        p.graveCargo = cargo.encode();
+        p.cargo.add(ferrite, p.cargo.room(ferrite) - 10);
+        var surface = resumeSurface(game);
+        int before = p.cargo.count(ferrite);
+        tickSurface(surface, "updateInteractions");
+        assertEquals(before + 10, p.cargo.count(ferrite));
+        tickSurface(surface, "updateInteractions");
+        assertTrue(game.save());
+        assertTrue(game.load());
+        assertEquals(p.systemId, game.player.graveSystem);
+        game.player.cargo.remove(ferrite, 250);
+        var again = new eggsky.surface.SurfaceMode(game.buildPlanet(0), eggsky.surface.SurfaceMode.ARRIVE_RESUME);
+        again.enter(game);
+        tickSurface(again, "updateInteractions");
+        assertEquals(before, game.player.cargo.count(ferrite));
+        assertEquals("", game.player.graveCargo);
+        assertEquals(Long.MIN_VALUE, game.player.graveSystem);
+    }
 }

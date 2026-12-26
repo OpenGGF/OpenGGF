@@ -145,6 +145,24 @@ public final class Player {
         return BASE_SLOTS + 4 * tech[Catalog.T_CARGO] + bonusSlots;
     }
 
+    /** Leave any overflow at the wreck for another trip. */
+    public int recoverCargo() {
+        Inventory dropped = new Inventory(catalog, slots());
+        if (!dropped.decode(graveCargo)) return 0;
+        int recovered = 0;
+        for (int i = 0; i < dropped.slots(); i++) {
+            int item = dropped.itemAt(i);
+            if (item == 0) continue;
+            int count = dropped.countAt(i);
+            int left = cargo.add(item, count);
+            recovered += count - left;
+            dropped.set(i, item, left);
+        }
+        graveCargo = dropped.usedSlots() == 0 ? "" : dropped.encode();
+        if (graveCargo.isEmpty()) graveSystem = Long.MIN_VALUE;
+        return recovered;
+    }
+
     /** Hyperdrive range in light years. */
     public float warpRange() {
         return 180 + 120 * tech[Catalog.T_HYPERDRIVE];

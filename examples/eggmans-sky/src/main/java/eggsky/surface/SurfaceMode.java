@@ -1550,19 +1550,14 @@ public final class SurfaceMode implements Mode {
                 continue;
             }
             if (t == graveThing && touching(t)) {
-                Player pl = g.player;
-                eggsky.game.Inventory dropped = new eggsky.game.Inventory(g.catalog, pl.slots());
-                dropped.decode(pl.graveCargo);
-                int recovered = 0;
-                for (int i = 0; i < dropped.slots(); i++) {
-                    if (dropped.itemAt(i) > 0) {
-                        recovered += dropped.countAt(i) - pl.cargo.add(dropped.itemAt(i), dropped.countAt(i));
-                    }
+                int recovered = p.recoverCargo();
+                if (p.graveCargo.isEmpty()) {
+                    things.remove(t);
+                    graveThing = null;
+                } else if (recovered == 0) {
+                    if (g.ticks % 120 == 0) g.toast(VoiceLine.CARGO_FULL, g.t("surface.cargo_full"), 0xFFFF5050);
+                    return;
                 }
-                pl.graveCargo = "";
-                pl.graveSystem = Long.MIN_VALUE;
-                things.remove(t);
-                graveThing = null;
                 g.toast(VoiceLine.CARGO_RECOVERED, g.t("surface.cargo_recovered", Map.of("count", recovered)), 0xFF80FF80);
                 g.sound.sfx(Sound.GRAB);
                 return;
