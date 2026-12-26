@@ -246,4 +246,24 @@ class DefinitionsTest {
         boss.onPlayerAttack(sonic, null);
         assertTrue(boss.hp() < 10);
     }
+
+    @Test void asteronFusesStartOnApproachWhateverTheSpawnColumn() throws Exception {
+        var defs = definitions();
+        for (int x : new int[]{0, 3}) {
+            var enemy = new Enemy(Enemy.spawnAt(x, 100, Species.ASTERON, false));
+            var shots = new java.util.concurrent.atomic.AtomicInteger();
+            enemy.setServices((ObjectServices) Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[]{ObjectServices.class}, (p, method, args) -> {
+                        if (method.getName().equals("gameService") && args[0] == Definitions.class) return defs;
+                        if (method.getName().equals("spawnAuxiliary")) shots.incrementAndGet();
+                        return method.getReturnType() == boolean.class ? false : null;
+                    }));
+            for (int tick = 1; tick <= 20; tick++) {
+                enemy.updateMovement(tick, null);
+                assertEquals(0, shots.get());
+            }
+            enemy.updateMovement(21, null);
+            assertEquals(5, shots.get());
+        }
+    }
 }
