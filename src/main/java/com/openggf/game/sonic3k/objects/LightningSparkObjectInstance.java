@@ -315,7 +315,13 @@ public class LightningSparkObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed() || !sparkArtState.hasTiles()) return;
+        if (isDestroyed()) return;
+        StreamedArtOverride override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.LIGHTNING_SPARK);
+        if (override != null) {
+            override.renderer().drawFrameIndex(currentMappingFrame, currentX, currentY, false, false);
+            return;
+        }
+        if (!sparkArtState.hasTiles()) return;
         // Frame 2 = empty (invisible flash frame)
         if (currentMappingFrame >= 2) return;
 

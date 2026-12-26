@@ -5,7 +5,7 @@ version: 0.1.0
 authors:
   - OpenGGF contributors
 description: "An experimental Sonic 3 & Knuckles hard-mode layer with cooperative enemies, scarce ring routes and remixed native attacks. Authored content focuses on Angel Island and the early campaign."
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: s3k
 entrypoint: secondstrike.SecondStrikeMod

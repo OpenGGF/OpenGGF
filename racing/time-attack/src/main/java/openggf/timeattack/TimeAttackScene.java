@@ -93,11 +93,24 @@ public final class TimeAttackScene implements ModScene {
      *                           (empty when the build has none)
      */
     public TimeAttackScene(String buildDefaultMaster) {
-        this(Path.of("ghosts"), Path.of("identity"), buildDefaultMaster, null);
+        this(dataPath("ghosts"), dataPath("identity"), buildDefaultMaster, null);
     }
 
     public TimeAttackScene(String buildDefaultMaster, ModMessages messages) {
-        this(Path.of("ghosts"), Path.of("identity"), buildDefaultMaster, messages);
+        this(dataPath("ghosts"), dataPath("identity"), buildDefaultMaster, messages);
+    }
+
+    /** System property naming the folder that holds Time Attack's ghosts and identity. */
+    public static final String DATA_DIR_PROPERTY = "openggf.timeAttack.dataDir";
+
+    /**
+     * Where Time Attack keeps {@code name} (ghosts, identity). A host whose working directory is
+     * not writable (Android's is {@code /}) sets {@link #DATA_DIR_PROPERTY} to its files folder;
+     * without it this is the relative path desktop has always used. Replace with a supported
+     * storage folder once the Mod API offers one.
+     */
+    public static Path dataPath(String name) {
+        return Path.of(System.getProperty(DATA_DIR_PROPERTY, "")).resolve(name);
     }
 
     TimeAttackScene(Path ghostsRoot, Path identityDir) {
@@ -161,12 +174,12 @@ public final class TimeAttackScene implements ModScene {
             }
         }
         storage = ctx.storage();
-        boolean soloOnly = isolated();
+        boolean isolated = isolated();
         // An isolated session cannot reach (or keep) a host directory: its bests live in the
         // scene's own storage. Trusted builds keep the original ghosts directory.
-        if (ghostStore == null) ghostStore = soloOnly ? GhostStore.inStorage(storage) : new GhostStore(ghostsRoot);
+        if (ghostStore == null) ghostStore = isolated ? GhostStore.inStorage(storage) : new GhostStore(ghostsRoot);
         try {
-            settings = soloOnly ? TimeAttackSettings.load(storage)
+            settings = isolated ? TimeAttackSettings.load(storage)
                     : LegacyTimeAttackSettings.loadOrImport(storage, legacyConfigDirectory);
             if (settings.pendingPublication()) {
                 setStatus(LocalizedText.Message.of("menu.status.previous_save_pending",
@@ -190,11 +203,13 @@ public final class TimeAttackScene implements ModScene {
         List<String> games = ctx.gameplay().availableGames().stream()
                 .filter(game -> !TimeAttackTrackCatalog.eligibleFor(game).isEmpty()).toList();
         if (!games.isEmpty()) {
-            state = new TimeAttackMenuState(games, games.get(0), ghostStore, poolChoices(), soloOnly);
+            state = new TimeAttackMenuState(games, games.get(0), ghostStore, poolChoices(),
+                    onlineRacingSupported());
         }
         // A new player names themselves before anything else. Profiles from before names were
-        // asked for (an identity but no name) keep racing under their identity prefix.
-        if (!soloOnly && state != null && settings.displayName().isEmpty()
+        // asked for (an identity but no name) keep racing under their identity prefix. Only
+        // other racers see the name, so a solo-only host (Android, an isolated session) never asks.
+        if (state != null && onlineRacingSupported() && settings.displayName().isEmpty()
                 && !Files.exists(identityDir.resolve(IDENTITY_KEY_FILE))) {
             namePrompt = TextEntry.name(t("menu.prompt.choose_name.title", "CHOOSE YOUR NAME"), "")
                     .withMessages(messages)
@@ -1063,4 +1078,17 @@ public final class TimeAttackScene implements ModScene {
 
     int detailsFirstLine() { return reader.firstVisibleLine(); }
 
+    /**
+     * Rooms, LAN and the master server run on the JDK HTTP and WebSocket client, which Android's
+     * runtime does not provide. Only a runtime positively identified as Android (ART reports the
+     * Dalvik VM name) races solo; every other runtime, including desktop native images, keeps
+     * every online mode. An isolated session has no network, so it races solo too.
+     */
+    static boolean onlineRacingSupported() {
+        return !isolated() && onlineRacingSupported(System.getProperty("java.vm.name"));
+    }
+
+    static boolean onlineRacingSupported(String vmName) {
+        return !"Dalvik".equals(vmName);
+    }
 }

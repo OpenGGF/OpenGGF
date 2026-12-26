@@ -14,7 +14,6 @@ import java.util.stream.Stream;
 public final class EngineCallerInspectionBootstrap {
     private static final ClassLoader ENGINE = EngineCallerInspectionBootstrap.class.getClassLoader();
     private static final ClassLoader BOOT = Object.class.getClassLoader();
-    private static final Walker WALKER = Walker.load();
     private static final ConcurrentHashMap<String, Class<?>> FRAME_TYPES = new ConcurrentHashMap<>();
     private static final MethodHandle ISOLATED_LOADER = isolatedLoader();
 
@@ -25,7 +24,7 @@ public final class EngineCallerInspectionBootstrap {
         // APK's prelinked code because the engine admits no dynamically loaded creator classes.
         // Only an isolated worker that links creator bytecode, with exact frame classes from
         // StackWalker, enables the identity checks that external code requires.
-        return WALKER != null && ISOLATED_LOADER != null && isolatedWorkerAdmitsCode();
+        return ISOLATED_LOADER != null && isolatedWorkerAdmitsCode() && Walker.INSTANCE != null;
     }
 
     private static boolean isolatedWorkerAdmitsCode() {
@@ -55,14 +54,21 @@ public final class EngineCallerInspectionBootstrap {
     public static Optional<Class<?>> callerOutside(Class<?> access, Class<?> boundary) {
         Objects.requireNonNull(access);
         Objects.requireNonNull(boundary);
-        if (WALKER != null) {
+        // The player reads Throwable frames on every Android version. On API 34 ART, walking with
+        // SHOW_HIDDEN_FRAMES past a java.lang.reflect.Proxy frame aborted the process in
+        // nativeFetchStackFrameInfo ("Check failed: &proto_id >= proto_ids_ ... core-oj.jar").
+        // The Throwable loop stops at the first caller, which is never a proxy frame: a proxy method
+        // only reaches engine code through Proxy.invoke and its InvocationHandler, whose frame comes
+        // first. Only an isolated worker that links creator bytecode needs exact frame classes.
+        if (allowsExternalCode()) {
+            Walker walker = Walker.INSTANCE;
             Function<Stream<?>, Class<?>> firstCaller = frames -> {
                 var iterator = frames.iterator();
                 // Caller-sensitive invocation can inject a hidden application-loader frame.
                 // Start at our own frame, preserving hidden callers outside the boundary.
                 boolean pastInvocation = false;
                 while (iterator.hasNext()) {
-                    Class<?> type = WALKER.declaringClass(iterator.next());
+                    Class<?> type = walker.declaringClass(iterator.next());
                     if (!pastInvocation) {
                         pastInvocation = type == EngineCallerInspectionBootstrap.class;
                         continue;
@@ -76,7 +82,7 @@ public final class EngineCallerInspectionBootstrap {
                 // A bound, adapted MethodHandle adds seven frames ahead of the caller on
                 // that runtime, forcing a second, larger fetch. Invoke the cached Method
                 // directly here so an ordinary intake fits in the initial short batch.
-                return Optional.ofNullable((Class<?>) WALKER.walk.invoke(WALKER.instance, firstCaller));
+                return Optional.ofNullable((Class<?>) walker.walk.invoke(walker.instance, firstCaller));
             } catch (java.lang.reflect.InvocationTargetException failed) {
                 if (failed.getCause() instanceof Error error) throw error;
                 throw new SecurityException("Unable to establish caller identity", failed.getCause());
@@ -100,6 +106,9 @@ public final class EngineCallerInspectionBootstrap {
 
     // No API 34 types in DEX signatures. Resolve the two public methods once.
     private static final class Walker {
+        /** Loaded only in an isolated worker. Null on API 29-33. */
+        static final Walker INSTANCE = load();
+
         private final Object instance;
         private final java.lang.reflect.Method walk;
         private final MethodHandle declaringClass;
@@ -116,7 +125,7 @@ public final class EngineCallerInspectionBootstrap {
                     .asType(MethodType.methodType(Class.class, Object.class));
         }
 
-        static Walker load() {
+        private static Walker load() {
             try {
                 return new Walker(Class.forName("java.lang.StackWalker"));
             } catch (ClassNotFoundException unavailable) {

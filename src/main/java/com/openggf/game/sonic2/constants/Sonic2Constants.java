@@ -481,6 +481,7 @@ public class Sonic2Constants {
 
     public static final int ART_NEM_RESULTS_TEXT_ADDR = 0x7E86A; // End of level results text.nem
     public static final int ART_NEM_MINI_SONIC_ADDR = 0x7C0AA; // Sonic continue.nem (mini character)
+    public static final int ART_NEM_MINI_TAILS_ADDR = 0x7C2F2; // Tails continue.nem (mini character)
     public static final int ART_NEM_PERFECT_ADDR = 0x7EEBE; // Perfect text.nem
     public static final int MAPPINGS_EOL_TITLE_CARDS_ADDR = 0x14CBC; // MapUnc_EOLTitleCards
     public static final int VRAM_BASE_NUMBERS = 0x520; // ArtTile_HUD_Bonus_Score
@@ -1266,6 +1267,7 @@ public class Sonic2Constants {
         offsets.put("PAL_LEVEL_ICONS_SIZE", PAL_LEVEL_ICONS_SIZE);
         offsets.put("ART_NEM_RESULTS_TEXT_ADDR", ART_NEM_RESULTS_TEXT_ADDR);
         offsets.put("ART_NEM_MINI_SONIC_ADDR", ART_NEM_MINI_SONIC_ADDR);
+        offsets.put("ART_NEM_MINI_TAILS_ADDR", ART_NEM_MINI_TAILS_ADDR);
         offsets.put("ART_NEM_PERFECT_ADDR", ART_NEM_PERFECT_ADDR);
         offsets.put("MAPPINGS_EOL_TITLE_CARDS_ADDR", MAPPINGS_EOL_TITLE_CARDS_ADDR);
         offsets.put("VRAM_BASE_NUMBERS", VRAM_BASE_NUMBERS);

@@ -135,8 +135,14 @@ class TestControlledNativePlayerInput {
         }
         var after = registry.capture();
         for (var entry : before.entries().entrySet()) {
-            assertEquals(java.util.List.of(), com.openggf.game.rewind.RewindSnapshotDiff.diffKey(
-                    entry.getKey(), entry.getValue(), after.get(entry.getKey())), entry.getKey());
+            var changes = com.openggf.game.rewind.RewindSnapshotDiff.diffKey(
+                    entry.getKey(), entry.getValue(), after.get(entry.getKey()));
+            // A held level draws live, so the picture of the last running row is withdrawn.
+            if (entry.getKey().equals("level-sprite-presentation")) {
+                changes = changes.stream().filter(change ->
+                        !change.startsWith("level-sprite-presentation.publishedScroll:")).toList();
+            }
+            assertEquals(java.util.List.of(), changes, entry.getKey());
         }
         assertFalse(input.hasLogicalOverride());
     }

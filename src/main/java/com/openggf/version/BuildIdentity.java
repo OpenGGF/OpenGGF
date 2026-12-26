@@ -2,11 +2,18 @@ package com.openggf.version;
 
 public record BuildIdentity(String baseVersion, String commit, boolean dirty) {
     public String displayVersion() {
-        if (!isPrerelease()) {
-            return normalized(baseVersion);
-        }
+        return isPrerelease() ? exactName() : normalized(baseVersion);
+    }
+
+    /** The version, commit and local changes: tells apart builds that show players one version. */
+    public String exactName() {
         String suffix = isBlank(commit) ? "unknown" : normalized(commit);
         return normalized(baseVersion) + "-" + suffix + (dirty ? "-dirty" : "");
+    }
+
+    /** Whether a build script recorded one commit with nothing changed on top of it. */
+    public boolean hasExactCommit() {
+        return !isBlank(commit) && !dirty;
     }
 
     public boolean isPrerelease() {

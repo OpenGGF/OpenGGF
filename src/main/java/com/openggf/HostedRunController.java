@@ -36,7 +36,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.render.HostedPlayerBody;
 import com.openggf.sprites.render.HostedSignpost;
-import com.openggf.version.AppVersion;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -332,7 +331,7 @@ final class HostedRunController {
         var raceMode = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
         raceSwaps = raceMode == null ? null : com.openggf.game.arena.RaceSwapRuntime.applier(raceMode.getWorldSession().getGameModule());
         if (raceSwaps != null) raceSwaps.reset();
-        String determinismFingerprint = new DeterminismFingerprint(AppVersion.get(), romChecksumOrZero()).asString();
+        String determinismFingerprint = DeterminismFingerprint.ofThisBuild(romChecksumOrZero()).asString();
         boolean checkpointRespawn = deathRestart && spec.policy().deathRestart()
                 == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT;
         if (!checkpointRespawn) { stepOrdinal = 0; pendingRaceEvent = null; }
@@ -548,7 +547,7 @@ final class HostedRunController {
         ghostRenderer.clearSlots();
         attachRenderer(GameServices.ghostRenderRegistryOrNull());
         int[] size = levelSize();
-        var start = new RunLevelStart(spec,new DeterminismFingerprint(AppVersion.get(),romChecksumOrZero()).asString(),
+        var start = new RunLevelStart(spec,DeterminismFingerprint.ofThisBuild(romChecksumOrZero()).asString(),
                 false,size[0],size[1],com.openggf.mods.run.LevelStartCause.LAUNCH,geometry);
         guarded(() -> host.onLevelReady(start));
     }
@@ -557,7 +556,7 @@ final class HostedRunController {
         if (host == null) return;
         if (arenaSession != null && arenaSession.respawned()) {
             int[] size = levelSize();
-            var start = new RunLevelStart(spec,new DeterminismFingerprint(AppVersion.get(),romChecksumOrZero()).asString(),
+            var start = new RunLevelStart(spec,DeterminismFingerprint.ofThisBuild(romChecksumOrZero()).asString(),
                     false,size[0],size[1],com.openggf.mods.run.LevelStartCause.ARENA_DEATH_RESPAWN,arenaSession.geometry());
             guarded(() -> host.onLevelReady(start));
         }

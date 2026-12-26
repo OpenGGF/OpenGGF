@@ -136,7 +136,10 @@ class TestBundledModBoot {
         press(screen, Key.LEFT);
         press(screen, Key.LEFT);
         press(screen, Key.ACCEPT); // Discover
+        press(screen, Key.ACCEPT); // Bundled with OpenGGF
         press(screen, Key.ACCEPT); // Listing
+        assertEquals("local-time-attack", screen.rows().get(screen.selectedIndex()).identity(),
+                "opening a listing must leave the selected mod alone");
         press(screen, Key.ACCEPT); // Show in Mods
         assertEquals("time-attack", screen.rows().get(screen.selectedIndex()).identity());
         assertEquals(before, screen.pendingState());

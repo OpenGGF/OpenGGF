@@ -48,14 +48,11 @@ kit. You'll need a Java 25 JDK and Python 3.
    ```
 
 5. Share `my-scene-mod.jar` with its `LICENSE`. To try the settings,
-   [install the JAR](../installing-mods.md#install-a-local-jar) and select
-   your copy on its own. Choose **Play**, grant **Sonic 3 & Knuckles**
-   and choose **Open game menu**. In that session, open **Settings → Mods**,
-   select your copy and change **Rings per wave**. Press Up and confirm
-   **Save changes**. Press **Esc** or the controller's **Back** button and
-   choose **Send Back to game** to close Settings. Launch Sonic 3 & Knuckles
-   from the game shelf to see the new count. **Try once** discards the
-   session's saves when you leave.
+   [install the JAR](../installing-mods.md#install-a-local-jar), enable
+   your copy on its own and choose **Apply**. At the hub, open
+   **Settings → Mods**, select your copy and change **Rings per wave**.
+   Press Up and confirm **Save changes**. Back out of Settings, then
+   start Sonic 3 & Knuckles to see the new count.
 
 Copying and building work offline with an unpacked kit and the tools above.
 To [run tests](../testing.md), add `--test --testkit /path/to/kit/mod-testkit.jar`

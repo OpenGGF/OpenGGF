@@ -43,8 +43,9 @@ python3 tools/android/device.py launch            # add --package for another bu
 | --- | --- |
 | `com.openggf.android` | Signed release |
 | `com.openggf.android.dev` | `debug`, `localRelease` and `exampleMods` |
-| `com.openggf.android.sideload` | Mod sideloading |
-| `com.openggf.android.test`, `.dev.test` | Instrumentation |
+| `com.openggf.android.isolated` | `isolatedMods`, the developer app for isolated mods |
+| `com.openggf.android.sideload` | The same isolated app with release signing |
+| `com.openggf.android.isolated.test` | Instrumentation for `isolatedMods` |
 
 Different packages install side by side. The same package needs the same signing
 key and a `versionCode` no lower than the installed one. If either is wrong,

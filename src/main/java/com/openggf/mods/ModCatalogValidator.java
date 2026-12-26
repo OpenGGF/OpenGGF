@@ -4,7 +4,8 @@ import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.PackedModAssetRoot;
 import com.openggf.io.SnapshotModAssetRoot;
-import com.openggf.mods.settings.ModSettingsSchema;
+import com.openggf.mods.settings.GroupedSettingsSchema;
+import com.openggf.mods.settings.SettingsDeclaration;
 import com.openggf.mods.settings.ModSettingsSchemaException;
 import com.openggf.mods.settings.ModSettingsSchemaParser;
 
@@ -192,7 +193,21 @@ public final class ModCatalogValidator {
         // The mod's own text catalog: problems are warnings and fall back to English.
         metadata.messages = ModMessageCatalog.load(descriptor.manifest().id(), assets, names, limits);
         findings.addAll(metadata.messages.findings());
-        if (names.contains(ModSettingsSchemaParser.SETTINGS_PATH)) {
+        boolean grouped = names.contains(GroupedSettingsSchema.PATH);
+        boolean options = names.contains(ModSettingsSchemaParser.SETTINGS_PATH);
+        if (grouped && options) {
+            // Neither editor can safely interpret a file written by the other.
+            findings.add(new ModFinding(ModFindingSeverity.WARNING, "MOD_SETTINGS_CONFLICT",
+                    "Choose either openggf-settings.json or openggf-settings.yaml. Both menus are disabled.",
+                    GroupedSettingsSchema.PATH));
+        } else if (grouped) {
+            try {
+                metadata.settings = GroupedSettingsSchema.read(assets, limits);
+            } catch (IOException invalid) {
+                findings.add(new ModFinding(ModFindingSeverity.WARNING, "MOD_SETTINGS_INVALID",
+                        safeMessage(invalid), GroupedSettingsSchema.PATH));
+            }
+        } else if (options) {
             try {
                 var bytes = assets.readBounded(ModSettingsSchemaParser.SETTINGS_PATH, limits.maxMetadataBytes());
                 metadata.settings = new ModSettingsSchemaParser(limits).parse(bytes);
@@ -367,7 +382,7 @@ public final class ModCatalogValidator {
     /** Keep validated optional metadata even when an independent audio declaration is invalid. */
     private static final class Metadata {
         private ModMessageCatalog messages;
-        private ModSettingsSchema settings;
+        private SettingsDeclaration settings;
     }
     private static ModFinding error(String code,String message,String path){return new ModFinding(ModFindingSeverity.ERROR,code,message,path);}
     private static String safeMessage(Throwable error){String message=error.getMessage();return message==null||message.isBlank()?error.getClass().getSimpleName():message;}

@@ -87,7 +87,7 @@ final class SmpsPackageReader {
         }
     }
 
-    record Result(AbstractSmpsData data, DacData dac, long retainedBytes) {}
+    record Result(String driver, AbstractSmpsData data, DacData dac, long retainedBytes) {}
     private record Asset(Kind kind, int ordinal, byte[] bytes, boolean reference) {}
 
     private final ModAssetRoot root;
@@ -122,7 +122,10 @@ final class SmpsPackageReader {
                 remaining.contains("source.smps.json") ? 20L << 20 : 2L << 20);
     }
 
-    /** A null stock resolver validates all ROM-independent fields and bytes. */
+    /**
+     * A null stock resolver validates all ROM-independent fields and bytes. A null base game accepts
+     * any driver.
+     */
     Result read(String baseGame) throws IOException {
         return read(baseGame, 1.0f, true);
     }
@@ -151,7 +154,7 @@ final class SmpsPackageReader {
         literal(document, "profile", "portable");
         String driver = document.has("driver") ? string(document, "driver") : "s3k";
         check(DRIVERS.contains(driver), "Unknown driver " + driver);
-        check(driver.equals(baseGame), "SMPS driver " + driver + " requires a patch with baseGame " + driver);
+        check(baseGame == null || driver.equals(baseGame), "SMPS driver " + driver + " requires a patch with baseGame " + driver);
         boolean classic = !driver.equals("s3k");
         JsonNode options = document.get("driverOptions");
         Integer speedUpTempo = null;
@@ -245,7 +248,7 @@ final class SmpsPackageReader {
         long resourceBytes = 2L * assembled.length + dacBytes + (voices == null ? 0 : voices.length);
         resourceBytes += psg.values().stream().mapToInt(value -> value.length).sum();
         resourceBytes += modulation.values().stream().mapToInt(value -> value.length).sum();
-        return new Result(data, dac, resourceBytes);
+        return new Result(driver, data, dac, resourceBytes);
     }
 
     private void metadata(JsonNode document, boolean patch) throws IOException {

@@ -143,7 +143,7 @@ def export_examples(root, *, engine=None, api_description=""):
                 # Deck opens the portable song directly, without a Java build or a mod install.
                 music = runpy.run_path(str(ROOT / "examples/mica-and-talon/generate_resources.py"))
                 entries[f"examples/{name}/{music['FULL_SONG']}.smps.zip"] = music["portable_song"](project)
-        # Example mods are MIT, unlike the GPL-3 engine; the notice travels with each copy.
+        # Example mods are MIT, unlike the GPL-3 engine (will-it-run is GPL-2.0-or-later); the notice travels with each copy.
         licence = project / "LICENSE"
         if licence.is_file():
             entries["examples/" + name + "/LICENSE"] = licence.read_bytes()
@@ -394,6 +394,13 @@ def collect(root, commit, allow_dirty=False, source_dirty=False):
     if dirty and not allow_dirty:
         raise ValueError("Artifact or current kit sources were dirty; commit and rebuild, or use --allow-dirty for a labelled local development kit")
     policy = dict(line.split("=", 1) for line in (root / "mod-api-release-policy.properties").read_text().splitlines() if "=" in line and not line.startswith("#"))
+    # Keep the notices readable without unpacking engine.jar. Some notices
+    # refer to licence texts without a .txt suffix.
+    for name in ("LICENSE", "NOTICE.md", "CREDITS.md"):
+        entries[name] = (root / name).read_bytes()
+    for path in sorted((root / "LICENSES").iterdir()):
+        if path.is_file() and not path.is_symlink() and path.name.endswith((".txt", "-LICENSE")):
+            entries["LICENSES/" + path.name] = path.read_bytes()
     for file in sorted((root / "docs/modding").rglob("*")):
         if file.is_file():
             entries["handbook/" + file.relative_to(root / "docs/modding").as_posix()] = file.read_bytes()

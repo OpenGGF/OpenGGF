@@ -118,7 +118,11 @@ public final class CdPlayerArt {
     }
 
     public static List<SpriteDplcFrame> loadWordCountDplcs(RomByteReader reader, int table) {
-        int frames = reader.readU16BE(table) / 2;
+        return loadWordCountDplcs(reader, table, reader.readU16BE(table) / 2);
+    }
+
+    /** The same table with an explicit frame count, for one whose first word is not its length. */
+    public static List<SpriteDplcFrame> loadWordCountDplcs(RomByteReader reader, int table, int frames) {
         List<SpriteDplcFrame> result = new ArrayList<>(frames);
         for (int i = 0; i < frames; i++) {
             int at = table + reader.readU16BE(table + i * 2);

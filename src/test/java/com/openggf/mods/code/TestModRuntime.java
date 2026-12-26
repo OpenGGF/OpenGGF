@@ -64,7 +64,7 @@ class TestModRuntime {
                 (ignored, snapshot) -> {
                     validations.add(snapshot.toString());
                     return new ModValidationReport(List.of());
-                }, ModInputLimits.production(), () -> false, () -> null);
+                }, ModInputLimits.production(), () -> ModClassLoaderFactory.LocalCode.NONE, () -> null);
         try (ModRuntime runtime = player.create(new EffectiveModCatalog(List.of(descriptor)),
                 Set.of("owner"), com.openggf.mods.BundledModSource.EMPTY)) {
             assertTrue(runtime.owners().isEmpty());
@@ -72,6 +72,27 @@ class TestModRuntime {
                     ModClassLoaderFactory.ISOLATED_ONLY), runtime.rejectedOwners().get("owner"));
             assertTrue(validations.isEmpty());
             assertThrows(ClassNotFoundException.class, () -> runtime.loadOwned("owner", "example.owner.Entry"));
+        }
+    }
+
+    /** Android's 0.8 player runs the mods compiled into its APK and no other code. */
+    @Test
+    void prelinkedPlayerRunsOnlyItsBuiltInMods() throws Exception {
+        ModDescriptor builtIn = descriptor("built-in", List.of(), ClassWriter.class.getName());
+        ModDescriptor external = descriptor("external", List.of(), MethodVisitor.class.getName());
+        var bundled = org.mockito.Mockito.mock(com.openggf.mods.BundledModSource.class);
+        org.mockito.Mockito.when(bundled.owns(builtIn)).thenReturn(true);
+        ModClassLoaderFactory player = new ModClassLoaderFactory(getClass().getClassLoader(),
+                (ignored, snapshot) -> new ModValidationReport(List.of()), ModInputLimits.production(),
+                () -> ModClassLoaderFactory.LocalCode.BUILT_IN, () -> null);
+        try (ModRuntime runtime = player.create(new EffectiveModCatalog(List.of(builtIn, external)),
+                Set.of("built-in", "external"), bundled)) {
+            assertEquals(List.of("built-in"), runtime.owners());
+            assertSame(ClassWriter.class, runtime.loadOwned("built-in", ClassWriter.class.getName()));
+            assertThrows(ClassNotFoundException.class,
+                    () -> runtime.loadOwned("built-in", MethodVisitor.class.getName()));
+            assertEquals("Loading creator classes is unavailable on this platform",
+                    runtime.rejectedOwners().get("external").detail());
         }
     }
 
@@ -104,7 +125,7 @@ class TestModRuntime {
         };
         ModClassLoaderFactory factory = new ModClassLoaderFactory(getClass().getClassLoader(),
                 (ignored, snapshot) -> { throw new AssertionError("Workers never validate by host path"); },
-                ModInputLimits.production(), () -> true, () -> worker);
+                ModInputLimits.production(), () -> ModClassLoaderFactory.LocalCode.ANY, () -> worker);
         try (ModRuntime runtime = factory.create(new EffectiveModCatalog(List.of(dependency, owner)),
                 Set.of("dependency", "owner"), com.openggf.mods.BundledModSource.EMPTY)) {
             assertEquals(List.of("dependency[]", "owner[true]"), requests);
@@ -135,7 +156,7 @@ class TestModRuntime {
         };
         ModClassLoaderFactory factory = new ModClassLoaderFactory(getClass().getClassLoader(),
                 (ignored, snapshot) -> new ModValidationReport(List.of()),
-                ModInputLimits.production(), () -> false, () -> worker);
+                ModInputLimits.production(), () -> ModClassLoaderFactory.LocalCode.NONE, () -> worker);
         try (ModRuntime runtime = factory.create(new EffectiveModCatalog(List.of(refused, dependent)),
                 Set.of("refused", "dependent"), com.openggf.mods.BundledModSource.EMPTY)) {
             assertTrue(runtime.owners().isEmpty());
