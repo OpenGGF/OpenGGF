@@ -447,4 +447,20 @@ class GenerationTest {
         }
         assertEquals(List.of(eggsky.core.Sound.M_BOSS, eggsky.core.Sound.M_DDZ), requests);
     }
+
+    @Test void weatherlessBiomesHaveNoUnnamedStormWarning() throws Exception {
+        for (int type : new int[]{eggsky.world.Biome.WEATHER_NONE, eggsky.world.Biome.WEATHER_RAIN}) {
+            var game = new ArtFixture().game();
+            game.usableBiomes = List.of(new eggsky.world.Biome("s3k", 0, 0, "Fixture",
+                    eggsky.world.Biome.CLIMATE_TEMPERATE, type, 1, 1, 1, false));
+            game.newExpedition(42, 1, null);
+            var weather = resumeSurface(game).weather;
+            field(weather, "timer").setInt(weather, 1);
+            field(weather, "warned").setBoolean(weather, true);
+            game.toasts.clear();
+            weather.update(game);
+            assertTrue(weather.stormActive);
+            assertEquals(type != eggsky.world.Biome.WEATHER_NONE, game.toasts.warningShowing());
+        }
+    }
 }
