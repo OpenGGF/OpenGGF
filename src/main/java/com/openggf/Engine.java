@@ -3391,7 +3391,19 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return Math.max(1, Math.min(modeW / nativeW, modeH / nativeH));
 	}
 
+	/** Set by hosts whose sound device may be driven from a second thread. */
+	public static final String AUDIO_THREAD_PROPERTY = "openggf.audio.presentationThread";
+
 	private void loop() {
+		com.openggf.audio.AudioManagerInternalAccess.setPresentationThread(audioManager, Boolean.getBoolean(AUDIO_THREAD_PROPERTY));
+		try {
+			runLiveFrames();
+		} finally {
+			com.openggf.audio.AudioManagerInternalAccess.setPresentationThread(audioManager, false);
+		}
+	}
+
+	private void runLiveFrames() {
 		var diagnostics = FrameDiagnostics.current();
 		if (diagnostics != null) diagnostics.restart(System.nanoTime());
 		liveFrames = createLiveFrameRuntime(new LiveEndpoints(this::renderScheduledFrame, window::swapBuffers,
@@ -3774,15 +3786,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * by pacing/recording/trace. Pictures never enter this operation.
 	 */
 	FrameAdvance advanceFrame() {
-		// Update fade via unified UI render pipeline — process fade state first so
-		// that callbacks (e.g. credits transition flags) are available to step()
-		// in the same frame, preventing 1-frame gaps where the overlay would drop.
-		var uiPipeline = graphicsManager.getUiRenderPipeline();
-		if (uiPipeline != null && editorQuitView == null
-				&& (gameLoop == null || !gameLoop.ownsGameplayFadeLifecycle())) {
-			uiPipeline.updateFade();
-		}
-
+		var uiPipeline = openFrame();
 		profiler.beginSection("update");
 		contentImportWindow.update();
 		processDisplayShaderPackRescan();
@@ -3804,6 +3808,20 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		liveStepPicturePending |= frameStepPresentation;
 		return new FrameAdvance(uiPipeline, displayShaderPickerHandledInput, frameStepPresentation);
+	}
+
+	/** Owns the audio again, then advances the fade, before anything else in the frame. */
+	private com.openggf.graphics.pipeline.UiRenderPipeline openFrame() {
+		com.openggf.audio.AudioManagerInternalAccess.takePresentationBack(audioManager);
+		// Update fade via unified UI render pipeline — process fade state first so
+		// that callbacks (e.g. credits transition flags) are available to step()
+		// in the same frame, preventing 1-frame gaps where the overlay would drop.
+		var uiPipeline = graphicsManager.getUiRenderPipeline();
+		if (uiPipeline != null && editorQuitView == null
+				&& (gameLoop == null || !gameLoop.ownsGameplayFadeLifecycle())) {
+			uiPipeline.updateFade();
+		}
+		return uiPipeline;
 	}
 
 	private boolean routeHostMenuInput() {

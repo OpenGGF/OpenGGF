@@ -122,6 +122,18 @@ public final class AudioPresentationProducer {
 
     private static final int MAX_PCM_OVERLAYS = 4;
 
+    /**
+     * Whether a forward packet depends only on audio-owned state. Scene PCM,
+     * overlays, captures and recorded replays belong to code that runs with
+     * the game, so they keep the presentation on the host.
+     */
+    public boolean canPresentAwayFromHost() {
+        assertOwnerThread();
+        return !closed && !presenting && smpsSession != null && captureCount == 0
+                && scenePcmSource == null && pcmOverlays.isEmpty()
+                && recordedReplayCount == 0 && activeReplay == null && outgoing == null;
+    }
+
     private boolean canChangePcmOverlays() {
         assertOwnerThread();
         if (closed || presenting) return false;
@@ -277,7 +289,7 @@ public final class AudioPresentationProducer {
             throw new IllegalArgumentException(
                     "crossfadeFrames must be non-negative");
         }
-        ownerThread = Thread.currentThread();
+        ownerThread = AudioPresentationHandover.currentOwner();
         this.sampleRate = sampleRate;
         this.frameRate = frameRate;
         maxStereoFrames = (sampleRate + frameRate - 1) / frameRate;
@@ -1802,7 +1814,7 @@ public final class AudioPresentationProducer {
     }
 
     private void assertOwnerThread() {
-        if (Thread.currentThread() != ownerThread) {
+        if (AudioPresentationHandover.currentOwner() != ownerThread) {
             throw new IllegalStateException(
                     "audio presentation producer accessed off owner thread");
         }
