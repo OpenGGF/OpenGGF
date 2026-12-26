@@ -395,4 +395,34 @@ class GenerationTest {
         tick.invoke(mode, game);
         assertEquals(before, cam.yaw, 1e-7);
     }
+
+    @SuppressWarnings("unchecked")
+    private static Object ship(SpaceMode mode) throws Exception {
+        var constructor = Class.forName("eggsky.space.SpaceMode$Ship3D").getDeclaredConstructor();
+        constructor.setAccessible(true);
+        Object ship = constructor.newInstance();
+        var enemies = (List<Object>) field(mode, "enemies").get(mode);
+        enemies.clear();
+        enemies.add(ship);
+        return ship;
+    }
+
+    @Test void theLockUpdatesWithoutFiring() throws Exception {
+        var game = orbit();
+        var mode = (SpaceMode) game.mode();
+        var cam = (eggsky.space.Cam) field(mode, "cam").get(mode);
+        var ship = ship(mode);
+        field(ship, "x").setDouble(ship, cam.x);
+        field(ship, "y").setDouble(ship, cam.y);
+        field(ship, "z").setDouble(ship, cam.z + 800);
+        var tick = SpaceMode.class.getDeclaredMethod("updateWeapons", Game.class, eggsky.core.Controls.class);
+        tick.setAccessible(true);
+        for (double yaw : new double[]{0, Math.PI}) {
+            cam.pitch = 0;
+            cam.yaw = yaw;
+            cam.update();
+            tick.invoke(mode, game, game.in);
+            assertEquals(yaw == 0, field(mode, "lockedOn").getBoolean(mode));
+        }
+    }
 }
