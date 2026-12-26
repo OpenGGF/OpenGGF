@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Saves and custom campaigns** keep your original slot if its zone is
+  unavailable. Campaigns can save past the third act, start from Data Select
+  in Sonic 1 and advance after results in Sonic 3 & Knuckles.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
