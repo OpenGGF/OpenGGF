@@ -96,6 +96,9 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Route editing** keeps a stopped repair with its own route. Finishing
+  a save no longer overwrites goals you changed while it was running.
+
 - **Level editor:** **Import art** works in every desktop download, and **Export
   playable campaign** works in the JARs again. The JARs left out classes that both
   need, so choosing either closed the game. The Windows, macOS and Linux programs

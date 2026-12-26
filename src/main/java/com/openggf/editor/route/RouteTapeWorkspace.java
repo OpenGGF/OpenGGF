@@ -857,6 +857,8 @@ public final class RouteTapeWorkspace {
         undo.clear();
         redo.clear();
         result = null;
+        repair = null;
+        pathResult = null;
         cursor = 0;
         first = 0;
         mark = -1;
@@ -966,6 +968,8 @@ public final class RouteTapeWorkspace {
         undo.clear();
         redo.clear();
         result = null;
+        repair = null;
+        pathResult = null;
         cursor = 0;
         first = 0;
         mark = -1;

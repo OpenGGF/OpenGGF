@@ -72,4 +72,32 @@ class TestCompetitionRouteEditor {
                         new SamplePredicate.PlayerIn(PlayerSlot.P2, region)))), 10))));
         assertEquals(RouteTapeWorkspace.BOTH_PADS, workspace.goalRows().getFirst().pad());
     }
+
+    private static final class JobHost implements RouteTapeWorkspace.Host {
+        RouteTapeJob.Update update;
+        @Override public RouteTapeJob.Update pollJob() { return update; }
+        @Override public void cancelJob() { update = null; }
+    }
+
+    @Test void switchingRoutesDropsStoppedAttemptsAndPaths() throws Exception {
+        var host = new JobHost();
+        var workspace = new RouteTapeWorkspace(host);
+        workspace.create(dir.resolve("a.route.json"), RouteTapeFixtures.ehz(), 10);
+        for (boolean open : List.of(true, false)) {
+            var path = new RouteTapeOverlay(List.of(), List.of(), 1, -1);
+            host.update = new RouteTapeJob.Update(1, RouteTapeJob.Phase.PASSED, RouteTapeJob.Kind.REPLAY,
+                    1, 1, 10, 10, "", "", 10, path, null);
+            workspace.tick(null);
+            host.update = new RouteTapeJob.Update(2, RouteTapeJob.Phase.STOPPED, RouteTapeJob.Kind.REPAIR,
+                    1, 1, 1, 10, "", "", 1, null, null,
+                    new RouteTapeJob.RepairOutcome(false, workspace.tape(), List.of(), 10, ""));
+            workspace.tick(null);
+            assertNotNull(workspace.repairOutcome());
+            assertSame(path, workspace.overlay());
+            if (open) workspace.open(RouteTapeFixtures.write(dir, "b", "10 R"));
+            else workspace.create(dir.resolve("c.route.json"), RouteTapeFixtures.ehz(), 20);
+            assertNull(workspace.repairOutcome());
+            assertNull(workspace.overlay());
+        }
+    }
 }
