@@ -96,7 +96,7 @@ public final class HubScene implements ModScene, DebuggableScene {
 
     @Override public void enter(SceneContext ctx) {
         this.ctx = ctx;
-        profile = Profile.decode(ctx.storage().read(Profile.FILE).orElse(null));
+        profile = readProfile(ctx.storage());
         readKeyboard();
         try {
             story = StoryBook.parse(files.story());
@@ -194,8 +194,13 @@ public final class HubScene implements ModScene, DebuggableScene {
     /** The screen's stable name, for tests and tools. */
     public String screen() { return screen.name(); }
 
+    static Profile readProfile(com.openggf.mods.scene.SceneStorage storage) {
+        var stored = storage.read(Profile.FILE);
+        return Profile.load(stored.orElse(null), stored.isEmpty() && storage.list().contains(Profile.FILE));
+    }
+
     void save() {
-        if (ctx != null && !ctx.storage().write(Profile.FILE, profile.encode())) {
+        if (ctx != null && !profile.save(text -> ctx.storage().write(Profile.FILE, text))) {
             toast(msg("toast.save_failed"), Gfx.RED);
         }
     }
