@@ -85,6 +85,23 @@ class GenerationTest {
         var field=SpaceMode.class.getDeclaredField("bodies");field.setAccessible(true);
         return ((Body)((List<?>)field.get(mode)).getFirst()).texture;
     }
+    @Test void missionWaitsUntilItsBonusFitsAfterDelivery() {
+        Game g = new ArtFixture().game();
+        g.newExpedition(42, 1, null);
+        var cargo = g.player.cargo;
+        cargo.add(eggsky.game.Catalog.FERRITE, 16 * 250);
+        eggsky.game.Missions.accept(g.player, new long[] {eggsky.game.Missions.DELIVER,
+                eggsky.game.Catalog.FERRITE, 40, 0, 1270, 30, eggsky.game.Catalog.WARP_CELL, 1});
+        String before = g.player.encode();
+        assertNull(eggsky.game.Missions.handIn(g));
+        assertEquals(before, g.player.encode());
+        cargo.remove(eggsky.game.Catalog.FERRITE, 210);
+        assertNotNull(eggsky.game.Missions.handIn(g));
+        assertEquals(1, cargo.count(eggsky.game.Catalog.WARP_CELL));
+        assertEquals(15 * 250, cargo.count(eggsky.game.Catalog.FERRITE));
+        assertNull(eggsky.game.Missions.handIn(g));
+    }
+
     @Test void rejectedLoadPreservesActiveStateAndTheOriginalStoredBytes() {
         ArtFixture fixture=new ArtFixture();Game game=fixture.game();
         game.newExpedition(42,1,null);game.player.systemId=0;
