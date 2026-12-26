@@ -71,17 +71,17 @@ public class SonicConfigurationService {
 	/**
 	 * Lock-free per-revision cache of resolved configuration values. Every mutation
 	 * publishes a fresh instance with an incremented {@link #revision}, so readers
-	 * see same-frame updates immediately with O(1) array lookups and zero boxing.
+	 * see same-frame updates immediately with O(1) array lookups. Integer and Double
+	 * slots hold immutable boxed values (boxed at most once per key per revision) so
+	 * cross-thread publication on weakly-ordered architectures is single-slot safe.
 	 */
 	private static final class ResolvedCache {
 		final long revision;
 		final Object[] values = new Object[KEY_COUNT];
 		final String[] strings = new String[KEY_COUNT];
 		final byte[] booleans = new byte[KEY_COUNT]; // 0 = unset, 1 = false, 2 = true
-		final int[] ints = new int[KEY_COUNT];
-		final byte[] intPresent = new byte[KEY_COUNT];
-		final double[] doubles = new double[KEY_COUNT];
-		final byte[] doublePresent = new byte[KEY_COUNT];
+		final Integer[] ints = new Integer[KEY_COUNT];
+		final Double[] doubles = new Double[KEY_COUNT];
 		final KeyChord[] keyChords = new KeyChord[KEY_COUNT];
 
 		ResolvedCache(long revision) {
@@ -249,12 +249,12 @@ public class SonicConfigurationService {
 	public int getInt(SonicConfiguration sonicConfiguration) {
 		ResolvedCache cache = resolvedCache;
 		int ord = sonicConfiguration.ordinal();
-		if (cache.intPresent[ord] != 0) {
-			return cache.ints[ord];
+		Integer cached = cache.ints[ord];
+		if (cached != null) {
+			return cached;
 		}
 		int resolved = resolveInt(sonicConfiguration);
 		cache.ints[ord] = resolved;
-		cache.intPresent[ord] = 1;
 		return resolved;
 	}
 
@@ -456,8 +456,9 @@ public class SonicConfigurationService {
 	public double getDouble(SonicConfiguration sonicConfiguration) {
 		ResolvedCache cache = resolvedCache;
 		int ord = sonicConfiguration.ordinal();
-		if (cache.doublePresent[ord] != 0) {
-			return cache.doubles[ord];
+		Double cached = cache.doubles[ord];
+		if (cached != null) {
+			return cached;
 		}
 		double resolved;
 		Object value = getConfigValue(sonicConfiguration);
@@ -471,7 +472,6 @@ public class SonicConfigurationService {
 			}
 		}
 		cache.doubles[ord] = resolved;
-		cache.doublePresent[ord] = 1;
 		return resolved;
 	}
 
