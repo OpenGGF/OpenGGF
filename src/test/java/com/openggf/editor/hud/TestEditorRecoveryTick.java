@@ -3,6 +3,7 @@ package com.openggf.editor.hud;
 import com.openggf.control.InputHandler;
 import com.openggf.editor.EditorInputHandler;
 import com.openggf.editor.project.EditorProjectWorkspace;
+import com.openggf.i18n.UiMessages;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,5 +30,23 @@ class TestEditorRecoveryTick extends EditorCanvasTestBase {
         } finally {
             projects.close();
         }
+    }
+
+    /** The copy is written on another thread, so it can finish while a creator is reading why something was refused. */
+    @Test
+    void aSavedBackupIsAnnouncedOnlyWhenNoOtherMessageIsShowing() {
+        String saved = UiMessages.text("editor.welcome.autosave.done");
+        place(MONITOR, 128, 128);
+        projects.safety().flush();
+        for (int i = 0; i < 400; i++) tick();
+
+        controller.setStatus("That does not fit here");
+        projects.safety().autosaveBeforePlaytest(document, 0, projects.safety().lastCompletedAutosaveMillis() + 1);
+        projects.safety().flush();
+        for (int i = 0; i < 100; i++) tick();
+        assertEquals("That does not fit here", controller.statusText());
+        for (int i = 0; i < 100; i++) tick();
+        assertEquals(saved, controller.statusText(), "It follows once the message has gone");
+        assertEquals(1, projects.safety().listRecoveries().size());
     }
 }

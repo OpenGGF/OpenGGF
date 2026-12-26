@@ -122,6 +122,7 @@ public final class EditorProjectWorkspace {
     /** What the acts read last have to teach; it holds for every project made with their art. */
     private ZoneLessons lessons;
     private long lastObservedAutosaveMillis;
+    private boolean autosaveToAnnounce;
 
     public EditorProjectWorkspace(Host host) {
         this(host, com.openggf.platform.PlatformRuntime.storage().projects(),
@@ -261,8 +262,8 @@ public final class EditorProjectWorkspace {
 
     /**
      * Periodic editor-loop tick callable from any editor page (level view, Sprite Studio,
-     * Stageplay, route tapes). Keeps routine "Autosaved" toasts in the level view while still
-     * alerting the creator if an autosave copy fails.
+     * Stageplay, route tapes). A copy made in the level view may be announced by
+     * {@link #announceAutosave}; a copy that fails is reported at once, on every page.
      */
     public void tickWelcome(int editGeneration, boolean showSavedToast) {
         if (document != null) {
@@ -273,13 +274,19 @@ public final class EditorProjectWorkspace {
             long completed = safety.lastCompletedAutosaveMillis();
             if (completed > lastObservedAutosaveMillis) {
                 lastObservedAutosaveMillis = completed;
-                if (showSavedToast) {
-                    host.status(UiMessages.text("editor.welcome.autosave.done"));
-                }
+                autosaveToAnnounce = true;
             }
+            autosaveToAnnounce &= showSavedToast;
         }
         String tourDone = tour.consumeCompletionToast();
         if (tourDone != null && showSavedToast) host.status(tourDone);
+    }
+
+    /** Says once that a backup was saved. The HUD asks when no other message is showing, so this one replaces none. */
+    public void announceAutosave() {
+        if (!autosaveToAnnounce) return;
+        autosaveToAnnounce = false;
+        host.status(UiMessages.text("editor.welcome.autosave.done"));
     }
 
     public List<com.openggf.game.modzone.ModLevelSettingsProvider.StockScrollOption> backgroundOptions() {

@@ -1364,6 +1364,8 @@ public final class EditorHud {
             }
         } else if (toastFrames > 0) {
             toastFrames--;
+        } else if (controller.projects() != null) {
+            controller.projects().announceAutosave();
         }
     }
 
