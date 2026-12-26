@@ -7565,6 +7565,14 @@
       "reviewed": false
     }
   },
+  "mutator.menu.continue_unsaved": "无法保存设置。是否不保存并继续？",
+  "@mutator.menu.continue_unsaved": {
+    "x-openggf": {
+      "sourceHash": "da9214fcc711c359a922e1b2b32832992a2c93c9cee0105720f4edf30f332a05",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": "保存失败。草稿已保留；请重试。",
   "@mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": {
     "x-openggf": {
