@@ -62,6 +62,10 @@ class TestTtzWaterEffectRewind {
             GameServices.level().getObjectManager().reset(GameServices.camera().getX());
             for (int i = 0; i < 60 && drops().isEmpty(); i++) runner.stepIdleFrames(1);
             assertFalse(drops().isEmpty(), "the geyser throws a drop every 16 frames");
+            var line = level.getPalette(3);
+            assertEquals(List.of(0x646, 0xA8A, 0xEEE), List.of(7, 8, 9).stream()
+                    .map(i -> com.openggf.game.palette.PaletteWriteSupport.segaWordFromColor(line.getColor(i)))
+                    .toList());
             runner.stepIdleFrames(20);
             assertRestoresReplay(runner, ObjGeyser.Drop.class::isInstance, 160);
         }

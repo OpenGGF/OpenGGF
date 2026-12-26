@@ -660,7 +660,7 @@ final class CombatView implements RunScreen.RoomView {
         EnemyVisuals.Box box = layout.box(enemy);
         float cx = box != null ? box.centerX() : enemyX(Math.max(0, shown.indexOf(enemy)));
         float cy = box != null ? box.y() + box.h() / 2f : feet(Math.round(cx)) - 20;
-        boolean boss = combat.roomType().equals("Boss") && enemy.maxHp() >= 250;
+        boolean boss = bossFight && !enemy.isMinion();
         if (boss) {
             shell.sfx(Sounds.SFX_EXPLODE);
             for (int i = 0; i < 8; i++) {
