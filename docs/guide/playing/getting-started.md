@@ -1,8 +1,7 @@
 # Getting Started
 
-This guide follows the `develop` branch (`0.8.prerelease`). The latest release,
-0.7.20261105, may have different menus; use the documentation included with your
-download for that release.
+This guide covers [OpenGGF 0.8.20261226](../../changelog/v0.8-release-summary.md).
+Earlier versions may have different menus.
 
 ```mermaid
 flowchart LR
@@ -14,9 +13,8 @@ flowchart LR
 
 ## What You Need
 
-- **A graphics driver that supports OpenGL core.** On Windows and Linux, the
-  development build tries 4.1, 4.0 and 3.3 in that order. macOS requires 4.1.
-  The 0.7 release requires 4.1 on all platforms.
+- **A graphics driver that supports OpenGL core.** On Windows and Linux,
+  OpenGGF tries 4.1, 4.0 and 3.3 in that order. macOS requires 4.1.
   Support depends on both the GPU and its operating-system driver.
 - **ROM files** for the games you want to play. The engine does not include any game data.
   You must supply your own legally obtained copies.
@@ -61,10 +59,10 @@ defaults or blank to let the engine find your images, or set one to a file that 
 exist. See the [image identity table](../../../CONFIGURATION.md#image-identity)
 for all recognised layouts.
 
-Sonic CD is a disc, not a ROM. On the `develop` and `next` development lines, set `roms.soniccd` to
-your USA disc image's `.cue` sheet (its 35 track files beside it) or a lossless `.chd` of it, or leave it blank
-and put the disc in a folder inside the ROM folder; Sonic CD then appears on the
-master title shelf. See
+For the Sonic CD preview, set `roms.soniccd` to your USA disc image's `.cue`
+sheet (with all 35 track files beside it) or a lossless `.chd` of the disc.
+You can also leave it blank and put the disc image in its own folder inside
+your ROM folder. Sonic CD then appears on the master title shelf. See
 [Sonic CD](game-status.md#sonic-cd-development-preview).
 
 REV00/REV01 selection is automatic from the original bytes. If both are available,
@@ -79,8 +77,8 @@ differences and later rerelease patches are separate from this revision choice.
 The [experimental Android app](../../../android/README.md) runs on Android 10
 or newer with OpenGL ES 3.0. The app imports a copy of each game into
 private storage. It includes the built-in mods, switched off until you turn
-them on in **Mods**, and Time Attack's solo runs. Use the desktop version for
-LAN and online racing and for **Will It Run?**.
+them on in **Mods**, and Time Attack's solo runs. Use the desktop player for
+LAN and online racing, **Will It Run?** and **Stageplay Demo**.
 
 For desktop, choose one of the two options below. Native packages need no Java install.
 
@@ -92,15 +90,15 @@ For desktop, choose one of the two options below. Native packages need no Java i
    |---|---|---|
    | Windows | `OpenGGF-windows.zip` | Double-click `OpenGGF.exe`, or run `.\OpenGGF.exe` in a terminal |
    | Linux | `OpenGGF-linux.tar.gz` | `cd OpenGGF` then `./OpenGGF` |
-   | macOS | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
-   | Any, including macOS for 0.7 | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
+   | Apple Silicon | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
+   | All platforms, including Intel Macs | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
 
-   When available, choose `OpenGGF-universal-all-mods.jar` to get the first-party mods
+   Choose `OpenGGF-universal-all-mods.jar` to get the first-party mods
    in one download, including the Advent showcase mods. Use the same Java command with
    the all-mods filename. Add the game ROMs each mod requires, then enable the mod in
    the Mod Manager and choose **Apply**.
 
-   The 0.7.20261105 release has no macOS native package, so use the universal JAR there.
+   If the release has no macOS package, use the universal JAR on Apple Silicon too.
 2. Extract the native package to a writable folder. For a universal JAR, run it
    from the folder where you want to keep your settings and saves.
 3. Put your game files in that folder or locate them from the game picker.
@@ -108,7 +106,7 @@ For desktop, choose one of the two options below. Native packages need no Java i
    `config.yaml.example` as a reference.
 4. Start OpenGGF with the command in the table.
 5. If a game card says its ROM is missing, set the path in Settings or `config.yaml`.
-   In development builds, **Locate ROM** and **Add your games** also locate images
+   **Locate ROM** and **Add your games** also locate images
    or scan a folder; filenames need not match the defaults.
 
 **Upgrading from an earlier release?** Close OpenGGF and back up your

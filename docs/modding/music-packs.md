@@ -54,7 +54,7 @@ version: 1.0.0
 authors:
   - Example Author
 description: Replaces Emerald Hill music with an original recording.
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: s2
 dependencies: []
@@ -76,7 +76,7 @@ artOverrides: {}
 - `engineApiRange` and dependency `versionRange` accept `*`, one exact version,
   or at most four whitespace-separated `<`, `<=`, `=`, `>=`, or `>`
   comparators. Ranges must not be empty or contradictory. Maintained
-  manifests use `>=0.7.0 <0.8.0`.
+  manifests use `>=0.8.0 <0.9.0`.
 - The schema accepts `type: patch` or `standalone`. A music pack uses `patch` and
   requires `baseGame: s1`, `s2`, `s3k`, or `scd`; a standalone manifest omits `baseGame`,
   requires a trusted entrypoint, and follows the separate

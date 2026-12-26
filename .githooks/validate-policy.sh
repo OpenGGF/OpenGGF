@@ -442,7 +442,7 @@ $second"
         append_error "published full-version signature pins are immutable and may never be edited, removed, or renamed."
     fi
     if [ "$api_delta" -eq 1 ] && [ "$candidate_content" -ne 1 ] && [ "$transition_pin" -ne 1 ]; then
-        append_error "detectable @ModApi surface changes require updating the current candidate signature pin or creating the published pin during promotion."
+        append_error "detectable @ModApi surface changes require updating the current candidate signature pin or creating the published pin during promotion; a branch carrying a published API cannot change it, so make API changes on next."
     fi
     if [ "$candidate_content" -eq 1 ] && [ "$api_delta" -ne 1 ]; then
         append_error "candidate signature-pin content changes require a detectable @ModApi surface change; descriptor edits are not a substitute."

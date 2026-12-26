@@ -64,11 +64,11 @@ class TestDevelopmentModSource {
             version: 1.0.0
             authors: [Dev]
             description: %s
-            engineApiRange: ">=0.7.0 <0.8.0"
+            engineApiRange: "%s"
             type: patch
             baseGame: s2
             dependencies: []
             audioOverrides: {}
             artOverrides: {}
-            """.formatted(description); }
+            """.formatted(description, ModApiFixtures.CURRENT_API_RANGE); }
 }

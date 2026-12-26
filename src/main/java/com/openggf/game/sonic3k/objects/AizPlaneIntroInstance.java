@@ -1160,6 +1160,12 @@ public class AizPlaneIntroInstance extends AbstractObjectInstance implements Rew
                     instanceof Sonic3kSuperStateController s3kSuper) {
                 s3kSuper.beginPaletteRevert(0x1E);
             }
+            // The intro always cycles level line 0. A player with a palette of their own fades
+            // that one back, so the lives icon and other line 0 art would stay gold.
+            if (!(player.getSuperStateController() instanceof Sonic3kSuperStateController s3kSuper)
+                    || !s3kSuper.recoloursLevelLine()) {
+                paletteCycler().restoreNormalColours();
+            }
 
             // Apply emerald palette now (overwrites intro palette on line 3)
             AizIntroArtLoader.applyEmeraldPalette(services());

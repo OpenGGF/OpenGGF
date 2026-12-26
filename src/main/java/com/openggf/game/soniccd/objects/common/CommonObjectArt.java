@@ -97,6 +97,13 @@ public final class CommonObjectArt {
      * (Results/Main.asm:116-119); that act's results art loads at $5E40 (ResultsGfxList, r7/gfx_lists_3c.asm:55-58).
      */
     public static final int RESULTS_TILE_SSZ3 = 0x82F2;
+    /**
+     * Each of the four results tables holds five frames: the header, the counters and one line per act
+     * (Results/Data/Mappings.asm:7-33). They share their frames, so the lowest offset in a table is not its end:
+     * measured from the bytes, the good-future tables stop after two frames and lose the act lines, and the bad-future
+     * one can run a word into its neighbour.
+     */
+    static final int RESULTS_FRAMES = 5;
     /** ObjGameOver_Init: move.w #$8544,oTile(a0) (Game Over/Main.asm:35). */
     public static final int GAME_OVER_TILE = 0x8544;
     /** ObjGoalPost_Main: moveq #$12,d0; jmp LoadPLC (Level End/Main.asm:626-648). */
@@ -128,18 +135,20 @@ public final class CommonObjectArt {
         if (art.entry().offset("bigRingFlashMappings") >= 0) {
             art.register(BIG_RING_FLASH, art.sheet(reader, art.entry().offset("bigRingFlashMappings"), BIG_RING_FLASH_TILE, end));
         }
-        if (art.entry().offset("resultsBadMappings") >= 0) {
-            art.register(RESULTS_BAD, com.openggf.game.soniccd.objects.art.CdDonorNames.results(art.sheet(reader, art.entry().offset("resultsBadMappings"), RESULTS_TILE, end)));
-            art.register(RESULTS_GOOD, com.openggf.game.soniccd.objects.art.CdDonorNames.results(art.sheet(reader, art.entry().offset("resultsGoodMappings"), RESULTS_TILE, end)));
-        }
-        if (art.entry().offset("resultsBadSsz3Mappings") >= 0) {
-            art.register(RESULTS_BAD_SSZ3, com.openggf.game.soniccd.objects.art.CdDonorNames.results(art.sheet(reader, art.entry().offset("resultsBadSsz3Mappings"),
-                    RESULTS_TILE_SSZ3, end)));
-            art.register(RESULTS_GOOD_SSZ3, com.openggf.game.soniccd.objects.art.CdDonorNames.results(art.sheet(reader, art.entry().offset("resultsGoodSsz3Mappings"),
-                    RESULTS_TILE_SSZ3, end)));
-        }
+        registerResults(art, reader, RESULTS_BAD, "resultsBadMappings", RESULTS_TILE, end);
+        registerResults(art, reader, RESULTS_GOOD, "resultsGoodMappings", RESULTS_TILE, end);
+        registerResults(art, reader, RESULTS_BAD_SSZ3, "resultsBadSsz3Mappings", RESULTS_TILE_SSZ3, end);
+        registerResults(art, reader, RESULTS_GOOD_SSZ3, "resultsGoodSsz3Mappings", RESULTS_TILE_SSZ3, end);
         art.register(GAME_OVER, artIndexSheet(art, reader, art.entry().offset("gameOverMappings"), 3, GAME_OVER_TILE));
         art.register(TIME_OVER, artIndexSheet(art, reader, art.entry().offset("timeOverMappings"), 4, GAME_OVER_TILE));
+    }
+
+    private static void registerResults(CdObjectArtProvider art, RomByteReader reader, String key, String mappings,
+            int tile, CdStageVram end) throws IOException {
+        int table = art.entry().offset(mappings);
+        if (table < 0) return;
+        art.register(key, com.openggf.game.soniccd.objects.art.CdDonorNames.results(
+                art.sheet(reader, table, tile, end, RESULTS_FRAMES)));
     }
 
     /** ObjGoalPost_SetBaseTile (Level End/Main.asm:664-703): zone*16 + (act & 1)*8 + 2*time zone. */

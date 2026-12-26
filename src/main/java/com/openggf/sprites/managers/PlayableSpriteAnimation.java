@@ -220,7 +220,7 @@ public class PlayableSpriteAnimation {
             if (manager != null) manager.nativePlayerArtBindings.ordinaryMappingPublished(sprite);
         }
         if (dynamicArtDecisionOwner != null) {
-            var pose = new Pose(sprite.getMappingFrame(), sprite.getRenderHFlip(), sprite.getRenderVFlip());
+            var pose = new Pose(PlayableSpriteInternalAccess.drawnMappingFrame(sprite), sprite.getRenderHFlip(), sprite.getRenderVFlip());
             if (bootstrapDynamicArtPrime) {
                 dynamicArtDecisionOwner.prime(pose);
             } else if (initialDplcPreparation != null) {

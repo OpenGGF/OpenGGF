@@ -36,7 +36,7 @@ $out = Join-Path $PWD ("target/sample-flappy-" + [guid]::NewGuid())
 
 The result is `<output>/target/sample-flappy-mod.jar`. Copy that jar—not the SDK—
 to the engine's `mods/` directory. The manifest declares `type: patch`,
-`baseGame: s3k`, and `engineApiRange: ">=0.7.0 <0.8.0"`; the API includes
+`baseGame: s3k`, and `engineApiRange: ">=0.8.0 <0.9.0"`; the API includes
 the fresh-game destination, launch-team, input-filter, and HUD-policy contributions.
 
 ## 2. Anchorless game-start and scoped policies

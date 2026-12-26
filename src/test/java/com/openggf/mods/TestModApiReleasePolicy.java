@@ -191,6 +191,45 @@ class TestModApiReleasePolicy {
     }
 
     @Test
+    void developSharesTheReleasedLineOnlyWithMastersPublishedApi() {
+        String shared = """
+                schemaVersion=1
+                targetBranch=develop
+                masterLine=0.8
+                developLine=0.8
+                nextLine=0.9
+                currentApi=0.8.0
+                currentStatus=published
+                publishedBaselines=0.8.0
+                """;
+        ModApiReleasePolicy policy = ModApiReleasePolicy.parse(shared);
+        assertTrue(policy.acceptsDestination("develop"));
+        assertFalse(policy.acceptsDestination("master"));
+        assertFalse(policy.acceptsDestination("next"));
+        assertEquals(Map.of("mod-api-signatures-0.8.0.txt", SemanticVersion.parse("0.8.0")),
+                policy.expectedPins());
+
+        String lines = "masterLine/developLine/nextLine";
+        String candidate = shared.replace("currentStatus=published", "currentStatus=candidate");
+        for (String api : List.of("0.7.0", "0.8.0", "0.9.0")) {
+            assertInvalid(candidate.replace("currentApi=0.8.0", "currentApi=" + api), lines, "0.8/0.8/0.9");
+        }
+        for (String branch : List.of("master", "next")) {
+            assertInvalid(shared.replace("targetBranch=develop", "targetBranch=" + branch), lines, "0.8/0.8/0.9");
+        }
+        assertInvalid(shared.replace("masterLine=0.8", "masterLine=0.9"), lines, "0.9/0.8/0.9");
+        assertInvalid(shared.replace("nextLine=0.9", "nextLine=0.8"), lines, "0.8/0.8/0.8");
+        // A line of its own still means a candidate: develop publishes nothing.
+        assertInvalid(shared.replace("masterLine=0.8", "masterLine=0.7"), "targetBranch", "develop");
+        assertInvalid(shared.replace("currentApi=0.8.0", "currentApi=0.7.0"), "currentApi", "0.7.0");
+        assertInvalid(shared.replace("publishedBaselines=0.8.0", "publishedBaselines="), "publishedBaselines", "");
+        assertInvalid(shared.replace("currentApi=0.8.0", "currentApi=0.8.1")
+                .replace("publishedBaselines=0.8.0", "publishedBaselines=0.8.0,0.8.1"),
+                "publishedBaselines", "0.8.0,0.8.1");
+        assertInvalid(shared + "candidateBranchAliases=next\n", "candidateBranchAliases", "next");
+    }
+
+    @Test
     void masterCandidateStillRequiresItsSelectedReleaseLine() {
         assertInvalid(VALID.replace("targetBranch=next", "targetBranch=master"),
                 "currentApi", "0.7.0");

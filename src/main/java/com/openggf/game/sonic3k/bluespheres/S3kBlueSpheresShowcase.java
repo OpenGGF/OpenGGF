@@ -848,7 +848,7 @@ final class S3kBlueSpheresShowcase {
     // ---- ROM data ----
 
     private List<SpriteMappingFrame> mapSonic() {
-        if (mapSonic == null) mapSonic = assets.mappings(S3kBlueSpheresAssets.MAP_SONIC);
+        if (mapSonic == null) mapSonic = assets.playerMappings(S3kBlueSpheresAssets.MAP_SONIC);
         return mapSonic;
     }
 
@@ -912,12 +912,10 @@ final class S3kBlueSpheresShowcase {
         return mapAndKnuckles;
     }
 
-    /** Map_Sonic's own offset table has 251 entries; the tables after it are not frames. */
-    private static final int SONIC_FRAMES = 251;
-
     private List<SpriteDplcFrame> dplcSonic() {
         if (dplcSonic == null) {
-            dplcSonic = S3kSpriteDataLoader.loadDplcFrames(assets.rom(), S3kBlueSpheresAssets.DPLC_SONIC, SONIC_FRAMES);
+            dplcSonic = S3kSpriteDataLoader.loadDplcFrames(assets.rom(), S3kBlueSpheresAssets.DPLC_SONIC,
+                    S3kBlueSpheresAssets.PLAYER_FRAMES);
         }
         return dplcSonic;
     }
@@ -925,7 +923,7 @@ final class S3kBlueSpheresShowcase {
     private List<SpriteDplcFrame> dplcSuperSonic() {
         if (dplcSuperSonic == null) {
             dplcSuperSonic = S3kSpriteDataLoader.loadDplcFrames(assets.rom(), S3kBlueSpheresAssets.DPLC_SUPER_SONIC,
-                    SONIC_FRAMES);
+                    S3kBlueSpheresAssets.PLAYER_FRAMES);
         }
         return dplcSuperSonic;
     }

@@ -85,11 +85,24 @@ public final class TimeAttackScene implements ModScene {
     private final String buildDefaultMaster;
 
     public TimeAttackScene(String buildDefaultMaster) {
-        this(Path.of("ghosts"), Path.of("identity"), buildDefaultMaster, null);
+        this(dataPath("ghosts"), dataPath("identity"), buildDefaultMaster, null);
     }
 
     public TimeAttackScene(String buildDefaultMaster, ModMessages messages) {
-        this(Path.of("ghosts"), Path.of("identity"), buildDefaultMaster, messages);
+        this(dataPath("ghosts"), dataPath("identity"), buildDefaultMaster, messages);
+    }
+
+    /** System property naming the folder that holds Time Attack's ghosts and identity. */
+    public static final String DATA_DIR_PROPERTY = "openggf.timeAttack.dataDir";
+
+    /**
+     * Where Time Attack keeps {@code name} (ghosts, identity). A host whose working directory is
+     * not writable (Android's is {@code /}) sets {@link #DATA_DIR_PROPERTY} to its files folder;
+     * without it this is the relative path desktop has always used. Replace with a supported
+     * storage folder once the Mod API offers one.
+     */
+    public static Path dataPath(String name) {
+        return Path.of(System.getProperty(DATA_DIR_PROPERTY, "")).resolve(name);
     }
 
     TimeAttackScene(Path ghostsRoot, Path identityDir) {

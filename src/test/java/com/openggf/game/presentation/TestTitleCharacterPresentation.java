@@ -1,13 +1,64 @@
 package com.openggf.game.presentation;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.*;
+import com.openggf.game.session.SessionManager;
 import com.openggf.sprites.playable.SecondaryAbility;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+@Isolated
 class TestTitleCharacterPresentation {
     private static final CharacterKey MICA = CharacterKey.mod("title-test", "mica");
+
+    @AfterEach void clearSession() {
+        SessionManager.clear();
+        GameServices.configuration().clearSessionOverrides();
+    }
+
+    /** The sidekick setting is a list: a team of three or more once crashed every title screen. */
+    @Test void severalFollowersOpenTheTitleWithTheFirstOne() {
+        openSession();
+        for (var host : CharacterPresentation.Host.values()) {
+            for (String team : List.of("tails,sonic", "tails,sonic,knuckles", "tails," + MICA.persisted())) {
+                follow(team);
+                assertNull(TitleCharacterPresentation.configured(host, true), host + " " + team);
+            }
+            for (String team : List.of(MICA.persisted(), MICA.persisted() + ",tails,sonic", " " + MICA.persisted() + " , tails")) {
+                follow(team);
+                var title = TitleCharacterPresentation.configured(host, true);
+                assertNotNull(title, host + " " + team);
+                assertTrue(title.owns(CharacterPresentation.TitlePart.BODY, 0), host + " " + team);
+            }
+            for (String team : List.of("", " , ", "none")) {
+                follow(team);
+                assertNull(TitleCharacterPresentation.configured(host, true), host + " no follower");
+            }
+        }
+    }
+
+    private static void follow(String team) {
+        GameServices.configuration().setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, team);
+    }
+
+    private static void openSession() {
+        var frames = new StageSpriteSet(Map.of(0, new StageSpriteSet.Frame(
+                new CharacterPresentation.Image(8, 8, new byte[64]), 0, 0)));
+        var bank = new CharacterPresentation.TitleMascot(
+                Map.of(CharacterPresentation.TitlePart.BODY, frames), Map.of(), new int[16]);
+        var banks = new EnumMap<CharacterPresentation.Host, CharacterPresentation.TitleMascot>(CharacterPresentation.Host.class);
+        for (var host : CharacterPresentation.Host.values()) banks.put(host, bank);
+        var presentation = new CharacterPresentation("MICA").withTitleMascots(banks);
+        var definition = new CharacterDefinition(MICA, "MICA", (code, x, y) -> null, null, PlayerCharacter.SONIC_AND_TAILS,
+                SecondaryAbility.NONE, false, code -> null, null, Set.of(), null, code -> presentation, null);
+        var registry = PlayableCharacterRegistry.empty().register(MICA, definition);
+        SessionManager.openGameplaySession(new com.openggf.game.sonic2.Sonic2GameModule() {
+            @Override public PlayableCharacterRegistry getPlayableCharacterRegistry() { return registry; }
+        });
+    }
 
     @Test void slotExchangeIsExplicitAndLegacyBanksKeepNativeRoles() {
         var legacy = new CharacterPresentation.TitleMascot(Map.of(), Map.of(), new int[16]);

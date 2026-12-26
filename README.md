@@ -7,8 +7,8 @@ Genesis games *Sonic the Hedgehog*, *Sonic the Hedgehog 2* and *Sonic 3 & Knuckl
 It is written in Java. You bring your own copies of the games, and OpenGGF does the rest.
 
 > [!NOTE]
-> OpenGGF is still in development. This branch holds the next version, 0.8. The
-> latest release is [0.7.20261105](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.7.20261105).
+> [Download OpenGGF 0.8.20261226](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261226)
+> or read the [release notes](docs/changelog/v0.8-release-summary.md).
 > [Game status](docs/guide/playing/game-status.md) lists what works and what doesn't yet.
 
 > [!IMPORTANT]
@@ -90,7 +90,7 @@ things the original developers never had to plan for.
 ### What you need
 
 - A graphics driver with OpenGL 3.3 core or later on Windows and Linux, or
-  OpenGL 4.1 core on macOS. The 0.7 release requires 4.1 on all platforms.
+  OpenGL 4.1 core on macOS.
 - ROMs for the games you want to play. Our tests use these versions:
 
 | Game | Version | CRC32 | SHA-1 |
@@ -111,13 +111,19 @@ lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
    a writable folder. If you are upgrading, [back up your settings and saves](docs/guide/playing/getting-started.md)
    before starting the new version.
 2. Put your ROMs in that folder or find them from OpenGGF's start screen.
-3. Run `OpenGGF.exe` on Windows, `OpenGGF.app` on macOS or `./OpenGGF` on Linux.
+3. For a native package, run `OpenGGF.exe` on Windows, `./OpenGGF` on Linux or
+   `OpenGGF.app` on Apple Silicon if the release includes the macOS download.
+   These packages don't require a Java install.
 
-You don't need to install Java for these packages.
+For the universal JAR, use Java 25. On macOS run
+`java -XstartOnFirstThread -jar OpenGGF-universal.jar`. On Windows or Linux
+run `java -jar OpenGGF-universal.jar`. Substitute `OpenGGF-universal-all-mods.jar`
+to get all the first-party mods. Mod authors can download the
+[Creator Kit](docs/modding/getting-started.md) from the same release.
 
 ### Build from source
 
-You need JDK 25 and Maven.
+You need JDK 25, Python 3 and Maven.
 
 ```sh
 git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
@@ -229,11 +235,11 @@ And modern Java is fast enough to run all three games at full speed.
 
 ### What platforms does it run on?
 
-Windows, macOS and Linux. OpenGGF uses OpenGL 4.1 core on macOS. Development
-builds on Windows and Linux also try 4.0 and 3.3 if 4.1 is unavailable.
-Native packages are available for Windows and Linux, and they load mods that
-contain code. The 0.7 Apple Silicon package follows later; until then, and on Intel
-Macs, use the Java version, which needs Java 25.
+Windows, macOS and Linux. OpenGGF uses OpenGL 4.1 core on macOS.
+Windows and Linux also try 4.0 and 3.3 if 4.1 is unavailable.
+The universal JAR runs on all three platforms, including Intel Macs.
+See the [download table](docs/guide/playing/getting-started.md#option-a-download-a-release)
+for native packages and launch commands.
 
 The [experimental Android app](android/README.md) needs Android 10 or newer.
 It accepts touch, gamepad and keyboard input. Online racing remains desktop-only.
@@ -287,14 +293,15 @@ clone to pull request. For ways to help, see [CONTRIBUTING.md](CONTRIBUTING.md),
 the issue tracker, [game status](docs/guide/playing/game-status.md) and the
 [coverage backlog](docs/status/level-test-coverage.md) for gaps. Right now our main
 goal is finishing and testing the three original games. See the
-[0.7 roadmap](docs/project/v0.7-roadmap.md).
+[0.8 roadmap](docs/project/v0.8-roadmap.md).
 
 ## Releases
 
 | Release | Status | Main themes |
 |---|---|---|
-| 0.8 | In development | Graduating the features added in 0.7: publishing the Mod API, qualifying the native packages and network services, and finishing the Sonic 3 & Knuckles character routes and full-run trace chains that 0.7 shipped without. It adds a Sonic CD preview for your own disc image, an experimental Android app and support for signed catalogues of data packs. See the [0.8 changelog](CHANGELOG.0.8.prerelease.md) and [roadmap](docs/project/v0.8-roadmap.md). |
-| [0.7.20261105](docs/changelog/v0.7-release-summary.md) | Latest release | Most of Sonic 3 & Knuckles playable as Sonic, Tails and Knuckles through to the native endings, as a beta still being tested route by route. Knuckles in Sonic 2, a new start screen, widescreen, smoother frame pacing, the level editor for all three games, Stageplay, a rewind budget and Time Attack with online racing. Mods are included as a preview; the mod interface is published in 0.8. See the [0.7 changelog](CHANGELOG.0.7.md). |
+| [0.8.20261226](docs/changelog/v0.8-release-summary.md) | Latest release | Fixes for three crashes in 0.8: starting with two partners, going Super in some mods, and clearing Blue Spheres as Sonic. Four Sonic 2 bosses in Boss Rush no longer vanish or crash, and modified Sonic 2 ROMs start again. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20261225](docs/changelog/v0.8-release-summary.md) | Released | [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview) from your own USA disc image, the [experimental Android app](android/README.md), improved rewind, Competition racing, translated menus and mods, support for signed data pack catalogues, and the first published Mod API with a downloadable Creator Kit. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.7.20261105](docs/changelog/v0.7-release-summary.md) | Released | Most of Sonic 3 & Knuckles playable as Sonic, Tails and Knuckles through to the native endings, as a beta still being tested route by route. Knuckles in Sonic 2, a new start screen, widescreen, smoother frame pacing, the level editor for all three games, Stageplay, a rewind budget and Time Attack with online racing. Mods are included as a preview; the mod interface is published in 0.8. See the [0.7 changelog](CHANGELOG.0.7.md). |
 | [0.6.20260917](docs/changelog/v0.6-release-summary.md) | Released | Accurate play through Sonic 3 & Knuckles from Angel Island to Hydrocity, and most of Sonic 1 and 2. More accurate sound, a faster sound chip emulator, continue screens, rewind, and video capture. 0.6.20260917 is 0.6.20260911 with a fix for the native packages. See the [0.6 changelog](CHANGELOG.0.6.md). |
 | [0.5.20260411](CHANGELOG.0.5.md) | Released | A rebuilt engine design, more of Sonic 3 & Knuckles, the start of the editor, better graphics and sound, and more tests. |
 | [0.4.20260304](CHANGELOG.0.4.md) | Released | More of Sonic 1 and Sonic 2, the first Sonic 3 & Knuckles zone, and better level loading and tools. |
