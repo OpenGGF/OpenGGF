@@ -1268,7 +1268,7 @@ class TestLiveFrameRuntime {
         boolean focused = true, interpolation, capture;
         long extraWork, swapWait;
         int slowSwapTick = -1;
-        long slowSwap, hostWork;
+        long slowSwap, hostWork, deviceWork;
         final java.util.Map<Integer, Long> slowWork = new java.util.HashMap<>();
         PictureSelection modulePicture;
         Object boundary = "start";
@@ -1307,7 +1307,10 @@ class TestLiveFrameRuntime {
             returns.add(now);
         }
         public void swapInterval(int interval) { assertEquals(1, interval); }
-        public void serviceDevice() { deviceServices++; }
+        public void serviceDevice() {
+            deviceServices++;
+            now += deviceWork;
+        }
     }
 
     @Test void nonBlockingServicePacedReturnsCannotEstablishVrrOn144Hz() {
@@ -1472,6 +1475,21 @@ class TestLiveFrameRuntime {
         assertEquals((long) Math.ceil(134 * (double) SECOND / 60), host.ticksAt.get(133));
         assertEquals(0, runtime.statistics().discardedWallNanos());
         assertEquals(1, runtime.statistics().skippedPictures());
+    }
+
+    @Test void aHoldLeavesRoomForTheDeviceServiceAfterItsSwap() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        host.deviceWork = 500_000;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runUntil(runtime, runtime.iterate(), SECOND * 3 / 2).getLast();
+        assertTrue(host.deviceServices > host.ticks + 1, "light work is still held");
+        // 13.1 ms of work and a 3.5 ms swap fit on their own, but not with the device service.
+        host.extraWork = 10_800_000;
+        host.slowWork.put(134, 15_900_000L);
+        runUntil(runtime, last, 5 * SECOND);
+        assertEquals((long) Math.ceil(134 * (double) SECOND / 60), host.ticksAt.get(133));
+        assertEquals(0, runtime.statistics().discardedWallNanos());
     }
 
     @Test void aServiceThatFallsDueWhileResumingAHoldRunsInTheSamePoll() {

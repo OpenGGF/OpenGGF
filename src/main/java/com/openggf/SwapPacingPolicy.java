@@ -14,9 +14,9 @@ final class SwapPacingPolicy {
 
     private final int serviceHz, refreshHz;
     // Two seconds retain several quantization cycles; one full second is required to decide.
-    private final long[] intervals, waits, work;
+    private final long[] intervals, waits, work, device;
     private int count, cursor, workCount, workCursor;
-    private long wakeMargin;
+    private long wakeMargin, deviceSinceWork;
     private long lastSwap;
     private boolean started;
 
@@ -26,6 +26,7 @@ final class SwapPacingPolicy {
         intervals = new long[2 * serviceHz];
         waits = new long[intervals.length];
         work = new long[serviceHz];
+        device = new long[serviceHz];
     }
 
     void reset() {
@@ -50,6 +51,8 @@ final class SwapPacingPolicy {
 
     void observeWork(long nanos) {
         work[workCursor] = Math.max(0, nanos);
+        device[workCursor] = deviceSinceWork;
+        deviceSinceWork = 0;
         workCursor = (workCursor + 1) % work.length;
         workCount = Math.min(workCount + 1, work.length);
     }
@@ -68,8 +71,19 @@ final class SwapPacingPolicy {
      */
     void observeWake(long lateNanos) { wakeMargin = Math.max(wakeMargin, lateNanos); }
 
-    /** Whether the longest recent swap wait still ends before the next service. */
-    boolean swapFits(long now, long nextTickDeadline) { return now + swapMarginNanos() < nextTickDeadline; }
+    /** Audio and input servicing that follows every iteration, so also a held swap. */
+    void observeDevice(long nanos) { deviceSinceWork = Math.max(deviceSinceWork, nanos); }
+
+    private long deviceMarginNanos() {
+        long largest = deviceSinceWork;
+        for (int i = 0; i < workCount; i++) largest = Math.max(largest, device[i]);
+        return largest;
+    }
+
+    /** Whether the longest recent swap wait, and the device service after it, still end before the next service. */
+    boolean swapFits(long now, long nextTickDeadline) {
+        return now + swapMarginNanos() + deviceMarginNanos() < nextTickDeadline;
+    }
 
     /** The longest recent swap wait: a held picture still has to pay for its swap before the next service. */
     private long swapMarginNanos() {

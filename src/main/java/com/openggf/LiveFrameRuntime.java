@@ -103,7 +103,9 @@ final class LiveFrameRuntime {
         try {
             step = run();
         } finally {
+            long serviced = clock.getAsLong();
             owner.serviceDevice();
+            if (swapPacing != null) swapPacing.observeDevice(clock.getAsLong() - serviced);
         }
         if (step.reanchorDelay() == NO_REANCHOR) {
             return new Iteration(step.services(), step.presented(), step.wakeAtNanos());
