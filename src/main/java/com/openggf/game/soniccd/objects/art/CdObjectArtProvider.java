@@ -413,7 +413,12 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
 
     /** A sheet over {@code from}'s window at the tile word (a VRAM state after a later cue). */
     public ObjectSpriteSheet sheet(RomByteReader reader, int table, int tileWord, CdStageVram from) {
-        List<SpriteMappingFrame> frames = frames(reader, table);
+        return sheet(reader, table, tileWord, from, frameCount(reader, table));
+    }
+
+    /** A sheet over a table of {@code count} frames, for a table {@link #frameCount} cannot measure. */
+    public ObjectSpriteSheet sheet(RomByteReader reader, int table, int tileWord, CdStageVram from, int count) {
+        List<SpriteMappingFrame> frames = frames(reader, table, count);
         return new ObjectSpriteSheet(from.window(tileWord & 0x7FF, span(frames)), frames, tilePalette(tileWord), 1);
     }
 
@@ -446,8 +451,12 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
      * empty, not 255 pieces of the following bytes.
      */
     public static List<SpriteMappingFrame> frames(RomByteReader reader, int table) {
+        return frames(reader, table, frameCount(reader, table));
+    }
+
+    private static List<SpriteMappingFrame> frames(RomByteReader reader, int table, int count) {
         List<SpriteMappingFrame> frames = new ArrayList<>(
-                CommonSpriteDataLoader.loadVer1MappingFramesWithSignedOffsets(reader, table, frameCount(reader, table)));
+                CommonSpriteDataLoader.loadVer1MappingFramesWithSignedOffsets(reader, table, count));
         for (int i = 0; i < frames.size(); i++) {
             if (drawnPieces(reader, table + (short) reader.readU16BE(table + i * 2)) == 0) {
                 frames.set(i, new SpriteMappingFrame(List.of()));
