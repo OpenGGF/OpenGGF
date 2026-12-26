@@ -454,4 +454,14 @@ class TestServerBrowserView {
         view.draw(canvas);
         assertTrue(canvas.shows("1 of 1"), canvas.joined());
     }
+
+    @Test
+    void downBeforeTheFirstReplyReachesCreate() {
+        Directory directory = new Directory(List.of());
+        directory.scripted.add(new CompletableFuture<>());
+        ServerBrowserView view = browser(directory);
+        input.tapDown(view::update);
+        input.tapEnter(view::update);
+        assertEquals(List.of("RELAY"), actions.created);
+    }
 }
