@@ -129,6 +129,16 @@ class CombatRulesTest {
     }
 
     @Test
+    void blueShieldSurvivesOpeningTurnOnly() {
+        Combat c = sonic().relic("relic:blue_shield").fight(new TestDummy(25, 8));
+        int hp = c.player().hp();
+        assertEquals(10, c.player().block());
+        c.endTurn();
+        assertEquals(hp, c.player().hp());
+        assertEquals(0, c.player().block());
+    }
+
+    @Test
     void blockAbsorbsDamageAndResetsEachTurn() {
         Harness h = sonic();
         TestDummy dummy = new TestDummy(10, 8);

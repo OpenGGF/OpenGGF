@@ -176,7 +176,7 @@ public final class Combat {
             c.clearTurnCost();
         }
         events.add(new CombatEvent.TurnStarted(turn, true));
-        if (player.block() > 0 && !retainsBlock(player)) {
+        if (turn > 1 && player.block() > 0 && !retainsBlock(player)) {
             int keep = 0;
             for (Relic relic : relics()) {
                 keep = Math.max(keep, relic.blockKeptAtTurnStart(this, player.block()));
