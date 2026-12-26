@@ -380,6 +380,7 @@ public final class Game implements GameControl {
         Arrays.fill(p.powers, 0);
         Arrays.fill(p.cards, false);
         p.mo.flags &= ~Defs.MF_SHADOW;
+        p.attacker = null; // The old map's attacker cannot belong to the next map's save.
         p.extralight = p.fixedcolormap = p.damagecount = p.bonuscount = 0;
     }
 
