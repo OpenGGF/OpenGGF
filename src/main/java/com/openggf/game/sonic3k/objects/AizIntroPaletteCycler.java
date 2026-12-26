@@ -118,6 +118,15 @@ public class AizIntroPaletteCycler implements com.openggf.game.rewind.RewindStat
         }
     }
 
+    /**
+     * Writes the first cycle entry, Sonic's normal blues. SuperHyper_PalCycle_Revert
+     * (sonic3k.asm:4697-4722) ends its fade on the same entry.
+     */
+    void restoreNormalColours() {
+        paletteFrame = 0;
+        applyToGpu();
+    }
+
     /** Get the Super Sonic mapping frame based on V-blank parity. */
     public int getMappingFrame(int frameCounter) {
         return (frameCounter & 1) != 0 ? MAPPING_FRAME_ODD : MAPPING_FRAME_EVEN;

@@ -61,19 +61,19 @@
       "reviewed": false
     }
   },
-  "settings.status_capture": "Presiona una tecla, botón o mueve un eje / ESC cancela",
+  "settings.status_capture": "Presiona una tecla o un botón, aprieta un gatillo o mueve una palanca",
   "@settings.status_capture": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "e12f798fc14995bfcc3f99d7f1de6cc3e9d4d490edf8c76f773f8160c50be0f1",
+      "sourceHash": "fa027b8658deac1b72b6881b0d1d699b24091a5e286e841aee765b3eeb938f41",
       "reviewed": false
     }
   },
-  "calibration.instructions": "Escucha la batería de la ROM. Presiona {key} / tu PAD A al ritmo al menos 8 veces. La mediana ajusta tu desfase de entrada.",
+  "calibration.instructions": "Presiona {key} al ritmo de la batería al menos ocho veces para medir el desfase de entrada.",
   "@calibration.instructions": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "6a63997e026f145c990b9cc32e04b58881bf500ecb94031fbeef7de23266465c",
+      "sourceHash": "d870c78937039649cf345056c82cdee59c052f2fcbd875f0df319fb2a2c8743e",
       "reviewed": false
     }
   },

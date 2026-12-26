@@ -82,6 +82,15 @@ qualifying another candidate.
    [release rollover](release-rollover.md). Read the version from that commit's
    `pom.xml`. [Rebuild, review and commit the project atlas](#refresh-the-project-atlas-for-a-release)
    before fixing the final candidate SHA and running its release qualification.
+   Before each 0.8 update, decide whether gameplay has changed since 0.8.20261225.
+   If it has, set `RACING_BUILD` in
+   [`DeterminismFingerprint`](../../src/main/java/com/openggf/mods/run/DeterminismFingerprint.java)
+   to the new version. No test enforces this: a forgotten change lets players with
+   different gameplay into the same [official rooms](../../racing/deploy/README.md#official-rooms).
+   Only a dated version built from one unchanged commit reports `RACING_BUILD`, so
+   build every official package, and the signed APK, from a clean checkout of the
+   release commit. The release workflow fails if a desktop build recorded no commit
+   or any local change.
    Regenerate the website hero reels from that candidate with
    `python3 tools/media/hero_reels.py build --game all --out <task-dir>`
    ([hero reels](../../tools/media/README.md#website-hero-reels)), review the
@@ -205,12 +214,12 @@ run the testing guide's actual tool preflight with Lua 5.4 before release checks
 without executing or awarding coverage. Omit `--expected-candidate` for routine
 mutable development; only the strict `--run` invocation binds qualification.
 
-The strict mode reuses the committed
-`tools/testing/aiz-hcz-route-obligations.json` inventory: 26 meaningful native
-Sonic+Tails cases across six classes, covering independent AIZ1/HCZ1 routes,
-seven AIZ1 and ten HCZ1 rewind spots, HCZ1 arena admission at all five menu widths
-(320, 352, 400, 528 and 800), and both outgoing
-reload boundaries. It does not permit a substituted inventory or old `--reports`.
+Strict mode requires all 27 Sonic and Tails cases in the six classes listed in
+`tools/testing/aiz-hcz-route-obligations.json`. They cover independent AIZ1 and
+HCZ1 routes, a fast restart after the AIZ1 forest fire, seven AIZ1 and ten HCZ1
+rewind spots, HCZ1 arena admission at all five menu widths (320, 352, 400, 528
+and 800), and both outgoing reloads.
+It does not permit a substituted inventory or old `--reports`.
 It enforces HEAD equality, a clean checkout (optional research submodules
 excluded), committed build/source contents, and no ignored extra source/fixture
 inputs. It verifies the inventory's original S3&K SHA-1 and required fixtures,
@@ -276,9 +285,9 @@ runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 
 The release workflow also builds `OpenGGF-universal-all-mods.jar` with
 `-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack, Boss Rush and the top-level
-projects under `examples/`. Add new top-level mods to its project list.
-The player lists the supplied mods under **Included**. Players select the
-packages to run in an isolated game. Each distribution must carry the shared first-party MIT text in
+projects under `examples/`. Add new top-level mods to its project list. Time Attack
+and Boss Rush start enabled in both editions. The Mod Manager can enable the
+other mods. Each distribution must carry the shared first-party MIT text in
 `LICENSES/OpenGGF-Mods-MIT.txt` (under `META-INF/openggf` in the JARs).
 
 Only list trusted source projects. Maven passes `bundled.python` to the first-party
@@ -289,29 +298,18 @@ these steps locally, run the all-mods profile above. The standard edition includ
 neither project. Installing a mod or using `ggfmod package` never runs this script.
 
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
-with its pinned size and hash. It checks the package lists and manifest
-defaults for both editions. The native packaging check requires every listed
-jar and Community runtime notices on Windows, macOS and Linux. Each image
-audits retained members and checks the bundled Time Attack file against its
-pin without executing it.
-
-The Linux archive includes a separate `isolation/` installation. A Java
-player also needs its matching installed worker to run any package. Windows
-and macOS workers have separate [qualification
-requirements](../../tools/mod-isolation/platforms.md#packaging-and-qualification).
-Test [the real game and a disposable save](../../tools/mod-isolation/README.md#exercise-the-packaged-game-on-linux)
-before supporting a distribution. Keep the developer-only native author
-checks out of player archives.
-
-To check packaging locally with a test payload, run
+with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check
+requires every manifest-listed jar and Community runtime notices on Windows,
+macOS and Linux. Each image also audits retained members and loads bundled Time
+Attack through normal Engine boot before packaging. To check the pipeline locally with a test payload:
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Puniversal-jar \
     -Dopenggf.bundled.mods=examples/hello-scene package
 ```
 
-See [bundled mod trust](../modding/concepts/trust.md#bundled-mods)
-for the distinction between verifying a package and isolating its execution.
+See [trust](../modding/concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)
+for why only the pinned hash is trusted by default.
 
 ## Website refresh after publication
 

@@ -24,7 +24,7 @@ class RoutePilot(unittest.TestCase):
         self.checkout = gate.ROOT
         self.inventory = gate.read_json(self.checkout / gate.INVENTORY)
         self.cases = gate.case_inventory(gate.ROOT, self.inventory)
-        self.assertEqual(26, len(self.cases))
+        self.assertEqual(27, len(self.cases))
         owners = {owner for owner, _ in self.cases}
         self.assertEqual(6, len(owners))
         for relative in (gate.INVENTORY, *('src/test/java/' + owner.replace('.', '/') + '.java'

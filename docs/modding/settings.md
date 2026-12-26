@@ -1,22 +1,23 @@
 # Add controls to Settings → Mods
 
-To try it, select [Hello Scene](../../examples/hello-scene/README.md)
-in **Mods**. Choose **Play**, grant **Sonic 3 & Knuckles** and choose
-**Open game menu**. Inside the session, open **Settings → Mods → Hello
-Scene**. Change **Rings per wave** with Left or Right, then press Up
-and confirm **Save changes**.
+Enable [Hello Scene](../../examples/hello-scene/README.md) in **Mods**
+and choose **Apply**. At the hub, open **Settings → Mods → Hello Scene**.
+Change **Rings per wave** with Left or Right, then press Up and confirm
+**Save changes**. Back out of Settings and start Sonic 3 & Knuckles to try it.
 
-You're back in Settings. Press **Esc** or the controller's **Back** button
-to pause the player, then choose **Send Back to game** to close Settings.
-Start Sonic 3 & Knuckles from the game shelf to see the new count.
+The tab lists only enabled mods that registered successfully and offer a
+valid settings page.
+The game handles input, validation, defaults and storage. Your mod reads
+the saved values. Choose one declaration per mod.
 
-Use **Save and exit** in the player's pause menu to finish. The player
-keeps saves for the same packages, order and cartridge selection.
-**Try once** discards them when you leave.
+- Use **YAML** for switches, choices and sliders, with help and timing for
+  each option. This guide shows how.
+- Use [**JSON**](guides/mod-scenes.md#add-a-page-to-settings) for grouped
+  controls, bindings or separate files for each player, as in Sitar Hero.
 
-A mod declares controls in YAML and reads the saved values in its own
-code. The game provides the menu, input handling, validation, defaults and
-storage. The tab appears only when an enabled mod has a valid schema.
+Both formats can write `settings.txt`. If a mod ships both, the game hides
+its page and reports `MOD_SETTINGS_CONFLICT`. The mod stays playable and
+the menu leaves its files alone.
 
 ## Declare `META-INF/openggf-settings.yaml`
 
@@ -138,12 +139,12 @@ adjust a value. Confirm toggles a switch or opens the list of choices.
 **Details** (F1 or the controller's north button) shows the help, default
 and timing. **Reset defaults** changes the draft. When there are unsaved
 changes, **Back** offers **Save**, **Discard** and **Keep editing**.
-In an isolated session, choose **Send Back to game** from the player's
-[pause menu](installing-mods.md#leave-a-session) to send that command.
 
 Each mod has a separate file under the active save root at
 `mods/<mod-id>/settings.txt`. Two mods can use the same option ID.
-Reserve that filename if you add controls to a mod that already saves data.
+For a YAML page, the game owns the entire file. Saving writes only the
+declared controls and drops any extra keys. Use another filename for your
+mod's other data.
 
 If a value is invalid, the menu shows its default and retains other valid
 values. An unsupported file version resets the displayed values to defaults.

@@ -383,18 +383,6 @@ public final class ModSubsystem implements AutoCloseable {
     /** Catalog source paths of mods bundled with this engine build, for presentation. */
     public synchronized Set<Path> bundledSourcePaths() { return bundledSource().sourcePaths(); }
 
-    /**
-     * Validated host-owned settings for enabled mods in the current game or worker process,
-     * backed by each owner's isolated storage under the active save root.
-     */
-    public synchronized com.openggf.game.ModSettingsHost modSettingsHost() {
-        if (!policy.mayUseInSession() || processCatalog == null) {
-            return com.openggf.game.ModSettingsHost.EMPTY;
-        }
-        return com.openggf.mods.settings.ModSettingsCatalog.fromEffectiveCatalog(
-                processCatalog.effective(), com.openggf.game.save.SavePaths.root());
-    }
-
     public synchronized SessionExternalContentView sessionView() { return sessionView; }
 
     public synchronized PatternWindowState patternWindowStateForSession() {
@@ -485,7 +473,8 @@ public final class ModSubsystem implements AutoCloseable {
 
     static ExternalContentPolicy livePolicy(PlatformHost host, ExternalContentMode mode) {
         if (host instanceof WorkerHost) return new ExternalContentPolicy(ExternalContentMode.NORMAL);
-        return new ExternalContentPolicy(host == null || isPlayer(host) || !host.capabilities().modManager()
+        var capabilities = host == null ? com.openggf.platform.HostCapabilities.DESKTOP : host.capabilities();
+        return new ExternalContentPolicy(isPlayer(host) || !capabilities.modManager()
                 ? ExternalContentMode.STARTUP_DETERMINISTIC : mode);
     }
 

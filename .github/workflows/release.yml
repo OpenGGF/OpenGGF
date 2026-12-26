@@ -306,6 +306,14 @@ jobs:
         shell: bash
         run: mvn -Dmse=off package -Pnative -Dmaven.test.skip=true -Dnative.python=python -Dbundled.python=python -Dnative.stage=prepare -Dnative.macos.package.skip=true -B -Dopenggf.multiplayer.channel=master
 
+      # Official rooms admit only a release that records one unchanged commit.
+      - name: Check the recorded build identity
+        shell: bash
+        run: |
+          cat target/classes/version.properties
+          grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
+          grep -Eq '^app\.dirty=false' target/classes/version.properties
+
       - name: Build native image
         shell: bash
         # The free Mac runner took 79 minutes just to finish stage 7 of 8.
@@ -313,12 +321,7 @@ jobs:
         timeout-minutes: ${{ matrix.platform == 'macos' && 150 || 120 }}
         run: python tools/native-image/build.py --stage compile
 
-      - name: Stage restricted Linux game runtime
-        if: matrix.platform == 'linux'
-        shell: bash
-        run: python tools/mod-isolation/package_worker.py target/OpenGGF-*-jar-with-dependencies.jar
-
-      - name: Audit retention and verify bundled package pins without loading mods
+      - name: Audit retention and load bundled code through normal native boot
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/native-mod-check"
@@ -330,17 +333,8 @@ jobs:
             engine="$GITHUB_WORKSPACE/target/OpenGGF"
           fi
           "$engine" --audit
-          "$engine" --check-bundle time-attack
-          # Author commands can open arbitrary packages in process. Never expose them in a player build.
-          reject_author_command() {
-            if "$engine" "$@" >control.log 2>&1; then
-              echo "Player unexpectedly ran an author command" >&2
-              return 1
-            fi
-            grep -F 'Expected: [--audit | --check-bundle' control.log
-          }
-          reject_author_command "-Dggfmod.dev.modDir=$GITHUB_WORKSPACE/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
-          reject_author_command --check-catalogue . public-key.der
+          "$engine" --check-engine time-attack
+          "$engine" "-Dggfmod.dev.modDir=$GITHUB_WORKSPACE/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
           "$engine" --check-master-discovery multi.openggf.com
 
       - name: Package (Windows)
@@ -396,7 +390,6 @@ jobs:
           cp -R LICENSES "$DISTRIBUTION_ROOT/OpenGGF/LICENSES"
           cp -R "$BUILD_ROOT/native-licenses/GraalVM" "$DISTRIBUTION_ROOT/OpenGGF/LICENSES/"
           cp -R "$BUILD_ROOT/bundled" "$DISTRIBUTION_ROOT/OpenGGF/bundled"
-          cp -R "$BUILD_ROOT/isolation" "$DISTRIBUTION_ROOT/OpenGGF/isolation"
           tar -czvf "$ARCHIVE_ROOT/OpenGGF-linux.tar.gz" -C "$DISTRIBUTION_ROOT" OpenGGF
           rm -rf "$DISTRIBUTION_ROOT/OpenGGF"
 
@@ -438,10 +431,6 @@ jobs:
               legal = "OpenGGF.app/Contents/Resources/LICENSES/" if platform == "macos" else "OpenGGF/LICENSES/"
               manifest = json.loads((build_root / "classes/META-INF/openggf/bundled-mods.json").read_text())
               required = {prefix + "bundled/" + mod["file"] for mod in manifest["mods"]}
-              if platform == "linux":
-                  required |= {prefix + "isolation/" + name for name in (
-                      "openggf-isolate", "runtime/bin/java", "runtime/bin/liblwjgl.so",
-                      "runtime/lib/openggf-worker.jar")}
               required |= {legal + "GraalVM/LICENSE.txt", legal + "GraalVM/THIRD_PARTY_LICENSE.txt"}
               missing = sorted(required - set(names))
               if missing:
@@ -557,11 +546,8 @@ jobs:
               missing = sorted(required - set(members))
               if missing:
                   fail(f"{archive_path} is missing required entries: {', '.join(missing)}")
-              for executable in ("OpenGGF/OpenGGF", "OpenGGF/isolation/openggf-isolate",
-                                 "OpenGGF/isolation/runtime/bin/java"):
-                  member = members.get(executable)
-                  if member is None or not member.isfile() or (member.mode & stat.S_IXUSR) == 0:
-                      fail(f"{archive_path} needs an executable regular file at {executable}")
+              if (members["OpenGGF/OpenGGF"].mode & stat.S_IXUSR) == 0:
+                  fail(f"{archive_path} OpenGGF/OpenGGF is not executable")
               if not any(name.startswith("OpenGGF/") and name.endswith(".so") for name in members):
                   fail(f"{archive_path} does not include packaged LWJGL .so libraries")
               require_bundled(archive_path, members)
@@ -654,6 +640,14 @@ jobs:
         if: matrix.edition == 'all-mods'
         shell: bash
         run: mvn -Dmse=off package -Puniversal-jar,all-builtin-mods -DskipTests -B -Dopenggf.multiplayer.channel=master
+
+      # Official rooms admit only a release that records one unchanged commit.
+      - name: Check the recorded build identity
+        shell: bash
+        run: |
+          cat target/classes/version.properties
+          grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
+          grep -Eq '^app\.dirty=false' target/classes/version.properties
 
       - name: Smoke validate universal JVM jar
         shell: bash

@@ -1,8 +1,7 @@
 # Getting Started
 
-This guide follows the `next` branch (`0.9.prerelease`). The latest release,
-0.7.20261105, may have different menus; use the documentation included with your
-download for that release.
+This guide covers [OpenGGF 0.8.20261226](../../changelog/v0.8-release-summary.md).
+Earlier versions may have different menus.
 
 ```mermaid
 flowchart LR
@@ -14,9 +13,8 @@ flowchart LR
 
 ## What You Need
 
-- **A graphics driver that supports OpenGL core.** On Windows and Linux, the
-  development build tries 4.1, 4.0 and 3.3 in that order. macOS requires 4.1.
-  The 0.7 release requires 4.1 on all platforms.
+- **A graphics driver that supports OpenGL core.** On Windows and Linux,
+  OpenGGF tries 4.1, 4.0 and 3.3 in that order. macOS requires 4.1.
   Support depends on both the GPU and its operating-system driver.
 - **ROM files** for the games you want to play. The engine does not include any game data.
   You must supply your own legally obtained copies.
@@ -25,16 +23,8 @@ flowchart LR
   JDK 25. Download one from [Adoptium](https://adoptium.net/) or your preferred
   distribution, and run `java -version` to check.
 
-OpenGGF runs every mod, including data packs and **Included** first-party modes
-such as Time Attack, in a separate isolated game process launched from **Mods**
-on the game shelf. The normal player disables in-process mod discovery and the
-old Trust and Apply flow. Keep the bundled folders, native libraries and
-[OS isolation runtime](../../../tools/mod-isolation/README.md) together. The
-packaged Java client requires its separate matching OS runtime beside the JAR,
-and unqualified platforms refuse to launch mod sessions. Modes that rely on
-unrestricted networking run offline in the player, with
-[controller pairing](../../modding/installing-mods.md#pair-a-second-controller)
-available for desktop two-player sessions.
+Native packages load code and data mods and include Time Attack, with the same
+trust prompts as the JVM. Keep the bundled folders and native libraries together.
 
 ### Expected ROM Files
 
@@ -69,10 +59,10 @@ defaults or blank to let the engine find your images, or set one to a file that 
 exist. See the [image identity table](../../../CONFIGURATION.md#image-identity)
 for all recognised layouts.
 
-Sonic CD is a disc, not a ROM. On the `develop` and `next` development lines, set `roms.soniccd` to
-your USA disc image's `.cue` sheet (its 35 track files beside it) or a lossless `.chd` of it, or leave it blank
-and put the disc in a folder inside the ROM folder; Sonic CD then appears on the
-master title shelf. See
+For the Sonic CD preview, set `roms.soniccd` to your USA disc image's `.cue`
+sheet (with all 35 track files beside it) or a lossless `.chd` of the disc.
+You can also leave it blank and put the disc image in its own folder inside
+your ROM folder. Sonic CD then appears on the master title shelf. See
 [Sonic CD](game-status.md#sonic-cd-development-preview).
 
 REV00/REV01 selection is automatic from the original bytes. If both are available,
@@ -84,7 +74,13 @@ differences and later rerelease patches are separate from this revision choice.
 
 ## Install and Run
 
-Choose one option. Native release packages need no Java install.
+The [experimental Android app](../../../android/README.md) runs on Android 10
+or newer with OpenGL ES 3.0. The app imports a copy of each game into
+private storage. It includes the built-in mods, switched off until you turn
+them on in **Mods**, and Time Attack's solo runs. Use the desktop player for
+LAN and online racing, **Will It Run?** and **Stageplay Demo**.
+
+For desktop, choose one of the two options below. Native packages need no Java install.
 
 ### Option A: Download a Release
 
@@ -94,18 +90,15 @@ Choose one option. Native release packages need no Java install.
    |---|---|---|
    | Windows | `OpenGGF-windows.zip` | Double-click `OpenGGF.exe`, or run `.\OpenGGF.exe` in a terminal |
    | Linux | `OpenGGF-linux.tar.gz` | `cd OpenGGF` then `./OpenGGF` |
-   | macOS | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
-   | Any, including macOS for 0.7 | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
+   | Apple Silicon | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
+   | All platforms, including Intel Macs | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
 
-   When available, choose `OpenGGF-universal-all-mods.jar` to get the first-party mods
-   in one download, including the Advent showcase mods. Pair the JAR with the
-   separate matching [OS isolation runtime](../../../tools/mod-isolation/README.md)
-   for your system, as unqualified platforms refuse mod sessions. Use the same Java
-   command with the all-mods filename, add the game ROMs each mod requires, then
-   open **Mods** on the game shelf to launch an **Included** package in an isolated
-   session. See [Installing mods](../../modding/installing-mods.md).
+   Choose `OpenGGF-universal-all-mods.jar` to get the first-party mods
+   in one download, including the Advent showcase mods. Use the same Java command with
+   the all-mods filename. Add the game ROMs each mod requires, then enable the mod in
+   the Mod Manager and choose **Apply**.
 
-   The 0.7.20261105 release has no macOS native package, so use the universal JAR there.
+   If the release has no macOS package, use the universal JAR on Apple Silicon too.
 2. Extract the native package to a writable folder. For a universal JAR, run it
    from the folder where you want to keep your settings and saves.
 3. Put your game files in that folder or locate them from the game picker.
@@ -113,7 +106,7 @@ Choose one option. Native release packages need no Java install.
    `config.yaml.example` as a reference.
 4. Start OpenGGF with the command in the table.
 5. If a game card says its ROM is missing, set the path in Settings or `config.yaml`.
-   In development builds, **Locate ROM** and **Add your games** also locate images
+   **Locate ROM** and **Add your games** also locate images
    or scan a folder; filenames need not match the defaults.
 
 **Upgrading from an earlier release?** Close OpenGGF and back up your
@@ -141,8 +134,7 @@ follow the [testing guide](../contributing/testing.md).
 
 To build the all-mods universal JAR from source, add
 `-Puniversal-jar,all-builtin-mods` to the package command. The JAR uses the same
-versioned filename shown below. To launch mods from the packaged JAR, also stage
-the matching [OS isolation runtime](../../../tools/mod-isolation/README.md).
+versioned filename shown below.
 
 Place your ROM files in the project root directory (next to `pom.xml`); any filename
 works. Then run:
@@ -181,9 +173,11 @@ with the closest fit for your screen highlighted. Desktop players can also
 go straight to multiplayer. If OpenGGF finds your existing settings,
 the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**.
 
-Afterwards, if no ROMs are found, **Add your games** lets you locate a game or scan a folder
-for all three supported games. A missing game's card also opens its ROM browser.
-The browser has Home, Downloads and Last folder shortcuts and lists likely ROM
+If the shelf is empty, **Add your games** lets you locate one game
+or scan a folder for all four. A missing game's card also opens the
+file picker. Android imports a private copy and keeps the original. For Sonic CD
+it accepts a `.chd`, not a `.cue`.
+On desktop, the browser has Home, Downloads and Last folder shortcuts and lists likely ROM
 files first. Your files stay in their original locations.
 
 <details>
@@ -193,31 +187,28 @@ Each game card shows the game's original animated title logo. Under the card,
 **setup chips** show what Start will launch, such as `SONIC & TAILS`, `4:3` or
 `REWIND ON`; amber chips are set for that game only. The chips are status only;
 change them in **Game Setup**. If they do not all fit, a `+N MORE` chip counts the
-rest and the line under the buttons names them on the card
+rest and the line under the buttons names them ("Also debug on, 12 mods") on the card
 and on Start, with set-for-this-game values in amber.
 
 | From the game card | Reaches |
 |---|---|
 | Down | **Start**, **Game Setup** and **Recordings** |
-| Up | Engine-wide tabs for **Mods**, **Settings**, **Extras** (such as **Blue Spheres**), **Advanced** and **Quit** |
+| Up | Engine-wide tabs: **Mods**, **Settings**, **Extras** (**Blue Spheres** and mod-added modes such as the bundled **Time Attack** mod), **Advanced** and **Quit** |
 | Back | Asks whether to quit (from any other row, Back returns to the game card) |
 
 The footer shows only the keys that work on the focused row, as key caps or your
 controller's buttons. Games without a ROM stay on the shelf and name the file to add.
 
-**Mods** opens the isolated mod library, including **Included** first-party modes
-such as Time Attack, imported files, desktop files in `mods/` and installed
-downloads. Open **Discover → Online mods** and select **WebZone packs** or
-**Marketplace** to check that source for signed listings. Desktop and
-Android session builds include both sources. [WebZone](https://openggf.com/mods/)
-shows the same data packs in a browser. A connected gallery can be empty,
-and Marketplace only lists compatible releases.
-Choosing a package or group starts a separate isolated game
-session with explicit cartridge grants. Selecting **Open game menu** inside a mod
-session shows mod-added items in **Extras**. See
-[Installing mods](../../modding/installing-mods.md). When audio is enabled,
-navigation, confirmation and errors use short host-owned cues that do not depend
-on the selected game's ROM.
+Opening Mods from Game Setup shows mods for that game, including shared mods. The
+header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
+to browse bundled examples by category when your build includes them.
+**Show in Mods** selects the example so you can enable it and choose **Apply**.
+On desktop and in the signed Android beta, choose **Online mods** to
+[install and update data packs](../../modding/installing-mods.md#discover-a-data-pack)
+from WebZone. New downloads start switched off.
+A badge shows the target game for each mod. Shared mods are marked **ALL**.
+With audio enabled, navigation, confirmation and errors use short host-owned cues
+that do not depend on the selected game's ROM.
 
 The hub remembers the game you last focused. **Start** opens the selected game's
 title screen; use the paused card to resume a live session at its exact position.
@@ -231,8 +222,14 @@ music** and its volume are under Settings → Sound.
 | Menu | Scope | What you set there |
 |---|---|---|
 | **Game Setup** (on the hub, or `Tab`) | One game | [Team and borrowing](configuration.md#how-do-i-enable-cross-game-features), aspect ratio, rewind, debug tools and the Sonic 3 & Knuckles soundtrack |
-| **Settings** | Every game | Tabs for Display, Sound, Controls, Gameplay, Files and Capture |
+| **Settings** | Every game | Display, Sound, Controls, Gameplay, Files, Capture and, when available, Mods |
 | **Advanced** | Every game | Expert ROM loading and rewind tuning |
+
+**Settings → Mods** appears when an enabled mod offers preferences.
+Each mod saves separately from engine settings. Try [changing the ring
+count in Hello Scene](../../modding/settings.md) or [remapping both players
+in Sitar Hero](../../../examples/sitar-hero/README.md#controls). To enable
+or disable the mods themselves, use **Mods** and choose **Apply**.
 
 In Game Setup, rewind, debug tools and aspect ratio show **Default** and follow
 Settings until you choose a value for that game.
@@ -242,19 +239,13 @@ open **Game Setup → Soundtrack**, choose **Sonic 3** and save. Start the game
 to hear the change. Both soundtracks are in the same ROM. Choose **Sonic 3&K**
 to switch back.
 
-Settings and Game Setup both keep a draft. The footer counts unsaved changes, and
-Back lists the old and new values before asking **Save**, **Discard** or
-**Keep editing**. Mods are launched in separate isolated sessions from **Mods**
-on the game shelf.
+Engine settings, Game Setup and the mod manager keep drafts. The footer counts unsaved changes,
+and Back lists the old and new values before asking **Save**, **Discard** or
+**Keep editing**. Applied mod changes reload the mods at the title.
 
 To try editing a mod, open Details on a **SOURCE** card in Discover.
 The [example guide](../../modding/guides/discover-examples.md) shows how
 to make and test a copy from the Creator Kit.
-
-To change a mod's settings, select **Play** in **Mods**, choose the
-cartridge and select **Open game menu**. Open **Settings → Mods** inside
-that session. The tab appears when a selected mod provides controls.
-Try [changing the ring count in Hello Scene](../../modding/settings.md).
 
 <details>
 <summary>Navigating Settings and its editors</summary>
@@ -262,7 +253,7 @@ Try [changing the ring count in Hello Scene](../../modding/settings.md).
 Press Up from the first row to switch Settings tabs. Controls groups player
 bindings and warns about duplicate keys. Gameplay keeps the Rewind scope, budget
 and stage/life-loss options together. Values that differ from the default have an
-amber dot. Each tab offers a confirmed reset, which remains a draft until saved.
+amber dot. A reset stays in the draft until saved.
 
 In text editors, Down enters the keypad and Up from its top row returns to the
 text field. Enter/A chooses a key or accepts the focused field; you can also type
@@ -285,7 +276,7 @@ defaults. A few settings you might want to change immediately:
 
 | Setting | What it does | Default |
 |---------|-------------|---------|
-| `roms.default` | Which game boots when the master title is bypassed (`"s1"`, `"s2"`, or `"s3k"`) | `"s2"` |
+| `roms.default` | Which game boots when the master title is bypassed (`"s1"`, `"s2"`, `"s3k"` or `"scd"`) | `"s2"` |
 | `roms.directory` | Folder scanned for ROM images, identified by size and header rather than name | `"."` |
 | `startup.masterTitleScreen` | Show game picker on launch | `true` |
 | `display.windowAutosize` | Derive the window size from the aspect preset | `true` |

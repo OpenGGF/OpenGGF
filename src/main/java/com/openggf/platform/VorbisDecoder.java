@@ -32,6 +32,7 @@ public interface VorbisDecoder {
     void freeInput(ByteBuffer input);
     OpenResult open(ByteBuffer input);
     Info info(long handle);
+    /** The last page's timestamp in frames; it exceeds the audio in a file that starts above zero. */
     int streamLength(long handle);
     ShortBuffer allocatePcm(int samples);
     int decode(long handle, int channels, ShortBuffer target);

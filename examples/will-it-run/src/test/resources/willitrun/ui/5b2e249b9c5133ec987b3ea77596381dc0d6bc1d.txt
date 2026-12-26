@@ -1,0 +1,201 @@
+# Doom 1.9 shareware. See ScreensTest for the format.
+run finale 2 1 8
+10 set exit 0
+11 crc 579bc50e
+12 crc 579bc50e
+113 crc 8efcbe9b
+814 crc 8fe521c6
+2315 crc c42af4f7
+2465 crc c42af4f7
+2615 crc c42af4f7
+2765 crc c42af4f7
+end 2915 5b712806
+run level 2 1 1
+5 crc eb41071c
+12 crc 70320f66
+19 crc 50836444
+26 key 9 9
+28 crc 17f7c9d2
+29 key 102 102
+31 crc fd5e4cc7
+32 key 174 174
+34 crc 154ce778
+55 key 173 173
+60 crc 28162ee7
+61 key 103 103
+63 crc 21699707
+64 key 109 109
+66 crc b5c678be
+72 key 48 48
+74 crc cdc0726a
+75 key 48 48
+77 crc 5d97905a
+78 key 105 105
+80 key 100 100
+82 key 100 100
+84 key 116 116
+86 crc 591ff82d
+87 key 105 105
+89 key 100 100
+91 key 100 100
+93 key 116 116
+95 crc 16bdde60
+96 key 61 61
+100 key 61 61
+104 key 45 45
+108 key 45 45
+112 crc 160aac1e
+113 key 102 102
+118 crc 2165b7b4
+119 key 99 99
+121 crc 35351124
+122 key 9 9
+124 crc e060224b
+125 key 105 105
+127 key 100 100
+129 key 107 107
+131 key 102 102
+133 key 97 97
+135 crc 6d582764
+136 key 105 105
+138 key 100 100
+140 key 100 100
+142 key 113 113
+144 key 100 100
+146 crc 1d51b646
+155 crc 4d38f7eb
+164 crc 5f0cecbe
+173 crc 49f077
+182 key 105 105
+184 key 100 100
+186 key 100 100
+188 key 113 113
+190 key 100 100
+192 key 105 105
+194 key 100 100
+196 key 98 98
+198 key 101 101
+200 key 104 104
+202 key 111 111
+204 key 108 108
+206 key 100 100
+208 key 114 114
+210 crc 1e9be6c8
+211 key 105 105
+213 key 100 100
+215 key 98 98
+217 key 101 101
+219 key 104 104
+221 key 111 111
+223 key 108 108
+225 key 100 100
+227 key 118 118
+233 crc 7548a9eb
+234 key 105 105
+236 key 100 100
+238 key 109 109
+240 key 121 121
+242 key 112 112
+244 key 111 111
+246 key 115 115
+248 crc 1a93c7b4
+389 crc 3f2b544e
+390 key 13 13
+392 crc 1a93c7b4
+393 set health 63
+394 crc f56f7e20
+395 set attack 9
+396 crc f56f7e20
+406 crc ed63d6ce
+416 crc 1d2e657a
+426 crc 216a6822
+436 set attack 30
+437 crc 216a6822
+449 crc afa7a39b
+461 crc 216a6822
+473 set attack 5
+474 crc 216a6822
+494 crc 5fea102f
+514 crc ed63d6ce
+534 set exit 0
+535 crc 1f207a35
+536 crc 1f207a35
+537 crc 1f207a35
+568 crc 51ff1f60
+585 crc 766297e3
+602 crc d767c47e
+619 crc d6eb9c0c
+636 crc 79ff751d
+653 crc 4e78431
+790 crc df6e6d70
+820 crc 5ef6ea43
+850 crc 33fa271e
+880 crc 46b865a6
+910 key 157 157
+912 crc 5d479af5
+933 key 157 157
+935 crc 8ff842fa
+946 crc f983e992
+957 crc 4f32bfba
+968 crc a5fb00d6
+979 crc 9cfed0e
+990 key 157 157
+1007 crc a500eb1e
+1012 crc c3fe274a
+1017 crc 9cc22538
+end 1022 aa99ee7a
+run menus
+5 crc b6290c41
+6 key 27 27
+8 crc 838a3269
+9 key 13 13
+11 crc fe750ea
+12 key 175 175
+14 crc e3e075eb
+15 key 173 173
+17 key 13 13
+19 crc 73591813
+20 key 175 175
+22 crc 7c1a4ca2
+23 key 127 127
+25 key 127 127
+27 crc 13037c0a
+28 key 175 175
+30 key 175 175
+32 key 13 13
+34 crc eb46350b
+35 key 127 127
+37 key 175 175
+39 crc bef12ac5
+40 key 13 13
+43 key 27 27
+45 crc b6290c41
+46 key 27 27
+48 key 173 173
+50 key 173 173
+52 key 13 13
+54 key 173 173
+56 key 13 13
+58 crc 1d525910
+59 key 174 174
+61 key 174 174
+63 key 175 175
+65 key 172 172
+67 crc f66ef48f
+68 key 27 27
+70 key 27 27
+72 key 175 175
+74 key 175 175
+76 key 175 175
+78 key 175 175
+80 crc df6835d
+end 81 36bc56ae
+run pause 2 1 1
+10 key 255 255
+14 crc bbcc972f
+15 key 9 9
+17 crc 75975363
+18 key 9 9
+20 key 255 255
+24 crc 9f9a6467
+end 25 39658ba2

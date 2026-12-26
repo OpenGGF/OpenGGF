@@ -69,6 +69,10 @@ public final class TouchControlsRenderer {
                 default -> { }
             }
             drawControl(font, layout.rewind(), appearance.rewind(), MenuChrome.Icon.REWIND, 1, opacity);
+            if (context.startButton() && layout.scene() != null) {
+                drawLabel(font, layout.scene().start(), appearance.start(), UiMessages.text("menu.text.start_caps"),
+                        MenuChrome.Icon.PLAY, opacity);
+            }
         } finally {
             font.endMegaBatch();
         }

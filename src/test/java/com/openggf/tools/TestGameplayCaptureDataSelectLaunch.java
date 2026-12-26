@@ -28,6 +28,7 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import javax.tools.ToolProvider;
 
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Native menu confirmation must replace the title world and execute the real slot launch. */
@@ -221,14 +222,14 @@ class TestGameplayCaptureDataSelectLaunch {
                     version: 1.0.0
                     authors: [OpenGGF]
                     description: Native launch ownership regression
-                    engineApiRange: ">=0.7.0 <0.8.0"
+                    engineApiRange: "%s"
                     type: patch
                     baseGame: s3k
                     entrypoint: fixture.FixtureMod
                     dependencies: []
                     audioOverrides: {}
                     artOverrides: {}
-                    """.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    """.formatted(CURRENT_API_RANGE).getBytes(java.nio.charset.StandardCharsets.UTF_8));
             out.closeEntry();
             try (var files = Files.walk(classes)) {
                 for (var file : files.filter(Files::isRegularFile).toList()) {

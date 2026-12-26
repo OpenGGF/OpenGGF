@@ -43,6 +43,18 @@ public final class SettingsView {
     private final FullTextReader reader;
     private boolean closeRequested;
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
+    private final boolean online;
+
+    /** The rows this host shows, in order. */
+    Row[] rows() {
+        if (online) return Row.values();
+        return new Row[] { Row.LOOK, Row.MINIMAP, Row.RETRY_KEY, Row.BACK };
+    }
+
+    private static int indexOf(Row[] rows, Row row) {
+        for (int i = 0; i < rows.length; i++) if (rows[i] == row) return i;
+        return 0;
+    }
 
     /**
      * @param changed runs after every change (the owner saves and applies the settings)
@@ -68,6 +80,17 @@ public final class SettingsView {
 
     public SettingsView(TimeAttackSettings settings, Runnable changed, Consumer<MenuCue> cues,
                         String gameId, String character, int[] stockLine, ModMessages messages) {
+        this(settings, changed, cues, gameId, character, stockLine, messages, TimeAttackScene.onlineRacingSupported());
+    }
+
+    /**
+     * @param online false on a solo-only host (Android), which leaves out the rows that only
+     *               matter online: name, host port, master server, master TLS and room chat
+     */
+    SettingsView(TimeAttackSettings settings, Runnable changed, Consumer<MenuCue> cues,
+                 String gameId, String character, int[] stockLine, ModMessages messages, boolean online) {
+        this.online = online;
+        this.focus = rows()[0];
         this.stockLine = stockLine;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.changed = Objects.requireNonNull(changed, "changed");
@@ -138,9 +161,9 @@ public final class SettingsView {
             return;
         }
         Row before = focus;
-        Row[] rows = Row.values();
-        if (input.up()) focus = rows[Math.floorMod(focus.ordinal() - 1, rows.length)];
-        if (input.down()) focus = rows[(focus.ordinal() + 1) % rows.length];
+        Row[] rows = rows();
+        if (input.up()) focus = rows[Math.floorMod(indexOf(rows, focus) - 1, rows.length)];
+        if (input.down()) focus = rows[(indexOf(rows, focus) + 1) % rows.length];
         if (focus != before) {
             status = LocalizedText.Message.empty();
             portError = false;
@@ -179,7 +202,7 @@ public final class SettingsView {
             }
             case LOOK -> {
                 if (input.accept()) {
-                    profile = new ProfileView(settings, gameId, character, stockLine, this::changed, cues, messages);
+                    profile = new ProfileView(settings, gameId, character, stockLine, this::changed, cues, messages, online);
                     cues.accept(MenuCue.CONFIRM);
                 }
             }
@@ -312,10 +335,10 @@ public final class SettingsView {
         String backLabel = t("common.back", "Back");
         int rowH = Math.max(MenuPage.rowHeight(labels.toArray(String[]::new)), MenuPage.rowHeight(backLabel));
         int listTop = MenuPage.bodyTop(subtitle) - 2;
-        Row[] allRows = Row.values();
+        Row[] allRows = rows();
         int noticeReserve = rowH > MenuPage.ROW_H ? rowH + 6 : MenuPage.ROW_H + 8;
         int visibleRows = Math.max(1, Math.min(allRows.length, (MenuPage.FOOTER_Y - 2 - listTop - noticeReserve) / rowH));
-        scrollFirst = MenuPage.scrollFirst(scrollFirst, focus.ordinal(), allRows.length, visibleRows);
+        scrollFirst = MenuPage.scrollFirst(scrollFirst, indexOf(allRows, focus), allRows.length, visibleRows);
         int y = listTop;
         for (int i = scrollFirst; i < Math.min(allRows.length, scrollFirst + visibleRows); i++) {
             Row r = allRows[i];
@@ -419,22 +442,22 @@ public final class SettingsView {
     /** The page's complete text: every value as the rows show it, whole. */
     private FullTextReader.Text detailsText() {
         String outcome = settings.publicationNotice(messages);
-        return FullTextReader.Text.of(t("settings.title", "SETTINGS"),
-                        t("settings.subtitle", "Your name, controls and multiplayer"))
-                .field(t("settings.row.name", "Name"), settings.displayName().isBlank()
-                        ? t("settings.value.name_not_set", "Not set (identity prefix)") : settings.displayName())
-                .field(t("settings.row.look", "Look"), LookPresets.label(settings, gameId, character, messages))
-                .field(t("settings.row.host_port", "Host port"), Integer.toString(settings.hostPort()))
+        FullTextReader.Text text = FullTextReader.Text.of(t("settings.title", "SETTINGS"),
+                t("settings.subtitle", "Your name, controls and multiplayer"));
+        if (online) text = text.field(t("settings.row.name", "Name"), settings.displayName().isBlank()
+                ? t("settings.value.name_not_set", "Not set (identity prefix)") : settings.displayName());
+        text = text.field(t("settings.row.look", "Look"), LookPresets.label(settings, gameId, character, messages));
+        if (online) text = text.field(t("settings.row.host_port", "Host port"), Integer.toString(settings.hostPort()))
                 .field(t("settings.row.master_server", "Master server"), masterLabel())
                 .field(t("settings.row.master_tls", "Master TLS"), settings.masterTrustInsecure()
                         ? t("settings.value.tls_insecure", "Trust any (local testing)")
-                        : t("settings.value.tls_verify", "Verify certificate"))
-                .field(t("settings.row.minimap", "Minimap"),
+                        : t("settings.value.tls_verify", "Verify certificate"));
+        text = text.field(t("settings.row.minimap", "Minimap"),
                         settings.minimap() ? t("common.on", "On") : t("common.off", "Off"))
-                .field(t("settings.row.retry_key", "Retry key"), RetryKey.label(settings.retryKey()))
-                .field(t("settings.row.room_chat", "Room chat"), chatModeLabel(settings.chatMode()))
-                .field(t("common.status", "Status"), portError || outcome.isEmpty() ? status.resolve(messages) : outcome)
-                .line(t("settings.note.chat_filters", "Chat filters and hiding are in Settings > Gameplay"));
+                .field(t("settings.row.retry_key", "Retry key"), RetryKey.label(settings.retryKey()));
+        if (online) text = text.field(t("settings.row.room_chat", "Room chat"), chatModeLabel(settings.chatMode()));
+        text = text.field(t("common.status", "Status"), portError || outcome.isEmpty() ? status.resolve(messages) : outcome);
+        return online ? text.line(t("settings.note.chat_filters", "Chat filters and hiding are in Settings > Gameplay")) : text;
     }
 
     java.util.List<String> detailsVisibleLines() { return reader.visibleLines(); }

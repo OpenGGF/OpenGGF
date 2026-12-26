@@ -1,7 +1,7 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="roms/" />
-        <exclude domain="file" path="mods/" />
+        <exclude domain="file" path="mods/.catalogue/" />
         <exclude domain="file" path="isolated-profiles/" />
         <exclude domain="file" path="isolated-packages/" />
         <exclude domain="file" path="isolated-imports/" />
@@ -13,7 +13,7 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="roms/" />
-        <exclude domain="file" path="mods/" />
+        <exclude domain="file" path="mods/.catalogue/" />
         <exclude domain="file" path="isolated-profiles/" />
         <exclude domain="file" path="isolated-packages/" />
         <exclude domain="file" path="isolated-imports/" />
