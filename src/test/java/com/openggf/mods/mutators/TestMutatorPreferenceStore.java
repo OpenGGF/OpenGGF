@@ -45,10 +45,14 @@ class TestMutatorPreferenceStore {
             var store = new MutatorPreferenceStore(root, "s2", new MutatorPreferenceStore.FileOperations() {
                 // ZipFS has no symlinks, rejects NOFOLLOW_LINKS and defers CREATE_NEW until close.
                 // Adapt just those channel options to local-file semantics.
-                public SeekableByteChannel open(Path file, Set<java.nio.file.OpenOption> options) throws IOException {
+                @Override public SeekableByteChannel open(Path file, Set<java.nio.file.OpenOption> options) throws IOException {
                     var supported = new java.util.HashSet<>(options);
                     assertTrue(supported.remove(java.nio.file.LinkOption.NOFOLLOW_LINKS));
-                    if (supported.remove(java.nio.file.StandardOpenOption.CREATE_NEW)) Files.createFile(file);
+                    if (supported.remove(java.nio.file.StandardOpenOption.CREATE_NEW)) {
+                        Files.createFile(file);
+                        // Model a provider that reports directory changes as its creation time.
+                        Files.setAttribute(root, "basic:creationTime", java.nio.file.attribute.FileTime.fromMillis(1234));
+                    }
                     return java.nio.channels.FileChannel.open(file, supported);
                 }
             });
@@ -191,7 +195,12 @@ class TestMutatorPreferenceStore {
         assertFalse(Files.exists(racing.statePath()));
         assertEquals("preserved", Files.readString(root.resolve("sentinel")));
         assertEquals(before, Files.readString(temporary.resolve("moved").resolve(original.statePath().getFileName())));
-        try (var files = Files.list(temporary.resolve("moved"))) { assertEquals(1, files.count()); }
+        try (var directory = Files.newDirectoryStream(root);
+             var files = Files.list(temporary.resolve("moved"))) {
+            // Only a pinned stream can safely remove our temporary after the root is renamed.
+            assertEquals(directory instanceof java.nio.file.SecureDirectoryStream<?> ? 1 : 2, files.count());
+        }
+        try (var files = Files.list(root)) { assertEquals(List.of(root.resolve("sentinel")), files.toList()); }
     }
 
     private static MutatorPreferences empty() { return new MutatorPreferences("s2", Map.of()); }

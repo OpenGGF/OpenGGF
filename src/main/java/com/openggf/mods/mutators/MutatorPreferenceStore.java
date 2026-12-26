@@ -106,8 +106,14 @@ public final class MutatorPreferenceStore {
                 try {
                     try (SeekableByteChannel channel = directory.open(temporary,
                             Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS))) {
+                        identity = identity.afterDirectoryChange();
                         staged = directory.attributes(temporary);
-                        operations.write(channel, bytes);
+                        try {
+                            operations.write(channel, bytes);
+                        } finally {
+                            // A keyless file may report its write time as its creation time.
+                            if (staged.fileKey() == null) staged = directory.attributes(temporary);
+                        }
                         if (!(channel instanceof java.nio.channels.FileChannel file)) {
                             throw new IOException("Durable preference file I/O unavailable on this platform");
                         }
@@ -128,7 +134,7 @@ public final class MutatorPreferenceStore {
                         throw new IOException("Preference destination is not a regular file");
                     }
                     directory.publish(temporary, relativeFile);
-                    identity.verify();
+                    identity = identity.afterDirectoryChange();
                     if (!Objects.equals(staged.fileKey(), directory.attributes(relativeFile).fileKey())
                             || !java.util.Arrays.equals(bytes, read(directory, relativeFile))) {
                         throw new IOException("Published preference identity/content changed");
@@ -307,16 +313,25 @@ public final class MutatorPreferenceStore {
         }
     }
 
-    private record RootIdentity(Path root, Object identity) {
+    private record RootIdentity(Path root, Object key, java.nio.file.attribute.FileTime created) {
         static RootIdentity capture(Path root) throws IOException {
             BasicFileAttributes attributes = Files.readAttributes(root, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
             if (!attributes.isDirectory() || !root.toRealPath().equals(root)) {
                 throw new IOException("Unsafe preference root identity/symlink");
             }
-            return new RootIdentity(root, attributes.fileKey() != null ? attributes.fileKey() : attributes.creationTime());
+            return new RootIdentity(root, attributes.fileKey(), attributes.creationTime());
+        }
+        // A provider without a birth time can report the last modification time instead.
+        // Refresh that fallback only across our own create/rename. Keep checking the
+        // canonical path and any stable file key, and verify the staged/published bytes.
+        RootIdentity afterDirectoryChange() throws IOException {
+            RootIdentity current = capture(root);
+            if (!Objects.equals(key, current.key)) throw new IOException("Preference root identity changed");
+            return current;
         }
         void verify() throws IOException {
-            if (!equals(capture(root))) throw new IOException("Preference root identity changed");
+            RootIdentity current = afterDirectoryChange();
+            if (key == null && !created.equals(current.created)) throw new IOException("Preference root identity changed");
         }
     }
 
