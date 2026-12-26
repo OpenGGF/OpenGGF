@@ -163,6 +163,11 @@ public final class Player {
         return Integer.bitCount(emeralds & 0x7F);
     }
 
+    public void clearBeacon() {
+        beaconPlanet = -1;
+        beaconX = beaconY = 0;
+    }
+
     /** Refills every vital system (new expedition, respawn). */
     public void refill() {
         hull = maxHull();

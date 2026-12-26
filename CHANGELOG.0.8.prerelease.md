@@ -40,6 +40,7 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Eggman’s Sky** recovers expeditions with a stranded Starpost, saves your current position, and leaves cargo that does not fit at the wreck. Failed saves keep the menu open for another try.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the

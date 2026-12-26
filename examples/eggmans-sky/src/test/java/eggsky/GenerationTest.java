@@ -11,6 +11,26 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GenerationTest {
+    @Test void continueRecoversAStarpostLeftBehindByWarp() {
+        Game g = new ArtFixture().game();
+        g.newExpedition(42, 1, null);
+        var dest = g.galaxy.near(0, 0, 600).stream().filter(s -> s.planetCount == 2).findFirst().orElseThrow();
+        g.player.systemId = dest.id;
+        g.player.planet = -1;
+        g.player.beaconPlanet = 3;
+        g.player.beaconX = 500;
+        g.player.statWarps = 7;
+        assertTrue(g.save());
+        assertTrue(g.hasSave());
+        assertTrue(g.load());
+        assertEquals(7, g.player.statWarps);
+        assertEquals(-1, g.player.beaconPlanet);
+        assertEquals(0f, g.player.beaconX);
+        g.player.planet = 3;
+        assertTrue(g.save());
+        assertFalse(g.hasSave(), "invalid current planet remains an error");
+    }
+
     @Test void newGalaxyAtTheSameCoordinateReplacesPlanetAndOrbitalTexture() throws Exception {
         ArtFixture fixture=new ArtFixture();Game retained=fixture.game();
         retained.newExpedition(42,1,null);retained.player.systemId=0;

@@ -343,8 +343,9 @@ public final class Game {
         Galaxy nextGalaxy = new Galaxy(candidate.galaxySeed, candidate.galaxyNumber);
         nextGalaxy.start(); // Restore the home system's tutorial generation flag.
         StarSystem savedSystem = nextGalaxy.system(candidate.systemId);
-        if (savedSystem == null || candidate.planet >= savedSystem.planetCount
-                || candidate.beaconPlanet >= savedSystem.planetCount) return null;
+        if (savedSystem == null || candidate.planet >= savedSystem.planetCount) return null;
+        // Earlier saves carried a local Starpost into the destination system.
+        if (candidate.beaconPlanet >= savedSystem.planetCount) candidate.clearBeacon();
         return new SavedExpedition(candidate, nextGalaxy);
     }
 

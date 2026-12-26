@@ -113,6 +113,7 @@ public final class WarpMode implements Mode {
             g.setMode(new EndingMode());
             return;
         }
+        if (p.systemId != dest.id) p.clearBeacon();
         p.systemId = dest.id;
         p.statWarps++;
         p.planet = -1;
