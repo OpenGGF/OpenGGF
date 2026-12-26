@@ -74,7 +74,31 @@ public final class LiveRewindManager {
         }
     }
 
-    private int framesPerSecond() { return com.openggf.configuration.FrameRateResolver.simulation(config); }
+    private long cachedConfigRevision = Long.MIN_VALUE;
+    private int cachedFramesPerSecond = 60;
+    private boolean cachedLiveRewindEnabled;
+    private boolean cachedRewindBonusStages;
+    private boolean cachedRewindSpecialStages;
+    private int cachedRewindKey = -1;
+    private LiveRewindBudget.Scope cachedBudgetScope = LiveRewindBudget.Scope.OFF;
+
+    private void syncConfigCache() {
+        long rev = com.openggf.configuration.ConfigurationInternalAccess.revision(config);
+        if (rev == cachedConfigRevision) return;
+        cachedFramesPerSecond = com.openggf.configuration.FrameRateResolver.simulation(config);
+        cachedLiveRewindEnabled = config.getBoolean(SonicConfiguration.LIVE_REWIND_ENABLED);
+        cachedRewindBonusStages = config.getBoolean(SonicConfiguration.REWIND_BONUS_STAGES);
+        cachedRewindSpecialStages = config.getBoolean(SonicConfiguration.REWIND_SPECIAL_STAGES);
+        cachedRewindKey = config.getInt(SonicConfiguration.LIVE_REWIND_KEY);
+        cachedBudgetScope = LiveRewindBudget.Scope.parse(config.getString(SonicConfiguration.REWIND_BUDGET_SCOPE));
+        budget.configure(cachedBudgetScope, config.getString(SonicConfiguration.REWIND_BUDGET_SECONDS), cachedFramesPerSecond);
+        cachedConfigRevision = rev;
+    }
+
+    private int framesPerSecond() {
+        syncConfigCache();
+        return cachedFramesPerSecond;
+    }
 
     public BudgetHudState budgetHudState() {
         boolean refilling = refillFrame >= 0 && refillShownThisFrame;
@@ -121,8 +145,7 @@ public final class LiveRewindManager {
     }
 
     private void refreshBudgetConfiguration() {
-        budget.configure(config.getString(SonicConfiguration.REWIND_BUDGET_SCOPE),
-                config.getString(SonicConfiguration.REWIND_BUDGET_SECONDS), framesPerSecond());
+        syncConfigCache();
     }
 
     private void observeBudgetContext() {
@@ -363,7 +386,8 @@ public final class LiveRewindManager {
         activeInputHandler = input;
         // A module's scripted rewind runs the held-key presentation at its own pace.
         boolean scripted = script != null && script.requested();
-        int rewindKey = config.getInt(SonicConfiguration.LIVE_REWIND_KEY);
+        syncConfigCache();
+        int rewindKey = cachedRewindKey;
         boolean held = keyEnabled() && input.isKeyDown(rewindKey);
         boolean pressed = held && !rewindKeyWasHeld;
         rewindKeyWasHeld = held;
@@ -870,15 +894,19 @@ public final class LiveRewindManager {
         return modeSupplier == null ? boundMode : modeSupplier.get();
     }
 
+    private static final RewindContext SUPPORTED_LEVEL_CONTEXT = new RewindContext(true, StepperKind.LEVEL_FRAME);
+    private static final RewindContext UNSUPPORTED_LEVEL_CONTEXT = new RewindContext(false, StepperKind.LEVEL_FRAME);
+    private static final RewindContext SUPPORTED_SPECIAL_CONTEXT = new RewindContext(true, StepperKind.SPECIAL_STAGE);
+
     private RewindContext rewindContext(GameMode mode) {
         if (mode != GameMode.SPECIAL_STAGE) {
-            return new RewindContext(isRewindableMode(mode), StepperKind.LEVEL_FRAME);
+            return isRewindableMode(mode) ? SUPPORTED_LEVEL_CONTEXT : UNSUPPORTED_LEVEL_CONTEXT;
         }
         SpecialStageProvider provider = boundOwner == null ? null : boundOwner.getRegisteredSpecialStageProvider();
         if (provider != null && provider.supportsRewind()) {
-            return new RewindContext(true, StepperKind.SPECIAL_STAGE);
+            return SUPPORTED_SPECIAL_CONTEXT;
         }
-        return new RewindContext(false, StepperKind.LEVEL_FRAME);
+        return UNSUPPORTED_LEVEL_CONTEXT;
     }
 
     private boolean supportsLevelGeometry() {
@@ -959,12 +987,11 @@ public final class LiveRewindManager {
 
     /** The player's live rewind setting, which alone arms the held key. */
     private boolean keyEnabled() {
-        if (!config.getBoolean(SonicConfiguration.LIVE_REWIND_ENABLED)
-                || LiveRewindBudget.Scope.parse(config.getString(SonicConfiguration.REWIND_BUDGET_SCOPE))
-                    == LiveRewindBudget.Scope.OFF) return false;
+        syncConfigCache();
+        if (!cachedLiveRewindEnabled || cachedBudgetScope == LiveRewindBudget.Scope.OFF) return false;
         return switch (currentMode()) {
-            case BONUS_STAGE -> config.getBoolean(SonicConfiguration.REWIND_BONUS_STAGES);
-            case SPECIAL_STAGE -> config.getBoolean(SonicConfiguration.REWIND_SPECIAL_STAGES);
+            case BONUS_STAGE -> cachedRewindBonusStages;
+            case SPECIAL_STAGE -> cachedRewindSpecialStages;
             default -> true;
         };
     }
