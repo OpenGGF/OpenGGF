@@ -27,8 +27,11 @@ final class ModAudioValidation {
         return path;
     }
 
+    private static final java.util.regex.Pattern PACKAGE_PATH =
+            java.util.regex.Pattern.compile("audio/smps/[a-z0-9][a-z0-9._-]*/");
+
     static String requirePackagePath(String path, int maxBytes) {
-        if (!path.matches("audio/smps/[a-z0-9][a-z0-9._-]*/")
+        if (!PACKAGE_PATH.matcher(path).matches()
                 || path.length() > maxBytes) {
             throw new IllegalArgumentException("SMPS package path must be a lower-case audio/smps/<id>/ directory");
         }
