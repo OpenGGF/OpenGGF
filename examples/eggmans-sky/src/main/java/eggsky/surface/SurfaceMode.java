@@ -2638,9 +2638,10 @@ public final class SurfaceMode implements Mode {
     @Override
     public eggsky.ui.Toasts.Layout notices(Game g) {
         boolean free = !visor && dialogTitle == null;
-        return new eggsky.ui.Toasts.Layout(SurfaceHud.VITALS_RIGHT + 3, g.width - 3,
+        var panel = SurfaceHud.vitals(this, g);
+        return new eggsky.ui.Toasts.Layout(3 + panel.width() + 3, g.width - 3,
                 SurfaceHud.locationBottom(this, g) + 3, false, 90, live() && free, free,
-                SurfaceHud.vitalsBottom(this, g) - 2);
+                SurfaceHud.vitalsBottom(this, g, panel.pitch()) - 2);
     }
 
     // Accessors for the HUD.

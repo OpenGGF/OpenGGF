@@ -520,4 +520,12 @@ class GenerationTest {
             java.util.Locale.setDefault(previous);
         }
     }
+
+    @Test void noticesLeaveRoomForWideVitals() {
+        var game = new ArtFixture().game();
+        game.newExpedition(42, 1, null);
+        var surface = resumeSurface(game);
+        int right = 3 + 12 + game.font.width(game.t("hud.vital.hull")) + 54;
+        assertTrue(surface.notices(game).left() > right);
+    }
 }
