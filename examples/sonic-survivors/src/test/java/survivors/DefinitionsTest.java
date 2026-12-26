@@ -235,4 +235,15 @@ class DefinitionsTest {
             assertEquals(run.pendingLevels, messages.levels);
         }
     }
+
+    @Test void standingInvincibleContactStillDamagesTheBoss() {
+        var sonic = new com.openggf.sprites.playable.Sonic("sonic", (short) 100, (short) 200);
+        sonic.setAir(false);
+        sonic.setInvincibleFrames(30);
+        Boss boss = new Boss(Boss.spawnAt(100, 200, Stages.EHZ), 10);
+        boss.setServices((ObjectServices) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{ObjectServices.class}, (p, method, args) -> null));
+        boss.onPlayerAttack(sonic, null);
+        assertTrue(boss.hp() < 10);
+    }
 }
