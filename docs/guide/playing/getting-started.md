@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261225](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261226](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 ```mermaid
@@ -123,7 +123,7 @@ Source builds also need Git, Python 3 and Maven; see
 terminal:
 
 ```bash
-git clone --branch v0.8.20261225 https://github.com/OpenGGF/OpenGGF.git
+git clone --branch v0.8.20261226 https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
 python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Dopenggf.multiplayer.channel=master package
@@ -140,7 +140,7 @@ Place your ROM files in the project root directory (next to `pom.xml`); any file
 works. Then run:
 
 ```bash
-java -jar target/OpenGGF-0.8.20261225-jar-with-dependencies.jar
+java -jar target/OpenGGF-0.8.20261226-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. The filename follows the

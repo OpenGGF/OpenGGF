@@ -50,8 +50,16 @@ public final class TitleCharacterPresentation {
             if (world == null) return null;
             var module = world.getGameModule();
             if (module == null) return null;
-            String code = GameServices.configuration().getString(sidekick
-                    ? SonicConfiguration.SIDEKICK_CHARACTER_CODE : SonicConfiguration.MAIN_CHARACTER_CODE);
+            var configuration = GameServices.configuration();
+            String code;
+            if (sidekick) {
+                // The setting lists every follower in order. The titles draw one partner: the first.
+                var followers = com.openggf.game.session.ActiveGameplayTeamResolver.parseConfiguredSidekicks(
+                        configuration.getString(SonicConfiguration.SIDEKICK_CHARACTER_CODE));
+                code = followers.isEmpty() ? null : followers.getFirst();
+            } else {
+                code = configuration.getString(SonicConfiguration.MAIN_CHARACTER_CODE);
+            }
             var mascot = resolve(host, code, module.getPlayableCharacterRegistry());
             return mascot == null ? null : new TitleCharacterPresentation(mascot, sidekick, CharacterKey.parsePersisted(code));
         } catch (java.io.IOException failure) {

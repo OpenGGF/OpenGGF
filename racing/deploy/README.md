@@ -285,9 +285,13 @@ The error names the field, never the file's contents.
 
 `determinismFingerprint` must equal what the players' build computes for its
 ROM, or their joins are refused. The master checks its shape at start: the
-engine version, a colon and the ROM checksum in lowercase hex without leading
+racing build, a colon and the ROM checksum in lowercase hex without leading
 zeros (`0.8.0:afc7`), so a placeholder stops the master instead of refusing every
-player. Compute it with the release's version on a verified ROM:
+player. The racing build is usually the release's version. An update that leaves
+gameplay unchanged keeps the earlier release's value, so players on both can race
+each other. Read it from `RACING_BUILD` in
+[`DeterminismFingerprint`](../../src/main/java/com/openggf/mods/run/DeterminismFingerprint.java)
+at the release commit, then compute the fingerprint on a verified ROM:
 
 ```bash
 bin/racing-server fingerprint --version 0.8.0 /path/to/sonic1.gen
@@ -760,12 +764,12 @@ commit. Do this only after the lead approves opening the service.
 3. Make the [official rooms](#official-rooms) list for this release from the
    launch template, [`official-rooms.launch.yaml`](amp-production/official-rooms.launch.yaml):
    one room each for S1, S2 and S3K. Every `determinismFingerprint` includes the
-   engine version, so a list made for another build refuses every player, and a
+   racing build, so a list made for another one refuses every player, and a
    bad list stops the master from starting. The template's values say
    `regenerate at cutover` and are not fingerprints, so an unedited copy stops
    the master. With the release's distribution, run
-   `bin/racing-server fingerprint --version <version> <verified ROM>` for each
-   game, using the version the release player build reports (for example
+   `bin/racing-server fingerprint --version <racing build> <verified ROM>` for
+   each game, using the release's [racing build](#official-rooms) (for example
    `0.8.0`). Put each result in place of that room's value and save the list as
    `official-rooms.yaml`. Copy it to Staging's `ops/official-rooms.yaml`.
 4. Rehearse on Staging. Install the release's

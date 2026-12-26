@@ -1,6 +1,6 @@
 # Game Status
 
-This page covers **OpenGGF 0.8.20261225**. Game coverage was reviewed
+This page covers **OpenGGF 0.8.20261226**. Game coverage was reviewed
 on 29 November 2026 and the Sonic CD startup notes on 24 December.
 The [release notes](../../../CHANGELOG.md) describe each release.
 

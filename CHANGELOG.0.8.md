@@ -1,3 +1,30 @@
+# OpenGGF 0.8.20261226
+
+26 December 2026. Fixes three crashes in 0.8.20261225, four Boss Rush fights
+that could break, and modified Sonic 2 ROMs that wouldn't start. Time Attack
+gameplay and Mod API 0.8.0 are unchanged, so players on the two versions can
+race each other in the same rooms.
+
+- **Teams with two partners:** the title screen no longer stops with "Mod key
+  must contain exactly one colon" when a team has more than one partner.
+- **Super Sonic in mods:** loading Super Sonic's sprites no longer uses up the
+  memory on a phone. This crashed Super Sonic Bros when Sonic broke a Super
+  monitor. It could also affect Slay the Robotnik and Three Islands.
+- **Blue Spheres:** clearing a stage as Sonic no longer runs out of memory on
+  a phone. This was the Blue Spheres game in **Extras**. Special Stages in
+  Sonic 3 & Knuckles weren't affected. On wide screens, the stage is also back
+  in the middle instead of over to the right.
+- **Boss Rush:** the Chemical Plant, Casino Night and Metropolis bosses no
+  longer vanish when you run in from the previous fight. That left the arena
+  locked with nothing to hit. The Mystic Cave fight no longer crashes after
+  the same kind of arrival.
+- **Modified Sonic 2 ROMs:** a ROM whose sound driver has been changed starts
+  again instead of stopping with "Could not decode Sonic 2 PSG envelopes". Some
+  notes play without their volume changes. For full sound, use an unmodified
+  World REV00 or REV01 ROM.
+- **Sonic 1's Sonic:** he now curls into a spinning ball while charging a Spin
+  Dash from another game. Before, he stood still or ducked.
+
 # OpenGGF 0.8.20261225
 
 25 December 2026. Changes since [0.7.20261105](CHANGELOG.0.7.md).

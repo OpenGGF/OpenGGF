@@ -4,7 +4,7 @@ Current release planning is owned by the [0.8 feature roadmap](docs/project/v0.8
 0.7 shipped as 0.7.20261105, re-scoped: the [0.7 campaign roadmap](docs/project/v0.7-roadmap.md)
 milestones it did not meet moved to 0.8 as accepted limitations (see the
 [release summary](docs/changelog/v0.7-release-summary.md#known-limitations-and-release-status)).
-The [0.8.20261225 release](docs/changelog/v0.8-release-summary.md) publishes
+The [0.8 release](docs/changelog/v0.8-release-summary.md) publishes
 Mod API 0.8.0. The [release policy](mod-api-release-policy.properties) assigns
 0.8 to `master`, 0.9 to `develop` and 0.10 to `next` after rollover. The
 [0.7 availability matrix](docs/project/v0.7-roadmap.md#feature-availability-during-07)

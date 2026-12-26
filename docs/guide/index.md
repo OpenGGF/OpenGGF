@@ -8,7 +8,7 @@ assets are included. You must supply your own legally obtained ROM files.
 The engine currently supports Sonic the Hedgehog (S1), Sonic the Hedgehog 2 (S2), and
 Sonic 3 & Knuckles (S3K) at varying levels of completeness, with Sonic CD in development
 from the user's own disc image ([status](playing/game-status.md#sonic-cd-development-preview)).
-This guide covers [OpenGGF 0.8.20261225](../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261226](../changelog/v0.8-release-summary.md).
 
 For a tour of everything the engine can do, see [Features](features.md).
 
