@@ -40,6 +40,7 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Hello Scene** lets the runner come to a stop when you click at the edge of the screen.
 - **Act Practice** keeps your ghost across retries and clears it when you switch games.
 - **Robotnik Tower Defense** accepts clicks right up to the edges of its menu buttons.
 - **Flappy Tails** clears the Super Tails banner on restart and announces medals only when you earn a new tier outside practice.
