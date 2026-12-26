@@ -135,16 +135,20 @@ final class ModApiReleasePolicy {
         ReleaseLine master = ReleaseLine.parse("masterLine", values.get("masterLine"));
         ReleaseLine develop = ReleaseLine.parse("developLine", values.get("developLine"));
         ReleaseLine next = ReleaseLine.parse("nextLine", values.get("nextLine"));
-        // develop ships updates to the released line while next prepares the following one, so it may
-        // share master's line. It then carries master's published API and owns no candidate.
-        boolean developSharesMasterLine = branch.equals("develop") && master.equals(develop)
-                && "published".equals(values.get("currentStatus"));
-        if (!((master.compareTo(develop) < 0 || developSharesMasterLine) && develop.compareTo(next) < 0)) {
+        // develop ships updates to the released line while next prepares the following one, so master and
+        // develop may name one line. Only its published API exists there: master publishes it, develop
+        // carries it, and next holds the candidate for its own line.
+        boolean sharedReleasedLine = master.equals(develop);
+        boolean sharedLineAllowed = (branch.equals("next") ? "candidate" : "published")
+                .equals(values.get("currentStatus"));
+        if (!((master.compareTo(develop) < 0 || sharedReleasedLine && sharedLineAllowed)
+                && develop.compareTo(next) < 0)) {
             throw invalid("masterLine/developLine/nextLine",
                     master + "/" + develop + "/" + next,
-                    "configure strictly ordered lines: master < develop < next; only targetBranch=develop"
-                            + " with currentStatus=published may share master's line");
+                    "configure strictly ordered lines: master < develop < next; develop may share master's line"
+                            + " only with currentStatus=published on master and develop, and candidate on next");
         }
+        boolean developSharesMasterLine = sharedReleasedLine && branch.equals("develop");
         SemanticVersion current = parseVersion("currentApi", values.get("currentApi"));
         String statusValue = values.get("currentStatus");
         Status status;
@@ -219,6 +223,18 @@ final class ModApiReleasePolicy {
             throw invalid("publishedBaselines", values.get("publishedBaselines"),
                     "list only currentApi=" + current + " on the shared " + master
                             + " line; develop carries master's published API and cannot publish another");
+        }
+        if (sharedReleasedLine && branch.equals("next")) {
+            if (!apiLine.equals(next)) {
+                throw invalid("currentApi", current.toString(),
+                        "use a candidate on next's own " + next + " line; the shared " + master
+                                + " line is already published");
+            }
+            if (baselines.stream().noneMatch(baseline -> ReleaseLine.of(baseline).equals(master))) {
+                throw invalid("masterLine/developLine/nextLine", master + "/" + develop + "/" + next,
+                        "share a line only once its API is published: publishedBaselines="
+                                + values.get("publishedBaselines") + " names none on " + master);
+            }
         }
         if (status == Status.CANDIDATE && baselines.contains(current)) {
             throw invalid("publishedBaselines", current.toString(),

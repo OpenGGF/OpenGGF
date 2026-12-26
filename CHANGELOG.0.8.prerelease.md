@@ -18,6 +18,8 @@ under the matching area heading; see the
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 
+## Android
+
 - On Android, skip excess audio still waiting in the engine after a stall.
   Drop stale sound when another app takes audio focus.
 - Show static text until Android presents the first picture. The setup guide
@@ -25,3 +27,10 @@ under the matching area heading; see the
   interpolation off. Stock flags the extra processor cost of Accurate FM.
 - Allocate rewind audio samples when recording history starts. With rewind
   off, a 60-second history at 48 kHz saves about 11 MiB of sample storage.
+
+## Multiplayer
+
+- **Official rooms:** a build with local changes, or one that doesn't know which
+  commit it was made from, no longer passes as an official release. Its gameplay
+  may differ, so it reports its own name and can't join. The 0.8.20261225 and
+  0.8.20261226 downloads still race each other as before.
