@@ -369,4 +369,30 @@ class GenerationTest {
         }
         fail("fixture needs two adjacent solid cells");
     }
+
+    private static java.lang.reflect.Field field(Object object, String name) throws Exception {
+        var field = object.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
+    }
+
+    private static Game orbit() {
+        Game game = new ArtFixture().game();
+        game.newExpedition(42, 1, null);
+        game.launch();
+        return game;
+    }
+
+    @Test void dockingDoesNotUnwindAFullRotation() throws Exception {
+        var game = orbit();
+        var mode = (SpaceMode) game.mode();
+        var cam = (eggsky.space.Cam) field(mode, "cam").get(mode);
+        var station = (Body) field(mode, "station").get(mode);
+        cam.yaw = Math.atan2(station.x - cam.x, station.z - cam.z) + 2 * Math.PI;
+        double before = cam.yaw;
+        var tick = SpaceMode.class.getDeclaredMethod("updateTransition", Game.class);
+        tick.setAccessible(true);
+        tick.invoke(mode, game);
+        assertEquals(before, cam.yaw, 1e-7);
+    }
 }

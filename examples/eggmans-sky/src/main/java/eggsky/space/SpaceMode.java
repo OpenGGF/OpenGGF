@@ -516,7 +516,7 @@ public final class SpaceMode implements Mode {
             double dy = station.y - cam.y;
             double dz = station.z - cam.z;
             double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            cam.yaw += (Math.atan2(dx, dz) - cam.yaw) * 0.1;
+            cam.yaw += Math.IEEEremainder(Math.atan2(dx, dz) - cam.yaw, Math.PI * 2) * 0.1;
             cam.update();
             cam.x += dx / len * 14;
             cam.y += dy / len * 14;
