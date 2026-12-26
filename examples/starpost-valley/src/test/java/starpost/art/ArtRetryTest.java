@@ -241,4 +241,37 @@ public class ArtRetryTest {
             }
         }
     }
+
+    @Test void ringPickupsSharePresentationOnlyWithinOneActivity() throws Exception {
+        var shell = starpost.scene.PersistenceTest.festivalShell();
+        var play = new starpost.scene.PlayScreen(shell);
+        var session = new starpost.realfest.ActivitySession();
+        var town = new starpost.realtown.TownSession();
+        var type = com.openggf.level.objects.ObjectServices.class;
+        var services = (com.openggf.level.objects.ObjectServices) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{type}, (p, m, args) -> session);
+        var ring = starpost.realfest.ActivityRing.class;
+        var collected = ring.getDeclaredField("collected");
+        collected.setAccessible(true);
+        var presentation = ring.getDeclaredField("presentation");
+        presentation.setAccessible(true);
+        Object previous = null;
+        for (int round = 0; round < 2; round++) {
+            session.prepare(shell, play, town, "hunt", 60);
+            Object shared = null;
+            for (int i = 0; i < 2; i++) {
+                var pickup = new starpost.realfest.ActivityRing(
+                        new com.openggf.level.objects.ObjectSpawn(10, 20, 1, i, 0, false, 20, i));
+                pickup.setServices(services);
+                collected.setBoolean(pickup, true);
+                pickup.appendRenderCommands(new java.util.ArrayList<>());
+                var current = presentation.get(pickup);
+                assertNotNull(current);
+                if (shared != null) assertSame(shared, current);
+                shared = current;
+            }
+            assertNotSame(previous, shared);
+            previous = shared;
+        }
+    }
 }
