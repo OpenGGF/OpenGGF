@@ -149,6 +149,32 @@ class SimTest {
         assertEquals(1, w.placement);
     }
 
+    @Test void timeTieDiscardsPendingLaunch() {
+        Rules rules = new Rules();
+        rules.mode = Rules.Mode.TIME;
+        Match m = new Match(rules, Arena.flat(288, false), List.of(
+                new Match.Entrant(roster.byId("sonic"), 0, 0, 0),
+                new Match.Entrant(roster.byId("tails"), 0, 1, 0)), 7);
+        Fighter f = m.fighters.getFirst();
+        f.state = Fighter.State.HITSTUN;
+        f.hitlag = 4;
+        f.frozenUntilLaunch = 1;
+        f.pendingKb = 100;
+        f.pendingAngle = 60;
+        f.pendingLaunchDirection = 1;
+        f.lastHitBy = m.fighters.getLast();
+        m.countdown = 0;
+        m.framesLeft = 1;
+        m.step(new Pad[] {Pad.none(), Pad.none()});
+        assertTrue(m.suddenDeath);
+        assertEquals(0, f.hitlag);
+        assertEquals(0, f.frozenUntilLaunch);
+        assertTrue(f.lastHitBy == null);
+        run(m, Match.COUNTDOWN + 6);
+        assertTrue(f.grounded());
+        assertEquals(0.0, f.ly);
+    }
+
     @Test void staminaModeEndsAtZero() {
         Rules rules = new Rules();
         rules.mode = Rules.Mode.STAMINA;
