@@ -653,8 +653,26 @@ See `ObjAmyRose` (Level/Palmtree Panic/Objects/Amy Rose/Main.asm:7-26).
 The stage-select route passes Amy without a grab. Native grab and release
 still need a dedicated recording.
 
+## Object art that arrives with a camera section
+
+`TestCdSectionArt` reads every stage on the USA disc. Each goal post, robot
+generator, spring, spike, floating block and horizontal door splash draws the
+one picture the disc holds of it, from camera positions 32 pixels apart while
+it is on screen.
+R71A is also driven from the generator's section to the goal post's, which
+load different art to the same tiles, and rewound across the change. The
+R12A door splash is checked from its sheet, not from a live trigger.
+Stages whose sections wait for the decode queue show the art at once.
+
 ## Parked Sonic CD gaps
 
+- **Waterfall splash in Palmtree Panic's spin tunnel.** While Sonic is in a
+  spin tunnel behind the waterfall chunk `$2F`, left of X `$15C0`, the
+  original creates object `$E` at his position on every even level frame
+  (`ObjSonic_MakeWaterfallSplash`, Level/_Objects/Sonic/Main.asm:161-196).
+  `ObjTunnelSplash` implements the object, but nothing creates it from
+  Sonic's update. Each splash takes an object slot, so check the R11 and R12
+  slot order against the recordings when adding it.
 - **Metallic Madness boss door.** `BossDoorObject_0_Routine4`
   (objects/r8/boss_door.asm:64-88) clears foreground columns as the door opens.
   `PlaceBlock` draws to VDP plane A and leaves the layout and collision data
