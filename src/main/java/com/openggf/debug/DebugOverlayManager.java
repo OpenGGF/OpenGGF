@@ -284,6 +284,6 @@ public class DebugOverlayManager {
             }
             shortcutLinesDirty = false;
         }
-        return shortcutLines;
+        return new ArrayList<>(shortcutLines);
     }
 }
