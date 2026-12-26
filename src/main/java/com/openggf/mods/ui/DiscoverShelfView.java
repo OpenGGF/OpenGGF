@@ -1,0 +1,89 @@
+package com.openggf.mods.ui;
+
+import com.openggf.game.MenuStyle;
+import com.openggf.graphics.PixelFont;
+import java.util.List;
+import static com.openggf.game.MenuChrome.*;
+
+/** Native-grid Discover page. The host draws the verified cover texture after the text batch. */
+final class DiscoverShelfView {
+    record Row(String game, String name, String genre, String state, float[] tone,
+                      String credit, String description, Icon fallback) {}
+    record Header(String title, String discover, String installed, String found, boolean online) {}
+    static final int COVER_X = 13, COVER_Y = 40, COVER_W = 104, COVER_H = 60;
+    private final boolean touch;
+    DiscoverShelfView(boolean touch) { this.touch = touch; }
+    int stride() { return Math.max(touch ? 31 : 23, compactLineHeight() + 8); }
+    int visible() { return Math.max(1, 94 / stride()); }
+
+    private static void tab(PixelFont f, int x, String label, boolean selected, int ticks) {
+        if (selected) {
+            fill(f, x, 4, 69, 20, NAVY);
+            fill(f, x + 2, 23, 65, 1, CYAN);
+        }
+        String clipped = MenuStyle.pageText(label, 65, MenuStyle.COMPACT, ticks);
+        compact(f, clipped, x + (70 - compactWidth(clipped)) / 2, 10, selected ? WHITE : MUTED);
+    }
+
+    void render(PixelFont f, Header header, boolean installed, List<Row> rows, int index,
+                       int first, boolean cover, String empty, List<Hint> hints, boolean controller, int ticks) {
+        page(f, 320, MenuStyle.pageText(header.title(), 48, 1, ticks), null, null);
+        tab(f, 60, header.discover(), !installed, ticks);
+        tab(f, 133, header.installed(), installed, ticks);
+        String found = MenuStyle.pageText(header.found(), 91, MenuStyle.COMPACT, ticks);
+        float[] colour = header.online() ? CYAN : AMBER;
+        int left = 312 - compactWidth(found);
+        icon(f, header.online() ? Icon.CARTRIDGE : Icon.FOLDER, left - 11, 10, colour);
+        compact(f, found, left, 10, colour);
+
+        if (rows.isEmpty()) {
+            icon(f, Icon.FOLDER, 146, 66, CYAN, 1, 4);
+            String message = MenuStyle.pageText(empty, 294, MenuStyle.COMPACT, ticks);
+            compact(f, message, (320 - compactWidth(message)) / 2, 114, TEXT);
+            footer(f, 320, null, hints, controller, ticks);
+            return;
+        }
+        Row current = rows.get(index);
+        fill(f, 8, 35, 304, 70, NAVY);
+        outline(f, 8, 35, 304, 70, EDGE, 1, 1);
+        outline(f, 12, 39, 106, 62, EDGE, 1, 1);
+        if (!cover) {
+            fill(f, COVER_X, COVER_Y, COVER_W, COVER_H, HEAD);
+            icon(f, current.fallback(), 51, 56, CYAN, 1, 4);
+        }
+        label(f, MenuStyle.pageText(current.name(), 181, 1, ticks), 124, 41, WHITE);
+        int creditY = 41 + Math.max(14, labelLineHeight() + 1);
+        compact(f, MenuStyle.pageText(current.credit(), 181, MenuStyle.COMPACT, ticks), 124, creditY, CYAN);
+        int y = creditY + Math.max(13, compactLineHeight() + 1);
+        int pitch = Math.max(10, compactLineHeight());
+        var lines = MenuStyle.wrap(current.description(), 181, MenuStyle.COMPACT);
+        int count = Math.min(3, (102 - y) / pitch);
+        for (int i = 0; i < Math.min(count, lines.size()); i++) {
+            String line = lines.get(i);
+            if (i == count - 1 && lines.size() > count) line = ModDiscoverScreen.previewEnd(line, 181);
+            compact(f, line, 124, y + i * pitch, TEXT);
+        }
+        for (int i = first; i < Math.min(first + visible(), rows.size()); i++) {
+            Row row = rows.get(i);
+            int top = 111 + (i - first) * stride();
+            int height = stride() - 4;
+            boolean selected = index == i;
+            if (selected) focus(f, 10, top, 300, height, ticks);
+            else {
+                fill(f, 9, top, 302, height + 1, NAVY);
+                fill(f, 9, top + height, 302, 1, EDGE, .6f);
+            }
+            int textY = top + (height - compactLineHeight() + 1) / 2;
+            gameBadge(f, 15, textY - 1, row.game(), 27);
+            compact(f, MenuStyle.pageText(row.name(), 100, MenuStyle.COMPACT, selected ? ticks : 0),
+                    48, textY, selected ? WHITE : TEXT);
+            String state = MenuStyle.pageText(row.state(), 85, MenuStyle.COMPACT, ticks);
+            int stateX = 304 - tagWidth(state);
+            compact(f, MenuStyle.pageText(row.genre(), stateX - 158, MenuStyle.COMPACT, ticks),
+                    153, textY, selected ? TEXT : MUTED);
+            tag(f, stateX, textY - 1, state, row.tone());
+        }
+        scrollbar(f, 314, 110, 91, first, visible(), rows.size());
+        footer(f, 320, null, hints, controller, ticks);
+    }
+}

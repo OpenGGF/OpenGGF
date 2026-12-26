@@ -33111,6 +33111,70 @@
       "reviewed": false
     }
   },
+  "menu.mods.discover.get": "Obter",
+  "@menu.mods.discover.get": {
+    "x-openggf": {
+      "sourceHash": "e57daaae8dff706a26a36778267bf9cda5560758fc5f7a036b84d548cdadb04f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.builtin": "Integrado",
+  "@menu.mods.discover.builtin": {
+    "x-openggf": {
+      "sourceHash": "2b9fa806bd2ca0e7c1b029ece097c201199af3a9c41c6fdd4def7de6069a2d59",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.waiting": "Aguardando atualização",
+  "@menu.mods.discover.waiting": {
+    "x-openggf": {
+      "sourceHash": "81d1bb2be78e9c7dbfc9998264360bf08f906cf403ca9bf8e7a15b586ff91fd6",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.newer": "Atualize o OpenGGF",
+  "@menu.mods.discover.newer": {
+    "x-openggf": {
+      "sourceHash": "dc5000da05574195b572569f68051045f7b07c604c4a4a4b5616ebc416f4decb",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.device": "Indisponível neste dispositivo",
+  "@menu.mods.discover.device": {
+    "x-openggf": {
+      "sourceHash": "fd6cca211486c1739444bb733ed529f3f7c09ac3cbbfb001c78c613723b04af7",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.levels": "Fases",
+  "@menu.mods.discover.levels": {
+    "x-openggf": {
+      "sourceHash": "b2955a3222158c50bc98cee92259ec9da35cdbac43695ce9304fb45674298352",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.look": "Novo visual",
+  "@menu.mods.discover.look": {
+    "x-openggf": {
+      "sourceHash": "556b212caad8c43010a477b967918c5e2acb7907ea4050ad8ca832ab865d08d8",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.empty": "Ainda não há mods",
+  "@menu.mods.discover.empty": {
+    "x-openggf": {
+      "sourceHash": "40f331c4ccdc0efc8520071c62cd7707452ffe4d400c8b4526dd0fc21313468a",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.discover.title": "Descobrir",
   "@menu.mods.discover.title": {
     "x-openggf": {

@@ -40,7 +40,11 @@ final class ModDiscoverScreen {
 
         // Editorial grouping only. Unknown bundles are still browsable, and membership never grants trust.
         Category category() {
-            return switch (manifest.id()) {
+            return genre(manifest.id());
+        }
+
+        static Category genre(String id) {
+            return switch (id) {
                 case "infinite-sonic", "flappy-tails", "putt-putt-paradise", "robotnik-tower-defense",
                         "sitar-hero", "sonic-survivors", "super-sonic-bros", "typing-of-the-hedgehog" -> Category.ARCADE;
                 case "eggmans-sky", "slay-the-robotnik", "starfall-frontier", "starpost-valley",
@@ -101,7 +105,7 @@ final class ModDiscoverScreen {
         }
     }
 
-    private enum Category {
+    enum Category {
         ALL(MenuChrome.Icon.FOLDER), ARCADE(MenuChrome.Icon.PLAY), ADVENTURES(MenuChrome.Icon.GLOBE),
         CHALLENGES(MenuChrome.Icon.REWIND), REMIXES(MenuChrome.Icon.GEAR), CHARACTERS(MenuChrome.Icon.PLAYERS),
         DEMOS(MenuChrome.Icon.FILM), OTHER(MenuChrome.Icon.PUZZLE);
