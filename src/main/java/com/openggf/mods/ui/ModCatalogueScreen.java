@@ -552,6 +552,7 @@ final class ModCatalogueScreen {
             case MUSIC -> UiMessages.text("menu.mods.catalogue.music");
             case RESKIN -> UiMessages.text("menu.mods.catalogue.reskins");
             case CAMPAIGN -> UiMessages.text("menu.mods.catalogue.campaigns");
+            case GAME, CHALLENGE, CHARACTER -> throw new IllegalArgumentException("Not a data pack");
         };
     }
 
@@ -576,6 +577,7 @@ final class ModCatalogueScreen {
             case MUSIC -> MenuChrome.Icon.PLAY;
             case RESKIN -> MenuChrome.Icon.PUZZLE;
             case CAMPAIGN -> MenuChrome.Icon.GLOBE;
+            case GAME, CHALLENGE, CHARACTER -> throw new IllegalArgumentException("Not a data pack");
         };
         int iconScale = Math.min(4, Math.max(1, (cardHeight() - 10) / MenuChrome.ICON_SIZE));
         text.icon(icon, ICON_CENTRE - MenuChrome.ICON_SIZE * iconScale / 2, y + 6, iconScale, Tone.INFO);
