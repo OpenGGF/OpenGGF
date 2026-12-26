@@ -2097,6 +2097,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen = createMasterTitleScreen();
 			masterTitleScreen.initialize();
 			gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
+			if (window != null) com.openggf.game.crash.FatalExitReport.takeUnseen(PlatformRuntime.storage().crashReports())
+					.ifPresent(report -> masterTitleScreen.showPreviousExit(
+							com.openggf.game.crash.FatalExitReport.displayPath(report)));
 			if (developmentGame.isPresent() && launchDevelopmentGame(developmentGame.get())) {
 				return;
 			}
@@ -5461,6 +5464,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				System.setProperty("org.lwjgl.librarypath", libPath);
 			}
 		}
+		// Desktop only: a fault that ends the process saves a report the next launch shows.
+		com.openggf.game.crash.FatalExitReport.install(
+				PlatformRuntime.desktopHost().storage().crashReports(), Thread.currentThread());
 		run(PlatformRuntime.desktopHost());
 	}
 

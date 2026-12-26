@@ -2850,6 +2850,15 @@ public class MasterTitleScreen {
         selectErrorGame(gameId);
     }
 
+    /** The last session ended on a fault the crash page could not show; names its saved report. */
+    public void showPreviousExit(String reportLocation) {
+        errorPageTitle = UiMessages.text("hub.previous_exit.page_caps");
+        launchErrorTitle = UiMessages.text("hub.previous_exit.title_caps");
+        teamReduction = null;
+        launchErrorDetail = UiMessages.text("hub.previous_exit.detail", java.util.Map.of("report", reportLocation));
+        selectErrorGame(null);
+    }
+
     public void showTeamUnavailable(String gameId) {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = UiMessages.text("settings.value.unavailable");

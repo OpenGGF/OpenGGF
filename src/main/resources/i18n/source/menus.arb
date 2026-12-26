@@ -1371,6 +1371,23 @@
   "@hub.ui.back_caps": {
     "description": "OpenGGF host UI: hub.ui.back_caps. Translate the complete message; preserve named arguments."
   },
+  "hub.previous_exit.page_caps": "OPENGGF CLOSED",
+  "@hub.previous_exit.page_caps": {
+    "description": "Games menu page title on the launch after OpenGGF closed because of an error."
+  },
+  "hub.previous_exit.title_caps": "AFTER AN ERROR",
+  "@hub.previous_exit.title_caps": {
+    "description": "Headline on the games menu on the launch after OpenGGF closed because of an error."
+  },
+  "hub.previous_exit.detail": "OpenGGF closed after an error last time. A report was saved: {report}",
+  "@hub.previous_exit.detail": {
+    "description": "Detail on the launch after OpenGGF closed because of an error. {report} is the saved report file's path.",
+    "placeholders": {
+      "report": {
+        "type": "String"
+      }
+    }
+  },
   "hub.mod_fault.page_caps": "MOD STOPPED",
   "@hub.mod_fault.page_caps": {
     "description": "Games menu page title shown after a mod's code failed during play and the engine turned the mod off."

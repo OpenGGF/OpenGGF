@@ -6,6 +6,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **When OpenGGF closes after an error, the next launch says so.** On Windows,
+  Linux and macOS, an error the crash page cannot show (running out of memory, a
+  stack overflow, or a second error while the crash page is open) used to close
+  the game with no message and no file. It now saves a crash report in
+  `crash-reports/` first, and the games menu names the report the next time you
+  start OpenGGF. Quitting normally or ending the process does not count.
 - **Sonic 2 with a borrowed game:** the first title screen demo and **2 PLAYER VS**
   no longer crash when **Borrow from** is set. The demo starts by itself if you
   leave the title screen alone, so waiting there was enough to crash 0.8. These
