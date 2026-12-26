@@ -47,9 +47,8 @@ public final class SessionSaveRequests {
 
     /** Waits for in-game saves still queued on the save-writer thread; for shutdown. */
     public static synchronized void flushPendingSaves() {
-        if (saveManager != null) {
-            saveManager.flushPendingWrites();
-        }
+        // Competition and CD can queue writes before any campaign creates our cached manager.
+        SaveManager.drainWriter();
     }
 
     private static synchronized SaveManager currentSaveManager() {
