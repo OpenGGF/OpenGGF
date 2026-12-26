@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Display settings** survive a restart when you also change the object
+  slot limit. The debug shortcuts panel no longer grows every frame.
+
 - **Read errors** when loading a bonus stage or credits demo now reach the
   error screen instead of leaving the game stuck in a fade.
 
