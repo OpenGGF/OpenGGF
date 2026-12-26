@@ -8,6 +8,7 @@ final class RaceScreen extends RealFestivalScreen {
     RaceScreen(FestivalSystem sys,Festival festival) { super(sys,festival); }
     String activity() { return "race"; }
     void result(ActResult result) {
+        if (result.reason() != com.openggf.game.ActExit.COMPLETED) { leave(); return; }
         int place=value(result,"place"),ticks=value(result,"ticks");
         var lines=new ArrayList<String>();
         lines.add(shell.t("fest.race.place_time", java.util.Map.of("place", ordinalLocal(place), "time", clock(ticks))));
