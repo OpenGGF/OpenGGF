@@ -1808,7 +1808,7 @@
   "tech.hazard.info": "Los peligros drenan un 20 % más despacio",
   "@tech.hazard.info": {
     "x-openggf": {
-      "sourceHash": "87f5fb7cdb1f81b17c5102eb5eb5a19a595e67962c53344f815216ec94ae6356",
+      "sourceHash": "a1558f2f6cdea1e1e4a5144cd47b8660ffec02dde1c046a2d2564dabd750ca01",
       "origin": "gemini-4-neon",
       "reviewed": false
     }
@@ -1840,7 +1840,7 @@
   "tech.cooler.info": "El láser se calienta un 22 % menos",
   "@tech.cooler.info": {
     "x-openggf": {
-      "sourceHash": "7dcb1bcbce7668beb718e6422fa14c757f0ea8c2614438911632fc7b8f135179",
+      "sourceHash": "2cbd792c7fdd7a7797b0a9e622af39b0ea444f110f9d635d09482fa7b147cad2",
       "origin": "gemini-4-neon",
       "reviewed": false
     }
