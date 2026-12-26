@@ -170,4 +170,32 @@ class DefinitionsTest {
         begin.invoke(stage);
         assertEquals(900, stage.eliteTimer);
     }
+
+    @Test void killingTheBossClearsAnEliteHitInTheSameFrame() throws Exception {
+        var stage = new Stage(Stage.spawnAt(100, 200));
+        var enemy = new Enemy(Enemy.spawnAt(100, 200, Species.COCONUTS, true), 10);
+        var run = new RunState();
+        var camera = new com.openggf.camera.Camera();
+        var manager = new com.openggf.level.objects.ObjectManager(List.of(), null, 0, null, null, null, camera, null) {
+            @Override public java.util.Collection<com.openggf.level.objects.ObjectInstance> getActiveObjects() {
+                return List.of(stage, enemy);
+            }
+        };
+        var defs = definitions();
+        ObjectServices services = (ObjectServices) Proxy.newProxyInstance(ObjectServices.class.getClassLoader(),
+                new Class<?>[]{ObjectServices.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "gameService" -> args[0] == RunState.class ? run : args[0] == Arena.class ? Arena.of(Stages.DEZ, 0) : defs;
+                    case "objectManager" -> manager;
+                    case "camera" -> camera;
+                    default -> method.getReturnType() == boolean.class ? false : null;
+                });
+        stage.setServices(services);
+        enemy.setServices(services);
+        assertFalse(enemy.hurt(1, 0));
+        assertTrue(enemy.alive());
+        stage.onBossBeaten();
+        assertFalse(enemy.alive());
+        assertEquals(1, run.kills);
+        assertEquals(0, run.elitesDefeated);
+    }
 }

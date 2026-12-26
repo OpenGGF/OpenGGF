@@ -878,7 +878,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         // Their rings are the prize; elite monitors and chests are not, or a crowd left to grow
         // before the boss falls would pay out a chest for every fourth elite in it.
         sweeping = true;
-        for (Enemy enemy : enemies()) enemy.hurt(99999, 0);
+        for (Enemy enemy : enemies()) enemy.hurtIgnoringFrames(99999);
         sweeping = false;
         boolean silverSonic = arena().stage() == Stages.DEZ && !finale;
         if (!silverSonic) services().audioManager().fadeOutMusic();
