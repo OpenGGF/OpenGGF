@@ -5978,6 +5978,10 @@
   "@menu.mods.discover.keep": {
     "description": "Discover. Removal keeps saved progress."
   },
+  "menu.mods.discover.downloading": "Downloading...",
+  "@menu.mods.discover.downloading": {
+    "description": "Discover. Progress while a mod or update is downloading, before the package is checked."
+  },
   "menu.mods.discover.title": "Discover",
   "@menu.mods.discover.title": {
     "description": "Action and page title for browsing the mods that ship with this build."

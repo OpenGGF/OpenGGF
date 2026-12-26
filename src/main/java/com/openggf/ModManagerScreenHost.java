@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
 import com.openggf.control.TouchMenuPointer;
 import com.openggf.graphics.PixelFont;
@@ -175,6 +176,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     @Override public void close() {
         if (screen != null) screen.close();
     }
+    @Override public boolean showingCover() { return screen != null && screen.showingCover(); }
     @Override public Image screenshot() { return screen == null ? null : screen.screenshot(); }
     @Override public String reloadSelection() { return screen == null ? null : screen.reloadSelection(); }
     @Override public void focusInstalled(String id) {
@@ -241,6 +243,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         String horizontalKey = MenuChrome.horizontalKey(input);
         String verticalKey = MenuChrome.verticalKey(input);
         int swipe = TouchMenuPointer.horizontalSwipe(input);
+        boolean touch = InputHandlerInternalAccess.touchPresentation(input);
         boolean controllerInput = MenuInput.controller(input);
 
         return new ModManagerScreen.MenuInput() {
@@ -259,6 +262,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
             @Override public String directionLabel() { return directionLabel; }
             @Override public String horizontalKey() { return horizontalKey; }
             @Override public String verticalKey() { return verticalKey; }
+            @Override public boolean touch() { return touch; }
             @Override public int horizontalSwipe() { return swipe; }
             @Override public boolean controller() { return controllerInput; }
             @Override public int pointerX() { return pointer.x(); }

@@ -274,18 +274,17 @@ public final class BundledModSource implements AutoCloseable {
         Objects.requireNonNull(limits, "limits");
         if (deferred.isEmpty() || ids.isEmpty()) return List.of();
         List<ModCatalogEntry> materialized = new ArrayList<>();
-        List<DeferredEntry> remaining = new ArrayList<>(deferred.size());
-        for (DeferredEntry item : deferred) {
+        var iterator = deferred.iterator();
+        while (iterator.hasNext()) {
+            DeferredEntry item = iterator.next();
             if (!ids.contains(item.entry().id())) {
-                remaining.add(item);
                 continue;
             }
             ModCatalogEntry entry = materializeOne(item, limits);
+            iterator.remove();
             entries.add(entry);
             materialized.add(entry);
         }
-        deferred.clear();
-        deferred.addAll(remaining);
         return List.copyOf(materialized);
     }
 
@@ -293,13 +292,15 @@ public final class BundledModSource implements AutoCloseable {
     public synchronized List<ModCatalogEntry> materializeDeferred(ModInputLimits limits) {
         Objects.requireNonNull(limits, "limits");
         if (deferred.isEmpty()) return List.of();
-        List<ModCatalogEntry> materialized = new ArrayList<>(deferred.size());
-        for (DeferredEntry item : deferred) {
+        List<ModCatalogEntry> materialized = new ArrayList<>();
+        var iterator = deferred.iterator();
+        while (iterator.hasNext()) {
+            DeferredEntry item = iterator.next();
             ModCatalogEntry entry = materializeOne(item, limits);
+            iterator.remove();
             entries.add(entry);
             materialized.add(entry);
         }
-        deferred.clear();
         return List.copyOf(materialized);
     }
 

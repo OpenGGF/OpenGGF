@@ -1608,7 +1608,9 @@ public class MasterTitleScreen {
             modScreenshot = next;
         }
         int height = MenuStyle.footerTop() - 34 - Math.max(30, MenuChrome.compactLineHeight() + 17);
-        PreviewLayout layout = cardLogoLayout(next.width(), next.height(), 21, 34, SCREEN_W - 42, height);
+        PreviewLayout layout = modManagerScreen.showingCover()
+                ? cardLogoLayout(next.width(), next.height(), 13, 40, 104, 60)
+                : cardLogoLayout(next.width(), next.height(), 21, 34, SCREEN_W - 42, height);
         renderer.drawTexture(modScreenshotTexture, layout.x(), layout.y(), layout.width(), layout.height());
     }
 
@@ -3466,6 +3468,7 @@ public class MasterTitleScreen {
 
     public interface ModManagerView {
         default void close() { }
+        default boolean showingCover() { return false; }
         default Image screenshot() { return null; }
         default String reloadSelection() { return null; }
         default void focusInstalled(String id) { }

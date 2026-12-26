@@ -561,6 +561,78 @@ class TestBundledModBoot {
         assertEquals("Deferred English", rowById(screen, "deferred-mod").label());
     }
 
+    @Test void materializeDeferredRemovesEachEntryIncrementallySoPartialFailureRetryDoesNotDuplicate() throws Exception {
+        byte[] firstJar = modJarWithCatalog("alpha-mod", "1.0.0", "Alpha", "Alpha DE");
+        byte[] secondJar = modJarWithCatalog("beta-mod", "1.0.0", "Beta", "Beta DE");
+        Path classpath = Files.createTempDirectory(temp, "engine-partial-");
+        Path manifestPath = classpath.resolve(BundledModManifest.RESOURCE);
+        Files.createDirectories(manifestPath.getParent());
+        Files.write(manifestPath, new BundledModManifest(List.of(
+                new BundledModManifest.Entry("alpha-mod", SemanticVersion.parse("1.0.0"),
+                        "alpha-mod-1.0.0.jar", sha256(firstJar), firstJar.length, false),
+                new BundledModManifest.Entry("beta-mod", SemanticVersion.parse("1.0.0"),
+                        "beta-mod-1.0.0.jar", sha256(secondJar), secondJar.length, false))).toJson());
+        Path emb1 = classpath.resolve(BundledModManifest.EMBEDDED_PREFIX + "alpha-mod-1.0.0.jar");
+        Path emb2 = classpath.resolve(BundledModManifest.EMBEDDED_PREFIX + "beta-mod-1.0.0.jar");
+        Files.createDirectories(emb1.getParent());
+        Files.write(emb1, firstJar);
+        Files.write(emb2, secondJar);
+
+        var failOnce = new AtomicBoolean(true);
+        URL realBeta = emb2.toUri().toURL();
+        URL flakyBeta = URL.of(java.net.URI.create("flaky:///beta-mod-1.0.0.jar"), new java.net.URLStreamHandler() {
+            @Override protected java.net.URLConnection openConnection(URL u) throws IOException {
+                if (failOnce.compareAndSet(true, false)) {
+                    throw new IllegalStateException("transient stream failure");
+                }
+                return realBeta.openConnection();
+            }
+        });
+        URLClassLoader baseLoader = new URLClassLoader(new URL[]{classpath.toUri().toURL()}, null);
+        opened.add(baseLoader);
+        ClassLoader flakyLoader = new ClassLoader(baseLoader) {
+            @Override public URL getResource(String name) {
+                if ((BundledModManifest.EMBEDDED_PREFIX + "beta-mod-1.0.0.jar").equals(name)) {
+                    return flakyBeta;
+                }
+                return super.getResource(name);
+            }
+        };
+
+        // First test materializeDeferred(): alpha succeeds, beta throws once, retry finishes beta without duplicating alpha.
+        try (BundledModSource source = BundledModSource.openDeferred(
+                flakyLoader, Optional.empty(), temp.resolve("cache-partial-all"),
+                ModInputLimits.production(), java.util.Set.of(), java.util.Set.of())) {
+            assertEquals(java.util.Set.of("alpha-mod", "beta-mod"), source.deferredIds());
+            assertThrows(IllegalStateException.class, () -> source.materializeDeferred(ModInputLimits.production()));
+            assertEquals(java.util.Set.of("beta-mod"), source.deferredIds(),
+                    "alpha-mod must be removed from deferred immediately after it materialized");
+            assertEquals(1, source.entries().size());
+
+            source.materializeDeferred(ModInputLimits.production());
+            assertFalse(source.hasDeferred());
+            assertEquals(List.of("alpha-mod", "beta-mod"), source.entries().stream()
+                    .map(e -> ((ModDescriptor) e).manifest().id()).toList(),
+                    "retry must not duplicate already-materialized entries");
+        }
+
+        // Same incremental guarantee for materializeDeferredIds().
+        failOnce.set(true);
+        try (BundledModSource source = BundledModSource.openDeferred(
+                flakyLoader, Optional.empty(), temp.resolve("cache-partial-ids"),
+                ModInputLimits.production(), java.util.Set.of(), java.util.Set.of())) {
+            assertThrows(IllegalStateException.class, () -> source.materializeDeferredIds(
+                    java.util.Set.of("alpha-mod", "beta-mod"), ModInputLimits.production()));
+            assertEquals(java.util.Set.of("beta-mod"), source.deferredIds());
+            assertEquals(1, source.entries().size());
+
+            source.materializeDeferredIds(java.util.Set.of("alpha-mod", "beta-mod"), ModInputLimits.production());
+            assertFalse(source.hasDeferred());
+            assertEquals(List.of("alpha-mod", "beta-mod"), source.entries().stream()
+                    .map(e -> ((ModDescriptor) e).manifest().id()).toList());
+        }
+    }
+
     private ModSubsystem bootDeferredPair(Path mods, Path cache, byte[] firstJar, boolean firstEnabled,
                                           byte[] secondJar, boolean secondEnabled) throws IOException {
         Path classpath = Files.createTempDirectory(temp, "engine-pair-");

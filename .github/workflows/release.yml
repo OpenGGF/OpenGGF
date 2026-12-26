@@ -476,10 +476,10 @@ jobs:
                   manifest = archive.read("META-INF/MANIFEST.MF").decode("utf-8", errors="replace")
               except KeyError:
                   fail(f"{jar} is missing META-INF/MANIFEST.MF")
-          if "Main-Class: com.openggf.Engine" not in manifest:
-              fail(f"{jar} manifest does not bootstrap com.openggf.Engine")
-          with zipfile.ZipFile(jar) as archive:
               jar_names = set(archive.namelist())
+          if ("Main-Class: com.openggf.JarLauncher" not in manifest.splitlines()
+                  or "com/openggf/JarLauncher.class" not in jar_names):
+              fail(f"{jar} is missing the Java version launcher")
           missing_notices = sorted(LICENCE_FILES_IN_JAR - jar_names)
           if missing_notices:
               fail(f"{jar} is missing licence notices: {', '.join(missing_notices)}")
@@ -595,10 +595,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Java 25
+      - name: Set up Java 8 for the launcher check and Java 25 for the build
         uses: actions/setup-java@v6
         with:
-          java-version: '25'
+          java-version: |
+            8
+            25
           distribution: 'temurin'
           cache: maven
       - name: Create Maven temp directory
@@ -659,6 +661,7 @@ jobs:
           python3 - <<'PY'
           import re
           import os
+          import subprocess
           import sys
           import zipfile
           from pathlib import Path
@@ -684,8 +687,13 @@ jobs:
                   manifest = archive.read("META-INF/MANIFEST.MF").decode("utf-8", errors="replace")
               except KeyError:
                   fail(f"{jar} is missing META-INF/MANIFEST.MF")
-          if "Main-Class: com.openggf.Engine" not in manifest:
-              fail(f"{jar} manifest does not bootstrap com.openggf.Engine")
+          for entry in ("Main-Class: com.openggf.JarLauncher", "Multi-Release: true",
+                        "Enable-Native-Access: ALL-UNNAMED"):
+              if entry not in manifest.splitlines():
+                  fail(f"{jar} manifest is missing {entry}")
+          for name in ("com/openggf/JarLauncher$UpgradeDialog.class", "com/openggf/Engine.class"):
+              if name not in names:
+                  fail(f"{jar} is missing {name}")
           licence_files = {"LICENSE", "LICENSES/LGPL-2.1.txt", "LICENSES/OpenGGF-Mod-Exception.txt", "LICENSES/OpenGGF-Mods-MIT.txt", "NOTICE.md", "CREDITS.md"}
           missing_notices = sorted(f"META-INF/openggf/{name}" for name in licence_files
                                    if f"META-INF/openggf/{name}" not in names)
@@ -751,6 +759,14 @@ jobs:
           stable_name = "OpenGGF-universal-all-mods.jar" if all_mods else "OpenGGF-universal.jar"
           stable_jar = distribution_root / stable_name
           stable_jar.write_bytes(jar.read_bytes())
+          # An old VM must reach the instructions before it attempts to load Engine.
+          java8 = Path(os.environ["JAVA_HOME_8_X64"]) / "bin/java"
+          result = subprocess.run([java8, "-Djava.awt.headless=true", "-jar", stable_jar],
+                                  capture_output=True, text=True, timeout=30)
+          if (result.returncode != 1 or "Java 8" not in result.stderr or "Java 25" not in result.stderr
+                  or "https://adoptium.net/temurin/releases/?version=25" not in result.stderr
+                  or "Exception" in result.stderr):
+              fail(f"{stable_jar} did not explain the Java upgrade on Java 8: {result.stderr}")
           print(f"Smoke validated universal JVM jar for version {version}: {stable_jar}")
           PY
 
