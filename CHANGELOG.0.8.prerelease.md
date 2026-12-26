@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Recording** skips invalid PATH entries when looking for FFmpeg at
+  startup. If the encoder stops taking frames during live recording,
+  the game stops recording instead of waiting indefinitely.
+- **Pausing on Android** waits for competition and Sonic CD saves even
+  if you have not opened a campaign slot yet.
 - **Leaving a bonus stage** during its title card no longer carries the
   pending bonus into the next game. Switching to a solo custom character
   also clears followers left over from the previous team.
