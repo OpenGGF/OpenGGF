@@ -247,4 +247,23 @@ class GenerationTest {
         assertEquals("", game.player.graveCargo);
         assertEquals(Long.MIN_VALUE, game.player.graveSystem);
     }
+
+    @Test void selectingRegeneratedCurrentSystemCannotSpendAWarpCell() throws Exception {
+        Game g = new ArtFixture().game();
+        g.newExpedition(42, 1, null);
+        g.player.cargo.add(eggsky.game.Catalog.WARP_CELL, 1);
+        var home = g.system();
+        var map = new eggsky.space.GalaxyMode(null);
+        g.setMode(map);
+        for (int i = 100; i < 10100; i++) g.galaxy.system(i, 120);
+        var regenerated = g.galaxy.system(home.id);
+        assertNotSame(home, regenerated);
+        var selected = map.getClass().getDeclaredField("selected");
+        selected.setAccessible(true);
+        selected.set(map, regenerated);
+        var warp = map.getClass().getDeclaredMethod("warp", Game.class);
+        warp.setAccessible(true);
+        warp.invoke(map, g);
+        assertEquals(1, g.player.cargo.count(eggsky.game.Catalog.WARP_CELL));
+    }
 }
