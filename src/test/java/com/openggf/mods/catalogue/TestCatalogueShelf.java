@@ -1,6 +1,13 @@
 package com.openggf.mods.catalogue;
 
+import com.openggf.graphics.PixelFont;
 import com.openggf.mods.DefaultModRepositoryScanner;
+import com.openggf.mods.EffectiveModCatalog;
+import com.openggf.mods.ModCatalog;
+import com.openggf.mods.ModRuntimeFindingStore;
+import com.openggf.mods.PendingModStateEditor;
+import com.openggf.mods.ui.ModManagerScreen;
+import com.openggf.mods.ui.ModManagerScreen.MenuInput;
 import com.openggf.mods.InvalidModEntry;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModState;
@@ -46,6 +53,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -200,6 +209,60 @@ class TestCatalogueShelf {
 
     private void enable() throws IOException {
         new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(ID, true, 0))));
+    }
+
+    @Test void getCanInstallWhileTheOpeningRefreshIsStillDownloading() throws Exception {
+        var downloading = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var source = new CatalogueSource() {
+            private int signatures;
+
+            @Override public InputStream open(String name, long limit) throws IOException {
+                var response = TestCatalogueShelf.this.open(name, limit);
+                if (CatalogueVerifier.SIGNATURE.equals(name) && ++signatures == 2) {
+                    downloading.countDown();
+                    try {
+                        if (!release.await(15, TimeUnit.SECONDS)) throw new IOException("Test feed timed out");
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new IOException(interrupted);
+                    }
+                }
+                return response;
+            }
+        };
+        var store = new CatalogueShelf(client(now, BUILD, "java", Set.of(), source), null, mods,
+                game -> true, Set.of());
+        assertEquals(State.AVAILABLE, only(store.refresh(new Transfer())).state());
+        var catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
+        var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(), new ModStateStore(mods));
+        var screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), null);
+        screen.connectShelf(store, null, new PixelFont(), () -> { throw new AssertionError("Unexpected import"); });
+        MenuInput accept = new MenuInput() {
+            @Override public boolean menuAccept() { return true; }
+        };
+        try {
+            screen.update(accept); // Discover
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            do {
+                screen.update(MenuInput.NEUTRAL);
+            } while (!downloading.await(5, TimeUnit.MILLISECONDS) && System.nanoTime() < deadline);
+            assertEquals(0, downloading.getCount(), "Opening refresh did not reach the signed list");
+            screen.update(accept); // Details from the cache
+            screen.update(MenuInput.NEUTRAL);
+            screen.update(accept); // Get
+            deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (screen.reloadSelection() == null && System.nanoTime() < deadline) {
+                screen.update(MenuInput.NEUTRAL);
+                Thread.sleep(5);
+            }
+            assertEquals(ID, screen.reloadSelection());
+            assertTrue(screen.consumeActivationRequested());
+            assertEquals(State.INSTALLED, only(store.current()).state());
+        } finally {
+            release.countDown();
+            screen.close();
+        }
     }
 
     @Test void installsSwitchedOffThenUpdatesKeepingTheChoiceAndRollsBackOffline() throws Exception {
