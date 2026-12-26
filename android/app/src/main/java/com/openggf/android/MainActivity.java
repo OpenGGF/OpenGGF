@@ -294,8 +294,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == ModPackagePicker.REQUEST) {
-            if (session != null) session.host.packages.finish(getApplication(),
+        if (request >= ModPackagePicker.FIRST_REQUEST && request <= 0xffff) {
+            if (session != null) session.host.packages.finish(request, getApplication(),
                     !crashed && result == RESULT_OK && data != null ? data.getData() : null);
             return;
         }

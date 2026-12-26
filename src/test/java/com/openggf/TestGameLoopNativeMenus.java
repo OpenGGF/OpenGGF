@@ -81,6 +81,36 @@ class TestGameLoopNativeMenus {
     }
 
     @Test
+    void touchBackFromDataSelectAndLevelSelectResetsProviderAndReturnsToTitle() {
+        var input = mock(InputHandler.class);
+        when(input.logical()).thenReturn(LogicalInputSnapshot.neutral());
+        var title = mock(TitleScreenProvider.class);
+        var dataSelect = mock(com.openggf.game.DataSelectProvider.class);
+        var levelSelect = mock(com.openggf.game.LevelSelectProvider.class);
+        var module = new DelegatingGameModule(new Sonic2GameModule(), "test:back-reset") {
+            @Override public TitleScreenProvider getTitleScreenProvider() { return title; }
+            @Override public com.openggf.game.DataSelectProvider getDataSelectProvider() { return dataSelect; }
+            @Override public com.openggf.game.LevelSelectProvider getLevelSelectProvider() { return levelSelect; }
+        };
+        SessionManager.openGameplaySession(module);
+        var loop = new GameLoop(input);
+        loop.setGameplayMode(TestEnvironment.activeGameplayMode());
+
+        loop.setGameMode(GameMode.DATA_SELECT);
+        loop.touchMenus.backFromTouchScreen();
+        var fade = loop.resolveFadeManager();
+        for (int frame = 0; frame < 60 && fade.isActive(); frame++) fade.update();
+        assertEquals(GameMode.TITLE_SCREEN, loop.getCurrentGameMode());
+        verify(dataSelect).reset();
+
+        loop.setGameMode(GameMode.LEVEL_SELECT);
+        loop.touchMenus.backFromTouchScreen();
+        for (int frame = 0; frame < 60 && fade.isActive(); frame++) fade.update();
+        assertEquals(GameMode.TITLE_SCREEN, loop.getCurrentGameMode());
+        verify(levelSelect).reset();
+    }
+
+    @Test
     void nativeSessionPublicationRebindsEngineDrawingAndLoopToTheSameNewManagers() throws Exception {
         var fixture = fixture(TitleScreenProvider.TitleScreenAction.OPTIONS,
                 mock(NativeTitleModeProvider.class));

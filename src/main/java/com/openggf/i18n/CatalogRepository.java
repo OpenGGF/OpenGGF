@@ -571,13 +571,18 @@ final class CatalogRepository {
     }
 
     private String negotiate(String requested) {
+        return negotiate(requested, availableTags);
+    }
+
+    static String negotiate(String requested, Collection<String> availableTags) {
         String tag;
         try { tag = canonicalTag(requested); } catch (IllegalArgumentException e) { return "en"; }
         if (tag.equals("en") || availableTags.contains(tag)) return tag;
         ULocale wanted = ULocale.forLanguageTag(tag);
+        String wantedScript = script(tag);
         List<ULocale> candidates = availableTags.stream()
                 .filter(candidate -> Locale.forLanguageTag(candidate).getLanguage().equals(wanted.getLanguage()))
-                .filter(candidate -> script(candidate).equals(script(tag)))
+                .filter(candidate -> script(candidate).equals(wantedScript))
                 .sorted().map(ULocale::forLanguageTag).toList();
         if (candidates.isEmpty()) return "en";
         return LocaleMatcher.builder().setSupportedULocales(candidates).build().getBestMatch(wanted).toLanguageTag();
@@ -593,7 +598,7 @@ final class CatalogRepository {
         return locale.toLanguageTag();
     }
 
-    private static String script(String tag) { return ULocale.addLikelySubtags(ULocale.forLanguageTag(tag)).getScript(); }
+    static String script(String tag) { return ULocale.addLikelySubtags(ULocale.forLanguageTag(tag)).getScript(); }
     String sourceHash(String id) {
         Source item = source.get(id);
         if (item == null) throw new IllegalArgumentException("Unknown message " + id);

@@ -90,9 +90,9 @@ public final class NativeReflectionAudit {
             System.out.println("PASS " + group + " reflection: " + entries.size() + " types");
         }
         if (!contract.required("samples").equals(NativeSaveCheck.exercise())) {
-            throw new IllegalStateException("Packaged saves differ from the Java build");
+            throw new IllegalStateException("Packaged saves or editor files differ from the Java build");
         }
-        System.out.println("PASS cartridge slot, CD backup RAM, editor formats 1-3 and control greeting");
+        System.out.println("PASS cartridge slot, CD backup RAM, editor formats 1-3, art import, campaign package and control greeting");
     }
 
     private static Class<?> resolve(JsonNode entry) throws ClassNotFoundException {

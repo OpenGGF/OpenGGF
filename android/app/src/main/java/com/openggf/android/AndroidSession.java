@@ -63,6 +63,8 @@ final class AndroidSession {
         // The process working directory is "/", so Time Attack keeps ghosts and identity in the
         // app's files folder (TimeAttackScene.DATA_DIR_PROPERTY). Set before any mod loads.
         System.setProperty("openggf.timeAttack.dataDir", host.storage().files().toString());
+        // AudioTrackDevice locks every call, so sound may run beside the drawing.
+        System.setProperty(Engine.AUDIO_THREAD_PROPERTY, "true");
         gamepads = new AndroidGamepads(application, ui);
     }
 

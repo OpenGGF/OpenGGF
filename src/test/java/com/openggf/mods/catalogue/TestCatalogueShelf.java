@@ -8,6 +8,7 @@ import com.openggf.mods.ModRuntimeFindingStore;
 import com.openggf.mods.PendingModStateEditor;
 import com.openggf.mods.ui.ModManagerScreen;
 import com.openggf.mods.ui.ModManagerScreen.MenuInput;
+import com.openggf.mods.EffectiveCatalogBuilder;
 import com.openggf.mods.InvalidModEntry;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModState;
@@ -38,7 +39,9 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -55,6 +58,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -66,6 +70,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class TestCatalogueShelf {
     private static final String ID = "sample-game", ENGINE = "0.8.20270110";
@@ -448,11 +453,51 @@ class TestCatalogueShelf {
         assertInstanceOf(InvalidModEntry.class, nextStart.scanInstalled(Set.of()).getFirst());
     }
 
-    @Test void aFileWhichCannotBeReplacedAsksToCloseOtherPrograms() throws Exception {
-        // Windows refuses to replace an open file, as Linux refuses to replace a folder with something in it.
-        Path open = Files.createDirectories(temp.resolve("open.jar/content")).getParent();
-        Path pending = Files.write(temp.resolve("pending"), new byte[1]);
-        fails(Failure.BUSY, () -> CatalogueStore.replace(pending, open));
+    @Test void showingTheShelfAgainVerifiesNoSignatureHoweverManyListsAreInUse() throws Exception {
+        for (int i = 1; i <= 6; i++) {
+            publish(i, pack("mod-" + i, 1, "s3k", Kind.GAME, ""), List.of());
+            var offers = shelf.refresh(new Transfer()).entries();
+            shelf.install(offers.stream().filter(item -> item.state() == State.AVAILABLE).findFirst().orElseThrow(), new Transfer());
+        }
+        try (var files = Files.list(state)) {
+            assertEquals(6, files.filter(path -> path.toString().endsWith(".receipt")).count());
+        }
+        var verified = new AtomicInteger();
+        var counted = new CatalogueVerifier(counting(list, verified), counting(code, verified), state);
+        shelf = new CatalogueShelf(new CatalogueClient(state, this::open, counted, Clock.fixed(now, ZoneOffset.UTC),
+                Set.of(), true, new CatalogueDevice(BUILD, "java")), null, mods, game -> true, Set.of());
+        assertEquals(6, shelf.current().entries().size());
+        assertEquals(12, verified.get(), "each list and its one mod, once");
+        assertEquals(6, shelf.current().entries().size());
+        shelf.screenshot(cover, new Transfer());
+        assertEquals(12, verified.get());
+    }
+
+    private static CatalogueVerifier.Key counting(KeyPair key, AtomicInteger count) {
+        var real = CatalogueVerifier.ed25519(key.getPublic());
+        return (bytes, signature) -> {
+            count.incrementAndGet();
+            return real.verify(bytes, signature);
+        };
+    }
+
+    @Test void onlyWindowsRefusingAnOpenFileAsksToCloseOtherPrograms() throws Exception {
+        Path folder = Files.createDirectories(temp.resolve("folder"));
+        Path target = Files.write(folder.resolve("target"), new byte[1]);
+        Path pending = Files.write(folder.resolve("pending"), new byte[2]);
+        assumeTrue(folder.toFile().setWritable(false) && !Files.isWritable(folder), "needs a folder it cannot change");
+        try {
+            // This Linux refusal is the same exception Windows gives for an open file.
+            fails(Failure.BUSY, () -> CatalogueStore.replace(pending, target, true));
+            assertThrows(AccessDeniedException.class, () -> CatalogueStore.replace(pending, target, false));
+            assertTrue(target.toFile().setWritable(false));
+            assertThrows(AccessDeniedException.class, () -> CatalogueStore.replace(pending, target, true), "read-only file");
+        } finally {
+            folder.toFile().setWritable(true);
+        }
+        Files.delete(pending);
+        assertThrows(NoSuchFileException.class, () -> CatalogueStore.replace(pending, target, true));
+        assertEquals(1, Files.size(target));
     }
 
     @Test void aCancelledBrokenOrForgedDownloadChangesNothing() throws Exception {
@@ -512,5 +557,41 @@ class TestCatalogueShelf {
         assertEquals("linux", CatalogueDevice.platform("Substrate VM", true, "Linux"));
         assertEquals(new SemanticVersion(0, 0, 0), CatalogueDevice.engine("dev"));
         assertTrue(CatalogueDevice.current().engine().compareTo(new SemanticVersion(0, 8, 0)) > 0);
+    }
+
+    @Test void switchedOffOfficialCodePackNeverClaimsNoCodeAndRefusesTamperedJarOnReload() throws Exception {
+        installFirst();
+        CatalogueClient bootClient = client(now, BUILD, "java", Set.of(), this::open);
+
+        // Light boot scan for a switched-off official pack never claims "no code".
+        var lightEntries = bootClient.scanInstalled(Set.of());
+        assertEquals(1, lightEntries.size());
+        ModDescriptor light = assertInstanceOf(ModDescriptor.class, lightEntries.getFirst());
+        assertEquals(ID, light.manifest().id());
+        assertTrue(light.containsCode(), "Light scan of an official code pack must not claim containsCode=false");
+
+        // Light boot scan still enforces device.runs(signed, release) before opening the package.
+        CatalogueClient olderEngine = client(now, SemanticVersion.parse("0.8.0"), "java", Set.of(), this::open);
+        var refusedLight = olderEngine.scanInstalled(Set.of());
+        assertEquals(1, refusedLight.size());
+        assertInstanceOf(InvalidModEntry.class, refusedLight.getFirst());
+
+        // Switch the mod on, tamper one byte in place (same file size), and reload.
+        Path jar = state.resolve(first.release().fileName());
+        byte[] tampered = Files.readAllBytes(jar);
+        tampered[tampered.length / 2] ^= 0x5A;
+        Files.write(jar, tampered);
+        assertEquals(first.release().size(), Files.size(jar));
+
+        ModState enabled = new ModState(ModState.CURRENT_FORMAT_VERSION,
+                List.of(new ModState.Entry(ID, true, 0, true, first.release().sha256())));
+        new ModStateStore(mods).save(enabled);
+
+        var reloaded = bootClient.scanInstalled(Set.of(ID));
+        assertEquals(1, reloaded.size());
+        assertInstanceOf(InvalidModEntry.class, reloaded.getFirst());
+        assertTrue(new EffectiveCatalogBuilder().build(reloaded, enabled).effective().orderedEnabled().isEmpty(),
+                "Tampered official code pack must never enter the effective catalog or load classes");
+        assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
     }
 }

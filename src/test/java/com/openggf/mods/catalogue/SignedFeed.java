@@ -54,8 +54,7 @@ public final class SignedFeed implements AutoCloseable {
                     sign(code, Official.statement(release, "0.8.1", Map.of())))));
             Files.copy(jar, directory.resolve("packages").resolve(release.fileName()));
         }
-        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, ++revision, Instant.now().plusSeconds(3600)
-                .truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString(), releases, List.of(), List.of(), details).encode();
+        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, ++revision, soon(), releases, List.of(), List.of(), details).encode();
         Files.write(directory.resolve(CatalogueVerifier.INDEX), json);
         Files.write(directory.resolve(CatalogueVerifier.SIGNATURE), sign(list, json));
     }
@@ -71,7 +70,30 @@ public final class SignedFeed implements AutoCloseable {
         return signer.sign();
     }
 
+    /** Fills the ordinary data feed too, with a key of its own. */
+    public void publishData(Path... jars) throws Exception {
+        Path data = directory.resolveSibling(directory.getFileName() + "-data");
+        Files.createDirectories(data.resolve("packages"));
+        var key = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        var releases = new ArrayList<Release>();
+        for (Path jar : jars) {
+            try (var assets = ModAssetRoot.jar(jar.getParent(), jar)) { releases.add(CataloguePack.inspect(assets)); }
+            Files.copy(jar, data.resolve("packages").resolve(releases.getLast().fileName()));
+        }
+        byte[] json = new ModCatalogue(ModCatalogue.FORMAT, 1, soon(), releases, List.of()).encode();
+        Files.write(data.resolve(CatalogueVerifier.INDEX), json);
+        Files.write(data.resolve(CatalogueVerifier.SIGNATURE), sign(key, json));
+        System.setProperty(CatalogueClient.DIRECTORY_PROPERTY, data.toString());
+        System.setProperty(CatalogueClient.KEY_PROPERTY, encoded(key));
+    }
+
+    private static String soon() {
+        return Instant.now().plusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString();
+    }
+
     @Override public void close() {
+        System.clearProperty(CatalogueClient.DIRECTORY_PROPERTY);
+        System.clearProperty(CatalogueClient.KEY_PROPERTY);
         for (String name : SETTINGS) System.clearProperty("openggf.marketplace." + name);
     }
 }

@@ -23,7 +23,7 @@ import com.openggf.mods.marketplace.ModShelf.ShelfException;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.file.FileSystemException;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -54,7 +54,7 @@ final class CatalogueStore {
     /** What this start found, so showing the shelf again does not read unchanged packages again. */
     private final Map<Release, Found> found = new HashMap<>();
 
-    private record Found(Stamp stamp, ModCatalogEntry entry) { }
+    private record Found(Stamp stamp, ModCatalogEntry entry, boolean read) { }
 
     CatalogueStore(Path state, CatalogueVerifier verifier, CatalogueDevice device) {
         this.device = device;
@@ -131,6 +131,12 @@ final class CatalogueStore {
         return Map.copyOf(result);
     }
 
+    Set<String> receipts() throws IOException {
+        var receipts = new HashSet<String>();
+        for (Copy copy : load().installed) receipts.add(copy.receipt);
+        return receipts;
+    }
+
     /**
      * No root JAR enumeration here, including on prelinked hosts. Never accept a bare local pointer.
      *
@@ -149,7 +155,7 @@ final class CatalogueStore {
         return check(reserved, null, true);
     }
 
-    private List<Checked> check(Set<String> reserved, Set<String> activeIds, boolean reuse) throws IOException {
+    private List<Checked> check(Set<String> reserved, Set<String> activeIds, boolean browsing) throws IOException {
         var library = load();
         found.keySet().retainAll(library.installed.stream().map(Copy::release).toList());
         if (library.installed.isEmpty()) return List.of();
@@ -175,11 +181,12 @@ final class CatalogueStore {
                     boolean active = activeIds == null || activeIds.contains(copy.release.id());
                     Path file = admit(copy, signed, floor);
                     var stamp = Stamp.of(file);
-                    var known = reuse ? found.get(copy.release) : null;
-                    if (known != null && known.stamp.equals(stamp)) entry = known.entry;
+                    var known = found.get(copy.release);
+                    if (known != null && known.stamp.equals(stamp) && (known.read || browsing || !active)) entry = known.entry;
                     else {
                         entry = active ? read(copy, file) : describe(copy.release, file);
-                        if (!Thread.currentThread().isInterrupted()) found.put(copy.release, new Found(stamp, entry));
+                        if (!Thread.currentThread().isInterrupted())
+                            found.put(copy.release, new Found(stamp, entry, active));
                     }
                 } catch (IOException | IllegalArgumentException invalid) {
                     entry = rejected(copy, invalid.getMessage());
@@ -302,7 +309,7 @@ final class CatalogueStore {
         checkFile(pending, release);
         var created = new HashSet<Path>();
         try {
-            if (repair) replace(pending, target);
+            if (repair) replace(pending, target, System.getProperty("os.name", "").startsWith("Windows"));
             else if (Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) {
                 Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE);
                 created.add(target);
@@ -321,12 +328,14 @@ final class CatalogueStore {
     }
 
     /** The game itself runs from a private copy, but Windows refuses while any program has this file open. */
-    static void replace(Path pending, Path target) throws IOException {
+    static void replace(Path pending, Path target, boolean windows) throws IOException {
         try {
             Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (FileSystemException open) {
+        } catch (AccessDeniedException refused) {
+            // The pending file was just written beside it, so only the file itself can be refused.
+            if (!windows || !target.toFile().canWrite()) throw refused;
             throw new ShelfException(Failure.BUSY, "Cannot replace " + target.getFileName()
-                    + " while another program has it open", 0, open);
+                    + " while another program has it open", 0, refused);
         }
     }
 

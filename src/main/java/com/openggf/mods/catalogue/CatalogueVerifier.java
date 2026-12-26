@@ -17,8 +17,9 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.time.Instant;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -38,7 +39,8 @@ public final class CatalogueVerifier {
     }
     private final Key key;
     private final Key codeKey;
-    private final LinkedHashMap<String, ModCatalogue> authenticated = new LinkedHashMap<>();
+    /** Lists which passed their signatures, by the digest of their receipt. */
+    private final Map<String, ModCatalogue> authenticated = new HashMap<>();
     private final Path state;
 
     /** Use one private, persistent state directory per catalogue, outside the distribution. */
@@ -112,9 +114,13 @@ public final class CatalogueVerifier {
      */
     Receipt imported(byte[] bytes, byte[] signature) throws IOException {
         ModCatalogue list = authenticate(bytes, signature);
+        return new Receipt(list, signed(bytes, signature));
+    }
+
+    private static byte[] signed(byte[] bytes, byte[] signature) {
         byte[] signed = Arrays.copyOf(signature, SIGNATURE_BYTES + bytes.length);
         System.arraycopy(bytes, 0, signed, SIGNATURE_BYTES, bytes.length);
-        return new Receipt(list, signed);
+        return signed;
     }
 
     void adopt(Receipt imported) throws IOException {
@@ -191,19 +197,22 @@ public final class CatalogueVerifier {
 
     /** Every page of the shelf reads these lists again, and an official list holds one signature per mod. */
     private synchronized ModCatalogue authenticate(byte[] bytes, byte[] signature) throws IOException {
-        String same = CatalogueFiles.sha256(signature) + CatalogueFiles.sha256(bytes);
-        ModCatalogue list = authenticated.get(same);
+        if (signature.length != SIGNATURE_BYTES) throw new IOException("Invalid catalogue signature");
+        String receipt = CatalogueFiles.sha256(signed(bytes, signature));
+        ModCatalogue list = authenticated.get(receipt);
         if (list == null) {
             list = verify(bytes, signature);
-            authenticated.put(same, list);
-            if (authenticated.size() > 4) authenticated.pollFirstEntry();
+            authenticated.put(receipt, list);
         }
         return list;
     }
 
+    /** Forgets every list except these receipts, which are the ones still in use. */
+    synchronized void retain(Set<String> receipts) { authenticated.keySet().retainAll(receipts); }
+
     private ModCatalogue verify(byte[] bytes, byte[] signature) throws IOException {
         try {
-            if (bytes.length > ModCatalogue.MAX_BYTES || signature.length != SIGNATURE_BYTES || !key.verify(bytes, signature))
+            if (bytes.length > ModCatalogue.MAX_BYTES || !key.verify(bytes, signature))
                 throw new IOException("Invalid catalogue signature");
         } catch (GeneralSecurityException failure) {
             throw new IOException("Cannot verify catalogue signature", failure);

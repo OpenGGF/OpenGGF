@@ -45,11 +45,11 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.logging.Logger;
 import java.util.stream.IntStream;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
@@ -62,6 +62,8 @@ import java.util.zip.Inflater;
  * its own codec workspace; positional file reads are safe to share.
  */
 public final class ChdHunkDecoder {
+    private static final Logger LOGGER = Logger.getLogger(ChdHunkDecoder.class.getName());
+
     /** One CD frame unit: 2352 sector bytes followed by 96 subcode bytes. */
     public static final int FRAME_BYTES = 2448;
     private static final int SECTOR_BYTES = 2352;
@@ -322,16 +324,29 @@ public final class ChdHunkDecoder {
             readInto(hunks[0], out[0]);
             return;
         }
-        try {
-            IntStream.range(0, count).parallel().forEach(i -> {
-                try {
-                    readInto(hunks[i], out[i]);
-                } catch (IOException failure) {
-                    throw new UncheckedIOException(failure);
-                }
-            });
-        } catch (UncheckedIOException failure) {
-            throw failure.getCause();
+        // Throwing out of a parallel stream can return while siblings still own the caller's
+        // buffers and native inflaters. Let each worker finish before the owner can reuse or close.
+        IOException[] failures = new IOException[count];
+        IntStream.range(0, count).parallel().forEach(i -> {
+            try {
+                readInto(hunks[i], out[i]);
+            } catch (IOException failure) {
+                failures[i] = failure;
+            }
+        });
+
+        // Re-read one isolated bad hunk on the calling thread. This goes through the same
+        // decoder and CRC checks. Never retry I/O errors (including cancellation) or a bad batch.
+        int retry = -1;
+        for (int i = 0; i < count; i++) {
+            if (failures[i] == null) continue;
+            if (!(failures[i] instanceof ChdFormatException)) throw failures[i];
+            if (retry >= 0) throw failures[retry];
+            retry = i;
+        }
+        if (retry >= 0) {
+            readInto(hunks[retry], out[retry]);
+            LOGGER.warning("CHD read succeeded on retry after " + failures[retry].getMessage());
         }
     }
 
@@ -420,12 +435,18 @@ public final class ChdHunkDecoder {
                 }
                 ByteBuffer input = workspace.compressedInput((int) length);
                 readInto(channel, fileSize, offset, input);
-                decompress(workspace, compressor, input.array(), (int) length, out);
+                try {
+                    decompress(workspace, compressor, input.array(), (int) length, out);
+                } catch (ChdFormatException failure) {
+                    throw new ChdFormatException("CHD hunk " + target + " (" + name(compressor) + "): "
+                            + failure.getMessage(), failure);
+                }
             } else {
                 throw new ChdFormatException("CHD map has invalid hunk type " + type);
             }
             if (Crc16.of(out, 0, hunkBytes) != crc) {
-                throw new ChdFormatException("CHD hunk " + target + " CRC mismatch");
+                String codec = type == NONE ? "uncompressed" : name(compressors[type]);
+                throw new ChdFormatException("CHD hunk " + target + " (" + codec + "): CRC mismatch");
             }
             return;
         }

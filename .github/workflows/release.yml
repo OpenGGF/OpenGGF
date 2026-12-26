@@ -641,7 +641,7 @@ jobs:
       - name: Build universal JVM jar with all first-party mods
         if: matrix.edition == 'all-mods'
         shell: bash
-        run: mvn -Dmse=off package -Puniversal-jar,all-builtin-mods -DskipTests -B -Dopenggf.multiplayer.channel=master
+        run: mvn -Dmse=off verify -Puniversal-jar,all-builtin-mods -DskipTests -B -Dopenggf.multiplayer.channel=master
 
       # Official rooms admit only a release that records one unchanged commit.
       - name: Check the recorded build identity

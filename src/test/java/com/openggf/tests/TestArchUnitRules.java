@@ -1118,6 +1118,26 @@ class TestArchUnitRules {
         assertTrue(violations.isEmpty(),"Native scan/selection ownership: " + String.join("\n",violations));
     }
 
+    /** pom.xml and the assembly leave these packages out of the engine jars, apart from the shared SDK classes. */
+    @ArchTest
+    static void engine_code_uses_only_classes_its_jar_carries(JavaClasses classes) {
+        String sdk = "com.openggf.tools.modsdk.";
+        var shared = com.openggf.tools.modsdk.ModSdkArtifactVerifier.SHARED_WITH_ENGINE;
+        java.util.function.Predicate<String> leftOut = name -> name.startsWith("com.openggf.tools.modtestkit.")
+                || name.startsWith("com.openggf.mods.testing.")
+                || name.startsWith(sdk) && shared.stream().noneMatch(type -> typeOrNested(name, sdk + type));
+        Set<String> violations = new TreeSet<>();
+        for (JavaClass origin : classes) {
+            if (leftOut.test(origin.getName())) continue;
+            for (Dependency dependency : origin.getDirectDependenciesFromSelf()) {
+                JavaClass target = dependency.getTargetClass();
+                String used = (target.isArray() ? target.getBaseComponentType() : target).getName();
+                if (leftOut.test(used)) violations.add(origin.getName() + " -> " + used);
+            }
+        }
+        assertTrue(violations.isEmpty(), "Missing from the packaged engine:\n" + String.join("\n", violations));
+    }
+
     @ArchTest
     static void editor_host_data_dependencies_use_only_explicit_owners(JavaClasses classes) {
         // Admitting these data edges grants neither general editor consumers nor
