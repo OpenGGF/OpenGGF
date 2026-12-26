@@ -20,18 +20,7 @@ import willitrun.world.Defs;
 class MapExitTest {
     @Test void aHitBeforeTheExitDoesNotBreakTheNextMapsSave() {
         Doom doom = new Doom(twoMaps(), Runs.resource("tables.bin"), Runs.resource("info.bin"), new Runs.MemoryStore());
-        doom.game.mode = Defs.SHAREWARE;
-        doom.ui = silent(Ui.class);
-        doom.renderer = silent(Renderer.class);
-        doom.sound = silent(Sound.class);
-        doom.materials = silent(Materials.class);
-        doom.actors = new Play(doom);
-        MapSpecials specials = new MapSpecials(doom);
-        doom.specials = specials;
-        Game game = new Game(doom, specials, 1);
-        doom.control = game;
-        game.newGame(2, 1, 1);
-        game.tic();
+        Game game = start(doom);
         var body = doom.game.console().mo;
         doom.actors.damage(body, null, body, 5);
         assertSame(body, doom.game.console().attacker);
@@ -74,5 +63,38 @@ class MapExitTest {
         }
         wad.putInt(8, wad.position()).put(index.array());
         return wad.array();
+    }
+
+    @Test void aDemoCannotOverwriteTheLastManualSave() {
+        var store = new Runs.MemoryStore();
+        Doom doom = new Doom(twoMaps(), Runs.resource("tables.bin"), Runs.resource("info.bin"), store);
+        Game game = start(doom);
+        game.saveGame(0, "PLAYER");
+        game.tic();
+        game.tic();
+        String slot = store.files.keySet().iterator().next();
+        byte[] original = store.files.get(slot).clone();
+        doom.game.console().health = 25;
+        byte save = (byte) (Defs.BT_SPECIAL | Defs.BTS_SAVEGAME);
+        game.resumeDemo(Demo.open(new byte[]{109,2,1,1,0,0,0,0,0,1,0,0,0, 0,0,0,save, 0,0,0,0}));
+        game.tic();
+        game.tic();
+        assertArrayEquals(original, store.files.get(slot));
+    }
+
+    private static Game start(Doom doom) {
+        doom.game.mode = Defs.SHAREWARE;
+        doom.ui = silent(Ui.class);
+        doom.renderer = silent(Renderer.class);
+        doom.sound = silent(Sound.class);
+        doom.materials = silent(Materials.class);
+        doom.actors = new Play(doom);
+        MapSpecials specials = new MapSpecials(doom);
+        doom.specials = specials;
+        Game game = new Game(doom, specials, 1);
+        doom.control = game;
+        game.newGame(2, 1, 1);
+        game.tic();
+        return game;
     }
 }

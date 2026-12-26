@@ -244,7 +244,7 @@ public final class Game implements GameControl {
                     else doom.sound.resume();
                 }
                 case Defs.BTS_SAVEGAME -> {
-                    if (saveDescription == null) break; // recorded in a demo
+                    if (g.demoPlayback || saveDescription == null) break; // recorded in a demo
                     saveSlot = (buttons & Defs.BTS_SAVEMASK) >> Defs.BTS_SAVESHIFT;
                     action = SAVE_GAME;
                 }

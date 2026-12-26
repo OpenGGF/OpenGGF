@@ -41,8 +41,12 @@ final class WadFinder {
     static WadFinder onThisComputer() {
         // As OpenGGF finds ROMs: the working directory is not reliable in its native builds.
         Path working = Path.of(System.getProperty("user.dir", ".")).toAbsolutePath().normalize();
-        String home = System.getenv().getOrDefault("XDG_DATA_HOME", System.getProperty("user.home", ".") + "/.local/share");
-        return new WadFinder(working, System.getenv(), List.of(Path.of(home, "games/doom"), Path.of("/usr/local/share/games/doom"),
+        return onThisComputer(working, Path.of(System.getProperty("user.home", ".")), System.getenv());
+    }
+
+    static WadFinder onThisComputer(Path working, Path userHome, Map<String, String> environment) {
+        String home = environment.getOrDefault("XDG_DATA_HOME", userHome.resolve(".local/share").toString());
+        return new WadFinder(working, environment, List.of(Path.of(home, "games/doom"), Path.of("/usr/local/share/games/doom"),
                 Path.of("/usr/local/share/doom"), Path.of("/usr/share/games/doom"), Path.of("/usr/share/doom")));
     }
 
