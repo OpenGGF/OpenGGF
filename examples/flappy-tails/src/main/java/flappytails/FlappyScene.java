@@ -263,7 +263,7 @@ public final class FlappyScene implements ModScene, DebuggableScene {
                 case RING -> effects.sparkle(ring, event.x(), event.y(), drift);
                 case ZONE_CLEAR -> {
                     int tier = Hud.medal(event.value());
-                    if (tier > Hud.medal(event.value() - 1) || event.value() % Zone.GATES == 0) {
+                    if (!r.practice && tier > Hud.medal(event.value() - 1)) {
                         medalTier = Math.max(1, Math.min(5, event.value() / Zone.GATES));
                         medalAt = screenTick;
                         ctx.audio().playSfx(Sounds.SFX_BIG_RING);

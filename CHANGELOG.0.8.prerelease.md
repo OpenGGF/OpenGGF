@@ -40,6 +40,7 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Flappy Tails** clears the Super Tails banner on restart and announces medals only when you earn a new tier outside practice.
 - **Sonic Survivors** clears enemies hit just before the boss falls, applies Elite Horde to the opening wave and shows the correct starting level bonus.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
 - **A mod that fails during play now says so.** When a mod's code fails and the

@@ -74,6 +74,21 @@ class PersistenceTest {
         assertEquals(false, field(field(scene, "run"), "practice"));
     }
 
+    @Test void medalToastOnlyOnNewNonPracticeTier() throws Exception {
+        var scene = new FlappyScene();
+        var ctx = context(new MemoryStorage());
+        for (boolean practice : new boolean[]{true, false}) {
+            var run = new Run(Mode.CLASSIC, 7919, 0, practice);
+            var pilot = new Autopilot();
+            int goal = practice ? 10 : 60;
+            for (int i = 0; i < 20000 && run.score() < goal; i++) run.tick(pilot.decide(run));
+            assertEquals(goal, run.score());
+            set(scene, "screenTick", 100L);
+            call(scene, "present", ctx, run);
+            assertNotEquals(100L, field(scene, "medalAt"));
+        }
+    }
+
     @Test void persistentFlappyWriteFailureKeepsDirtyProgressAndUsesBoundedRetries() throws Exception {
         MemoryStorage storage = new MemoryStorage(); storage.failures = Integer.MAX_VALUE;
         Object scene = scene("flappy-tails", "flappytails.FlappyScene"); SceneContext ctx = context(storage);
