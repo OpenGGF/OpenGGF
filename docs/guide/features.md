@@ -150,9 +150,10 @@ See the [audio system guide](contributing/audio-system.md).
 - **Live recording.** Press `Shift+O` to record the game view to a lossless video
   file with FFV1 video and FLAC audio. Recordings include rewinds. You can also take
   screenshots. See [capture](../../CONFIGURATION.md#capture).
-- **Input recordings.** Hold Shift and press your Record key (`debug.recording.recordKey`)
-  during a level. Select the game and choose **Playback** on the hub to replay
-  your input with fast-forward and desync checks.
+- **Input recordings.** Press `Shift+F9` during a level to record your input.
+  Record is F9 by default (`debug.recording.recordKey`). Press it alone to stop.
+  Select the game and choose **Playback** on the hub to replay your input
+  with fast-forward and desync checks.
 - **Offline capture tools.** These tools render a gameplay section or a trace replay
   to video without opening a window. See the `gameplay-capture` and `trace-capture`
   skills in `.agents/skills/`.

@@ -293,7 +293,7 @@ tests the factories themselves.
 
 Use the [level editor](../guide/creating/level-editor.md) before you write any code.
 
-1. Make a level and choose **Playtest from level start**.
+1. Make a level and press **F5** (**Playtest from level start**).
 2. Put the goal, `openggf:authored-goal`, where the act should end. The editor doesn't add one for you.
 3. Add your saved levels to **Campaign levels** in order, then choose **Export playable campaign**.
 

@@ -104,8 +104,9 @@ Our cartridge tests use these versions.
 | Sonic 3 & Knuckles | World, locked-on | `63522553` | `CFBF98C36C776677290A872547AC47C53D2761D6` |
 
 OpenGGF also recognises World REV00 for Sonic 1 and Sonic 2. For automatic
-discovery, keep cartridge images directly in the scan folder with a `.gen`,
-`.bin` or `.md` extension. The engine checks the contents. It also accepts
+discovery, keep cartridge images directly in the scan folder. Any file name
+works as long as it ends in `.gen`, `.bin` or `.md`. The engine checks the
+contents. It also accepts
 lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
 [ROM files](CONFIGURATION.md#rom-files).
 

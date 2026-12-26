@@ -937,8 +937,9 @@ capture:
   the published container and audio mux, just as they do for live recording.
 
 Both paths require `ffmpeg` on `PATH`; live media verification and inspection
-also use `ffprobe`. Live recording is separate from the Shift+Record
-`debug.recording.recordKey` input/movie recorder. Rewind is blocked while
+also use `ffprobe`. Live recording is separate from input recording.
+Use Shift with Record (F9 by default, `debug.recording.recordKey`) to
+start an input recording. Rewind is blocked while
 an input/movie recording is active, because its input log cannot represent
 rolling the world back. Stop that recording before rewinding.
 
@@ -1234,7 +1235,7 @@ The allowance and stage/life-loss controls are in Settings → Gameplay and are 
 | `PLAYBACK_FAST_RATE_KEY` | `debug.playback.fastRateKey` | key | `""` / unbound | Cycle playback rate (1x/2x/4x/8x). |
 | `PLAYBACK_RESET_TO_START_KEY` | `debug.playback.resetToStartKey` | key | `""` / unbound | Reset the BK2 cursor to `PLAYBACK_START_OFFSET_FRAME`. |
 | `PLAYBACK_START_OFFSET_FRAME` | `debug.playback.startOffsetFrame` | int | `0` | Starting frame offset for BK2 playback. |
-| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | key | See `config.yaml.example` | `Shift+Record` starts recording from a level or opens Playback for the selected game at the hub. Press Record alone to stop recording. |
+| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | key | `F9` | `Shift+F9` starts recording in a level or opens Playback at the hub by default. Press Record alone to stop recording. If Level select uses the same key, stopping takes priority. |
 | `TEST_MODE_ENABLED` | `debug.testMode.enabled` | bool | `false` | Open the common Playback browser locked to supported V5 traces and runs in `debug.testMode.catalogDir`, then play the selected trace in the live engine. Back or catalog cancellation/failure releases test mode; successful launch retains it. Dev-only. **When `true`, `DISPLAY_ASPECT` is always forced to `NATIVE_4_3` (320×224) regardless of its configured value** — trace replay and test-mode runs are parity-critical and must always run at 320×224. |
 | `TRACE_CATALOG_DIR` | `debug.testMode.catalogDir` | string | `"src/test/resources/traces"` | V5 trace/run directory scanned by the Playback browser, including automatic test mode. Resolved against `user.dir`. |
 | `TRACE_SHOW_DESYNC_GHOSTS` | `debug.traceRender.showDesyncGhosts` | bool | `true` | In Trace Test Mode and trace capture, render the desync ghost(s). |
@@ -1524,7 +1525,7 @@ The gamepad Back/Select/View button on the primary connected pad is a hardcoded 
 
 | `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. In campaign levels with the cartridge slow-motion cheat unlocked, both bindings enter the cartridge pause loop, where A exits to title, held B plays every other frame, C advances one frame, and Start resumes. |
 | `FRAME_STEP_KEY` | `debug.keys.frameStep` | `81` | Q | Advance one frame while paused. The gamepad right bumper (RB/R1) on the primary connected pad also steps a frame, unconditionally (not remappable). |
-| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | See `config.yaml.example` | — | `Shift+Record` starts recording or opens Playback. Press Record alone to stop recording. |
+| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | `298` | F9 | `Shift+F9` starts recording or opens Playback by default. Press Record alone to stop recording. |
 | `TRACE_REWIND_KEY` | `debug.traceRewind.key` | `82` | R | Hold during visual Trace Test Mode replay to rewind deterministic engine state in real time, including reverse audio presentation and restored fade snapshots. |
 | `LIVE_REWIND_KEY` | `rewind.liveKey` | `82` | R | Hold during live level play to rewind deterministic gameplay state when `LIVE_REWIND_ENABLED` is true, including reverse audio presentation and restored fade snapshots. The gamepad left bumper (L1/LB) on the primary connected pad also holds rewind, unconditionally (not remappable). |
 | `LIVE_REWIND_HALF_SPEED_KEY` | `rewind.liveHalfSpeedKey` | `341` | Left Ctrl | Modifier held together with the rewind key for half-speed rewind (one engine step every other frame; reverse audio plays slow-motion). The mirrored left/right variant of a modifier key also counts. Holding both speed modifiers cancels back to normal speed. |
@@ -1561,7 +1562,7 @@ music/menu cues continue; host pause retains the engine's silent presentation.
 | `NEXT_ZONE` | `debug.keys.nextZone` | `267` | PAGE_DOWN | Skip to the first act of the next zone. |
 | `DEBUG_MODE_KEY` | `debug.keys.debugMode` | `68` | D | Toggle free movement. Enable `DEBUG_VIEW_ENABLED` and select `"engine"` for `debug.flags.levelDebugMode` in games with native placement. The primary pad’s north button (Y/Triangle) has the same requirements and cannot be remapped. |
 | `DEBUG_LAST_CHECKPOINT_KEY` | `debug.keys.lastCheckpoint` | `67` | C | Reload at the furthest-right checkpoint, initializing destination events without losing a life. |
-| `LEVEL_SELECT_KEY` | `debug.keys.levelSelect` | See `config.yaml.example` | — | Open the level select screen at runtime. |
+| `LEVEL_SELECT_KEY` | `debug.keys.levelSelect` | `298` | F9 | Open the level select screen at runtime. |
 | `TEST` | `debug.keys.test` | `84` | T | Generic test button used during development. |
 | `AUDIO_FM_CORE_TOGGLE_KEY` | `debug.keys.fmCoreToggle` | `""` | *(unbound)* | Optional debug shortcut to flip `audio.fmCore` between `"fast"` and `"accurate"` live without restarting or overwriting `config.yaml` (requires `DEBUG_VIEW_ENABLED`; honours configured modifiers; suppressed in protected sessions). |
 
@@ -1586,8 +1587,8 @@ for the game-specific tools.
 | `SPECIAL_STAGE_KEY` | `debug.keys.specialStage` | `258` | Tab | Enter / exit Special Stage mode (debug). |
 | `SPECIAL_STAGE_COMPLETE_KEY` | `debug.keys.specialStageComplete` | `269` | End | Complete the current Special Stage and award the emerald. |
 | `SPECIAL_STAGE_FAIL_KEY` | `debug.keys.specialStageFail` | `261` | Delete | Fail the current Special Stage without awarding the emerald. |
-| `SPECIAL_STAGE_SPRITE_DEBUG_KEY` | `debug.keys.specialStageSpriteDebug` | See `config.yaml.example` | — | Toggle the Special Stage sprite debug viewer. |
-| `SPECIAL_STAGE_PLANE_DEBUG_KEY` | `debug.keys.specialStagePlaneDebug` | See `config.yaml.example` | — | Cycle Special Stage plane visibility debug modes. |
+| `SPECIAL_STAGE_SPRITE_DEBUG_KEY` | `debug.keys.specialStageSpriteDebug` | `301` | F12 | Toggle the Special Stage sprite debug viewer. |
+| `SPECIAL_STAGE_PLANE_DEBUG_KEY` | `debug.keys.specialStagePlaneDebug` | `292` | F3 | Cycle Special Stage plane visibility debug modes. |
 
 ---
 

@@ -39,8 +39,8 @@ differences use the supplied image's own data; other editions remain unverified.
 | Sonic 2 REV01 | World; CRC32 `7B905383`; SHA-1 `8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9` |
 | Sonic 3&K | World lock-on combined ROM; CRC32 `63522553`; SHA-1 `CFBF98C36C776677290A872547AC47C53D2761D6` |
 
-The cartridge scan checks `.gen`, `.bin` and `.md` files directly inside
-`roms.directory` (the working folder by default). The base name is up to you.
+Put cartridge images directly in `roms.directory` (the working folder by
+default). Any file name works as long as it ends in `.gen`, `.bin` or `.md`.
 For another extension, set the per-game file path.
 
 <details>
