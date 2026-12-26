@@ -470,7 +470,7 @@ public final class Battle {
                 events.add(new BattleEvent(BattleEvent.BUFF, hero, target, 0, ref, Element.NONE, false, actionKey, BattleEvent.STATUS_NONE));
             }
             case Kinds.TAUNT -> {
-                hero.taunt = skill.power + 1;
+                hero.taunt = skill.power;
                 hero.guarding = true;
                 TextRef ref = TextRef.of("battle.hero.taunt", "Knuckles plants his feet. \"Come on, hit me!\"");
                 events.add(new BattleEvent(BattleEvent.BUFF, hero, hero, 0, ref, Element.NONE, false, actionKey, BattleEvent.STATUS_NONE));
@@ -887,8 +887,7 @@ public final class Battle {
                 }
             }
         }
-        if (target.guarding) damage *= 0.5;
-        if (target.taunt > 0) damage *= 0.75;
+        if (target.guarding || target.taunt > 0) damage *= 0.5;
         int amount = Math.max(1, (int) Math.round(damage));
         target.hp = Math.max(0, target.hp - amount);
         String critSel = critical ? "yes" : "no";

@@ -44,6 +44,33 @@ class BattleTest {
     }
 
     @Test
+    void guardianHalvesThreeDamageWindowsIncludingTheFirst() {
+        Battle a = new Battle(party(44, 10, HeroId.KNUCKLES), List.of(EnemyKind.MOTOBUG), 3);
+        Battle b = new Battle(party(44, 10, HeroId.KNUCKLES), List.of(EnemyKind.MOTOBUG), 3);
+        for (Battle battle : List.of(a, b)) {
+            battle.start();
+            toHeroTurn(battle);
+            battle.submit(Command.guard());
+            toHeroTurn(battle);
+            assertEquals(HeroId.KNUCKLES, battle.actor().hero.id);
+        }
+        var stance = a.actor();
+        var normal = b.actor();
+        a.submit(Command.skill(Skill.GUARDIAN, null));
+        b.submit(Command.guard());
+        for (int i = 0; i < 4; i++) {
+            normal.guarding = i < 3;
+            assertEquals(i < 3, stance.taunt > 0);
+            assertEquals(b.strike(b.foes.getFirst(), normal, 40, Element.NONE, false),
+                    a.strike(a.foes.getFirst(), stance, 40, Element.NONE, false));
+            stance.hp = stance.maxHp;
+            normal.hp = normal.maxHp;
+            stance.startTurn();
+            normal.startTurn();
+        }
+    }
+
+    @Test
     void roundsAreOrderedBySpeed() {
         Battle battle = new Battle(party(2, 10), List.of(EnemyKind.YADRIN), 0);
         battle.start();
