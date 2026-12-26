@@ -60,11 +60,18 @@ final class SwapPacingPolicy {
         return largest;
     }
 
+    /** The longest recent swap wait: a held picture still has to pay for its swap before the next service. */
+    private long swapMarginNanos() {
+        long largest = 0;
+        for (int i = 0; i < count; i++) largest = Math.max(largest, waits[i]);
+        return largest;
+    }
+
     long presentDeadline(long tickDeadline, long nextTickDeadline, long now) {
         if (measurement().vrr() != VrrEngagement.ACTIVE) return now;
         long deadline = tickDeadline + workMarginNanos();
         // Never hold a service that is already late or spend the next tick's input/audio budget.
-        return now < deadline && deadline < nextTickDeadline ? deadline : now;
+        return now < deadline && deadline + swapMarginNanos() < nextTickDeadline ? deadline : now;
     }
 
     Measurement measurement() {

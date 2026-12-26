@@ -468,7 +468,8 @@ wait until its rational service deadline plus the largest tick-and-draw work
 sample from the last second. This empirical 100th percentile covers every recently
 observed cost. The runtime returns the hold deadline to the existing polling loop.
 Input polling and device service continue. The next iteration swaps without
-reserving another service. A deadline at or beyond the next tick is never held,
+reserving another service. The hold also leaves room for the longest swap wait in the
+measurement window. A picture that cannot fit both before the next tick is shown at once,
 and a late wake services due input and audio before replacing the stale picture.
 Focus, capture, interpolation, screenshots, configuration, and boundary changes
 cancel a pending hold. Capture draws and recording are never held. Interpolation

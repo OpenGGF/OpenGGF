@@ -342,12 +342,12 @@ final class LiveFrameRuntime {
             latestBarrier = true;
             wake = anchor + tickDelay;
         }
-        // Only an ordinary required picture is measured or held. Load-shed interpolation, recovery,
-        // stalls, capture and stepping present at once.
+        // Only an ordinary required picture is measured or held. Blends (including a module's own),
+        // load-shed interpolation, recovery, stalls, capture and stepping present at once.
         boolean measure = !probing && !governed && !changed && !paused && !recovering && !drawn && !forcedPicture
                 && completed == 1 && pendingTicks == 0 && batch.discardedWallNanos() == 0
                 && !host.captureActive() && !host.screenshotPending()
-                && scheduler.fullPictureRate();
+                && scheduler.fullPictureRate() && picture.selection() instanceof PictureSelection.Latest;
         if (measure) {
             swapPacing.observeWork(drawEnded - batchStart);
             long nextTick = anchor + tickDelay;

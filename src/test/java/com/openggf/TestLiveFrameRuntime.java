@@ -1267,6 +1267,9 @@ class TestLiveFrameRuntime {
         int ticks, deviceServices;
         boolean focused = true, interpolation, capture;
         long extraWork, swapWait;
+        int slowWorkTick = -1, slowSwapTick = -1;
+        long slowWork, slowSwap;
+        PictureSelection modulePicture;
         Object boundary = "start";
         final List<Long> returns = new ArrayList<>();
         final List<Long> ticksAt = new ArrayList<>();
@@ -1286,8 +1289,10 @@ class TestLiveFrameRuntime {
             ticksAt.add(now);
             ticks++;
             now += extraWork + (ticks % 2 == 0 ? 2_000_000 : 500_000);
+            if (ticks == slowWorkTick) now += slowWork;
             return true;
         }
+        public PictureSelection modulePicture() { return modulePicture; }
         public boolean draw(LivePictureRequest picture) {
             now += 300_000;
             requests.add(picture);
@@ -1295,7 +1300,7 @@ class TestLiveFrameRuntime {
         }
         public void swap() {
             if (fixed) now = Math.round((Math.floor(now * (double) refresh / SECOND) + 1) * SECOND / refresh);
-            else now += swapWait;
+            else now += ticks == slowSwapTick ? slowSwap : swapWait;
             returns.add(now);
         }
         public void swapInterval(int interval) { assertEquals(1, interval); }
@@ -1412,6 +1417,39 @@ class TestLiveFrameRuntime {
                         ? r.capture() : r.selection() instanceof PictureSelection.Between));
             }
         }
+    }
+
+    @Test void aHoldLeavesRoomForItsBlockingSwap() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        // One expensive update raises the work margin to where its hold plus a swap would cross the next service.
+        host.slowWorkTick = 130;
+        host.slowWork = 13_000_000;
+        host.slowSwapTick = 133;
+        host.slowSwap = 19_000_000;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runUntil(runtime, runtime.iterate(), 2 * SECOND).getLast();
+        assertEquals(SwapPacingPolicy.VrrEngagement.ACTIVE, runtime.statistics().swapPacing().vrr());
+        assertTrue(host.deviceServices > host.ticks, "ordinary pictures were held before the slow update");
+        runUntil(runtime, last, 5 * SECOND);
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+        for (int i = 0; i < host.ticksAt.size(); i++) {
+            // The slow work and slow swap may each delay the services straight after them, never the rest.
+            if (i >= 130 && i <= 135) continue;
+            assertEquals((long) Math.ceil((i + 1) * (double) SECOND / 60), host.ticksAt.get(i), "service " + i);
+        }
+    }
+
+    @Test void aModuleBlendIsNeitherMeasuredNorHeld() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        host.modulePicture = new PictureSelection.Between(0.5);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runUntil(runtime, runtime.iterate(), 5 * SECOND);
+        assertTrue(host.requests.stream().skip(1).allMatch(r -> r.selection() instanceof PictureSelection.Between),
+                "only the opening picture is exact");
+        assertEquals(SwapPacingPolicy.VrrEngagement.UNKNOWN, runtime.statistics().swapPacing().vrr());
+        assertEquals(host.ticks, host.deviceServices - 1, "every blend is shown at once");
     }
 
     @Test void rateWindowsExcludeFocusLossRegainAndBoundaryChanges() {
