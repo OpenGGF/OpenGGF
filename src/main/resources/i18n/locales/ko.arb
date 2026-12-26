@@ -13487,6 +13487,14 @@
       "reviewed": false
     }
   },
+  "import.ui.player_jar": "OpenGGF 자체 파일인 것 같습니다. 공식 JAR 파일을 Java 25로 여세요.",
+  "@import.ui.player_jar": {
+    "x-openggf": {
+      "sourceHash": "4975258e057d7268029c513d42b4144c19218a0615643a371c3cbcd910aff21e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "import.ui.install_disabled": "꺼진 상태로 설치",
   "@import.ui.install_disabled": {
     "x-openggf": {

@@ -27,6 +27,7 @@ import com.openggf.mods.code.ModLevelDefinitionParser;
 import com.openggf.mods.validation.ModValidationFinding;
 import com.openggf.mods.validation.ModValidator;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -43,6 +44,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.jar.Manifest;
+import java.util.zip.ZipInputStream;
 
 /**
  * Host composition between editor documents and bounded mod packages.
@@ -103,6 +106,9 @@ public final class ContentImportService {
         if (!name.endsWith(".jar") && !name.endsWith(".zip")) {
             throw new IOException("Choose an .ogfproject, level directory, level.json, level ZIP, or mod/mutator JAR");
         }
+        if (name.endsWith(".jar") && looksLikePlayer(source)) {
+            throw new IOException(UiMessages.text("import.ui.player_jar"));
+        }
         PackedModAssetRoot assets = ModAssetRoot.jar(source.getParent(), source, limits);
         boolean retained = false;
         try {
@@ -146,6 +152,22 @@ public final class ContentImportService {
             } finally { Files.deleteIfExists(temporary); }
         } finally {
             if (!retained) assets.close();
+        }
+    }
+
+    // Both universal downloads put the manifest first. Bound the compressed and expanded
+    // probe separately. This is a hint only, never a reason to trust or execute a file.
+    private static boolean looksLikePlayer(Path source) {
+        try (var file = Files.newInputStream(source, LinkOption.NOFOLLOW_LINKS);
+             var zip = new ZipInputStream(new ByteArrayInputStream(file.readNBytes(16384)))) {
+            var first = zip.getNextEntry();
+            if (first == null || !"META-INF/MANIFEST.MF".equals(first.getName())) return false;
+            byte[] bytes = zip.readNBytes(8193);
+            if (bytes.length > 8192) return false;
+            var manifest = new Manifest(new ByteArrayInputStream(bytes));
+            return "com.openggf.Engine".equals(manifest.getMainAttributes().getValue("Main-Class"));
+        } catch (IOException | IllegalArgumentException invalid) {
+            return false; // Preserve the archive reader's diagnostic.
         }
     }
 

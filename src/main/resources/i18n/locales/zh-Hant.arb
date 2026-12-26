@@ -13487,6 +13487,14 @@
       "reviewed": false
     }
   },
+  "import.ui.player_jar": "這似乎是 OpenGGF 本體。請用 Java 25 開啟官方 JAR 檔案。",
+  "@import.ui.player_jar": {
+    "x-openggf": {
+      "sourceHash": "4975258e057d7268029c513d42b4144c19218a0615643a371c3cbcd910aff21e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "import.ui.install_disabled": "以停用狀態安裝",
   "@import.ui.install_disabled": {
     "x-openggf": {

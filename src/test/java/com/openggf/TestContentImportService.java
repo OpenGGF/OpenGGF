@@ -40,6 +40,16 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class TestContentImportService {
     @TempDir Path temporary;
 
+    @Test void recognisesRenamedPlayerByItsLauncherAndKeepsOrdinaryJarErrors() throws Exception {
+        var player = zip(temporary.resolve("renamed.jar"), Map.of("META-INF/MANIFEST.MF",
+                bytes("Manifest-Version: 1.0\r\nMain-Class: com.openggf.Engine\r\n\r\n")));
+        var error = assertThrows(IOException.class, () -> service().inspect(player));
+        assertEquals(com.openggf.i18n.UiMessages.text("import.ui.player_jar"), error.getMessage());
+        var other = zip(temporary.resolve("OpenGGF-universal.jar"), Map.of("META-INF/MANIFEST.MF",
+                bytes("Manifest-Version: 1.0\r\nMain-Class: other.Engine\r\n\r\n")));
+        assertTrue(assertThrows(IOException.class, () -> service().inspect(other)).getMessage().contains("missing its manifest"));
+    }
+
     @ParameterizedTest
     @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
     void preparesCompleteProjectsAndEachCanonicalLevelDistribution(GameId game) throws Exception {

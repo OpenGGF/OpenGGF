@@ -2272,6 +2272,10 @@
   "@import.ui.cancel": {
     "description": "OpenGGF host UI: import.ui.cancel. Translate the complete message; preserve named arguments."
   },
+  "import.ui.player_jar": "This looks like OpenGGF itself. Open the official JAR with Java 25.",
+  "@import.ui.player_jar": {
+    "description": "An imported file appears to be the game itself. Only recommend opening the official download. Keep OpenGGF, JAR and Java 25 unchanged."
+  },
   "import.ui.install_disabled": "Install disabled",
   "@import.ui.install_disabled": {
     "description": "Mod installation action. Install the mod in a disabled state; installation itself is available. This is an imperative, not a disabled-button notice."

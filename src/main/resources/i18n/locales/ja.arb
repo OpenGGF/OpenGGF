@@ -13487,6 +13487,14 @@
       "reviewed": false
     }
   },
+  "import.ui.player_jar": "これは OpenGGF 本体のようです。公式の JAR ファイルを Java 25 で開いてください。",
+  "@import.ui.player_jar": {
+    "x-openggf": {
+      "sourceHash": "4975258e057d7268029c513d42b4144c19218a0615643a371c3cbcd910aff21e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "import.ui.install_disabled": "無効な状態でインストール",
   "@import.ui.install_disabled": {
     "x-openggf": {

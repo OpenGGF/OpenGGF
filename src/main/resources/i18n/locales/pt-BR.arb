@@ -13487,6 +13487,14 @@
       "reviewed": false
     }
   },
+  "import.ui.player_jar": "Parece ser o próprio OpenGGF. Abra o JAR oficial com o Java 25.",
+  "@import.ui.player_jar": {
+    "x-openggf": {
+      "sourceHash": "4975258e057d7268029c513d42b4144c19218a0615643a371c3cbcd910aff21e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "import.ui.install_disabled": "Instalar sem ativar",
   "@import.ui.install_disabled": {
     "x-openggf": {
