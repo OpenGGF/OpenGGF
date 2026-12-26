@@ -395,6 +395,25 @@ public class PersistenceTest {
         return scene;
     }
 
+    @Test
+    void robomartTakesPaymentOnlyWhenTheColaFits() {
+        Shell shell = shell(new Store());
+        Game game = shell.game = shell.newGame(17, "sonic");
+        for (int i = 2; i < game.inventory.size(); i++) game.inventory.set(i, "fibre", 999);
+        RobomartMenu menu = new RobomartMenu();
+        shell.in.downPressed = true;
+        menu.update(shell);
+        shell.in.downPressed = false;
+        shell.in.confirm = true;
+        menu.update(shell);
+        assertEquals(500, game.rings);
+        assertEquals(0, game.inventory.total("robo_cola"));
+        game.inventory.clear(2);
+        menu.update(shell);
+        assertEquals(475, game.rings);
+        assertEquals(1, game.inventory.total("robo_cola"));
+    }
+
     static SceneCanvas canvas(List<String> text) {
         return (SceneCanvas) Proxy.newProxyInstance(SceneCanvas.class.getClassLoader(),
                 new Class<?>[]{SceneCanvas.class}, (p, m, a) -> switch (m.getName()) {
