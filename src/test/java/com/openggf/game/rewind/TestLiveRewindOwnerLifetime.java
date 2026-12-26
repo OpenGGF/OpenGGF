@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -103,6 +104,43 @@ class TestLiveRewindOwnerLifetime {
         assertEquals(1, stage.ticks, "replay restores and advances the installed provider");
         assertEquals(40, ambientStage.ticks, "ambient provider is outside this history");
         assertSame(ambient, SessionManager.getCurrentGameplayMode());
+    }
+
+    @Test
+    void blockedTicksNeverCaptureAndTheOldHistoryStaysUnreachable() {
+        var blocked = new AtomicBoolean();
+        manager = new LiveRewindManager(config, audio, mode::get, blocked::get);
+        InputHandler input = new InputHandler();
+        GameplayModeContext owner = privateOwner();
+        CountingStage stage = registerStage(owner, 0);
+        bind(owner);
+        record(stage, input, 4);
+        RewindController before = owner.getRewindController();
+        RewindBoundaryReporter staleReporter = manager.boundaryReporterFor(owner);
+        var captures = new CaptureCounter();
+        owner.getRewindRegistry().register(captures);
+
+        blocked.set(true);
+        for (int tick = 0; tick < 600; tick++) {
+            manager.refreshOwner(owner, false, GameMode.SPECIAL_STAGE);
+            assertFalse(manager.handleRealtimeRewindInput(GameMode.SPECIAL_STAGE, true, input));
+            record(stage, input, 1);
+            assertNull(owner.getRewindController());
+        }
+        assertEquals(0, captures.count, "a blocked tick has no history to capture");
+
+        blocked.set(false);
+        manager.refreshOwner(owner, false, GameMode.SPECIAL_STAGE);
+        RewindController after = owner.getRewindController();
+        assertNotNull(after);
+        assertNotSame(before, after);
+        assertEquals(1, captures.count, "one new floor");
+        assertEquals(0, after.currentFrame());
+        assertFalse(after.stepBackward(), "nothing before the block can be reached");
+        staleReporter.markBoundary(RewindBoundary.LEVEL_LOAD);
+        assertSame(after, owner.getRewindController());
+        manager.refreshOwner(owner, false, GameMode.SPECIAL_STAGE);
+        assertEquals(1, captures.count, "later ticks keep the installation");
     }
 
     @Test
@@ -748,6 +786,13 @@ class TestLiveRewindOwnerLifetime {
         GameplayModeContext newGame = privateOwner();
         manager.bindOwner(newGame, false, GameMode.LEVEL);
         assertEquals(600, manager.budgetHudState().remainingFrames(), "a genuinely new world starts fresh");
+    }
+
+    private static final class CaptureCounter implements RewindSnapshottable<Integer> {
+        private int count;
+        @Override public String key() { return "test-capture-counter"; }
+        @Override public Integer capture() { return ++count; }
+        @Override public void restore(Integer snapshot) { }
     }
 
     private GameplayModeContext privateOwner() {

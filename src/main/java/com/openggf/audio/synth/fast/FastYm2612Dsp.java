@@ -767,13 +767,7 @@ public final class FastYm2612Dsp implements FmDsp {
             scalar[S_EG_FRAME] -= EG_TICK_MASTER_CYCLES;
             advanceEnvelopes();
         }
-        // A disabled LFO holds its counter at zero, which is the AM triangle's
-        // maximum attenuation (Nemesis); the offset is scaled per channel below.
-        int amOffset = 63;
-        if (scalar[S_LFO_ENABLED] != 0) {
-            int step = scalar[S_LFO_STEP];
-            amOffset = step < 64 ? 63 - step : step - 64; // both turning points last two steps
-        }
+        int amOffset = amOffset();
         // Frame-wide operator inputs: every store to an int[] forces the JIT to
         // reload them, so read them once here rather than in every operator.
         boolean sampledEgFrame = scalar[S_EG_FRAME] == 0;
@@ -788,10 +782,7 @@ public final class FastYm2612Dsp implements FmDsp {
                 // The last evaluation zeroed this channel's histories and delayed
                 // output and every operator is fully released.
                 out[channel] = 0;
-            } else if (attenuation[base] == MAX_ATTENUATION && attenuation[base + 1] == MAX_ATTENUATION
-                    && attenuation[base + 2] == MAX_ATTENUATION && attenuation[base + 3] == MAX_ATTENUATION
-                    && egState[base] != EG_ATTACK && egState[base + 1] != EG_ATTACK
-                    && egState[base + 2] != EG_ATTACK && egState[base + 3] != EG_ATTACK) {
+            } else if (isSilent(base)) {
                 // Key-on resets the phase. Only the histories and delayed output need updating.
                 silentChannels |= channelBit;
                 out[channel] = renderSilentChannel(channel, base);
@@ -802,16 +793,40 @@ public final class FastYm2612Dsp implements FmDsp {
         }
         scalar[S_CHANNEL_SILENT_MASK] = silentChannels;
         if (dacOutputSlots[6] != 0) {
-            int sum = 0;
-            for (int sample = 0; sample < 3; sample++) {
-                sum += dacOutputSlots[sample * 2] != 0
-                        ? (dacOutputSlots[sample * 2 + 1] - 0x80) << 6 : out[5];
-            }
-            out[5] = Math.floorDiv(sum, 3);
-            dacOutputSlots[6] = 0;
+            out[5] = mixDacSlots(out[5]);
         } else if (scalar[S_DAC_ENABLED] != 0) {
             out[5] = (scalar[S_DAC_VALUE] - 0x80) << 6;
         }
+        releaseKeyedHolds();
+        amHistory[1] = amHistory[0];
+        amHistory[0] = amOffset;
+        scalar[S_WRITE_PIPELINE_CURSOR] = (scalar[S_WRITE_PIPELINE_CURSOR] + 1) % WRITE_PIPELINE_FRAMES;
+    }
+
+    /**
+     * A disabled LFO holds its counter at zero, which is the AM triangle's
+     * maximum attenuation (Nemesis); the offset is scaled per channel.
+     */
+    private int amOffset() {
+        if (scalar[S_LFO_ENABLED] == 0) {
+            return 63;
+        }
+        int step = scalar[S_LFO_STEP];
+        return step < 64 ? 63 - step : step - 64; // both turning points last two steps
+    }
+
+    /** Channel 6 for the frame a DAC write landed in: its three output slots straddle the write. */
+    private int mixDacSlots(int fm) {
+        int sum = 0;
+        for (int sample = 0; sample < 3; sample++) {
+            sum += dacOutputSlots[sample * 2] != 0
+                    ? (dacOutputSlots[sample * 2 + 1] - 0x80) << 6 : fm;
+        }
+        dacOutputSlots[6] = 0;
+        return Math.floorDiv(sum, 3);
+    }
+
+    private void releaseKeyedHolds() {
         int keyed = scalar[S_KEYED_MASK];
         while (keyed != 0) {
             int slot = Integer.numberOfTrailingZeros(keyed);
@@ -820,9 +835,6 @@ public final class FastYm2612Dsp implements FmDsp {
                 scalar[S_KEYED_MASK] &= ~(1 << slot);
             }
         }
-        amHistory[1] = amHistory[0];
-        amHistory[0] = amOffset;
-        scalar[S_WRITE_PIPELINE_CURSOR] = (scalar[S_WRITE_PIPELINE_CURSOR] + 1) % WRITE_PIPELINE_FRAMES;
     }
 
     private int renderSilentChannel(int channel, int base) {
@@ -969,6 +981,360 @@ public final class FastYm2612Dsp implements FmDsp {
         // 2^(-a/256) = 2^-(I+1) * 2^((256-F)/256): the fraction indexes the table complemented.
         int linear = EXP_MANTISSA[attenuation12 & 0xFF] >> (attenuation12 >> 8);
         return (phaseIndex & 0x200) != 0 ? -linear : linear;
+    }
+
+    // -------------------------------------------------------- render runs
+
+    /** Attenuation (in table units) that shifts every mantissa to zero, with room for the sine term. */
+    private static final int SILENT_LEVEL = 5120;
+    /** Per channel, how many frames of the current {@link #renderFrames} call are already written. */
+    private final int[] renderedFrames = new int[CHANNELS];
+    private final int[] singleFrame = new int[CHANNELS];
+
+    /**
+     * Between register writes a channel's sound depends on the frame-wide state
+     * only through its operators' increments and levels, and nothing frame-wide
+     * depends on the sound. So step the frame-wide state (admissions, timers, LFO,
+     * envelopes) frame by frame, and render a channel only when one of its inputs
+     * is about to change, as one run over local variables.
+     */
+    @Override
+    public void renderFrames(int[] out, int stride, int frames) {
+        if (scalar[S_SSG_ENABLED_MASK] != 0) {
+            // SSG-EG tests every keyed operator on every frame.
+            for (int i = 0; i < frames; i++) {
+                renderFrame(singleFrame);
+                for (int channel = 0; channel < CHANNELS; channel++) {
+                    out[channel * stride + i] = singleFrame[channel];
+                }
+            }
+            return;
+        }
+        Arrays.fill(renderedFrames, 0);
+        for (int frame = 0; frame < frames; frame++) {
+            int admitted = scheduledMask[scalar[S_WRITE_PIPELINE_CURSOR]];
+            if (admitted != 0) {
+                for (int channel = 0; channel < CHANNELS; channel++) {
+                    if ((admitted & (0xF << (channel * 4))) != 0) {
+                        renderUntil(channel, frame, out, stride);
+                    }
+                }
+                admitScheduledWrites();
+            }
+            advanceTimers();
+            advanceLfo();
+            scalar[S_EG_FRAME] += MASTER_CYCLES_PER_FRAME;
+            if (scalar[S_EG_FRAME] >= EG_TICK_MASTER_CYCLES) {
+                scalar[S_EG_FRAME] -= EG_TICK_MASTER_CYCLES;
+                advanceEnvelopesInRun(frame, out, stride);
+            }
+            releaseKeyedHolds();
+            int amOffset = amOffset();
+            if (amHistory[0] != amOffset || amHistory[1] != amHistory[0]) {
+                for (int channel = 0; channel < CHANNELS; channel++) {
+                    if (amSensitivity[channel] != 0) {
+                        renderUntil(channel, frame + 1, out, stride);
+                    }
+                }
+                amHistory[1] = amHistory[0];
+                amHistory[0] = amOffset;
+            }
+            scalar[S_WRITE_PIPELINE_CURSOR] = (scalar[S_WRITE_PIPELINE_CURSOR] + 1) % WRITE_PIPELINE_FRAMES;
+        }
+        for (int channel = 0; channel < CHANNELS; channel++) {
+            renderUntil(channel, frames, out, stride);
+        }
+        int dac = 5 * stride;
+        int first = 0;
+        if (dacOutputSlots[6] != 0) {
+            out[dac] = mixDacSlots(out[dac]);
+            first = 1;
+        }
+        if (scalar[S_DAC_ENABLED] != 0) {
+            Arrays.fill(out, dac + first, dac + frames, (scalar[S_DAC_VALUE] - 0x80) << 6);
+        }
+    }
+
+    /**
+     * {@link #advanceEnvelopes} without SSG-EG. A step is heard one frame later by
+     * OP2..4 than by OP1, so a channel that steps is rendered up to this frame
+     * first, then for this frame alone with the sampled envelopes.
+     */
+    private void advanceEnvelopesInRun(int frame, int[] out, int stride) {
+        int counter = scalar[S_EG_COUNTER];
+        int next = (counter + 1) & 0xFFF;
+        scalar[S_EG_COUNTER] = next == 0 ? 1 : next;
+        int active = scalar[S_EG_ACTIVE_MASK];
+        int remaining = active;
+        int stepped = 0;
+        while (remaining != 0) {
+            int slot = Integer.numberOfTrailingZeros(remaining);
+            remaining &= remaining - 1;
+            int level = attenuation[slot];
+            sampledEg[slot] = level;
+            int state = egState[slot];
+            if (state == EG_RELEASE && level == MAX_ATTENUATION) {
+                if (keyOn[slot] == 0) {
+                    active &= ~(1 << slot);
+                }
+                continue;
+            }
+            if (keyedThisFrame[slot] != 0) {
+                continue;
+            }
+            if (state == EG_DECAY && level >= sustainLevel[slot]) {
+                state = EG_SUSTAIN;
+                egState[slot] = state;
+            }
+            int rate = state == EG_ATTACK ? rateAttack[slot] : state == EG_DECAY ? rateDecay[slot]
+                    : state == EG_SUSTAIN ? rateSustain[slot] : rateRelease[slot];
+            int shift = EG_SHIFT[rate];
+            if (rate == 0 || (counter & ((1 << shift) - 1)) != 0
+                    || EG_INCREMENT[rate][(counter >> shift) & 7] == 0) {
+                continue;
+            }
+            int channel = slot >> 2;
+            if ((stepped & (1 << channel)) == 0) {
+                stepped |= 1 << channel;
+                renderUntil(channel, frame, out, stride);
+            }
+            advanceEnvelope(slot, counter);
+        }
+        scalar[S_EG_ACTIVE_MASK] = active;
+        while (stepped != 0) {
+            int channel = Integer.numberOfTrailingZeros(stepped);
+            stepped &= stepped - 1;
+            renderedFrames[channel] = frame + 1;
+            out[channel * stride + frame] = isSilent(channel * 4) ? silenceChannel(channel)
+                    : soundChannel(channel, true, amHistory[0] << 1, amHistory[1] << 1);
+        }
+    }
+
+    private boolean isSilent(int base) {
+        return attenuation[base] == MAX_ATTENUATION && attenuation[base + 1] == MAX_ATTENUATION
+                && attenuation[base + 2] == MAX_ATTENUATION && attenuation[base + 3] == MAX_ATTENUATION
+                && egState[base] != EG_ATTACK && egState[base + 1] != EG_ATTACK
+                && egState[base + 2] != EG_ATTACK && egState[base + 3] != EG_ATTACK;
+    }
+
+    private int silenceChannel(int channel) {
+        scalar[S_CHANNEL_SILENT_MASK] |= 1 << channel;
+        return renderSilentChannel(channel, channel * 4);
+    }
+
+    private int soundChannel(int channel, boolean sampledEgFrame, int amTriangle0, int amTriangle1) {
+        scalar[S_CHANNEL_SILENT_MASK] &= ~(1 << channel);
+        return renderChannel(channel, sampledEgFrame, amTriangle0, amTriangle1);
+    }
+
+    /** Writes the channel's frames up to {@code end}, over which none of its inputs changes. */
+    private void renderUntil(int channel, int end, int[] out, int stride) {
+        int start = renderedFrames[channel];
+        if (start >= end) {
+            return;
+        }
+        renderedFrames[channel] = end;
+        int from = channel * stride + start;
+        int to = channel * stride + end;
+        if (isSilent(channel * 4)) {
+            out[from] = silenceChannel(channel);
+            Arrays.fill(out, from + 1, to, 0);
+        } else {
+            scalar[S_CHANNEL_SILENT_MASK] &= ~(1 << channel);
+            renderRun(channel, out, from, to);
+        }
+    }
+
+    private static int runLevel(int level) {
+        return level >= MAX_ATTENUATION ? SILENT_LEVEL : level << 2;
+    }
+
+    /** {@link #operatorSample} on locals: the level is already in table units and may be {@link #SILENT_LEVEL}. */
+    private static int sample(int[] sine, int[] mantissa, int index, int level) {
+        int total = sine[index & 0x1FF] + level;
+        int linear = mantissa[total & 0xFF] >> (total >> 8);
+        int sign = -((index >> 9) & 1);
+        return (linear ^ sign) - sign;
+    }
+
+    private static int clampOutput(int sum) {
+        return sum > OUTPUT_MAX ? OUTPUT_MAX : Math.max(sum, OUTPUT_MIN);
+    }
+
+    /** {@link #renderChannel} for {@code out[from..to)}; see there for the modulation ages. */
+    private void renderRun(int channel, int[] out, int from, int to) {
+        final int[] sine = LOG_SIN_HALF;
+        final int[] mantissa = EXP_MANTISSA;
+        int base = channel * 4;
+        int phase1 = phase[base];
+        int phase2 = phase[base + 1];
+        int phase3 = phase[base + 2];
+        int phase4 = phase[base + 3];
+        final int step1 = phaseIncrement[base];
+        final int step2 = phaseIncrement[base + 1];
+        final int step3 = phaseIncrement[base + 2];
+        final int step4 = phaseIncrement[base + 3];
+        int amOp1 = 0;
+        int am = 0;
+        int sensitivity = amSensitivity[channel];
+        if (sensitivity != 0) {
+            amOp1 = (amHistory[0] << 1) >> AM_SHIFT[sensitivity];
+            am = (amHistory[1] << 1) >> AM_SHIFT[sensitivity];
+        }
+        final int level1 = runLevel(unmodulatedLevel[base] + amEnabled[base] * amOp1);
+        final int level2 = runLevel(unmodulatedLevel[base + 1] + amEnabled[base + 1] * am);
+        final int level3 = runLevel(unmodulatedLevel[base + 2] + amEnabled[base + 2] * am);
+        final int level4 = runLevel(unmodulatedLevel[base + 3] + amEnabled[base + 3] * am);
+        int fb = feedback[channel];
+        final int feedbackShift = 10 - fb;
+        final int feedbackMask = fb == 0 ? 0 : -1;
+        // OP1 one and two frames ago, which are also the two feedback terms.
+        int p1 = feedbackHistory[channel * 2];
+        int older = feedbackHistory[channel * 2 + 1];
+        int p2 = output[base + 1];
+        int op3 = output[base + 2];
+        int op4 = output[base + 3];
+        // Written out per algorithm so each loop keeps its state in registers.
+        switch (algorithm[channel]) {
+            case 0 -> {
+                for (int i = from; i < to; i++) {
+                    int op1 = sample(sine, mantissa, (phase1 >> 10) + (((p1 + older) >> feedbackShift) & feedbackMask), level1);
+                    op3 = sample(sine, mantissa, (phase3 >> 10) + (p2 >> 1), level3);
+                    op4 = sample(sine, mantissa, (phase4 >> 10) + (op3 >> 1), level4);
+                    p2 = sample(sine, mantissa, (phase2 >> 10) + (p1 >> 1), level2);
+                    out[i] = op4;
+                    older = p1;
+                    p1 = op1;
+                    phase1 += step1;
+                    phase2 += step2;
+                    phase3 += step3;
+                    phase4 += step4;
+                }
+            }
+            case 1 -> {
+                for (int i = from; i < to; i++) {
+                    int op1 = sample(sine, mantissa, (phase1 >> 10) + (((p1 + older) >> feedbackShift) & feedbackMask), level1);
+                    op3 = sample(sine, mantissa, (phase3 >> 10) + ((older + p2) >> 1), level3);
+                    op4 = sample(sine, mantissa, (phase4 >> 10) + (op3 >> 1), level4);
+                    p2 = sample(sine, mantissa, phase2 >> 10, level2);
+                    out[i] = op4;
+                    older = p1;
+                    p1 = op1;
+                    phase1 += step1;
+                    phase2 += step2;
+                    phase3 += step3;
+                    phase4 += step4;
+                }
+            }
+            case 2 -> {
+                for (int i = from; i < to; i++) {
+                    int op1 = sample(sine, mantissa, (phase1 >> 10) + (((p1 + older) >> feedbackShift) & feedbackMask), level1);
+                    op3 = sample(sine, mantissa, (phase3 >> 10) + (p2 >> 1), level3);
+                    op4 = sample(sine, mantissa, (phase4 >> 10) + ((p1 + op3) >> 1), level4);
+                    p2 = sample(sine, mantissa, phase2 >> 10, level2);
+                    out[i] = op4;
+                    older = p1;
+                    p1 = op1;
+                    phase1 += step1;
+                    phase2 += step2;
+                    phase3 += step3;
+                    phase4 += step4;
+                }
+            }
+            case 3 -> {
+                for (int i = from; i < to; i++) {
+                    int op1 = sample(sine, mantissa, (phase1 >> 10) + (((p1 + older) >> feedbackShift) & feedbackMask), level1);
+                    op3 = sample(sine, mantissa, phase3 >> 10, level3);
+                    op4 = sample(sine, mantissa, (phase4 >> 10) + ((p2 + op3) >> 1), level4);
+                    p2 = sample(sine, mantissa, (phase2 >> 10) + (p1 >> 1), level2);
+                    out[i] = op4;
+                    older = p1;
+                    p1 = op1;
+                    phase1 += step1;
+                    phase2 += step2;
+                    phase3 += step3;
+                    phase4 += step4;
+                }
+            }
+            case 4 -> {
+                for (int i = from; i < to; i++) {
+                    int op1 = sample(sine, mantissa, (phase1 >> 10) + (((p1 + older) >> feedbackShift) & feedbackMask), level1);
+                    p2 = sample(sine, mantissa, (phase2 >> 10) + (p1 >> 1), level2);
+                    op3 = sample(sine, mantissa, phase3 >> 10, level3);
+                    op4 = sample(sine, mantissa, (phase4 >> 10) + (op3 >> 1), level4);
+                    out[i] = clampOutput(p2 + op4);
+                    older = p1;
+                    p1 = op1;
+                    phase1 += step1;
+                    phase2 += step2;
+                    phase3 += step3;
+                    phase4 += step4;
+                }
+            }
+            case 5 -> {
+                for (int i = from; i < to; i++) {
+                    int op1 = sample(sine, mantissa, (phase1 >> 10) + (((p1 + older) >> feedbackShift) & feedbackMask), level1);
+                    p2 = sample(sine, mantissa, (phase2 >> 10) + (p1 >> 1), level2);
+                    op3 = sample(sine, mantissa, (phase3 >> 10) + (older >> 1), level3);
+                    op4 = sample(sine, mantissa, (phase4 >> 10) + (p1 >> 1), level4);
+                    out[i] = clampOutput(p2 + op3 + op4);
+                    older = p1;
+                    p1 = op1;
+                    phase1 += step1;
+                    phase2 += step2;
+                    phase3 += step3;
+                    phase4 += step4;
+                }
+            }
+            case 6 -> {
+                for (int i = from; i < to; i++) {
+                    int op1 = sample(sine, mantissa, (phase1 >> 10) + (((p1 + older) >> feedbackShift) & feedbackMask), level1);
+                    p2 = sample(sine, mantissa, (phase2 >> 10) + (p1 >> 1), level2);
+                    op3 = sample(sine, mantissa, phase3 >> 10, level3);
+                    op4 = sample(sine, mantissa, phase4 >> 10, level4);
+                    out[i] = clampOutput(p2 + op3 + op4);
+                    older = p1;
+                    p1 = op1;
+                    phase1 += step1;
+                    phase2 += step2;
+                    phase3 += step3;
+                    phase4 += step4;
+                }
+            }
+            default -> {
+                for (int i = from; i < to; i++) {
+                    int op1 = sample(sine, mantissa, (phase1 >> 10) + (((p1 + older) >> feedbackShift) & feedbackMask), level1);
+                    p2 = sample(sine, mantissa, phase2 >> 10, level2);
+                    op3 = sample(sine, mantissa, phase3 >> 10, level3);
+                    op4 = sample(sine, mantissa, phase4 >> 10, level4);
+                    out[i] = clampOutput(p1 + p2 + op3 + op4);
+                    older = p1;
+                    p1 = op1;
+                    phase1 += step1;
+                    phase2 += step2;
+                    phase3 += step3;
+                    phase4 += step4;
+                }
+            }
+        }
+        phase[base] = phase1 & 0xFFFFF;
+        phase[base + 1] = phase2 & 0xFFFFF;
+        phase[base + 2] = phase3 & 0xFFFFF;
+        phase[base + 3] = phase4 & 0xFFFFF;
+        feedbackHistory[channel * 2] = p1;
+        feedbackHistory[channel * 2 + 1] = older;
+        olderOp1[channel] = older;
+        output[base] = p1;
+        output[base + 1] = p2;
+        output[base + 2] = op3;
+        output[base + 3] = op4;
+        int last = out[to - 1];
+        if ((channel & 1) != 0) {
+            // Odd channels are heard one frame late (see channelOutput).
+            System.arraycopy(out, from, out, from + 1, to - from - 1);
+            out[from] = delayedOutput[channel];
+        }
+        delayedOutput[channel] = last;
     }
 
     /** SSG-EG output inversion: the ATT bit XOR the alternate toggle, only while keyed on. */

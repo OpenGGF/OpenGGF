@@ -163,7 +163,8 @@ class TestCdSpecialStageRewindAudio {
             if (pressFrame == 30) assertTrue(provider.session().stage().titleCard().barAlive, "press covers title card");
             input.handleKeyEvent(config.getInt(SonicConfiguration.LIVE_REWIND_KEY), GLFW_PRESS);
             var rewind = com.openggf.game.session.SessionManager.getCurrentGameplayMode().getRewindController();
-            int before = rewind.currentFrame();
+            // The entry fade blocks rewind, so an early press finds no controller yet.
+            int before = pressFrame >= 120 ? rewind.currentFrame() : 0;
             for (int i = 0; i < Math.max(240, pressFrame + 120); i++) {
                 liveFrame.run();
             }

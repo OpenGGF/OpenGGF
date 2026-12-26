@@ -66,7 +66,7 @@ def reflection_metadata(rewind=()):
                {'name': DNS_CONTEXT_FACTORY, 'allDeclaredConstructors': True}]
     entries.extend(rewind)
     # These records are consumed by Jackson, outside the creator API preservation closure.
-    for name in ('ModCatalogue', 'ModCatalogue$Legacy', 'ModCatalogue$Release', 'ModCatalogue$Kind',
+    for name in ('ModCatalogue', 'ModCatalogue$Legacy', 'ModCatalogue$Gallery', 'ModCatalogue$Official', 'ModCatalogue$Release', 'ModCatalogue$Kind',
                  'ModCatalogue$Listing', 'ModCatalogue$Screenshot', 'CatalogueStore$Library', 'CatalogueStore$Copy'):
         entries.append({'name': 'com.openggf.mods.catalogue.' + name, 'allDeclaredConstructors': True,
                         'allDeclaredMethods': True, 'allDeclaredFields': True})

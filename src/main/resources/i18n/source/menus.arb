@@ -5966,6 +5966,18 @@
   "@menu.mods.discover.empty": {
     "description": "Discover. No listings or installed mods."
   },
+  "menu.mods.discover.space": "Free this much more space",
+  "@menu.mods.discover.space": {
+    "description": "Discover. Additional storage needed before installing a mod."
+  },
+  "menu.mods.discover.invalid": "This file could not be verified.",
+  "@menu.mods.discover.invalid": {
+    "description": "Discover. Failed check on a mod download or import."
+  },
+  "menu.mods.discover.keep": "Your saves will be kept.",
+  "@menu.mods.discover.keep": {
+    "description": "Discover. Removal keeps saved progress."
+  },
   "menu.mods.discover.title": "Discover",
   "@menu.mods.discover.title": {
     "description": "Action and page title for browsing the mods that ship with this build."

@@ -43,26 +43,7 @@ final class DiscoverShelfView {
             footer(f, 320, null, hints, controller, ticks);
             return;
         }
-        Row current = rows.get(index);
-        fill(f, 8, 35, 304, 70, NAVY);
-        outline(f, 8, 35, 304, 70, EDGE, 1, 1);
-        outline(f, 12, 39, 106, 62, EDGE, 1, 1);
-        if (!cover) {
-            fill(f, COVER_X, COVER_Y, COVER_W, COVER_H, HEAD);
-            icon(f, current.fallback(), 51, 56, CYAN, 1, 4);
-        }
-        label(f, MenuStyle.pageText(current.name(), 181, 1, ticks), 124, 41, WHITE);
-        int creditY = 41 + Math.max(14, labelLineHeight() + 1);
-        compact(f, MenuStyle.pageText(current.credit(), 181, MenuStyle.COMPACT, ticks), 124, creditY, CYAN);
-        int y = creditY + Math.max(13, compactLineHeight() + 1);
-        int pitch = Math.max(10, compactLineHeight());
-        var lines = MenuStyle.wrap(current.description(), 181, MenuStyle.COMPACT);
-        int count = Math.min(3, (102 - y) / pitch);
-        for (int i = 0; i < Math.min(count, lines.size()); i++) {
-            String line = lines.get(i);
-            if (i == count - 1 && lines.size() > count) line = ModDiscoverScreen.previewEnd(line, 181);
-            compact(f, line, 124, y + i * pitch, TEXT);
-        }
+        feature(f, rows.get(index), cover, ticks);
         for (int i = first; i < Math.min(first + visible(), rows.size()); i++) {
             Row row = rows.get(i);
             int top = 111 + (i - first) * stride();
@@ -85,5 +66,27 @@ final class DiscoverShelfView {
         }
         scrollbar(f, 314, 110, 91, first, visible(), rows.size());
         footer(f, 320, null, hints, controller, ticks);
+    }
+
+    static void feature(PixelFont f, Row current, boolean cover, int ticks) {
+        fill(f, 8, 35, 304, 70, NAVY);
+        outline(f, 8, 35, 304, 70, EDGE, 1, 1);
+        outline(f, 12, 39, 106, 62, EDGE, 1, 1);
+        if (!cover) {
+            fill(f, COVER_X, COVER_Y, COVER_W, COVER_H, HEAD);
+            icon(f, current.fallback(), 51, 56, CYAN, 1, 4);
+        }
+        label(f, MenuStyle.pageText(current.name(), 181, 1, ticks), 124, 41, WHITE);
+        int creditY = 41 + Math.max(14, labelLineHeight() + 1);
+        compact(f, MenuStyle.pageText(current.credit(), 181, MenuStyle.COMPACT, ticks), 124, creditY, CYAN);
+        int y = creditY + Math.max(13, compactLineHeight() + 1);
+        int pitch = Math.max(10, compactLineHeight());
+        var lines = MenuStyle.wrap(current.description(), 181, MenuStyle.COMPACT);
+        int count = Math.min(3, (102 - y) / pitch);
+        for (int i = 0; i < Math.min(count, lines.size()); i++) {
+            String line = lines.get(i);
+            if (i == count - 1 && lines.size() > count) line = ModDiscoverScreen.previewEnd(line, 181);
+            compact(f, line, 124, y + i * pitch, TEXT);
+        }
     }
 }

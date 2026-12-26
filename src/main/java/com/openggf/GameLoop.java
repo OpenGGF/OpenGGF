@@ -285,7 +285,7 @@ public class GameLoop {
                 this::doEnterLevelSelectFromTitleScreen, this::startLevelFromTitleScreenImmediate,
                 this::publishNativeGameplayMode, () -> inputHandler, () -> currentGameMode);
         this.liveRewindManager = new LiveRewindManager(
-                configService, audioManager, () -> currentGameMode);
+                configService, audioManager, () -> currentGameMode, this::isRewindBlocked);
         this.liveRewindBoundaryReporter = new GameLoopRewindBoundaryReporter(
                 liveRewindManager, () -> TraceSessionLauncher.active() == null);
         this.levelIterationAdmission = new LevelIterationAdmissionController(context ->
@@ -351,7 +351,7 @@ public class GameLoop {
 
     void refreshRuntimeBindings() {
         GameplayModeContext currentGameplayMode = resolveGameplayModeContext();
-        liveRewindManager.bindOwner(TraceSessionLauncher.active() == null
+        liveRewindManager.refreshOwner(TraceSessionLauncher.active() == null
                         ? (suspension.parked() ? suspension.parkedOwner() : currentGameplayMode) : null,
                 suspension.parked(), currentGameMode);
         if (currentGameplayMode == null || !currentGameplayMode.isGameplayRuntimeReady()) {

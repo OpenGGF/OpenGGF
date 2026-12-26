@@ -16,6 +16,7 @@ import com.openggf.graphics.PixelFontTextRenderer;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -30,6 +31,7 @@ public final class LiveRewindManager {
 
     private final SonicConfigurationService config;
     private final Supplier<GameMode> modeSupplier;
+    private final BooleanSupplier engagementBlocked;
     private final AudioManager audio;
     private GameplayModeContext boundOwner;
     private GameMode boundMode = GameMode.LEVEL;
@@ -173,13 +175,37 @@ public final class LiveRewindManager {
 
     public LiveRewindManager(SonicConfigurationService config, AudioManager audio,
                              Supplier<GameMode> modeSupplier) {
+        this(config, audio, modeSupplier, () -> false);
+    }
+
+    /**
+     * @param engagementBlocked the host's own answer for the {@code rewindBlocked} argument of
+     *     {@link #handleRealtimeRewindInput}. A blocked update retires the history, so the per-update
+     *     paths wait for the block to end before they capture a new one.
+     */
+    public LiveRewindManager(SonicConfigurationService config, AudioManager audio,
+                             Supplier<GameMode> modeSupplier, BooleanSupplier engagementBlocked) {
         this.config = Objects.requireNonNull(config, "config");
         this.audio = Objects.requireNonNull(audio, "audio");
         this.modeSupplier = modeSupplier;
+        this.engagementBlocked = Objects.requireNonNull(engagementBlocked, "engagementBlocked");
     }
 
     /** Lifecycle facts from the host binding boundary; parking preserves the installed history. */
     public void bindOwner(GameplayModeContext owner, boolean parked, GameMode mode) {
+        bindOwner(owner, parked, mode, false);
+    }
+
+    /**
+     * The per-update form of {@link #bindOwner}. It starts no new history while rewind is blocked,
+     * because {@link #handleRealtimeRewindInput} would retire it in the same update. A mode change
+     * or level load uses {@code bindOwner}, which marks its floor once even under a fade.
+     */
+    public void refreshOwner(GameplayModeContext owner, boolean parked, GameMode mode) {
+        bindOwner(owner, parked, mode, true);
+    }
+
+    private void bindOwner(GameplayModeContext owner, boolean parked, GameMode mode, boolean refresh) {
         this.parked = parked;
         boundOwner = parked && owner == null ? installedGameplayMode : owner;
         this.boundMode = Objects.requireNonNull(mode, "mode");
@@ -195,9 +221,14 @@ public final class LiveRewindManager {
                 // ticks retain their own admission, as do registered special stages.
                 if (context.stepperKind() == StepperKind.LEVEL_FRAME
                         && boundOwner.getLevelManager().isLevelInactiveForTransition()) return;
-                ensureInstalled(context);
+                if (!refresh || !waitsForUnblock()) ensureInstalled(context);
             }
         }
+    }
+
+    /** True while an update has no history and must not start one. */
+    private boolean waitsForUnblock() {
+        return rewindController == null && engagementBlocked.getAsBoolean();
     }
 
     /** A reporter belongs to one installation, including reinstallations of the same owner. */
@@ -315,7 +346,11 @@ public final class LiveRewindManager {
         RewindContext context = rewindContextForPublicEntry(mode);
         ScriptedRewind script = scriptedRewind(context);
         if (!context.supported() || rewindBlocked || input == null || !enabled(script)) {
-            return !clear();
+            boolean cleared = clear();
+            if (cleared && ready(boundOwner) && boundOwner.getRewindController() == null) {
+                boundOwner.hardwareTiming().retireClaimsWithoutHistory();
+            }
+            return !cleared;
         }
         if (!ensureInstalled(context)) {
             effectEnvelope.frameInactive();
@@ -533,7 +568,7 @@ public final class LiveRewindManager {
         if (rewinding) {
             return;
         }
-        if (!ensureInstalled(context)) {
+        if (waitsForUnblock() || !ensureInstalled(context)) {
             return;
         }
         activeInputHandler = input;
