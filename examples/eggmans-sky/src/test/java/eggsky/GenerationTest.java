@@ -329,4 +329,26 @@ class GenerationTest {
         tickSurface(s, "updateInteractions");
         assertNotNull(title.get(s));
     }
+
+    @Test void losingThePursuitDoesNotAwardDefeatCredit() throws Exception {
+        Game game = new ArtFixture().game();
+        game.newExpedition(42, 1, null);
+        var s = resumeSurface(game);
+        s.wanted = 1;
+        for (String name : List.of("unseenTicks", "heroWave")) {
+            var counter = s.getClass().getDeclaredField(name);
+            counter.setAccessible(true);
+            counter.setInt(s, 500);
+        }
+        s.heroes.add(new eggsky.surface.Hero(eggsky.surface.Hero.FLICKY, s.ship.x + 350, 0, 1));
+        tickSurface(s, "updateWanted");
+        tickSurface(s, "updateEntities");
+        assertEquals(0, game.player.statSonicRepelled);
+        assertTrue(s.heroes.isEmpty());
+        var beaten = new eggsky.surface.Hero(eggsky.surface.Hero.FLICKY, s.ship.x, 0, 1);
+        beaten.hp = 0;
+        s.heroes.add(beaten);
+        tickSurface(s, "updateEntities");
+        assertEquals(1, game.player.statSonicRepelled);
+    }
 }

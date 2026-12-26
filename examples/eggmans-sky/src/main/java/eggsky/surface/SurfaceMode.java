@@ -1227,9 +1227,10 @@ public final class SurfaceMode implements Mode {
                 if ((int) wanted == 0) {
                     g.toast(VoiceLine.WANTED_CLEAR, g.t("surface.wanted_cleared"), 0xFF60FF60);
                     for (Hero h : heroes) {
-                        h.hp = 0;
+                        if (h.hp > 0) h.alive = false;
                     }
                     g.sound.music(planet.spec.biome.music());
+                    return;
                 } else {
                     g.toast(wantedVoice((int) wanted), g.t("surface.wanted_level", Map.of("level", (int) wanted)), 0xFFFFC040);
                 }
