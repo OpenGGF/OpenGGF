@@ -62,21 +62,35 @@ public final class BundledModSource implements AutoCloseable {
     private static final String STAGING_PREFIX = ".extract-";
     private static final int MAX_CACHE_LISTING = 256;
 
+    private record DeferredEntry(BundledModManifest.Entry entry, URL embedded, Path expected,
+                                 Optional<Path> installDirectory) { }
+
     private final List<ModCatalogEntry> entries;
     private final Map<String, String> trustedSha256ById;
     private final Set<String> reservedIds;
     private final Set<Path> sourcePaths;
     private final List<PackedModAssetRoot> snapshots;
     private final Set<String> disabledByDefault = new LinkedHashSet<>();
+    private final List<DeferredEntry> deferred;
+    private final Path deferredCache;
 
     private BundledModSource(List<ModCatalogEntry> entries, Map<String, String> trustedSha256ById,
                              Set<String> reservedIds, Set<Path> sourcePaths,
                              List<PackedModAssetRoot> snapshots) {
-        this.entries = List.copyOf(entries);
-        this.trustedSha256ById = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(trustedSha256ById));
+        this(entries, trustedSha256ById, reservedIds, sourcePaths, snapshots, List.of(), null);
+    }
+
+    private BundledModSource(List<ModCatalogEntry> entries, Map<String, String> trustedSha256ById,
+                             Set<String> reservedIds, Set<Path> sourcePaths,
+                             List<PackedModAssetRoot> snapshots, List<DeferredEntry> deferred,
+                             Path deferredCache) {
+        this.entries = new ArrayList<>(entries);
+        this.trustedSha256ById = new LinkedHashMap<>(trustedSha256ById);
         this.reservedIds = java.util.Collections.unmodifiableSet(new LinkedHashSet<>(reservedIds));
         this.sourcePaths = Set.copyOf(sourcePaths);
-        this.snapshots = List.copyOf(snapshots);
+        this.snapshots = new ArrayList<>(snapshots);
+        this.deferred = new ArrayList<>(deferred);
+        this.deferredCache = deferredCache;
     }
 
     /** Opens the bundled source; implementations perform all discovery and extraction. */
@@ -87,18 +101,47 @@ public final class BundledModSource implements AutoCloseable {
         BundledModSource open(ModInputLimits limits);
 
         /**
+         * Opens the bundled source for normal boot with persisted enablement knowledge so
+         * switched-off bundled mods can defer extraction, snapshot copying, and inflation until
+         * the Mods screen opens or the player enables them.
+         */
+        default BundledModSource openForBoot(ModInputLimits limits, Set<String> enabledInState,
+                                             Set<String> disabledInState) {
+            return open(limits);
+        }
+
+        /**
          * The engine's own classpath manifest, embedded jars, install directory and save-root
          * cache. An engine without a manifest (for example, unbuilt IDE class directories) returns
          * {@link #EMPTY} before locating anything.
          */
         static Locator production() {
-            return limits -> {
-                ClassLoader resources = BundledModSource.class.getClassLoader();
-                if (resources.getResource(BundledModManifest.RESOURCE) == null) return EMPTY;
-                Optional<Path> install = com.openggf.game.session.EngineCallerInspectionBootstrap.allowsExternalCode()
-                        ? installDirectory() : Optional.empty();
-                return BundledModSource.open(resources, install, com.openggf.game.save.SavePaths
-                        .root().resolve(CACHE_DIRECTORY).toAbsolutePath().normalize(), limits);
+            return new Locator() {
+                @Override
+                public BundledModSource open(ModInputLimits limits) {
+                    return openInternal(limits, null, null);
+                }
+
+                @Override
+                public BundledModSource openForBoot(ModInputLimits limits, Set<String> enabledInState,
+                                                    Set<String> disabledInState) {
+                    return openInternal(limits, Objects.requireNonNull(enabledInState, "enabledInState"),
+                            Objects.requireNonNull(disabledInState, "disabledInState"));
+                }
+
+                private BundledModSource openInternal(ModInputLimits limits, Set<String> enabledInState,
+                                                      Set<String> disabledInState) {
+                    ClassLoader resources = BundledModSource.class.getClassLoader();
+                    if (resources.getResource(BundledModManifest.RESOURCE) == null) return EMPTY;
+                    Optional<Path> install = com.openggf.game.session.EngineCallerInspectionBootstrap.allowsExternalCode()
+                            ? installDirectory() : Optional.empty();
+                    Path cache = com.openggf.game.save.SavePaths
+                            .root().resolve(CACHE_DIRECTORY).toAbsolutePath().normalize();
+                    return enabledInState == null
+                            ? BundledModSource.open(resources, install, cache, limits)
+                            : BundledModSource.openDeferred(resources, install, cache, limits,
+                            enabledInState, disabledInState);
+                }
             };
         }
     }
@@ -130,6 +173,17 @@ public final class BundledModSource implements AutoCloseable {
      */
     public static BundledModSource open(ClassLoader resources, Optional<Path> installDirectory,
                                         Path cacheDirectory, ModInputLimits limits) {
+        return openDeferred(resources, installDirectory, cacheDirectory, limits, null, null);
+    }
+
+    /**
+     * Resolves enabled manifest entries immediately and defers switched-off bundled mods until
+     * {@link #materializeDeferred(ModInputLimits)} is called when opening the Mods manager.
+     * Reserved IDs, source paths and default-disabled flags are always recorded at boot.
+     */
+    public static BundledModSource openDeferred(ClassLoader resources, Optional<Path> installDirectory,
+                                                Path cacheDirectory, ModInputLimits limits,
+                                                Set<String> enabledInState, Set<String> disabledInState) {
         Objects.requireNonNull(resources, "resources");
         Objects.requireNonNull(installDirectory, "installDirectory");
         Objects.requireNonNull(cacheDirectory, "cacheDirectory");
@@ -151,6 +205,7 @@ public final class BundledModSource implements AutoCloseable {
         Set<String> reserved = new LinkedHashSet<>();
         Set<Path> paths = new LinkedHashSet<>();
         List<PackedModAssetRoot> snapshots = new ArrayList<>();
+        List<DeferredEntry> deferred = new ArrayList<>();
         boolean anyEmbedded = false;
         try {
             for (BundledModManifest.Entry entry : manifest.mods()) {
@@ -161,6 +216,13 @@ public final class BundledModSource implements AutoCloseable {
                         : installDirectory.map(dir -> dir.resolve(BUNDLED_DIRECTORY).resolve(entry.file()))
                         .orElse(cache.resolve(entry.file()));
                 paths.add(expected);
+                boolean eager = enabledInState == null
+                        || enabledInState.contains(entry.id())
+                        || (entry.enabledByDefault() && (disabledInState == null || !disabledInState.contains(entry.id())));
+                if (!eager) {
+                    deferred.add(new DeferredEntry(entry, embedded, expected, installDirectory));
+                    continue;
+                }
                 if (embedded == null && installDirectory.isEmpty()) {
                     entries.add(invalid(expected, "BUNDLED_MOD_MISSING",
                             "Bundled mod " + entry.id() + " is not embedded and no install directory is known"));
@@ -180,10 +242,78 @@ public final class BundledModSource implements AutoCloseable {
             snapshots.forEach(BundledModSource::closeQuietly);
             throw failure;
         }
-        BundledModSource source = new BundledModSource(entries, trusted, reserved, paths, snapshots);
+        BundledModSource source = new BundledModSource(entries, trusted, reserved, paths, snapshots, deferred, cache);
         manifest.mods().stream().filter(entry -> !entry.enabledByDefault())
                 .forEach(entry -> source.disabledByDefault.add(entry.id()));
         return source;
+    }
+
+    /** True when one or more switched-off bundled mods have not yet been extracted/verified. */
+    public synchronized boolean hasDeferred() {
+        return !deferred.isEmpty();
+    }
+
+    /** IDs of switched-off bundled mods that have not yet been extracted/verified. */
+    public synchronized Set<String> deferredIds() {
+        if (deferred.isEmpty()) return Set.of();
+        Set<String> ids = new LinkedHashSet<>(deferred.size());
+        for (DeferredEntry item : deferred) {
+            ids.add(item.entry().id());
+        }
+        return Set.copyOf(ids);
+    }
+
+    /** True when {@code id} is a bundled mod that starts enabled unless overridden in modstate.json. */
+    public boolean isEnabledByDefault(String id) {
+        return reservedIds.contains(id) && !disabledByDefault.contains(id);
+    }
+
+    /** Extracts, verifies and opens snapshots only for deferred bundled mods whose IDs are in {@code ids}. */
+    public synchronized List<ModCatalogEntry> materializeDeferredIds(Set<String> ids, ModInputLimits limits) {
+        Objects.requireNonNull(ids, "ids");
+        Objects.requireNonNull(limits, "limits");
+        if (deferred.isEmpty() || ids.isEmpty()) return List.of();
+        List<ModCatalogEntry> materialized = new ArrayList<>();
+        List<DeferredEntry> remaining = new ArrayList<>(deferred.size());
+        for (DeferredEntry item : deferred) {
+            if (!ids.contains(item.entry().id())) {
+                remaining.add(item);
+                continue;
+            }
+            ModCatalogEntry entry = materializeOne(item, limits);
+            entries.add(entry);
+            materialized.add(entry);
+        }
+        deferred.clear();
+        deferred.addAll(remaining);
+        return List.copyOf(materialized);
+    }
+
+    /** Extracts, verifies and opens snapshots for any deferred switched-off bundled mods. */
+    public synchronized List<ModCatalogEntry> materializeDeferred(ModInputLimits limits) {
+        Objects.requireNonNull(limits, "limits");
+        if (deferred.isEmpty()) return List.of();
+        List<ModCatalogEntry> materialized = new ArrayList<>(deferred.size());
+        for (DeferredEntry item : deferred) {
+            ModCatalogEntry entry = materializeOne(item, limits);
+            entries.add(entry);
+            materialized.add(entry);
+        }
+        deferred.clear();
+        return List.copyOf(materialized);
+    }
+
+    private ModCatalogEntry materializeOne(DeferredEntry item, ModInputLimits limits) {
+        if (item.embedded() == null && item.installDirectory().isEmpty()) {
+            return invalid(item.expected(), "BUNDLED_MOD_MISSING",
+                    "Bundled mod " + item.entry().id() + " is not embedded and no install directory is known");
+        }
+        Resolved resolved = resolve(item.entry(), item.embedded(), item.expected(), deferredCache, limits);
+        if (resolved.snapshot() != null) {
+            snapshots.add(resolved.snapshot());
+            trustedSha256ById.put(item.entry().id(), item.entry().sha256());
+        }
+        return resolved.entry();
     }
 
     private record Resolved(ModCatalogEntry entry, PackedModAssetRoot snapshot) { }
@@ -384,13 +514,15 @@ public final class BundledModSource implements AutoCloseable {
     }
 
     /** Discovered bundled entries: verified descriptors, error entries, or a manifest failure. */
-    public List<ModCatalogEntry> entries() { return entries; }
+    public synchronized List<ModCatalogEntry> entries() { return List.copyOf(entries); }
 
     /** Verified bundled ids and the exact hashes the build manifest trusts for them. */
-    public Map<String, String> trustedSha256ById() { return trustedSha256ById; }
+    public synchronized Map<String, String> trustedSha256ById() {
+        return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(trustedSha256ById));
+    }
 
     /** Catalog validation can replace a descriptor's findings, but never its verified snapshot. */
-    public boolean owns(ModDescriptor descriptor) {
+    public synchronized boolean owns(ModDescriptor descriptor) {
         return descriptor.sha256().equals(trustedSha256ById.get(descriptor.manifest().id()))
                 && entries.stream().anyMatch(entry -> entry instanceof ModDescriptor verified
                         && verified.manifest().equals(descriptor.manifest())
@@ -403,7 +535,7 @@ public final class BundledModSource implements AutoCloseable {
     /** Catalog source paths of bundled entries, for presentation. */
     public Set<Path> sourcePaths() { return sourcePaths; }
 
-    @Override public void close() {
+    @Override public synchronized void close() {
         snapshots.forEach(BundledModSource::closeQuietly);
     }
 

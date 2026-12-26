@@ -125,10 +125,20 @@ public final class CatalogueClient {
     }
 
     public List<ModCatalogEntry> scanInstalled() {
+        return scanInstalled(null);
+    }
+
+    /**
+     * Scans installed catalogue packs. When {@code activeIds} is non-null, packs whose ID is not
+     * in {@code activeIds} (switched off at boot) verify their signed receipt and on-disk size
+     * without copying/inflating the JAR or parsing 20 translation files; full pack inspection runs
+     * when opening the Mods manager or when enabled on reload.
+     */
+    public List<ModCatalogEntry> scanInstalled(Set<String> activeIds) {
         try {
             CatalogueFiles.requireSafePath(state);
             if (Files.notExists(state, LinkOption.NOFOLLOW_LINKS)) return List.of();
-            return verifier.locked(() -> store.scan(reserved));
+            return verifier.locked(() -> store.scan(reserved, activeIds));
         } catch (IOException | IllegalArgumentException | SecurityException failure) {
             LOG.log(Level.WARNING, "Cannot read installed catalogue packs", failure);
             return List.of(new RepositoryScanFailure(state, List.of(new ModFinding(ModFindingSeverity.ERROR,

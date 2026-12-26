@@ -50,6 +50,16 @@ public final class ModCatalogValidator {
     }
 
     public ValidationResult validate(List<? extends ModCatalogEntry> catalog) {
+        return validate(catalog, null);
+    }
+
+    /**
+     * Validates descriptors in {@code catalog}. When {@code eagerIds} is non-null, only descriptors
+     * whose manifest id is in {@code eagerIds} undergo full asset/catalog/audio validation now;
+     * switched-off descriptors keep their discovery metadata and preflight failures until opened in
+     * the mod manager or enabled on reload.
+     */
+    public ValidationResult validate(List<? extends ModCatalogEntry> catalog, Set<String> eagerIds) {
         List<ModCatalogEntry> entries = new ArrayList<>(Objects.requireNonNull(catalog, "catalog"));
         Preflight preflight = preflight(entries);
         if (preflight.globalFailure() != null) {
@@ -67,7 +77,8 @@ public final class ModCatalogValidator {
             List<ModFinding> findings = new ArrayList<>(descriptor.findings());
             var metadata = new Metadata();
             ModFinding pathFailure = preflight.pathFailures().get(descriptor.jarPath());
-            ModAudioManifest audio = pathFailure == null
+            boolean validateNow = eagerIds == null || eagerIds.contains(descriptor.manifest().id());
+            ModAudioManifest audio = pathFailure == null && validateNow
                     ? validateDescriptor(descriptor, findings,
                     preflight.expectedSizes().get(descriptor.jarPath()), metadata) : null;
             if (pathFailure != null) findings.add(pathFailure);

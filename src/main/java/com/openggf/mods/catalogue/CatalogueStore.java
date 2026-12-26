@@ -4,13 +4,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.mods.InvalidModEntry;
 import com.openggf.mods.ModCatalogEntry;
+import com.openggf.mods.ModCompositionMetadata;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModFinding;
 import com.openggf.mods.ModFindingSeverity;
+import com.openggf.mods.ModManifest;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.ModStateStore;
+import com.openggf.mods.ModType;
 import com.openggf.mods.SemanticVersion;
+import com.openggf.mods.VersionRange;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 
 import java.io.IOException;
@@ -24,6 +28,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -116,6 +121,10 @@ final class CatalogueStore {
 
     /** No root JAR enumeration here, including on prelinked hosts. Never accept a bare local pointer. */
     List<ModCatalogEntry> scan(Set<String> reserved) throws IOException {
+        return scan(reserved, null);
+    }
+
+    List<ModCatalogEntry> scan(Set<String> reserved, Set<String> activeIds) throws IOException {
         var library = load();
         if (library.installed.isEmpty()) return List.of();
         var floor = verifier.cached().index();
@@ -135,13 +144,30 @@ final class CatalogueStore {
             for (Copy copy : group.getValue()) {
                 try {
                     if (reserved.contains(copy.release.id())) throw new IOException("Mod ID already in use");
-                    entries.add(inspect(copy, signed, floor, CataloguePack.Check.BOOT));
+                    boolean eager = activeIds == null || activeIds.contains(copy.release.id());
+                    entries.add(eager ? inspect(copy, signed, floor, CataloguePack.Check.BOOT)
+                            : inspectDeferred(copy, signed, floor));
                 } catch (IOException | IllegalArgumentException invalid) {
                     entries.add(rejected(copy, invalid.getMessage()));
                 }
             }
         }
         return List.copyOf(entries);
+    }
+
+    private ModDescriptor inspectDeferred(Copy copy, ModCatalogue signed, ModCatalogue floor) throws IOException {
+        Release release = copy.release;
+        if (floor.revokedSha256().contains(release.sha256())) throw new IOException("Package withdrawn");
+        if (!signed.releases().contains(release)) throw new IOException("Release missing from signed receipt");
+        Path file = state.resolve(release.fileName());
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) != release.size())
+            throw new IOException("Installed package is missing or resized");
+        ModManifest manifest = new ModManifest(1, release.id(), release.name(),
+                SemanticVersion.parse(release.version()), release.authors(), release.description(),
+                VersionRange.parse(release.engineApiRange()), ModType.PATCH, release.baseGame(),
+                null, List.of(), Map.of(), Map.of(), null, OptionalInt.empty(),
+                ModCompositionMetadata.EMPTY, null);
+        return new ModDescriptor(file, manifest, release.sha256(), false, List.of());
     }
 
     private InvalidModEntry rejected(Copy copy, String message) {

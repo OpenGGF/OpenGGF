@@ -571,10 +571,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
 		});
 		this.contentImportScreen = new ContentImportScreen(new ContentImportService(PlatformRuntime.storage().mods(), () ->
-				ModSubsystem.current().processCatalog().scanned().stream()
-						.filter(com.openggf.mods.ModDescriptor.class::isInstance)
-						.map(com.openggf.mods.ModDescriptor.class::cast)
-						.map(descriptor -> descriptor.manifest().id()).collect(java.util.stream.Collectors.toSet())),
+				ModSubsystem.current().installedModIds()),
 				new ContentImportScreen.Host() {
 					public void openProject(EditorProjectDocument candidate) { editorProjects.openProject(candidate); }
 					@Override public void openNativeProject(com.openggf.editor.project.NativeEditorProjectPackage candidate) {
