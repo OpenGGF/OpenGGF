@@ -33,6 +33,10 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles save select:** opening save select a second time after
   returning to the title screen keeps its normal colours instead of showing the
   title screen's palette on the background and card frames.
+- **Blue Spheres and Sonic 3 & Knuckles Competition menus in widescreen:**
+  the Blue Spheres menu and results screen, and the Sonic 3 & Knuckles
+  Competition menus and results screens, now centre their 4:3 picture inside
+  wide displays instead of stretching across the screen.
 
 ## Mods
 
