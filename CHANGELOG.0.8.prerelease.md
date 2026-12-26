@@ -40,11 +40,17 @@ under the matching area heading; see the
   with the rest of the picture near the ends of the act. They used to slide.
 - **Sonic 3 & Knuckles save select:** opening save select a second time after
   returning to the title screen keeps its normal colours instead of showing the
-  title screen's palette on the background and card frames.
+  title screen's palette on the background and card frames. Choosing a save
+  the game cannot read in Delete mode now leaves it untouched.
 - **Blue Spheres and Sonic 3 & Knuckles Competition menus in widescreen:**
   the Blue Spheres menu and results screen, and the Sonic 3 & Knuckles
   Competition menus and results screens, now centre their 4:3 picture inside
   wide displays instead of stretching across the screen.
+- **Sonic 1 and Sonic 2 SEGA boot screens in widescreen:** the white backdrop
+  now fills the full screen width and fades out with the logo instead of
+  leaving black bars at the sides, and Sonic 2's dashing Sonic now enters and
+  exits across the real screen edges while staying aligned with the centred
+  logo reveal.
 
 ## Mods
 
@@ -77,6 +83,11 @@ under the matching area heading; see the
 
 ## Multiplayer
 
+- **Racing master** repairs damaged recordings on upload and keeps the job
+  leased if saving its verdict fails. A failed maintenance tick no longer stops
+  later ticks. Admin requests reject malformed sanctions and an unwritable
+  audit log prevents an attack mode change. These fixes need a server update.
+
 - **Official rooms:** a build with local changes, or one that doesn't know which
   commit it was made from, no longer passes as an official release. Its gameplay
   may differ, so it reports its own name and can't join. The 0.8.20261225 and
@@ -84,10 +95,10 @@ under the matching area heading; see the
 
 ## Installation
 
-- Sonic CD retries a single bad block during a parallel CHD read. If the error
-  persists, the launch screen names the file, block and codec and points to
-  **Settings → Files**. In 0.8.20261226 it said **ROM NOT FOUND** even when it
-  had found the disc.
+- Sonic CD rechecks failed CHD blocks one at a time after a parallel read,
+  even when several fail together. If a block fails twice, the launch screen names
+  the file, block and codec and points to **Settings → Files**. In 0.8.20261226
+  it said **ROM NOT FOUND** even when it had found the disc.
 - **Opening a JAR with an older Java version** now tells you which version
   opened it and offers a link to Java 25. This works with Java 8 to 24 for
   both the standard and all-mods JARs. The Windows launcher used to say only

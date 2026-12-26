@@ -168,6 +168,24 @@ class TestMasterHttpRoutes {
         byte[] verdict = JSON.writeValueAsBytes(java.util.Map.of(
                 "jobId", jobId, "result", VerdictCodec.RESULT_PASS,
                 "signatureBase64", Base64.getEncoder().encodeToString(signature)));
+        // A storage failure must leave the verified worker's lease retryable.
+        try (var connection = java.sql.DriverManager.getConnection("jdbc:sqlite:" + dir.resolve("ids.db"));
+             var lock = connection.createStatement()) {
+            lock.execute("BEGIN IMMEDIATE");
+            try {
+                var failed = send(HttpMethod.POST, "/verifier/verdicts", verdict,
+                        "Bearer " + worker.token(), worker.id());
+                try {
+                    assertEquals(HttpResponseStatus.SERVICE_UNAVAILABLE, failed.status());
+                } finally {
+                    failed.release();
+                }
+                assertEquals(VerificationJobQueue.State.LEASED, jobs.stateOf(jobId));
+                assertTrue(store.verdictsFor("player").isEmpty());
+            } finally {
+                lock.execute("ROLLBACK");
+            }
+        }
         assertEquals(HttpResponseStatus.NO_CONTENT,
                 send(HttpMethod.POST, "/verifier/verdicts", verdict,
                         "Bearer " + worker.token(), worker.id()).status());
