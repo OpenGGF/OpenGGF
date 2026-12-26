@@ -160,11 +160,12 @@ public final class ObjFreezer extends WwzObject implements ObjectVisualFacing.No
         ice.width = 0x18;
         ice.yRadius = 0x18;
         ice.mapFrame = 8;
+        objects.addDynamicObject(ice);
+        if (ice.getSlotIndex() < 0) return;                      // FreezerSpawnFrozenPlayer checks allocation before taking control.
         player.setObjectControlled(true);                        // bset #0,oPlayerCtrl(a2)
         player.setObjectControlAllowsCpu(true);                  // bit 0 only: oPlayerCtrl's sign stays clear
         ice.holdsPlayer = true;
         WwzPlayerProfile.setHidden(player, true);                // bset #6,oPlayerCtrl(a2)
-        objects.addDynamicObject(ice);
     }
 
     /** ObjFreezer_Reset (:76-79). */

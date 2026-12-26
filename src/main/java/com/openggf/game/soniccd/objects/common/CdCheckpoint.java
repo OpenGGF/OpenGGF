@@ -61,6 +61,7 @@ public final class CdCheckpoint extends CdObject implements TouchResponseProvide
         if (active || !touched) return;
         active = true;
         if (player instanceof AbstractPlayableSprite sprite) saveData(sprite);
+        services().playSfx(com.openggf.audio.GameSound.CHECKPOINT);
     }
 
     /** ObjCheckpoint_Init (Checkpoint/Main.asm:71-117). */

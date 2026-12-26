@@ -97,6 +97,17 @@ public final class MasterServer implements AutoCloseable {
         this.verdictConsequences = verdictConsequences;
     }
 
+    // Netty cancels all future invocations if a periodic task throws.
+    static Runnable recurring(Runnable task) {
+        return () -> {
+            try {
+                task.run();
+            } catch (RuntimeException failure) {
+                LOG.log(System.Logger.Level.ERROR, "Master maintenance failed. Will retry on the next tick.", failure);
+            }
+        };
+    }
+
     public static MasterServer start(MasterConfig config, Path dataDir) throws Exception {
         return start(config, dataDir, System::currentTimeMillis);
     }
@@ -194,31 +205,31 @@ public final class MasterServer implements AutoCloseable {
                         }
                     }).bind(config.port()).syncUninterruptibly().channel();
             List<ScheduledFuture<?>> scheduledTasks = new ArrayList<>();
-            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(broker::tick,
+            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(recurring(broker::tick),
                     1, 1, TimeUnit.SECONDS));
             long[] nextRelayTick = {System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(50)};
-            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(() -> {
+            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(recurring(() -> {
                 RelayTimingEvents.dispatch(nextRelayTick[0]);
                 nextRelayTick[0] += TimeUnit.MILLISECONDS.toNanos(50);
                 relays.tickAll();
-            },
+            }),
                     50, 50, TimeUnit.MILLISECONDS));
-            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(() -> {
+            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(recurring(() -> {
                 relays.voidExpiredUploads();
                 verificationJobs.requeueExpiredLeases();
                 relays.voidStalledVerificationJobs();
                 verifiers.expireStale();
-            }, 1, 1, TimeUnit.SECONDS));
-            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(() -> {
+            }), 1, 1, TimeUnit.SECONDS));
+            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(recurring(() -> {
                 long cutoffMillis = clock.getAsLong()
                         - config.recordingRetentionDays() * 24L * 3_600_000L;
                 recordingBlobs.deleteOlderThan(cutoffMillis);
                 verificationJobs.pruneTerminalBefore(cutoffMillis);
-            }, 1, 1, TimeUnit.HOURS));
+            }), 1, 1, TimeUnit.HOURS));
             OfficialRoomDirector director = new OfficialRoomDirector(config.officialRooms(),
                     registry, relays, masterIdentity.fingerprint(), config.chatModeLimit(),
                     brokerLoop, clock);
-            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(director::tick,
+            scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(recurring(director::tick),
                     1, 1, TimeUnit.SECONDS));
             brokerLoop.execute(director::openAll);
             awaitOfficialRooms(brokerGroup, director);

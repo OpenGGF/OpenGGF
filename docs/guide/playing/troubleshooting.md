@@ -77,8 +77,11 @@ it. If that works, you can [make a new CHD from that set](game-status.md#disc-se
 If the problem persists, report the OpenGGF version, operating system, which
 download you ran and the exact error, including the CHD hunk number (the block
 that failed) and codec if shown. A failure while checking the tracks also
-logs the track number, file size and SHA-256. Those identify the exact file
-without sharing your disc image.
+logs the track number, file size and SHA-256. If a compressed block won't
+decode, look for `CHD input for hunk` in the log. That line gives the offset,
+size and SHA-256 of the bytes read for that block. Include both lines if it
+failed twice, even if they look the same. You can leave out local paths and
+keep the disc image private.
 
 ## The crash page appears
 
