@@ -11,6 +11,9 @@ under the matching area heading; see the
   Sonic takes her no longer repeats the chase. The scenery stops cycling colours
   as the final boss scene fades to white. The Tidal Tempest geyser also
   sets its water colours when it appears.
+- **Sonic CD** leaves the wreck of a destroyed robot generator on screen
+  in the past. Broken monitors stay broken when you backtrack, and
+  passing a goal clears any time travel you had armed.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
