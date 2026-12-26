@@ -218,4 +218,15 @@ public class ArtRetryTest {
         static int[] palette(int count) { int[] result = new int[count]; Arrays.fill(result, 0xFF123456); return result; }
         static SceneImage picture(int w, int h) { int[] pixels = new int[w * h]; Arrays.fill(pixels, 0xFF123456); return new SceneImage(w, h, pixels); }
     }
+
+    @Test void wideAndTallInventoryIconsKeepTheirProportions() throws Exception {
+        var fit = ItemIcons.class.getDeclaredMethod("fit", SceneImage.class);
+        fit.setAccessible(true);
+        for (int[] dimensions : new int[][]{{48, 27, 16, 9}, {27, 48, 9, 16}, {8, 8, 8, 8}}) {
+            var original = new SceneImage(dimensions[0], dimensions[1], new int[dimensions[0] * dimensions[1]]);
+            var icon = (SceneImage) fit.invoke(null, original);
+            assertEquals(dimensions[2], icon.width());
+            assertEquals(dimensions[3], icon.height());
+        }
+    }
 }

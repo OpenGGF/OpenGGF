@@ -125,7 +125,9 @@ public final class ItemIcons {
         if (image.width() <= 16 && image.height() <= 16) {
             return image;
         }
-        int w = Math.min(16, image.width()), h = Math.min(16, image.height());
+        double scale = 16.0 / Math.max(image.width(), image.height());
+        int w = Math.max(1, (int) Math.round(image.width() * scale));
+        int h = Math.max(1, (int) Math.round(image.height() * scale));
         int[] px = new int[w * h];
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
