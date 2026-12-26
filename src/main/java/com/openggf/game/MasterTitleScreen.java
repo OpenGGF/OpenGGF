@@ -1230,6 +1230,14 @@ public class MasterTitleScreen {
         return launchErrorTitle == null && selectedEntry() instanceof MasterTitleEntry.Stock stock ? stock : null;
     }
 
+    private String launchErrorHeading(MasterTitleEntry entry) {
+        if (launchErrorTitle != null) return launchErrorTitle;
+        // A hosted disc can pass discovery and fail the full check at launch.
+        return entry instanceof MasterTitleEntry.Hosted
+                ? UiMessages.text("hub.ui.check_files_in_engine_settings")
+                : UiMessages.text("hub.ui.rom_not_found_caps");
+    }
+
     /**
      * The error page's panel holds its content and nothing more: nine clear rows inside the edge,
      * the headline, the detail on a 10-row pitch, then (for a missing ROM) Locate ROM and the
@@ -1247,7 +1255,11 @@ public class MasterTitleScreen {
         String detail = launchErrorDetail;
         if (detail == null && entry instanceof MasterTitleEntry.Stock stock)
             detail = configService.getString(stock.game().romConfigKey);
-        if (detail == null || detail.isBlank()) detail = UiMessages.text("hub.ui.no_rom_path_configured");
+        if (detail == null || detail.isBlank()) {
+            detail = entry instanceof MasterTitleEntry.Hosted hosted
+                    ? UiMessages.text("hub.choose_game_disc", Map.of("game", localizedMenuLabel(hosted)))
+                    : UiMessages.text("hub.ui.no_rom_path_configured");
+        }
         int textW = viewportWidth - 2 * ERROR_TEXT_X;
         List<String> lines = MenuStyle.wrapPath(detail, textW, MenuStyle.COMPACT);
         int pitch = Math.max(ERROR_DETAIL_PITCH, MenuChrome.compactLineHeight());
@@ -1683,7 +1695,7 @@ public class MasterTitleScreen {
             ErrorPageLayout page = errorPageLayout();
             Rect panel = page.panel();
             MenuStyle.panel(font, panel.x(), panel.y(), panel.w(), panel.h());
-            MenuStyle.label(font, hubPageLabel(launchErrorTitle == null ? UiMessages.text("hub.ui.rom_not_found_caps") : launchErrorTitle, viewportWidth - 2 * ERROR_TEXT_X),
+            MenuStyle.label(font, hubPageLabel(launchErrorHeading(entry), viewportWidth - 2 * ERROR_TEXT_X),
                     ERROR_TEXT_X, page.headlineY(), viewportWidth - 2 * ERROR_TEXT_X, 1f, .35f, .35f);
             var reduction = reducibleTeam();
             boolean locatable = page.locate() != null && reduction == null;

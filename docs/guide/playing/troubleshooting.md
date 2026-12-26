@@ -5,6 +5,7 @@ Find your symptom, then follow its section.
 | Symptom | Check first |
 |---|---|
 | Black screen, crash or no window at startup | [ROM identity, Java and OpenGL](#black-screen-or-crash-on-startup) |
+| Sonic CD finds the disc but fails to start | [Disc read errors](#sonic-cd-finds-the-disc-but-fails-to-start) |
 | The crash page with MICA appears | [Crash page and reports](#the-crash-page-appears) |
 | Data Select cannot load a save | [Slot availability](#data-select-cannot-load-a-save) |
 | No sound | [`audio.enabled` and the audio device](#no-sound) |
@@ -61,6 +62,23 @@ message, check the startup log for your driver version. Install driver
 [Intel's OpenGL fix](https://www.intel.com/content/www/us/en/support/articles/000033969/graphics.html)
 first shipped in package `15.33.47.5059`. The message clears after eight
 seconds. You can keep playing with your current settings.
+
+## Sonic CD finds the disc but fails to start
+
+OpenGGF can recognise a disc from its header before it reads all 35 tracks.
+If you see a FLAC or CRC error, check which file **Settings → Files → Sonic CD disc**
+points to. In 0.8.20261226 this error can appear under **ROM NOT FOUND**.
+
+Let the file transfer finish before trying again. If you use the Linux
+executable, try the same image with the universal JAR on Java 25. On desktop,
+you can also select the original USA `.cue` with all 35 track files beside
+it. If that works, you can [make a new CHD from that set](game-status.md#disc-setup).
+
+If the problem persists, report the OpenGGF version, operating system, which
+download you ran and the exact error, including the CHD hunk number (the block
+that failed) and codec if shown. A failure while checking the tracks also
+logs the track number, file size and SHA-256. Those identify the exact file
+without sharing your disc image.
 
 ## The crash page appears
 
