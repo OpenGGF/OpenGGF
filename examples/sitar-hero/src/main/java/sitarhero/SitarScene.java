@@ -985,7 +985,13 @@ public final class SitarScene implements ModScene, DebuggableScene {
     }
     private void retry() {
         if (online != null) {
-            if (!online.host()) { screen = Screen.LOBBY; setNotice("notice.wait_rematch"); house.cue(Cue.DENIED); return; }
+            if (!online.host()) {
+                // During a live round the guest still needs Resume to release their pause.
+                if (screen == Screen.RESULTS) screen = Screen.LOBBY;
+                setNotice("notice.wait_rematch");
+                house.cue(Cue.DENIED);
+                return;
+            }
             online.offer(song, role, difficulty, mode == Mode.ONLINE_COOP); preparedRound = online.round();
         }
         load(false);
