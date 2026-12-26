@@ -13487,6 +13487,14 @@
       "reviewed": false
     }
   },
+  "import.ui.player_jar": "यह खुद OpenGGF लगता है। आधिकारिक JAR फ़ाइल को Java 25 से खोलें।",
+  "@import.ui.player_jar": {
+    "x-openggf": {
+      "sourceHash": "4975258e057d7268029c513d42b4144c19218a0615643a371c3cbcd910aff21e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "import.ui.install_disabled": "अक्षम रखकर इंस्टॉल करें",
   "@import.ui.install_disabled": {
     "x-openggf": {
