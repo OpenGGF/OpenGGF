@@ -166,7 +166,9 @@ final class ModDiscoverScreen {
         select(0);
     }
 
-    private void openDetails() {
+    boolean reading() { return reading; }
+
+    void openDetails() {
         reading = true;
         action = offset = 0;
         lessonStartOffset = -1;

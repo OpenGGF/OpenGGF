@@ -300,7 +300,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
             SmpsCoordFlagHandlerOwner coordFlagHandlers,
             Consumer<String> warningConsumer,
             SmpsDriverSession smpsSession) {
-        ownerThread = Thread.currentThread();
+        ownerThread = AudioPresentationHandover.currentOwner();
         this.sfxInstantiation =
                 Objects.requireNonNull(sfxInstantiation, "sfxInstantiation");
         this.dependencyResolver =
@@ -2277,7 +2277,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
     }
 
     private void assertOwnerThread() {
-        if (Thread.currentThread() != ownerThread) {
+        if (AudioPresentationHandover.currentOwner() != ownerThread) {
             throw new IllegalStateException(
                     "audio registry accessed outside its owner thread");
         }
