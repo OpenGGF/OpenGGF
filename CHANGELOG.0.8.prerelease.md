@@ -45,6 +45,9 @@ under the matching area heading; see the
   the Blue Spheres menu and results screen, and the Sonic 3 & Knuckles
   Competition menus and results screens, now centre their 4:3 picture inside
   wide displays instead of stretching across the screen.
+- **Sonic 3 & Knuckles Blue Spheres in widescreen:** clipped the scrolling
+  starfield background to the centred 320-pixel stage window, removing the
+  8-pixel blue strip along the right edge.
 
 ## Mods
 
