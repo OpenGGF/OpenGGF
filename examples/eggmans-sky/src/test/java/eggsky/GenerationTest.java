@@ -289,4 +289,21 @@ class GenerationTest {
         assertTrue(game.catalog.tech(hazard).info().contains(Math.round(100 * (1 - s.hazardDrain() / drain)) + "%"));
         assertTrue(game.catalog.tech(cooler).info().contains(Math.round(100 * (1 - s.heat / heat)) + "%"));
     }
+
+    @Test void stormGrowthStopsUntilACrystalIsMined() throws Exception {
+        Game game = new ArtFixture().game();
+        game.newExpedition(42, 1, null);
+        var s = resumeSurface(game);
+        s.weather.storm = 1;
+        s.things.clear();
+        for (int i = 0; i < 64; i++) {
+            s.things.add(new eggsky.surface.Thing(new Planet.Placement(Planet.P_CRYSTAL, 10, 10, 3,
+                    "storm" + i), null, null));
+        }
+        for (int i = 0; i < 3000; i++) tickSurface(s, "updateVitals");
+        assertEquals(64, s.things.size());
+        s.things.getFirst().alive = false;
+        for (int i = 0; i < 3000; i++) tickSurface(s, "updateVitals");
+        assertEquals(65, s.things.size());
+    }
 }

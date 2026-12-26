@@ -995,6 +995,14 @@ public final class SurfaceMode implements Mode {
 
     // ---------------------------------------------------------------- vitals
 
+    static boolean roomForStormCrystal(List<Thing> things) {
+        int live = 0;
+        for (Thing t : things) {
+            if (t.alive && t.kind == Planet.P_CRYSTAL && t.variant == 3 && ++live >= 64) return false;
+        }
+        return true;
+    }
+
     private void updateVitals(Game g) {
         Player p = g.player;
         boolean wasSheltered = sheltered;
@@ -1060,7 +1068,7 @@ public final class SurfaceMode implements Mode {
             p.shield = Math.min(p.maxShield(), p.shield + 0.12f + 0.06f * p.level(Catalog.T_SHIELD));
         }
         // Storm crystals grow in storms.
-        if (weather.storm > 0.7f && rng.chance(0.004)) {
+        if (weather.storm > 0.7f && rng.chance(0.004) && roomForStormCrystal(things)) {
             float x = ship.x + rng.range(-300f, 300f);
             int floor = terrain.topFloor(x);
             if (floor > 0) {
