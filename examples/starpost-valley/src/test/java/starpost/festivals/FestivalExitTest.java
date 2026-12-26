@@ -43,4 +43,22 @@ class FestivalExitTest {
             }
         }
     }
+
+    @org.junit.jupiter.api.Test void aSkipPressReachesTheParadeButNotTheTown() throws Exception {
+        for (boolean confirm : new boolean[]{true, false}) {
+            var shell = PersistenceTest.festivalShell();
+            var play = new PlayScreen(shell);
+            var sys = FestivalSystem.forPlay(play);
+            var parade = new ParadeScreen(sys, sys.festivals.book.get(FestivalBook.PARADE));
+            var phase = ParadeScreen.class.getDeclaredField("phase");
+            phase.setAccessible(true);
+            phase.setInt(parade, 1);
+            parade.t = 121;
+            shell.in.confirm = confirm;
+            shell.in.act = !confirm;
+            parade.step();
+            assertEquals(2, phase.getInt(parade));
+            assertFalse(shell.in.confirm || shell.in.act);
+        }
+    }
 }
