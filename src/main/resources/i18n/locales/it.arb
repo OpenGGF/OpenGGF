@@ -33207,6 +33207,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.discover.downloading": "Download in corso...",
+  "@menu.mods.discover.downloading": {
+    "x-openggf": {
+      "sourceHash": "2df3fc82a7586b61164a3dd04ef5a12128fbbade7d18709d0fb1d46b91a0ecab",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.discover.title": "Scopri",
   "@menu.mods.discover.title": {
     "x-openggf": {

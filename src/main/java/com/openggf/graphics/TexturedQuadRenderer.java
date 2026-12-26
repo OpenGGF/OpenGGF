@@ -37,6 +37,9 @@ public class TexturedQuadRenderer {
     private ShaderProgram coloredShader;
     private int coloredVao;
     private int coloredVbo;
+    private long coloredRevision;
+    private int coloredTexture;
+    private int coloredQuads;
     private int coloredProjectionLocation;
     private int coloredTextureLocation;
     private FloatBuffer coloredVertexBuffer;
@@ -197,10 +200,24 @@ public class TexturedQuadRenderer {
         }
 
         ensureColoredInit();
+        ensureColoredVertexCapacity(quadCount * COLORED_QUAD_FLOATS);
+        coloredRevision++;
+        coloredQuads = 0;
+        submitColored(textureId, vertexData, quadCount);
+        coloredTexture = textureId;
+        coloredQuads = quadCount;
+    }
 
-        int floatCount = quadCount * COLORED_QUAD_FLOATS;
-        ensureColoredVertexCapacity(floatCount);
+    long coloredRevision() { return coloredRevision; }
 
+    /** Only the most recent upload can still be resident in this renderer's stream buffer. */
+    boolean replayColored(long revision, int texture) {
+        if (revision != coloredRevision || texture != coloredTexture || coloredQuads == 0) return false;
+        submitColored(texture, null, coloredQuads);
+        return true;
+    }
+
+    private void submitColored(int textureId, float[] vertexData, int quadCount) {
         coloredShader.use();
 
         glActiveTexture(GL_TEXTURE0);
@@ -210,10 +227,12 @@ public class TexturedQuadRenderer {
         glBindVertexArray(coloredVao);
         glBindBuffer(GL_ARRAY_BUFFER, coloredVbo);
 
-        coloredVertexBuffer.clear();
-        coloredVertexBuffer.put(vertexData, 0, floatCount);
-        coloredVertexBuffer.flip();
-        glBufferData(GL_ARRAY_BUFFER, coloredVertexBuffer, GL_STREAM_DRAW);
+        if (vertexData != null) {
+            coloredVertexBuffer.clear();
+            coloredVertexBuffer.put(vertexData, 0, quadCount * COLORED_QUAD_FLOATS);
+            coloredVertexBuffer.flip();
+            glBufferData(GL_ARRAY_BUFFER, coloredVertexBuffer, GL_STREAM_DRAW);
+        }
 
         glDrawArrays(GL_TRIANGLES, 0, quadCount * 6);
 
@@ -224,6 +243,8 @@ public class TexturedQuadRenderer {
     }
 
     public void cleanup() {
+        coloredQuads = 0;
+        coloredRevision++;
         if (shader != null) {
             shader.cleanup();
         }

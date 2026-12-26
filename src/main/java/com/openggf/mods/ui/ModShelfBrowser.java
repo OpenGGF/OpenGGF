@@ -280,16 +280,20 @@ final class ModShelfBrowser implements AutoCloseable {
         List<String> paragraphs = new ArrayList<>();
         if (error != null) paragraphs.add(failure());
         else if (busy()) {
+            long total = transfer == null ? 0 : transfer.total();
+            long done = transfer == null ? 0 : transfer.done();
             paragraphs.add(text(switch (busy) {
                 case REFRESH -> "menu.mods.catalogue.loading";
                 case SCREENSHOTS -> "menu.mods.catalogue.imageBusy";
                 case REMOVE, ROLLBACK -> "menu.mods.catalogue.applying";
+                case GET, UPDATE -> done < (total > 0 ? total : detail.offered().bytes())
+                        ? "menu.mods.discover.downloading" : "menu.mods.catalogue.busy";
                 default -> "menu.mods.catalogue.busy";
             }));
-            if (transfer != null && transfer.total() > 0) {
-                paragraphs.add(ModCatalogueScreen.size(transfer.done()) + " / " + ModCatalogueScreen.size(transfer.total()));
-            } else if (transfer != null && transfer.done() > 0) {
-                paragraphs.add(ModCatalogueScreen.size(transfer.done()));
+            if (total > 0) {
+                paragraphs.add(ModCatalogueScreen.size(done) + " / " + ModCatalogueScreen.size(total));
+            } else if (done > 0) {
+                paragraphs.add(ModCatalogueScreen.size(done));
             }
         } else if (confirmation != null) {
             paragraphs.add(confirmation.caption());

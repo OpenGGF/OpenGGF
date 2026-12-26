@@ -165,7 +165,9 @@ public final class ContentImportService {
             byte[] bytes = zip.readNBytes(8193);
             if (bytes.length > 8192) return false;
             var manifest = new Manifest(new ByteArrayInputStream(bytes));
-            return "com.openggf.Engine".equals(manifest.getMainAttributes().getValue("Main-Class"));
+            String mainClass = manifest.getMainAttributes().getValue("Main-Class");
+            // Older downloads started Engine directly, before the Java version check.
+            return "com.openggf.JarLauncher".equals(mainClass) || "com.openggf.Engine".equals(mainClass);
         } catch (IOException | IllegalArgumentException invalid) {
             return false; // Preserve the archive reader's diagnostic.
         }
