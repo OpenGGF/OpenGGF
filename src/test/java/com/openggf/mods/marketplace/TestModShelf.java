@@ -1,5 +1,6 @@
 package com.openggf.mods.marketplace;
 
+import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
 import com.openggf.mods.marketplace.ModShelf.Entry;
 import com.openggf.mods.marketplace.ModShelf.Failure;
 import com.openggf.mods.marketplace.ModShelf.Kind;
@@ -23,10 +24,12 @@ class TestModShelf {
     private static final Version OLD = new Version("1.0.0", 100, "a".repeat(64));
     private static final Version NEW = new Version("1.1.0", 120, "b".repeat(64));
 
+    private static final Screenshot COVER = new Screenshot("c".repeat(64), 24 * 1024, 104, 60);
+
     private static Entry entry(Source source, Version offered, Version installed, Version previous,
                                State state, boolean playable, String needs) {
         return new Entry("boss-rush", source, Kind.CHALLENGE, "Boss Rush", "Every boss.", List.of("OpenGGF"),
-                "s2", List.of(), offered, installed, previous, state, playable, needs);
+                "s2", COVER, List.of(), offered, installed, previous, state, playable, needs);
     }
 
     private static void invalid(Version offered, Version installed, Version previous, State state,
@@ -71,6 +74,19 @@ class TestModShelf {
         invalid(null, OLD, null, State.WITHDRAWN, true, "");
         invalid(null, null, null, State.NEEDS_NEWER_ENGINE, false, "");
         entry(Source.OPENGGF, null, null, null, State.NEEDS_NEWER_ENGINE, false, "0.8.20270110");
+    }
+
+    @Test
+    void coversHaveOneSizeAndOnlyReviewedDataMayOmitThem() {
+        covered(Source.REVIEWED_DATA, null);
+        for (var cover : new Screenshot[] {null, new Screenshot("c".repeat(64), 24 * 1024 + 1, 104, 60),
+                new Screenshot("c".repeat(64), 1024, 105, 60), new Screenshot("c".repeat(64), 1024, 104, 61)})
+            assertThrows(IllegalArgumentException.class, () -> covered(Source.OPENGGF, cover));
+    }
+
+    private static Entry covered(Source source, Screenshot cover) {
+        return new Entry("boss-rush", source, Kind.CHALLENGE, "Boss Rush", "Every boss.", List.of("OpenGGF"),
+                "s2", cover, List.of(), NEW, null, null, State.AVAILABLE, false, "");
     }
 
     @Test

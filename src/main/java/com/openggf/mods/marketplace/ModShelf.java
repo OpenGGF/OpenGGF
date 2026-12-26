@@ -15,6 +15,8 @@ import java.util.Objects;
  * Changes take effect at the next title reload.
  */
 public interface ModShelf {
+    int COVER_WIDTH = 104, COVER_HEIGHT = 60, MAX_COVER_BYTES = 24 * 1024;
+
     /** What is stored on this device. Never uses the network. */
     Snapshot current() throws ShelfException;
 
@@ -33,7 +35,7 @@ public interface ModShelf {
     /** Installs an official download from a local file, after the same signature checks and without the network. */
     Snapshot importFile(Path file, Transfer transfer) throws ShelfException;
 
-    /** A signed screenshot, from the stored copy when there is one. */
+    /** A signed cover or screenshot, from the stored copy when there is one. */
     PixelImage screenshot(Screenshot screenshot, Transfer transfer) throws ShelfException;
 
     /** Installed copies which pass every check for this boot, for {@code EffectiveCatalogBuilder}. Offline. */
@@ -74,6 +76,7 @@ public interface ModShelf {
     /**
      * Names and text come from the signed list.
      *
+     * @param cover     the {@value #COVER_WIDTH} x {@value #COVER_HEIGHT} card picture, or null. OpenGGF mods always have one.
      * @param offered   the version to get, or null when there is none for this device
      * @param installed the stored version, or null
      * @param previous  the version rollback would restore, or null
@@ -81,8 +84,8 @@ public interface ModShelf {
      * @param needs     see {@link State}, otherwise empty
      */
     record Entry(String id, Source source, Kind kind, String name, String summary, List<String> authors,
-                 String baseGame, List<Screenshot> screenshots, Version offered, Version installed, Version previous,
-                 State state, boolean playable, String needs) {
+                 String baseGame, Screenshot cover, List<Screenshot> screenshots, Version offered, Version installed,
+                 Version previous, State state, boolean playable, String needs) {
         public Entry {
             Objects.requireNonNull(id, "id");
             Objects.requireNonNull(source, "source");
@@ -91,6 +94,9 @@ public interface ModShelf {
             Objects.requireNonNull(summary, "summary");
             authors = List.copyOf(authors);
             Objects.requireNonNull(baseGame, "baseGame");
+            if (cover == null ? source == Source.OPENGGF : cover.width() != COVER_WIDTH
+                    || cover.height() != COVER_HEIGHT || cover.size() > MAX_COVER_BYTES)
+                throw new IllegalArgumentException("Invalid cover for " + id);
             screenshots = List.copyOf(screenshots);
             Objects.requireNonNull(state, "state");
             Objects.requireNonNull(needs, "needs");
