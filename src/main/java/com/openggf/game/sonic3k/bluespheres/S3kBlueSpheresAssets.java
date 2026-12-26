@@ -55,6 +55,11 @@ final class S3kBlueSpheresAssets {
     static final int MAP_COPYRIGHT = 0x4DA68;
     static final int MAP_RESULTS_EMERALD = 0x4E316;
     static final int MAP_SONIC = 0x146620;
+    /**
+     * Frames in Map_Sonic, PLC_Sonic and Knuckles' tables. Super Sonic's tables continue Sonic's,
+     * so the first words of Sonic's cover both; read as his, they give millions of false entries.
+     */
+    static final int PLAYER_FRAMES = 251;
     static final int MAP_KNUCKLES = 0x14A8D6;
     static final int DPLC_SONIC = 0x148182;
     static final int DPLC_KNUCKLES = 0x14BD0A;
@@ -163,6 +168,11 @@ final class S3kBlueSpheresAssets {
 
     List<SpriteMappingFrame> mappings(int address) {
         return S3kSpriteDataLoader.loadMappingFrames(rom, address);
+    }
+
+    /** A player's mappings: {@link #PLAYER_FRAMES} frames. */
+    List<SpriteMappingFrame> playerMappings(int address) {
+        return S3kSpriteDataLoader.loadMappingFrames(rom, address, PLAYER_FRAMES);
     }
 
     /** {@code bytesToWcnt($80)} palette copies: 64 colour words. */

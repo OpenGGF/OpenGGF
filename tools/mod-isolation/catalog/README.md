@@ -4,15 +4,17 @@
 `com.openggf.mods.marketplace.IsolatedPackageManager` over a strict HTTPS transport and
 an atomic local signed catalog cache.
 
-Choose **Mods → Discover → Online mods → Marketplace** to refresh this
-source. The adjacent [WebZone packs](../../../docs/modding/formats/catalogue.md)
+**The feed is off.** No JAR, native image or APK carries the settings file, and turning
+it on needs the project owner's decision. In the [isolated player](../../../docs/modding/isolated-sessions.md),
+**Mods → Discover → Online mods → Marketplace** refreshes this source when a
+build supplies one. The adjacent [WebZone packs](../../../docs/modding/formats/catalogue.md)
 browser uses a separate signed index and public key. Configuring either
 source leaves the other independent.
 
-The [OpenGGF distribution](../../../src/main/resources/META-INF/openggf/isolated-catalog.properties)
-pins the [Marketplace envelope](https://openggf-mods.pages.dev/marketplace/catalog.signed.json),
-its HTTPS origin and a public key distinct from WebZone's. If a distributor
-omits this file, `SessionCatalog.configured()` returns `false`. The Marketplace
+The [retained settings](isolated-catalog.properties) pin the
+[Marketplace envelope](https://openggf-mods.pages.dev/marketplace/catalog.signed.json),
+its HTTPS origin and a public key distinct from WebZone's. Without them,
+`SessionCatalog.configured()` returns `false`. The Marketplace
 makes no requests. Locally installed isolated packages continue to list,
 play, uninstall and roll back normally.
 
@@ -22,18 +24,18 @@ It uses temporary credentials and leaves installed trust settings alone.
 
 ## Distribution Configuration (`META-INF/openggf/isolated-catalog.properties`)
 
-To use a different Marketplace, replace the UTF-8 settings file at this
-classpath location before building.
+The player reads a UTF-8 settings file at this classpath location. For a local
+test, put a directory holding your own file ahead of the engine JAR.
 
 ```text
 META-INF/openggf/isolated-catalog.properties
 ```
 
-The file lives under `src/main/resources/`. The desktop player,
-native image and Android session builds include it. Use the separate
+`TestIsolatedFeedNotPackaged` fails if the file returns to the engine's
+resources or an Android source set, and the Android packager refuses it.
+Use the separate
 [`webzone-catalogue.properties`](../../../CONFIGURATION.md#optional-mod-catalogue)
-for WebZone. Removing either file and rebuilding removes that source's
-defaults. Local play remains available on qualified hosts.
+for WebZone. Local play remains available on qualified hosts.
 
 ### Example Configuration (Placeholders Only)
 

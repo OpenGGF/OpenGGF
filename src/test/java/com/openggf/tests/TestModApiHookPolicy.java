@@ -473,6 +473,36 @@ class TestModApiHookPolicy {
         assertStagedFails(repo);
     }
 
+    @Test void developOnTheReleasedLineCannotChangeThePublishedApi() throws Exception {
+        Path repo = fixture();
+        String version = "src/main/java/com/openggf/mods/ModApiVersion.java";
+        String publishedPin = "src/test/resources/mods/mod-api-signatures-0.8.0.txt";
+        String published = "currentApi=0.8.0\ncurrentStatus=published\npublishedBaselines=0.8.0\n";
+        write(repo, DESCRIPTOR, "schemaVersion=1\ntargetBranch=master\nmasterLine=0.8\ndevelopLine=0.9\nnextLine=0.10\n"
+                + published);
+        write(repo, version, "class ModApiVersion {\n    static final String CURRENT = \"0.8.0\"; }\n");
+        git(repo, "mv", PIN, publishedPin);
+        git(repo, "add", DESCRIPTOR, version);
+        commit(repo);
+        write(repo, DESCRIPTOR, "schemaVersion=1\ntargetBranch=develop\nmasterLine=0.8\ndevelopLine=0.8\nnextLine=0.9\n"
+                + published);
+        git(repo, "add", DESCRIPTOR);
+        assertStagedPasses(repo);
+        commit(repo);
+
+        write(repo, API, "@ModApi public interface Example { void added(); }\n");
+        git(repo, "add", API);
+        assertStagedFails(repo);
+        String candidatePin = "src/test/resources/mods/mod-api-signatures-0.8.txt";
+        write(repo, candidatePin, "baseline with the addition\n");
+        git(repo, "add", candidatePin);
+        assertStagedFails(repo);
+        git(repo, "rm", "--cached", candidatePin);
+        write(repo, publishedPin, "baseline with the addition\n");
+        git(repo, "add", publishedPin);
+        assertStagedFails(repo);
+    }
+
     @Test void ciPrAcceptsValidApiAndCandidatePair() throws Exception {
         Path repo = fixture();
         String base = gitText(repo, "rev-parse", "HEAD").trim();

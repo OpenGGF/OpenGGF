@@ -2,7 +2,8 @@
 """Run python3 tools/android/check_portability.py after package_engine.py.
 Requires JDK 25 and glslangValidator on PATH. Checks D8 at the app minimum API,
 surviving JDK signatures, and bundled shaders as OpenGL ES 3.0.
-Use --apk for an unshrunk sideload app. Add --release-apk to check the
+Use --apk to check the actual app DEX, and --isolated with it for an unshrunk
+isolated-mod app, which has extra libraries. Add --release-apk to check the
 optimised build against the same audited engine surface in the same run.
 """
 
@@ -191,7 +192,7 @@ def inspect_bundle(apk, min_api, inventory):
 
 def compare_release(release, unshrunk, engine_exceptions):
     # R8 strips unused APIs. Require every surviving exception to be both reviewed
-    # and present in the unshrunk app. Sideload-only libraries never qualify.
+    # and present in the unshrunk app. Debug-only and isolated-only libraries never qualify.
     return sorted(release.keys() - (unshrunk.keys() & engine_exceptions.keys()))
 
 
@@ -200,7 +201,9 @@ def main():
     supported = sorted(int(name[3:-10]) for name in TOOLS if name.endswith(".signature"))
     parser.add_argument("--min-api", type=int, choices=supported,
                         help="minimum Android API to check (defaults to the app minSdk)")
-    parser.add_argument("--apk", type=Path, help="inspect DEX from an unshrunk sideload APK")
+    parser.add_argument("--apk", type=Path, help="inspect DEX from a matching unshrunk APK")
+    parser.add_argument("--isolated", action="store_true",
+                        help="allow the reviewed libraries of the isolatedMods and sideload apps")
     parser.add_argument("--release-apk", type=Path, help="also inspect the corresponding shrunk release")
     args = parser.parse_args()
     min_api = args.min_api or app_min_sdk()
@@ -208,12 +211,16 @@ def main():
         parser.error(f"No pinned signature for app minSdk {min_api}")
     if args.release_apk and not args.apk:
         parser.error("--release-apk requires --apk from the same build")
+    if args.isolated and not args.apk:
+        parser.error("--isolated requires --apk")
     if args.apk is None and not JAR.is_file():
         raise SystemExit("Run tools/android/package_engine.py first.")
     inventory = json.loads((HERE / "portability_exceptions.json").read_text())
     failures, missing = inspect_bundle(args.apk, min_api, inventory)
     engine = inventory["common"] | inventory[str(min_api)]
-    variant = inventory["sideloadApk"] | inventory[f"apk{min_api}"] if args.apk else inventory["d8"]
+    variant = inventory[f"apk{min_api}"] if args.apk else inventory["d8"]
+    if args.isolated:
+        variant |= inventory["isolatedApk"] | inventory[f"isolatedApk{min_api}"]
     exceptions = engine | variant
     new, stale = compare_exceptions(failures, exceptions)
     stale.extend(missing)

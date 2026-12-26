@@ -59,7 +59,7 @@ formatVersion: 1
 id: mica-and-talon-part2
 name: MICA tutorial part 2
 version: 0.1.0
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: any
 entrypoint: micaandtalon.MicaMod

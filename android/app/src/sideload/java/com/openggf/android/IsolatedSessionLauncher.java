@@ -57,7 +57,7 @@ final class IsolatedSessionLauncher implements SessionLauncher {
 
     /**
      * Data and prelinked examples run on API 29 and later. Creator bytecode needs API 34 for exact
-     * caller identity and exists only in sideloaded builds. Play builds have no launcher.
+     * caller identity. The other builds have no launcher.
      */
     static boolean available() {
         return BuildConfig.EXAMPLE_MODS || BuildConfig.SIDELOAD_CODE;

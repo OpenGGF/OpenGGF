@@ -43,7 +43,7 @@ public final class CatalogueClient {
     public static final String URL_PROPERTY = "openggf.catalogue.url";
     public static final String KEY_PROPERTY = "openggf.catalogue.key";
     public static final String DIRECTORY_PROPERTY = "openggf.catalogue.directory";
-    private static final String DISTRIBUTION = "/META-INF/openggf/webzone-catalogue.properties";
+    private static final String WEBZONE = "/META-INF/openggf/webzone-catalogue.properties";
     private static final String PUBLIC_URL = "PUBLIC_MOD_CATALOGUE_URL";
     private static final String PUBLIC_KEY = "PUBLIC_MOD_CATALOGUE_KEY";
     private static final Logger LOG = Logger.getLogger(CatalogueClient.class.getName());
@@ -102,15 +102,18 @@ public final class CatalogueClient {
                         new CatalogueVerifier(feed.verifies()::test, state), Clock.systemUTC(), reserved, manual, worker);
             }
             if (!desktopProperties) return null;
-            String url = System.getProperty(URL_PROPERTY, "");
-            String directory = System.getProperty(DIRECTORY_PROPERTY, "");
-            String pin = System.getProperty(KEY_PROPERTY, "");
-            // Use WebZone's public settings as a pair. Never complete a partial override with a different pin.
-            if (worker != null && url.isEmpty() && directory.isEmpty() && pin.isEmpty()) {
-                var defaults = webZoneSettings();
+            String url = System.getProperty(URL_PROPERTY);
+            String directory = System.getProperty(DIRECTORY_PROPERTY);
+            String pin = System.getProperty(KEY_PROPERTY);
+            // A partial override never inherits the distribution's URL or public key.
+            if (url == null && directory == null && pin == null) {
+                var defaults = webZoneSettings(worker != null);
                 url = defaults.url();
                 pin = defaults.pin();
             }
+            if (url == null) url = "";
+            if (directory == null) directory = "";
+            if (pin == null) pin = "";
             if (url.isEmpty() && directory.isEmpty() && pin.isEmpty()) return null;
             if (url.isEmpty() == directory.isEmpty() || pin.isEmpty() || pin.length() > 1024)
                 throw new IllegalArgumentException("Expected one catalogue source and an independent public key");
@@ -118,18 +121,21 @@ public final class CatalogueClient {
             var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory)) : CatalogueSource.https(url);
             return new CatalogueClient(state, source, new CatalogueVerifier(key, state), Clock.systemUTC(), reserved, manual, worker);
         } catch (IllegalArgumentException | GeneralSecurityException | IOException invalid) {
-            LOG.log(Level.WARNING, "Invalid WebZone catalogue configuration. Data packs are unavailable.", invalid);
+            LOG.log(Level.WARNING, "Invalid mod catalogue configuration. Discover will show bundled mods only.", invalid);
             return null;
         }
     }
 
     private record WebZoneSettings(String url, String pin) { }
 
-    private static WebZoneSettings webZoneSettings() throws IOException {
-        String url = System.getenv().getOrDefault(PUBLIC_URL, "");
-        String pin = System.getenv().getOrDefault(PUBLIC_KEY, "");
-        if (!url.isEmpty() || !pin.isEmpty()) return new WebZoneSettings(url, pin);
-        try (var stream = CatalogueClient.class.getResourceAsStream(DISTRIBUTION)) {
+    /** Only an isolated player also accepts the pair from a WebZone build's environment. */
+    private static WebZoneSettings webZoneSettings(boolean environment) throws IOException {
+        if (environment) {
+            String url = System.getenv().getOrDefault(PUBLIC_URL, "");
+            String pin = System.getenv().getOrDefault(PUBLIC_KEY, "");
+            if (!url.isEmpty() || !pin.isEmpty()) return new WebZoneSettings(url, pin);
+        }
+        try (var stream = CatalogueClient.class.getResourceAsStream(WEBZONE)) {
             if (stream == null) return new WebZoneSettings("", "");
             var defaults = new Properties();
             defaults.load(stream);

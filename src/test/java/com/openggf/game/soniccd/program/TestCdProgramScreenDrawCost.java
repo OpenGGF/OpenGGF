@@ -93,6 +93,28 @@ class TestCdProgramScreenDrawCost {
     }
 
     @Test
+    void adjacentScrollLinesCoverEveryPixelAtFractionalWindowScales() {
+        graphics.viewportY = 17;
+        for (int height : new int[]{720, 765, 1440}) {
+            graphics.viewportHeight = height;
+            graphics.bands.clear();
+            renderer.draw(frame(new BitSet(), plane(28), line -> line));
+
+            // The 224 one-line bands come first, then the two full-height sprite passes.
+            assertEquals(226, graphics.bands.size());
+            int edge = graphics.viewportY + height;
+            for (int i = 0; i < 224; i++) {
+                Band band = graphics.bands.get(i);
+                // Neighbours meet, or both include a row whose centre is exactly on the tile edge between them.
+                int shared = band.y() + band.height() - edge;
+                assertTrue(shared == 0 || shared == 1, "viewport " + height + ", line " + i + ", shared " + shared);
+                edge = band.y();
+            }
+            assertEquals(graphics.viewportY, edge);
+        }
+    }
+
+    @Test
     void highPriorityTilesStillDrawAfterTheLowOnes() {
         int[] map = plane(1);
         map[64] = 0x8000 | 2;
@@ -210,6 +232,8 @@ class TestCdProgramScreenDrawCost {
                 new int[64], scrollA, line -> 0, List.of(), 320, true);
     }
 
+    private record Band(int y, int height) { }
+
     private record Span(int left, int right) { }
 
     /** One row of tiles at native line {@code top}, drawn through a scissor of {@code height} rows from {@code y} up. */
@@ -224,17 +248,19 @@ class TestCdProgramScreenDrawCost {
     }
 
     private static final class RecordingGraphics extends GraphicsManager {
+        final List<Band> bands = new ArrayList<>();
         final List<Span> spans = new ArrayList<>();
         final Set<TileRow> rows = new LinkedHashSet<>();
-        int viewportX, viewportWidth, viewportHeight = 224;
+        int viewportX, viewportWidth;
         private int clipY, clipHeight;
+        int viewportY, viewportHeight = 224;
         final List<String> events = new ArrayList<>();
         int projection = 320;
 
         @Override public boolean isHeadlessMode() { return false; }
         @Override public int getProjectionWidth() { return projection; }
         @Override public int getViewportX() { return viewportX; }
-        @Override public int getViewportY() { return 0; }
+        @Override public int getViewportY() { return viewportY; }
         @Override public int getViewportWidth() { return viewportWidth > 0 ? viewportWidth : projection; }
         @Override public int getViewportHeight() { return viewportHeight; }
         @Override public void beginPatternAtlasBatch() { events.add("atlas begin"); }
@@ -243,6 +269,7 @@ class TestCdProgramScreenDrawCost {
         @Override public void updatePatternTexture(Pattern pattern, int id) { events.add("update " + id); }
         @Override public void cachePaletteTexture(Palette palette, int line) { }
         @Override public void enableScissor(int x, int y, int width, int height) {
+            bands.add(new Band(y, height));
             spans.add(new Span(x, x + width));
             clipY = y - getViewportY();
             clipHeight = height;

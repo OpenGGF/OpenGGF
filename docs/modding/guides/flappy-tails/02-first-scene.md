@@ -32,7 +32,7 @@ formatVersion: 1
 id: flappy-tails
 name: Flappy Tails
 version: 1.0.0
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: s3k
 entrypoint: flappytails.FlappyTailsMod

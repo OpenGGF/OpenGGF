@@ -131,8 +131,11 @@ public final class S2SpriteDataLoader {
 
     /** Loads S2 word-count DPLC frames, with four-bit lengths and twelve-bit tile indices. */
     public static List<SpriteDplcFrame> loadDplcFrames(RomByteReader reader, int dplcAddr) {
-        int offsetTableSize = reader.readU16BE(dplcAddr);
-        int frameCount = offsetTableSize / 2;
+        return loadDplcFrames(reader, dplcAddr, reader.readU16BE(dplcAddr) / 2);
+    }
+
+    /** The same table with an explicit frame count, for one whose first word is not its length. */
+    public static List<SpriteDplcFrame> loadDplcFrames(RomByteReader reader, int dplcAddr, int frameCount) {
         List<SpriteDplcFrame> frames = new ArrayList<>(frameCount);
         for (int i = 0; i < frameCount; i++) {
             int frameAddr = dplcAddr + reader.readU16BE(dplcAddr + i * 2);

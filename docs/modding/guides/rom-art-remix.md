@@ -18,7 +18,7 @@ $out = Join-Path $PWD ("target/sample-remix-" + [guid]::NewGuid())
   $out
 ```
 
-The project targets the Mod API range `>=0.7.0 <0.8.0`, whose
+The project targets the Mod API range `>=0.8.0 <0.9.0`, whose
 surface includes ROM-art intake. Start from the checked-in source rather than copying a built jar;
 its registration, object, level source, build scripts, and package checks are all
 part of the maintained example.
