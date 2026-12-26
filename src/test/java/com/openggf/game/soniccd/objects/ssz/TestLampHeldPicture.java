@@ -38,25 +38,41 @@ class TestLampHeldPicture {
             camera.setMinX((short) 0);
             camera.setMaxX((short) 0x4000);
             var lamp = new ObjLamp(new ObjectSpawn(0, 0, 0x36, 0, 0, false, 0));
-            lamp.setServices(new TestObjectServices().withCamera(camera)
-                    .withLevelManager(GameServices.level()).withGameModule(GameServices.module()));
+            var services = new TestObjectServices().withCamera(camera)
+                    .withLevelManager(GameServices.level()).withGameModule(GameServices.module());
+            lamp.setServices(services);
             lamp.update(0, null);
 
-            camera.setX((short) 0);
-            lamp.update(1, null);
-            int nativeStart = lamp.getX();
-            float held = left(lamp);
-            camera.setX((short) 40);
-            lamp.update(2, null);
-            assertNotEquals(nativeStart, lamp.getX(), "the native column still follows the native camera");
-            assertEquals(held, left(lamp), "the 400-pixel picture has not moved yet");
+            // The object manager runs children itself, so build the pole and link it as the head's spawn does.
+            var pole = new ObjLamp(new ObjectSpawn(0, 0, 0x36, 1, 0, false, 0));
+            pole.setServices(services);
+            pole.update(0, null);
+            var partner = ObjLamp.class.getDeclaredField("partner");
+            partner.setAccessible(true);
+            partner.set(pole, lamp);
 
-            float offset = left(lamp) - lamp.getX();
-            camera.setX((short) 41);
-            lamp.update(3, null);
-            float centred = left(lamp) - lamp.getX();
-            assertEquals(offset, centred, "once centred, the lamp draws at its native column");
+            for (ObjLamp part : new ObjLamp[] {lamp, pole}) {
+                String name = part == lamp ? "head" : "pole";
+                move(camera, 0, lamp, pole);
+                int nativeStart = part.getX();
+                float held = left(part);
+                move(camera, 40, lamp, pole);
+                assertNotEquals(nativeStart, part.getX(), name + ": the native column still follows the native camera");
+                assertEquals(held, left(part), name + ": the 400-pixel picture has not moved yet");
+
+                float offset = left(part) - part.getX();
+                // 40 and 41 share a lamp column; 80 is well past it, so a lamp that stayed held would show.
+                move(camera, 80, lamp, pole);
+                assertNotEquals(held, left(part), name + ": a moving picture releases the lamp");
+                assertEquals(offset, left(part) - part.getX(), name + ": once centred, it draws at its native column");
+            }
         }
+    }
+
+    private static void move(Camera camera, int x, ObjLamp head, ObjLamp pole) {
+        camera.setX((short) x);
+        head.update(1, null);
+        pole.update(1, null);
     }
 
     private static float left(ObjLamp lamp) {
