@@ -163,10 +163,7 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
                 break;
         }
 
-        // Check if off-screen for cleanup (only in spiral state)
-        if (state == STATE_SPIRAL && recipientNativeSlot < 0 && !isOnScreen(64)) {
-            setDestroyed(true);
-        }
+        // ObjDC_Main keeps moving off screen until the delay expires and releases the cage counter.
     }
 
     /**

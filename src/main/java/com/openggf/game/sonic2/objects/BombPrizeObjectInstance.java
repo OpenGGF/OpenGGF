@@ -161,10 +161,7 @@ public class BombPrizeObjectInstance extends AbstractObjectInstance implements S
             }
         }
 
-        // Check if off-screen for cleanup
-        if (recipientNativeSlot < 0 && !isOnScreen(64)) {
-            setDestroyed(true);
-        }
+        // ObjD3 keeps moving off screen until the delay expires and releases the cage counter.
     }
 
     @Override

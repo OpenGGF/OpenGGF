@@ -10,6 +10,7 @@ import com.openggf.level.objects.SolidContact;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -63,5 +64,29 @@ class TestPrizeCage {
         cage.update(18, rider);
         verify(rider).setYSpeed((short) 0x400);
         verify(rider).setOnObject(false);
+    }
+
+    @Test
+    void prizesOutsideTheCameraSettleOnceAfterTheirDelay() {
+        var services = mock(ObjectServices.class, RETURNS_DEEP_STUBS);
+        when(services.worldSession()).thenReturn(null);
+        var player = mock(AbstractPlayableSprite.class);
+        when(player.getRingCount()).thenReturn(10);
+        int[] pending = {2};
+        var bomb = new BombPrizeObjectInstance(12000, 112, 11872, 112, 2, pending);
+        var ring = new RingPrizeObjectInstance(12000, 112, 11872, 112, 2, pending);
+        for (var prize : List.<AbstractObjectInstance>of(bomb, ring)) {
+            prize.setServices(services);
+            prize.update(1, player);
+            assertFalse(prize.isDestroyed());
+        }
+        assertEquals(2, pending[0]);
+        for (int pass = 2; pass <= 3; pass++) {
+            bomb.update(pass, player);
+            ring.update(pass, player);
+            assertEquals(0, pending[0]);
+        }
+        verify(player).addRings(-1);
+        verify(player).addRings(1);
     }
 }
