@@ -23,6 +23,8 @@ under the matching area heading; see the
   water doors in the stages that lost them, the diagonal springs of Collision
   Chaos, Quartz Quadrant, Stardust Speedway and Metallic Madness, and two swings
   in Palmtree Panic act 2's past.
+- **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
+  longer closes the level.
 
 ## Android
 
@@ -47,3 +49,10 @@ under the matching area heading; see the
   opened it and offers a link to Java 25. This works with Java 8 to 24 for
   both the standard and all-mods JARs. The Windows launcher used to say only
   "A Java Exception has occurred."
+
+## Modding and tools
+
+- **Level editor:** **Import art** works in every desktop download, and **Export
+  playable campaign** works in the JARs again. The JARs left out classes that both
+  need, so choosing either closed the game. The Windows, macOS and Linux programs
+  could export, but **Import art** always failed with an error.
