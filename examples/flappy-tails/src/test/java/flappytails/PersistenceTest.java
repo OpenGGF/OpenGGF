@@ -183,4 +183,12 @@ class PersistenceTest {
         call(scene, "startRun", ctx, 0, false);
         assertNotEquals(0x5eedL, field(field(scene, "run"), "seed"));
     }
+
+    @Test void oldShakeStrengthCannotCarryIntoTheNextFlight() {
+        var effects = new Effects();
+        effects.shake(12, 10);
+        effects.clear();
+        effects.shake(12, 1);
+        assertEquals(1, effects.shakeY());
+    }
 }
