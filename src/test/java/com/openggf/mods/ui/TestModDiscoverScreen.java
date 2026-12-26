@@ -3,7 +3,9 @@ package com.openggf.mods.ui;
 import com.openggf.ModManagerScreenHost;
 import com.openggf.control.InputHandler;
 import com.openggf.control.TouchMenuPointer;
+import com.openggf.game.MenuChrome;
 import com.openggf.game.session.PatternWindowState;
+import com.openggf.i18n.UiMessages;
 import com.openggf.platform.HostWindow.TouchAction;
 import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.PixelFont;
@@ -262,6 +264,50 @@ class TestModDiscoverScreen {
             assertFalse(rendered.contains("EDIT IN CREATOR KIT"));
             assertFalse(rendered.contains("build_project.py"));
         }
+    }
+
+    @Test void translatedTabsKeepTheirCountAndRowsShareOneTextCentre() {
+        open(List.of(), Set.of(), true);
+        String before = UiMessages.locale().toLanguageTag();
+        try {
+            for (var language : UiMessages.languages()) {
+                UiMessages.selectLanguage(language.tag());
+                String discover = UiMessages.text("menu.mods.discover.title");
+                String installed = UiMessages.text("menu.mods.catalogue.installed") + " 26";
+                var header = new DiscoverShelfView.Header("Mods", 26, "S3K", true);
+                var row = new DiscoverShelfView.Row("s2", "Name", "Kind", "State", MenuChrome.GREEN,
+                        "Author", "Description", MenuChrome.Icon.PLAY);
+                for (boolean touch : List.of(false, true)) {
+                    drawn.clear();
+                    new DiscoverShelfView(touch).render(shelfFont, header, true, List.of(row), 0, 0,
+                            false, "", List.of(), false, 180);
+                    var tabs = drawn.stream().filter(ink -> ink.y() == 10).toList();
+                    var first = tabs.stream().filter(ink -> ink.value().equals(discover)).findFirst().orElseThrow();
+                    var second = tabs.stream().filter(ink -> ink.value().equals(installed)).findFirst().orElseThrow();
+                    assertTrue(first.x() + MenuChrome.compactWidth(discover) < second.x(), language.tag());
+                    assertTrue(second.x() + MenuChrome.compactWidth(installed) < 297 - MenuChrome.compactWidth("S3K"),
+                            language.tag());
+                    var columns = drawn.stream().filter(ink -> ink.y() > 110 &&
+                            List.of("S2", "Name", "Kind", "State").contains(ink.value())).toList();
+                    assertEquals(4, columns.size(), language.tag());
+                    assertEquals(1, columns.stream().map(Ink::y).distinct().count(), language.tag());
+                }
+            }
+        } finally {
+            UiMessages.selectLanguage(before);
+        }
+    }
+
+    @Test void sitarHeroKeepsItsMusicCategoryAcrossInstalledAndDiscover() {
+        var mod = mod("sitar-hero", "Sitar Hero", "any", "Play music");
+        open(List.of(mod), Set.of(mod), true);
+        screen.connectShelf(mock(ModShelf.class), new ModShelf.Snapshot(List.of(), false, false), shelfFont,
+                () -> CompletableFuture.completedFuture(null));
+        assertTrue(render().contains("Music"));
+        press(Key.RIGHT);
+        assertTrue(render().contains("Music"));
+        press(Key.ACCEPT);
+        assertTrue(render().contains("v1.2.3"));
     }
 
     @Test void builtInKeepsItsManagerRowAndLessonWhenAnOnlineIdCollides() {

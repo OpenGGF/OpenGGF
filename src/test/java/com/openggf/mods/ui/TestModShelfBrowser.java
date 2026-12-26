@@ -178,6 +178,7 @@ class TestModShelfBrowser {
         assertEquals("More", Action.INFO.caption());
         assertEquals("Act Practice", DiscoverShelfView.shortened("Act Practice", 100));
         assertEquals("Zeitrennen auf…", DiscoverShelfView.shortened("Zeitrennen auf der Insel", 91));
+        assertEquals("title…", DiscoverShelfView.shortened("title; more text", 48));
     }
 
     @Test void rollbackAndRemovalNeedExplicitConfirmationEvenOffline() throws Exception {

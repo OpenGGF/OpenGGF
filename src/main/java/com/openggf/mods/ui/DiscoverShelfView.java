@@ -10,20 +10,40 @@ import static com.openggf.game.MenuChrome.*;
 final class DiscoverShelfView {
     record Row(String game, String name, String genre, String state, float[] tone,
                       String credit, String description, Icon fallback) {}
-    record Header(String title, String discover, String installed, String found, boolean online) {}
+    record Header(String title, int installedCount, String found, boolean online) {}
     static final int COVER_X = 13, COVER_Y = 40, COVER_W = 104, COVER_H = 60;
     private final boolean touch;
     DiscoverShelfView(boolean touch) { this.touch = touch; }
     int stride() { return Math.max(touch ? 31 : 23, compactLineHeight() + 8); }
     int visible() { return Math.max(1, 94 / stride()); }
 
-    private static void tab(PixelFont f, int x, String label, boolean selected, int ticks) {
-        if (selected) {
-            fill(f, x, 4, 69, 20, NAVY);
-            fill(f, x + 2, 23, 65, 1, CYAN);
+    enum Target { NONE, DISCOVER, INSTALLED, MORE }
+
+    /** Use the very same widths for the translated captions and the touch regions. */
+    private record Tabs(String discover, String installed, int installedX, int end) {
+        static Tabs measure(int count) {
+            String discover = UiMessages.text("menu.mods.discover.title");
+            String installed = UiMessages.text("menu.mods.catalogue.installed") + " " + count;
+            int width = Math.max(69, compactWidth(installed) + 6);
+            int x = Math.max(64 + compactWidth(discover) + 6, 202 - width);
+            return new Tabs(discover, installed, x, x + width);
         }
-        String clipped = MenuStyle.pageText(label, 65, MenuStyle.COMPACT, ticks);
-        compact(f, clipped, x + (70 - compactWidth(clipped)) / 2, 10, selected ? WHITE : MUTED);
+    }
+
+    static Target target(ModManagerScreen.MenuInput input, int count) {
+        int x = input.pointerX();
+        if (!input.pointerClick() || !ModManagerScreen.over(x, input.pointerY(), 60, 1, 257, 26)) return Target.NONE;
+        var tabs = Tabs.measure(count);
+        if (x < tabs.installedX() - 2) return Target.DISCOVER;
+        return x < tabs.end() + 2 ? Target.INSTALLED : Target.MORE;
+    }
+
+    private static void tab(PixelFont f, int x, int width, String label, boolean selected) {
+        if (selected) {
+            fill(f, x, 4, width, 20, NAVY);
+            fill(f, x + 2, 23, width - 4, 1, CYAN);
+        }
+        compact(f, label, x + (width + 1 - compactWidth(label)) / 2, 10, selected ? WHITE : MUTED);
     }
 
     void render(PixelFont f, Header header, boolean installed, List<Row> rows, int index,
@@ -34,9 +54,10 @@ final class DiscoverShelfView {
 
     static void header(PixelFont f, Header header, boolean installed, int ticks) {
         page(f, 320, MenuStyle.pageText(header.title(), 48, 1, ticks), null, null);
-        tab(f, 60, header.discover(), !installed, ticks);
-        tab(f, 133, header.installed(), installed, ticks);
-        String found = MenuStyle.pageText(header.found(), 91, MenuStyle.COMPACT, ticks);
+        var tabs = Tabs.measure(header.installedCount());
+        tab(f, 60, tabs.installedX() - 64, tabs.discover(), !installed);
+        tab(f, tabs.installedX(), tabs.end() - tabs.installedX(), tabs.installed(), installed);
+        String found = MenuStyle.pageText(header.found(), 297 - tabs.end(), MenuStyle.COMPACT, ticks);
         float[] colour = header.online() ? CYAN : AMBER;
         int left = 312 - compactWidth(found);
         icon(f, header.online() ? Icon.CARTRIDGE : Icon.FOLDER, left - 11, 10, colour);
@@ -65,13 +86,14 @@ final class DiscoverShelfView {
                 fill(f, 9, top + height, 302, 1, EDGE, .6f);
             }
             int textY = top + (height - compactLineHeight() + 1) / 2;
+            int baseline = textY + compactMetrics().above();
             String game = "any".equals(row.game()) ? UiMessages.text("menu.mods.discover.any") : row.game();
             int nameX = 21 + gameBadge(f, 15, textY - 1, game, 27);
-            compact(f, shortened(row.name(), 148 - nameX), nameX, textY, selected ? WHITE : TEXT);
+            compact(f, shortened(row.name(), 148 - nameX), nameX, baseline, selected ? WHITE : TEXT);
             String state = MenuStyle.pageText(row.state(), 85, MenuStyle.COMPACT, ticks);
             int stateX = 304 - tagWidth(state);
             compact(f, MenuStyle.pageText(row.genre(), stateX - 158, MenuStyle.COMPACT, ticks),
-                    153, textY, selected ? TEXT : MUTED);
+                    153, baseline, selected ? TEXT : MUTED);
             tag(f, stateX, textY - 1, state, row.tone());
         }
         int noteY = 116 + (rows.size() - first) * stride();
@@ -118,6 +140,11 @@ final class DiscoverShelfView {
             int space = value.lastIndexOf(' ', end);
             if (space > 0) end = space;
         }
-        return value.substring(0, end).stripTrailing() + "…";
+        while (end > 0) {
+            int last = value.codePointBefore(end);
+            if (!Character.isWhitespace(last) && Character.getType(last) != Character.OTHER_PUNCTUATION) break;
+            end -= Character.charCount(last);
+        }
+        return value.substring(0, end) + "…";
     }
 }

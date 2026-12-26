@@ -293,8 +293,9 @@ final class ModShelfBrowser implements AutoCloseable {
             return Result.NONE;
         }
         if (back) return back();
+        var target = DiscoverShelfView.target(input, installedCount);
         if (browsing()) {
-            if (options || click && over(x, y, 205, 1, 112, 26)) {
+            if (options || target == DiscoverShelfView.Target.MORE) {
                 more = true;
                 list.close();
                 return Result.NONE;
@@ -311,9 +312,10 @@ final class ModShelfBrowser implements AutoCloseable {
                 }
             };
         }
-        if (click && image == null && error == null && confirmation == null && over(x, y, 60, 1, 144, 26)) {
-            if (fromInstalled) return x >= 133 ? Result.CLOSE : Result.DISCOVER;
-            if (x >= 133) return Result.INSTALLED;
+        if (image == null && error == null && confirmation == null
+                && (target == DiscoverShelfView.Target.DISCOVER || target == DiscoverShelfView.Target.INSTALLED)) {
+            if (fromInstalled) return target == DiscoverShelfView.Target.INSTALLED ? Result.CLOSE : Result.DISCOVER;
+            if (target == DiscoverShelfView.Target.INSTALLED) return Result.INSTALLED;
             localDetail = false;
             more = false;
             detail = null;
@@ -321,7 +323,7 @@ final class ModShelfBrowser implements AutoCloseable {
             return Result.NONE;
         }
         if (showingDetails() && error == null && confirmation == null && image == null &&
-                (options || click && over(x, y, 205, 1, 112, 26))) {
+                (options || target == DiscoverShelfView.Target.MORE)) {
             info = !info;
             choice = offset = 0;
             return Result.NONE;

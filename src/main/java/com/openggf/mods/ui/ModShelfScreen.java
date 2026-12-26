@@ -42,6 +42,7 @@ final class ModShelfScreen implements AutoCloseable {
             }
             return switch (entry.kind()) {
                 case GAME -> Category.ARCADE;
+                case MUSIC -> Category.MUSIC;
                 case CHALLENGE -> Category.CHALLENGES;
                 case CHARACTER -> Category.CHARACTERS;
                 default -> Category.OTHER;
@@ -51,7 +52,6 @@ final class ModShelfScreen implements AutoCloseable {
         Row row(boolean enabled, ModShelf.Snapshot snapshot, Map<String, Boolean> games) {
             Category category = category();
             String genre = local != null ? category.label() : switch (entry.kind()) {
-                case MUSIC -> text("menu.mods.catalogue.music");
                 case CAMPAIGN -> text("menu.mods.discover.levels");
                 case RESKIN -> text("menu.mods.discover.look");
                 default -> category.label();
@@ -139,7 +139,7 @@ final class ModShelfScreen implements AutoCloseable {
         if (back) return Result.CLOSE;
         int x = input.pointerX(), y = input.pointerY();
         boolean click = input.pointerClick();
-        if (dx != 0 || input.horizontalSwipe() != 0 || click && over(x, y, 133, 1, 71, 26)) return Result.INSTALLED;
+        if (dx != 0 || input.horizontalSwipe() != 0 || DiscoverShelfView.target(input, installedCount) == DiscoverShelfView.Target.INSTALLED) return Result.INSTALLED;
         if (items.isEmpty()) return Result.NONE;
         var view = new DiscoverShelfView(touch);
         scroll(view.visible());
@@ -204,7 +204,6 @@ final class ModShelfScreen implements AutoCloseable {
                 : snapshot.offline() ? text("menu.mods.catalogue.offline")
                 : found.isEmpty() ? text("menu.mods.catalogue.missing")
                 : text("menu.mods.discover.rom_found", Map.of("game", found));
-        return new Header(text("launch.item.mods"), text("menu.mods.discover.title"),
-                text("menu.mods.catalogue.installed") + " " + installedCount, banner, !snapshot.offline() && !snapshot.expired());
+        return new Header(text("launch.item.mods"), installedCount, banner, !snapshot.offline() && !snapshot.expired());
     }
 }

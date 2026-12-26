@@ -354,11 +354,12 @@ public final class ModManagerScreen {
             }
             return;
         }
-        if (dx != 0 || input.horizontalSwipe() != 0 || click && over(x, y, 60, 1, 71, 26) || size == 0 && accept) {
+        var target = DiscoverShelfView.target(input, size);
+        if (dx != 0 || input.horizontalSwipe() != 0 || target == DiscoverShelfView.Target.DISCOVER || size == 0 && accept) {
             openDiscover();
             return;
         }
-        if (options || click && over(x, y, 205, 1, 112, 26)) {
+        if (options || target == DiscoverShelfView.Target.MORE) {
             moreInstalled = true;
             moreChoice = 0;
             return;

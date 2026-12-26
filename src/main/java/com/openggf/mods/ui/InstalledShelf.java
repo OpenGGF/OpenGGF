@@ -64,8 +64,7 @@ final class InstalledShelf {
                 : text(enabled ? "menu.mods.discover.turn_off" : "menu.mods.discover.turn_on")));
         hints.add(new Hint(input.detailsLabel(), text("hub.ui.more_caps")));
         var header = ModShelfScreen.header(session.local(), games, size);
-        if (!status.isBlank()) header = new DiscoverShelfView.Header(header.title(), header.discover(),
-                header.installed(), status, false);
+        if (!status.isBlank()) header = new DiscoverShelfView.Header(header.title(), header.installedCount(), status, false);
         view.render(session.font(), header, true, rows, index, first, session.installedPicture(selected),
                 text("menu.mods.catalogue.start"), hints, input.controller(), ticks);
     }
