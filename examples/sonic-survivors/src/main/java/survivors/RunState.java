@@ -136,6 +136,7 @@ final class RunState implements RewindSnapshottable<RunState.Snapshot> {
     }
 
     boolean rule(int rule) { return (rules & 1 << rule) != 0; }
+    int eliteInterval(int frames) { return rule(Rules.ELITE_HORDE) ? frames / 2 : frames; }
     boolean evolvedWeapon(int weapon) {
         int evo = Upgrades.evolutionOf(weapon);
         return evo >= 0 && (evolved & 1 << evo) != 0;

@@ -155,4 +155,19 @@ class DefinitionsTest {
         }
         assertEquals(List.of(), bad, "chest rows that would overprint");
     }
+
+    @Test void eliteHordeHalvesOpeningInterval() throws Exception {
+        RunState run = new RunState();
+        Stage stage = new Stage(Stage.spawnAt(100, 200));
+        stage.setServices((ObjectServices) Proxy.newProxyInstance(ObjectServices.class.getClassLoader(),
+                new Class<?>[]{ObjectServices.class}, (proxy, method, args) ->
+                        args[0] == RunState.class ? run : Arena.of(Stages.EHZ, 0)));
+        var begin = Stage.class.getDeclaredMethod("beginFight");
+        begin.setAccessible(true);
+        begin.invoke(stage);
+        assertEquals(1800, stage.eliteTimer);
+        run.rules = 1 << Rules.ELITE_HORDE;
+        begin.invoke(stage);
+        assertEquals(900, stage.eliteTimer);
+    }
 }

@@ -318,7 +318,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         fightFrames = 0;
         stageFrames = Math.max(0, survivalSeconds()) * 60;
         spawnTimer = 30;
-        eliteTimer = ELITE_PERIOD;
+        eliteTimer = run().eliteInterval(ELITE_PERIOD);
         if (phase == BOSS) spawnBoss();
     }
 
@@ -407,7 +407,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
                 services().playSfx(0xBA);
             }
             if (--eliteTimer <= 0) {
-                eliteTimer = Difficulty.elitePeriod(tier, seconds) / (run.rule(Rules.ELITE_HORDE) ? 2 : 1);
+                eliteTimer = run.eliteInterval(Difficulty.elitePeriod(tier, seconds));
                 spawnEnemy(ground, air, tier, true);
                 banner("banner.elite", "banner.elite_detail", 60, Draw.ORANGE);
             }
