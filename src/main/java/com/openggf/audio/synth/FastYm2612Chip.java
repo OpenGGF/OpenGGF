@@ -59,6 +59,11 @@ public final class FastYm2612Chip implements FmChip {
 
     private final FmDsp dsp;
     private final int[] channelOut = new int[FmDsp.CHANNELS];
+    /** Longest run of frames rendered between register writes. */
+    private static final int MAX_RUN = 128;
+    private final int[] runOut = new int[FmDsp.CHANNELS * MAX_RUN];
+    private final int[] runLeft = new int[MAX_RUN];
+    private final int[] runRight = new int[MAX_RUN];
     private final BlipResampler resampler = new BlipResampler(INTERNAL_RATE, Ym2612Chip.getDefaultOutputRate());
     private final boolean[] mutes = new boolean[6];
     /** Presentation gains ({@link FmChip#setOutputGain}); never part of a snapshot or backup. */
@@ -509,7 +514,7 @@ public final class FastYm2612Chip implements FmChip {
                 target = resampler.inputsRequiredFor(count);
             }
             while (resampler.inputIndex() < target) {
-                renderInternalFrame();
+                renderInternalRun((int) Math.min(MAX_RUN, target - resampler.inputIndex()));
             }
             resampler.accumulateReady(left, right, i, i + count);
             i += count;
@@ -544,6 +549,55 @@ public final class FastYm2612Chip implements FmChip {
         }
         emitFrame(leftSum, rightSum);
         internalCycles += CYCLES_PER_FRAME;
+    }
+
+    /**
+     * {@link #renderInternalFrame} for up to {@code limit} frames: the first may land writes, and the
+     * run stops before the next frame that can.
+     */
+    private void renderInternalRun(int limit) {
+        busCredit = Math.max(0, busCredit - CYCLES_PER_FRAME);
+        landPendingOps();
+        serviceDacFrame();
+        int frames = 1 + Math.min(framesUntilWrite(), limit - 1);
+        busCredit = Math.max(0, busCredit - CYCLES_PER_FRAME * (frames - 1));
+        if (dacSampleId != NO_DAC_VALUE) {
+            dacAccumulator += FmDacTiming.TICK_UNITS_PER_FRAME * (frames - 1);
+        }
+        dsp.renderFrames(runOut, MAX_RUN, frames);
+        Arrays.fill(runLeft, 0, frames, 0);
+        Arrays.fill(runRight, 0, frames, 0);
+        for (int ch = 0; ch < 6; ch++) {
+            if (!mutes[ch] && pan[ch] != 0) {
+                mixRun(ch * MAX_RUN, frames, outputGains[ch], pan[ch]);
+            }
+        }
+        resampler.addInputSamples(runLeft, runRight, frames);
+        internalCycles += (long) CYCLES_PER_FRAME * frames;
+    }
+
+    /** Frames after the current one in which neither the bus nor the DAC stream can write. */
+    private int framesUntilWrite() {
+        int bus = pendingCount == 0 ? MAX_RUN : busCredit / CYCLES_PER_FRAME - 1;
+        int dac = dacSampleId == NO_DAC_VALUE ? MAX_RUN
+                : (dacPeriod - 1 - dacAccumulator) / FmDacTiming.TICK_UNITS_PER_FRAME;
+        return Math.max(0, Math.min(bus, dac));
+    }
+
+    private void mixRun(int offset, int frames, int gain, int enabled) {
+        int[] samples = runOut;
+        int[] left = runLeft;
+        int[] right = runRight;
+        int leftMask = -(enabled & 1);
+        int rightMask = -(enabled >> 1);
+        for (int i = 0; i < frames; i++) {
+            int scaled = (samples[offset + i] * 3) >> 2;
+            if (gain != UNITY_GAIN) {
+                scaled = (scaled * gain) >> 8;
+            }
+            left[i] += scaled & leftMask;
+            right[i] += scaled & rightMask;
+        }
     }
 
     private void emitFrame(int leftSample, int rightSample) {

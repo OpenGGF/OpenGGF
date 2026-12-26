@@ -22,14 +22,18 @@ class TestBundledUiCatalogs {
     @Test
     void bundledIndexLoadsTheCombinedInitialLanguageSetWithoutJavaRegistration() {
         var repository = CatalogRepository.bundled();
+        assertEquals(0, repository.loadedPackCount(), "Boot must not eagerly load non-English locales");
         Set<String> required = Set.of("en", "zh-Hans", "zh-Hant", "hi", "es", "es-419", "ar", "fr", "bn",
                 "pt-BR", "pt-PT", "id", "ur", "ja", "it", "de", "ru", "pl", "ko", "th");
         var actual = repository.languages().stream().map(UiLanguage::tag).collect(Collectors.toSet());
+        assertEquals(0, repository.loadedPackCount(), "languages() must not retain locale packs");
         assertTrue(actual.containsAll(required), () -> "Missing initial languages: " + required.stream().filter(t -> !actual.contains(t)).toList());
         for (UiLanguage language : repository.languages()) {
             var view = repository.view(language.tag(), 0);
             assertFalse(view.text("language.picker.title").isBlank());
             assertFalse(view.text("settings.unsaved_count", Map.of("count", 2)).isBlank());
+            assertTrue(repository.loadedPackCount() <= 2,
+                    () -> "Expected only active locale and parent(s) in RAM, got " + repository.loadedPackCount());
         }
     }
 

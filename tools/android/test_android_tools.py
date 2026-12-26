@@ -15,8 +15,8 @@ from zipfile import ZipFile
 
 import android_mods
 import check_portability
-from check_portability import (api_failures, compare_exceptions, d8_library, dependency_failures,
-                               dex_references, shader_failures)
+from check_portability import (api_failures, catalog_failures, compare_exceptions, d8_library,
+                               dependency_failures, dex_references, shader_failures)
 from common import HERE, ROOT, java_source, jdk, tool
 from package_engine import (BUNDLED_MANIFEST, JACKSON_DATABIND_METADATA, LICENCE_INDEX, merge, package_engine,
                             require_jackson_record_accessor_version, runtime_jars)
@@ -116,6 +116,40 @@ class PackagingTest(unittest.TestCase):
                                  "groupId=org.example\nartifactId=mystery\nversion=1\n")
             with self.assertRaisesRegex(SystemExit, "org.example:mystery"):
                 merge(work / "classes", [unknown], work / "merged.jar")
+
+    def test_host_catalog_packaging_ships_compact_pack_and_strips_raw_arbs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            classes = work / "classes"
+            (classes / "i18n/source").mkdir(parents=True)
+            (classes / "i18n/locales").mkdir(parents=True)
+            (classes / "i18n/openggf-host-catalog.list").write_text("# host\n")
+            (classes / "i18n/catalogs.list").write_text("source/ui.arb\nlocales/fr.arb\n")
+            (classes / "i18n/source/ui.arb").write_text("{}")
+            (classes / "i18n/locales/fr.arb").write_text("{}")
+            with self.assertRaisesRegex(SystemExit, "i18n/catalogs.json"):
+                merge(classes, [], work / "missing.jar")
+            (classes / "i18n/catalogs.json").write_text('{"version":1}')
+            (classes / "i18n/catalogs.index.json").write_text('{"version":1,"languages":[]}')
+            merge(classes, [], work / "packed.jar")
+            with ZipFile(work / "packed.jar") as archive:
+                names = set(archive.namelist())
+                self.assertEqual(names, {
+                    "i18n/openggf-host-catalog.list",
+                    "i18n/catalogs.json",
+                    "i18n/catalogs.index.json",
+                })
+            self.assertEqual(catalog_failures(work / "packed.jar"), {})
+
+            bad_apk = work / "raw.apk"
+            with ZipFile(bad_apk, "w") as archive:
+                archive.writestr("i18n/openggf-host-catalog.list", "# host\n")
+                archive.writestr("i18n/catalogs.list", "source/ui.arb\n")
+                archive.writestr("i18n/locales/fr.arb", "{}")
+            failures = catalog_failures(bad_apk)
+            self.assertIn("catalog raw i18n/catalogs.list", failures)
+            self.assertIn("catalog raw i18n/locales/fr.arb", failures)
+            self.assertIn("catalog missing i18n/catalogs.json", failures)
 
     def test_missing_runtime_classpath(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -482,6 +516,12 @@ class AndroidModListTest(unittest.TestCase):
             self.assertTrue(any("switched on" in f for f in android_mods.apk_failures(apk, ["a", "b"])))
             self.write_apk(apk, [("a", False)], extra=["assets/doom1.WAD"])
             self.assertTrue(any("WAD" in f for f in android_mods.apk_failures(apk, ["a"])))
+            self.write_apk(apk, [("a", False)], extra=["i18n/openggf-host-catalog.list", "i18n/locales/ja.arb"])
+            raw_failures = android_mods.apk_failures(apk, ["a"])
+            self.assertTrue(any("raw host i18n catalogs" in f for f in raw_failures))
+            self.assertTrue(any("i18n/catalogs.json" in f for f in raw_failures))
+            self.write_apk(apk, [("a", False)], extra=["i18n/openggf-host-catalog.list", "i18n/catalogs.json"])
+            self.assertEqual(android_mods.apk_failures(apk, ["a"]), [])
             with ZipFile(apk, "w") as archive:
                 archive.writestr("classes.dex", b"")
             self.assertTrue(android_mods.apk_failures(apk, ["a"]))
