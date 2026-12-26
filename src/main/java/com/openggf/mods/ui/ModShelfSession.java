@@ -4,9 +4,9 @@ import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.graphics.PixelFont;
 import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.ui.ModManagerScreen.MenuInput;
+import com.openggf.platform.PickedModPackage;
 import com.openggf.platform.image.PixelImage;
 
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -20,17 +20,18 @@ import java.util.function.Supplier;
 final class ModShelfSession implements AutoCloseable {
     private final ModShelf store;
     private final PixelFont font;
-    private final Supplier<CompletableFuture<Path>> choose;
+    private final Supplier<CompletableFuture<PickedModPackage>> choose;
     private ModShelf.Snapshot snapshot;
     private ModShelfBrowser page;
-    private CompletableFuture<Path> selection;
+    private boolean checked;
+    private CompletableFuture<PickedModPackage> selection;
     private PixelImage pixels;
     private Image texture;
     private boolean cover;
 
-    ModShelfSession(ModShelf store, ModShelf.Snapshot snapshot, PixelFont font, Supplier<CompletableFuture<Path>> choose) {
+    ModShelfSession(ModShelf store, ModShelf.Snapshot snapshot, PixelFont font, Supplier<CompletableFuture<PickedModPackage>> choose) {
         this.store = Objects.requireNonNull(store);
-        this.snapshot = Objects.requireNonNull(snapshot);
+        this.snapshot = snapshot;
         this.font = Objects.requireNonNull(font);
         this.choose = Objects.requireNonNull(choose);
     }
@@ -61,7 +62,14 @@ final class ModShelfSession implements AutoCloseable {
             return ModShelfBrowser.Result.NONE;
         }
         var result = page.update(input, input.touch(), dx, dy, accept, options, back);
-        snapshot = page.snapshot();
+        if (result == ModShelfBrowser.Result.CACHED) {
+            if (!checked) {
+                checked = true;
+                page.checkOnOpen();
+            }
+            return ModShelfBrowser.Result.NONE;
+        }
+        if (snapshot != null) snapshot = page.snapshot(); // Live hosts read current storage on each visit.
         if (result == ModShelfBrowser.Result.IMPORT) {
             selection = Objects.requireNonNull(choose.get());
         }
@@ -82,7 +90,13 @@ final class ModShelfSession implements AutoCloseable {
     @Override public void close() {
         if (page != null) page.close();
         page = null;
-        selection = null;
+        if (selection != null) {
+            selection.thenAccept(file -> {
+                if (file != null) file.close();
+            });
+            selection.cancel(false);
+            selection = null;
+        }
         pixels = null;
         texture = null;
         cover = false;

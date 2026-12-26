@@ -14,16 +14,25 @@ import com.openggf.game.MenuFeedback;
 import com.openggf.game.MenuStyle;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.mods.ui.ModManagerScreen;
+import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.platform.PickedModPackage;
+import com.openggf.game.MenuPathBrowser;
+import com.openggf.i18n.UiMessages;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
 
 /** Root composition adapter between engine input/rendering and the neutral mod UI. */
 public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerView {
     private final ModManagerScreen screen;
+    private final PixelFont font;
+    private MenuPathBrowser picker;
+    private CompletableFuture<PickedModPackage> selection;
     private Pointer pointer = Pointer.NONE;
 
     /** One frame of the mouse in the manager's 320x224 page; x is negative without a mouse. */
@@ -32,26 +41,68 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     }
 
     public ModManagerScreenHost(ModManagerScreen screen) {
+        this(screen, null, null);
+    }
+
+    ModManagerScreenHost(ModManagerScreen screen, PixelFont font, ModShelf shelf) {
         this.screen = Objects.requireNonNull(screen, "screen");
+        this.font = font;
+        if (shelf != null) screen.connectShelf(shelf, null, font, this::choosePackage);
+    }
+
+    private CompletableFuture<PickedModPackage> choosePackage() {
+        var platform = com.openggf.platform.PlatformRuntime.host();
+        if (platform != null) {
+            var nativePicker = platform.pickModPackage();
+            if (nativePicker != null) return nativePicker;
+        }
+        picker = new MenuPathBrowser(null, true, UiMessages.text("hub.ui.import_content"),
+                UiMessages.text("import.ui.browse_import_content"));
+        selection = new CompletableFuture<>();
+        return selection;
+    }
+
+    private void finishPicker(Path file) {
+        picker.cancel();
+        picker = null;
+        selection.complete(file == null ? null : () -> file);
+        selection = null;
+        screen.suppressInputUntilNeutral();
     }
 
     @Override
     public void update(InputHandler input) {
         Pointer frame = pointer;
         pointer = Pointer.NONE;
+        if (picker != null) {
+            picker.update(input);
+            if (picker.cancelled()) finishPicker(null);
+            else if (picker.selected() != null) finishPicker(Path.of(picker.selected()));
+            return;
+        }
         screen.update(menuInput(Objects.requireNonNull(input, "input"), frame),
                 event -> MenuFeedback.emit(MenuFeedback.Cue.valueOf(event.name())));
     }
 
     @Override
     public void pointer(int x, int y, boolean moved, boolean click, boolean backClick, int wheel) {
+        if (picker != null) {
+            picker.pointer(x, y, moved, click, backClick, wheel);
+            return;
+        }
         pointer = new Pointer(x, y, moved, click, backClick, wheel);
     }
 
-    @Override public void render() { screen.render(); }
-    @Override public void close() { screen.close(); }
-    @Override public boolean showingCover() { return screen.showingCover(); }
-    @Override public Image screenshot() { return screen.screenshot(); }
+    @Override public void render() {
+        if (picker != null) picker.render(font, 320);
+        else screen.render();
+    }
+    @Override public void close() {
+        if (picker != null) finishPicker(null);
+        screen.close();
+    }
+    @Override public boolean showingCover() { return picker == null && screen.showingCover(); }
+    @Override public Image screenshot() { return picker == null ? screen.screenshot() : null; }
     @Override public String reloadSelection() { return screen.reloadSelection(); }
     @Override public void focusInstalled(String id) { screen.focusInstalled(id); }
     @Override public void setGameFilter(String gameId) { screen.setGameFilter(gameId); }

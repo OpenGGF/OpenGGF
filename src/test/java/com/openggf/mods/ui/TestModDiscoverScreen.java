@@ -305,7 +305,7 @@ class TestModDiscoverScreen {
         open(List.of(), Set.of(), true);
         var store = mock(ModShelf.class);
         var empty = new ModShelf.Snapshot(List.of(), true, false);
-        var picker = new CompletableFuture<Path>();
+        var picker = new CompletableFuture<com.openggf.platform.PickedModPackage>();
         var file = root.resolve("official.jar");
         var imported = new ModShelf.Entry("theme", ModShelf.Source.REVIEWED_DATA, ModShelf.Kind.MUSIC,
                 "Theme", "Music", List.of(), "any", null, List.of(), null,
@@ -317,7 +317,7 @@ class TestModDiscoverScreen {
         assertTrue(render().contains("Refresh"));
         press(Key.RIGHT, Key.ACCEPT);
         verifyNoInteractions(store);
-        picker.complete(file);
+        picker.complete(() -> file);
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (screen.reloadSelection() == null && System.nanoTime() < deadline) {
             screen.update(ModManagerScreen.MenuInput.NEUTRAL);

@@ -374,7 +374,8 @@ public final class ModSubsystem implements AutoCloseable {
         return new ModManagerScreenHost(new ModManagerScreen(
                 processCatalog, managerEditor, runtimeFindings, text, patternWindowAllocator,
                 entry -> entry instanceof ModDescriptor descriptor ? bundled.owns(descriptor)
-                        : bundled.sourcePaths().contains(entry.sourcePath()), catalogue));
+                        : bundled.sourcePaths().contains(entry.sourcePath()), catalogue),
+                font, font != null && managerEditor.editable() ? shelf() : null);
     }
 
     /** Catalog source paths of mods bundled with this engine build, for presentation. */
