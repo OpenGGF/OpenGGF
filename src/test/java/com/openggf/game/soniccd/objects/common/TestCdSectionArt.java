@@ -12,6 +12,9 @@ import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.ppz.PpzObjectArt;
+import com.openggf.game.soniccd.objects.projector.ProjectorArt;
+import com.openggf.game.soniccd.objects.projector.ProjectorObjectCatalogue;
+import com.openggf.game.soniccd.objects.projector.ProjectorVariant;
 import com.openggf.game.soniccd.objects.shared.SharedObjectArt;
 import com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue;
 import com.openggf.level.objects.ObjectSpawn;
@@ -20,6 +23,8 @@ import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,6 +37,7 @@ import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The goal post, the robot generator and other objects that several zones place draw art that arrives after the
@@ -63,7 +69,7 @@ class TestCdSectionArt {
         });
         assertEquals(List.of(), wrong, "object {picture: stages}");
         assertEquals(List.of("diagonal spring", "floating block", "generator past", "generator present", "goal post",
-                "horizontal door splash", "sideways spring", "spikes", "spring"), List.copyOf(pictures.keySet()), "the objects this disc places");
+                "horizontal door splash", "projector", "sideways spring", "spikes", "spring"), List.copyOf(pictures.keySet()), "the objects this disc places");
     }
 
     /**
@@ -104,6 +110,36 @@ class TestCdSectionArt {
     }
 
     /**
+     * The zones' own objects draw the section the main loop chose: a camera that moves without a game step changes no
+     * sheet, and the next choice does.
+     */
+    @ParameterizedTest
+    @EnumSource(value = CdStagePayload.class, names = {"R31A", "R41A", "R51A", "R71A", "R81A"})
+    void aCameraMoveAloneChangesNoZoneObjectsArt(CdStagePayload payload) throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
+            boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
+            var camera = GameServices.camera();
+            var sonic = (com.openggf.sprites.playable.AbstractPlayableSprite) camera.getFocusedSprite();
+            var runner = new HeadlessTestRunner(sonic);
+            for (int i = 0; i < 240 && ((CdLevel) GameServices.level().getCurrentLevel()).flags().ctrlLocked; i++) runner.stepIdleFrames(1);
+            var spawns = GameServices.level().getCurrentLevel().getObjects();
+            moveNear(runner, sonic, spawns.get(spawns.size() / 2));
+
+            var sheets = drawnSheets();
+            boolean changes = false;
+            for (int cameraX : new int[] {0, camera.getMaxX()}) {
+                camera.setX((short) cameraX);
+                assertEquals(sheets, drawnSheets(), "camera at " + cameraX + ", but the level loop has not run");
+                int chosen = art().section();
+                art().chooseSection(cameraX);
+                changes |= !sheets.equals(drawnSheets());
+                ((CdLevel) GameServices.level().getCurrentLevel()).flags().artSection = chosen;
+            }
+            assertTrue(changes, "an object here draws a sheet that differs between sections: " + sheets);
+        }
+    }
+
+    /**
      * Palmtree Panic act 2 Past places swings in sections 2 and 4. PLC_Section4 does not list the swing's art, so the
      * later ones draw what the earlier section loaded (Level/Palmtree Panic/Graphics Lists (Act 2 Past).asm:116-189).
      */
@@ -133,6 +169,11 @@ class TestCdSectionArt {
     private static String drawnNear(HeadlessTestRunner runner, com.openggf.sprites.playable.AbstractPlayableSprite sonic, String idColumn) {
         var spawn = GameServices.level().getCurrentLevel().getObjects().stream()
                 .filter(s -> s.objectId() == art().entry().offset(idColumn)).findFirst().orElseThrow();
+        moveNear(runner, sonic, spawn);
+        return drawn(idColumn);
+    }
+
+    private static void moveNear(HeadlessTestRunner runner, com.openggf.sprites.playable.AbstractPlayableSprite sonic, ObjectSpawn spawn) {
         sonic.setCentreX((short) (spawn.x() - 0x60));
         sonic.setCentreY((short) (spawn.y() - 0x30));
         sonic.setXSpeed((short) 0);
@@ -141,7 +182,24 @@ class TestCdSectionArt {
         GameServices.camera().updatePosition(true);
         GameServices.level().getObjectManager().reset(GameServices.camera().getX());
         runner.stepIdleFrames(2);
-        return drawn(idColumn);
+    }
+
+    /** The sheet of every sprite the live objects ask for, in drawing order. */
+    private static List<String> drawnSheets() {
+        var art = art();
+        var sheets = new ArrayList<String>();
+        for (var object : GameServices.level().getObjectManager().getActiveObjects()) {
+            if (object.isDestroyed()) continue;
+            var captured = SpriteFrameCaptureInternalAccess.capture(() -> object.appendRenderCommands(new ArrayList<>()));
+            for (var call : captured.calls()) {
+                if (call instanceof SpriteFrameCaptureInternalAccess.FrameCall frame) sheets.add(sheetKey(art, frame));
+            }
+        }
+        return sheets;
+    }
+
+    private static String sheetKey(CdObjectArtProvider art, SpriteFrameCaptureInternalAccess.FrameCall frame) {
+        return art.getRendererKeys().stream().filter(k -> art.getRenderer(k) == frame.renderer()).findFirst().orElseThrow();
     }
 
     /** The picture the live object asks the renderer for, from the object's own drawing call. */
@@ -153,8 +211,7 @@ class TestCdSectionArt {
             var captured = SpriteFrameCaptureInternalAccess.capture(() -> object.appendRenderCommands(new ArrayList<>()));
             for (var call : captured.calls()) {
                 if (!(call instanceof SpriteFrameCaptureInternalAccess.FrameCall frame)) continue;
-                String key = art.getRendererKeys().stream().filter(k -> art.getRenderer(k) == frame.renderer()).findFirst().orElseThrow();
-                pictures.add(picture(art.getSheet(key), frame.frameIndex()));
+                pictures.add(picture(art.getSheet(sheetKey(art, frame)), frame.frameIndex()));
             }
         }
         assertEquals(1, pictures.size(), idColumn + " pictures");
@@ -200,6 +257,10 @@ class TestCdSectionArt {
         } else if (id == SharedObjectCatalogue.offset(payload, "hDoorId") && spawn.subtype() == 0) {
             object = "horizontal door splash";                                              // objects/r1/h_door.asm:29-36
             key = SharedObjectArt.H_DOOR_SPLASH + art.objectTileId(0xD, subtype2);
+        } else if (ProjectorObjectCatalogue.indexedIn(payload)
+                && id == ProjectorVariant.of(payload.stage().zone()).parentId()) {
+            object = "projector";
+            key = ProjectorArt.PROJECTOR;
         } else {
             return;
         }

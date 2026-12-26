@@ -42,7 +42,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * ({@code CheckObjectDespawn2} on {@code oVar34}, the placement X); when it does its three children are flagged
  * and delete themselves ({@code oVar3E}, :6-8, :31-52).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSpringLauncher extends SszObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
     /** byte_20BC4E: heading -> spring sheet (0 horizontal, 1 vertical, 2 diagonal), scddisasm/src/objects/r7/launch.asm:226-236. */
     private static final int[] SHEET = {2, 0, 2, 1, 2, 0, 2, 1, 2, 0};

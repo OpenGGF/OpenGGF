@@ -23,7 +23,6 @@ import java.util.List;
  * <p>The wall probes are {@code PlayerCheckBlockLeft}/{@code PlayerCheckBlockRight}: the object's X $A pixels to the side
  * (common/object_block_collide.asm:366-380).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczKamaKama extends CczBadnik {
     private int timer;               // oVar2C
     private int xVel;
@@ -198,8 +197,7 @@ public final class CczKamaKama extends CczBadnik {
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, secondSheet ? CczObjectArt.KAMA_KAMA2 : CczObjectArt.KAMA_KAMA1,
-                tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, secondSheet ? CczObjectArt.KAMA_KAMA2 : CczObjectArt.KAMA_KAMA1, tileWord);
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 
@@ -213,7 +211,6 @@ public final class CczKamaKama extends CczBadnik {
      * hurt collision {@code $87} for $3C frames. While it flies, a rolling (or invincible) player inside a $1C box deflects it:
      * collision off, bounce at -$800 with gravity $40, and the player's X speed added.
      */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Sickle extends CczObject implements TouchResponseProvider,
             ObjectVisualFacing.NonDirectional {
         /** move.w #$B9,d0; jsr PlayFMSound (KamaKama/Main.asm:300-302). */
@@ -328,7 +325,7 @@ public final class CczKamaKama extends CczBadnik {
             if (routine == 0) return;
             CdObjectArtProvider provider = provider();
             if (provider == null) return;
-            String key = CczObjectArt.key(provider, CczObjectArt.KAMA_SICKLE, tileWord, services().camera().getX());
+            String key = CczObjectArt.key(provider, CczObjectArt.KAMA_SICKLE, tileWord);
             if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
         }
     }

@@ -12,7 +12,6 @@ import java.util.List;
  * width $10), solid, 16.16 vertical speed of one pixel a frame for $81 frames ({@code move.w #$80}, then
  * {@code subq.w #1; bmi}) and then deleted. No despawn check.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 final class ObjBigDoorPanel extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     private final int frame;
     private final int speed;

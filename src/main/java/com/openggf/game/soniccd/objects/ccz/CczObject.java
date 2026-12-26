@@ -107,7 +107,7 @@ public abstract class CczObject extends CdObject {
         if (routine == 0) return;
         CdObjectArtProvider provider = artProvider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, kind, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, kind, tileWord);
         if (key != null) drawFrame(key, frame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 

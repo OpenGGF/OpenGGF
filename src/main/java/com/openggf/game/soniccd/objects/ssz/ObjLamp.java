@@ -16,7 +16,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
  * <p>The pole is a dynamic object, so a rewind restore rebuilds it through {@link #recreateForRewind} and the
  * generic capture relinks {@code partner} (both ways) by object id, as the boss parts' links are.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjLamp extends SszObject
         implements ObjectVisualFacing.NonDirectional, com.openggf.level.objects.RewindRecreatable {
     private ObjLamp partner;

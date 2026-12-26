@@ -35,7 +35,6 @@ import java.util.function.Supplier;
  * sub-pixel and can carry a pixel into Y ({@code FixBugs = 0} quirk, no conditional branch involved). Her address is
  * the object pool base $D000 plus $40 per slot ({@code objects}, {@code oSize}: Level/_Definitions.inc:25,129).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczMetalSonic extends CczObject implements ObjectVisualFacing.Source, SpawnRewindRecreatable {
     /** move.w #FM_CA,d0 (objects/r3/intro.asm:58). */
     public static final int ENTRY_SOUND = 0xCA;
@@ -344,7 +343,7 @@ public final class CczMetalSonic extends CczObject implements ObjectVisualFacing
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.METAL_SONIC, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.METAL_SONIC, tileWord);
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 }

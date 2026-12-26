@@ -24,7 +24,6 @@ import java.util.List;
  *
  * <p>The despawn is CheckObjDespawn2 on the base X (the original X).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczBumperPlatform extends CczObject implements TouchResponseProvider, TouchResponseListener,
         ObjectVisualFacing.NonDirectional {
     /** move.w #$B5,d0; jsr PlayFMSound (:61-63). */
@@ -124,7 +123,7 @@ public final class CczBumperPlatform extends CczObject implements TouchResponseP
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.BUMPER_PLATFORM, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.BUMPER_PLATFORM, tileWord);
         if (key != null) drawFrame(key, 0, false, false);
     }
 

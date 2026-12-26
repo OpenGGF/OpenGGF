@@ -20,7 +20,6 @@ import java.util.List;
  * (the next free slot, {@code SpawnObjectAfter}); the colour comes from subtype bit 0. The despawn is the object's own chunk
  * test on the base X with no on-screen exemption, then {@code DespawnObjectR3} (:36-50).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczBlock extends CczObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SharedAttachedSpring.Carrier {
     static final int TILE = 0x433E;
@@ -110,7 +109,7 @@ public final class CczBlock extends CczObject
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.BLOCK, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.BLOCK, tileWord);
         if (key != null) drawFrame(key, 0, false, false);
     }
 

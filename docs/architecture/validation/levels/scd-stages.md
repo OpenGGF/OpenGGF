@@ -676,12 +676,12 @@ Stages whose sections wait for the decode queue show the art at once.
   `ObjTunnelSplash` implements the object, but nothing creates it from
   Sonic's update. Each splash takes an object slot, so check the R11 and R12
   slot order against the recordings when adding it.
-- **Zone objects choose section art while drawing.** The shared objects draw
-  the section the level chose (`CdLevelFlags.artSection`). Objects marked
-  `@CameraRelativeDraw(ART_SELECTION)`, such as Palmtree Panic's ramp,
-  platforms and badniks, still work it out from the draw-time camera, so an
-  interpolated picture can switch art a step early or late. Move them to the
-  chosen section once the Palmtree Panic ramp work has finished.
+- **Palmtree Panic objects choose section art while drawing.** Every other
+  zone's objects draw the section the level chose (`CdLevelFlags.artSection`).
+  Palmtree Panic's ramp, platforms and badniks, marked
+  `@CameraRelativeDraw(ART_SELECTION)`, still work it out from the draw-time
+  camera, so an interpolated picture can switch art a step early or late. Move
+  them to the chosen section once the Palmtree Panic ramp work has finished.
 - **Metallic Madness boss door.** `BossDoorObject_0_Routine4`
   (objects/r8/boss_door.asm:64-88) clears foreground columns as the door opens.
   `PlaceBlock` draws to VDP plane A and leaves the layout and collision data

@@ -17,7 +17,6 @@ import java.util.List;
  * shrinks 8 a frame while he is $50 or more to the right of it. A subtype whose low bits are 1 carries spikes on its side
  * ({@link CczSpikes}, subtype 2, $20 to the right); 2 and 3 a sideways spring ({@link com.openggf.game.soniccd.objects.common.CdSpring#attach}).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczHiddenBlock extends CczObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     static final int TILE = 0x039F;
 
@@ -100,7 +99,7 @@ public final class CczHiddenBlock extends CczObject implements ReevaluatingSolid
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.HIDDEN_BLOCK, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.HIDDEN_BLOCK, tileWord);
         if (key != null) drawFrame(key, mapFrame, false, false);
     }
 

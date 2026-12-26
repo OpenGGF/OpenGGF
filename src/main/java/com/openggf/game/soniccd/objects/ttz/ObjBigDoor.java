@@ -19,7 +19,6 @@ import java.util.List;
  *
  * <p>{@code switch_flags} are the Switch objects' (owner shared), read through {@link TtzObject#switchFlag}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjBigDoor extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     private int routine;
     private int mapFrame;

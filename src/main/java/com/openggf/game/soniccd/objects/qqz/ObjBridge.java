@@ -31,7 +31,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * <p>Like {@code bridge.pieces} (:48-58), the hub records the slot of each owned child.
  * The same slots identify the new instances after a destructive restore.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjBridge extends QqzObject implements ObjectVisualFacing.NonDirectional {
     private static final int[] X_OFFSETS = {0x30, 0x20, 0x10, 0, -0x10, -0x20, -0x30, -0x40};
 

@@ -32,7 +32,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * unspecified register bits that fill the low word cannot change the integer position (see {@link ObjKanabun}).
  * The shot's velocity low word is the unspecified upper word of {@code d1} at entry, modelled as zero.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjKabasira extends SszBadnik implements SpawnRewindRecreatable, TouchResponseListener {
     /** The kinds named by the secondary subtype. */
     private enum Kind { HEAD, FOLLOWER, SHOT }
