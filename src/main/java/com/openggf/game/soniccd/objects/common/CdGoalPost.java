@@ -14,7 +14,6 @@ import java.util.List;
  * Once the player is within 128 pixels vertically and at or past its X, it locks the left
  * boundary at the camera, stops a time warp and queues PLC $12 (signpost and big ring art). It is
  * not drawn in act 3. In Tidal Tempest act 2 Present it first queues PLC $13 and waits for the queue.
- * The time-warp clear is the time-travel lane's state and is not hosted.
  */
 public final class CdGoalPost extends CdObject implements ObjectVisualFacing.NonDirectional {
     /** ObjGoalPost_Init: moveq #$13,d0; jmp LoadPLC (Level End/Main.asm:594-604). */
@@ -75,6 +74,8 @@ public final class CdGoalPost extends CdObject implements ObjectVisualFacing.Non
         routine = 4;
         var camera = services().camera();
         if (camera != null) camera.setMinX(camera.getX());   // leftBound / destLeftBound = cameraX
+        var travel = com.openggf.game.soniccd.timetravel.CdTimeTravel.of(services().gameModule());
+        if (travel != null) travel.stopTimeWarp();
         signpostPlcQueued = true;                            // LoadPLC $12: drawn from the level-end sheet
     }
 
