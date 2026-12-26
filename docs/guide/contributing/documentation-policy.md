@@ -90,7 +90,7 @@ A bare `Changelog: n/a` is rejected for `feat`, `fix`, and `perf` commits that t
 `pom.xml` selects the engine release line, and new notes go in the
 `CHANGELOG.<version>.md` it names: `develop` (0.8.prerelease) writes
 `CHANGELOG.0.8.prerelease.md` and `next` (0.9.prerelease) writes
-`CHANGELOG.0.9.prerelease.md`. `CHANGELOG.0.7.md` is the frozen 0.7 release file.
+`CHANGELOG.0.9.prerelease.md`. `CHANGELOG.0.8.md` is the frozen 0.8 release file.
 The root `CHANGELOG.md` holds the release index. For an engine change whose note is in the versioned file:
 
 ```text

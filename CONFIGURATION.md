@@ -1,6 +1,6 @@
 # Configuration Reference
 
-This reference follows **0.8.20261226**. Published 0.7 packages may
+This reference follows **0.8 on develop**, which matches 0.8.20261226. Published 0.7 packages may
 have fewer settings and different menus.
 
 The native build keeps `config.yaml` beside the executable. On macOS

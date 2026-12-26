@@ -123,10 +123,10 @@ Source builds also need Git, Python 3 and Maven; see
 terminal:
 
 ```bash
-git clone --branch v0.8.20261226 https://github.com/OpenGGF/OpenGGF.git
+git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Dopenggf.multiplayer.channel=master package
+python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
 ```
 
 The last command packages without running tests. For development validation,
@@ -140,7 +140,7 @@ Place your ROM files in the project root directory (next to `pom.xml`); any file
 works. Then run:
 
 ```bash
-java -jar target/OpenGGF-0.8.20261226-jar-with-dependencies.jar
+java -jar target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. The filename follows the

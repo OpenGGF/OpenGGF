@@ -449,7 +449,7 @@ function Validate-ModApiCoupling([string]$OldRef, [string]$NewRef, [string[]]$Di
         Add-ValidationError "published full-version signature pins are immutable and may never be edited, removed, or renamed."
     }
     if ($apiDelta -and -not $candidateContent -and -not $transitionPin) {
-        Add-ValidationError "detectable @ModApi surface changes require updating the current candidate signature pin or creating the published pin during promotion."
+        Add-ValidationError "detectable @ModApi surface changes require updating the current candidate signature pin or creating the published pin during promotion; a branch carrying a published API cannot change it, so make API changes on next."
     }
     if ($candidateContent -and -not $apiDelta) {
         Add-ValidationError "candidate signature-pin content changes require a detectable @ModApi surface change; descriptor edits are not a substitute."

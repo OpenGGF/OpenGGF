@@ -127,6 +127,32 @@ class TestModApiPinPolicy {
     }
 
     @Test
+    void developOnTheReleasedLineRejectsEverySignatureChange(@TempDir Path pins) throws IOException {
+        var policy = ModApiReleasePolicy.parse("""
+                schemaVersion=1
+                targetBranch=develop
+                masterLine=0.8
+                developLine=0.8
+                nextLine=0.9
+                currentApi=0.8.0
+                currentStatus=published
+                publishedBaselines=0.8.0
+                """);
+        String retained = "METHOD Example value()I";
+        String added = "METHOD Example extra()I";
+        String changed = "METHOD Example value()J";
+        Path baseline = Files.writeString(pins.resolve("mod-api-signatures-0.8.0.txt"), retained + "\n");
+        assertPins(policy, pins, Set.of(retained));
+        for (Set<String> surface : List.of(Set.of(retained, added), Set.of(changed), Set.<String>of())) {
+            var failure = assertThrows(AssertionError.class, () -> assertPins(policy, pins, surface));
+            assertTrue(failure.getMessage().contains("Published pin " + baseline.getFileName()), failure.getMessage());
+        }
+        // A candidate pin beside the published one cannot admit an addition either.
+        Files.writeString(pins.resolve("mod-api-signatures-0.8.txt"), retained + "\n" + added + "\n");
+        assertThrows(AssertionError.class, () -> assertPins(policy, pins, Set.of(retained, added)));
+    }
+
+    @Test
     void candidateAdditionsAndRemovalsFailExactComparison() {
         Set<String> baseline = Set.of("TYPE A");
         assertFalse(compare(baseline, Set.of("TYPE A", "METHOD A added()"), false).isEmpty());

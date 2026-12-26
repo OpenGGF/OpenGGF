@@ -493,7 +493,7 @@ The editors' **Export film** runs the same exporter in a separate process. To
 run it directly:
 
 ```bash
-java --enable-native-access=ALL-UNNAMED -cp target/OpenGGF-0.8.20261226-jar-with-dependencies.jar \
+java --enable-native-access=ALL-UNNAMED -cp target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar \
   com.openggf.tools.StageplayCaptureTool --scene SCENE.stageplay --out FILM.mkv --s2-rom PATH
 ```
 

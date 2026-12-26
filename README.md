@@ -126,10 +126,10 @@ to get all the first-party mods. Mod authors can download the
 You need JDK 25, Python 3 and Maven.
 
 ```sh
-git clone --branch v0.8.20261226 https://github.com/OpenGGF/OpenGGF.git
+git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
-mvn -Dmse=off -DskipTests -Dopenggf.multiplayer.channel=master package
-java -jar target/OpenGGF-0.8.20261226-jar-with-dependencies.jar
+mvn -Dmse=off -DskipTests package
+java -jar target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. If you plan to contribute, follow

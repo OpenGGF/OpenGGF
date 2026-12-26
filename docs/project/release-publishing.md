@@ -82,6 +82,11 @@ qualifying another candidate.
    [release rollover](release-rollover.md). Read the version from that commit's
    `pom.xml`. [Rebuild, review and commit the project atlas](#refresh-the-project-atlas-for-a-release)
    before fixing the final candidate SHA and running its release qualification.
+   Before each 0.8 update, decide whether gameplay has changed since 0.8.20261225.
+   If it has, set `RACING_BUILD` in
+   [`DeterminismFingerprint`](../../src/main/java/com/openggf/mods/run/DeterminismFingerprint.java)
+   to the new version. No test enforces this: a forgotten change lets players with
+   different gameplay into the same [official rooms](../../racing/deploy/README.md#official-rooms).
    Regenerate the website hero reels from that candidate with
    `python3 tools/media/hero_reels.py build --game all --out <task-dir>`
    ([hero reels](../../tools/media/README.md#website-hero-reels)), review the

@@ -15,27 +15,47 @@ carries. Runtime identity and generated artifact coordinates derive from it:
 
 Each branch is self-describing. Keep the macOS bundle version in
 `src/packaging/Info.plist` aligned with the engine release line, and update
-runnable artifact examples alongside each POM bump. The unpublished Mod API
-version is independent: update its branch topology descriptor without implying
-API publication or changing compatibility ranges.
+runnable artifact examples alongside each POM bump. The Mod API version is
+independent: update its branch topology descriptor without implying API
+publication or changing compatibility ranges.
 
 ## Version naming
 
 | Branch | Role | Version form | Today |
 |---|---|---|---|
-| `master` | last released | `<major>.<YYYYMMDD>` | `0.7.<YYYYMMDD>` |
-| `develop` | in development | `<major>.prerelease` | `0.8.prerelease` |
-| `next` | the release after `develop` | `<major>.prerelease` | `0.9.prerelease` |
+| `master` | last released | `<major>.<YYYYMMDD>` | `0.8.<YYYYMMDD>` |
+| `develop` | updates to the released line | `<major>.prerelease` | `0.8.prerelease` |
+| `next` | the next release line | `<major>.prerelease` | `0.9.prerelease` |
 
 A release stamps the date at the moment it is cut; prerelease branches never
 carry a date.
+
+## Updates to the released line
+
+Since 26 December 2026 `develop` prepares updates to 0.8, and 0.9 is built on
+`next`. `develop` keeps the engine version `0.8.prerelease` and carries master's
+published Mod API 0.8.0:
+
+- Its descriptor sets `targetBranch=develop`, `masterLine=0.8`, `developLine=0.8`,
+  `nextLine=0.9`, `currentApi=0.8.0`, `currentStatus=published` and
+  `publishedBaselines=0.8.0`. This is the only case where `develop` may share
+  master's line or name a published API.
+- The signatures must match the published 0.8.0 list exactly, so an update keeps
+  loading mods made for the release. Add new API on `next`.
+- New entries go in `CHANGELOG.0.8.prerelease.md`. For a release, move them into
+  a dated section at the top of `CHANGELOG.0.8.md` and leave the header of the
+  prerelease file for the next update.
+- [Decide on the racing build](release-publishing.md#prepare-and-publish) before
+  each 0.8 update.
+
+The rollover steps below apply when 0.9 ships.
 
 ## Shared development line
 
 From 2026-10-20 until the 0.7 release, `develop` and `next` shared one commit and
 `0.7.prerelease`, with `targetBranch=develop` and `candidateBranchAliases=next`.
 The 0.7 promotion ended that arrangement: master carries `targetBranch=master`
-with no alias, and develop (0.8) and next (0.9) resume separate lines with their
+with no alias, and develop (0.8) and next (0.9) have separate lines with their
 own `targetBranch`. The integration record
 [explains the fixed imported-history boundary](../architecture/validation/2026-10-20-shared-development-line.md#imported-history-audit)
 for old next trailer/API-coupling debt; it never exempts resource checks or later work.
@@ -49,8 +69,9 @@ and use its own destination.
 
 Use the [Dec 25 Mod API runbook](v0.8-mod-api-publication-runbook.md) alongside
 the engine rollover below. The `0.7.0` candidate is retired at promotion.
-Master freezes `0.8.0`, while the separate `develop` and `next` lines carry
-that published pin and start the compatible `0.9.0` candidate.
+Master freezes `0.8.0`. `develop` carries that published pin unchanged for
+[updates to 0.8](#updates-to-the-released-line). `next` carries it as a baseline
+and starts the compatible `0.9.0` candidate.
 
 ## Rollover steps
 
