@@ -130,6 +130,7 @@ public final class MenuMode implements Mode {
                 g.sound.sfx(Sound.PLINK, 2);
             }
             if (in.wheel != 0) {
+            confirmDiscard = -1;
                 row = Math.max(0, Math.min(rows - 1, row - in.wheel));
             }
         }

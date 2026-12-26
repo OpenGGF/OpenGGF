@@ -463,4 +463,17 @@ class GenerationTest {
             assertEquals(type != eggsky.world.Biome.WEATHER_NONE, game.toasts.warningShowing());
         }
     }
+
+    @Test void scrollingAwayAndBackDisarmsDiscard() throws Exception {
+        var game = orbit();
+        var menu = new eggsky.ui.MenuMode(game.mode());
+        game.setMode(menu);
+        field(menu, "row").setInt(menu, 3);
+        field(menu, "confirmDiscard").setInt(menu, 3);
+        for (int wheel : new int[]{3, -3}) {
+            game.in.wheel = wheel;
+            menu.update(game);
+        }
+        assertEquals(-1, field(menu, "confirmDiscard").getInt(menu));
+    }
 }
