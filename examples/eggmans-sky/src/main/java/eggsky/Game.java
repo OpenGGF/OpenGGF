@@ -298,7 +298,6 @@ public final class Game {
         player.planet = -1;
         // Surface banners (a discovery, a warning) belong to the planet left behind.
         toasts.clear();
-        save();
         setMode(new SpaceMode(SpaceMode.ARRIVE_LAUNCH, from));
     }
 
@@ -361,6 +360,7 @@ public final class Game {
         if (!saveEligible || player == null || galaxy == null) {
             return false;
         }
+        if (mode instanceof SpaceMode flight && player.planet == -1) flight.storePosition(player);
         try {
             if (!ctx.storage().write(SAVE_FILE, player.encode())) {
                 toast(VoiceLine.SAVE_FAILED, t("notice.save_failed"), 0xFFFF5050);

@@ -223,6 +223,7 @@ public final class SpaceMode implements Mode {
             tornadoChase = 120;
         }
         g.lastWanted = 0;
+        if (arrive == ARRIVE_LAUNCH || arrive == ARRIVE_WARP) g.save();
     }
 
     private int planets() {
@@ -293,7 +294,10 @@ public final class SpaceMode implements Mode {
 
     @Override
     public void exit(Game g) {
-        Player p = g.player;
+        storePosition(g.player);
+    }
+
+    public void storePosition(Player p) {
         p.spaceX = (float) cam.x;
         p.spaceY = (float) cam.y;
         p.spaceZ = (float) cam.z;
@@ -519,7 +523,6 @@ public final class SpaceMode implements Mode {
             cam.z += dz / len * 14;
             if (transition > 50) {
                 transition = 0;
-                g.player.spaceX = (float) cam.x;
                 if (g.player.tutorial == 5) {
                     g.player.tutorial = 6;
                 }

@@ -60,6 +60,26 @@ class GenerationTest {
         Planet rebuilt=game.buildPlanet(0);assertNotSame(active,rebuilt);assertEquals(0,rebuilt.terrain.carvedCells());
         assertTrue(game.save());assertTrue(game.load());assertEquals(0,game.buildPlanet(0).terrain.carvedCells());
     }
+    @Test void launchAndFlightSaveTheActiveOrbitBeforeAnyModeExit() {
+        Game game = new ArtFixture().game();
+        game.newExpedition(42, 1, null);
+        game.launch();
+        var flight = (SpaceMode) game.mode();
+        flight.exit(game);
+        var expected = game.player;
+        assertTrue(Math.hypot(expected.spaceX, expected.spaceZ) > 1000);
+        assertTrue(game.load());
+        assertEquals(expected.spaceX, game.player.spaceX);
+        assertEquals(expected.spaceY, game.player.spaceY);
+        assertEquals(expected.spaceZ, game.player.spaceZ);
+        game.player.spaceY = -8000;
+        game.player.spaceYaw = 10;
+        assertTrue(game.save());
+        assertTrue(game.load());
+        assertEquals(expected.spaceY, game.player.spaceY);
+        assertEquals(expected.spaceYaw, game.player.spaceYaw);
+    }
+
     private Object orbit(Game game) throws Exception {
         SpaceMode mode=new SpaceMode(SpaceMode.ARRIVE_LAUNCH,0);mode.enter(game);
         var field=SpaceMode.class.getDeclaredField("bodies");field.setAccessible(true);

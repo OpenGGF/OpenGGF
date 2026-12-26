@@ -128,7 +128,6 @@ public final class WarpMode implements Mode {
                     dest.className(g.messages()) + " - " + dest.conflictName(g.messages()), dest.colour());
         }
         g.sound.sfx(Sound.SIGNPOST);
-        g.save();
         g.setMode(new SpaceMode(SpaceMode.ARRIVE_WARP, -1));
     }
 
