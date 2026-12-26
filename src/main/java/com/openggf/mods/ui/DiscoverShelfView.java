@@ -2,6 +2,7 @@ package com.openggf.mods.ui;
 
 import com.openggf.game.MenuStyle;
 import com.openggf.graphics.PixelFont;
+import com.openggf.i18n.UiMessages;
 import java.util.List;
 import static com.openggf.game.MenuChrome.*;
 
@@ -64,9 +65,9 @@ final class DiscoverShelfView {
                 fill(f, 9, top + height, 302, 1, EDGE, .6f);
             }
             int textY = top + (height - compactLineHeight() + 1) / 2;
-            gameBadge(f, 15, textY - 1, row.game(), 27);
-            compact(f, MenuStyle.pageText(row.name(), 100, MenuStyle.COMPACT, selected ? ticks : 0),
-                    48, textY, selected ? WHITE : TEXT);
+            String game = "any".equals(row.game()) ? UiMessages.text("menu.mods.discover.any") : row.game();
+            int nameX = 21 + gameBadge(f, 15, textY - 1, game, 27);
+            compact(f, shortened(row.name(), 148 - nameX), nameX, textY, selected ? WHITE : TEXT);
             String state = MenuStyle.pageText(row.state(), 85, MenuStyle.COMPACT, ticks);
             int stateX = 304 - tagWidth(state);
             compact(f, MenuStyle.pageText(row.genre(), stateX - 158, MenuStyle.COMPACT, ticks),
@@ -75,7 +76,7 @@ final class DiscoverShelfView {
         }
         int noteY = 116 + (rows.size() - first) * stride();
         if (installed && noteY + compactLineHeight() < FOOTER_Y - 2) {
-            String note = com.openggf.i18n.UiMessages.text("menu.mods.discover.alongside");
+            String note = UiMessages.text("menu.mods.discover.alongside");
             if (compactWidth(note) <= 298) compact(f, note, 11, noteY, MUTED);
         }
         scrollbar(f, 314, 110, 91, first, visible(), rows.size());
@@ -90,7 +91,8 @@ final class DiscoverShelfView {
             fill(f, COVER_X, COVER_Y, COVER_W, COVER_H, HEAD);
             icon(f, current.fallback(), 51, 56, CYAN, 1, 4);
         }
-        label(f, MenuStyle.pageText(current.name(), 181, 1, ticks), 124, 41, WHITE);
+        if (labelWidth(current.name()) <= 181) label(f, current.name(), 124, 41, WHITE);
+        else compact(f, shortened(current.name(), 181), 124, 41, WHITE);
         int creditY = 41 + Math.max(14, labelLineHeight() + 1);
         compact(f, MenuStyle.pageText(current.credit(), 181, MenuStyle.COMPACT, ticks), 124, creditY, CYAN);
         int y = creditY + Math.max(13, compactLineHeight() + 1);
@@ -98,8 +100,24 @@ final class DiscoverShelfView {
         var lines = MenuStyle.wrap(current.description(), 181, MenuStyle.COMPACT);
         int count = Math.min(3, (102 - y) / pitch);
         if (count <= 0 || lines.isEmpty()) return;
-        int start = ticks / 150 % Math.ceilDiv(lines.size(), count) * count;
-        for (int i = 0; i < count && start + i < lines.size(); i++)
-            compact(f, lines.get(start + i), 124, y + i * pitch, TEXT);
+        for (int i = 0; i < Math.min(count, lines.size()); i++) {
+            String line = lines.get(i);
+            if (i == count - 1 && lines.size() > count) line = withEllipsis(line, 181);
+            compact(f, line, 124, y + i * pitch, TEXT);
+        }
+    }
+
+    static String shortened(String name, int width) {
+        return compactWidth(name) <= width ? name : withEllipsis(name, width);
+    }
+
+    private static String withEllipsis(String value, int width) {
+        int room = width - compactWidth("…");
+        int end = MenuStyle.fittingPrefix(value, room, MenuStyle.COMPACT);
+        if (end < value.length() && !Character.isWhitespace(value.charAt(end))) {
+            int space = value.lastIndexOf(' ', end);
+            if (space > 0) end = space;
+        }
+        return value.substring(0, end).stripTrailing() + "…";
     }
 }

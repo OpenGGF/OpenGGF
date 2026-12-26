@@ -6027,6 +6027,10 @@
   "@menu.mods.discover.alongside": {
     "description": "Discover. Installed tab hint when space permits."
   },
+  "menu.mods.discover.any": "ANY",
+  "@menu.mods.discover.any": {
+    "description": "Discover. Short game badge for a mod compatible with any game."
+  },
   "menu.mods.discover.title": "Discover",
   "@menu.mods.discover.title": {
     "description": "Action and page title for browsing the mods that ship with this build."

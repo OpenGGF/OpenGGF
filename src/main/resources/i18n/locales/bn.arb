@@ -33239,6 +33239,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.discover.any": "সব",
+  "@menu.mods.discover.any": {
+    "x-openggf": {
+      "sourceHash": "fa23ef139c1dc7b885a87097325f191140500f7f1382ab8cb1421be63a4585dd",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.discover.title": "অন্বেষণ",
   "@menu.mods.discover.title": {
     "x-openggf": {

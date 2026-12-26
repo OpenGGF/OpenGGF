@@ -33023,11 +33023,11 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.challenges": "Challenges",
+  "menu.mods.discover.challenges": "Aufgaben",
   "@menu.mods.discover.challenges": {
     "x-openggf": {
       "sourceHash": "2fa69d243e7e95acbed2281f12aa62454f54f2cd66b06fb797aa016eabe89f44",
-      "origin": "gemini-4-neon",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },
@@ -33235,6 +33235,14 @@
   "@menu.mods.discover.alongside": {
     "x-openggf": {
       "sourceHash": "5f7e27e8fbd5994882536ac58afe0af652df742d62ecc5d74de600e131f33d24",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.any": "ALLE",
+  "@menu.mods.discover.any": {
+    "x-openggf": {
+      "sourceHash": "fa23ef139c1dc7b885a87097325f191140500f7f1382ab8cb1421be63a4585dd",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
