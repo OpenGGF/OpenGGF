@@ -165,7 +165,7 @@ public interface ModShelf {
 
     enum Failure {
         OFFLINE, LIST_EXPIRED, NOT_ENOUGH_SPACE, BAD_DOWNLOAD, WITHDRAWN,
-        /** Another OpenGGF window is changing the store. */
+        /** Another OpenGGF window is changing the store, or Windows has the stored file open elsewhere. */
         BUSY,
         CANCELLED,
         /** The offer or installed copy is no longer the one shown. Reload and ask again. */

@@ -105,6 +105,7 @@ public final class SszObjectArt {
             vram.loadPlc(stage, stageEntry.plcLists(), TITLE_CARD_PLC);
             sectionVram.add(vram);
         }
+        art.useSections(sectionVram, this::section);
         CdAnimalArt.register(art,
                 SszObjectCatalogue.offset(loaded, "animalBaseTiles"),
                 SszObjectCatalogue.offset(loaded, "flyingAnimalMappings"),

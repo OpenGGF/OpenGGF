@@ -146,6 +146,7 @@ public final class CczObjectArt {
             vram.loadPlc(stage, stageEntry.plcLists(), TITLE_CARD_PLC);
             sectionVram.add(vram);
         }
+        art.useSections(sectionVram, this::section);
         int act = loaded.name().charAt(2) - '1';
         sheet(art, reader, INTRO_SPIKES, "introSpikesMappings", INTRO_SPIKES_TILE, -1);
         sheet(art, reader, METAL_SONIC, "metalSonicMappings", METAL_SONIC_TILE, INTRO_PLC);

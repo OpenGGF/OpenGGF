@@ -1371,6 +1371,35 @@
   "@hub.ui.back_caps": {
     "description": "OpenGGF host UI: hub.ui.back_caps. Translate the complete message; preserve named arguments."
   },
+  "hub.mod_fault.page_caps": "MOD STOPPED",
+  "@hub.mod_fault.page_caps": {
+    "description": "Games menu page title shown after a mod's code failed during play and the engine turned the mod off."
+  },
+  "hub.mod_fault.title_caps": "MOD TURNED OFF",
+  "@hub.mod_fault.title_caps": {
+    "description": "Headline on the games menu after a mod's code failed and the engine turned the mod off."
+  },
+  "hub.mod_fault.detail": "{mod} stopped working, so it was turned off. A report was saved: {report}",
+  "@hub.mod_fault.detail": {
+    "description": "Detail after a mod failed and was turned off. {mod} is the mod's name; {report} is the saved report file's path.",
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      },
+      "report": {
+        "type": "String"
+      }
+    }
+  },
+  "hub.mod_fault.detail_unsaved": "{mod} stopped working, so it was turned off. The report could not be saved; the log has it.",
+  "@hub.mod_fault.detail_unsaved": {
+    "description": "Detail after a mod failed and was turned off when the report file could not be written. {mod} is the mod's name.",
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
+  },
   "hub.team_art_capacity.title_caps": "TEAM ART LIMIT",
   "@hub.team_art_capacity.title_caps": {
     "description": "Headline when the selected team exceeds the space for character art."
@@ -5681,6 +5710,10 @@
   "menu.mods.catalogue.cancel": "Cancel",
   "@menu.mods.catalogue.cancel": {
     "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
+  },
+  "menu.mods.catalogue.inUse": "Another program is using this mod. Close other OpenGGF windows and try again.",
+  "@menu.mods.catalogue.inUse": {
+    "description": "Discover mod browser. Shown when the stored mod file is open in another program or OpenGGF window. Keep it compact."
   },
   "menu.mods.catalogue.retry": "Could not complete the request. Refresh Discover and try again.",
   "@menu.mods.catalogue.retry": {
