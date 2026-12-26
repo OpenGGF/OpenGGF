@@ -193,6 +193,28 @@ class TestModStateStore {
     }
 
     @Test
+    void transientReadFailurePreservesPreferencesUntilReload() {
+        Path root = temp.toAbsolutePath().normalize();
+        var original = new ModState(1, List.of(new ModState.Entry("first", true, 0)));
+        var store = new ModStateStore(root, ModInputLimits.production(), new DelegatingOperations() {
+            boolean first = true;
+            @Override public void checkpoint(ModStateStore.Boundary boundary, Path path) throws IOException {
+                if (first && boundary == ModStateStore.Boundary.AFTER_ROOT_CAPTURE) {
+                    first = false;
+                    throw new IOException("temporary I/O failure");
+                }
+            }
+        });
+        assertInstanceOf(ModStateSaveResult.Saved.class, new ModStateStore(root).save(original));
+        var result = store.load();
+        assertTrue(result.message().isPresent());
+        assertTrue(result.quarantinedPath().isEmpty());
+        assertInstanceOf(ModStateSaveResult.Failed.class, store.save(ModState.EMPTY));
+        assertEquals(original, store.load().state());
+        assertInstanceOf(ModStateSaveResult.Saved.class, store.save(ModState.EMPTY));
+    }
+
+    @Test
     void quarantineFailureStillReturnsSafeEmptyState() throws Exception {
         Path root = temp.toAbsolutePath().normalize();
         Files.writeString(root.resolve("modstate.json"), "bad json");
