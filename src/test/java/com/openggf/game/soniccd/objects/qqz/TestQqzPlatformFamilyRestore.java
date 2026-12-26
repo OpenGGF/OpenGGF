@@ -59,7 +59,18 @@ class TestQqzPlatformFamilyRestore {
             sonic.setCentreY((short) (placed.y() - 0x60));
             camera.updatePosition(true);
             world.reset(camera.getX());
-            runner.stepIdleFrames(2);
+            runner.stepIdleFrames(1);
+            if (type == ObjSwing.class) {
+                var links = world.getActiveObjects().stream().filter(ObjSwing.class::isInstance)
+                        .map(ObjSwing.class::cast).filter(s -> s.mapFrame() == 1).toList();
+                assertFalse(links.isEmpty());
+                assertTrue(links.stream().noneMatch(s -> s.drawThisFrame), "SwingLinkInit returns before draw");
+                assertTrue(links.stream().noneMatch(ObjSwing::solidRenderedOnScreen));
+                runner.stepIdleFrames(1);
+                assertTrue(links.stream().allMatch(s -> s.drawThisFrame), "SwingLinkUpdate draws next pass");
+            } else {
+                runner.stepIdleFrames(1);
+            }
 
             QqzObject platform = null;
             for (int attempt = 0; attempt < 40 && platform == null; attempt++) {
