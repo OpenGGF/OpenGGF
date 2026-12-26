@@ -7,7 +7,8 @@ under the matching area heading; see the
 ## Gameplay and presentation
 
 - **Sonic CD** now shows Amy waiting in Collision Chaos. She and Metal Sonic
-  turn as soon as you cross their path. The scenery stops cycling colours
+  turn as soon as you cross their path. Restarting the act after Metal
+  Sonic takes her no longer repeats the chase. The scenery stops cycling colours
   as the final boss scene fades to white. The Tidal Tempest geyser also
   sets its water colours when it appears.
 - **Sonic 2 with a borrowed game:** the first title screen demo and **2 PLAYER VS**
