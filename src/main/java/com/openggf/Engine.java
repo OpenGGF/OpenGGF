@@ -3343,7 +3343,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void reshape(int width, int height) {
-		int nativeW = (int) realWidth;   // 320
 		int nativeH = (int) realHeight;  // 224
 
 		displayScaling = configService.getString(SonicConfiguration.DISPLAY_SCALING);
@@ -3351,13 +3350,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		safeMenuViewport = edgeToEdge && usesSafeMenuViewport();
 		var safe = window == null || (edgeToEdge && !safeMenuViewport)
 				? HostWindow.Insets.NONE : window.safeArea();
-		int availableWidth = Math.max(1, width - safe.left() - safe.right());
-		int availableHeight = Math.max(1, height - safe.top() - safe.bottom());
-		boolean integer = !"FIT".equals(displayScaling);
-		var bounds = edgeToEdge ? DisplayViewport.fitEdgeToEdge(availableWidth, availableHeight, nativeW, nativeH, integer)
-				: DisplayViewport.fit(availableWidth, availableHeight, nativeW, nativeH, integer);
-		viewportX = safe.left() + bounds.x();
-		viewportY = safe.bottom() + bounds.y();
+		int logicalWidth = safeMenuViewport
+				? DisplayViewport.menuLogicalWidth(width, height, safe, (int) realWidth, nativeH)
+				: (int) realWidth;
+		projectionWidth = logicalWidth;
+		graphicsManager.setProjectionWidth(logicalWidth);
+		if (masterTitleScreen != null) {
+			masterTitleScreen.setViewportWidth(logicalWidth);
+		}
+		boolean integer = !safeMenuViewport && !"FIT".equals(displayScaling);
+		var bounds = DisplayViewport.fitInSafeArea(width, height, safe, logicalWidth, nativeH, integer, edgeToEdge);
+		viewportX = bounds.x();
+		viewportY = bounds.y();
 		viewportWidth = bounds.width();
 		viewportHeight = bounds.height();
 		glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
@@ -4946,21 +4950,22 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void drawMasterTitle() {
 		resetCameraForScreenSpaceIfPresent();
-		if (crashBoundary.render(getProjectionMatrixBuffer(), (int) realWidth)) return;
+		int width = (int) projectionWidth;
+		if (crashBoundary.render(getProjectionMatrixBuffer(), width)) return;
 		if (stageplay.menu().isOpen() || routeTapes.menu().isOpen()) {
-			editorProjectMenuRenderer.render(stageplay.menu().isOpen() ? stageplay.menu() : routeTapes.menu(), getProjectionMatrixBuffer(), (int) realWidth);
+			editorProjectMenuRenderer.render(stageplay.menu().isOpen() ? stageplay.menu() : routeTapes.menu(), getProjectionMatrixBuffer(), width);
 			return;
 		}
 		if (contentImportScreen.isOpen()) {
-			contentImportRenderer.render(contentImportScreen, getProjectionMatrixBuffer(), (int) realWidth);
+			contentImportRenderer.render(contentImportScreen, getProjectionMatrixBuffer(), width);
 			return;
 		}
 		if (editorProjects.menu().isOpen()) {
-			editorProjectMenuRenderer.render(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth);
+			editorProjectMenuRenderer.render(editorProjects.menu(), getProjectionMatrixBuffer(), width);
 			return;
 		}
 		if (masterTitleScreen != null) {
-			masterTitleScreen.setViewportWidth((int) realWidth);
+			masterTitleScreen.setViewportWidth(width);
 			masterTitleScreen.setProjectionMatrix(getProjectionMatrixBuffer());
 			masterTitleScreen.draw();
 		}

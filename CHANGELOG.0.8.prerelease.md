@@ -29,6 +29,10 @@ under the matching area heading; see the
   interpolation off. Stock flags the extra processor cost of Accurate FM.
 - Allocate rewind audio samples when recording history starts. With rewind
   off, a 60-second history at 48 kHz saves about 11 MiB of sample storage.
+- Centre the Android main menu and fill the usable height inside display
+  cutouts and gesture bars, using the wide menu layout on wide screens even
+  when games are set to 4:3 or integer scaling. In-game integer scaling is
+  unchanged when selected.
 
 ## Multiplayer
 
