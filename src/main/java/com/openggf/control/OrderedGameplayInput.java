@@ -91,7 +91,12 @@ final class OrderedGameplayInput {
         }
     }
     void discardAll(Sample sample) {
-        discard(control -> true, sample);
+        pending.clear();
+        admitted.clear(); admitted.or(observed);
+        if (sample != null) {
+            sample.previous.clear(); sample.previous.or(observed);
+            sample.held.clear(); sample.held.or(observed);
+        }
         overflow = false;
     }
 }
