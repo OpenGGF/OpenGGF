@@ -306,4 +306,27 @@ class GenerationTest {
         for (int i = 0; i < 3000; i++) tickSurface(s, "updateVitals");
         assertEquals(65, s.things.size());
     }
+
+    @Test void cancellingAGiantRingWaitsForReentry() throws Exception {
+        Game game = new ArtFixture().game();
+        game.newExpedition(42, 1, null);
+        var s = resumeSurface(game);
+        s.things.clear();
+        s.things.add(new eggsky.surface.Thing(new Planet.Placement(Planet.P_GIANT_RING, 100, 22, 0,
+                "ring"), null, null));
+        var title = s.getClass().getDeclaredField("dialogTitle");
+        title.setAccessible(true);
+        tickSurface(s, "updateInteractions");
+        assertNotNull(title.get(s));
+        game.in.backPressed = true;
+        tickSurface(s, "updateDialog");
+        game.in.backPressed = false;
+        for (int i = 0; i < 30; i++) tickSurface(s, "updateInteractions");
+        assertNull(title.get(s));
+        s.ship.x += 200;
+        tickSurface(s, "updateInteractions");
+        s.ship.x -= 200;
+        tickSurface(s, "updateInteractions");
+        assertNotNull(title.get(s));
+    }
 }

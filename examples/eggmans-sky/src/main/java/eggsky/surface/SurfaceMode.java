@@ -353,6 +353,7 @@ public final class SurfaceMode implements Mode {
     }
 
     private Thing graveThing;
+    private Thing enteredRing;
 
     // ---------------------------------------------------------------- update
 
@@ -1552,6 +1553,7 @@ public final class SurfaceMode implements Mode {
     }
 
     private void updateInteractions(Game g) {
+        if (enteredRing != null && !touching(enteredRing)) enteredRing = null;
         Player p = g.player;
         for (Thing t : things) {
             if (Math.abs(terrain.dx(t.x, ship.x)) > 140) {
@@ -1614,7 +1616,8 @@ public final class SurfaceMode implements Mode {
                     }
                 }
                 case Planet.P_GIANT_RING -> {
-                    if (!t.spent && touching(t)) {
+                    if (!t.spent && touching(t) && enteredRing != t) {
+                        enteredRing = t;
                         giantRing(g, t);
                     }
                 }
