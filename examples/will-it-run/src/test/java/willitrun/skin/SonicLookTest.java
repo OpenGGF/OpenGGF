@@ -242,4 +242,15 @@ class SonicLookTest {
         picture[12] = -1;
         assertTrue(DoomPicture.valid(picture));
     }
+
+    @Test void bothVariantsOfALockedDoorShowTheSameKey() {
+        var pictures = new FakePictures("s1");
+        var scenery = new Scenery(pictures, new Props(pictures), Zone.all().getFirst());
+        int[] ordinary = scenery.wall("DOOR1", 128, 128).argb();
+        for (String name : List.of("DOORBLU", "DOORRED", "DOORYEL")) {
+            int[] expected = scenery.wall(name, 128, 128).argb();
+            assertFalse(java.util.Arrays.equals(ordinary, expected));
+            assertArrayEquals(expected, scenery.wall(name + "2", 128, 128).argb());
+        }
+    }
 }
