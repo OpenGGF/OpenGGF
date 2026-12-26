@@ -115,6 +115,17 @@ class TestEditorCampaign {
             var zones = effective.getZoneRegistry();
             int zone = zones.resolveZoneKey(ZoneKey.mod("authored-campaign", "campaign")).orElseThrow();
             assertEquals(2, zones.getActCount(zone));
+            var menu = effective.getDataSelectPresentationProvider().controller();
+            menu.loadAvailableTeams(null);
+            assertEquals(zone, menu.confirmSelection().zone());
+            if (game == GameId.S1) {
+                var payload = java.util.Map.<String, Object>of("savedZone",
+                        java.util.Map.of("mod", java.util.Map.of("owner", "authored-campaign", "local", "campaign")),
+                        "mainCharacter", "sonic", "sidekicks", List.of(), "act", 1);
+                assertTrue(menu.hostProfile().isPayloadValid(payload));
+                assertEquals(new com.openggf.game.dataselect.DataSelectDestination(zone, 1),
+                        menu.hostProfile().resolveLoadDestination(payload));
+            }
             assertEquals(new ZoneProgressionPlan.Successor(zone, 1),
                     zones.progressionPlan().next(zones.progressionTopology(), zone, 0));
             assertEquals(ZoneProgressionPlan.Credits.INSTANCE,
