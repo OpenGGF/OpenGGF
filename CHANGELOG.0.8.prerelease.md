@@ -17,6 +17,9 @@ under the matching area heading; see the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
+- **Sonic 3 & Knuckles save select:** opening save select a second time after
+  returning to the title screen keeps its normal colours instead of showing the
+  title screen's palette on the background and card frames.
 
 ## Android
 
