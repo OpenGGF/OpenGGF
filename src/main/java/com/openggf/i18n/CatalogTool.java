@@ -38,7 +38,11 @@ public final class CatalogTool {
         for (String root : args)
             if (root.startsWith("-")) throw new IllegalArgumentException(
                     "Usage: CatalogTool [<i18n-directory>... | --pack <i18n-input-directory> <output-file> | --check-packaged]");
-        if (args.length == 0) report(CatalogRepository.bundled());
+        if (args.length == 0) {
+            CatalogRepository bundled = CatalogRepository.bundled();
+            bundled.validateAll();
+            report(bundled);
+        }
         List<String> problems = new ArrayList<>();
         for (String root : args) {
             if (args.length > 1) System.out.println("== " + root);
@@ -69,6 +73,14 @@ public final class CatalogTool {
         Set<String> tags = new HashSet<>();
         for (UiLanguage language : catalogs.languages()) {
             tags.add(language.tag());
+            if (!"en".equals(language.tag())) {
+                CatalogRepository.Pack pack = catalogs.loadPackForAudit(language.tag());
+                if (pack == null || !pack.name().equals(language.name()) || !pack.quality().equals(language.quality())
+                        || pack.translated() != language.translated() || pack.stale() != language.stale()
+                        || catalogs.ids().size() != language.total()) {
+                    throw new IllegalStateException("Packaged language index disagrees with catalog for " + language.tag());
+                }
+            }
             LocaleView view = catalogs.view(language.tag(), 0);
             for (String id : catalogs.ids()) {
                 Map<String, Object> arguments = new HashMap<>();
@@ -132,6 +144,8 @@ public final class CatalogTool {
             Files.createDirectories(parent);
         }
         Files.write(outputFile, compact);
+        Path indexFile = outputFile.toAbsolutePath().resolveSibling(CatalogRepository.COMPACT_INDEX);
+        Files.write(indexFile, CompactCatalog.encodeLanguageIndex(validated.languages()));
         return new PackSummary(validated.ids().size(), validated.languages().size(), compact.length);
     }
 }
