@@ -2541,6 +2541,7 @@ public class GameLoop {
         // A parked visit can resume. A discarded one must never release into the next game.
         titleCardLifecycle.destination(PostTitleCardDestination.LEVEL);
         bonusSession.retireForSessionReset();
+        endingSession.retireForSessionReset();
         levelIterationAdmission.reset();
         userRecordingSessionLauncher.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
         userRecordingSessionLauncher.endPlaybackSession();
