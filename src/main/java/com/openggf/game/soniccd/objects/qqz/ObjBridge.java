@@ -152,7 +152,7 @@ public final class ObjBridge extends QqzObject implements ObjectVisualFacing.Non
      * is aligned and StandOnObject applied. Otherwise a player this bridge was holding is let go.
      */
     private boolean checkPlayer(PlayableEntity player) {
-        if (!player.getDead() && !player.isDebugMode() && player.getYSpeed() >= 0) {
+        if (!player.getDead() && !com.openggf.game.LevelDebugPlacement.bypassesInteractions(player) && player.getYSpeed() >= 0) {
             int d0 = (centreX(player) - x + 0x48) & 0xFFFF;
             if ((short) d0 >= 0 && d0 < 0x80) {
                 int top = (y - 8) & 0xFFFF;

@@ -37,8 +37,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * becomes 2 and a tap of A, B or C fires him along the heading (:318-332).
  *
  * <p>The control bit is the shared player's object control ({@code setObjectControlled}); the ROM's
- * {@code oVar3C} (jump flag) clear is {@code setJumping(false)}. {@code debug_mode} (:640, :447, :1010) is not
- * hosted. Facing and ground flags follow the ROM bit writes. The parent is the only routine that despawns
+ * {@code oVar3C} (jump flag) clear is {@code setJumping(false)}. {@code debug_mode} (:640, :447, :1010) skips
+ * new catches. Facing and ground flags follow the ROM bit writes. The parent is the only routine that despawns
  * ({@code CheckObjectDespawn2} on {@code oVar34}, the placement X); when it does its three children are flagged
  * and delete themselves ({@code oVar3E}, :6-8, :31-52).
  */
@@ -265,7 +265,7 @@ public final class ObjSpringLauncher extends SszObject implements ObjectVisualFa
     private void armIdle(AbstractPlayableSprite player) {
         if (subtype != 0) return;
         orientArm();
-        if (player == null) return;
+        if (player == null || com.openggf.game.LevelDebugPlacement.bypassesInteractions(player)) return;
         if (!SszPlayerOverlap.touches(player, x, y, 0x20, 0x20)) return;          // sub_20BF9C
         capture(player);
     }
@@ -418,7 +418,7 @@ public final class ObjSpringLauncher extends SszObject implements ObjectVisualFa
         if (subtype == 0) return;
         ObjSpringLauncher armObject = parent.arm;
         if (armObject.state == 0) {                          // loc_20BE7E: waiting for a player at this gate
-            if (player == null) return;
+            if (player == null || com.openggf.game.LevelDebugPlacement.bypassesInteractions(player)) return;
             if (SszPlayerOverlap.touches(player, x, y, 0x18, 0x18)) gateCatch(player, isB, armObject);
             else state = 0;
         } else if (armObject.state == 2 && state == 0) {     // the held player rides the arm (:430-442)

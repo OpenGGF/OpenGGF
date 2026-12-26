@@ -52,7 +52,7 @@ Fill the whole of frame 2 with red. That's the third square along, from the 17th
 the 24th. Use exactly `#FF0000`, and use the pencil or the fill tool with smoothing turned
 off so that no in-between shades creep in. Save over the same file.
 
-Now build the mod and start the game with it.
+In the preview terminal, type `q` and press Enter. Now build the mod and start the game with it.
 
 **macOS or Linux**
 

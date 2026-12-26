@@ -113,7 +113,8 @@ public final class CczBumper extends CczObject implements TouchResponseProvider,
         sprite.setXSpeed((short) ((cos * -0x700) >> 8));
         sprite.setYSpeed((short) ((sin * -0x700) >> 8));
         sprite.setAir(true);                                               // bset #1,oFlags(a1)
-        sprite.setPushing(false);                                          // bclr #4 / #5,oFlags(a1)
+        sprite.setRollingJump(false);                                      // bclr #4,oFlags(a1)
+        sprite.setPushing(false);                                          // bclr #5,oFlags(a1)
         sprite.setJumping(false);                                          // clr.b oVar3C(a1)
     }
 
