@@ -32,4 +32,13 @@ class TestHalfpipePerspective {
         track.drawTrackFrame(0);
         assertTrue(track.isNativeOrientationFlipped());
     }
+
+    @Test void mirroredHiddenIntervalIncludesLowAndExcludesHigh() {
+        var entry = new Sonic2PerspectiveData.PerspectiveEntry(128, 0, 1, 1, 16, 48);
+        assertTrue(entry.isAngleVisible(79, true));
+        assertFalse(entry.isAngleVisible(80, true));
+        assertFalse(entry.isAngleVisible(111, true));
+        assertTrue(entry.isAngleVisible(112, true));
+        assertFalse(entry.isAngleVisible(16, false));
+    }
 }

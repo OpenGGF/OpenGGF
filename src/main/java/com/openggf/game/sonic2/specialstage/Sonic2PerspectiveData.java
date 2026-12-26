@@ -164,9 +164,10 @@ public class Sonic2PerspectiveData {
             }
 
             if (trackFlipped) {
-                // Invert angle range around $80
-                int invertedAngle = (0x100 - angle) & 0xFF;
-                return invertedAngle < angleMin || invertedAngle >= angleMax;
+                // loc_35260 (s2.asm:71162-71176) mirrors the bounds before comparing.
+                int low = (0x80 - angleMax) & 0xff;
+                int high = (0x80 - angleMin) & 0xff;
+                return (angle & 0xff) < low || (angle & 0xff) >= high;
             } else {
                 return angle < angleMin || angle >= angleMax;
             }
