@@ -15108,5 +15108,21 @@
       "sourceHash": "218dece5db9ca8a13149e1d1f0f3dacf065c84ac91fbd5f6d48270898f903952",
       "reviewed": false
     }
+  },
+  "prof.inactive": "此版本中无效果。",
+  "@prof.inactive": {
+    "x-openggf": {
+      "sourceHash": "2ef42101caa13c6d8b875704583c416da90c167509d9f1dd8eb1635fdb625abc",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "weather.4": "坏蛋机器人群",
+  "@weather.4": {
+    "x-openggf": {
+      "sourceHash": "b78a8f508fff61ee8b88debca14d3d53c432b29a565fc5bbd836730979f8b3e5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
   }
 }
