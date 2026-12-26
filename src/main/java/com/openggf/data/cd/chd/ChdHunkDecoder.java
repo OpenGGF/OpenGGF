@@ -41,12 +41,17 @@
  */
 package com.openggf.data.cd.chd;
 
+import com.openggf.platform.HexBytes;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.logging.Logger;
@@ -104,7 +109,7 @@ public final class ChdHunkDecoder {
     private boolean closed;
 
     /** Codec state and scratch for one decoding thread. */
-    private final class Workspace {
+    private final class Workspace implements AutoCloseable {
         private ByteBuffer compressed = ByteBuffer.allocate(0);
 
         ByteBuffer compressedInput(int length) {
@@ -121,6 +126,10 @@ public final class ChdHunkDecoder {
         final ZstdDecoder zstd = new ZstdDecoder();
         final byte[] sectors = new byte[hunkBytes / FRAME_BYTES * SECTOR_BYTES];
         final byte[] subcodes = new byte[hunkBytes / FRAME_BYTES * SUBCODE_BYTES];
+
+        @Override public void close() {
+            inflater.end();
+        }
     }
 
     private ChdHunkDecoder(FileChannel channel, long fileSize, int[] compressors, int hunkBytes, int hunkCount,
@@ -335,18 +344,35 @@ public final class ChdHunkDecoder {
             }
         });
 
-        // Re-read one isolated bad hunk on the calling thread. This goes through the same
-        // decoder and CRC checks. Never retry I/O errors (including cancellation) or a bad batch.
-        int retry = -1;
-        for (int i = 0; i < count; i++) {
-            if (failures[i] == null) continue;
-            if (!(failures[i] instanceof ChdFormatException)) throw failures[i];
-            if (retry >= 0) throw failures[retry];
-            retry = i;
+        // Inspect the entire batch before deciding to retry. Earlier format errors must not
+        // hide an I/O failure (including cancellation) from another worker.
+        boolean failed = false;
+        for (IOException failure : failures) {
+            if (failure == null) continue;
+            if (!(failure instanceof ChdFormatException)) throw failure;
+            failed = true;
         }
-        if (retry >= 0) {
-            readInto(hunks[retry], out[retry]);
-            LOGGER.warning("CHD read succeeded on retry after " + failures[retry].getMessage());
+        if (!failed) return;
+
+        // A transient fault can affect more than one distinct block. A hunk that failed twice
+        // in the original batch has already exhausted its second chance.
+        var failedHunks = new HashSet<Integer>();
+        for (int i = 0; i < count; i++) {
+            if (failures[i] != null && !failedHunks.add(hunks[i])) throw failures[i];
+        }
+        // Use the caller and fresh input/codec state, even if the pool has just one workspace.
+        // Keep successful siblings untouched and stop at the first failed recheck.
+        try (var isolated = new Workspace()) {
+            for (int i = 0; i < count; i++) {
+                if (failures[i] == null) continue;
+                try {
+                    read(hunks[i], isolated, out[i]);
+                } catch (IOException refused) {
+                    if (refused != failures[i]) refused.addSuppressed(failures[i]);
+                    throw refused;
+                }
+                LOGGER.warning("CHD read succeeded on retry after " + failures[i].getMessage());
+            }
         }
     }
 
@@ -438,6 +464,10 @@ public final class ChdHunkDecoder {
                 try {
                     decompress(workspace, compressor, input.array(), (int) length, out);
                 } catch (ChdFormatException failure) {
+                    // The whole-file digest predates these positional reads. Identify the exact
+                    // compressed bytes the decoder saw, without logging the contents or path.
+                    LOGGER.warning("CHD input for hunk " + target + ", offset " + offset + ", " + length
+                            + " bytes, SHA-256 " + inputHash(input));
                     throw new ChdFormatException("CHD hunk " + target + " (" + name(compressor) + "): "
                             + failure.getMessage(), failure);
                 }
@@ -449,6 +479,16 @@ public final class ChdHunkDecoder {
                 throw new ChdFormatException("CHD hunk " + target + " (" + codec + "): CRC mismatch");
             }
             return;
+        }
+    }
+
+    private static String inputHash(ByteBuffer input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            digest.update(input.duplicate().flip());
+            return HexBytes.format(digest.digest());
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("JVM has no SHA-256", impossible);
         }
     }
 
@@ -495,7 +535,7 @@ public final class ChdHunkDecoder {
         synchronized (allWorkspaces) {
             closed = true;
             for (Workspace workspace : allWorkspaces) {
-                workspace.inflater.end();
+                workspace.close();
             }
             allWorkspaces.clear();
             workspaces.clear();

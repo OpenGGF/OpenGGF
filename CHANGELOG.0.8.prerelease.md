@@ -90,10 +90,10 @@ under the matching area heading; see the
 
 ## Installation
 
-- Sonic CD retries a single bad block during a parallel CHD read. If the error
-  persists, the launch screen names the file, block and codec and points to
-  **Settings → Files**. In 0.8.20261226 it said **ROM NOT FOUND** even when it
-  had found the disc.
+- Sonic CD rechecks failed CHD blocks one at a time after a parallel read,
+  even when several fail together. If a block fails twice, the launch screen names
+  the file, block and codec and points to **Settings → Files**. In 0.8.20261226
+  it said **ROM NOT FOUND** even when it had found the disc.
 - **Opening a JAR with an older Java version** now tells you which version
   opened it and offers a link to Java 25. This works with Java 8 to 24 for
   both the standard and all-mods JARs. The Windows launcher used to say only
