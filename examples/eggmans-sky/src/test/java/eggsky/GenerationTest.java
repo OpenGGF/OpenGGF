@@ -235,7 +235,15 @@ class GenerationTest {
         int before = p.cargo.count(ferrite);
         tickSurface(surface, "updateInteractions");
         assertEquals(before + 10, p.cargo.count(ferrite));
-        tickSurface(surface, "updateInteractions");
+        var explode = surface.getClass().getDeclaredMethod("explosion", float.class, float.class, boolean.class);
+        explode.setAccessible(true);
+        explode.invoke(surface, 100f, 22f, false);
+        var field = surface.getClass().getDeclaredField("explosions");
+        field.setAccessible(true);
+        var explosions = (java.util.List<?>) field.get(surface);
+        assertEquals(1, explosions.size());
+        for (int i = 0; i < 25; i++) tickSurface(surface, "updateInteractions");
+        assertTrue(explosions.isEmpty(), "a full hold must not freeze explosions at the wreck");
         assertTrue(game.save());
         assertTrue(game.load());
         assertEquals(p.systemId, game.player.graveSystem);

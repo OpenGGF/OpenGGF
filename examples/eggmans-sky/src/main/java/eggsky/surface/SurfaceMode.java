@@ -1567,11 +1567,11 @@ public final class SurfaceMode implements Mode {
                     graveThing = null;
                 } else if (recovered == 0) {
                     if (g.ticks % 120 == 0) g.toast(VoiceLine.CARGO_FULL, g.t("surface.cargo_full"), 0xFFFF5050);
-                    return;
+                    break;
                 }
                 g.toast(VoiceLine.CARGO_RECOVERED, g.t("surface.cargo_recovered", Map.of("count", recovered)), 0xFF80FF80);
                 g.sound.sfx(Sound.GRAB);
-                return;
+                break;
             }
             switch (t.kind) {
                 case Planet.P_RINGS -> {
