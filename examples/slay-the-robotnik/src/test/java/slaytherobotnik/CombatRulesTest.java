@@ -10,11 +10,13 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import slaytherobotnik.content.AngelIsland;
 import slaytherobotnik.content.CommonCards;
+import slaytherobotnik.content.LaunchBase;
 import slaytherobotnik.content.Relics;
 import slaytherobotnik.content.SonicCards;
 import slaytherobotnik.content.TailsCards;
 import slaytherobotnik.core.Card;
 import slaytherobotnik.core.Combat;
+import slaytherobotnik.core.DamageType;
 import slaytherobotnik.core.Enemy;
 import slaytherobotnik.core.IntentKind;
 import slaytherobotnik.core.Powers;
@@ -22,6 +24,30 @@ import slaytherobotnik.core.Rng;
 
 /** The combat rules, checked against Slay the Spire's numbers. */
 class CombatRulesTest {
+
+    @Test
+    void bigArmEndsTheTurnOnTheTwelfthCard() {
+        var arm = new LaunchBase.BigArm();
+        Combat c = sonic().fight(arm);
+        c.gainEnergy(12);
+        for (int i = 0; i < 12; i++) {
+            assertEquals(1, c.turn());
+            assertTrue(c.playCard(Harness.give(c, SonicCards.SIDE_STEP), null));
+        }
+        assertEquals(2, c.turn());
+        assertEquals(2, arm.amount(Powers.STRENGTH));
+        assertEquals(0, arm.amount("lbz:grab"));
+    }
+
+    @Test
+    void ribotCommanderScalesDamageForTheCurrentTurn() {
+        var commander = new LaunchBase.RibotCommander(new Rng(2));
+        Combat fight = sonic().fight(commander);
+        assertTrue(fight.playCard(Harness.give(fight, SonicCards.SIDE_STEP), null));
+        assertEquals(11, fight.calculateDamage(commander, fight.player(), 10, DamageType.ATTACK));
+        fight.endTurn();
+        assertEquals(0, commander.amount("lbz:slow"));
+    }
 
     private static Harness sonic() {
         return new Harness("sonic").noRelics().deck(SonicCards.SIDE_STEP, SonicCards.SIDE_STEP, SonicCards.SIDE_STEP,
