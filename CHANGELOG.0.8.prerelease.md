@@ -40,6 +40,7 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Time Attack** keeps unreadable settings intact and recovers the latest retry key from older installations. Back cancels key capture, and leaving a solo run no longer triggers a retry.
 - **Boss Rush** protects custom routes when their file cannot be read and keeps save warnings visible on the results screen.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
 - **A mod that fails during play now says so.** When a mod's code fails and the

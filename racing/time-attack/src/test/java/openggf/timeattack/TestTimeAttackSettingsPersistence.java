@@ -74,6 +74,28 @@ class TestTimeAttackSettingsPersistence {
     }
 
     @Test
+    void failedReadDoesNotAuthorizeReplacingTheWholeProfile() throws Exception {
+        Storage storage = new Storage();
+        String original = "displayName=Ray\nretryKey=294\n";
+        storage.files.put(TimeAttackSettings.FILE_NAME, original);
+        storage.unreadable = true;
+        TimeAttackScene scene = new TimeAttackScene(root.resolve("ghosts"), root.resolve("identity"));
+        SceneContext context = context(storage, 0, false);
+        scene.enter(context);
+        try {
+            storage.unreadable = false;
+            scene.settings().setRetryKey(SceneKeys.F6);
+            changed(scene);
+            assertEquals("settings.pub.unconfirmed", scene.settings().publicationNoticeId());
+            for (int i = 0; i < 120; i++) scene.update(context);
+        } finally {
+            scene.exit(context);
+        }
+        assertEquals(original, storage.files.get(TimeAttackSettings.FILE_NAME));
+        assertEquals(294, TimeAttackSettings.load(storage).retryKey());
+    }
+
+    @Test
     void failedLegacyImportPublicationRetainsImportedValuesForRetry() throws Exception {
         Files.writeString(root.resolve("config.json"), "{\"TIME_ATTACK_NET_DISPLAY_NAME\":\"Legacy Ray\"}");
         Storage storage = new Storage();
@@ -132,7 +154,8 @@ class TestTimeAttackSettingsPersistence {
         int writes;
         boolean throwing;
 
-        public Optional<String> read(String name) { return Optional.ofNullable(files.get(name)); }
+        boolean unreadable;
+        public Optional<String> read(String name) { return unreadable ? Optional.empty() : Optional.ofNullable(files.get(name)); }
         public boolean write(String name, String text) {
             writes++;
             if (failures-- > 0) {
