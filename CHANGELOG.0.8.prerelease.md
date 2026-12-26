@@ -40,6 +40,8 @@ under the matching area heading; see the
 
 ## Mods
 
+- Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.
+
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the

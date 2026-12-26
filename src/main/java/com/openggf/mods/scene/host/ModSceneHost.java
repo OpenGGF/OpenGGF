@@ -197,6 +197,11 @@ public final class ModSceneHost {
     }
     private List<SceneDrawOp> lastFrame = List.of();
 
+    /** Taken from the engine's factory for this visit, including a run it hosts. */
+    public String ownerModId() {
+        return scene == null ? null : context.owner;
+    }
+
     /** True while a scene is open. */
     public boolean isOpen() {
         return scene != null;
