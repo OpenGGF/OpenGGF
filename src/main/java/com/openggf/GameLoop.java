@@ -349,6 +349,8 @@ public class GameLoop {
         installLiveRewindBoundaryReporter();
     }
 
+    private final java.util.function.Supplier<InputHandler> inputHandlerSupplier = this::getInputHandler;
+
     void refreshRuntimeBindings() {
         GameplayModeContext currentGameplayMode = resolveGameplayModeContext();
         liveRewindManager.refreshOwner(TraceSessionLauncher.active() == null
@@ -379,7 +381,7 @@ public class GameLoop {
         }
         this.gameplayMode = currentGameplayMode;
         this.spriteManager = currentGameplayMode.getSpriteManager();
-        com.openggf.sprites.managers.SpriteManagerInternalAccess.bindLevelEntryController(spriteManager, this::getInputHandler);
+        com.openggf.sprites.managers.SpriteManagerInternalAccess.bindLevelEntryController(spriteManager, inputHandlerSupplier);
         this.camera = currentGameplayMode.getCamera();
         this.timerManager = currentGameplayMode.getTimerManager();
         this.levelManager = currentGameplayMode.getLevelManager();

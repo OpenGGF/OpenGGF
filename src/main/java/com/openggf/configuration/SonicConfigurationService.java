@@ -64,8 +64,35 @@ public class SonicConfigurationService {
 	DisplaySettingsTrial displaySettingsTrial() { return displaySettingsTrial; }
 	// Derived (non-persisted) display values; read before `config`, never saved.
 	private final Map<String, Object> transientResolved = new HashMap<>();
-	private final Map<SonicConfiguration, Integer> intCache = new EnumMap<>(SonicConfiguration.class);
-	private final Map<SonicConfiguration, KeyChord> keyChordCache = new EnumMap<>(SonicConfiguration.class);
+	private static final int KEY_COUNT = SonicConfiguration.values().length;
+	private static final Object UNSET = new Object();
+	private volatile ResolvedCache resolvedCache = new ResolvedCache(0L);
+
+	/**
+	 * Lock-free per-revision cache of resolved configuration values. Every mutation
+	 * publishes a fresh instance with an incremented {@link #revision}, so readers
+	 * see same-frame updates immediately with O(1) array lookups and zero boxing.
+	 */
+	private static final class ResolvedCache {
+		final long revision;
+		final Object[] values = new Object[KEY_COUNT];
+		final String[] strings = new String[KEY_COUNT];
+		final byte[] booleans = new byte[KEY_COUNT]; // 0 = unset, 1 = false, 2 = true
+		final int[] ints = new int[KEY_COUNT];
+		final byte[] intPresent = new byte[KEY_COUNT];
+		final double[] doubles = new double[KEY_COUNT];
+		final byte[] doublePresent = new byte[KEY_COUNT];
+		final KeyChord[] keyChords = new KeyChord[KEY_COUNT];
+
+		ResolvedCache(long revision) {
+			this.revision = revision;
+			java.util.Arrays.fill(values, UNSET);
+		}
+	}
+
+	long revision() {
+		return resolvedCache.revision;
+	}
 
 	private SonicConfigurationService() {
 		this(null, null);
@@ -220,12 +247,14 @@ public class SonicConfigurationService {
 	}
 
 	public int getInt(SonicConfiguration sonicConfiguration) {
-		Integer cached = intCache.get(sonicConfiguration);
-		if (cached != null) {
-			return cached;
+		ResolvedCache cache = resolvedCache;
+		int ord = sonicConfiguration.ordinal();
+		if (cache.intPresent[ord] != 0) {
+			return cache.ints[ord];
 		}
 		int resolved = resolveInt(sonicConfiguration);
-		intCache.put(sonicConfiguration, resolved);
+		cache.ints[ord] = resolved;
+		cache.intPresent[ord] = 1;
 		return resolved;
 	}
 
@@ -240,22 +269,22 @@ public class SonicConfigurationService {
 	 * a shortcut is deliberately unbound — or when the default is itself unbound.
 	 */
 	public KeyChord getKeyChord(SonicConfiguration sonicConfiguration) {
-		KeyChord cached = keyChordCache.get(sonicConfiguration);
+		ResolvedCache cache = resolvedCache;
+		int ord = sonicConfiguration.ordinal();
+		KeyChord cached = cache.keyChords[ord];
 		if (cached != null) {
 			return cached;
 		}
 		KeyChord resolved = resolveKeyChord(sonicConfiguration);
-		keyChordCache.put(sonicConfiguration, resolved);
+		cache.keyChords[ord] = resolved;
 		return resolved;
 	}
 
 	/**
-	 * Drops both resolved-value caches. They must be dropped together, or a
-	 * rebind is fresh through one accessor and stale through the other.
+	 * Drops all resolved-value caches and advances {@link #revision()} atomically.
 	 */
 	private void invalidateResolvedCaches() {
-		intCache.clear();
-		keyChordCache.clear();
+		resolvedCache = new ResolvedCache(resolvedCache.revision + 1L);
 	}
 
 	private KeyChord resolveKeyChord(SonicConfiguration sonicConfiguration) {
@@ -412,55 +441,93 @@ public class SonicConfigurationService {
 	}
 
 	public String getString(SonicConfiguration sonicConfiguration) {
-		Object value = getConfigValue(sonicConfiguration);
-		if (value != null) {
-			return value.toString();
-		} else {
-			return StringUtils.EMPTY;
+		ResolvedCache cache = resolvedCache;
+		int ord = sonicConfiguration.ordinal();
+		String cached = cache.strings[ord];
+		if (cached != null) {
+			return cached;
 		}
+		Object value = getConfigValue(sonicConfiguration);
+		String resolved = value != null ? value.toString() : StringUtils.EMPTY;
+		cache.strings[ord] = resolved;
+		return resolved;
 	}
 
 	public double getDouble(SonicConfiguration sonicConfiguration) {
+		ResolvedCache cache = resolvedCache;
+		int ord = sonicConfiguration.ordinal();
+		if (cache.doublePresent[ord] != 0) {
+			return cache.doubles[ord];
+		}
+		double resolved;
 		Object value = getConfigValue(sonicConfiguration);
 		if (value instanceof Double) {
-			return ((Double) value);
+			resolved = ((Double) value);
 		} else {
 			try {
-				return Double.parseDouble(getString(sonicConfiguration));
+				resolved = Double.parseDouble(getString(sonicConfiguration));
 			} catch (NumberFormatException e) {
-				return -1.00d;
+				resolved = -1.00d;
 			}
 		}
+		cache.doubles[ord] = resolved;
+		cache.doublePresent[ord] = 1;
+		return resolved;
 	}
 
 	public boolean getBoolean(SonicConfiguration sonicConfiguration) {
-        if (sonicConfiguration == SonicConfiguration.LIVE_REWIND_ENABLED
-                && "off".equals(getString(SonicConfiguration.REWIND_BUDGET_SCOPE))) return false;
-		Object value = getConfigValue(sonicConfiguration);
-		if(value instanceof Boolean) {
-			return ((Boolean) value);
-		} else if (value instanceof Number) {
-			return ((Number) value).intValue() != 0;
-		} else {
-			return Boolean.parseBoolean(getString(sonicConfiguration));
+		ResolvedCache cache = resolvedCache;
+		int ord = sonicConfiguration.ordinal();
+		byte cached = cache.booleans[ord];
+		if (cached != 0) {
+			return cached == 2;
 		}
+		boolean resolved;
+        if (sonicConfiguration == SonicConfiguration.LIVE_REWIND_ENABLED
+                && "off".equals(getString(SonicConfiguration.REWIND_BUDGET_SCOPE))) {
+			resolved = false;
+		} else {
+			Object value = getConfigValue(sonicConfiguration);
+			if (value instanceof Boolean) {
+				resolved = ((Boolean) value);
+			} else if (value instanceof Number) {
+				resolved = ((Number) value).intValue() != 0;
+			} else {
+				resolved = Boolean.parseBoolean(getString(sonicConfiguration));
+			}
+		}
+		cache.booleans[ord] = (byte) (resolved ? 2 : 1);
+		return resolved;
 	}
 
 	public Object getConfigValue(SonicConfiguration sonicConfiguration) {
+		ResolvedCache cache = resolvedCache;
+		int ord = sonicConfiguration.ordinal();
+		Object cached = cache.values[ord];
+		if (cached != UNSET) {
+			return cached;
+		}
+		Object resolved = resolveRawConfigValue(sonicConfiguration);
+		cache.values[ord] = resolved;
+		return resolved;
+	}
+
+	private Object resolveRawConfigValue(SonicConfiguration sonicConfiguration) {
 		if (configReadFailed && sonicConfiguration == SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED) {
 			return Boolean.FALSE;
 		}
-		if (sessionOverrides.containsKey(sonicConfiguration.name())) {
-			return sessionOverrides.get(sonicConfiguration.name());
+		String name = sonicConfiguration.name();
+		if (sessionOverrides.containsKey(name)) {
+			return sessionOverrides.get(name);
 		}
-		Object overlay = transientResolved.get(sonicConfiguration.name());
+		Object overlay = transientResolved.get(name);
 		if (overlay != null) {
 			return overlay;
 		}
-		if (config != null && config.containsKey(sonicConfiguration.name())) {
-			return config.get(sonicConfiguration.name());
+		if (config != null && config.containsKey(name)) {
+			return config.get(name);
 		}
-		return defaults.get(sonicConfiguration.name());
+		return defaults.get(name);
 	}
 
 	private boolean hasExplicitValue(SonicConfiguration sonicConfiguration) {
@@ -1049,6 +1116,7 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, true);
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER, true);
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE, true);
+		invalidateResolvedCaches();
 		return defaultInsertedSinceLastApply;
 	}
 
@@ -1068,6 +1136,7 @@ public class SonicConfigurationService {
 		if (configured == null || "target/trace-videos".equals(configured.toString())) {
 			sessionOverrides.put(SonicConfiguration.CAPTURE_OUTPUT_DIR.name(),
 					Path.of(diagnostics, "trace-videos").toString());
+			invalidateResolvedCaches();
 		}
 	}
 
