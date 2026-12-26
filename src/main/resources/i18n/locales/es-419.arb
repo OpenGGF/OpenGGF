@@ -5,6 +5,14 @@
   "@@parents": [
     "es"
   ],
+  "mutator.menu.continue_unsaved": "No se pudo guardar la configuración. ¿Continuar sin guardar?",
+  "@mutator.menu.continue_unsaved": {
+    "x-openggf": {
+      "sourceHash": "da9214fcc711c359a922e1b2b32832992a2c93c9cee0105720f4edf30f332a05",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "editor.stageplay_hud.add_an_actor_to_start_directing_1n3pb6h": "Agrega un actor para empezar a dirigir.",
   "@editor.stageplay_hud.add_an_actor_to_start_directing_1n3pb6h": {
     "x-openggf": {
