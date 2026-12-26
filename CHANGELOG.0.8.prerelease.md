@@ -40,7 +40,8 @@ under the matching area heading; see the
   with the rest of the picture near the ends of the act. They used to slide.
 - **Sonic 3 & Knuckles save select:** opening save select a second time after
   returning to the title screen keeps its normal colours instead of showing the
-  title screen's palette on the background and card frames.
+  title screen's palette on the background and card frames. Choosing a save
+  the game cannot read in Delete mode now leaves it untouched.
 - **Blue Spheres and Sonic 3 & Knuckles Competition menus in widescreen:**
   the Blue Spheres menu and results screen, and the Sonic 3 & Knuckles
   Competition menus and results screens, now centre their 4:3 picture inside
