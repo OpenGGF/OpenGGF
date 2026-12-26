@@ -259,6 +259,31 @@ class TestWwzDynamicRewind {
     }
 
     @Test
+    void fullPoolLeavesSonicFreeUntilTheNozzleCanAllocateIce() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            var sonic = bootStage(boot, disc, CdStagePayload.R61B);
+            var objects = GameServices.level().getObjectManager();
+            int x = sonic.getCentreX(), y = sonic.getCentreY();
+            var machine = new ObjFreezer(new ObjectSpawn(x, y - 36, 5, 0, 0, false, 0));
+            objects.addDynamicObject(machine);
+            for (int i = 0; i < 120; i++) machine.update(i, sonic);
+            var nozzle = objects.getActiveObjects().stream()
+                    .filter(o -> o instanceof ObjFreezer && o.getName().equals("FreezerPart")
+                            && o.getX() == x && o.getY() == y)
+                    .map(ObjFreezer.class::cast).findFirst().orElseThrow();
+            objects.reserveAllButNFreeSlots(1);
+            int last = objects.allocateDynamicSlot();
+            assertTrue(last >= 0);
+            for (int i = 0; i < 12; i++) nozzle.update(i, sonic);
+            assertTrue(!sonic.isObjectControlled() && !sonic.isHidden());
+            objects.releaseDynamicSlot(last);
+            nozzle.update(12, sonic);
+            assertTrue(sonic.isObjectControlled() && sonic.isHidden());
+        }
+    }
+
+    @Test
     void iceBlockHoldsReleasesAndHurtsThePlayerOnEveryRestore() throws Exception {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
              var boot = new HeadlessGameBoot(320, 224)) {

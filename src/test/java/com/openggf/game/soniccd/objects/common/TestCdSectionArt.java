@@ -121,6 +121,48 @@ class TestCdSectionArt {
         }
     }
 
+    @Test
+    void floatingBlockSkipsDrawOnRelease() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
+            var payload = CdStagePayload.R11A;
+            boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
+            var sonic = GameServices.camera().getFocusedSprite();
+            var runner = new HeadlessTestRunner(sonic);
+            for (int i = 0; i < 240 && ((CdLevel) GameServices.level().getCurrentLevel()).flags().ctrlLocked; i++) runner.stepIdleFrames(1);
+            var objects = GameServices.level().getObjectManager();
+            sonic.setCentreX((short) 0xEF0);
+            sonic.setCentreY((short) (0xF8 - 0xC - sonic.getYRadius() - 8));
+            sonic.setAir(true);
+            sonic.setYSpeed((short) 0x100);
+            GameServices.camera().updatePosition(true);
+            objects.reset(GameServices.camera().getX());
+            runner.stepIdleFrames(40);
+            var block = objects.activeObjectsOfType(CdFloatBlock.class).stream()
+                    .filter(b -> b.getX() == 0xEF0 && b.getY() == 0xF8).findFirst().orElseThrow();
+            assertEquals(List.of(5), blockFrames(block));
+            sonic.setCentreX((short) 0xF18);
+            runner.stepIdleFrames(1);
+            assertEquals(List.of(), blockFrames(block));
+            var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var release = rewind.capture();
+            runner.stepIdleFrames(1);
+            assertEquals(List.of(1), blockFrames(block));
+            rewind.restore(release);
+            var restored = objects.activeObjectsOfType(CdFloatBlock.class).stream()
+                    .filter(b -> b.getX() == 0xEF0 && b.getY() == 0xF8).findFirst().orElseThrow();
+            assertEquals(List.of(), blockFrames(restored));
+            runner.stepIdleFrames(1);
+            assertEquals(List.of(1), blockFrames(restored));
+        }
+    }
+
+    private static List<Integer> blockFrames(CdFloatBlock block) {
+        return SpriteFrameCaptureInternalAccess.capture(() -> block.appendRenderCommands(new ArrayList<>())).calls()
+                .stream().filter(SpriteFrameCaptureInternalAccess.FrameCall.class::isInstance)
+                .map(SpriteFrameCaptureInternalAccess.FrameCall.class::cast)
+                .map(SpriteFrameCaptureInternalAccess.FrameCall::frameIndex).toList();
+    }
+
     private static CdObjectArtProvider stageArt(CdDiscDataSource disc, CdStagePayload payload) throws Exception {
         var loader = new CdStageLoader(disc);
         var image = loader.readStage(payload);
@@ -160,6 +202,30 @@ class TestCdSectionArt {
         assertEquals(1, pictures.size(), idColumn + " pictures");
         assertFalse(pictures.getFirst().isEmpty(), idColumn + " draws visible pixels");
         return pictures.getFirst();
+    }
+
+    @Test
+    void gameOverWaitsOneTurnBeforeSliding() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
+            var payload = CdStagePayload.R11A;
+            boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
+            com.openggf.game.NativeGameStateOps.restoreLives(GameServices.gameState(), 0);
+            var card = CdGameOver.afterDeath(480, true);
+            card.setServices(GameServices.level().getObjectManager().getObjectServices());
+            var requests = new ArrayList<Integer>();
+            GameServices.audio().setRequestObserver((kind, id) -> requests.add(id));
+            try {
+                card.update(1, GameServices.camera().getFocusedSprite());
+                assertEquals(List.of(0x82, 0x6E), requests);
+                assertEquals(128, card.screenX());
+                assertEquals(List.of(), SpriteFrameCaptureInternalAccess.capture(
+                        () -> card.appendRenderCommands(new ArrayList<>())).calls());
+                card.update(2, GameServices.camera().getFocusedSprite());
+                assertEquals(136, card.screenX());
+            } finally {
+                GameServices.audio().setRequestObserver(null);
+            }
+        }
     }
 
     private static CdObjectArtProvider art() {
