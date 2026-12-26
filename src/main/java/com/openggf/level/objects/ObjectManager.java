@@ -2726,6 +2726,12 @@ public class ObjectManager {
             boolean allocateAfterCurrent,
             boolean allowSameFrameExec,
             int explicitParentSlot) {
+        if (!placementAdmission.allowsDynamic(object)) {
+            if (object instanceof AbstractObjectInstance refused) {
+                objectCallbacks.run(object, () -> refused.setDestroyed(true));
+            }
+            return;
+        }
         registerInheritedCallbackOwner(object);
         if (stageplayDirection != null && !objectCallbacks.call(object, () -> stageplayDirection.allowsObject(object))) {
             objectCallbacks.run(object, () -> stageplayDirection.removeDynamic(object));

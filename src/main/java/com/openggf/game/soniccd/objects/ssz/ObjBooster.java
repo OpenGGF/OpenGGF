@@ -21,7 +21,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * by {@code $40} per frame and is deleted once it is {@code $E8} below the camera's top (:956-1000). The routine
  * ends in {@code CheckObjectDespawn} (:936) and draws every frame.
  *
- * <p>Not modelled: {@code debug_mode} (:1010) and the player's {@code oVar2C} byte (:1037), which the shared
+ * <p>The routine skips debug movement before overlap (:1010). It omits the player's {@code oVar2C} byte (:1037), which the shared
  * player does not hold. When a spawn finds no free slot the matching writes are skipped (bounded Java admission);
  * the ROM would write through the failed search's pointer.
  */
@@ -85,7 +85,7 @@ public final class ObjBooster extends SszObject implements ObjectVisualFacing.No
     private void detect(PlayableEntity entity) {
         if (!(entity instanceof AbstractPlayableSprite player)) return;
         // sub_20C33A: btst #1,obj.flags(a2): an airborne player never triggers it (:1022-1025).
-        if (player.getAir()) return;
+        if (com.openggf.game.LevelDebugPlacement.bypassesInteractions(player) || player.getAir()) return;
         if (!SszPlayerOverlap.touches(player, x, y, HALF_WIDTH, HALF_HEIGHT)) return;
         boolean playerRight = x < (player.getCentreX() & 0xFFFF);    // cmp.w obj.x(a2),d0; bcc.s loc_20C3E6 when not
         var objects = services().objectManager();

@@ -66,7 +66,6 @@ final class EndView implements RunScreen.RoomView {
     public void update(Shell shell, RunScreen screen) {
         age++;
         if (age > SUMMARY_AT + SUMMARY_RISE && (shell.in.accept || shell.in.back || shell.in.mouse.leftPressed())) {
-            shell.run = null;
             shell.go(new TitleScreen());
         }
     }

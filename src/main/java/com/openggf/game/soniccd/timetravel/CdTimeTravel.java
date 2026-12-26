@@ -84,7 +84,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
     /** The rewind image of every value. */
     public record Snapshot(CdTimeZone timeZone, boolean warping, int warpDirection, int warpTimer,
                            boolean starsActive, CdWarpRequest pendingWarp, boolean warpReady,
-                           boolean goodFuture, int goodFutureFlags, int goodFutures, boolean projectorDestroyed,
+                           boolean goodFuture, int goodFutureFlags, int goodFutures, boolean projectorDestroyed, boolean amyCaptured,
                            CdStagePayload loadedPayload, Entry nextEntry) { }
 
     private final BooleanSupplier timeAttackMode;
@@ -110,6 +110,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
     private int goodFutureFlags;
     private int goodFutures;
     private boolean projectorDestroyed;
+    private boolean amyCaptured;
     private CdStagePayload loadedPayload;
     private Entry nextEntry;
     private final List<Sound> sounds = new ArrayList<>();
@@ -143,6 +144,8 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
     /** {@code goodFutures}: one bit per zone whose act 3 ran in the good future (IPX.asm:183-297). */
     public int goodFutures() { return goodFutures; }
     public boolean projectorDestroyed() { return projectorDestroyed; }
+    public boolean amyCaptured() { return amyCaptured; }
+    public void markAmyCaptured() { amyCaptured = true; }
     /** The IPX Time Stones byte shared with the stage (Main CPU Variables.inc:38). */
     public int timeStones() { return timeStones.getAsInt(); }
     public CdStagePayload loadedPayload() { return loadedPayload; }
@@ -179,6 +182,8 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
      */
     public CdWarpCarry levelStart(CdStagePayload payload) {
         Entry entry = nextEntry != null ? nextEntry : inferEntry(payload);
+        // RunR3 (CD Initial Program/IPX.asm:191-197) brackets the act, including deaths and warps.
+        if (entry == Entry.STAGE_SELECT || entry == Entry.NEXT_ACT) amyCaptured = false;
         CdWarpCarry arrival = null;
         switch (entry) {
             case STAGE_SELECT -> {
@@ -308,6 +313,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
      */
     public void actCompleted(CdZone zone, int completedAct) {
         projectorDestroyed = false;
+        amyCaptured = false;
         prepareEntry(Entry.NEXT_ACT);
         if (completedAct >= 3) {
             goodFutureFlags = 0;                                        // Results/Main.asm:316-321
@@ -344,7 +350,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
     @Override
     public Snapshot capture() {
         return new Snapshot(timeZone, warping, warpDirection, warpTimer, starsActive, pendingWarp, warpReady,
-                goodFuture, goodFutureFlags, goodFutures, projectorDestroyed, loadedPayload, nextEntry);
+                goodFuture, goodFutureFlags, goodFutures, projectorDestroyed, amyCaptured, loadedPayload, nextEntry);
     }
 
     @Override
@@ -360,6 +366,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
         goodFutureFlags = s.goodFutureFlags();
         goodFutures = s.goodFutures();
         projectorDestroyed = s.projectorDestroyed();
+        amyCaptured = s.amyCaptured();
         loadedPayload = s.loadedPayload();
         nextEntry = s.nextEntry();
         sounds.clear();
@@ -367,6 +374,6 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
 
     @Override
     public void resetForMissingSnapshot() {
-        restore(new Snapshot(CdTimeZone.PRESENT, false, 0, 0, false, null, false, false, 0, 0, false, null, null));
+        restore(new Snapshot(CdTimeZone.PRESENT, false, 0, 0, false, null, false, false, 0, 0, false, false, null, null));
     }
 }

@@ -56,6 +56,25 @@ class TestCdGeneratorCampaign {
         }
     }
 
+    @Test
+    void goalClearsArmedTimePost(@TempDir Path save) throws Exception {
+        try (var game = campaign(save)) {
+            game.newGame();
+            playable(game, CdStagePayload.R11A);
+            var goal = game.level().getObjects().stream().filter(o -> o.objectId() == 0x16)
+                    .findFirst().orElseThrow();
+            game.place(goal.x() - 32, goal.y(), goal.x() - 160, goal.y() - 112);
+            game.timeTravel().touchTimePost(true);
+            game.idle(2);
+            assertEquals(-1, game.timeTravel().warpDirection());
+            game.pokePosition(goal.x(), goal.y(), goal.x() - 160, goal.y() - 112);
+            game.idle(1);
+            assertEquals(0, game.timeTravel().warpDirection());
+            assertEquals(0, game.timeTravel().warpTimer());
+            assertFalse(game.timeTravel().starsActive());
+        }
+    }
+
     private static CdFlowHarness campaign(Path save) throws Exception {
         return new CdFlowHarness(module -> module.getGameService(CdSceneCoordinator.class)
                 .attachBackupRamHost(CdBackupRamHost.durable(save), 0));
@@ -95,6 +114,31 @@ class TestCdGeneratorCampaign {
         game.until(() -> game.row().timerPaused(), 480, CdFlowHarness.RIGHT);
     }
 
+    @Test
+    void rememberedMonitorReturnsAsShell(@TempDir Path save) throws Exception {
+        try (var game = campaign(save)) {
+            game.newGame();
+            playable(game, CdStagePayload.R11A);
+            var objects = GameServices.level().getObjectManager();
+            var type = com.openggf.game.soniccd.objects.common.CdMonitor.class;
+            game.place(0x950, 0x4A0, 0x8B0, 0x430);
+            game.idle(2);
+            var box = objects.activeObjectsOfType(type).stream()
+                    .filter(o -> o.getX() == 0x99A).findFirst().orElseThrow();
+            assertEquals(0x46, box.getCollisionFlags());
+            com.openggf.level.objects.ObjectLifetimeOps.markSpawnRemembered(objects, box.getSpawn());
+            game.place(0xBA0, 0x400, 0xB00, 0x390);
+            game.idle(3);
+            assertFalse(objects.activeObjectsOfType(type).contains(box));
+            game.place(0x950, 0x4A0, 0x8B0, 0x430);
+            game.idle(2);
+            var shell = objects.activeObjectsOfType(type).stream()
+                    .filter(o -> o.getX() == 0x99A).findFirst().orElseThrow();
+            assertEquals(0, shell.getCollisionFlags());
+            assertEquals(0x11, shell.mapFrame());
+        }
+    }
+
     private static void warp(CdFlowHarness game, boolean past, CdStagePayload target) {
         // As in TestCdStageLoadRewind, start in open air and advance the post timer.
         // The live warp, destination choice, fade and program load must still run.
@@ -111,6 +155,26 @@ class TestCdGeneratorCampaign {
         for (int n = 0; n < 210 && time.warpTimer() < 210; n++) time.vIntTick(false);
         assertTrue(time.warpTimer() >= 210);
         playable(game, target);
+    }
+
+    @Test
+    void firstRampLocksReturnAtCameraThreshold(@TempDir Path save) throws Exception {
+        try (var game = campaign(save)) {
+            game.newGame();
+            playable(game, CdStagePayload.R11A);
+            var camera = GameServices.camera();
+            game.place(0x8DF, 0x280, 0x83F, 0x210);
+            game.idle(1);
+            assertEquals(0, camera.getMinX());
+            game.pokePosition(0x8E0, 0x280, 0x840, 0x210);
+            game.idle(1);
+            assertEquals(0x820, camera.getMinX());
+            assertEquals(0x820, camera.getMinXTarget());
+            camera.setMinX((short) 0x830);
+            game.pokePosition(0x8E0, 0x280, 0x840, 0x210);
+            game.idle(1);
+            assertEquals(0x830, camera.getMinX());
+        }
     }
 
     private static void playable(CdFlowHarness game, CdStagePayload target) {

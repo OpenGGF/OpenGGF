@@ -9,6 +9,7 @@ import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class TestCczChaseRetirement {
     @Test
+    void amyDrawsBeforeSonicReachesHer() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            var scene = new CczRewindStage(boot, disc, CdStagePayload.R31A);
+            scene.sonic.setCentreX((short) 0x240);
+            scene.camera.updatePosition(true);
+            scene.objects.reset(scene.camera.getX());
+            scene.runner.stepIdleFrames(1);
+            var amy = only(CczAmyRose.class);
+            assertEquals(0, amy.routine());
+            var capture = SpriteFrameCaptureInternalAccess.capture(
+                    () -> amy.appendRenderCommands(new ArrayList<>()));
+            assertEquals(1, capture.calls().size());
+            var draw = (SpriteFrameCaptureInternalAccess.FrameCall) capture.calls().getFirst();
+            assertEquals(3, draw.frameIndex());
+            assertEquals(1, draw.paletteOverride());
+            assertTrue(draw.hFlip());
+        }
+    }
+
+    @Test
     void amyOutlivesMetalSonicForOnePassAndThatPassRestores() throws Exception {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
              var boot = new HeadlessGameBoot(320, 224)) {
@@ -45,6 +67,16 @@ class TestCczChaseRetirement {
             GameServices.level().getObjectManager().reset(GameServices.camera().getX());
             runner.stepIdleFrames(1);
             sonic.setCentreX((short) 0x400);   // Amy runs to X $3C0 and calls Metal Sonic (:303-346)
+
+            runner.stepIdleFrames(1);
+            var running = only(CczAmyRose.class);
+            assertEquals(0, running.mapFrame());
+            assertEquals(0, running.spriteFlip());
+            sonic.setCentreX((short) (running.xPosition() - 8));
+            runner.stepIdleFrames(1);
+            assertEquals(0, running.mapFrame());
+            assertEquals(1, running.spriteFlip(), "turn while frame 0 is held");
+            sonic.setCentreX((short) 0x400);
 
             // He arrives, carries her, watches the player for var_30 turns, then escapes past X $528 (:135-202).
             boolean carried = false;

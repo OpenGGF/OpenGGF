@@ -22,6 +22,8 @@ import java.util.function.LongSupplier;
 final class LiveFrameRuntime {
     // Both low caps and automatic recovery bound the work before another input poll.
     static final int MAX_TICKS_PER_BATCH = 4;
+    // At most two intervening updates without a picture on a slow phone.
+    static final int MOBILE_BATCH = 3;
     static final long MAX_DEBT_NANOS = 250_000_000L;
     // An unfocused window only watches for focus; about 30 polls a second is enough.
     static final long UNFOCUSED_WAIT_NANOS = 33_000_000L;
@@ -44,6 +46,7 @@ final class LiveFrameRuntime {
         /** Called once per admitted service. The iteration's decision tells the owner whether
          * to retain interpolation history after advancing; false drops old history. */
         boolean tick(boolean interpolationActive);
+        default int automaticBatchLimit() { return MAX_TICKS_PER_BATCH; }
         /** A completed service may require an individual picture, e.g. a reverse selection. */
         default boolean requiresOwnPicture() { return false; }
         /** Fractional Game Speed. Drawn only while the saved interpolation preference is on. */
@@ -177,7 +180,9 @@ final class LiveFrameRuntime {
         boundary = host.boundary();
         boolean automatic = host.automaticWindow() && !changed && !outputChanged && scheduler.fullPictureRate();
         if (!automatic) lastWindowDrawNanos = 0;
-        var batch = scheduler.advance(elapsed, automatic);
+        int limit = automatic ? owner.automaticBatchLimit() : 1;
+        boolean mobile = limit == MOBILE_BATCH;
+        var batch = scheduler.advance(elapsed, automatic && limit > 1, mobile ? limit : 0);
         boolean recovering = automatic && batch.ticks() > 1;
         discardedWallNanos = saturatedAdd(discardedWallNanos, batch.discardedWallNanos());
         boolean paused = host.hostPaused();
@@ -227,7 +232,7 @@ final class LiveFrameRuntime {
                 reanchorDelay = ceilingPeriod(regionHz);
                 break;
             }
-            if (automatic && !active && completed < MAX_TICKS_PER_BATCH) {
+            if (automatic && !active && completed < limit) {
                 long now = clock.getAsLong();
                 if (completed < allowances) {
                     if (!canContinueRecovery(host, now - batchStart)) {
@@ -236,6 +241,7 @@ final class LiveFrameRuntime {
                         break;
                     }
                 } else if (now - anchor >= batch.nanosUntilTick()
+                        && now - batchStart < ceilingPeriod(regionHz)
                         && canContinueRecovery(host, now - batchStart)
                         && !fitsSpareRefresh(host, now - batchStart)) {
                     // A swap can return just before a region deadline. If the update crossed
@@ -259,8 +265,17 @@ final class LiveFrameRuntime {
                 || scheduler.fullPictureRate() && completed > 0
                 || batch.render() && (unpresented || active && !latestBarrier);
         pendingTicks = changed || paused ? 0 : batch.pendingTicks();
+        // Input can start a rewind or recording inside the first service.
+        // A protected picture must not leave a burst for its successor.
+        if (mobile && pendingTicks > 0 && (owner.requiresOwnPicture()
+                || owner.automaticBatchLimit() == 1 || !host.automaticWindow())) {
+            discardedWallNanos = saturatedAdd(discardedWallNanos, pendingTicks * SECOND / regionHz);
+            scheduler.discardWholeTickDebt();
+            pendingTicks = 0;
+        }
         long tickDelay = changed ? ceilingPeriod(regionHz) : batch.nanosUntilTick();
         long wake = anchor + (active && !latestBarrier ? Math.min(tickDelay, batch.nanosUntilRender()) : tickDelay);
+        if (mobile && completed > 1) skippedPictures += completed - 1;
         if (!present) return new Step(completed, false, wake, reanchorDelay);
         // An optional redraw between services yields when it would delay the next one.
         if (active && completed == 0 && !unpresented && !probing && !forcedPicture && !host.screenshotPending()
@@ -344,10 +359,13 @@ final class LiveFrameRuntime {
         return new Step(completed, true, returned, NO_REANCHOR);
     }
 
-    // Only the window picture is shared. An expensive update gets the next poll
-    // instead of multiplying the bottleneck by the number of missed deadlines.
+    // Only the window picture is shared. Stop recovery when the work budget expires.
     private boolean canContinueRecovery(HostState host, long spent) {
-        return spent >= 0 && spent < ceilingPeriod(regionHz) && host.automaticWindow()
+        int limit = owner.automaticBatchLimit();
+        // A shared picture still polls input after at most three updates.
+        // Give those updates their combined budget, never a fourth update.
+        long budget = limit == MOBILE_BATCH ? MOBILE_BATCH * SECOND / regionHz : ceilingPeriod(regionHz);
+        return limit > 1 && spent >= 0 && spent < budget && host.automaticWindow()
                 && host.regionHz() == regionHz && host.pictureCap() == pictureCap
                 && output.equals(host.output()) && boundary.equals(host.boundary()) && !owner.requiresOwnPicture();
     }
@@ -367,7 +385,8 @@ final class LiveFrameRuntime {
         suspended = false;
         boundary = host.boundary();
         boolean automatic = host.automaticWindow();
-        int due = automatic ? policy.lockedPeriods() : 1;
+        int limit = automatic ? owner.automaticBatchLimit() : 1;
+        int due = automatic && limit > 1 ? policy.lockedPeriods() : 1;
         int completed = 0;
         do {
             if (!owner.tick(false)) return aborted(completed);
@@ -375,8 +394,9 @@ final class LiveFrameRuntime {
             services++;
             completed++;
             host = owner.hostState();
-        } while (completed < Math.min(due, MAX_TICKS_PER_BATCH)
+        } while (completed < Math.min(due, limit)
                 && canContinueRecovery(host, clock.getAsLong() - anchor));
+        if (limit == MOBILE_BATCH && completed > 1) skippedPictures += completed - 1;
         if (due > 1) lateServices++;
         if (due > completed) discardedWallNanos = saturatedAdd(discardedWallNanos,
                 (long) (due - completed) * SECOND / regionHz);

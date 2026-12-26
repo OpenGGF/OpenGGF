@@ -35,7 +35,7 @@ The plain-Java tests prove your rules, not that your ROM art looks right. To ver
 
 Implementing `DebuggableScene` lets tests and capture tools jump straight to any state through text commands. Flappy Tails understands `title`, `records`, `play` (with optional `:classic` or `:sonic` and `:zone` index, such as `play:sonic:2` for Hydrocity), `seed:<n>`, `autopilot:on` or `autopilot:off`, `daring:<percent>`, `rings:<n>` and `results`.
 
-Commands that need audio or storage are queued and applied on the next `update`, keeping everything inside the scene's normal lifecycle. Unknown or malformed commands return `false` cleanly.
+Commands that need audio or storage are queued and applied on the next `update`, keeping everything inside the scene's normal lifecycle. Unknown command names return `false`. Spell `autopilot:on` and `autopilot:off` exactly. A bare `autopilot` turns it on. Other nonempty values turn it off and still return `true`.
 
 ## An autopilot that plays fair
 
@@ -70,7 +70,12 @@ java --enable-native-access=ALL-UNNAMED -cp "$CP" com.openggf.mods.code.ExampleM
 
 **How you know it worked.** The capture finishes without errors and writes `/abs/out/tour.wav` and `/abs/out/tour.mp4` with video and audio locked in step. At `--scale 5`, each 400×224 frame scales cleanly to 2000×1120. Cropping 40 pixels from each side and 20 from top and bottom yields a pixel-exact 1920×1080 video. Capture runs as fast as your machine can render rather than in real time, and audio stays synchronised because both video and sound advance per tick.
 
-**Recording human-replayable input.** Any clip claiming real one-button play should be driven by a controller log rather than the autopilot flag. Run `Run` and `Autopilot` on your chosen seed in a tiny Java snippet to print every tick where a flap occurs, write those presses as a CSV (`frame,held,pressed` in Mega Drive pad bit order, Up, Down, Left, Right, B, C, A, Start from bit 0, so A is `64`), and replay with `autopilot:off` on the same seed using `--input-csv log.csv`. Useful capture flags include `--keep-from n` (run warm-up ticks before saving), `--frames dir` (save numbered 400×224 frames with `--scale 1 --every 0`), `--input-out file` (export kept ticks' input) and `--stem sfx`, `--stem music` or `--stem full` (isolate sound effects or music cleanly using presentation-only mix gains so the driver still plays the exact same notes). Put setup debug jumps (`seed:`, `play:`) on the first ticks before `--keep-from`.
+**Recording one-button play.** Use a controller log to show the actual presses. Run `Run` and `Autopilot` on your chosen seed in a tiny Java snippet to print every tick where a flap occurs, write those presses as a CSV (`frame,held,pressed` in Mega Drive pad bit order, Up, Down, Left, Right, B, C, A, Start from bit 0, so A is `64`), and replay with `autopilot:off` on the same seed using `--input-csv log.csv`. Put setup jumps such as `seed:` and `play:` on the first ticks.
+
+- Use `--keep-from n` to skip those warm-up ticks in the output.
+- Use `--frames dir --scale 1 --every 0` for numbered 400×224 pictures.
+- With `--input-csv`, add `--input-out file` to export the kept input rows.
+- With `--audio`, use `--stem sfx`, `--stem music` or `--stem full` to choose the mix.
 
 ### Putting together a promo
 
