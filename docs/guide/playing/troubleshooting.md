@@ -30,10 +30,18 @@ in their original locations. The default scan reads the working directory;
 or clear a stale override in **Settings → Files** or `config.yaml`. See
 [Configuration](configuration.md#how-do-i-use-different-rom-filenames).
 
-**Java version too old.** JAR builds require Java 25 or later; native release
-executables do not need a separate Java installation. Run `java -version` to
-check the runtime used for a JAR. On macOS, launch it with
-`java -XstartOnFirstThread -jar <your-jar-file>`.
+**Java version too old.** Both universal JARs need Java 25 or later. If you
+see **Get Java 25**, choose it to open the [Java 25 download page](https://adoptium.net/temurin/releases/?version=25).
+Older releases may just say "A Java Exception has occurred." Native packages
+need no separate Java installation.
+
+Windows can still use an older Java when you double-click a JAR. In the
+[Temurin installer](https://adoptium.net/installation/windows/), leave the
+options to add Java to `PATH` and associate `.jar` files with Java selected.
+If double-clicking still opens the wrong version, open a new terminal in
+the JAR's folder. Check that `java -version` shows 25 or later and run
+`java -jar OpenGGF-universal-all-mods.jar` or `java -jar OpenGGF-universal.jar`.
+On macOS, add `-XstartOnFirstThread` before `-jar`.
 
 **OpenGL version too low.** Development builds need OpenGL 3.3 core or later
 on Windows and Linux, and 4.1 core on macOS. The 0.7 release requires 4.1 on
