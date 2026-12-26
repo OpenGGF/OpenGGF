@@ -5922,6 +5922,38 @@
   "@menu.mods.catalogue.start": {
     "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
   },
+  "menu.mods.discover.get": "Get",
+  "@menu.mods.discover.get": {
+    "description": "Discover. Download a mod."
+  },
+  "menu.mods.discover.builtin": "Built in",
+  "@menu.mods.discover.builtin": {
+    "description": "Discover. Mod included with the game."
+  },
+  "menu.mods.discover.waiting": "Waiting for update",
+  "@menu.mods.discover.waiting": {
+    "description": "Discover. Installed mod needs a compatible release."
+  },
+  "menu.mods.discover.newer": "Update OpenGGF",
+  "@menu.mods.discover.newer": {
+    "description": "Discover. A newer game build is required."
+  },
+  "menu.mods.discover.device": "Not on this device",
+  "@menu.mods.discover.device": {
+    "description": "Discover. Unsupported platform."
+  },
+  "menu.mods.discover.levels": "Levels",
+  "@menu.mods.discover.levels": {
+    "description": "Discover. Playable stages."
+  },
+  "menu.mods.discover.look": "New look",
+  "@menu.mods.discover.look": {
+    "description": "Discover. A visual reskin."
+  },
+  "menu.mods.discover.empty": "No mods yet",
+  "@menu.mods.discover.empty": {
+    "description": "Discover. No listings or installed mods."
+  },
   "menu.mods.discover.title": "Discover",
   "@menu.mods.discover.title": {
     "description": "Action and page title for browsing the mods that ship with this build."

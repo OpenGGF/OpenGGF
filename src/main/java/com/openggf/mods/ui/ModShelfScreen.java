@@ -1,0 +1,227 @@
+package com.openggf.mods.ui;
+
+import com.openggf.game.MenuChrome;
+import com.openggf.graphics.PixelFont;
+import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.mods.ui.DiscoverShelfView.Header;
+import com.openggf.mods.ui.DiscoverShelfView.Row;
+import com.openggf.mods.ui.ModDiscoverScreen.Category;
+import com.openggf.mods.ui.ModDiscoverScreen.Listing;
+import com.openggf.mods.ui.ModManagerScreen.MenuInput;
+import com.openggf.platform.EngineThreads;
+import com.openggf.platform.image.PixelImage;
+
+import java.util.AbstractList;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.stream.Collectors;
+
+import static com.openggf.game.MenuChrome.*;
+import static com.openggf.i18n.UiMessages.text;
+import static com.openggf.mods.ui.ModManagerScreen.over;
+
+/** Discover tab over one immutable store snapshot. Installed stays with the manager's draft and order. */
+final class ModShelfScreen implements AutoCloseable {
+    enum Result { NONE, DETAILS, INSTALLED, CLOSE }
+
+    /** The store cannot supply a manager index or claim a built-in lesson by matching its ID. */
+    record Item(Listing local, ModShelf.Entry entry) {
+        String id() { return local != null ? local.manifest().id() : entry.id(); }
+        String name() { return local != null ? local.manifest().name() : entry.name(); }
+        String game() { return local != null ? local.manifest().baseGame() : entry.baseGame(); }
+        Screenshot cover() { return local != null ? null : entry.cover(); }
+
+        private Category category() {
+            if (local != null) return local.category();
+            if (entry.source() == ModShelf.Source.OPENGGF) {
+                Category known = Listing.genre(id());
+                if (known != Category.OTHER) return known;
+            }
+            return switch (entry.kind()) {
+                case GAME -> Category.ARCADE;
+                case CHALLENGE -> Category.CHALLENGES;
+                case CHARACTER -> Category.CHARACTERS;
+                default -> Category.OTHER;
+            };
+        }
+
+        Row row(boolean enabled, ModShelf.Snapshot snapshot, Map<String, Boolean> games) {
+            Category category = category();
+            String genre = local != null ? category.label() : switch (entry.kind()) {
+                case MUSIC -> text("menu.mods.catalogue.music");
+                case CAMPAIGN -> text("menu.mods.discover.levels");
+                case RESKIN -> text("menu.mods.discover.look");
+                default -> category.label();
+            };
+            var authors = local != null ? local.manifest().authors() : entry.authors();
+            String credit = authors.isEmpty() ? "" : text("menu.mods.catalogue.credit",
+                    Map.of("authors", String.join(", ", authors)));
+            String summary = local != null ? local.manifest().description() : entry.summary();
+            String label;
+            float[] tone = AMBER;
+            if (local != null) {
+                if (local.row().badges().contains("BLOCKED") || local.row().badges().contains("PLAY BLOCKED"))
+                    label = text("menu.mods.ui.blocked_caps");
+                else if (Boolean.FALSE.equals(local.cartridge(games))) label = needs(game());
+                else {
+                    label = text("menu.mods.discover.builtin");
+                    tone = CYAN;
+                }
+            } else {
+                label = switch (entry.state()) {
+                    case INSTALLED -> text(enabled ? "launch.ui.on" : "menu.mods.catalogue.installed");
+                    case AVAILABLE, UPDATE_AVAILABLE -> {
+                        if (snapshot.expired()) yield text("menu.mods.catalogue.expired");
+                        if (snapshot.offline()) yield text("menu.mods.catalogue.offline");
+                        yield text(entry.installed() == null ? "menu.mods.discover.get" : "menu.mods.catalogue.update");
+                    }
+                    case WAITING_FOR_UPDATE -> text("menu.mods.discover.waiting");
+                    case NEEDS_GAME -> needs(entry.needs());
+                    case NOT_ON_THIS_DEVICE -> text("menu.mods.discover.device");
+                    case NEEDS_NEWER_ENGINE -> text("menu.mods.discover.newer");
+                    case ID_CONFLICT -> text("menu.mods.catalogue.conflict");
+                    case WITHDRAWN -> text("menu.mods.catalogue.withdrawn");
+                };
+                if (entry.state() == ModShelf.State.INSTALLED) tone = GREEN;
+                if (entry.state() == ModShelf.State.AVAILABLE && !snapshot.offline() && !snapshot.expired()) tone = CYAN;
+                if (entry.state() == ModShelf.State.WITHDRAWN) tone = RED;
+            }
+            return new Row(game(), name(), genre, label, tone, credit, summary, category.icon);
+        }
+
+        private static String needs(String game) {
+            return text("menu.mods.catalogue.needs", Map.of("game", gameBadgeText(game)));
+        }
+    }
+
+    private final ModShelf.Snapshot snapshot;
+    private final List<Item> items;
+    private final Set<String> enabled;
+    private final int installedCount;
+    private int index, first;
+    private ModShelf.Transfer transfer;
+    private FutureTask<PixelImage> pending;
+    private Screenshot requested;
+    private PixelImage picture;
+
+    ModShelfScreen(List<Listing> builtIns, ModShelf.Snapshot snapshot, Set<String> enabled,
+                   int installedCount, String lastId) {
+        this.snapshot = snapshot;
+        this.enabled = Set.copyOf(enabled);
+        this.installedCount = installedCount;
+        var reserved = builtIns.stream().map(row -> row.manifest().id()).collect(Collectors.toSet());
+        var combined = new ArrayList<Item>();
+        for (var local : builtIns) combined.add(new Item(local, null));
+        for (var entry : snapshot.entries()) {
+            if (!reserved.contains(entry.id())) combined.add(new Item(null, entry));
+        }
+        combined.sort(Comparator.comparing(Item::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Item::id));
+        items = List.copyOf(combined);
+        boolean found = false;
+        for (int i = 0; i < items.size(); i++) {
+            Item item = items.get(i);
+            if (item.id().equals(lastId)) { index = i; break; }
+            if (!found && item.entry() != null && item.entry().state() == ModShelf.State.AVAILABLE) {
+                index = i;
+                found = true;
+            }
+        }
+    }
+
+    Item selected() { return items.isEmpty() ? null : items.get(index); }
+
+    private void scroll(int visible) {
+        first = Math.clamp(first, Math.max(0, index - visible + 1), Math.min(index, Math.max(0, items.size() - visible)));
+    }
+
+    Result update(MenuInput input, boolean touch, int dx, int dy, boolean accept, boolean back) {
+        if (back) return Result.CLOSE;
+        int x = input.pointerX(), y = input.pointerY();
+        boolean click = input.pointerClick();
+        if (dx != 0 || input.horizontalSwipe() != 0 || click && over(x, y, 133, 1, 71, 26)) return Result.INSTALLED;
+        if (items.isEmpty()) return Result.NONE;
+        var view = new DiscoverShelfView(touch);
+        scroll(view.visible());
+        if (input.wheel() != 0) dy = -input.wheel();
+        int old = index;
+        if (dy != 0) index = Math.clamp(index + dy, 0, items.size() - 1);
+        else if ((click || input.pointerMoved()) && over(x, y, 8, 109, 304,
+                Math.min(view.visible(), items.size() - first) * view.stride())) {
+            index = first + (y - 109) / view.stride();
+            accept |= click;
+        }
+        if (old != index) resetCover();
+        scroll(view.visible());
+        return accept || click && over(x, y, 8, 35, 304, 70) ? Result.DETAILS : Result.NONE;
+    }
+
+    /** Called on a frame tick. Only the worker touches the store. A missing or failed cover keeps the icon. */
+    PixelImage cover(ModShelf store) {
+        Screenshot next = selected() == null ? null : selected().cover();
+        if (next == null) return null;
+        // A cancelled read can still be unwinding. Never start a second one while it runs.
+        if (pending != null) {
+            if (!pending.isDone()) return null;
+            try {
+                if (next.equals(requested)) picture = pending.get();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (ExecutionException unavailable) {
+                // The icon remains until the player moves off this item and returns.
+            }
+            pending = null;
+            transfer = null;
+        }
+        if (!next.equals(requested)) {
+            requested = next;
+            var request = new ModShelf.Transfer();
+            transfer = request;
+            pending = new FutureTask<>(() -> store.screenshot(next, request));
+            EngineThreads.start("discover-cover", pending);
+        }
+        return picture;
+    }
+
+    @Override public void close() { resetCover(); }
+
+    private void resetCover() {
+        if (transfer != null) transfer.cancel();
+        transfer = null;
+        requested = null;
+        picture = null;
+    }
+
+    void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
+        var view = new DiscoverShelfView(touch);
+        scroll(view.visible());
+        String found = games.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
+                .sorted().map(MenuChrome::gameBadgeText).collect(Collectors.joining(" · "));
+        String banner = snapshot.expired() ? text("menu.mods.catalogue.expired")
+                : snapshot.offline() ? text("menu.mods.catalogue.offline")
+                : found.isEmpty() ? text("menu.mods.catalogue.missing")
+                : text("menu.mods.discover.rom_found", Map.of("game", found));
+        var header = new Header(text("launch.item.mods"), text("menu.mods.discover.title"),
+                text("menu.mods.catalogue.installed") + " " + installedCount, banner, !snapshot.offline() && !snapshot.expired());
+        var hints = new ArrayList<Hint>();
+        if (items.size() > 1) hints.add(new Hint(input.verticalKey(), text("menu.mods.merge.choose")));
+        hints.add(new Hint(input.horizontalKey(), text("hub.ui.tab_caps")));
+        if (!items.isEmpty()) hints.add(new Hint(input.confirmLabel(), text("menu.mods.merge.details")));
+        else hints.add(new Hint(input.backLabel(), text("menu.mods.merge.back")));
+        // Localize only the visible slice, even for a long catalogue.
+        var rows = new AbstractList<Row>() {
+            @Override public Row get(int i) {
+                Item item = items.get(i);
+                return item.row(enabled.contains(item.id()), snapshot, games);
+            }
+            @Override public int size() { return items.size(); }
+        };
+        view.render(font, header, false, rows, index, first, picture != null, text("menu.mods.discover.empty"),
+                hints, input.controller(), ticks);
+    }
+}
