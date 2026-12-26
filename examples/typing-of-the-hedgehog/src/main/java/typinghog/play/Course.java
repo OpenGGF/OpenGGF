@@ -154,6 +154,14 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** {@code messages} supplies the mod's translated text and the host's language tag. */
     public Course(ModStorage storage, CourseAssets assets, Stagehand stagehand,
                   com.openggf.mods.ModMessages messages) {
+        this(storage, assets, stagehand, messages, new ActResult.ReturnSlot());
+    }
+
+    private final ActResult.ReturnSlot results;
+
+    public Course(ModStorage storage, CourseAssets assets, Stagehand stagehand,
+                  com.openggf.mods.ModMessages messages, ActResult.ReturnSlot results) {
+        this.results = results;
         this.storage = storage;
         this.assets = assets;
         this.stagehand = stagehand;
@@ -1013,7 +1021,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
                 card.wpm(), card.accuracy(), card.bestChain(), card.kills(), card.hitsTaken(), card.rescues(),
                 Math.max(0, rings), tally.grade(), tally.total(), cleared && bossDefeated && intent.mode() == LaunchIntent.Mode.STORY,
                 keyStats.hits(), keyStats.misses(), card.perfectCombo(), card.bestPerfectCombo());
-        if (!intent.demo()) storage.write(ActResult.FILE, result.encode());
+        if (!intent.demo()) results.put(result, storage::write);
         releaseSection();
         enter(Phase.LEAVING);
         titleRequest = true;

@@ -88,6 +88,13 @@ public final class HubScene implements ModScene, DebuggableScene {
     Screen screen = title;
 
     public HubScene(CourseAssets assets, HubAssets files) {
+        this(assets, files, new ActResult.ReturnSlot());
+    }
+
+    private final ActResult.ReturnSlot returnSlot;
+
+    public HubScene(CourseAssets assets, HubAssets files, ActResult.ReturnSlot returnSlot) {
+        this.returnSlot = returnSlot;
         this.assets = assets;
         this.files = files;
     }
@@ -114,7 +121,8 @@ public final class HubScene implements ModScene, DebuggableScene {
         voiceMode();
         stage = art.titleStage(game, (int) (profile.launches() % 97), ctx.width(), ctx.height());
 
-        ActResult result = ctx.storage().read(ActResult.FILE).map(HubScene::decodeResult).orElse(null);
+        ActResult result = returnSlot.take(() ->
+                ctx.storage().read(ActResult.FILE).map(HubScene::decodeResult).orElse(null));
         ctx.storage().delete(ActResult.FILE);
         Handoff.Pending pending = ctx.storage().read(Handoff.PENDING).map(Handoff.Pending::decode).orElse(null);
         ctx.storage().delete(Handoff.PENDING);

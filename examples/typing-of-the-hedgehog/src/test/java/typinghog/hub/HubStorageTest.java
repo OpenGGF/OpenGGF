@@ -80,4 +80,13 @@ class HubStorageTest {
             assertFalse(launched, missing);
         }
     }
+
+    @Test void failedResultWriteStillReturnsTheLiveScoreOnce() {
+        var slot = new typinghog.save.ActResult.ReturnSlot();
+        var latest = new typinghog.save.ActResult(LaunchIntent.Mode.STORY, "s1", 0, 2, true, 5000, 40.0,
+                0.95, 12, 30, 1, 2, 9, "B", 1000, false, "a:100,b:100", "q:10");
+        slot.put(latest, (name, text) -> false);
+        assertEquals(latest, slot.take(() -> null));
+        assertNull(slot.take(() -> null));
+    }
 }
