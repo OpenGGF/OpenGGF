@@ -282,8 +282,12 @@ public final class CatalogueClient {
         CatalogueFiles.directory(state);
         return verifier.locked(() -> {
             var usage = cache.usage();
-            var index = Files.notExists(state.resolve("last-accepted"), LinkOption.NOFOLLOW_LINKS)
-                    ? null : verifier.cached().index();
+            var accepted = Files.notExists(state.resolve("last-accepted"), LinkOption.NOFOLLOW_LINKS)
+                    ? null : verifier.cached();
+            var index = accepted == null ? null : accepted.index();
+            var receipts = store.receipts();
+            if (accepted != null) receipts.add(CatalogueFiles.sha256(accepted.signed()));
+            verifier.retain(receipts);
             return new Shelf(index, store.installed(), reserved, offline, index == null || expired(index),
                     usage.bytes(), usage.limitMiB());
         });

@@ -23,7 +23,7 @@ import com.openggf.mods.marketplace.ModShelf.ShelfException;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.file.FileSystemException;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -129,6 +129,12 @@ final class CatalogueStore {
             result.put(copy.release.id(), new CatalogueClient.Installed(copy.release, previous == null ? null : previous.release));
         }
         return Map.copyOf(result);
+    }
+
+    Set<String> receipts() throws IOException {
+        var receipts = new HashSet<String>();
+        for (Copy copy : load().installed) receipts.add(copy.receipt);
+        return receipts;
     }
 
     /**
@@ -302,7 +308,7 @@ final class CatalogueStore {
         checkFile(pending, release);
         var created = new HashSet<Path>();
         try {
-            if (repair) replace(pending, target);
+            if (repair) replace(pending, target, System.getProperty("os.name", "").startsWith("Windows"));
             else if (Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) {
                 Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE);
                 created.add(target);
@@ -321,12 +327,14 @@ final class CatalogueStore {
     }
 
     /** The game itself runs from a private copy, but Windows refuses while any program has this file open. */
-    static void replace(Path pending, Path target) throws IOException {
+    static void replace(Path pending, Path target, boolean windows) throws IOException {
         try {
             Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (FileSystemException open) {
+        } catch (AccessDeniedException refused) {
+            // The pending file was just written beside it, so only the file itself can be refused.
+            if (!windows || !target.toFile().canWrite()) throw refused;
             throw new ShelfException(Failure.BUSY, "Cannot replace " + target.getFileName()
-                    + " while another program has it open", 0, open);
+                    + " while another program has it open", 0, refused);
         }
     }
 
