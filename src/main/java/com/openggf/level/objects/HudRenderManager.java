@@ -82,6 +82,10 @@ public class HudRenderManager {
     // bits 0..15 = PatternDesc, bit 16 = HUD_COUNTERS, bits 17..20 = widthTiles,
     // bits 21..24 = heightTiles, bit 25 = static piece (pattern index bits vary per tile)
     private int[] cachedTileDescBits = new int[32];
+    private com.openggf.level.render.SpriteMappingPiece[] cachedLabelPieces =
+            new com.openggf.level.render.SpriteMappingPiece[16];
+    private int[] cachedRowPieceCounts = new int[8];
+    private int cachedLabelPieceCount;
     private HudProfile cachedProfile;
     private HudStaticArt cachedStaticHudArt;
     private com.openggf.game.internal.HudLivesNumberProvider cachedNativeLivesNumbers;
@@ -360,6 +364,10 @@ public class HudRenderManager {
     public void invalidateCache() {
         lastAppliedLivesPaletteOverride = null;
         tileCacheValid = false;
+        if (cachedLabelPieceCount > 0) {
+            java.util.Arrays.fill(cachedLabelPieces, 0, cachedLabelPieceCount, null);
+            cachedLabelPieceCount = 0;
+        }
     }
 
     /**
@@ -526,10 +534,10 @@ public class HudRenderManager {
                 int livesDescBits = livesNumberPatternDesc.get();
                 int baseX = hudOrigin + camX;
                 if (matchesTileCache(activeProfile, hudDescBits, iconDescBits, livesDescBits,
-                        score, rawRings, displayedRings, lives, cacheFlags, timeKey)) {
+                        score, rawRings, displayedRings, lives, cacheFlags, timeKey, rows, levelGamestate)) {
                     graphicsManager.beginPatternBatch();
                     try {
-                        emitCachedTiles(baseX, camY, satActive);
+                        emitCachedTiles(baseX, camY, satActive, collectingSatFragments);
                     } finally {
                         graphicsManager.flushPatternBatch();
                     }
@@ -555,12 +563,13 @@ public class HudRenderManager {
                     }
                     recorded = true;
                 } finally {
+                    boolean finishedRecording = recordingTileCache;
                     recordingTileCache = false;
                     currentHudLayerIsCounter = false;
                     graphicsManager.flushPatternBatch();
-                    if (recorded) {
+                    if (recorded && finishedRecording) {
                         storeTileCacheKey(activeProfile, hudDescBits, iconDescBits, livesDescBits,
-                                score, rawRings, displayedRings, lives, cacheFlags, timeKey);
+                                score, rawRings, displayedRings, lives, cacheFlags, timeKey, rows, levelGamestate);
                     } else {
                         tileCacheValid = false;
                     }
@@ -620,7 +629,7 @@ public class HudRenderManager {
 
     private boolean matchesTileCache(HudProfile activeProfile, int hudDescBits, int iconDescBits, int livesDescBits,
                                      int score, int rawRings, int displayedRings, int lives,
-                                     int cacheFlags, long timeKey) {
+                                     int cacheFlags, long timeKey, List<HudRow> rows, LevelState levelGamestate) {
         return tileCacheValid
                 && cachedProfile == activeProfile
                 && cachedStaticHudArt == staticHudArt
@@ -640,12 +649,39 @@ public class HudRenderManager {
                 && cachedDisplayedRings == displayedRings
                 && cachedLives == lives
                 && cachedCacheFlags == cacheFlags
-                && cachedTimeKey == timeKey;
+                && cachedTimeKey == timeKey
+                && matchesLabelPieces(rows, levelGamestate);
+    }
+
+    private boolean matchesLabelPieces(List<HudRow> rows, LevelState levelGamestate) {
+        int rn = rows.size();
+        if (rn > cachedRowPieceCounts.length) return false;
+        int matched = 0;
+        int expected = cachedLabelPieceCount;
+        for (int r = 0; r < rn; r++) {
+            HudRow row = rows.get(r);
+            if (!row.visible()) {
+                if (cachedRowPieceCounts[r] != -1) return false;
+                continue;
+            }
+            SpriteMappingFrame frame = selectLabelFrame(row, levelGamestate, false);
+            List<com.openggf.level.render.SpriteMappingPiece> pieces = frame == null ? null : frame.pieces();
+            int pn = pieces == null ? -1 : pieces.size();
+            if (cachedRowPieceCounts[r] != pn) return false;
+            if (pn <= 0) continue;
+            if (matched + pn > expected) return false;
+            for (int p = 0; p < pn; p++) {
+                var current = pieces.get(p);
+                var prev = cachedLabelPieces[matched++];
+                if (current != prev && !Objects.equals(current, prev)) return false;
+            }
+        }
+        return matched == expected;
     }
 
     private void storeTileCacheKey(HudProfile activeProfile, int hudDescBits, int iconDescBits, int livesDescBits,
                                    int score, int rawRings, int displayedRings, int lives,
-                                   int cacheFlags, long timeKey) {
+                                   int cacheFlags, long timeKey, List<HudRow> rows, LevelState levelGamestate) {
         cachedProfile = activeProfile;
         cachedStaticHudArt = staticHudArt;
         cachedNativeLivesNumbers = nativeLivesNumbers;
@@ -665,10 +701,42 @@ public class HudRenderManager {
         cachedLives = lives;
         cachedCacheFlags = cacheFlags;
         cachedTimeKey = timeKey;
+        snapshotLabelPieces(rows, levelGamestate);
         tileCacheValid = true;
     }
 
-    private void emitCachedTiles(int baseX, int baseY, boolean satActive) {
+    private void snapshotLabelPieces(List<HudRow> rows, LevelState levelGamestate) {
+        int rn = rows.size();
+        if (rn > cachedRowPieceCounts.length) {
+            cachedRowPieceCounts = new int[Math.max(rn, cachedRowPieceCounts.length * 2)];
+        }
+        int count = 0;
+        for (int r = 0; r < rn; r++) {
+            HudRow row = rows.get(r);
+            if (!row.visible()) {
+                cachedRowPieceCounts[r] = -1;
+                continue;
+            }
+            SpriteMappingFrame frame = selectLabelFrame(row, levelGamestate, false);
+            List<com.openggf.level.render.SpriteMappingPiece> pieces = frame == null ? null : frame.pieces();
+            int pn = pieces == null ? -1 : pieces.size();
+            cachedRowPieceCounts[r] = pn;
+            if (pn <= 0) continue;
+            if (count + pn > cachedLabelPieces.length) {
+                cachedLabelPieces = java.util.Arrays.copyOf(cachedLabelPieces,
+                        Math.max(count + pn, cachedLabelPieces.length * 2));
+            }
+            for (int p = 0; p < pn; p++) {
+                cachedLabelPieces[count++] = pieces.get(p);
+            }
+        }
+        if (count < cachedLabelPieceCount) {
+            java.util.Arrays.fill(cachedLabelPieces, count, cachedLabelPieceCount, null);
+        }
+        cachedLabelPieceCount = count;
+    }
+
+    private void emitCachedTiles(int baseX, int baseY, boolean satActive, boolean groupedFragments) {
         boolean isCounter = false;
         try {
             if (satActive) {
@@ -684,10 +752,29 @@ public class HudRenderManager {
                     int patternId = cachedTilePatternId[i];
                     int w = (packed >>> 17) & 0xF;
                     int h = (packed >>> 21) & 0xF;
-                    satAccess.submitMappedPiece(baseX + cachedTileRelX[i], baseY + cachedTileRelY[i],
-                            w, h, patternId, patternId & 0x7FF,
-                            (packed >>> 13) & 3, (packed & 0x800) != 0, (packed & 0x1000) != 0,
-                            (packed & 0x8000) != 0, true, com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
+                    int x = baseX + cachedTileRelX[i];
+                    int y = baseY + cachedTileRelY[i];
+                    int palette = (packed >>> 13) & 3;
+                    boolean hFlip = (packed & 0x800) != 0;
+                    boolean vFlip = (packed & 0x1000) != 0;
+                    boolean priority = (packed & 0x8000) != 0;
+                    if (groupedFragments || (w == 1 && h == 1)) {
+                        satAccess.submitMappedPiece(x, y, w, h, patternId, patternId & 0x7FF,
+                                palette, hFlip, vFlip, priority, true, com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
+                    } else {
+                        // Outside native SAT groups each submission occupies a real SAT table slot,
+                        // so expand into one 1x1 entry per tile to preserve native 80-sprite admission.
+                        for (int sourceRow = 0; sourceRow < h; sourceRow++) {
+                            int drawRow = vFlip ? h - 1 - sourceRow : sourceRow;
+                            for (int sourceCol = 0; sourceCol < w; sourceCol++) {
+                                int drawCol = hFlip ? w - 1 - sourceCol : sourceCol;
+                                int tilePattern = patternId + sourceCol * h + sourceRow;
+                                satAccess.submitMappedPiece(x + drawCol * 8, y + drawRow * 8, 1, 1,
+                                        tilePattern, tilePattern & 0x7FF, palette, hFlip, vFlip, priority, true,
+                                        com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
+                            }
+                        }
+                    }
                 }
             } else {
                 for (int i = 0, n = cachedTileCount; i < n; i++) {
@@ -1013,11 +1100,11 @@ public class HudRenderManager {
         }
         int camX = camera.getXWithShake();
         int camY = camera.getYWithShake();
-        if (!characterLifeIcon && lifeIconPaletteLine == null
-                && (recordingTileCache || graphicsManager.isSpriteSatCollectionActive())) {
+        boolean satActive = graphicsManager.isSpriteSatCollectionActive();
+        boolean groupedFragments = satActive && collectingSatFragments;
+        if (!characterLifeIcon && lifeIconPaletteLine == null && (recordingTileCache || groupedFragments)) {
             int baseX = originX + hudOrigin + camX;
             int baseY = originY + camY;
-            boolean satActive = graphicsManager.isSpriteSatCollectionActive();
             if (satActive && satAccess == null) {
                 satAccess = com.openggf.graphics.SpriteSatInternalAccess.engine(graphicsManager);
             }
@@ -1045,9 +1132,20 @@ public class HudRenderManager {
                         recordCachedPiece(x, y, w, h, patternId, descBits, true);
                     }
                 }
-                if (satActive) {
+                if (groupedFragments) {
                     satAccess.submitMappedPiece(x, y, w, h, patternId, patternId & 0x7FF,
                             palette, hFlip, vFlip, priority, true, com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
+                } else if (satActive) {
+                    for (int sourceRow = 0; sourceRow < h; sourceRow++) {
+                        int drawRow = vFlip ? h - 1 - sourceRow : sourceRow;
+                        for (int sourceCol = 0; sourceCol < w; sourceCol++) {
+                            int drawCol = hFlip ? w - 1 - sourceCol : sourceCol;
+                            int tilePattern = patternId + sourceCol * h + sourceRow;
+                            satAccess.submitMappedPiece(x + drawCol * 8, y + drawRow * 8, 1, 1,
+                                    tilePattern, tilePattern & 0x7FF, palette, hFlip, vFlip, priority, true,
+                                    com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
+                        }
+                    }
                 } else {
                     int baseBits = (hFlip ? 0x800 : 0) | (vFlip ? 0x1000 : 0) | (palette << 13) | (priority ? 0x8000 : 0);
                     for (int sourceRow = 0; sourceRow < h; sourceRow++) {
@@ -1288,7 +1386,11 @@ public class HudRenderManager {
                 | (staticPiece ? 0x2000000 : 0);
     }
 
-    /** Emits a 1x2 column-major HUD digit or colon as one piece in SAT mode, or two 1x1 tiles directly. */
+    /**
+     * Emits a 1x2 column-major HUD digit or colon as one piece inside native SAT groups,
+     * or as two 1x1 entries outside native groups (preserving the 80-sprite SAT table cap)
+     * and in direct draw mode.
+     */
     private void renderSafeTallTile(int patternId, PatternDesc desc, int x, int y) {
         if (recordingTileCache) {
             int descBits = (desc.getPatternIndex() & 0x7FF)
@@ -1300,9 +1402,19 @@ public class HudRenderManager {
         }
         if (graphicsManager.isSpriteSatCollectionActive()) {
             if (satAccess == null) satAccess = com.openggf.graphics.SpriteSatInternalAccess.engine(graphicsManager);
-            satAccess.submitMappedPiece(x, y, 1, 2, patternId, patternId & 0x7FF, desc.getPaletteIndex(),
-                    desc.getHFlip(), desc.getVFlip(), desc.getPriority(), true,
-                    com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
+            int palette = desc.getPaletteIndex();
+            boolean hFlip = desc.getHFlip();
+            boolean vFlip = desc.getVFlip();
+            boolean priority = desc.getPriority();
+            if (collectingSatFragments) {
+                satAccess.submitMappedPiece(x, y, 1, 2, patternId, patternId & 0x7FF, palette,
+                        hFlip, vFlip, priority, true, com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
+            } else {
+                satAccess.submitMappedPiece(x, y, 1, 1, patternId, patternId & 0x7FF, palette,
+                        hFlip, vFlip, priority, true, com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
+                satAccess.submitMappedPiece(x, y + 8, 1, 1, patternId + 1, (patternId + 1) & 0x7FF, palette,
+                        hFlip, vFlip, priority, true, com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
+            }
         } else {
             graphicsManager.renderPatternWithId(patternId, desc, x, y);
             graphicsManager.renderPatternWithId(patternId + 1, desc, x, y + 8);
