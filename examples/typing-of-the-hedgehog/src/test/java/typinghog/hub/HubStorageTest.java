@@ -89,4 +89,26 @@ class HubStorageTest {
         assertEquals(latest, slot.take(() -> null));
         assertNull(slot.take(() -> null));
     }
+
+    @Test void firstLetterOfGoDoesNotMoveTheSelectedAct() throws Exception {
+        HubScene hub = hub();
+        var acts = new ActListScreen(LaunchIntent.Mode.ARCADE);
+        var words = new WordMenu(List.of(WordMenu.Item.of("Green Hill", "green hill"),
+                WordMenu.Item.of("Marble", "marble"), WordMenu.Item.of("GO", "go")));
+        words.setCursor(1);
+        set(acts, "cursor", 1);
+        set(acts, "words", words);
+        var row = Class.forName("typinghog.hub.ActListScreen$Row").getDeclaredConstructors()[0];
+        row.setAccessible(true);
+        set(acts, "rows", List.of(row.newInstance("s1", null), row.newInstance("s2", null)));
+        set(hub.controls, "ctx", context);
+        var cursor = ActListScreen.class.getDeclaredField("cursor");
+        cursor.setAccessible(true);
+        set(hub.controls, "typed", "g");
+        acts.update(hub);
+        assertEquals(1, cursor.getInt(acts));
+        set(hub.controls, "typed", "r");
+        acts.update(hub);
+        assertEquals(0, cursor.getInt(acts));
+    }
 }
