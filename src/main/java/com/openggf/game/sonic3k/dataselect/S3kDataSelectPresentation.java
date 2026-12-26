@@ -626,8 +626,11 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
                 deleteTargetRow = selectedRow;
                 deleteRobotnikState = DeleteRobotnikState.PROMPT_ANIMATING;
                 resetDeleteAnimationsForPrompt();
-                return true;
             }
+            // loc_D7EA (sonic3k.asm:17236-17260) and loc_D8C4 (sonic3k.asm:17313-17327)
+            // erase only after the prompt. An unreadable slot cannot show one,
+            // so consume the press here before the generic delete action.
+            return true;
         }
         return false;
     }

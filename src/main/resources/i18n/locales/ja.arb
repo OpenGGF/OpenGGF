@@ -7565,6 +7565,14 @@
       "reviewed": false
     }
   },
+  "mutator.menu.continue_unsaved": "設定を保存できませんでした。保存せずに続けますか？",
+  "@mutator.menu.continue_unsaved": {
+    "x-openggf": {
+      "sourceHash": "da9214fcc711c359a922e1b2b32832992a2c93c9cee0105720f4edf30f332a05",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": "保存に失敗しました。下書きは保持されています。再試行してください。",
   "@mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": {
     "x-openggf": {

@@ -51,16 +51,19 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         if(ctx.keyPressed(SceneKeys.M)){openMap();return;}
         if(ctx.keyPressed(SceneKeys.F1)){help("PLAY");return;}
         if(ctx.mouse().leftPressed()) {
-            if(ctx.mouse().over(ctx.width()-170,7,162,30)){screen="JOURNAL";journalPage=-1;return;}
-            if(ctx.mouse().over(8,210,212,14)) {
-                int mx=ctx.mouse().x();screen=mx<63?"INVENTORY":mx<115?"CRAFT":mx<174?"JOURNAL":"MAP";if(screen.equals("JOURNAL"))journalPage=-1;if(screen.equals("MAP"))openMap();return;
+            String panel=view.hudHit(ctx.mouse(),ctx.width());
+            if(panel!=null) {
+                screen=panel;
+                if(screen.equals("JOURNAL"))journalPage=-1;
+                if(screen.equals("MAP"))openMap();
+                return;
             }
         }
         for(int i=0;i<8;i++)if(ctx.keyPressed(SceneKeys.DIGIT_1+i))world.slot=i;
         if(ctx.keyPressed(SceneKeys.Q))world.slot=(world.slot+7)%8;
         if(ctx.keyPressed(SceneKeys.R))world.slot=(world.slot+1)%8;
         if(ctx.mouse().wheel()!=0)world.slot=Math.floorMod(world.slot-Integer.signum(ctx.mouse().wheel()),8);
-        if(ctx.mouse().leftPressed()&&ctx.mouse().over((ctx.width()-240)/2,181,240,28)) {
+        if(ctx.mouse().leftPressed()&&view.overBar(ctx.mouse(),ctx.width())) {
             world.slot=(ctx.mouse().x()-(ctx.width()-240)/2)/30;return;
         }
         int move=(ctx.buttonDown(SceneButtons.RIGHT)||ctx.keyDown(SceneKeys.D)?1:0)-(ctx.buttonDown(SceneButtons.LEFT)||ctx.keyDown(SceneKeys.A)?1:0);
@@ -83,7 +86,8 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         tx=Math.max(1,Math.min(world.width-2,tx));ty=Math.max(0,Math.min(world.height-3,ty));world.aimX=tx;world.aimY=ty;
         if(ctx.keyPressed(SceneKeys.E)||ctx.buttonPressed(SceneButtons.UP))interact(ctx,tx,ty);
         if(ctx.keyPressed(SceneKeys.H)&&world.heal())ctx.audio().playSfx(0x33);
-        boolean mouseWorld=ctx.mouse().inside()&&ctx.mouse().y()>32&&ctx.mouse().y()<180;
+        boolean mouseWorld=ctx.mouse().inside()&&ctx.mouse().y()>32&&ctx.mouse().y()<180
+                &&!view.overBar(ctx.mouse(),ctx.width())&&view.hudHit(ctx.mouse(),ctx.width())==null;
         if(ctx.buttonDown(SceneButtons.C)||ctx.keyDown(SceneKeys.F)||mouseWorld&&ctx.mouse().leftDown()) {
             if(world.use(tx,ty)){ctx.audio().playSfx(world.selected().weapon()?0x42:0x3D);}
         }else {world.mining=0;}
@@ -91,7 +95,10 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         if(world.hp<oldHp)ctx.audio().playSfx(0x37);
         if(world.kills>oldKills||world.quest>oldQuest)ctx.audio().playSfx(0x33);
         music(ctx,world.musicId());view.updateBackdrop(world);
-        if(saveTimer>=1800)save(ctx);
+        if(saveTimer>=1800) {
+            saveTimer=0; // A failed full-world save must also wait until the next interval.
+            save(ctx);
+        }
     }
     private void interact(SceneContext ctx,int tx,int ty) {
         boolean ok=world.interact(tx,ty);
@@ -107,11 +114,11 @@ public final class FrontierScene implements ModScene,DebuggableScene {
     private void titleInput(SceneContext ctx) {
         if(up(ctx))cursor=Math.floorMod(cursor-1,4);if(down(ctx))cursor=(cursor+1)%4;
         int picked=confirm(ctx)?cursor:-1;
-        for(int i=0;i<4;i++)if(ctx.mouse().over(ctx.width()/2-96,108+i*19,192,17)) {
+        for(int i=0;i<4;i++)if(view.titleHit(ctx.mouse(),ctx.width(),i)) {
             if(ctx.mouse().lastInputWasMouse())cursor=i;if(ctx.mouse().leftPressed())picked=i;
         }
         switch(picked) {
-            case 0 -> {if(saved!=null){world=saved;saved=null;debug=false;screen="PLAY";dirty=false;snapCamera(ctx);music(ctx,world.musicId());}else screen="NEW";}
+            case 0 -> {if(saved!=null){world=saved;saved=null;world.restoreBuriedShrines();debug=false;screen="PLAY";dirty=false;snapCamera(ctx);music(ctx,world.musicId());}else screen="NEW";}
             case 1 -> screen="NEW";
             case 2 -> help("TITLE");case 3 -> ctx.exitToMasterTitle();default -> { }
         }
@@ -123,7 +130,7 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         WorldSize[] sizes=WorldSize.values();
         worldSize=sizes[Math.floorMod(worldSize.ordinal()+change,sizes.length)];
         for(int i=0;i<sizes.length;i++)if(ctx.mouse().leftPressed()&&ctx.mouse().over(60,74+i*24,408,22))worldSize=sizes[i];
-        if(confirm(ctx)||ctx.mouse().leftPressed()&&ctx.mouse().over(ctx.width()/2-90,168,180,19))newWorld(ctx);
+        if(confirm(ctx)||ctx.mouse().leftPressed()&&view.beginHit(ctx.mouse(),ctx.width()))newWorld(ctx);
     }
     private void newWorld(SceneContext ctx) {
         world=new World(java.util.concurrent.ThreadLocalRandom.current().nextLong(),worldSize);screen="PLAY";
@@ -136,8 +143,10 @@ public final class FrontierScene implements ModScene,DebuggableScene {
             if(back(ctx)||ctx.buttonPressed(SceneButtons.START)||ctx.keyPressed(SceneKeys.P)){screen="PLAY";return;}
             if(up(ctx))cursor=Math.floorMod(cursor-1,8);if(down(ctx))cursor=(cursor+1)%8;
             int picked=confirm(ctx)?cursor:-1;
-            for(int i=0;i<8;i++)if(ctx.mouse().over(ctx.width()/2-100,47+i*17,200,15)) {
-                if(ctx.mouse().lastInputWasMouse())cursor=i;if(ctx.mouse().leftPressed())picked=i;
+            var mouse=ctx.mouse();
+            int row=mouse.inside()?view.pauseRow(mouse.x(),mouse.y(),ctx.width()):-1;
+            if(row>=0) {
+                if(mouse.lastInputWasMouse())cursor=row;if(mouse.leftPressed())picked=row;
             }
             switch(picked) {
                 case 0 -> screen="PLAY";case 1 -> screen="INVENTORY";case 2 -> screen="CRAFT";
@@ -165,9 +174,9 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         }else if(screen.equals("CRAFT")) {
             if(up(ctx)||ctx.mouse().wheel()>0)recipe=Math.floorMod(recipe-1,world.content.recipes.size());
             if(down(ctx)||ctx.mouse().wheel()<0)recipe=(recipe+1)%world.content.recipes.size();
-            int top=Math.max(0,Math.min(world.content.recipes.size()-10,recipe-4));
-            for(int i=0;i<10;i++)if(ctx.mouse().over(54,55+i*13,192,12)&&ctx.mouse().leftPressed())recipe=top+i;
-            if(confirm(ctx)||ctx.mouse().leftPressed()&&ctx.mouse().over(270,166,190,18)) {
+            String hit=view.workshopHit(ctx.mouse());
+            if(hit!=null&&!hit.equals("craft"))recipe=Integer.parseInt(hit);
+            if(confirm(ctx)||"craft".equals(hit)) {
                 if(world.craft(recipe)){dirty=true;ctx.audio().playSfx(0x33);}
             }
         }else if(screen.equals("INVENTORY")) {
@@ -176,11 +185,14 @@ public final class FrontierScene implements ModScene,DebuggableScene {
             if(right(ctx))inventoryCursor=(inventoryCursor+1)%n;
             if(up(ctx))inventoryCursor=Math.floorMod(inventoryCursor-8,n);
             if(down(ctx))inventoryCursor=(inventoryCursor+8)%n;
-            for(int i=0;i<n;i++)if(ctx.mouse().over(51+(i%8)*53,55+(i/8)*28,49,25)&&ctx.mouse().leftPressed())inventoryCursor=i;
+            if(ctx.mouse().inside()&&ctx.mouse().leftPressed()) {
+                int cell=view.inventoryCell(ctx.mouse().x(),ctx.mouse().y());
+                if(cell>=0)inventoryCursor=cell;
+            }
             for(int i=0;i<8;i++)if(ctx.keyPressed(SceneKeys.DIGIT_1+i))world.slot=i;
             if(ctx.keyPressed(SceneKeys.Q))world.slot=(world.slot+7)%8;if(ctx.keyPressed(SceneKeys.R))world.slot=(world.slot+1)%8;
             if(ctx.buttonPressed(SceneButtons.C))world.slot=(world.slot+1)%8;
-            if(ctx.buttonPressed(SceneButtons.A)||ctx.keyPressed(SceneKeys.ENTER)||ctx.mouse().leftPressed()&&ctx.mouse().over(260,182,208,16)) {
+            if(ctx.buttonPressed(SceneButtons.A)||ctx.keyPressed(SceneKeys.ENTER)||ctx.mouse().leftPressed()&&view.assignHit(ctx.mouse())) {
                 Content.Item item=Content.Item.values()[inventoryCursor];
                 if(world.count(item)>0){world.equip(item);dirty=true;ctx.audio().playSfx(0x33);}else world.say("notice.not_collected");
             }
