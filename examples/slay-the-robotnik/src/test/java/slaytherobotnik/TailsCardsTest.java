@@ -236,6 +236,21 @@ class TailsCardsTest {
     }
 
     @Test
+    void ringHeistPaysOnlyWhenItsOwnStrikeKills() {
+        for (int hp : List.of(1, 2)) {
+            TestDummy target = new TestDummy(hp, 0);
+            Combat c = tails().fight(target, new TestDummy(50, 0));
+            reset(c, 0);
+            c.gainEnergy(1);
+            assertTrue(c.playCard(Harness.give(c, "tails:super_tails"), null));
+            int before = c.run().rings();
+            assertTrue(c.playCard(Harness.give(c, "colorless:ring_heist"), target));
+            assertTrue(target.isDead());
+            assertEquals(before + (hp == 1 ? 0 : 20), c.run().rings());
+        }
+    }
+
+    @Test
     void lockOnDoublesAttackDamageOnTheNextTurnOnly() {
         TestDummy dummy = new TestDummy(100, 0);
         Combat c = tails().fight(dummy);

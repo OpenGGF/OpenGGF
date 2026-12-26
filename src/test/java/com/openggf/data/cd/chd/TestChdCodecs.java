@@ -16,6 +16,7 @@ import java.util.HexFormat;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -75,7 +76,7 @@ class TestChdCodecs {
 
     @ParameterizedTest
     @ValueSource(strings = {"cdfl", "cdlz", "cdzl", "cdzs"})
-    void aBatchRereadsOnlyOneIsolatedDecodeFailureOnce(String codec) throws IOException {
+    void aBatchRechecksEachFailedHunkAtMostOnce(String codec) throws IOException {
         byte[] image = Files.readAllBytes(Path.of("src/test/resources/cd/chd/mixed-" + codec + ".chd"));
         int first = SyntheticChd.firstHunkOffset(image);
         ByteBuffer header = ByteBuffer.wrap(image);
@@ -89,7 +90,10 @@ class TestChdCodecs {
         int badByte = codec.equals("cdfl") ? 9 : 1;
         var interrupt = new AtomicBoolean();
         var faults = new AtomicInteger();
+        var neighbourFaults = new AtomicInteger();
         var neighbourReads = new AtomicInteger();
+        var failedInput = new AtomicReference<byte[]>();
+        var caller = Thread.currentThread();
         var channel = mock(FileChannel.class);
         when(channel.read(any(ByteBuffer.class), anyLong())).thenAnswer(call -> {
             ByteBuffer buffer = call.getArgument(0);
@@ -98,9 +102,18 @@ class TestChdCodecs {
             buffer.put(image, at, length);
             if (at == first) {
                 if (interrupt.getAndSet(false)) throw new InterruptedIOException();
-                if (faults.getAndDecrement() > 0) buffer.put(badByte, (byte) (buffer.get(badByte) | 0x80));
+                if (faults.getAndDecrement() > 0) {
+                    failedInput.set(buffer.array());
+                    buffer.put(badByte, (byte) (buffer.get(badByte) | 0x80));
+                } else if (failedInput.get() != null) {
+                    assertSame(caller, Thread.currentThread(), "retry runs on the caller");
+                    assertNotSame(failedInput.getAndSet(null), buffer.array(), "retry uses a fresh input buffer");
+                }
             }
-            if (at > first && at < map) neighbourReads.incrementAndGet();
+            if (at > first && at < map) {
+                neighbourReads.incrementAndGet();
+                if (neighbourFaults.getAndDecrement() > 0) buffer.put(0, (byte) (buffer.get(0) ^ 1));
+            }
             return length;
         });
         var decoder = ChdHunkDecoder.open(channel, image.length, tags, hunkBytes, count, logical, map);
@@ -113,14 +126,30 @@ class TestChdCodecs {
             faults.set(3);
             var failed = assertThrows(ChdFormatException.class, () -> decoder.readMany(batch));
             assertTrue(failed.getMessage().startsWith("CHD hunk 0 (" + codec + "): "), failed.getMessage());
+            assertEquals(1, failed.getSuppressed().length, "retain the first failure");
+            assertInstanceOf(ChdFormatException.class, failed.getSuppressed()[0]);
             assertEquals(1, faults.get(), "one initial read and one retry");
             assertEquals(3, neighbourReads.get(), "a refusal still finishes the batch");
 
             faults.set(2);
             assertThrows(ChdFormatException.class, () -> decoder.readMany(new int[] {0, 0}));
-            assertEquals(0, faults.get(), "multiple failures get no retry");
+            assertEquals(0, faults.get(), "a hunk that already failed twice gets no third read");
             interrupt.set(true);
             assertThrows(InterruptedIOException.class, () -> decoder.readMany(batch));
+
+            // Two reads fail together, but the stored blocks are intact.
+            faults.set(1);
+            neighbourFaults.set(1);
+            int before = neighbourReads.get();
+            assertArrayEquals(expected, decoder.readMany(batch));
+            assertEquals(before + 2, neighbourReads.get());
+            assertEquals(-1, faults.get(), "one initial fault and one successful recheck");
+
+            // Two earlier format errors must not hide a later cancellation.
+            interrupt.set(true);
+            neighbourFaults.set(2);
+            assertThrows(InterruptedIOException.class, () -> decoder.readMany(new int[] {1, 1, 0}));
+            assertEquals(0, neighbourFaults.get(), "no retry after cancellation");
         } finally {
             decoder.close();
         }

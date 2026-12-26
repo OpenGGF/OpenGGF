@@ -37,7 +37,7 @@ class TestTimeAttackRuntime {
         assertEquals(-1, runtime.hudState().lastSplitDelta(), "the finish is one frame faster despite the slower checkpoint");
     }
     @Test
-    void failedAndRejectedBestWritesHaveVisibleHonestOutcomes(@TempDir Path root) throws Exception {
+    void damagedGhostIsArchivedAndFailedBestWritesRemainVisible(@TempDir Path root) throws Exception {
         Path rejectedRoot=root.resolve("rejected");
         java.nio.file.Files.createDirectories(rejectedRoot.resolve("s3k"));
         Path primary=rejectedRoot.resolve("s3k/0-0-sonic.ggfghost");
@@ -47,9 +47,8 @@ class TestTimeAttackRuntime {
         preserved.armForLaunch(new TimeAttackLaunchRequest("s3k",0,0,"sonic",java.util.List.of()));
         preserved.beginAttemptForTest("fp");
         preserved.tickForTest(0x08,false,true,-1,frame(10));
-        assertTrue(preserved.hudState().finished());assertFalse(preserved.hudState().newBest());
-        assertEquals("EXISTING RECORD PRESERVED",preserved.hudState().saveNotice());
-        assertArrayEquals(rejected,java.nio.file.Files.readAllBytes(primary));
+        assertTrue(preserved.hudState().finished());assertTrue(preserved.hudState().newBest());
+        assertArrayEquals(rejected,java.nio.file.Files.readAllBytes(TestGhostStore.archived(primary)));
 
         Path failedRoot=root.resolve("failed");java.nio.file.Files.createDirectories(failedRoot);
         java.nio.file.Files.write(failedRoot.resolve("s3k"),new byte[]{0});

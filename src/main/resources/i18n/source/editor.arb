@@ -4728,6 +4728,10 @@
   "@mutator.mutator_configuration_screen.saved_applies_to_your_next_new_game_1ysert0": {
     "description": "mutator_configuration_screen host UI: Saved. Applies to your next new game."
   },
+  "mutator.menu.continue_unsaved": "Couldn’t save settings. Continue without saving?",
+  "@mutator.menu.continue_unsaved": {
+    "description": "Shown when starting, resuming, restarting or leaving a game after a settings save fails."
+  },
   "mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": "Save failed. Draft kept; retry.",
   "@mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": {
     "description": "mutator_configuration_screen host UI: Save failed. Draft kept; retry."

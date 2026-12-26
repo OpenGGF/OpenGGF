@@ -74,6 +74,37 @@ class TestCdRobotGeneratorProgress {
     }
 
     @Test
+    void generatorShowsTheWreckWithoutLeavingTheArea() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            var runner = bootStage(boot, disc, CdStagePayload.R11B);
+            var sonic = GameServices.camera().getFocusedSprite();
+            var generator = approachGenerator(runner, sonic);
+            hit(runner, sonic, generator);
+            var requests = new java.util.ArrayList<Integer>();
+            GameServices.audio().setRequestObserver((kind, id) -> requests.add(id));
+            try {
+                runner.stepIdleFrames(1);
+                assertTrue(requests.contains(0x9E), "first scheduled explosion");
+                runner.stepIdleFrames(47);
+                assertEquals(6, generator.routine());
+                assertFalse(requests.contains(0xD9));
+                runner.stepIdleFrames(1);
+                assertEquals(0, generator.routine());
+                assertEquals(7, generator.mapFrame());
+                assertEquals(generator.getSpawn().y(), generator.getY());
+                runner.stepIdleFrames(1);
+                assertTrue(generator == liveGenerator(), "the same object reinitializes");
+                assertEquals(2, generator.routine());
+                assertWithered(generator);
+                assertEquals(1L, requests.stream().filter(id -> id == 0xD9).count());
+            } finally {
+                GameServices.audio().setRequestObserver(null);
+            }
+        }
+    }
+
+    @Test
     void allTimeStonesForceTheGoodFutureAtLevelStart() {
         var time = new CdTimeTravel(() -> false, () -> CdTimeTravel.ALL_TIME_STONES);
         time.levelStart(CdStagePayload.R11B);
