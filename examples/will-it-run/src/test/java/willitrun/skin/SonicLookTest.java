@@ -55,7 +55,8 @@ class SonicLookTest {
         @Override public Voice play(int sampleRate, short[] mono, float volume, float pan) { return null; }
         @Override public void song(Map<String, byte[]> smpsPackage) { song = "Doom's"; }
         @Override public void stopSong() { song = null; }
-        @Override public void songVolume(int percent) { }
+        int volume;
+        @Override public void songVolume(int percent) { volume = percent; }
         @Override public void effect(String game, int id) { effects.add(id); }
         @Override public void sample(int sampleRate, short[] mono, float volume) { }
         @Override public boolean song(String game, int id) {
@@ -95,6 +96,27 @@ class SonicLookTest {
             tics++;
         } while (plain.doom().game.demoPlayback);
         assertTrue(tics > 1000);
+    }
+
+    @Test void changingTheLookKeepsAPausedLevelSilent() {
+        FakeSounds sounds = new FakeSounds();
+        byte[] empty = {'I', 'W', 'A', 'D', 0, 0, 0, 0, 12, 0, 0, 0};
+        var doom = new willitrun.Doom(empty, Runs.resource("tables.bin"), Runs.resource("info.bin"), null);
+        doom.game.episode = doom.game.map = 1;
+        doom.sound = new willitrun.sound.DoomSound(doom, sounds);
+        doom.options.sonic = true;
+        SonicLook.install(doom, new FakePictures("s2"), sounds);
+        doom.sound.levelStarted();
+        doom.game.paused = true;
+        doom.sound.pause();
+        for (boolean sonic : new boolean[] {false, true}) {
+            doom.options.sonic = sonic;
+            doom.sound.update(null);
+            assertEquals(0, sounds.volume);
+        }
+        doom.game.paused = false;
+        doom.sound.resume();
+        assertTrue(sounds.volume > 0);
     }
 
     @Test void takingTheLookOffBringsDoomBackExactly() {

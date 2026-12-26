@@ -187,6 +187,7 @@ public final class SonicLook implements Renderer, Sound {
             on = sonic;
             if (on) romSong();
             else doomSong();
+            if (doom.game.paused) sound.pause();
         }
         wear(on && doom.game.state == Defs.GS_LEVEL && doom.game.level != null);
         sound.update(listener);
