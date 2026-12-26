@@ -255,6 +255,8 @@ class DefinitionsTest {
             enemy.setServices((ObjectServices) Proxy.newProxyInstance(getClass().getClassLoader(),
                     new Class<?>[]{ObjectServices.class}, (p, method, args) -> {
                         if (method.getName().equals("gameService") && args[0] == Definitions.class) return defs;
+                        if (method.getName().equals("findFloorSurface"))
+                            return new com.openggf.level.objects.TerrainSurface(false, 0, 0, 0);
                         if (method.getName().equals("spawnAuxiliary")) shots.incrementAndGet();
                         return method.getReturnType() == boolean.class ? false : null;
                     }));
