@@ -56,26 +56,30 @@ public final class Encounter {
 
     // ---- planning ------------------------------------------------------------------------------
 
-    /** A stand's waves: more and tougher badniks with each stand and with the difficulty. */
-    static Encounter stand(Course course, int standNumber) {
-        return stand(course, standNumber, List.of());
-    }
-
     /**
      * A fight: the stock badniks loaded when it began join first, where they stood, and the wave
      * that follows is shorter by as many (never below {@link #MIN_WAVE}).
      */
     static Encounter stand(Course course, int standNumber, List<LoadedBadnik> loaded) {
-        Encounter encounter = new Encounter(false, null);
         var intent = course.intent();
-        var castTable = course.assets().cast(intent.game());
+        return plan(intent, course.assets().cast(intent.game()), course.random(), standNumber, loaded);
+    }
+
+    static Encounter plan(LaunchIntent intent, Cast castTable, java.util.SplittableRandom random,
+                          int standNumber, List<LoadedBadnik> loaded) {
+        Encounter encounter = new Encounter(false, null);
+        // Entry and checkpoint retry both start Endless with its synthetic first wave.
+        if (intent.mode() == LaunchIntent.Mode.ENDLESS) {
+            encounter.endless = true;
+            standNumber = 1;
+            loaded = List.of();
+        }
         for (LoadedBadnik badnik : loaded) {
             Species species = castTable.nativeSpecies(badnik.className(), intent.zone(), intent.act());
             if (species != null) encounter.loaded.add(new LoadedArrival(badnik, species));
         }
         List<Species> cast = castTable.zone(intent.zone(), intent.act());
         if (cast.isEmpty()) return encounter;
-        var random = course.random();
         // Four or five fights an act: waves grow by one a fight (Normal: 7 to 11 badniks).
         int count = Math.max(MIN_WAVE, 4 + standNumber + intent.difficulty().tier - encounter.loaded.size());
         int gap = Math.max(26, (int) (80 / intent.difficulty().speed) - standNumber * 4);
@@ -99,13 +103,6 @@ public final class Encounter {
             encounter.pickupArrivals.add(new PickupArrival(80 + random.nextInt(span), Pickup.Kind.RESCUE, random.nextBoolean()));
         }
         encounter.pickupArrivals.sort(java.util.Comparator.comparingInt(PickupArrival::row));
-        return encounter;
-    }
-
-    /** Endless: one stand whose waves keep coming, faster and longer each time, until game over. */
-    static Encounter endless(Course course) {
-        Encounter encounter = stand(course, 1);
-        encounter.endless = true;
         return encounter;
     }
 

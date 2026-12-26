@@ -469,9 +469,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         }
         enter(boss ? Phase.BOSS : Phase.STAND);
         bossWalk = Walk.HELD;
-        encounter = boss ? Encounter.boss(this)
-                : intent.mode() == LaunchIntent.Mode.ENDLESS ? Encounter.endless(this)
-                : Encounter.stand(this, nextStand, standLoaded);
+        encounter = boss ? Encounter.boss(this) : Encounter.stand(this, nextStand, standLoaded);
         field.clear();
         hud.banner(boss ? msg("hud.banner.warning") : msg("hud.banner.fight", java.util.Map.of("number", nextStand)),
                 boss ? 0xFFFF4040 : 0xFFFFD000);
