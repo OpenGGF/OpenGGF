@@ -39,6 +39,7 @@ under the matching area heading; see the
 
 ## Modding and tools
 
-- **Level editor in the JAR downloads:** **Export playable campaign** and **Import art**
-  work again. The JARs left out classes that both need, so choosing either closed
-  the game.
+- **Level editor:** **Import art** works in every desktop download, and **Export
+  playable campaign** works in the JARs again. The JARs left out classes that both
+  need, so choosing either closed the game. The Windows, macOS and Linux programs
+  could export, but **Import art** always failed with an error.
