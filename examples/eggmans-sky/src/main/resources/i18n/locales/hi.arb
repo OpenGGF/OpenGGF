@@ -1805,7 +1805,7 @@
       "reviewed": false
     }
   },
-  "tech.hazard.info": "ख़तरे 25% धीमे घटाते हैं",
+  "tech.hazard.info": "ख़तरे 20% धीमे घटाते हैं",
   "@tech.hazard.info": {
     "x-openggf": {
       "sourceHash": "87f5fb7cdb1f81b17c5102eb5eb5a19a595e67962c53344f815216ec94ae6356",
@@ -1837,7 +1837,7 @@
       "reviewed": false
     }
   },
-  "tech.cooler.info": "लेज़र 30% धीमे गर्म होता है",
+  "tech.cooler.info": "लेज़र 22% धीमे गर्म होता है",
   "@tech.cooler.info": {
     "x-openggf": {
       "sourceHash": "7dcb1bcbce7668beb718e6422fa14c757f0ea8c2614438911632fc7b8f135179",

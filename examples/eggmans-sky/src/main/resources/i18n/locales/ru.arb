@@ -1805,7 +1805,7 @@
       "reviewed": false
     }
   },
-  "tech.hazard.info": "Угрозы истощают щит на 25% медленнее",
+  "tech.hazard.info": "Угрозы истощают щит на 20% медленнее",
   "@tech.hazard.info": {
     "x-openggf": {
       "sourceHash": "87f5fb7cdb1f81b17c5102eb5eb5a19a595e67962c53344f815216ec94ae6356",
@@ -1837,7 +1837,7 @@
       "reviewed": false
     }
   },
-  "tech.cooler.info": "Лазер греется на 30% медленнее",
+  "tech.cooler.info": "Лазер греется на 22% медленнее",
   "@tech.cooler.info": {
     "x-openggf": {
       "sourceHash": "7dcb1bcbce7668beb718e6422fa14c757f0ea8c2614438911632fc7b8f135179",

@@ -266,4 +266,27 @@ class GenerationTest {
         warp.invoke(map, g);
         assertEquals(1, g.player.cargo.count(eggsky.game.Catalog.WARP_CELL));
     }
+
+    @Test void firstTierDescriptionsMatchDrainAndHeatInPlay() throws Exception {
+        Game game = new ArtFixture().game();
+        game.usableBiomes = List.of(new eggsky.world.Biome("s3k", 0, 0, "Fixture",
+                eggsky.world.Biome.CLIMATE_HOT, eggsky.world.Biome.WEATHER_NONE, 1, 1, 1, false));
+        game.newExpedition(42, 1, null);
+        var s = resumeSurface(game);
+        int hazard = eggsky.game.Catalog.T_HAZARD;
+        int cooler = eggsky.game.Catalog.T_COOLER;
+        var beam = s.getClass().getDeclaredMethod("updateBeam", Game.class, game.in.getClass());
+        beam.setAccessible(true);
+        game.in.beam = true;
+        tickSurface(s, "updateVitals");
+        beam.invoke(s, game, game.in);
+        float drain = s.hazardDrain(), heat = s.heat;
+        assertTrue(drain > 0 && heat > 0);
+        game.player.tech[hazard] = game.player.tech[cooler] = 1;
+        s.heat = 0;
+        tickSurface(s, "updateVitals");
+        beam.invoke(s, game, game.in);
+        assertTrue(game.catalog.tech(hazard).info().contains(Math.round(100 * (1 - s.hazardDrain() / drain)) + "%"));
+        assertTrue(game.catalog.tech(cooler).info().contains(Math.round(100 * (1 - s.heat / heat)) + "%"));
+    }
 }

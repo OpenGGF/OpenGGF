@@ -1805,7 +1805,7 @@
       "reviewed": false
     }
   },
-  "tech.hazard.info": "Perigos drenam 25% mais devagar",
+  "tech.hazard.info": "Perigos drenam 20% mais devagar",
   "@tech.hazard.info": {
     "x-openggf": {
       "sourceHash": "87f5fb7cdb1f81b17c5102eb5eb5a19a595e67962c53344f815216ec94ae6356",
@@ -1837,7 +1837,7 @@
       "reviewed": false
     }
   },
-  "tech.cooler.info": "Laser aquece 30% mais devagar",
+  "tech.cooler.info": "Laser aquece 22% mais devagar",
   "@tech.cooler.info": {
     "x-openggf": {
       "sourceHash": "7dcb1bcbce7668beb718e6422fa14c757f0ea8c2614438911632fc7b8f135179",
