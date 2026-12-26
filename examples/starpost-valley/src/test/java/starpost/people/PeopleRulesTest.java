@@ -449,4 +449,25 @@ class PeopleRulesTest {
         assertNotNull(loaded);
         assertEquals(0, loaded.section(People.class).bond("tails").points);
     }
+
+    @Test void eventMailDeliversOnlyTheRemainderAfterAContinue() throws Exception {
+        var shell = starpost.scene.PersistenceTest.festivalShell();
+        var play = new starpost.scene.PlayScreen(shell);
+        var game = shell.game;
+        var system = PeopleSystem.of(play);
+        var screen = new EventScreen(system, null);
+        var start = EventScreen.class.getDeclaredMethod("start", starpost.scene.Shell.class, Step.class);
+        start.setAccessible(true);
+        for (int i = 0; i < game.inventory.size(); i++) game.inventory.set(i, "marble_chip", 999);
+        game.inventory.set(0, "marble_chip", 997);
+        start.invoke(screen, shell, new Step(Step.Op.GIVE, null, 6, 0, "marble_chip", null, null));
+        assertEquals(999, game.inventory.count(0));
+        assertTrue(shell.save());
+        Game resumed = shell.load();
+        assertNotNull(resumed);
+        var people = resumed.section(People.class);
+        var letter = people.mailbox().stream().map(id -> LetterScreen.resolve(system, id, resumed))
+                .filter(view -> "marble_chip".equals(view.item())).findFirst().orElseThrow();
+        assertEquals(4, letter.count());
+    }
 }
