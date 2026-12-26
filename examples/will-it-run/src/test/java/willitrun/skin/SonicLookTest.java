@@ -235,4 +235,11 @@ class SonicLookTest {
             assertTrue(sky.height() == 128 && sky.width() <= 1024 && Integer.bitCount(sky.width()) == 1, zone.name());
         }
     }
+
+    @Test void aFinalPostNeedsALengthByteUnlessItTerminatesTheColumn() {
+        byte[] picture = {1,0,1,0,0,0,0,0,12,0,0,0,0};
+        assertFalse(DoomPicture.valid(picture));
+        picture[12] = -1;
+        assertTrue(DoomPicture.valid(picture));
+    }
 }
