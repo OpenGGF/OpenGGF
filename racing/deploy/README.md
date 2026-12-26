@@ -297,6 +297,10 @@ at the release commit, then compute the fingerprint on a verified ROM:
 bin/racing-server fingerprint --version 0.8.0 /path/to/sonic1.gen
 ```
 
+Only a release reports the racing build: a dated version built from one unchanged
+Git commit. Any other build reports its own version and commit, so it cannot join:
+a development build, a build with local changes, or one made from a source archive.
+
 Rounds start on their own. Nobody in the room can start a round, change the
 ready rule or chat mode, invite or kick. A round starts once every player is
 ready (with up to 5 players; from 6 nobody needs to ready), or 30 seconds after

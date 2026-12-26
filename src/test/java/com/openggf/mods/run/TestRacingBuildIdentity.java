@@ -2,12 +2,15 @@ package com.openggf.mods.run;
 
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.version.AppVersion;
+import com.openggf.version.BuildIdentity;
 import org.junit.jupiter.api.Test;
 
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.constantpool.MemberRefEntry;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -27,11 +30,40 @@ class TestRacingBuildIdentity {
     private static final String OPERATOR_TOOL = "openggf/racing/server/tools/DeterminismFingerprintTool";
 
     @Test
-    void aDatedReleaseReportsTheRacingBuildAndAPrereleaseNamesItself() {
+    void everyPublicReleaseReportsTheRacingBuildItReportedWhenItShipped() {
+        // The identities recorded in the public JARs, desktop packages and Android APKs.
+        for (BuildIdentity released : List.of(
+                new BuildIdentity("0.8.20261225", "2cc400695", false),
+                new BuildIdentity("0.8.20261225", "64087e3f7", false),
+                new BuildIdentity("0.8.20261226", "9d1e7ffbe", false),
+                new BuildIdentity("0.8.20261226", "fa34e6c5a", false))) {
+            assertEquals("0.8.20261225", DeterminismFingerprint.racingBuild(released), released::toString);
+        }
+    }
+
+    @Test
+    void aBuildThatIsNotAReleaseNamesItself() {
+        Map<BuildIdentity, String> expected = Map.of(
+                // No version file, or one that could not be read.
+                new BuildIdentity("dev", "", false), "dev-unknown",
+                // A dated version set by hand on top of the last commit, or built without Git.
+                new BuildIdentity("0.8.20261226", "9d1e7ffbe", true), "0.8.20261226-9d1e7ffbe-dirty",
+                new BuildIdentity("0.8.20261226", "", false), "0.8.20261226-unknown",
+                new BuildIdentity("0.8.20261226", "", true), "0.8.20261226-unknown-dirty",
+                // A name with no release date.
+                new BuildIdentity("0.8.0", "9d1e7ffbe", false), "0.8.0-9d1e7ffbe",
+                new BuildIdentity("0.8.20261226-examples", "9d1e7ffbe", false), "0.8.20261226-examples-9d1e7ffbe",
+                new BuildIdentity("0.8.prerelease", "8a16273d4", false), "0.8.prerelease-8a16273d4",
+                new BuildIdentity("0.8.prerelease", "8a16273d4", true), "0.8.prerelease-8a16273d4-dirty",
+                new BuildIdentity("0.8.prerelease", "", false), "0.8.prerelease-unknown");
+        expected.forEach((build, name) -> assertEquals(name, DeterminismFingerprint.racingBuild(build)));
+    }
+
+    @Test
+    void thisEngineReportsWhatItWasCompiledAs() {
         assertTrue(DeterminismFingerprint.RACING_BUILD.matches("\\d+\\.\\d+\\.\\d{8}"));
-        String expected = AppVersion.identity().isPrerelease()
-                ? AppVersion.get() : DeterminismFingerprint.RACING_BUILD;
-        assertEquals(expected + ":afc7", DeterminismFingerprint.ofThisBuild(0xafc7).asString());
+        assertEquals(DeterminismFingerprint.racingBuild(AppVersion.engineBuild()) + ":afc7",
+                DeterminismFingerprint.ofThisBuild(0xafc7).asString());
     }
 
     @Test

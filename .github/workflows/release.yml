@@ -306,6 +306,14 @@ jobs:
         shell: bash
         run: mvn -Dmse=off package -Pnative -Dmaven.test.skip=true -Dnative.python=python -Dbundled.python=python -Dnative.stage=prepare -Dnative.macos.package.skip=true -B -Dopenggf.multiplayer.channel=master
 
+      # Official rooms admit only a release that records one unchanged commit.
+      - name: Check the recorded build identity
+        shell: bash
+        run: |
+          cat target/classes/version.properties
+          grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
+          grep -Eq '^app\.dirty=false' target/classes/version.properties
+
       - name: Build native image
         shell: bash
         # The free Mac runner took 79 minutes just to finish stage 7 of 8.
@@ -632,6 +640,14 @@ jobs:
         if: matrix.edition == 'all-mods'
         shell: bash
         run: mvn -Dmse=off package -Puniversal-jar,all-builtin-mods -DskipTests -B -Dopenggf.multiplayer.channel=master
+
+      # Official rooms admit only a release that records one unchanged commit.
+      - name: Check the recorded build identity
+        shell: bash
+        run: |
+          cat target/classes/version.properties
+          grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
+          grep -Eq '^app\.dirty=false' target/classes/version.properties
 
       - name: Smoke validate universal JVM jar
         shell: bash
