@@ -24,6 +24,7 @@ import java.util.List;
  */
 public final class SpriteSatMaskPostProcessor {
     private static final int MASK_TILE_WORD = 0x7C0;
+    private static final boolean VERIFY_FAST_PATH = Boolean.getBoolean("openggf.sat.verifyFastPath");
     private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
 
     private SpriteSatMaskPostProcessor() { }
@@ -117,6 +118,157 @@ public final class SpriteSatMaskPostProcessor {
         Scratch scratch = SCRATCH.get();
         scratch.processed.clear();
         if (entries == null || entries.isEmpty()) return scratch.processed;
+        if (tryFastPath(entries, spriteMaskEnabled, raster, scanlineLimits, scratch)) {
+            if (VERIFY_FAST_PATH) {
+                List<SpriteSatEntry> fastResult = new ArrayList<>(scratch.processed);
+                Scratch verifyScratch = new Scratch();
+                List<SpriteSatEntry> exactResult = processLogicalExact(
+                        entries, spriteMaskEnabled, raster, scanlineLimits, verifyScratch);
+                if (!fastResult.equals(exactResult)) {
+                    throw new AssertionError("SAT fast path diverged from exact path: fast="
+                            + fastResult.size() + " exact=" + exactResult.size());
+                }
+            }
+            return scratch.processed;
+        }
+        return processLogicalExact(entries, spriteMaskEnabled, raster, scanlineLimits, scratch);
+    }
+
+    /** Package-private exact scanline path, exposed for differential fast-path verification. */
+    static List<SpriteSatEntry> processLogicalExact(List<SpriteSatEntry> entries, boolean spriteMaskEnabled,
+                                                    LogicalViewport raster, boolean scanlineLimits) {
+        Scratch scratch = SCRATCH.get();
+        scratch.processed.clear();
+        if (entries == null || entries.isEmpty()) return scratch.processed;
+        return processLogicalExact(entries, spriteMaskEnabled, raster, scanlineLimits, scratch);
+    }
+
+    /**
+     * Proven zero-mask, zero-overflow fast path. Partitions raster lines into 8-pixel bands
+     * and checks an upper bound on every band's native sprite count and tile width. When no
+     * mask marker+companion exists, no admitted covering native entry has {@code rawX == 0},
+     * and (with limits active) every 8-pixel band stays strictly below the pixel cap and within
+     * the sprite-count cap, every admitted visible entry retains all its source columns on every
+     * covered scanline — proving output is identical to {@link #processLogicalExact}.
+     */
+    static boolean tryFastPath(List<SpriteSatEntry> entries, boolean spriteMaskEnabled,
+                               LogicalViewport raster, boolean scanlineLimits, Scratch scratch) {
+        int size = entries.size();
+        int height = raster.height();
+        int rasterX = raster.x();
+        int rasterY = raster.y();
+        int rasterWidth = raster.width();
+        int rasterRight = rasterX + rasterWidth;
+        int rasterBottom = rasterY + height;
+        int hardwareWidthTiles = raster.hardwareWidth() >>> 3;
+        int lineSprites = raster.lineSprites();
+        int tableSprites = raster.tableSprites();
+        int[] bandSprites = null;
+        int[] bandTiles = null;
+        if (scanlineLimits) {
+            int bandCount = (height + 7) >>> 3;
+            scratch.resetBands(bandCount);
+            bandSprites = scratch.bandSprites;
+            bandTiles = scratch.bandTiles;
+        }
+        int nativeEntries = 0;
+        boolean tableCapped = false;
+        for (int i = 0; i < size; i++) {
+            SpriteSatEntry entry = entries.get(i);
+            SpritePiece piece = entry.piece();
+            boolean ghost = entry.isGhost();
+            if (spriteMaskEnabled && !ghost && isMaskMarkerPiece(piece) && hasFollowingNonGhost(entries, i)) {
+                return false;
+            }
+            if (ghost) continue;
+            if (scanlineLimits && nativeEntries >= tableSprites) {
+                tableCapped = true;
+                continue;
+            }
+            nativeEntries++;
+            int from = clampRow((long) piece.y() - rasterY, height);
+            int to = Math.max(from, clampRow((long) piece.endYExclusive() - rasterY, height));
+            if (to <= from) continue;
+            int biasedX = piece.x() - rasterX + 128;
+            int rawX = rasterWidth <= 320 ? biasedX & 0x1FF : biasedX;
+            if (rawX == 0) return false;
+            if (scanlineLimits) {
+                int widthTiles = piece.widthTiles();
+                if (widthTiles >= hardwareWidthTiles) return false;
+                int firstBand = from >>> 3;
+                int lastBand = (to - 1) >>> 3;
+                for (int b = firstBand; b <= lastBand; b++) {
+                    if (++bandSprites[b] > lineSprites || (bandTiles[b] += widthTiles) >= hardwareWidthTiles) {
+                        return false;
+                    }
+                }
+            }
+        }
+        ArrayList<SpriteSatEntry> output = scratch.processed;
+        if (!tableCapped) {
+            for (int i = 0; i < size; i++) {
+                emitFastVisible(entries.get(i), rasterX, rasterY, rasterRight, rasterBottom, output);
+            }
+        } else {
+            int emittedNative = 0;
+            for (int i = 0; i < size; i++) {
+                SpriteSatEntry entry = entries.get(i);
+                if (entry.isGhost() || emittedNative++ < tableSprites) {
+                    emitFastVisible(entry, rasterX, rasterY, rasterRight, rasterBottom, output);
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Test helper: reports whether the fast-path proof accepts the given table. */
+    static boolean acceptsFastPathForTest(List<SpriteSatEntry> entries, boolean spriteMaskEnabled,
+                                          LogicalViewport raster, boolean scanlineLimits) {
+        if (entries == null || entries.isEmpty()) return true;
+        Scratch scratch = SCRATCH.get();
+        scratch.processed.clear();
+        return tryFastPath(entries, spriteMaskEnabled, raster, scanlineLimits, scratch);
+    }
+
+    private static void emitFastVisible(SpriteSatEntry entry, int rasterX, int rasterY, int rasterRight,
+                                        int rasterBottom, ArrayList<SpriteSatEntry> output) {
+        SpritePiece piece = entry.piece();
+        if (piece.endXExclusive() <= rasterX || piece.x() >= rasterRight) return;
+        int widthTiles = piece.widthTiles();
+        int colCountTiles = piece.colCountTiles();
+        if (widthTiles <= 0 || colCountTiles <= 0) return;
+        int naturalTop = Math.max(piece.y(), entry.visibleTopY());
+        int naturalBottom = Math.min(piece.endYExclusive(), entry.visibleBottomY());
+        int top = Math.max(naturalTop, rasterY);
+        int bottom = Math.min(naturalBottom, rasterBottom);
+        if (top >= bottom) return;
+        boolean wholeLines = top == naturalTop && bottom == naturalBottom;
+        if (entry.replayFragments() != null) {
+            int visibleTop = wholeLines ? entry.visibleTopY() : top;
+            int visibleBottom = wholeLines ? entry.visibleBottomY() : bottom;
+            appendReplayFragments(entry, piece.startColTile(), colCountTiles, visibleTop, visibleBottom, output);
+        } else if (wholeLines) {
+            output.add(entry);
+        } else {
+            output.add(entry.withVisibleScanlines(top, bottom));
+        }
+    }
+
+    private static boolean isMaskMarkerPiece(SpritePiece piece) {
+        return piece.rawTileWordLow11() == MASK_TILE_WORD && !piece.hFlip() && !piece.vFlip()
+                && !piece.piecePriority() && (piece.paletteIndex() & 3) == 0;
+    }
+
+    private static boolean hasFollowingNonGhost(List<SpriteSatEntry> entries, int index) {
+        for (int next = index + 1, size = entries.size(); next < size; next++) {
+            if (!entries.get(next).isGhost()) return true;
+        }
+        return false;
+    }
+
+    private static List<SpriteSatEntry> processLogicalExact(List<SpriteSatEntry> entries, boolean spriteMaskEnabled,
+                                                            LogicalViewport raster, boolean scanlineLimits,
+                                                            Scratch scratch) {
         int size = entries.size();
         scratch.reset(size);
         int firstMarker = -1;
@@ -366,6 +518,19 @@ public final class SpriteSatMaskPostProcessor {
         int[] rowOffsets = new int[0];
         int[] rowFill = new int[0];
         int[] bucket = new int[0];
+        // Fast-path 8-pixel band upper bounds.
+        int[] bandSprites = new int[0];
+        int[] bandTiles = new int[0];
+
+        void resetBands(int bandCount) {
+            if (bandSprites.length < bandCount) {
+                bandSprites = new int[bandCount];
+                bandTiles = new int[bandCount];
+            } else {
+                Arrays.fill(bandSprites, 0, bandCount, 0);
+                Arrays.fill(bandTiles, 0, bandCount, 0);
+            }
+        }
 
         void reset(int size) {
             if (order.length < size) {
