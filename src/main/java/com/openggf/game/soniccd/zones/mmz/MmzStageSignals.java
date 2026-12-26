@@ -48,6 +48,11 @@ public final class MmzStageSignals {
     private int bossFlags;
     private int bossStarted;
     private boolean bossDoorFlag;
+    private boolean whiteOut;
+
+    public void beginWhiteOut() { whiteOut = true; }
+
+    public boolean whiteOut() { return whiteOut; }
 
     /** {@code stage_layer}: 0 foreground, 1 the other layer. */
     public int stageLayer() { return stageLayer & 0xFF; }
@@ -100,11 +105,11 @@ public final class MmzStageSignals {
     /** Rewind copy of every signal. */
     public record Snapshot(int stageLayer, boolean shrunk, int discHold, boolean revolveHold,
                            java.util.Map<Integer, Integer> objectStates, int bossFlags, int bossStarted,
-                           boolean bossDoorFlag) { }
+                           boolean bossDoorFlag, boolean whiteOut) { }
 
     public Snapshot capture() {
         return new Snapshot(stageLayer, shrunk, discHold, revolveHold, java.util.Map.copyOf(objectStates),
-                bossFlags, bossStarted, bossDoorFlag);
+                bossFlags, bossStarted, bossDoorFlag, whiteOut);
     }
 
     public void restore(Snapshot s) {
@@ -117,6 +122,7 @@ public final class MmzStageSignals {
         bossFlags = s.bossFlags();
         bossStarted = s.bossStarted();
         bossDoorFlag = s.bossDoorFlag();
+        whiteOut = s.whiteOut();
     }
 
     /** The loaded Metallic Madness stage's signals, or {@code null} outside one. */
