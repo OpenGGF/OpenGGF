@@ -175,7 +175,7 @@ public final class Encounter {
             }
         }
         for (Pickup pickup : pickups) {
-            if (pickup.targetId == target) return pickup.x >= left && pickup.x <= right;
+            if (pickup.targetId == target) return pickup.visibleBetween(left, right);
         }
         return true;
     }

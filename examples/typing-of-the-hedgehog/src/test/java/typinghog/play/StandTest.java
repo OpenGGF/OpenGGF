@@ -62,4 +62,19 @@ class StandTest {
             stand.enemies().clear();
         }
     }
+
+    @Test void attractModeSeesAnAnimalInWorldPixels() throws Exception {
+        Course course = course(LaunchIntent.Mode.ARCADE);
+        var camera = new com.openggf.camera.Camera();
+        var type = com.openggf.level.objects.ObjectServices.class;
+        set(course, "activeServices", Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
+                (proxy, method, args) -> camera));
+        var stand = Encounter.stand(course, 1, List.of());
+        var animal = new Pickup(Pickup.Kind.RESCUE, typinghog.core.Prompt.of("hop", false, false), null, 1,
+                camera.getX() + camera.getWidth() - 8, 100, 0x180);
+        stand.pickups().add(animal);
+        assertTrue(stand.onScreen(course, 1));
+        animal.x += 256;
+        assertFalse(stand.onScreen(course, 1));
+    }
 }
