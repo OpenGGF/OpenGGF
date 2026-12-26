@@ -1,17 +1,27 @@
 package com.openggf.data.cd.chd;
 
+import com.openggf.data.cd.SyntheticChd;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Codec checks beyond the small CHD fixtures, against standard encoders run on generated input
@@ -61,6 +71,59 @@ class TestChdCodecs {
         corrupt[frames + 5000] ^= 0x04;
         assertThrows(ChdFormatException.class,
                 () -> new FlacDecoder().decode(corrupt, frames, corrupt.length - frames, new byte[out.length], out.length));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cdfl", "cdlz", "cdzl", "cdzs"})
+    void aBatchRereadsOnlyOneIsolatedDecodeFailureOnce(String codec) throws IOException {
+        byte[] image = Files.readAllBytes(Path.of("src/test/resources/cd/chd/mixed-" + codec + ".chd"));
+        int first = SyntheticChd.firstHunkOffset(image);
+        ByteBuffer header = ByteBuffer.wrap(image);
+        int hunkBytes = header.getInt(56);
+        long logical = header.getLong(32), map = header.getLong(40);
+        int count = Math.toIntExact((logical + hunkBytes - 1) / hunkBytes);
+        int[] tags = new int[4];
+        header.position(16).asIntBuffer().get(tags);
+
+        // Corrupt the FLAC residual method or the CD base-stream length in the read buffer alone.
+        int badByte = codec.equals("cdfl") ? 9 : 1;
+        var interrupt = new AtomicBoolean();
+        var faults = new AtomicInteger();
+        var neighbourReads = new AtomicInteger();
+        var channel = mock(FileChannel.class);
+        when(channel.read(any(ByteBuffer.class), anyLong())).thenAnswer(call -> {
+            ByteBuffer buffer = call.getArgument(0);
+            int at = Math.toIntExact(call.<Long>getArgument(1));
+            int length = buffer.remaining();
+            buffer.put(image, at, length);
+            if (at == first) {
+                if (interrupt.getAndSet(false)) throw new InterruptedIOException();
+                if (faults.getAndDecrement() > 0) buffer.put(badByte, (byte) (buffer.get(badByte) | 0x80));
+            }
+            if (at > first && at < map) neighbourReads.incrementAndGet();
+            return length;
+        });
+        var decoder = ChdHunkDecoder.open(channel, image.length, tags, hunkBytes, count, logical, map);
+        try {
+            int[] batch = {1, 0};
+            byte[][] expected = decoder.readMany(batch);
+            faults.set(1);
+            assertArrayEquals(expected, decoder.readMany(batch));
+            assertEquals(2, neighbourReads.get(), "a successful sibling is never read twice");
+            faults.set(3);
+            var failed = assertThrows(ChdFormatException.class, () -> decoder.readMany(batch));
+            assertTrue(failed.getMessage().startsWith("CHD hunk 0 (" + codec + "): "), failed.getMessage());
+            assertEquals(1, faults.get(), "one initial read and one retry");
+            assertEquals(3, neighbourReads.get(), "a refusal still finishes the batch");
+
+            faults.set(2);
+            assertThrows(ChdFormatException.class, () -> decoder.readMany(new int[] {0, 0}));
+            assertEquals(0, faults.get(), "multiple failures get no retry");
+            interrupt.set(true);
+            assertThrows(InterruptedIOException.class, () -> decoder.readMany(batch));
+        } finally {
+            decoder.close();
+        }
     }
 
     /** Random corruption must fail as a format error, never as an unchecked exception. */

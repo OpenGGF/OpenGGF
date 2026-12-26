@@ -172,6 +172,12 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
 
     @Override
     public void initialize() {
+        launchErrorMessage = null;
+        renderer.reset();
+        characterPortraits.clear();
+        characterLifeIcons.clear();
+        characterContinueIcons.clear();
+        cachedPortraitComposer = null;
         sessionController.reset();
         com.openggf.game.dataselect.NativeDataSelectLaunchFlow.loadAvailableTeams(sessionController,
                 config.getString(SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS));
@@ -370,6 +376,13 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
         characterPortraits.clear();
         characterLifeIcons.clear();
         characterContinueIcons.clear();
+        cachedPortraitComposer = null;
+        cachedPortraitFrames.clear();
+        cachedNoSavePortraitFrames.clear();
+        cachedObjectState = null;
+        cachedAnimBits = -1;
+        cachedEmeraldFrames = null;
+        cachedEmeraldSummaries = null;
         if (sessionController != null) {
             sessionController.reset();
         }

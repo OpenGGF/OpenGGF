@@ -107,6 +107,7 @@ public final class QqzObjectArt {
             vram.loadPlc(stage, stageEntry.plcLists(), TITLE_CARD_PLC);
             sectionVram.add(vram);
         }
+        art.useSections(sectionVram, this::section);
         CdAnimalArt.register(art,
                 QqzObjectCatalogue.offset(loaded, "animalBaseTiles"),
                 QqzObjectCatalogue.offset(loaded, "flyingAnimalMappings"),

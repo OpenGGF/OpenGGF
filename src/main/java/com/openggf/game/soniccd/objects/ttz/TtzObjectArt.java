@@ -188,6 +188,7 @@ public final class TtzObjectArt {
             vram.loadPlc(stage, stageEntry.plcLists(), TITLE_CARD_PLC);
             sectionVram.add(vram);
         }
+        art.useSections(sectionVram, this::section);
         for (var shape : ObjVerticalMoveBlock.Shape.values()) {
             add(art, shape.sheet, TtzObjectCatalogue.offset(loaded, shape.mappingColumn), ObjVerticalMoveBlock.TILE);
         }

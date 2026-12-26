@@ -29,7 +29,7 @@ import java.util.function.ToIntFunction;
  * card's end loads PLC 2 (Title Card/Main.asm:145-148) and each camera section loads its own list
  * (LoadSectionArt/UpdateSectionArt, Section Art Load.asm:7-48). A sheet is therefore a window into the
  * VRAM of the section the camera is in. Section k's VRAM is modelled as the level-start VRAM plus
- * section k's init list (Full list); the decode queue and the incremental update lists are not modelled
+ * the init lists (Full lists) of sections 0 to k; the decode queue and the incremental update lists are not modelled
  * (CdStageVram). Stages without sections (Section Art Load (Null).asm:7-10, Act 3) use PLC 2 alone.
  */
 public final class PpzObjectArt {
@@ -43,7 +43,7 @@ public final class PpzObjectArt {
             PPZ_TAGA_TAGA1 = "tagataga1", PPZ_TAGA_TAGA2 = "tagataga2",
             PPZ_COLLAPSE1 = "collapse1", PPZ_COLLAPSE2 = "collapse2", PPZ_COLLAPSE3 = "collapse3",
             PPZ_COLLAPSE4 = "collapse4", PPZ_WALL = "wall", PPZ_PLATFORM = "platform", PPZ_DISC = "disc", PPZ_SPRINGBOARD = "springboard",
-            PPZ_HOLE = "hole", PPZ_SWING = "swing", PPZ_BOULDER = "boulder", PPZ_GENERATOR = "generator";
+            PPZ_HOLE = "hole", PPZ_SWING = "swing", PPZ_BOULDER = "boulder";
     static final String AMY = "amy", HEART = "amyheart";
     /** ObjAmyRose_Init (Level/Palmtree Panic/Objects/Amy Rose/Main.asm:36-40). */
     static final int AMY_TILE = 0x2370;
@@ -123,16 +123,19 @@ public final class PpzObjectArt {
             }
             sectionBounds = bounds.stream().mapToInt(Integer::intValue).toArray();
             int init = entry.sectionRanges() + 4 * words;
+            // A list replaces its own tiles only: act 2 Past's PLC_Section4 has no Art_Swing for the two swings there,
+            // which draw what PLC_Section3 left (Level/Palmtree Panic/Graphics Lists (Act 2 Past).asm:141-189).
+            CdStageVram held = CdObjectArtProvider.loadVram(stage, loaded);
             for (int k = 0; k < words; k++) {
-                CdStageVram vram = CdObjectArtProvider.loadVram(stage, loaded);
-                vram.loadPlc(stage, stageEntry.plcLists(), stage.u16(init + k * 2));
-                sectionVram.add(vram);
+                held.loadPlc(stage, stageEntry.plcLists(), stage.u16(init + k * 2));
+                sectionVram.add(held.copy());
             }
         } else {
             CdStageVram vram = CdObjectArtProvider.loadVram(stage, loaded);
             vram.loadPlc(stage, stageEntry.plcLists(), TITLE_CARD_PLC);
             sectionVram.add(vram);
         }
+        art.useSections(sectionVram, this::ppzSection);
 
         CdAnimalArt.register(art,
                 PpzObjectCatalogue.o(loaded, "animalBaseTiles"),
@@ -144,14 +147,6 @@ public final class PpzObjectArt {
         // tiles with Art_Boulder. Use section VRAM, just like the other section-owned objects.
         for (int tile : art.objectTileIds(com.openggf.game.soniccd.objects.common.CommonObjectArt.TILE_ID_BOULDER)) {
             ppz(art, reader, PPZ_BOULDER, art.entry().offset("boulderMappings"), tile);
-        }
-        // Robot generator art is section-owned too (PLC_Cam5_Full,
-        // Level/Palmtree Panic/Data (Act 1 Present).asm:155-160).
-        int generatorTiles = art.entry().offset("robotGeneratorBaseTiles");
-        if (generatorTiles >= 0) {
-            ppz(art, reader, PPZ_GENERATOR, art.entry().offset("robotGeneratorMappings"),
-                    com.openggf.game.soniccd.objects.common.CommonObjectArt.robotGeneratorTile(
-                            stage, loaded, generatorTiles));
         }
         // PLC_Cam5_Full (Level/Palmtree Panic/Data (Act 1 Present).asm:155-160).
         ppz(art, reader, AMY, entry.amyMappings(), AMY_TILE);

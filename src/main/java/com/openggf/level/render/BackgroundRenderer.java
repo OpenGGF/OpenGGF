@@ -786,6 +786,10 @@ public class BackgroundRenderer {
     }
 
     private static void restoreFramebufferBindings(int drawFbo, int readFbo) {
+        if (drawFbo == readFbo) {
+            glBindFramebuffer(GL_FRAMEBUFFER, drawFbo);
+            return;
+        }
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFbo);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, readFbo);
     }

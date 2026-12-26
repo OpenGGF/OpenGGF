@@ -15,16 +15,21 @@ import com.openggf.mods.ModStateStore;
 import com.openggf.mods.ModType;
 import com.openggf.mods.SemanticVersion;
 import com.openggf.mods.VersionRange;
+import com.openggf.mods.catalogue.CatalogueFiles.Stamp;
 import com.openggf.mods.catalogue.ModCatalogue.Official;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
+import com.openggf.mods.marketplace.ModShelf.Failure;
+import com.openggf.mods.marketplace.ModShelf.ShelfException;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +51,10 @@ final class CatalogueStore {
     private final CatalogueVerifier verifier;
     private final ModStateStore preferences;
     private final CatalogueDevice device;
+    /** What this start found, so showing the shelf again does not read unchanged packages again. */
+    private final Map<Release, Found> found = new HashMap<>();
+
+    private record Found(Stamp stamp, ModCatalogEntry entry, boolean read) { }
 
     CatalogueStore(Path state, CatalogueVerifier verifier, CatalogueDevice device) {
         this.device = device;
@@ -122,24 +131,33 @@ final class CatalogueStore {
         return Map.copyOf(result);
     }
 
-    /** No root JAR enumeration here, including on prelinked hosts. Never accept a bare local pointer. */
-    List<ModCatalogEntry> scan(Set<String> reserved) throws IOException {
-        return scan(reserved, null);
+    Set<String> receipts() throws IOException {
+        var receipts = new HashSet<String>();
+        for (Copy copy : load().installed) receipts.add(copy.receipt);
+        return receipts;
     }
 
+    /**
+     * No root JAR enumeration here, including on prelinked hosts. Never accept a bare local pointer.
+     *
+     * @param activeIds the mods to read and check in full, or null for all. The rest are switched off,
+     *                  so they are only described from their signed receipt.
+     */
     List<ModCatalogEntry> scan(Set<String> reserved, Set<String> activeIds) throws IOException {
-        return check(reserved, activeIds).stream().map(Checked::entry).toList();
+        return check(reserved, activeIds, false).stream().map(Checked::entry).toList();
     }
 
     /** @param official the signed details from the installed copy's own proof, or null for data and invalid proofs */
     record Checked(Release release, Official official, ModCatalogEntry entry) { }
 
+    /** The results of the last scan, except for packages which changed or arrived since. */
     List<Checked> check(Set<String> reserved) throws IOException {
-        return check(reserved, null);
+        return check(reserved, null, true);
     }
 
-    private List<Checked> check(Set<String> reserved, Set<String> activeIds) throws IOException {
+    private List<Checked> check(Set<String> reserved, Set<String> activeIds, boolean browsing) throws IOException {
         var library = load();
+        found.keySet().retainAll(library.installed.stream().map(Copy::release).toList());
         if (library.installed.isEmpty()) return List.of();
         var floor = verifier.cached().index();
         var entries = new ArrayList<Checked>();
@@ -160,9 +178,16 @@ final class CatalogueStore {
                 ModCatalogEntry entry;
                 try {
                     if (reserved.contains(copy.release.id())) throw new IOException("Mod ID already in use");
-                    boolean eager = activeIds == null || activeIds.contains(copy.release.id());
-                    entry = eager ? inspect(copy, signed, floor, CataloguePack.Check.BOOT)
-                            : inspectDeferred(copy, signed, floor);
+                    boolean active = activeIds == null || activeIds.contains(copy.release.id());
+                    Path file = admit(copy, signed, floor);
+                    var stamp = Stamp.of(file);
+                    var known = found.get(copy.release);
+                    if (known != null && known.stamp.equals(stamp) && (known.read || browsing || !active)) entry = known.entry;
+                    else {
+                        entry = active ? read(copy, file) : describe(copy.release, file);
+                        if (!Thread.currentThread().isInterrupted())
+                            found.put(copy.release, new Found(stamp, entry, active));
+                    }
                 } catch (IOException | IllegalArgumentException invalid) {
                     entry = rejected(copy, invalid.getMessage());
                 }
@@ -172,21 +197,26 @@ final class CatalogueStore {
         return List.copyOf(entries);
     }
 
-    private ModDescriptor inspectDeferred(Copy copy, ModCatalogue signed, ModCatalogue floor) throws IOException {
-        Release release = copy.release;
-        if (floor.revokedSha256().contains(release.sha256())) throw new IOException("Package withdrawn");
-        if (!signed.releases().contains(release)) throw new IOException("Release missing from signed receipt");
-        if (!device.runs(signed, release)) throw new IOException("Waiting for a version for this copy of OpenGGF");
-        Path file = state.resolve(release.fileName());
-        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) != release.size())
-            throw new IOException("Installed package is missing or resized");
-        ModManifest manifest = new ModManifest(1, release.id(), release.name(),
-                SemanticVersion.parse(release.version()), release.authors(), release.description(),
-                VersionRange.parse(release.engineApiRange()), ModType.PATCH, release.baseGame(),
-                null, List.of(), Map.of(), Map.of(), null, OptionalInt.empty(),
-                ModCompositionMetadata.EMPTY, null);
-        // Never claim "no code" for an official code-store pack without inspecting the JAR.
-        return new ModDescriptor(file, manifest, release.sha256(), verifier.official(), List.of());
+    private ModCatalogEntry read(Copy copy, Path file) {
+        try {
+            checkFile(file, copy.release);
+            return validate(file, copy.release, CataloguePack.Check.BOOT, verifier.official());
+        } catch (IOException | IllegalArgumentException invalid) {
+            return rejected(copy, invalid.getMessage());
+        }
+    }
+
+    /**
+     * A switched-off mod, from the signed listing its package must match. Nothing can load from it:
+     * switching it on reloads the title, and that start reads and checks the package itself.
+     */
+    private ModDescriptor describe(Release release, Path file) {
+        boolean code = verifier.official();
+        var manifest = new ModManifest(1, release.id(), release.name(), SemanticVersion.parse(release.version()),
+                release.authors(), release.description(), VersionRange.parse(release.engineApiRange()), ModType.PATCH,
+                release.baseGame(), code ? "openggf.SwitchedOff" : null, List.of(), Map.of(), Map.of(), null,
+                OptionalInt.empty(), ModCompositionMetadata.EMPTY, null);
+        return new ModDescriptor(file, manifest, release.sha256(), code, List.of());
     }
 
     private InvalidModEntry rejected(Copy copy, String message) {
@@ -201,20 +231,24 @@ final class CatalogueStore {
         return proof.index();
     }
 
-    private ModDescriptor inspect(Copy copy, ModCatalogue signed, ModCatalogue floor, CataloguePack.Check check)
-            throws IOException {
+    /** Everything that can refuse a stored copy without reading it. */
+    private Path admit(Copy copy, ModCatalogue signed, ModCatalogue floor) throws IOException {
         Release release = copy.release;
         if (floor.revokedSha256().contains(release.sha256())) throw new IOException("Package withdrawn");
         if (!signed.releases().contains(release)) throw new IOException("Release missing from signed receipt");
         if (!device.runs(signed, release)) throw new IOException("Waiting for a version for this copy of OpenGGF");
         Path file = state.resolve(release.fileName());
-        checkFile(file, release);
-        return validate(file, release, check, verifier.official());
+        requireSize(file, release);
+        return file;
+    }
+
+    private static void requireSize(Path file, Release release) throws IOException {
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) != release.size())
+            throw new IOException("Installed package is missing or resized");
     }
 
     private static void checkFile(Path file, Release release) throws IOException {
-        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) != release.size())
-            throw new IOException("Installed package is missing or resized");
+        requireSize(file, release);
         try (var in = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             CatalogueFiles.copyPackage(in, OutputStream.nullOutputStream(), release);
         }
@@ -275,7 +309,7 @@ final class CatalogueStore {
         checkFile(pending, release);
         var created = new HashSet<Path>();
         try {
-            if (repair) Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            if (repair) replace(pending, target, System.getProperty("os.name", "").startsWith("Windows"));
             else if (Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) {
                 Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE);
                 created.add(target);
@@ -293,13 +327,27 @@ final class CatalogueStore {
         }
     }
 
+    /** The game itself runs from a private copy, but Windows refuses while any program has this file open. */
+    static void replace(Path pending, Path target, boolean windows) throws IOException {
+        try {
+            Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AccessDeniedException refused) {
+            // The pending file was just written beside it, so only the file itself can be refused.
+            if (!windows || !target.toFile().canWrite()) throw refused;
+            throw new ShelfException(Failure.BUSY, "Cannot replace " + target.getFileName()
+                    + " while another program has it open", 0, refused);
+        }
+    }
+
     void rollback(Release expected, Release previous, ModCatalogue floor) throws IOException {
         var before = load();
         expected(before, expected.id(), expected);
         var restore = before.find(expected.id(), before.previous);
         if (restore == null || !restore.release.equals(previous) || !updates(expected, previous))
             throw new IOException("No matching rollback available");
-        inspect(restore, proof(restore.receipt, floor), floor, CataloguePack.Check.INSTALL);
+        Path file = admit(restore, proof(restore.receipt, floor), floor);
+        checkFile(file, previous);
+        validate(file, previous, CataloguePack.Check.INSTALL, verifier.official());
         commit(verifier.official() ? null : expected.id(), before, before.replace(expected.id(), restore, null));
     }
 

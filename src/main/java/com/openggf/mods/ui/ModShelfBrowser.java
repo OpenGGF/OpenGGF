@@ -286,7 +286,8 @@ final class ModShelfBrowser implements AutoCloseable {
             case NOT_OFFICIAL, BAD_DOWNLOAD -> text("menu.mods.discover.invalid");
             case WITHDRAWN -> text("menu.mods.catalogue.withdrawnNote");
             case NOT_SUPPORTED -> text("mutator.menu.not_supported_here");
-            case BUSY, STORAGE, CHANGED, CANCELLED -> text("menu.mods.catalogue.retry");
+            case BUSY -> text("menu.mods.catalogue.inUse");
+            case STORAGE, CHANGED, CANCELLED -> text("menu.mods.catalogue.retry");
         };
     }
 

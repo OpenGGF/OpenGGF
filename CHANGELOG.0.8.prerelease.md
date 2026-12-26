@@ -17,8 +17,25 @@ under the matching area heading; see the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
+- **Sonic CD goal posts and robot generators:** they are drawn in every zone and
+  time period. Most stages left them invisible or drew them from the wrong tiles.
+  The same fix restores spikes, floating blocks, springs and the splashes around
+  water doors in the stages that lost them, the diagonal springs of Collision
+  Chaos, Quartz Quadrant, Stardust Speedway and Metallic Madness, and two swings
+  in Palmtree Panic act 2's past.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
+- **Sonic 3 & Knuckles save select:** opening save select a second time after
+  returning to the title screen keeps its normal colours instead of showing the
+  title screen's palette on the background and card frames.
+
+## Mods
+
+- **A mod that fails during play now says so.** When a mod's code fails and the
+  game turns the mod off, a crash report is saved in `crash-reports/` with the
+  mod's name, version, the game and zone, and where the mod's code failed. The
+  games menu then names the mod and the report's file. Each mod saves at most one
+  report per session. On desktop and Android.
 
 ## Android
 
@@ -43,6 +60,10 @@ under the matching area heading; see the
 
 ## Installation
 
+- Sonic CD retries a single bad block during a parallel CHD read. If the error
+  persists, the launch screen names the file, block and codec and points to
+  **Settings → Files**. In 0.8.20261226 it said **ROM NOT FOUND** even when it
+  had found the disc.
 - **Opening a JAR with an older Java version** now tells you which version
   opened it and offers a link to Java 25. This works with Java 8 to 24 for
   both the standard and all-mods JARs. The Windows launcher used to say only

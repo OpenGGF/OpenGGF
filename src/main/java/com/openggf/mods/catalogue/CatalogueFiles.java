@@ -15,12 +15,22 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /** Shared bounds for the static publisher, browser cache and package staging area. */
 public final class CatalogueFiles {
     private CatalogueFiles() { }
+
+    /** Tells an unchanged file from a replaced or edited one, without reading it. */
+    record Stamp(long size, FileTime modified, Object key) {
+        static Stamp of(Path file) throws IOException {
+            var info = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return new Stamp(info.isRegularFile() ? info.size() : -1, info.lastModifiedTime(), info.fileKey());
+        }
+    }
 
     static void requireSafePath(Path path) throws IOException {
         for (Path part = path; part != null; part = part.getParent()) {
