@@ -94,7 +94,9 @@ public final class LrzSpikeBallLauncherBallInstance extends AbstractObjectInstan
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         if (!inFlight) {
-            // loc_44954 is a bare Sprite_CheckDeleteTouch3: the ball sits, and still hurts.
+            // loc_44954 (sonic3k.asm:89977-89978) reaches the same
+            // Sprite_CheckDeleteTouch3 range check at rest and in flight.
+            coarseXCullViewport(motion.x);
             return;
         }
         // subq.b #1,anim_frame_timer(a0) / bpl.s loc_44934 (:89968-89969).
@@ -110,11 +112,13 @@ public final class LrzSpikeBallLauncherBallInstance extends AbstractObjectInstan
         // while the rest height is at or below the current one, unsigned.
         if (Integer.compareUnsigned(restY, motion.y) < 0) {
             motion.y = restY;
-            motion.ySub = 0;
+            // loc_44934 (sonic3k.asm:89968-89975) writes only the integer Y.
+            // The next launch starts with this flight's remaining fraction.
             mappingFrame = 0;
             inFlight = false;
         }
         updateDynamicSpawn(motion.x, motion.y);
+        coarseXCullViewport(motion.x);
     }
 
     /** ROM {@code $46(a0)}. */
