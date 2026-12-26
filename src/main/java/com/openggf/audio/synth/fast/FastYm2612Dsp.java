@@ -990,6 +990,13 @@ public final class FastYm2612Dsp implements FmDsp {
     /** Per channel, how many frames of the current {@link #renderFrames} call are already written. */
     private final int[] renderedFrames = new int[CHANNELS];
     private final int[] singleFrame = new int[CHANNELS];
+    /** Within a run, the slots whose envelope must be looked at on the next tick whatever its counter. */
+    private int unsettledSlots;
+    /** The other slots, by {@link #EG_SHIFT}: one can only step when that many low counter bits are 0. */
+    private final int[] slotsByShift = new int[EG_NEVER_STEPS + 1];
+    private final int[] settledShift = new int[24];
+    /** The {@link #slotsByShift} entry for envelopes that no tick can change. */
+    private static final int EG_NEVER_STEPS = 12;
 
     /**
      * Between register writes a channel's sound depends on the frame-wide state
@@ -1015,6 +1022,7 @@ public final class FastYm2612Dsp implements FmDsp {
             return;
         }
         Arrays.fill(renderedFrames, 0);
+        unsettledSlots = -1; // registers may have been written since the last run
         for (int frame = 0; frame < frames; frame++) {
             int admitted = scheduledMask[scalar[S_WRITE_PIPELINE_CURSOR]];
             if (admitted != 0) {
@@ -1024,6 +1032,7 @@ public final class FastYm2612Dsp implements FmDsp {
                     }
                 }
                 admitScheduledWrites();
+                unsettledSlots |= admitted;
             }
             advanceTimers();
             advanceLfo();
@@ -1076,14 +1085,19 @@ public final class FastYm2612Dsp implements FmDsp {
     /**
      * {@link #advanceEnvelopes} without SSG-EG. A step is heard one frame later by
      * OP2..4 than by OP1, so a channel that steps is rendered up to this frame
-     * first, then for this frame alone with the sampled envelopes.
+     * first, then for this frame alone with the sampled envelopes. A slot is only
+     * visited on ticks that can change its envelope or the level sampled from it.
      */
     private void advanceEnvelopesInRun(int frame, int[] out, int stride) {
         int counter = scalar[S_EG_COUNTER];
         int next = (counter + 1) & 0xFFF;
         scalar[S_EG_COUNTER] = next == 0 ? 1 : next;
         int active = scalar[S_EG_ACTIVE_MASK];
-        int remaining = active;
+        int due = unsettledSlots;
+        for (int shift = Integer.numberOfTrailingZeros(counter | 1 << (EG_NEVER_STEPS - 1)); shift >= 0; shift--) {
+            due |= slotsByShift[shift];
+        }
+        int remaining = active & due;
         int stepped = 0;
         while (remaining != 0) {
             int slot = Integer.numberOfTrailingZeros(remaining);
@@ -1106,11 +1120,14 @@ public final class FastYm2612Dsp implements FmDsp {
             }
             int rate = state == EG_ATTACK ? rateAttack[slot] : state == EG_DECAY ? rateDecay[slot]
                     : state == EG_SUSTAIN ? rateSustain[slot] : rateRelease[slot];
-            int shift = EG_SHIFT[rate];
-            if (rate == 0 || (counter & ((1 << shift) - 1)) != 0
+            boolean steps = rate != 0 && (state != EG_SUSTAIN || level != MAX_ATTENUATION);
+            int shift = steps ? EG_SHIFT[rate] : EG_NEVER_STEPS;
+            settle(slot, shift);
+            if (!steps || (counter & ((1 << shift) - 1)) != 0
                     || EG_INCREMENT[rate][(counter >> shift) & 7] == 0) {
                 continue;
             }
+            unsettledSlots |= 1 << slot; // the next tick samples the new level
             int channel = slot >> 2;
             if ((stepped & (1 << channel)) == 0) {
                 stepped |= 1 << channel;
@@ -1126,6 +1143,14 @@ public final class FastYm2612Dsp implements FmDsp {
             out[channel * stride + frame] = isSilent(channel * 4) ? silenceChannel(channel)
                     : soundChannel(channel, true, amHistory[0] << 1, amHistory[1] << 1);
         }
+    }
+
+    private void settle(int slot, int shift) {
+        int bit = 1 << slot;
+        unsettledSlots &= ~bit;
+        slotsByShift[settledShift[slot]] &= ~bit;
+        slotsByShift[shift] |= bit;
+        settledShift[slot] = shift;
     }
 
     private boolean isSilent(int base) {
