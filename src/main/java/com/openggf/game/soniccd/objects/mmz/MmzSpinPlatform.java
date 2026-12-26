@@ -162,7 +162,12 @@ public final class MmzSpinPlatform extends MmzObject
             if (objects == null) break;
             ObjectSpawn childSpawn = new ObjectSpawn(x + child[0], y + child[1], spawn.objectId(), spawn.subtype(), 0,
                     false, 0);
-            objects.addDynamicObject(new MmzSpinPlatform(childSpawn, this, 0).initChild());   // jsr SpawnObject
+            var part = new MmzSpinPlatform(childSpawn, this, 0).initChild();
+            objects.addDynamicObject(part);
+            if (part.getSlotIndex() < 0) {
+                setDestroyed(true);              // loc_20D21E / loc_20EE7A, timed platforms only.
+                return;
+            }
         }
     }
 

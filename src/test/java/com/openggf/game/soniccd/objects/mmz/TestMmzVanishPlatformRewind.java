@@ -40,6 +40,34 @@ class TestMmzVanishPlatformRewind {
     private static final int FRAMES = 300;
 
     @Test
+    void failedSecondSpawnDeletesTheParentAndTheFirstChildFollows() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            var payload = CdStagePayload.R81A;
+            boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
+                    SonicCdZoneRegistry.actIndex(payload));
+            var objects = GameServices.level().getObjectManager();
+            var sonic = GameServices.camera().getFocusedSprite();
+            var spawn = new ObjectSpawn(sonic.getCentreX(), sonic.getCentreY(), VANISH_ID, 2, 0, false, 0);
+            var timed = new MmzSpinPlatform(new ObjectSpawn(spawn.x(), spawn.y(), 0x2A, 0, 0, false, 0));
+            timed.setDebugPlacementSubtype2(1);
+            objects.addDynamicObject(timed);
+            var parent = new MmzVanishPlatform(spawn);
+            objects.addDynamicObject(parent);
+            objects.reserveAllButNFreeSlots(1);
+            parent.update(0, sonic);
+            assertTrue(parent.isDestroyed());
+            var parts = children(objects, spawn);
+            assertEquals(1, parts.size());
+            parts.getFirst().update(0, sonic);
+            assertTrue(parts.getFirst().isDestroyed());
+            objects.reserveAllButNFreeSlots(0);
+            timed.update(0, sonic);
+            assertTrue(timed.isDestroyed(), "timed platform needs its partner too");
+        }
+    }
+
+    @Test
     void childrenSurviveRepeatedDestructiveRestoreWhileRidden() throws Exception {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
              var boot = new HeadlessGameBoot(320, 224)) {

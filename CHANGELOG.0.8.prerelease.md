@@ -9,6 +9,14 @@ under the matching area heading; see the
 - **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
   the original goes into an archive beside the new record. Damaged or newer
   ghosts are also kept there so you can carry on saving best times.
+- **Sonic CD** now shows Amy waiting in Collision Chaos. She and Metal Sonic
+  turn as soon as you cross their path. Restarting the act after Metal
+  Sonic takes her no longer repeats the chase. The scenery stops cycling colours
+  as the final boss scene fades to white. The Tidal Tempest geyser also
+  sets its water colours when it appears.
+- **Sonic CD** leaves the wreck of a destroyed robot generator on screen
+  in the past. Broken monitors stay broken when you backtrack, and
+  passing a goal clears any time travel you had armed.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
@@ -36,9 +44,18 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles save select:** opening save select a second time after
   returning to the title screen keeps its normal colours instead of showing the
   title screen's palette on the background and card frames.
+- **Blue Spheres and Sonic 3 & Knuckles Competition menus in widescreen:**
+  the Blue Spheres menu and results screen, and the Sonic 3 & Knuckles
+  Competition menus and results screens, now centre their 4:3 picture inside
+  wide displays instead of stretching across the screen.
 
 ## Mods
 
+- **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
+  You can also return to the title after victory or defeat, and leave a Starpost
+  when your relics rule out every action. Losing your last HP in an event now
+  uses a spare life or ends the run. Shop discounts and combat bonuses apply
+  when their descriptions say they do.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the
   mod's name, version, the game and zone, and where the mod's code failed. The
@@ -54,6 +71,10 @@ under the matching area heading; see the
   interpolation off. Stock flags the extra processor cost of Accurate FM.
 - Allocate rewind audio samples when recording history starts. With rewind
   off, a 60-second history at 48 kHz saves about 11 MiB of sample storage.
+- Centre the Android main menu and fill the usable height inside display
+  cutouts and gesture bars, using the wide menu layout on wide screens even
+  when games are set to 4:3 or integer scaling. In-game integer scaling is
+  unchanged when selected.
 
 ## Multiplayer
 
