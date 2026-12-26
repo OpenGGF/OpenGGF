@@ -60,9 +60,31 @@ class FighterVoicesTest {
         assertTrue(loaded.allows("voice-knuckles-win"));
     }
 
+    @Test void unreadableLifetimeFilesSurviveExitAndRulesScreen() {
+        MemoryStorage storage = new MemoryStorage();
+        storage.files.put(Records.FILE, "matches=50\n");
+        storage.files.put(Settings.FILE, "fighterVoices=true\n");
+        var original = Map.copyOf(storage.files);
+        var records = new Records();
+        var settings = new Settings();
+        storage.unreadable = true;
+        records.load(storage);
+        settings.load(storage);
+        storage.unreadable = false;
+        records.add("matches", 1);
+        records.save(storage);
+        settings.save(storage);
+        assertEquals(original, storage.files);
+        records.load(storage);
+        records.add("matches", 1);
+        records.save(storage);
+        assertEquals("matches=51\n", storage.files.get(Records.FILE));
+    }
+
     private static final class MemoryStorage implements SceneStorage {
+        boolean unreadable;
         final Map<String, String> files = new HashMap<>();
-        @Override public Optional<String> read(String name) { return Optional.ofNullable(files.get(name)); }
+        @Override public Optional<String> read(String name) { return unreadable ? Optional.empty() : Optional.ofNullable(files.get(name)); }
         @Override public boolean write(String name, String text) { files.put(name, text); return true; }
         @Override public Optional<byte[]> readBytes(String name) { return Optional.empty(); }
         @Override public boolean writeBytes(String name, byte[] bytes) { return false; }
