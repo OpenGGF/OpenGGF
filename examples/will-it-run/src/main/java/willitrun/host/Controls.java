@@ -137,11 +137,7 @@ final class Controls {
 
     /** Cheats, save names and menu shortcuts go by the letter typed. */
     private static int doomKey(int code, int character) {
-        if (code >= SceneKeys.F1 && code <= SceneKeys.F10 && code != SceneKeys.F5) {
-            return Event.F1 + code - SceneKeys.F1;
-        }
         return switch (code) {
-            case SceneKeys.F11 -> 0x80 + 0x57;
             case SceneKeys.ENTER, SceneKeys.KP_ENTER -> Event.ENTER;
             case SceneKeys.ESCAPE -> Event.ESCAPE;
             case SceneKeys.TAB -> Event.TAB;

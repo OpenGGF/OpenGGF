@@ -41,7 +41,7 @@ under the matching area heading; see the
 ## Mods
 
 - **Three Islands** protects your party when Retry cannot read its save. Comparing gear preserves HP and EP, and battle effects last for their advertised turns.
-- **Will It Run** ignores save commands in demos and can save on the next map after taking a hit near the exit. Function keys work again and changing the look keeps paused games silent.
+- **Will It Run** ignores save commands in demos and can save on the next map after taking a hit near the exit. Changing the look keeps paused games silent.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the
