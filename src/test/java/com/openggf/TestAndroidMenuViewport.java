@@ -267,6 +267,100 @@ class TestAndroidMenuViewport {
         }
     }
 
+    @Test
+    void launchingFourByThreeGameFromWideMenuResetsProjectionWidthDuringLoadAndPauseSettingsSyncsImmediately()
+            throws Exception {
+        int fbW = 1600;
+        int fbH = 720;
+        HostWindow.Insets insets = new HostWindow.Insets(108, 96, 36, 34);
+
+        try (var gl = PresentationOffscreenTestContext.openConfigured(
+                320, 224, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
+            config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");
+            config.setConfigValue(SonicConfiguration.DISPLAY_SCALING, "INTEGER");
+            config.setConfigValue(SonicConfiguration.TITLE_SCREEN_ON_STARTUP, true);
+            config.resolveDisplayAspect();
+
+            GraphicsManager gm = new GraphicsManager();
+            gm.initHeadless();
+            RomManager roms = mock(RomManager.class);
+            RomDetectionService detector = mock(RomDetectionService.class);
+            var rom = mock(com.openggf.data.Rom.class);
+            when(rom.readAllBytes()).thenReturn(new byte[64]);
+            when(roms.getRom()).thenReturn(rom);
+
+            java.util.List<Integer> gmWidthDuringLoad = new java.util.ArrayList<>();
+            java.util.List<Integer> engineWidthDuringLoad = new java.util.ArrayList<>();
+            var titleProvider = mock(com.openggf.game.TitleScreenProvider.class);
+            var module = new com.openggf.game.patch.DelegatingGameModule(
+                    new com.openggf.game.sonic2.Sonic2GameModule(), "test:wide-hub-to-43") {
+                @Override public String requiredDisplayAspect() { return null; }
+                @Override public com.openggf.audio.GameAudioProfile getAudioProfile() { return null; }
+                @Override public com.openggf.game.TitleScreenProvider getTitleScreenProvider() { return titleProvider; }
+            };
+            when(detector.detectAndCreateModule(rom)).thenReturn(java.util.Optional.of(module));
+
+            EngineContext services = new EngineContext(
+                    config, gm, com.openggf.audio.AudioManagerInternalAccess.createDeviceFreePresentation(), roms,
+                    mock(PerformanceProfiler.class), mock(DebugOverlayManager.class),
+                    mock(PlaybackDebugManager.class), detector, mock(CrossGameFeatureProvider.class));
+            EngineServices.configure(services);
+            Engine engine = new Engine(services);
+            org.mockito.Mockito.doAnswer(inv -> {
+                gmWidthDuringLoad.add(gm.getProjectionWidth());
+                engineWidthDuringLoad.add((int) getDoubleField(engine, "projectionWidth"));
+                return null;
+            }).when(titleProvider).initialize();
+
+            HostWindow window = edgeToEdgeWindow(fbW, fbH, insets);
+            try {
+                setField(engine, "realWidth", 320.0);
+                setField(engine, "realHeight", 224.0);
+                setField(engine, "surfaceAvailable", true);
+                bindWindowAndMode(engine, window, fbW, fbH, GameMode.MASTER_TITLE_SCREEN);
+                invokeReshape(engine, fbW, fbH);
+
+                // Hub widened projection to 400 on 1600x720 even though gameplay is 4:3.
+                assertEquals(400, (int) getDoubleField(engine, "projectionWidth"));
+                assertEquals(400, gm.getProjectionWidth());
+
+                // Launch a 4:3 game whose requiredDisplayAspect() is null (applyRequiredDisplayAspect returns early).
+                engine.exitMasterTitleScreen("s2");
+
+                // Width must already be 320 DURING the launch load (before any prepareWindowPicture).
+                assertEquals(java.util.List.of(320), gmWidthDuringLoad,
+                        "GraphicsManager.getProjectionWidth() must be 320 during title/game load");
+                assertEquals(java.util.List.of(320), engineWidthDuringLoad,
+                        "Engine.projectionWidth must be 320 during title/game load");
+                assertEquals(320, gm.getProjectionWidth());
+                assertEquals(320, (int) getDoubleField(engine, "projectionWidth"));
+
+                // Pause settings open/close syncs safeMenuViewport and projectionWidth immediately.
+                engine.getGameLoop().setGameMode(GameMode.LEVEL);
+                var settings = mock(com.openggf.game.EngineSettingsScreen.class);
+                when(settings.consumeApplied()).thenReturn(false);
+                when(settings.consumeCloseRequested()).thenReturn(true);
+                setField(engine, "touchPauseSettings", settings);
+                Method sync = Engine.class.getDeclaredMethod("syncSafeMenuViewport");
+                sync.setAccessible(true);
+                sync.invoke(engine);
+                assertEquals(400, gm.getProjectionWidth(), "Opening pause settings widens to menu layout");
+                assertEquals(400, (int) getDoubleField(engine, "projectionWidth"));
+
+                Method updateTouchPause = Engine.class.getDeclaredMethod("updateTouchPause");
+                updateTouchPause.setAccessible(true);
+                updateTouchPause.invoke(engine);
+                assertNull(getObjectField(engine, "touchPauseSettings"));
+                assertEquals(320, gm.getProjectionWidth(),
+                        "Closing pause settings immediately restores 4:3 projection width before next draw");
+                assertEquals(320, (int) getDoubleField(engine, "projectionWidth"));
+            } finally {
+                gm.cleanup();
+            }
+        }
+    }
+
     private static EngineContext isolatedServices(SonicConfigurationService config, GraphicsManager gm) {
         return new EngineContext(
                 config,
@@ -319,6 +413,12 @@ class TestAndroidMenuViewport {
         Field field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);
         return field.getDouble(target);
+    }
+
+    private static Object getObjectField(Object target, String name) throws Exception {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(target);
     }
 
     private static int[] contentBoundingBox(RgbaImage image) {
