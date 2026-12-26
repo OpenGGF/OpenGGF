@@ -469,14 +469,16 @@ sample from the last second. This empirical 100th percentile covers every recent
 observed cost. The runtime returns the hold deadline to the existing polling loop.
 Input polling and device service continue. The next iteration swaps without
 reserving another service. The hold also leaves room for the longest swap wait in the
-measurement window, the longest device service in the last second, and the worst lateness in waking from any hold since the last host, focus or
+measurement window, the longest device service in the last second (once on entering the
+hold and once after the swap), and the worst lateness in waking from any hold since the last host, focus or
 boundary change. So each dropped picture needs a later wake than any before it, and
 one long stall can stop holds until the next such change. A picture that
 cannot fit them all before the next tick is shown at once. The swap reserve is checked
-again on waking: if a late wake has spent it, the picture is dropped and the next service
-starts on time. These reserves are measured, so a swap longer than any in the window can
-still run into the next service, and at an explicit rate that can cost one that an unheld
-picture would have kept. The longer wait then counts toward later holds.
+again on waking: if a late wake has spent it, the picture is dropped so that the swap cannot
+delay the next service. These reserves are measured, not guaranteed. A swap wait, device
+service or wake lateness beyond its observed reserve can still run into the next service,
+and at an explicit rate that can cost one that an unheld picture would have kept. The new
+value then counts toward later holds.
 A wake past the next tick services due input and audio before replacing the stale picture.
 Focus, capture, interpolation, screenshots, configuration, and boundary changes
 cancel a pending hold. Capture draws and recording are never held. Interpolation

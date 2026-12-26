@@ -96,7 +96,9 @@ final class SwapPacingPolicy {
         if (measurement().vrr() != VrrEngagement.ACTIVE) return now;
         long deadline = tickDeadline + workMarginNanos();
         // Never hold a service that is already late or spend the next tick's input/audio budget.
-        return now < deadline && swapFits(deadline + wakeMargin, nextTickDeadline) ? deadline : now;
+        // Entering a hold services the device once before it can resume; the swap is followed by another.
+        long resume = Math.max(deadline, now + deviceMarginNanos()) + wakeMargin;
+        return now < deadline && swapFits(resume, nextTickDeadline) ? deadline : now;
     }
 
     Measurement measurement() {

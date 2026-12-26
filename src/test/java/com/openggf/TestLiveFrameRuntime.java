@@ -1270,6 +1270,7 @@ class TestLiveFrameRuntime {
         int slowSwapTick = -1;
         long slowSwap, hostWork, deviceWork;
         final java.util.Map<Integer, Long> slowWork = new java.util.HashMap<>();
+        final java.util.Map<Integer, Long> slowDevice = new java.util.HashMap<>();
         PictureSelection modulePicture;
         Object boundary = "start";
         final List<Long> returns = new ArrayList<>();
@@ -1309,7 +1310,7 @@ class TestLiveFrameRuntime {
         public void swapInterval(int interval) { assertEquals(1, interval); }
         public void serviceDevice() {
             deviceServices++;
-            now += deviceWork;
+            now += deviceWork + slowDevice.getOrDefault(ticks, 0L);
         }
     }
 
@@ -1489,6 +1490,24 @@ class TestLiveFrameRuntime {
         host.slowWork.put(134, 15_900_000L);
         runUntil(runtime, last, 5 * SECOND);
         assertEquals((long) Math.ceil(134 * (double) SECOND / 60), host.ticksAt.get(133));
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+    }
+
+    @Test void aHoldLeavesRoomForTheDeviceServiceOnEnteringItToo() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 1_800_000;
+        // Seen once after a picture that is not held, so no late wake warns of it; then on both sides of a hold.
+        host.slowDevice.put(130, 2_000_000L);
+        host.slowDevice.put(133, 2_000_000L);
+        // With their draws, services 132 to 134 take 12.8, 12.7 and 29.5 ms: 133 could be held for only 0.1 ms.
+        host.slowWork.put(132, 10_500_000L);
+        host.slowWork.put(133, 11_900_000L);
+        host.slowWork.put(134, 27_200_000L);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runUntil(runtime, runtime.iterate(), 5 * SECOND);
+        assertTrue(host.deviceServices > host.ticks + 1, "light work is still held");
+        assertEquals((long) Math.ceil(134 * (double) SECOND / 60), host.ticksAt.get(133));
+        assertEquals(0, runtime.statistics().skippedPictures());
         assertEquals(0, runtime.statistics().discardedWallNanos());
     }
 
