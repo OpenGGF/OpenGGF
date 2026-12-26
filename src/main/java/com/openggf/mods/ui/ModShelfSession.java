@@ -63,11 +63,7 @@ final class ModShelfSession implements AutoCloseable {
         var result = page.update(input, input.touch(), dx, dy, accept, options, back);
         snapshot = page.snapshot();
         if (result == ModShelfBrowser.Result.IMPORT) {
-            try {
-                selection = Objects.requireNonNull(choose.get());
-            } catch (RuntimeException unavailable) {
-                page.importFailed();
-            }
+            selection = Objects.requireNonNull(choose.get());
         }
         return result;
     }
