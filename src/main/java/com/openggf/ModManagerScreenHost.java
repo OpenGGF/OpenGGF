@@ -16,6 +16,12 @@ import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.i18n.UiMessages;
 import com.openggf.mods.ui.ModManagerScreen;
 
+import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.platform.PickedModPackage;
+import com.openggf.game.MenuPathBrowser;
+
+import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,7 +37,11 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
 public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerView {
     private static final Logger LOG = Logger.getLogger(ModManagerScreenHost.class.getName());
     private ModManagerScreen screen;
-    private final PixelFont loadingFont;
+    private final PixelFont font;
+    private final ModShelf shelf;
+    private MenuPathBrowser picker;
+    private CompletableFuture<PickedModPackage> selection;
+    private boolean closed;
     private final Future<?> ready;
     private final Supplier<ModManagerScreen> screenBuilder;
     private String loadingError;
@@ -54,27 +64,58 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     }
 
     public ModManagerScreenHost(ModManagerScreen screen) {
+        this(screen, null, null);
+    }
+
+    ModManagerScreenHost(ModManagerScreen screen, PixelFont font, ModShelf shelf) {
         this.screen = Objects.requireNonNull(screen, "screen");
-        this.loadingFont = null;
+        this.font = font;
+        this.shelf = shelf;
+        connectShelf(screen);
         this.ready = null;
         this.screenBuilder = null;
     }
 
-    private ModManagerScreenHost(PixelFont loadingFont, Future<?> ready,
-                                 Supplier<ModManagerScreen> screenBuilder) {
+    private ModManagerScreenHost(PixelFont font, Future<?> ready,
+                                 Supplier<ModManagerScreen> screenBuilder, ModShelf shelf) {
         this.screen = null;
-        this.loadingFont = loadingFont;
+        this.shelf = shelf;
+        this.font = font;
         this.ready = Objects.requireNonNull(ready, "ready");
         this.screenBuilder = Objects.requireNonNull(screenBuilder, "screenBuilder");
     }
 
     static ModManagerScreenHost loading(PixelFont font, Future<?> ready,
-                                        Supplier<ModManagerScreen> screenBuilder) {
-        return new ModManagerScreenHost(font, ready, screenBuilder);
+                                        Supplier<ModManagerScreen> screenBuilder, ModShelf shelf) {
+        return new ModManagerScreenHost(font, ready, screenBuilder, shelf);
+    }
+
+    private void connectShelf(ModManagerScreen built) {
+        if (shelf != null) built.connectShelf(shelf, null, font, this::choosePackage);
+    }
+
+    private CompletableFuture<PickedModPackage> choosePackage() {
+        var platform = com.openggf.platform.PlatformRuntime.host();
+        if (platform != null) {
+            var nativePicker = platform.pickModPackage();
+            if (nativePicker != null) return nativePicker;
+        }
+        picker = new MenuPathBrowser(null, true, UiMessages.text("hub.ui.import_content"),
+                UiMessages.text("import.ui.browse_import_content"));
+        selection = new CompletableFuture<>();
+        return selection;
+    }
+
+    private void finishPicker(Path file) {
+        picker.cancel();
+        picker = null;
+        selection.complete(file == null ? null : () -> file);
+        selection = null;
+        screen.suppressInputUntilNeutral();
     }
 
     boolean isLoading() {
-        return screen == null && loadingError == null && ready != null;
+        return !closed && screen == null && loadingError == null && ready != null;
     }
 
     String loadingError() {
@@ -82,7 +123,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     }
 
     private void awaitAndPromote(boolean block) {
-        if (screen != null || loadingError != null || ready == null) return;
+        if (closed || loadingCloseRequested || screen != null || loadingError != null || ready == null) return;
         if (!block && !ready.isDone()) return;
         try {
             ready.get();
@@ -98,6 +139,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
             return;
         }
         ModManagerScreen built = Objects.requireNonNull(screenBuilder.get(), "mod manager screen");
+        connectShelf(built);
         if (pendingGameFilter != null) built.setGameFilter(pendingGameFilter);
         if (pendingCartridgeAvailability != null) built.setCartridgeAvailability(pendingCartridgeAvailability);
         if (pendingFocusInstalled != null) built.focusInstalled(pendingFocusInstalled);
@@ -114,6 +156,12 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         Objects.requireNonNull(input, "input");
         Pointer frame = pointer;
         pointer = Pointer.NONE;
+        if (picker != null) {
+            picker.update(input);
+            if (picker.cancelled()) finishPicker(null);
+            else if (picker.selected() != null) finishPicker(Path.of(picker.selected()));
+            return;
+        }
         promoteWhenReady();
         if (screen != null) {
             screen.update(menuInput(input, frame),
@@ -146,38 +194,45 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
 
     @Override
     public void pointer(int x, int y, boolean moved, boolean click, boolean backClick, int wheel) {
+        if (picker != null) {
+            picker.pointer(x, y, moved, click, backClick, wheel);
+            return;
+        }
         pointer = new Pointer(x, y, moved, click, backClick, wheel);
     }
 
     @Override public void render() {
         promoteWhenReady();
         if (screen != null) {
-            screen.render();
+            if (picker != null) picker.render(font, 320);
+            else screen.render();
             return;
         }
-        if (loadingFont == null) return;
-        loadingFont.beginMegaBatch();
+        if (font == null) return;
+        font.beginMegaBatch();
         try {
-            MenuChrome.page(loadingFont, W, UiMessages.text("menu.mods.ui.mod_manager_caps"), null, null);
-            MenuChrome.fill(loadingFont, 8, 52, W - 16, 120, MenuChrome.NAVY, .96f);
-            MenuChrome.outline(loadingFont, 8, 52, W - 16, 120, MenuChrome.EDGE, 1f, 1);
+            MenuChrome.page(font, W, UiMessages.text("menu.mods.ui.mod_manager_caps"), null, null);
+            MenuChrome.fill(font, 8, 52, W - 16, 120, MenuChrome.NAVY, .96f);
+            MenuChrome.outline(font, 8, 52, W - 16, 120, MenuChrome.EDGE, 1f, 1);
             String label = loadingError != null ? loadingError : UiMessages.text("menu.mods.catalogue.loading");
             float[] tone = loadingError != null ? MenuChrome.RED : MenuChrome.MUTED;
             int width = MenuChrome.compactWidth(label);
-            MenuChrome.compact(loadingFont, label, Math.max(16, (W - width) / 2), 104, tone);
-            MenuChrome.footer(loadingFont, W, null,
+            MenuChrome.compact(font, label, Math.max(16, (W - width) / 2), 104, tone);
+            MenuChrome.footer(font, W, null,
                     List.of(MenuChrome.hint(loadingBackLabel, UiMessages.text("menu.mods.ui.back"))),
                     loadingController, loadingTicks);
         } finally {
-            loadingFont.endMegaBatch();
+            font.endMegaBatch();
         }
     }
 
     @Override public void close() {
+        closed = true;
+        if (picker != null) finishPicker(null);
         if (screen != null) screen.close();
     }
-    @Override public boolean showingCover() { return screen != null && screen.showingCover(); }
-    @Override public Image screenshot() { return screen == null ? null : screen.screenshot(); }
+    @Override public boolean showingCover() { return picker == null && screen != null && screen.showingCover(); }
+    @Override public Image screenshot() { return picker != null || screen == null ? null : screen.screenshot(); }
     @Override public String reloadSelection() { return screen == null ? null : screen.reloadSelection(); }
     @Override public void focusInstalled(String id) {
         if (screen != null) screen.focusInstalled(id);

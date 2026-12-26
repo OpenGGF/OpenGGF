@@ -449,11 +449,12 @@ public final class ModSubsystem implements AutoCloseable {
         if (pendingEditor == null && !policy().mayScanAtBoot()) {
             throw new IllegalStateException("The disabled subsystem has no pending-state editor");
         }
+        ModShelf store = font != null && pendingEditor != null && pendingEditor.editable() ? shelf() : null;
         if (deferredManager == null) {
-            return new ModManagerScreenHost(buildManagerScreen(font));
+            return new ModManagerScreenHost(buildManagerScreen(font), font, store);
         }
         FutureTask<ModCatalog> ready = startManagerPreparation();
-        return ModManagerScreenHost.loading(font, ready, () -> buildManagerScreen(font));
+        return ModManagerScreenHost.loading(font, ready, () -> buildManagerScreen(font), store);
     }
 
     private synchronized ModManagerScreen buildManagerScreen(PixelFont font) {
