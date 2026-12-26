@@ -25,6 +25,8 @@ under the matching area heading; see the
   in Palmtree Panic act 2's past.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
+- **Stardust Speedway Act 3 in widescreen:** the background street lamps hold still
+  with the rest of the picture near the ends of the act. They used to slide.
 - **Sonic 3 & Knuckles save select:** opening save select a second time after
   returning to the title screen keeps its normal colours instead of showing the
   title screen's palette on the background and card frames.
