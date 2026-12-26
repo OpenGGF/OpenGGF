@@ -22,6 +22,10 @@ public final class TownBridge {
         play.awaitAct();   // the act, not the scene's own valley, is what shows here
         shell.goNow(play);
         switch (result.place()) {
+            case "dig" -> {
+                var spot = play.valleyDigAt(shell.game, result.returnX());
+                if (spot != null) spot.interact(shell, play);
+            }
             case "farm_gate" -> { play.returnToFarm(); play.chooseMusic(shell); shell.music.update(); }
             case "festival" -> FestivalSystem.forPlay(play).startAcceptedInvitation();
             case "heart_event" -> PeopleSystem.of(play).startHeartEvent(result.event());

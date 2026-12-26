@@ -91,4 +91,18 @@ class DigDeliveryTest {
         assertEquals(1, game.inventory.total("palm_coconut"));
         assertFalse(dig.live(game));
     }
+
+    @Test void theNativeTownReturnsToTheDigOnlyWithinReach() {
+        var shell = PersistenceTest.festivalShell();
+        Game game = shell.game;
+        game.flags.add(Museum.MISSING);
+        var play = new PlayScreen(shell);
+        game.inventory.set(0, null, 0);
+        game.inventory.set(1, null, 0);
+        for (int x : new int[]{0, DigSpots.CAP_X, DigSpots.CAP_X}) {
+            starpost.realtown.TownBridge.resume(shell, play, new starpost.realtown.TownSession.HandBack("dig", null, x, 0));
+            assertEquals(x == 0 ? 0 : 1, game.inventory.total(MuseumContent.CAP));
+            assertEquals(x == 0 ? 0 : 1, game.inventory.total("palm_coconut"));
+        }
+    }
 }

@@ -15,7 +15,7 @@ import starpost.scene.Shell;
  * the farm the dug plot is left tilled. The cap's spot holds the museum's Star Post Cap and a
  * coconut Hazel buried with it.
  */
-final class DigSpot implements Actor {
+public final class DigSpot implements Actor {
     private final MuseumSystem sys;
     private final String key;
     private final int view;
@@ -37,7 +37,7 @@ final class DigSpot implements Actor {
     }
 
     /** Whether it still glints: not dug today, its plot still open grass, the cap still buried. */
-    boolean live(Game game) {
+    public boolean live(Game game) {
         if (sys.museum.dugToday.contains(key)) {
             return false;
         }
