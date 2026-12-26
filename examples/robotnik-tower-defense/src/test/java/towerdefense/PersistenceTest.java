@@ -24,6 +24,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Portable regressions for the authored save and input boundary. */
 class PersistenceTest {
+    private static SceneContext click(int x, int y) throws Exception {
+        var create = SceneMouse.class.getDeclaredConstructors()[0];
+        create.setAccessible(true);
+        var mouse = create.newInstance(x, y, true, true, true, true, false, false, false, false, 0, true);
+        var base = context(new MemoryStorage());
+        return (SceneContext) Proxy.newProxyInstance(SceneContext.class.getClassLoader(),
+                new Class<?>[]{SceneContext.class}, (p, m, a) ->
+                        m.getName().equals("mouse") ? mouse : m.invoke(base, a));
+    }
+
+    @Test void visibleButtonEdgesAcceptClicks() throws Exception {
+        var scene = new TowerDefenseScene(new byte[0]);
+        call(scene, "newGame", context(new MemoryStorage()));
+        set(scene, "paused", true);
+        scene.update(click(117, 104));
+        assertFalse(scene.paused());
+        set(scene, "screen", "RESULT");
+        scene.update(click(55, 182));
+        assertEquals("BATTLE", scene.screen());
+    }
+
     @Test void failedTowerRecordWriteRetriesWithoutCountingTheCampaignTwice() throws Exception {
         for (boolean throwing : List.of(false, true)) {
             MemoryStorage storage = new MemoryStorage(); storage.failures = 1; storage.throwFailure = throwing;

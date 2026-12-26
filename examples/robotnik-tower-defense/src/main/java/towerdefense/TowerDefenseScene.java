@@ -55,7 +55,7 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
             case "RESULT" -> {
                 record(ctx);
                 if (back(ctx) || ctx.mouse().rightPressed()) title(ctx);
-                else if (accept(ctx) || ctx.mouse().leftPressed() && ctx.mouse().over(62, 177, 276, 13)) newGame(ctx);
+                else if (accept(ctx) || ctx.mouse().leftPressed() && ctx.mouse().over(46, 176, 308, 16)) newGame(ctx);
             }
             default -> throw new IllegalStateException("Unknown screen " + screen);
         }
@@ -118,8 +118,8 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
             if (down(ctx)) cursor = (cursor + 1) % 3;
             int picked = accept(ctx) ? cursor : -1;
             for (int i = 0; i < 3; i++) {
-                if (ctx.mouse().lastInputWasMouse() && ctx.mouse().over(124, 97 + i * 20, 152, 14)) cursor = i;
-                if (ctx.mouse().leftPressed() && ctx.mouse().over(124, 97 + i * 20, 152, 14)) picked = i;
+                if (ctx.mouse().lastInputWasMouse() && ctx.mouse().over(112, 97 + i * 20, 176, 15)) cursor = i;
+                if (ctx.mouse().leftPressed() && ctx.mouse().over(112, 97 + i * 20, 176, 15)) picked = i;
             }
             switch (picked) {
                 case 0 -> paused = false;
