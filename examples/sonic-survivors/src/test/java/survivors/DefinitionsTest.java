@@ -198,4 +198,41 @@ class DefinitionsTest {
         assertEquals(1, run.kills);
         assertEquals(0, run.elitesDefeated);
     }
+
+    @Test void pickerShowsTheLevelsGrantedAtTheSelectedStage() throws Exception {
+        var storage = (com.openggf.mods.ModStorage) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{com.openggf.mods.ModStorage.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "read" -> java.util.Optional.empty();
+                    case "list" -> List.of();
+                    default -> true;
+                });
+        var profile = new Profile(storage);
+        profile.unlocked = 7;
+        var messages = new com.openggf.mods.ModMessages() {
+            int levels;
+            public String languageTag() { return "en"; }
+            public String text(String id) { return id; }
+            public String text(String id, java.util.Map<String, ?> args) {
+                if (args.containsKey("levels")) levels = (int) args.get("levels");
+                return "STAGE";
+            }
+        };
+        var title = new SurvivorsTitle(null, () -> profile, messages);
+        var selected = SurvivorsTitle.class.getDeclaredField("selected");
+        selected.setAccessible(true);
+        var picker = SurvivorsTitle.class.getDeclaredMethod("drawPicker", com.openggf.mods.ui.PixelCanvas.class, int.class, float.class);
+        picker.setAccessible(true);
+        var canvas = new com.openggf.mods.ui.PixelCanvas() {
+            public int width() { return 320; }
+            public int height() { return 224; }
+            public void fill(int x, int y, int width, int height, int argb) { }
+        };
+        for (int stage : new int[]{0, 2, 7}) {
+            var run = new RunState();
+            run.begin(stage, profile, 17);
+            selected.setInt(title, stage);
+            picker.invoke(title, canvas, 320, 1f);
+            assertEquals(run.pendingLevels, messages.levels);
+        }
+    }
 }
