@@ -160,15 +160,18 @@ final class CatalogueStore {
         var library = load();
         found.keySet().retainAll(library.installed.stream().map(Copy::release).toList());
         if (library.installed.isEmpty()) return List.of();
-        var floor = verifier.cached().index();
+        // Without a list this build can read, nothing is known to be safe to run. The next refresh repairs it.
+        var last = verifier.last();
         var entries = new ArrayList<Checked>();
         // Read each shared proof once without retaining an entire catalogue per installation.
         var groups = new LinkedHashMap<String, List<Copy>>();
         for (Copy copy : library.installed)
             groups.computeIfAbsent(copy.receipt, ignored -> new ArrayList<>()).add(copy);
         for (var group : groups.entrySet()) {
-            ModCatalogue signed;
+            ModCatalogue signed, floor;
             try {
+                if (last == null) throw new IOException("No accepted catalogue");
+                floor = last.index();
                 signed = proof(group.getKey(), floor);
             } catch (IOException invalid) {
                 for (Copy copy : group.getValue())

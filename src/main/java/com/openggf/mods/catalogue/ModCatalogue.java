@@ -270,6 +270,23 @@ public record ModCatalogue(int formatVersion, long revision, String expires,
         return bytes;
     }
 
+    /** What a list can never take back, whatever else is in it. */
+    record Floor(long revision, Set<String> revokedSha256) { }
+
+    Floor floor() { return new Floor(revision, Set.copyOf(revokedSha256)); }
+
+    /** Only the floor, from a signed list whose other fields belong to another version of OpenGGF. */
+    static Floor floor(byte[] bytes) throws IOException {
+        try {
+            var tree = JSON.readTree(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString());
+            var revoked = JSON.treeToValue(tree.required("revokedSha256"), String[].class);
+            for (String hash : revoked) requireHash(hash);
+            return new Floor(JSON.treeToValue(tree.required("revision"), long.class), Set.of(revoked));
+        } catch (IllegalArgumentException | NullPointerException invalid) {
+            throw new IOException("Invalid catalogue", invalid);
+        }
+    }
+
     // Only the signature verifier accepts external bytes. Decode strictly as UTF-8, without encoding sniffing.
     static ModCatalogue decode(byte[] bytes) throws IOException {
         if (bytes.length > MAX_BYTES) throw new IOException("Catalogue exceeds the metadata byte limit");

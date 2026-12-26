@@ -16,7 +16,6 @@ import java.net.SocketTimeoutException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -199,22 +198,22 @@ public final class CatalogueShelf implements ModShelf {
     }
 
     private List<Entry> entries(CatalogueClient client, CatalogueClient.Shelf shelf) throws IOException {
-        Map<String, Checked> checked = new HashMap<>();
-        for (Checked item : client.check()) checked.put(item.release().id(), item);
+        Map<String, Checked> checked = CatalogueClient.byId(client.check());
         Set<String> claimed = client.claimed();
         var ids = new ArrayList<String>();
         if (shelf.index() != null) shelf.index().releases().forEach(item -> ids.add(item.id()));
         for (String id : shelf.installed().keySet()) if (!ids.contains(id)) ids.add(id);
         var entries = new ArrayList<Entry>();
         for (String id : ids) {
-            Entry entry = entry(client, shelf, id, checked.get(id), claimed.contains(id));
+            Entry entry = entry(client, shelf, id, checked, claimed.contains(id));
             if (entry != null) entries.add(entry);
         }
         return entries;
     }
 
-    private Entry entry(CatalogueClient client, CatalogueClient.Shelf shelf, String id, Checked checked, boolean claimed)
-            throws IOException {
+    private Entry entry(CatalogueClient client, CatalogueClient.Shelf shelf, String id, Map<String, Checked> installed,
+                        boolean claimed) throws IOException {
+        Checked checked = installed.get(id);
         boolean code = client == official;
         Release listed = shelf.index() == null ? null : shelf.index().release(id);
         var have = shelf.installed().get(id);
@@ -233,7 +232,7 @@ public final class CatalogueShelf implements ModShelf {
                 blocked = State.NOT_ON_THIS_DEVICE;
                 needs = details.unavailable().get(client.device().platform());
             } else if (client.device().runs(shelf.index(), listed)) {
-                String missing = client.missing(details, shelf.index(), shelf.installed());
+                String missing = client.missing(details, shelf.index(), installed);
                 if (missing == null) offered = version(listed);
                 else {
                     blocked = State.NEEDS_MOD;

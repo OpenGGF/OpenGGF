@@ -721,4 +721,99 @@ class TestCatalogueShelf {
                 "Tampered official code pack must never enter the effective catalog or load classes");
         assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
     }
+
+    /** "a" needs "b", which is installed and needs "c". */
+    private Entry chain(int revision, boolean withC) throws Exception {
+        return withC ? firstOf(revision, "a: b", "b: c", "c:") : firstOf(revision, "a: b", "b: c");
+    }
+
+    @Test void anInstalledModCountsOnlyWhileWhatItNeedsDoesToo() throws Exception {
+        chain(1, true);
+        shelf.install(named(shelf.current(), "b"), new Transfer());
+        assertEquals(State.AVAILABLE, named(shelf.current(), "a").state(), "c is on offer");
+        Entry a = chain(2, false);
+        assertEquals(State.NEEDS_MOD, a.state());
+        assertEquals("c 1.0.0", a.needs(), "the mod which is really missing");
+
+        Package c = pack("c", 1, "s3k", Kind.GAME, "");
+        chain(3, true);
+        shelf.install(named(shelf.current(), "c"), new Transfer());
+        assertEquals(State.AVAILABLE, chain(4, false).state(), "installed is enough");
+        Path jar = state.resolve(c.release().fileName());
+        Files.write(jar, new byte[1]);
+        assertEquals(State.NEEDS_MOD, named(shelf.current(), "a").state(), "damaged, with nothing to repair it");
+        assertEquals(State.AVAILABLE, chain(5, true).state(), "damaged, but on offer again");
+        Files.write(jar, c.jar());
+        assertEquals(State.AVAILABLE, chain(6, false).state());
+
+        var needs = Map.of("b", "1.0.0");
+        Package first = pack("a", 1, "s3k", Kind.GAME, "", "[{id: b, versionRange: \">=1.0.0\"}]");
+        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, 7, now.plusSeconds(3600).toString(),
+                List.of(first.release()), List.of(c.release().sha256()), List.of(),
+                List.of(official(first.release(), code, ENGINE, Map.of(), needs, ""))).encode();
+        feed.put("catalogue.json", json);
+        feed.put("catalogue.sig", sign(list, json));
+        Entry blocked = named(shelf.refresh(new Transfer()), "a");
+        assertEquals(State.NEEDS_MOD, blocked.state(), "c was withdrawn");
+        var refused = assertThrows(ShelfException.class,
+                () -> client(now, BUILD, "java", Set.of(), this::open).install(first.release(), null));
+        assertEquals("Sample 1.0.0", refused.needs());
+    }
+
+    @Test void aListInAFormThisBuildCannotReadStillKeepsItsWithdrawals() throws Exception {
+        installFirst();
+        String gone = "a".repeat(64);
+        // Signed with the same key by a build which knew other fields.
+        byte[] other = ("{\"formatVersion\":3,\"revision\":5,\"expires\":\"2026-12-27T00:00:00Z\",\"releases\":[{\"old\":1}],"
+                + "\"revokedSha256\":[\"" + gone + "\"],\"listings\":[],\"official\":[{\"old\":1}]}").getBytes(StandardCharsets.UTF_8);
+        Path saved = state.resolve("last-accepted");
+        byte[] unreadable = new byte[64 + other.length];
+        System.arraycopy(sign(list, other), 0, unreadable, 0, 64);
+        System.arraycopy(other, 0, unreadable, 64, other.length);
+        Files.write(saved, unreadable);
+        shelf = shelf(now, BUILD, "java", Set.of());
+        assertTrue(shelf.current().entries().isEmpty(), "offline, the store still opens");
+        assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst(), "and nothing runs unchecked");
+
+        publish(4, first, List.of(gone));
+        assertTrue(shelf.refresh(new Transfer()).offline(), "an older list");
+        publish(6, first, List.of());
+        assertTrue(shelf.refresh(new Transfer()).offline(), "a withdrawal went missing");
+        assertArrayEquals(unreadable, Files.readAllBytes(saved));
+        publish(5, first, List.of(gone));
+        assertEquals(State.INSTALLED, only(shelf.refresh(new Transfer())).state());
+
+        unreadable[70] ^= 1; // Not what our key signed, so what it withdrew is unknown.
+        Files.write(saved, unreadable);
+        fails(Failure.STORAGE, () -> shelf.refresh(new Transfer()));
+    }
+
+    @Test void whatHappensToTheListDuringADownloadIsNotADamagedDownload() throws Exception {
+        for (var change : Map.of(Failure.WITHDRAWN, 1, Failure.CHANGED, 2, Failure.LIST_EXPIRED, 3).entrySet()) {
+            Files.deleteIfExists(state.resolve("last-accepted"));
+            publish(1, first, List.of());
+            Entry offer = only(shelf.refresh(new Transfer()));
+            var clock = new java.util.concurrent.atomic.AtomicReference<>(now);
+            var moving = new Clock() {
+                @Override public Instant instant() { return clock.get(); }
+                @Override public java.time.ZoneId getZone() { return ZoneOffset.UTC; }
+                @Override public Clock withZone(java.time.ZoneId zone) { return this; }
+            };
+            var codeKeys = CatalogueVerifier.ed25519(code.getPublic());
+            var changing = new CatalogueShelf(new CatalogueClient(state, (name, limit) -> {
+                if (name.startsWith("packages/")) try {
+                    byte[] jar = feed.get(name);
+                    if (change.getValue() == 3) clock.set(now.plusSeconds(7200));
+                    else {
+                        publish(2, null, change.getValue() == 1 ? List.of(first.release().sha256()) : List.of());
+                        shelf.refresh(new Transfer());
+                    }
+                    return new ByteArrayInputStream(jar);
+                } catch (Exception failure) { throw new IOException(failure); }
+                return open(name, limit);
+            }, new CatalogueVerifier(CatalogueVerifier.ed25519(list.getPublic()), codeKeys, state), moving, Set.of(), true,
+                    new CatalogueDevice(BUILD, "java")), null, mods, game -> true, Set.of());
+            fails(change.getKey(), () -> changing.install(offer, new Transfer()));
+        }
+    }
 }

@@ -20,10 +20,12 @@ import com.openggf.mods.marketplace.ModShelf.State;
 import com.openggf.mods.marketplace.ModShelf.Transfer;
 import com.openggf.mods.validation.ModValidator;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -41,11 +43,13 @@ import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 /**
@@ -70,7 +74,64 @@ final class MarketplaceBuild {
 
     static void build(Path packages, Path covers, JsonNode settings, Path keys, long revision, Path output)
             throws Exception {
+        Path realKeys = real(keys), realOutput = real(output);
+        if (realKeys.startsWith(realOutput) || realOutput.startsWith(realKeys))
+            throw new IOException("Keep the keys apart from what is published: " + realKeys + " and " + realOutput);
         Files.createDirectory(output);
+        boolean passed = false;
+        try {
+            assemble(packages, covers, settings, keys, revision, output);
+            refuseKeys(output, keys);
+            passed = true;
+        } finally {
+            if (!passed) delete(output); // A folder that failed a check must not be there to publish.
+        }
+        System.out.println("Ready to review: " + output.resolve("review.md"));
+    }
+
+    /** Where a path really is, though its last folders may not exist yet. */
+    private static Path real(Path path) throws IOException {
+        Path existing = path.toAbsolutePath().normalize();
+        Path wanted = existing;
+        while (Files.notExists(existing, LinkOption.NOFOLLOW_LINKS)) existing = existing.getParent();
+        return existing.toRealPath().resolve(existing.relativize(wanted));
+    }
+
+    private static void delete(Path folder) throws IOException {
+        try (var files = Files.walk(folder)) {
+            for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);
+        }
+    }
+
+    /** The last check: neither key, as saved or as text, is in any file or package. */
+    private static void refuseKeys(Path output, Path keys) throws IOException {
+        var secrets = new ArrayList<String>();
+        for (String name : List.of("code", "list")) {
+            byte[] key = Files.readAllBytes(keys.resolve("test-" + name + ".pkcs8"));
+            byte[] seed = Arrays.copyOfRange(key, key.length - 32, key.length); // PKCS #8 ends with it.
+            secrets.add(new String(seed, StandardCharsets.ISO_8859_1));
+            secrets.add(HexFormat.of().formatHex(seed));
+            for (byte[] form : List.of(key, seed)) secrets.add(Base64.getEncoder().withoutPadding().encodeToString(form));
+        }
+        try (var files = Files.walk(output)) {
+            for (Path file : files.filter(Files::isRegularFile).toList())
+                refuseKeys(output.relativize(file).toString(), Files.readAllBytes(file), secrets);
+        }
+    }
+
+    private static void refuseKeys(String name, byte[] bytes, List<String> secrets) throws IOException {
+        String text = new String(bytes, StandardCharsets.ISO_8859_1);
+        if (name.endsWith(".pkcs8") || secrets.stream().anyMatch(text::contains))
+            throw new IOException(name + " holds a private key");
+        if (!name.endsWith(".jar") && !name.endsWith(".zip")) return;
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null; )
+                refuseKeys(name + "!/" + entry.getName(), zip.readAllBytes(), secrets);
+        }
+    }
+
+    private static void assemble(Path packages, Path covers, JsonNode settings, Path keys, long revision, Path output)
+            throws Exception {
         String minimum = settings.required("minimumEngine").asText();
         PrivateKey code = key(keys, "code"), list = key(keys, "list");
         var items = new ArrayList<Item>();
@@ -112,10 +173,9 @@ final class MarketplaceBuild {
         Files.write(feed.resolve(CatalogueVerifier.SIGNATURE), sign(list, index));
         Path downloads = Files.createDirectory(output.resolve("downloads"));
         for (Item item : items) download(feed, item, downloads);
-        rehearse(feed, downloads, items, keys, output);
+        rehearse(feed, downloads, items, builtIn, keys, output);
         report(items, output.resolve("review.md"));
-        System.out.println(items.size() + " mods checked, signed with test keys and installed from the feed and from files: "
-                + output.resolve("review.md"));
+        System.out.println(items.size() + " mods checked, signed with test keys and installed from the feed and from files");
     }
 
     private static Item item(Path jar, Path covers, Map<String, JsonNode> expected, String minimum, PrivateKey code)
@@ -135,11 +195,11 @@ final class MarketplaceBuild {
 
             var manifest = new com.openggf.mods.ModManifestParser(CataloguePack.LIMITS).parse(assets.readBounded(
                     com.openggf.mods.DefaultModRepositoryScanner.MANIFEST_PATH, CataloguePack.LIMITS.maxMetadataBytes()));
-            var checked = new ModValidator().validate(assets.immutableContentPath(), manifest.entrypoint());
-            // Anything outside the published Mod API would tie the mod to one engine build.
-            var outside = checked.findings().stream().filter(finding -> !checked.eligible()
-                    || finding.code().equals("NON_API_ENGINE_REFERENCE")).map(Object::toString).distinct().limit(5).toList();
-            if (!outside.isEmpty()) throw new IOException("Uses code outside the Mod API: " + outside);
+            // Anything outside the published Mod API, down to single methods, would tie the mod to one engine build.
+            var checked = new ModValidator(ModValidator.ValidationMode.SUPPORTED_ONLY)
+                    .validate(assets.immutableContentPath(), manifest.entrypoint());
+            if (!checked.eligible()) throw new IOException("Uses code outside the Mod API: "
+                    + checked.findings().stream().map(Object::toString).distinct().limit(5).toList());
 
             byte[] cover = Files.readAllBytes(covers.resolve(release.id() + ".png"));
             var picture = new Screenshot(CatalogueFiles.sha256(cover), cover.length, ModShelf.COVER_WIDTH, ModShelf.COVER_HEIGHT);
@@ -196,7 +256,8 @@ final class MarketplaceBuild {
     }
 
     /** Installs everything as a player would, once from the feed and once from the files alone. */
-    private static void rehearse(Path feed, Path downloads, List<Item> items, Path keys, Path output) throws Exception {
+    private static void rehearse(Path feed, Path downloads, List<Item> items, Set<String> builtIn, Path keys, Path output)
+            throws Exception {
         var settings = Map.of("openggf.marketplace.directory", feed.toString(),
                 "openggf.marketplace.listKey", publicKey(keys, "list"), "openggf.marketplace.codeKeys", publicKey(keys, "code"));
         // Java and the native build both take these as they stand.
@@ -205,7 +266,7 @@ final class MarketplaceBuild {
         Path scratch = Files.createTempDirectory(output, ".rehearsal-");
         settings.forEach(System::setProperty);
         try {
-            ModShelf online = shelf(scratch.resolve("online")), offline = shelf(scratch.resolve("files"));
+            ModShelf online = shelf(scratch.resolve("online"), builtIn), offline = shelf(scratch.resolve("files"), builtIn);
             var offered = online.refresh(new Transfer());
             for (Item item : items) {
                 String id = item.release().id();
@@ -222,15 +283,13 @@ final class MarketplaceBuild {
             }
         } finally {
             settings.keySet().forEach(System::clearProperty);
-            try (var files = Files.walk(scratch)) {
-                for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);
-            }
+            delete(scratch);
         }
     }
 
-    private static ModShelf shelf(Path mods) throws IOException {
+    private static ModShelf shelf(Path mods, Set<String> builtIn) throws IOException {
         Files.createDirectories(mods);
-        var official = CatalogueClient.official(mods, Set.of(), true);
+        var official = CatalogueClient.official(mods, builtIn, true);
         if (official == null) throw new IOException("The store refused the test feed");
         return new CatalogueShelf(official, null, mods, game -> true, Set.of());
     }

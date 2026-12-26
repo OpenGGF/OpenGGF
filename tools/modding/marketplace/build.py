@@ -16,7 +16,8 @@ says why it does not run there. The output folder holds
 Mods another mod needs come from its own manifest. To say what is new, give the mod in mods.json
 "whatsNew": {"1.1.0": "One plain line of up to 280 characters."}; every later version then needs its own.
 
-The feed is signed with test keys, made on first use in --keys. Nothing is uploaded, and there is
+The feed is signed with test keys, made on first use in --keys, which must be apart from the output
+folder. A build that fails a check leaves no output folder behind. Nothing is uploaded, and there is
 no option for the real keys. Needs JDK 25 and the pinned Android tools (downloaded once), not an SDK.
 """
 
@@ -62,6 +63,9 @@ def main():
     output = args.output.resolve()
     if output.exists():
         raise SystemExit(f"Choose a new folder: {output} exists.")
+    keys = args.keys.resolve()
+    if keys.is_relative_to(output) or output.is_relative_to(keys):
+        raise SystemExit("Keep --keys apart from --output, which is what gets published.")
     projects, data = settings()
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
@@ -93,7 +97,7 @@ def main():
         subprocess.run([jdk("java"), "-Xmx2g", "--enable-native-access=ALL-UNNAMED",
                         "-cp", os.pathsep.join((str(work / "classes"), classpath.read_text().strip())),
                         "com.openggf.tools.modsdk.MarketplaceBuild", str(packages), str(HERE / "covers"),
-                        str(merged), str(args.keys.resolve()), str(args.revision), str(output)], check=True)
+                        str(merged), str(keys), str(args.revision), str(output)], check=True)
 
 
 if __name__ == "__main__":

@@ -289,8 +289,7 @@ public final class CatalogueClient {
         CatalogueFiles.directory(state);
         return verifier.locked(() -> {
             var usage = cache.usage();
-            var accepted = Files.notExists(state.resolve("last-accepted"), LinkOption.NOFOLLOW_LINKS)
-                    ? null : verifier.cached();
+            var accepted = verifier.last();
             var index = accepted == null ? null : accepted.index();
             var receipts = store.receipts();
             if (accepted != null) receipts.add(CatalogueFiles.sha256(accepted.signed()));
@@ -358,36 +357,51 @@ public final class CatalogueClient {
     private void requireSupported(ModCatalogue list, Release release) throws IOException {
         if (!device.runs(list, release) || reserved.contains(release.id()))
             throw new ShelfException(Failure.NOT_SUPPORTED, "Release cannot run here");
-        String missing = missing(list.official(release), verifier.cached().index(), store.installed());
+        Official details = list.official(release);
+        if (details == null || details.requires().isEmpty()) return;
+        String missing = missing(details, verifier.cached().index(), byId(store.check(reserved)));
         if (missing != null) throw new ShelfException(missing);
+    }
+
+    static Map<String, CatalogueStore.Checked> byId(List<CatalogueStore.Checked> installed) {
+        var byId = new HashMap<String, CatalogueStore.Checked>();
+        for (var item : installed) byId.put(item.release().id(), item);
+        return byId;
     }
 
     /**
      * The name and lowest version of the first required mod which is neither installed nor on offer, or null.
+     * A damaged, withdrawn or waiting copy does not count, nor does one whose own needs are not met.
      * A built-in or hand-installed mod counts as installed: the next start compares its version.
      */
-    String missing(Official details, ModCatalogue offers, Map<String, Installed> installed) throws IOException {
+    String missing(Official details, ModCatalogue offers, Map<String, CatalogueStore.Checked> installed) throws IOException {
         return details == null ? null : missing(details, offers, installed, new HashSet<>(Set.of(details.id())));
     }
 
-    private String missing(Official details, ModCatalogue offers, Map<String, Installed> installed, Set<String> path)
-            throws IOException {
+    private String missing(Official details, ModCatalogue offers, Map<String, CatalogueStore.Checked> installed,
+                           Set<String> path) throws IOException {
         for (var needed : details.requires().entrySet()) {
             String id = needed.getKey();
             if (claimed().contains(id)) continue;
             var lowest = SemanticVersion.parse(needed.getValue());
             var have = installed.get(id);
             Release offer = offers == null ? null : offers.release(id);
-            if (have != null && SemanticVersion.parse(have.current.version()).compareTo(lowest) >= 0
-                    && (offers == null || !offers.revokedSha256().contains(have.current.sha256()))) continue;
-            if (offer != null && SemanticVersion.parse(offer.version()).compareTo(lowest) >= 0 && device.runs(offers, offer)
-                    && path.add(id) && missing(offers.official(offer), offers, installed, path) == null) {
-                path.remove(id); // Two mods may need the same one; only a circle can never start.
-                continue;
+            String missing = (offer != null ? offer.name() : have != null ? have.release().name() : id) + " " + needed.getValue();
+            if (!path.add(id)) return missing; // A circle can never start.
+            if (have != null && have.entry() instanceof ModDescriptor && reaches(have.release(), lowest)) {
+                // Installing it again would not help, so name what it lacks.
+                missing = missing(have.official(), offers, installed, path);
             }
-            return (offer != null ? offer.name() : have != null ? have.current.name() : id) + " " + needed.getValue();
+            if (missing != null && offer != null && reaches(offer, lowest) && device.runs(offers, offer)
+                    && missing(offers.official(offer), offers, installed, path) == null) missing = null;
+            path.remove(id); // Two mods may need the same one.
+            if (missing != null) return missing;
         }
         return null;
+    }
+
+    private static boolean reaches(Release release, SemanticVersion lowest) {
+        return SemanticVersion.parse(release.version()).compareTo(lowest) >= 0;
     }
 
     /** The exact version shown in the confirmation must still match when committing. */
@@ -396,7 +410,7 @@ public final class CatalogueClient {
     }
 
     void install(Release release, Release expected, Transfer transfer) throws IOException {
-        current(release);
+        verifier.locked(() -> current(release));
         checkDestination(release, expected);
         requireSpace(release.size());
         Path pending = Files.createTempFile(state, ".download-", ".tmp");
@@ -419,9 +433,10 @@ public final class CatalogueClient {
     /** @param proof the list which came with a local file, or null to require the current one */
     private void publish(Path pending, Release release, Release expected, CatalogueVerifier.Receipt proof,
                          Transfer transfer) throws IOException {
+        // The list can change during a download. That says nothing about the download itself.
+        var listed = proof == null ? verifier.locked(() -> current(release)) : proof;
         try {
-            CatalogueStore.validate(pending, release, CataloguePack.Check.INSTALL,
-                    (proof == null ? current(release) : proof).index().official(release));
+            CatalogueStore.validate(pending, release, CataloguePack.Check.INSTALL, listed.index().official(release));
         } catch (IOException invalid) {
             throw new ShelfException(Failure.BAD_DOWNLOAD, invalid.getMessage(), 0, invalid);
         }
@@ -464,7 +479,10 @@ public final class CatalogueClient {
             verifier.adopt(proof);
             if (verifier.cached().index().revokedSha256().contains(release.sha256()))
                 throw new ShelfException(Failure.WITHDRAWN, "Release was withdrawn");
-            requireSupported(proof.index(), release);
+            verifier.locked(() -> {
+                requireSupported(proof.index(), release);
+                return null;
+            });
             Installed installed = store.installed().get(release.id());
             Release expected = installed == null ? null : installed.current;
             checkDestination(release, expected);

@@ -75,9 +75,12 @@ class TestMarketplaceBuild {
     }
 
     private Path build(String name, String mods) throws Exception {
-        Path output = temp.resolve(name);
+        return build(temp.resolve(name), mods, temp.resolve("keys"));
+    }
+
+    private Path build(Path output, String mods, Path keys) throws Exception {
         MarketplaceBuild.build(packages, covers, new ObjectMapper().readTree(
-                "{\"minimumEngine\":\"0.8.1\",\"builtIn\":[\"built-in\"],\"mods\":" + mods + "}"), temp.resolve("keys"), 1, output);
+                "{\"minimumEngine\":\"0.8.1\",\"builtIn\":[\"built-in\"],\"mods\":" + mods + "}"), keys, 1, output);
         return output;
     }
 
@@ -125,5 +128,39 @@ class TestMarketplaceBuild {
         pack("", true);
         Files.write(covers.resolve("sample.png"), PngCodec.encode(PixelImage.blank(103, 60)));
         refused("sample.jar", "wrong-cover", "{\"sample\":{\"kind\":\"GAME\"}}");
+    }
+
+    @Test void neverPutsATestKeyWhereItCouldBePublished() throws Exception {
+        pack("", true);
+        String mods = "{\"sample\":{\"kind\":\"GAME\"}}";
+        Path real = Files.createDirectory(temp.resolve("real"));
+        Path alias = temp.resolve("alias");
+        try { Files.createSymbolicLink(alias, real); } catch (IOException | UnsupportedOperationException none) { alias = real; }
+        for (Path keys : new Path[]{real.resolve("out"), real.resolve("out/feed"), alias.resolve("out/feed/packages"), real, alias}) {
+            var failure = assertThrows(IOException.class, () -> build(real.resolve("out"), mods, keys));
+            assertTrue(failure.getMessage().contains("Keep the keys apart"), failure::getMessage);
+            try (var left = Files.list(real)) { assertEquals(0, left.count(), "nothing was created"); }
+        }
+
+        // A key which reached a package some other way.
+        build("out", mods);
+        try (var jar = java.nio.file.FileSystems.newFileSystem(packages.resolve("sample.jar"))) {
+            Files.writeString(jar.getPath("notes.txt"), "key: " + java.util.Base64.getEncoder()
+                    .encodeToString(Files.readAllBytes(temp.resolve("keys/test-list.pkcs8"))));
+        }
+        var failure = assertThrows(IOException.class, () -> build("leak", mods));
+        assertTrue(failure.getMessage().contains("holds a private key"), failure::getMessage);
+        assertFalse(Files.exists(temp.resolve("leak")), "nothing is left to publish");
+    }
+
+    @Test void refusesEngineOnlyMembersOfPublishedTypes() throws Exception {
+        pack("com.openggf.graphics.GraphicsManager.getInstance();", true);
+        refused("outside the Mod API", "member", "{\"sample\":{\"kind\":\"GAME\"}}");
+    }
+
+    @Test void rehearsesAModWhichNeedsABuiltInMod() throws Exception {
+        pack("", true, "[{id: built-in, versionRange: \">=1.2.0\"}]");
+        Path output = build("out", "{\"sample\":{\"kind\":\"GAME\"}}");
+        assertTrue(Files.readString(output.resolve("review.md")).contains("| built-in 1.2.0 |"));
     }
 }

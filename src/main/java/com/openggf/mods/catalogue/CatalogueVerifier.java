@@ -126,7 +126,7 @@ public final class CatalogueVerifier {
     void adopt(Receipt imported) throws IOException {
         Path saved = state.resolve("last-accepted");
         if (Files.exists(saved, LinkOption.NOFOLLOW_LINKS)
-                && imported.index().revision() < cached().index().revision()) return;
+                && imported.index().revision() < floor().revision()) return;
         advance(imported.index(), Arrays.copyOfRange(imported.signed(), SIGNATURE_BYTES, imported.signed().length),
                 Arrays.copyOf(imported.signed(), SIGNATURE_BYTES));
     }
@@ -157,21 +157,53 @@ public final class CatalogueVerifier {
         return receipt(state.resolve("last-accepted"));
     }
 
+    /**
+     * The last accepted list, or null when there is none or another version of OpenGGF saved it in a
+     * form this one cannot read. {@link #advance} still holds the next list to that one's withdrawals.
+     */
+    Receipt last() throws IOException {
+        if (Files.notExists(state.resolve("last-accepted"), LinkOption.NOFOLLOW_LINKS)) return null;
+        try {
+            return cached();
+        } catch (IOException unreadable) {
+            floor();
+            return null;
+        }
+    }
+
+    /** Fails for a saved list our key did not sign, because what it withdrew is then unknown. */
+    private ModCatalogue.Floor floor() throws IOException {
+        byte[] signed = saved(state.resolve("last-accepted"));
+        byte[] json = Arrays.copyOfRange(signed, SIGNATURE_BYTES, signed.length);
+        byte[] signature = Arrays.copyOf(signed, SIGNATURE_BYTES);
+        try {
+            return authenticate(json, signature).floor();
+        } catch (IOException unreadable) {
+            requireListKey(json, signature);
+            return ModCatalogue.floor(json);
+        }
+    }
+
     Receipt receipt(Path path) throws IOException {
-        byte[] signed = read(path, SIGNATURE_BYTES + ModCatalogue.MAX_BYTES);
-        if (signed.length <= SIGNATURE_BYTES) throw new IOException("Invalid catalogue state");
+        byte[] signed = saved(path);
         byte[] json = Arrays.copyOfRange(signed, SIGNATURE_BYTES, signed.length);
         return new Receipt(authenticate(json, Arrays.copyOf(signed, SIGNATURE_BYTES)), signed);
+    }
+
+    private static byte[] saved(Path path) throws IOException {
+        byte[] signed = read(path, SIGNATURE_BYTES + ModCatalogue.MAX_BYTES);
+        if (signed.length <= SIGNATURE_BYTES) throw new IOException("Invalid catalogue state");
+        return signed;
     }
 
     private ModCatalogue advance(ModCatalogue next, byte[] bytes, byte[] signature) throws IOException {
         return locked(() -> {
             Path saved = state.resolve("last-accepted");
             if (!Files.notExists(saved, LinkOption.NOFOLLOW_LINKS)) {
-                Receipt previous = cached();
-                ModCatalogue prior = previous.index();
+                var prior = floor();
+                Receipt previous = last();
                 if (next.revision() < prior.revision()) throw new IOException("Catalogue rollback refused");
-                if (next.revision() == prior.revision()) {
+                if (previous != null && next.revision() == prior.revision()) {
                     if (!Arrays.equals(bytes, Arrays.copyOfRange(previous.signed(), SIGNATURE_BYTES, previous.signed().length)))
                         throw new IOException("Catalogue revision reused with different bytes");
                     return next;
@@ -210,13 +242,17 @@ public final class CatalogueVerifier {
     /** Forgets every list except these receipts, which are the ones still in use. */
     synchronized void retain(Set<String> receipts) { authenticated.keySet().retainAll(receipts); }
 
-    private ModCatalogue verify(byte[] bytes, byte[] signature) throws IOException {
+    private void requireListKey(byte[] bytes, byte[] signature) throws IOException {
         try {
             if (bytes.length > ModCatalogue.MAX_BYTES || !key.verify(bytes, signature))
                 throw new IOException("Invalid catalogue signature");
         } catch (GeneralSecurityException failure) {
             throw new IOException("Cannot verify catalogue signature", failure);
         }
+    }
+
+    private ModCatalogue verify(byte[] bytes, byte[] signature) throws IOException {
+        requireListKey(bytes, signature);
         ModCatalogue list = ModCatalogue.decode(bytes);
         // Never let one kind of list stand in for the other, even if they shared a key.
         if ((codeKey != null) != (list.formatVersion() == ModCatalogue.OFFICIAL_FORMAT))
