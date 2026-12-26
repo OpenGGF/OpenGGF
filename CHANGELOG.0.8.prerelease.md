@@ -40,6 +40,7 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Starpost Valley** resumes the winter evaluation after loading a farm. Full bags protect harvests, finds and one-time rewards. You can dig in town again, and leaving a contest early no longer awards a prize.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the

@@ -14,7 +14,7 @@ import starpost.scene.StarpostScene;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Original fixture pixels test failure recovery; canonical ROM pixels remain an engine check. */
-class ArtRetryTest {
+public class ArtRetryTest {
     @Test void ruinsFailedBankRecoversAndRepeatedMissingMissileIsBounded() throws Exception {
         Fixture f = new Fixture();
         RuinsArt ruins = ruins(f.art(), f);
@@ -151,7 +151,7 @@ class ArtRetryTest {
         catch (NoSuchMethodException old) { return new FestivalArt(art, f.s2); }
     }
 
-    static final class Fixture {
+    public static final class Fixture {
         long ticks;
         int spriteLoads, tileLoads, musicLoads, musicStops, paletteLoads, tileFailureAt = -1, paletteFailureAt = -1;
         int[] lastPalette;
@@ -180,7 +180,7 @@ class ArtRetryTest {
                 default -> throw new UnsupportedOperationException(m.getName());
             });
         final SceneRomArt s1 = rom("s1"), s3k = rom("s3k"), s2 = rom("s2");
-        Art art() { return new Art(s1, s3k, () -> ticks, "starpost-valley"); }
+        public Art art() { return new Art(s1, s3k, () -> ticks, "starpost-valley"); }
         SceneRomArt rom(String game) {
             return (SceneRomArt) Proxy.newProxyInstance(SceneRomArt.class.getClassLoader(), new Class<?>[] {SceneRomArt.class},
                 (p, m, a) -> switch (m.getName()) {
@@ -193,12 +193,21 @@ class ArtRetryTest {
                     case "sprites" -> { spriteLoads++; if (failure != null) throw failure; lastPalette = ((int[]) a[1]).clone(); yield set; }
                     case "character", "characterAccessory" -> set;
                     case "hasTitleCard" -> false;
-                    case "read" -> { byte[] bytes = new byte[(int) a[1]]; if (bytes.length == 4) bytes[1] = 1; yield bytes; }
+                    case "read" -> {
+                        byte[] bytes = new byte[(int) a[1]];
+                        if (bytes.length == 4) bytes[1] = 1;
+                        // The dust and tail animation tables share a single stationary frame here.
+                        if (bytes.length == 52 || bytes.length == 100) {
+                            for (int i = 1; i < 32; i += 2) bytes[i] = 32;
+                            bytes[34] = -1;
+                        }
+                        yield bytes;
+                    }
                     case "tiles" -> { tileLoads++; if (tileLoads == tileFailureAt || alwaysS3TilesFail && game.equals("s3k")) throw new IllegalArgumentException("tile decode"); yield picture((int) a[3] * 8, (int) a[4] * 8); }
                     default -> throw new UnsupportedOperationException(m.getName());
                 });
         }
-        SceneContext context() {
+        public SceneContext context() {
             SceneArt source = (SceneArt) Proxy.newProxyInstance(SceneArt.class.getClassLoader(), new Class<?>[] {SceneArt.class},
                 (p, m, a) -> m.getName().equals("rom") ? (a == null || a.length == 0 ? s3k : a[0].equals("s1") ? s1 : s2) : null);
             SceneAudio audio = (SceneAudio) Proxy.newProxyInstance(SceneAudio.class.getClassLoader(), new Class<?>[] {SceneAudio.class},
