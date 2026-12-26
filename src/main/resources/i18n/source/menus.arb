@@ -6154,5 +6154,53 @@
   "touch.pause.stay": "Stay paused",
   "menu.setup.folder_limit.title": "Choose a game folder",
   "menu.setup.folder_limit.detail": "Android blocks access to the Download folder when scanning. Choose a subfolder, or use Locate a game to open files in Download.",
-  "menu.setup.folder_limit.note": "Download needs Locate a game"
+  "menu.setup.folder_limit.note": "Download needs Locate a game",
+  "performance.title": "Performance report",
+  "@performance.title": {
+    "description": "Android performance report, title."
+  },
+  "performance.note": "Measure 30 seconds of play",
+  "@performance.note": {
+    "description": "Android performance report, note."
+  },
+  "performance.explain": "Play for 30 seconds where the game slows down. The report says what your device is and how fast the game ran. Nothing is sent unless you share it.",
+  "@performance.explain": {
+    "description": "Android performance report, explain.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "performance.share": "Share report",
+  "@performance.share": {
+    "description": "Android performance report, share."
+  },
+  "performance.start": "Start report",
+  "@performance.start": {
+    "description": "Android performance report, start."
+  },
+  "performance.back": "Back",
+  "@performance.back": {
+    "description": "Android performance report, back."
+  },
+  "performance.cancel": "Cancel report",
+  "@performance.cancel": {
+    "description": "Android performance report, cancel."
+  },
+  "performance.running": "Report {seconds}s",
+  "@performance.running": {
+    "description": "Android performance report, running.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "performance.ready": "Report ready. Pause to share it.",
+  "@performance.ready": {
+    "description": "Android performance report, ready."
+  },
+  "performance.failed": "Could not save report.",
+  "@performance.failed": {
+    "description": "Android performance report, failed."
+  }
 }

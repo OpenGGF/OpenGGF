@@ -11,6 +11,11 @@
         android:hasCode="true"
         android:label="OpenGGF"
         android:theme="@style/AppTheme">
+        <provider
+            android:name=".ReportProvider"
+            android:authorities="${applicationId}.performance"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|layoutDirection|touchscreen"

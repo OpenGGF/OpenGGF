@@ -34086,5 +34086,87 @@
       "origin": "gemini-4-neon",
       "reviewed": false
     }
+  },
+  "performance.title": "Rapport de performances",
+  "@performance.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e540323506f5449d53437fbf48ed5065261e8c54d58b6a5169c787b1445d1d1d",
+      "reviewed": false
+    }
+  },
+  "performance.note": "Mesurer 30 secondes de jeu",
+  "@performance.note": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2c7d5ad6ecd9cf20379967d71306a1098e4079b16dc42f872c0fdc0d5dedbc2e",
+      "reviewed": false
+    }
+  },
+  "performance.explain": "Jouez 30 secondes là où le jeu ralentit. Le rapport indique votre appareil et la vitesse du jeu. Rien n’est envoyé si vous ne le partagez pas.",
+  "@performance.explain": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7fd1811dab695c2f9f1bccb4062df6be6a8e24fb2c5b48d7d9c522d0ff82218a",
+      "reviewed": true,
+      "translationHash": "592f9889a64a16c179a9d0c15e1a918f04ace8515b1b03cec93582ab1124d55d",
+      "reviewer": "OpenAI Codex GPT-6.3 Astra and Gemini 4 Neon, accepted by OpenAI Codex GPT-6.3 Astra"
+    }
+  },
+  "performance.share": "Partager le rapport",
+  "@performance.share": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "256f970a762f061683f993be696db5c75a97f38d360d22317adace0489a2956e",
+      "reviewed": false
+    }
+  },
+  "performance.start": "Démarrer le rapport",
+  "@performance.start": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "18c3ff321bfd3bab79ea74bbedbb20a1a64b8fc1d01e2763052f388745c8b663",
+      "reviewed": false
+    }
+  },
+  "performance.back": "Retour",
+  "@performance.back": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f414eb822a2d8e8827e00c5def0b06335113e1701e8d75bd548ea82fd6833091",
+      "reviewed": false
+    }
+  },
+  "performance.cancel": "Annuler le rapport",
+  "@performance.cancel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a492e7a1f04c13a4a4b9db01862aab9b17493ca3add8e555976d980587bad2f0",
+      "reviewed": false
+    }
+  },
+  "performance.running": "Rapport {seconds} s",
+  "@performance.running": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bfe67a7b969d347a4e31df8ae2c8ce3911640275f41f2326cb0816a6476b1c2a",
+      "reviewed": false
+    }
+  },
+  "performance.ready": "Rapport prêt. Mettez en pause pour partager.",
+  "@performance.ready": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d2488fcdbfab3c78ce8f781b63335dada5f2fdaec29de883f16e5a519a8aee2",
+      "reviewed": false
+    }
+  },
+  "performance.failed": "Échec de l’enregistrement du rapport.",
+  "@performance.failed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7213f60c5275e2287566afff1a69b7b9ce1134e3392302f6b53ee13f684d8edd",
+      "reviewed": false
+    }
   }
 }

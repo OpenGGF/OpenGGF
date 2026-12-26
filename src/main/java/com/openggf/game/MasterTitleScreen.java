@@ -270,6 +270,7 @@ public class MasterTitleScreen {
     private java.util.function.Supplier<ModSettingsHost> modSettingsHostSupplier = () -> ModSettingsHost.EMPTY;
     private float[] currentProjection;
     private boolean toolsOpen;
+    private ReportPage reportPage;
     private Runnable editorProjectsOpenHandler;
     Runnable contentImportOpenHandler;
 
@@ -1336,6 +1337,29 @@ public class MasterTitleScreen {
     }
 
     private void updateTools() {
+        if (reportPage != null) {
+            if (navigation.back() || backClicked()) {
+                reportPage = null;
+                playCancelSound();
+                return;
+            }
+            if (navigation.up()) reportPage.move(-1);
+            if (navigation.down()) reportPage.move(1);
+            boolean choose = navigation.accept();
+            int width = reportPage.rowWidth(viewportWidth);
+            for (int i = 0; pointer != null && i < reportPage.rows(); i++) {
+                if (pointer.over((viewportWidth - width) / 2, reportPage.top() + i * ReportPage.ROW, width, ReportPage.BUTTON)
+                        && (pointer.moved() || pointer.click())) {
+                    reportPage.select(i);
+                    choose |= pointer.click();
+                }
+            }
+            if (choose) {
+                if (reportPage.choose()) reportPage = null;
+                playConfirmSound();
+            }
+            return;
+        }
         if (navigation.back() || backClicked()) { toolsOpen = false; playCancelSound(); return; }
         int previous = toolIndex;
         if (navigation.up()) toolIndex = Math.max(0, toolIndex - 1);
@@ -1383,6 +1407,12 @@ public class MasterTitleScreen {
         actions.add(new ToolAction(UiMessages.text("hub.ui.controls_help"), UiMessages.text(
                 InputHandlerInternalAccess.touchPresentation(menuInput) ? "touch.help.summary" : "hub.ui.how_the_menus_and_shortcuts_work"),
                 MenuChrome.Icon.INFO, () -> helpOpen = true));
+        var host = com.openggf.platform.PerformanceReport.host();
+        if (host != null) actions.add(new ToolAction(UiMessages.text("performance.title"),
+                UiMessages.text("performance.note"), MenuChrome.Icon.INFO, () -> {
+                    toolsOpen = true;
+                    reportPage = new ReportPage(host);
+                }));
         if (editorProjectsOpenHandler != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("hub.ui.editor_projects"), UiMessages.text("hub.ui.create_open_and_edit_level_projects"), MenuChrome.Icon.FOLDER, editorProjectsOpenHandler)));
         if (contentImportOpenHandler != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("hub.ui.import_content"), UiMessages.text("hub.ui.review_and_import_projects_or_mod_packages"), MenuChrome.Icon.DOWNLOAD, contentImportOpenHandler)));
         return actions;
@@ -2543,6 +2573,11 @@ public class MasterTitleScreen {
     private void drawToolsAndHelp() {
         int w = viewportWidth;
         font.beginMegaBatch();
+        if (reportPage != null) {
+            reportPage.draw(font, w, frameCounter, menuInput);
+            font.endMegaBatch();
+            return;
+        }
         MenuChrome.background(font, w);
         MenuChrome.header(font, w, toolsOpen ? UiMessages.text("hub.ui.advanced_caps") : UiMessages.text("hub.ui.controls_and_help_caps"), toolsOpen ? UiMessages.text("hub.ui.all_games_caps") : null);
         if (toolsOpen) {
@@ -3466,6 +3501,7 @@ public class MasterTitleScreen {
         hubMusic = null;
         settingsScreen = null;
         toolsOpen = false;
+        reportPage = null;
         helpOpen = false;
         modManagerScreen = null;
         state = State.INACTIVE;

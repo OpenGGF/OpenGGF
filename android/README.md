@@ -265,3 +265,15 @@ Controls use the physical display density and stay clear of the system's gesture
 The separate [ART feasibility probe](art-feasibility/) exercises the engine
 without the Android UI. Its [measurements and commands](../docs/architecture/validation/2026-12-04-android-art-feasibility.md)
 cover simulation, audio synthesis and heap usage.
+
+### Performance report
+
+Open Settings → Advanced → Performance report and choose Start report.
+Play for 30 seconds where the game slows down. Pausing stops the timer.
+When the ready message appears, pause to share the text file or return to
+Performance report later. The app keeps only the latest report in private
+storage. You choose whether to share it and with whom.
+
+The report describes the first gameplay scene, settings and device, then
+summarises the whole run. Stay in the same act for comparisons. The verdict
+is an estimate. GPU timing requires valid disjoint timer query results.

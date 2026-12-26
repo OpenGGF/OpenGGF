@@ -25,7 +25,21 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
-final class AndroidHost implements PlatformHost {
+final class AndroidHost implements PlatformHost, com.openggf.platform.PerformanceReport.Host {
+    private AudioTrackDevice liveDevice;
+    private Boolean savedReport;
+
+    @Override public AndroidPerformance openReport() {
+        return new AndroidPerformance(application, session, () -> liveDevice == null ? 0 : liveDevice.underrunCount(),
+                () -> savedReport = true);
+    }
+
+    @Override public boolean reportSaved() {
+        if (savedReport == null) savedReport = ReportProvider.latest(application) != null;
+        return savedReport;
+    }
+    @Override public void shareReport() { session.withActivity(ReportProvider::share); }
+
     private final AndroidSession session;
     private final Application application;
     private AndroidDiagnostics diagnostics;
@@ -125,7 +139,9 @@ final class AndroidHost implements PlatformHost {
         return new AndroidWindow(session, application, events);
     }
     @Override public PcmDevice openPcmDevice(boolean isolated) {
-        return new AudioTrackDevice(application, session.ui);
+        var device = new AudioTrackDevice(application, session.ui);
+        if (!isolated) liveDevice = device;
+        return device;
     }
 
     final ModPackagePicker packages = new ModPackagePicker();
