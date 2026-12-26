@@ -60,6 +60,28 @@ class GamePersistenceTest {
         assertEquals(future, storage.files.get(Game.SAVE));
     }
 
+    @Test
+    void retryCannotAuthorizeReplacementDuringAnUnreadableCheckpoint() throws Exception {
+        Storage storage = new Storage();
+        String original = SaveCodec.encode(new Progress(73));
+        storage.files.put(Game.SAVE, original);
+        Game game = game(storage);
+        game.progress = game.readSave().orElseThrow();
+        var live = game.progress;
+        game.swap(new threeislands.screen.GameOverScreen(game));
+        storage.unreadable = true;
+        for (int i = 0; i < 29; i++) game.update();
+        storage.confirm = true;
+        game.update();
+        assertEquals(Game.SaveStatus.UNREADABLE, game.saveStatus());
+        assertSame(live, game.progress);
+        assertFalse(game.transitioning());
+        assertFalse(game.save());
+        storage.unreadable = false;
+        assertTrue(game.readSave().isPresent());
+        assertEquals(original, storage.files.get(Game.SAVE));
+    }
+
     private static Game game(Storage storage) throws Exception {
         SceneArt art = (SceneArt) Proxy.newProxyInstance(SceneArt.class.getClassLoader(),
                 new Class<?>[] {SceneArt.class}, (proxy, method, args) -> switch (method.getName()) {
@@ -82,7 +104,10 @@ class GamePersistenceTest {
                     case "width" -> 400;
                     case "height" -> 224;
                     case "ownerModId" -> "three-islands";
-                    case "keyPressed", "keyDown", "buttonPressed", "buttonDown", "buttonRepeated" -> false;
+                    case "audio" -> Proxy.newProxyInstance(SceneAudio.class.getClassLoader(),
+                            new Class<?>[] {SceneAudio.class}, (receiver, call, parameters) -> null);
+                    case "buttonPressed" -> storage.confirm;
+                    case "keyPressed", "keyDown", "buttonDown", "buttonRepeated" -> false;
                     default -> throw new AssertionError(method.getName());
                 });
         return new Game(context, GamePersistenceTest.class.getResourceAsStream("/text/font.txt").readAllBytes(),
@@ -92,7 +117,10 @@ class GamePersistenceTest {
     private static final class Storage implements SceneStorage {
         final Map<String, String> files = new HashMap<>();
         String fail;
-        public Optional<String> read(String name) { return Optional.ofNullable(files.get(name)); }
+        boolean unreadable, confirm;
+        public Optional<String> read(String name) {
+            return unreadable ? Optional.empty() : Optional.ofNullable(files.get(name));
+        }
         public boolean write(String name, String text) {
             if (name.equals(fail)) return false;
             files.put(name, text);
