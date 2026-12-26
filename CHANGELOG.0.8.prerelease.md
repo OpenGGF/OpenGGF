@@ -20,7 +20,7 @@ under the matching area heading; see the
 
 - On Android, skip excess audio still waiting in the engine after a stall.
   Drop stale sound when another app takes audio focus.
-- Show a spinner until Android presents the first picture. The setup guide
+- Show static text until Android presents the first picture. The setup guide
   now offers **Performance (Fast FM)** for a smaller picture with rewind and
   interpolation off. Stock flags the extra processor cost of Accurate FM.
 - Allocate rewind audio samples when recording history starts. With rewind

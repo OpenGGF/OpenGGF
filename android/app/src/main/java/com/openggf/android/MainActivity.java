@@ -40,11 +40,14 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private boolean crashed;
     private HostWindow.Insets insets = HostWindow.Insets.NONE;
     private ProgressBar decodeSpinner;
-    // While resumed, a plain spinner covers startup and long voice-clip decodes; it never takes touches.
+    private TextView loadingLabel;
+    // Keep startup static so UI animation doesn't compete with engine construction.
     private final Runnable decodeWatch = new Runnable() {
         @Override public void run() {
             if (decodeSpinner == null) return;
-            decodeSpinner.setVisibility(session.loading() || DecodeActivity.showSpinner() ? View.VISIBLE : View.GONE);
+            boolean loading = session.loading();
+            loadingLabel.setVisibility(loading ? View.VISIBLE : View.GONE);
+            decodeSpinner.setVisibility(!loading && DecodeActivity.showSpinner() ? View.VISIBLE : View.GONE);
             decodeSpinner.postDelayed(this, 200);
         }
     };
@@ -81,6 +84,13 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         decodeSpinner.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         decodeSpinner.setVisibility(View.GONE);
         root.addView(decodeSpinner, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
+        loadingLabel = new TextView(this);
+        loadingLabel.setText("OpenGGF …");
+        loadingLabel.setTextSize(22);
+        loadingLabel.setTextColor(android.graphics.Color.WHITE);
+        loadingLabel.setVisibility(session.loading() ? View.VISIBLE : View.GONE);
+        root.addView(loadingLabel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
         setContentView(root);
         getSystemService(DisplayManager.class).registerDisplayListener(this, session.ui);
@@ -145,6 +155,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     @Override protected void onPause() {
         if (decodeSpinner != null) {
             decodeSpinner.removeCallbacks(decodeWatch);
+            loadingLabel.setVisibility(View.GONE);
             decodeSpinner.setVisibility(View.GONE);
         }
         session.postEvent(events -> {
