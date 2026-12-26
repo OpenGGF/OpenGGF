@@ -617,4 +617,12 @@ class TestGameLoopEndingSession {
             if (afterMode != null) afterMode.run();
         }
     }
+
+    @Test
+    void failedDemoReportsReadFailure() throws Exception {
+        installProvider();
+        when(provider.hasDemoLoadRequest()).thenReturn(true);
+        doThrow(new java.io.IOException("read")).when(levels).loadZoneAndAct(anyInt(), anyInt());
+        assertThrows(java.io.UncheckedIOException.class, () -> endingCall("updateEndingCreditsText"));
+    }
 }
