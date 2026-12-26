@@ -69,6 +69,35 @@ class CombatLayoutTest {
         assertInstanceOf(VictoryRoom.class, run.room());
     }
 
+    @Test
+    void defeatCanFadeFromTheSummaryToTheTitle() throws Exception {
+        var scene = fixture();
+        Run run = Run.start(scene.shell.catalog, "knuckles", 7);
+        scene.shell.attach(run);
+        run.enterFight("aiz:flame_craft");
+        Combat combat = assertInstanceOf(CombatRoom.class, run.room()).combat();
+        scene.shell.goNow(new RunScreen());
+        scene.tick(180);
+        combat.loseHp(combat.player(), combat.player().hp());
+        scene.tick(300);
+        assertInstanceOf(GameOverRoom.class, run.room());
+        scene.dismissSummary();
+    }
+
+    @Test
+    void victoryCanFadeFromTheSummaryToTheTitle() throws Exception {
+        var scene = fixture();
+        Run run = Run.start(scene.shell.catalog, "knuckles", 7);
+        scene.shell.attach(run);
+        run.enterFight("ssz:mecha_sonic");
+        scene.shell.goNow(new RunScreen());
+        scene.tick(180);
+        scene.winFight();
+        assertInstanceOf(VictoryRoom.class, run.room());
+        scene.dismissSummary();
+        assertEquals(1, scene.shell.profile.get("wins.knuckles"));
+    }
+
     private record Fixture(Shell shell, SceneCanvas canvas, Set<Integer> keys) {
         void tick(int count) {
             for (int i = 0; i < count; i++) {
@@ -81,6 +110,15 @@ class CombatLayoutTest {
             keys.add(SceneKeys.ENTER);
             tick(1);
             keys.clear();
+        }
+
+        void dismissSummary() {
+            tick(120);
+            accept();
+            assertTrue(shell.transitioning());
+            tick(30);
+            assertInstanceOf(TitleScreen.class, shell.screen());
+            assertNull(shell.run);
         }
 
         void winFight() {
