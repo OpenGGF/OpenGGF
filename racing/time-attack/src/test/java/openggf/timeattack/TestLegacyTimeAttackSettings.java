@@ -89,6 +89,17 @@ class TestLegacyTimeAttackSettings {
         assertFalse(settings.masterTrustInsecure());
     }
 
+    @Test void brokenOlderBackupCannotHideALaterRetryKey() throws Exception {
+        Files.writeString(directory.resolve("config.yaml.bak"), "timeAttack: [");
+        MemoryModStorage storage = new MemoryModStorage();
+        assertThrows(java.io.IOException.class, () -> LegacyTimeAttackSettings.importOnce(storage, directory));
+        assertTrue(storage.list().isEmpty());
+        Files.writeString(directory.resolve("config.yaml.bak.2"), "timeAttack: {retryKey: F6}\n");
+        Files.writeString(directory.resolve("config.yaml"), "format: 2\n");
+        LegacyTimeAttackSettings.importOnce(storage, directory);
+        assertEquals(295, TimeAttackSettings.load(storage).retryKey());
+    }
+
     @Test void oversizedConfigDoesNotCreateAMigrationResult() throws Exception {
         Files.write(directory.resolve("config.yaml"), new byte[1024 * 1024 + 1]);
         MemoryModStorage storage = new MemoryModStorage();

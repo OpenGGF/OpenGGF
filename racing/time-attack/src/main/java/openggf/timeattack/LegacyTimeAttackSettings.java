@@ -28,6 +28,7 @@ final class LegacyTimeAttackSettings {
     static TimeAttackSettings loadOrImport(ModStorage storage, Path directory) throws IOException {
         if (storage == null || storage.list().contains(TimeAttackSettings.FILE_NAME)) return TimeAttackSettings.load(storage);
         TimeAttackSettings settings = new TimeAttackSettings();
+        IOException brokenBackup = null;
         for (String name : List.of("config.json", "config.yaml")) {
             // The engine preserves original files before converting/replacing unknown settings.
             List<Path> sources = backups(directory, name);
@@ -40,14 +41,33 @@ final class LegacyTimeAttackSettings {
                     if (bytes.length > MAX_CONFIG_BYTES) throw new IOException("Legacy configuration exceeds 1 MiB");
                 }
                 ObjectMapper mapper = name.endsWith(".json") ? new ObjectMapper() : new YAMLMapper();
-                Object parsed = mapper.readValue(bytes, Object.class);
+                Object parsed;
+                try {
+                    parsed = mapper.readValue(bytes, Object.class);
+                } catch (com.fasterxml.jackson.core.JsonProcessingException malformed) {
+                    if (source.equals(directory.resolve(name))) throw malformed;
+                    brokenBackup = malformed;
+                    continue;
+                }
                 Map<String, String> values = new LinkedHashMap<>();
                 flatten("", parsed, values, 0);
                 apply(settings, values);
+                if (brokenBackup != null && hasValidRetry(values)) brokenBackup = null;
             }
         }
+        if (brokenBackup != null) throw brokenBackup;
         settings.save(storage);
         return settings;
+    }
+
+    private static boolean hasValidRetry(Map<String, String> values) {
+        for (String key : List.of("timeAttack.retryKey", "TIME_ATTACK_RETRY_KEY")) {
+            if (!values.containsKey(key)) continue;
+            try {
+                if (RetryKey.supported(RetryKey.parse(values.get(key)))) return true;
+            } catch (IllegalArgumentException ignored) { }
+        }
+        return false;
     }
 
     private static List<Path> backups(Path directory, String name) throws IOException {
