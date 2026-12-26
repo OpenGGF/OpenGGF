@@ -162,6 +162,30 @@ class TestCdSectionArt {
         return pictures.getFirst();
     }
 
+    @Test
+    void gameOverWaitsOneTurnBeforeSliding() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
+            var payload = CdStagePayload.R11A;
+            boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
+            com.openggf.game.NativeGameStateOps.restoreLives(GameServices.gameState(), 0);
+            var card = CdGameOver.afterDeath(480, true);
+            card.setServices(GameServices.level().getObjectManager().getObjectServices());
+            var requests = new ArrayList<Integer>();
+            GameServices.audio().setRequestObserver((kind, id) -> requests.add(id));
+            try {
+                card.update(1, GameServices.camera().getFocusedSprite());
+                assertEquals(List.of(0x82, 0x6E), requests);
+                assertEquals(128, card.screenX());
+                assertEquals(List.of(), SpriteFrameCaptureInternalAccess.capture(
+                        () -> card.appendRenderCommands(new ArrayList<>())).calls());
+                card.update(2, GameServices.camera().getFocusedSprite());
+                assertEquals(136, card.screenX());
+            } finally {
+                GameServices.audio().setRequestObserver(null);
+            }
+        }
+    }
+
     private static CdObjectArtProvider art() {
         return GameServices.module().getGameService(CdObjectArtProvider.class);
     }
