@@ -5,6 +5,7 @@ readable and historical versions can be referenced directly.
 
 ## Release files
 
+- [0.8 prerelease / changes since 0.8.20261226](CHANGELOG.0.8.prerelease.md) — unreleased work on `develop`.
 - [0.8.20261226](CHANGELOG.0.8.md)
 - [0.8.20261225](CHANGELOG.0.8.md)
 - [0.7.20261105](CHANGELOG.0.7.md)
