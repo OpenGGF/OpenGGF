@@ -1,6 +1,7 @@
 package com.openggf.mods.catalogue;
 
 import com.openggf.mods.DefaultModRepositoryScanner;
+import com.openggf.mods.EffectiveCatalogBuilder;
 import com.openggf.mods.InvalidModEntry;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModState;
@@ -493,5 +494,41 @@ class TestCatalogueShelf {
         assertEquals("linux", CatalogueDevice.platform("Substrate VM", true, "Linux"));
         assertEquals(new SemanticVersion(0, 0, 0), CatalogueDevice.engine("dev"));
         assertTrue(CatalogueDevice.current().engine().compareTo(new SemanticVersion(0, 8, 0)) > 0);
+    }
+
+    @Test void switchedOffOfficialCodePackNeverClaimsNoCodeAndRefusesTamperedJarOnReload() throws Exception {
+        installFirst();
+        CatalogueClient bootClient = client(now, BUILD, "java", Set.of(), this::open);
+
+        // Light boot scan for a switched-off official pack never claims "no code".
+        var lightEntries = bootClient.scanInstalled(Set.of());
+        assertEquals(1, lightEntries.size());
+        ModDescriptor light = assertInstanceOf(ModDescriptor.class, lightEntries.getFirst());
+        assertEquals(ID, light.manifest().id());
+        assertTrue(light.containsCode(), "Light scan of an official code pack must not claim containsCode=false");
+
+        // Light boot scan still enforces device.runs(signed, release) before opening the package.
+        CatalogueClient olderEngine = client(now, SemanticVersion.parse("0.8.0"), "java", Set.of(), this::open);
+        var refusedLight = olderEngine.scanInstalled(Set.of());
+        assertEquals(1, refusedLight.size());
+        assertInstanceOf(InvalidModEntry.class, refusedLight.getFirst());
+
+        // Switch the mod on, tamper one byte in place (same file size), and reload.
+        Path jar = state.resolve(first.release().fileName());
+        byte[] tampered = Files.readAllBytes(jar);
+        tampered[tampered.length / 2] ^= 0x5A;
+        Files.write(jar, tampered);
+        assertEquals(first.release().size(), Files.size(jar));
+
+        ModState enabled = new ModState(ModState.CURRENT_FORMAT_VERSION,
+                List.of(new ModState.Entry(ID, true, 0, true, first.release().sha256())));
+        new ModStateStore(mods).save(enabled);
+
+        var reloaded = bootClient.scanInstalled(Set.of(ID));
+        assertEquals(1, reloaded.size());
+        assertInstanceOf(InvalidModEntry.class, reloaded.getFirst());
+        assertTrue(new EffectiveCatalogBuilder().build(reloaded, enabled).effective().orderedEnabled().isEmpty(),
+                "Tampered official code pack must never enter the effective catalog or load classes");
+        assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
     }
 }

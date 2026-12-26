@@ -53,7 +53,12 @@ public final class ModCatalogValidator {
         return validate(catalog, null);
     }
 
-    /** @param eagerIds the mods whose packages are opened, or null for all. The rest keep their description only. */
+    /**
+     * Validates descriptors in {@code catalog}. When {@code eagerIds} is non-null, only descriptors
+     * whose manifest id is in {@code eagerIds} undergo full asset/catalog/audio validation now;
+     * switched-off descriptors keep their discovery metadata and preflight failures until opened in
+     * the mod manager or enabled on reload.
+     */
     public ValidationResult validate(List<? extends ModCatalogEntry> catalog, Set<String> eagerIds) {
         List<ModCatalogEntry> entries = new ArrayList<>(Objects.requireNonNull(catalog, "catalog"));
         Preflight preflight = preflight(entries);

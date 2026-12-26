@@ -11,17 +11,18 @@ import java.util.Set;
 
 /** Manager-session state: a pending editor for installed mods or a frozen launch view. */
 public final class PendingModStateEditor {
-    private final ModState startup;
+    private ModState startup;
     private final Set<String> editableIds;
     private final Map<String, ModDescriptor> descriptorsById;
     private final ModStateStore store;
     private final Map<String, String> derivedTrust;
+    private final List<ModState.Entry> deferredPersistedEntries;
     private ModState pending;
     private ModState saved;
 
     public PendingModStateEditor(ModState startup, List<? extends ModCatalogEntry> scanned,
                                  ModStateStore store) {
-        this(startup, scanned, store, false, Map.of());
+        this(startup, scanned, store, false, Map.of(), Set.of());
     }
 
     /**
@@ -32,22 +33,35 @@ public final class PendingModStateEditor {
      */
     public PendingModStateEditor(ModState startup, List<? extends ModCatalogEntry> scanned,
                                  ModStateStore store, Map<String, String> derivedTrust) {
-        this(startup, scanned, store, false, derivedTrust);
+        this(startup, scanned, store, false, derivedTrust, Set.of());
+    }
+
+    /**
+     * Editor initialized at boot while {@code deferredIds} remain unmaterialized. Any persisted
+     * entries for {@code deferredIds} are preserved across saves before materialization and
+     * merged in place when {@link #absorbDeferred} runs.
+     */
+    public PendingModStateEditor(ModState startup, List<? extends ModCatalogEntry> scanned,
+                                 ModStateStore store, Map<String, String> derivedTrust,
+                                 Set<String> deferredIds) {
+        this(startup, scanned, store, false, derivedTrust, deferredIds);
     }
 
     /** Frozen launch state for development runs that deliberately have no persisted settings. */
     public static PendingModStateEditor readOnly(ModState startup,
                                                  List<? extends ModCatalogEntry> scanned) {
-        return new PendingModStateEditor(startup, scanned, null, true, Map.of());
+        return new PendingModStateEditor(startup, scanned, null, true, Map.of(), Set.of());
     }
 
     private PendingModStateEditor(ModState startup, List<? extends ModCatalogEntry> scanned,
                                   ModStateStore store, boolean readOnly,
-                                  Map<String, String> derivedTrust) {
+                                  Map<String, String> derivedTrust,
+                                  Set<String> deferredIds) {
         Objects.requireNonNull(startup, "startup");
         Objects.requireNonNull(scanned, "scanned");
+        Objects.requireNonNull(deferredIds, "deferredIds");
         this.store = readOnly ? null : Objects.requireNonNull(store, "store");
-        this.derivedTrust = Map.copyOf(Objects.requireNonNull(derivedTrust, "derivedTrust"));
+        this.derivedTrust = new LinkedHashMap<>(Objects.requireNonNull(derivedTrust, "derivedTrust"));
         this.startup = startup.normalize(scanned);
         this.pending = this.startup;
         this.saved = this.startup;
@@ -59,41 +73,101 @@ public final class PendingModStateEditor {
                 descriptors.putIfAbsent(descriptor.manifest().id(), descriptor);
             }
         }
-        editableIds = Set.copyOf(ids);
-        descriptorsById = Map.copyOf(descriptors);
+        editableIds = ids;
+        descriptorsById = descriptors;
+        List<ModState.Entry> preserved = new ArrayList<>();
+        for (ModState.Entry entry : startup.entries()) {
+            if (!ids.contains(entry.id()) && deferredIds.contains(entry.id())) {
+                preserved.add(entry);
+            }
+        }
+        deferredPersistedEntries = preserved;
+    }
+
+    /**
+     * Absorbs newly materialized deferred descriptors, startup defaults, and derived trust into
+     * this single editor instance in place, preserving any saved or unsaved changes (and
+     * {@link #restartRequired()}) made before materialization.
+     */
+    public synchronized void absorbDeferred(ModState expandedStartup,
+                                            List<? extends ModCatalogEntry> fullScanned,
+                                            Map<String, String> fullDerivedTrust) {
+        Objects.requireNonNull(expandedStartup, "expandedStartup");
+        Objects.requireNonNull(fullScanned, "fullScanned");
+        Objects.requireNonNull(fullDerivedTrust, "fullDerivedTrust");
+        for (ModCatalogEntry entry : fullScanned) {
+            if (entry instanceof ModDescriptor descriptor) {
+                editableIds.add(descriptor.manifest().id());
+                descriptorsById.putIfAbsent(descriptor.manifest().id(), descriptor);
+            }
+        }
+        derivedTrust.putAll(fullDerivedTrust);
+        ModState normalizedExpanded = expandedStartup.normalize(fullScanned);
+        Set<String> existingIds = new HashSet<>();
+        for (ModState.Entry entry : startup.entries()) {
+            existingIds.add(entry.id());
+        }
+        startup = mergeDeferredState(startup, normalizedExpanded, existingIds, derivedTrust);
+        saved = mergeDeferredState(saved, normalizedExpanded, existingIds, derivedTrust);
+        pending = mergeDeferredState(pending, normalizedExpanded, existingIds, derivedTrust);
+        deferredPersistedEntries.clear();
+    }
+
+    private static ModState mergeDeferredState(ModState current, ModState normalizedExpanded,
+                                               Set<String> existingIds,
+                                               Map<String, String> derivedTrust) {
+        List<ModState.Entry> merged = new ArrayList<>(normalizedExpanded.entries().size());
+        for (ModState.Entry entry : current.entries()) {
+            String derived = derivedTrust.get(entry.id());
+            if (derived != null && !entry.trustsSha256(derived)) {
+                merged.add(new ModState.Entry(entry.id(), entry.enabled(), entry.order(), true, derived));
+            } else {
+                merged.add(entry);
+            }
+        }
+        for (ModState.Entry added : normalizedExpanded.entries()) {
+            if (!existingIds.contains(added.id())) {
+                merged.add(added);
+            }
+        }
+        return withContiguousOrder(merged);
     }
 
     public boolean editable() { return store != null; }
 
-    public ModState pendingState() {
+    public synchronized ModState startupState() {
+        return startup;
+    }
+
+    public synchronized ModState pendingState() {
         return pending;
     }
 
-    public boolean restartRequired() {
+    public synchronized boolean restartRequired() {
         return !pending.equals(startup);
     }
 
-    public void enable(String id) {
+    public synchronized void enable(String id) {
         setEnabled(id, true);
     }
 
-    public void disable(String id) {
+    public synchronized void disable(String id) {
         setEnabled(id, false);
     }
 
-    public void setEnabled(String id, boolean enabled) {
+    public synchronized void setEnabled(String id, boolean enabled) {
         requireEditable(id);
         replaceEnabled(Set.of(id), enabled);
     }
 
-    public void setEnabledCascade(Collection<String> ids, boolean enabled) {
+    public synchronized void setEnabledCascade(Collection<String> ids, boolean enabled) {
         requireWritable();
         Set<String> requested = new HashSet<>(Objects.requireNonNull(ids, "ids"));
         requested.forEach(this::requireEditable);
         replaceEnabled(requested, enabled);
     }
 
-    public void trust(String id) {
+    public synchronized void trust(String id) {
         requireEditable(id);
         ModDescriptor descriptor = descriptorsById.get(id);
         if (descriptor == null || !descriptor.containsCode()) {
@@ -108,7 +182,7 @@ public final class PendingModStateEditor {
         pending = new ModState(ModState.CURRENT_FORMAT_VERSION, entries);
     }
 
-    public void move(String id, int targetIndex) {
+    public synchronized void move(String id, int targetIndex) {
         requireEditable(id);
         List<ModState.Entry> entries = new ArrayList<>(pending.entries());
         if (targetIndex < 0 || targetIndex >= entries.size()) {
@@ -121,15 +195,15 @@ public final class PendingModStateEditor {
         pending = withContiguousOrder(entries);
     }
 
-    public void resetToStartup() {
+    public synchronized void resetToStartup() {
         pending = startup;
     }
 
-    public boolean dirty() { return !pending.equals(saved); }
+    public synchronized boolean dirty() { return !pending.equals(saved); }
 
-    public void discardDraft() { pending = saved; }
+    public synchronized void discardDraft() { pending = saved; }
 
-    public ModStateSaveResult save() {
+    public synchronized ModStateSaveResult save() {
         requireWritable();
         ModStateSaveResult result = store.save(persistable(pending));
         if (result instanceof ModStateSaveResult.Saved) saved = pending;
@@ -137,15 +211,24 @@ public final class PendingModStateEditor {
     }
 
     /** The pending state without boot-derived trust, as written to {@code modstate.json}. */
-    public ModState persistable(ModState state) {
+    public synchronized ModState persistable(ModState state) {
         Objects.requireNonNull(state, "state");
-        if (derivedTrust.isEmpty()) return state;
-        List<ModState.Entry> entries = new ArrayList<>(state.entries().size());
+        if (derivedTrust.isEmpty() && deferredPersistedEntries.isEmpty()) return state;
+        List<ModState.Entry> entries = new ArrayList<>(state.entries().size() + deferredPersistedEntries.size());
+        Set<String> seen = new HashSet<>();
         for (ModState.Entry entry : state.entries()) {
+            seen.add(entry.id());
             String derived = derivedTrust.get(entry.id());
             entries.add(derived != null && entry.trustsSha256(derived) ? entry.withoutTrust() : entry);
         }
-        return new ModState(ModState.CURRENT_FORMAT_VERSION, entries);
+        for (ModState.Entry preserved : deferredPersistedEntries) {
+            if (seen.add(preserved.id())) {
+                String derived = derivedTrust.get(preserved.id());
+                entries.add(derived != null && preserved.trustsSha256(derived)
+                        ? preserved.withoutTrust() : preserved);
+            }
+        }
+        return withContiguousOrder(entries);
     }
 
     private void replaceEnabled(Set<String> ids, boolean enabled) {

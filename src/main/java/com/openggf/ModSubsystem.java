@@ -41,6 +41,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.function.Function;
@@ -71,11 +73,26 @@ public final class ModSubsystem implements AutoCloseable {
     private SessionExternalContentView sessionView = SessionExternalContentView.EMPTY;
     private long sessionEpoch;
     private RewindClassResolver rewindClassResolver = RewindClassResolver.ENGINE_ONLY;
-    private AutoCloseable bootResource = () -> { };
+    private Object bootSource;
+    private Runnable bootResourceClose = () -> { };
     private CatalogueClient catalogue;
     private CatalogueClient official;
     private ModShelf shelf;
     private final ModState startupModState;
+    private DeferredManagerState deferredManager;
+    private List<ModCatalogEntry> validatedManagerEntries;
+    private ModCatalog managerCatalog;
+    private FutureTask<ModCatalog> managerPrepTask;
+    private boolean closing;
+    private boolean workerInFlight;
+    private boolean closeBootResourceAfterWorker;
+    private Runnable beforeManagerWorkerHook = () -> { };
+
+    private record DeferredManagerState(Path root, ModInputLimits limits,
+                                        ModCatalogValidator.StockMusicDomain stockMusicDomain,
+                                        ModState reconciledState,
+                                        List<ModCatalogEntry> userEntries, Set<String> eagerIds,
+                                        Map<String, ModDescriptor> validatedEagerById) { }
 
     public ModSubsystem(ModCatalog processCatalog, ModRuntimeFindingStore runtimeFindings,
                         SessionViewFactory sessionFactory) {
@@ -189,6 +206,17 @@ public final class ModSubsystem implements AutoCloseable {
 
     public ModCatalog processCatalog() { return processCatalog; }
 
+    /** All installed and reserved mod IDs, including switched-off mods deferred at boot. */
+    public synchronized Set<String> installedModIds() {
+        Set<String> ids = new java.util.LinkedHashSet<>(bundledSource().reservedIds());
+        for (ModCatalogEntry entry : processCatalog.scanned()) {
+            if (entry instanceof ModDescriptor descriptor) {
+                ids.add(descriptor.manifest().id());
+            }
+        }
+        return Set.copyOf(ids);
+    }
+
     /** Primitive identity bridge for game/session consumers; catalog types remain in the mod owner. */
     public String apiIdentity() { return com.openggf.mods.ModApiVersion.CURRENT.toString(); }
 
@@ -223,7 +251,7 @@ public final class ModSubsystem implements AutoCloseable {
     public ModShelf shelf() { return shelf; }
 
     private BundledModSource bundledSource() {
-        return bootResource instanceof BundledModSource source ? source : BundledModSource.EMPTY;
+        return bootSource instanceof BundledModSource source ? source : BundledModSource.EMPTY;
     }
 
     public synchronized RewindClassResolver rewindClassResolver() { return rewindClassResolver; }
@@ -279,9 +307,10 @@ public final class ModSubsystem implements AutoCloseable {
 
     /** Transfers the explicit dev snapshot from boot ownership to ModRuntime construction. */
     public synchronized void transferDevelopmentSourceOwnership() {
-        if (bootResource instanceof DevelopmentModSource development) {
+        if (bootSource instanceof DevelopmentModSource development) {
             development.transferOwnership();
-            bootResource = () -> { };
+            bootSource = null;
+            bootResourceClose = () -> { };
         }
     }
 
@@ -299,7 +328,9 @@ public final class ModSubsystem implements AutoCloseable {
         com.openggf.mods.ModAudioPreparer.FailureStateSink sink = owners -> {
             if (pendingEditor == null) return new com.openggf.mods.ModStateSaveResult.Saved();
             pendingEditor.setEnabledCascade(owners, false);
-            return pendingEditor.save();
+            ModStateSaveResult result = pendingEditor.save();
+            refreshManagerCatalogAfterFailure();
+            return result;
         };
         return new com.openggf.mods.code.ModFaultBoundary(runtime.ownerDependencies(),
                 runtimeFindings, sink, runtime::disableOwnersForProcess,
@@ -321,6 +352,7 @@ public final class ModSubsystem implements AutoCloseable {
         if (failures.isEmpty() || pendingEditor == null) return;
         pendingEditor.setEnabledCascade(failures.keySet(), false);
         com.openggf.mods.ModStateSaveResult saved = pendingEditor.save();
+        refreshManagerCatalogAfterFailure();
         if (saved instanceof com.openggf.mods.ModStateSaveResult.Failed failed) {
             failures.keySet().forEach(owner -> runtimeFindings.replaceOwner(owner, List.of(
                     registrationFinding(failures.get(owner)),
@@ -354,6 +386,7 @@ public final class ModSubsystem implements AutoCloseable {
         if (affected.isEmpty() || pendingEditor == null) return;
         pendingEditor.setEnabledCascade(affected, false);
         com.openggf.mods.ModStateSaveResult saved = pendingEditor.save();
+        refreshManagerCatalogAfterFailure();
         if (saved instanceof com.openggf.mods.ModStateSaveResult.Failed failed) {
             affected.forEach(owner -> runtimeFindings.replaceOwner(owner, List.of(
                     new com.openggf.mods.ModFinding(com.openggf.mods.ModFindingSeverity.ERROR,
@@ -363,18 +396,136 @@ public final class ModSubsystem implements AutoCloseable {
         }
     }
 
+    /** Package-private accessor for tests verifying single-editor ownership across failure sinks and Mods UI. */
+    PendingModStateEditor pendingEditorForTest() { return pendingEditor; }
+
+    /** Package-private test hook invoked on the background preparation worker before materializing deferred mods. */
+    synchronized void setBeforeManagerWorkerHookForTest(Runnable hook) {
+        beforeManagerWorkerHook = Objects.requireNonNull(hook, "hook");
+    }
+
+    private synchronized void refreshManagerCatalogAfterFailure() {
+        if (validatedManagerEntries != null && pendingEditor != null) {
+            managerCatalog = new EffectiveCatalogBuilder().build(validatedManagerEntries, pendingEditor.startupState());
+        }
+    }
+
     public synchronized ModManagerScreenHost createManager(PixelFont font) {
         if (pendingEditor == null && !policy().mayScanAtBoot()) {
             throw new IllegalStateException("The disabled subsystem has no pending-state editor");
         }
+        if (deferredManager == null) {
+            return new ModManagerScreenHost(buildManagerScreen(font));
+        }
+        FutureTask<ModCatalog> ready = startManagerPreparation();
+        return ModManagerScreenHost.loading(font, ready, () -> buildManagerScreen(font));
+    }
+
+    private synchronized ModManagerScreen buildManagerScreen(PixelFont font) {
+        ModCatalog catalogForManager = managerCatalog != null ? managerCatalog : processCatalog;
         PendingModStateEditor managerEditor = pendingEditor != null ? pendingEditor
-                : PendingModStateEditor.readOnly(startupModState, processCatalog.scanned());
+                : PendingModStateEditor.readOnly(startupModState, catalogForManager.scanned());
         ModManagerScreen.TextSink text = font == null ? null : ModManagerScreenHost.textSink(font);
         BundledModSource bundled = bundledSource();
-        return new ModManagerScreenHost(new ModManagerScreen(
-                processCatalog, managerEditor, runtimeFindings, text, patternWindowAllocator,
+        return new ModManagerScreen(
+                catalogForManager, managerEditor, runtimeFindings, text, patternWindowAllocator,
                 entry -> entry instanceof ModDescriptor descriptor ? bundled.owns(descriptor)
-                        : bundled.sourcePaths().contains(entry.sourcePath()), catalogue));
+                        : bundled.sourcePaths().contains(entry.sourcePath()), catalogue);
+    }
+
+    /**
+     * Starts (or reuses) one background worker that materializes and validates switched-off mods
+     * deferred at boot. Runs no GL or font calls on the worker; results are absorbed into the
+     * single {@link #pendingEditor} and kept for subsequent opens even if the player backs out.
+     */
+    private synchronized FutureTask<ModCatalog> startManagerPreparation() {
+        if (managerPrepTask != null) return managerPrepTask;
+        DeferredManagerState pending = deferredManager;
+        if (pending == null) {
+            ModCatalog readyCatalog = managerCatalog != null ? managerCatalog : processCatalog;
+            FutureTask<ModCatalog> completed = new FutureTask<>(() -> readyCatalog);
+            completed.run();
+            return completed;
+        }
+        workerInFlight = true;
+        BundledModSource bundled = bundledSource();
+        CatalogueClient activeCatalogue = catalogue, activeOfficial = official;
+        Runnable hook = beforeManagerWorkerHook;
+        FutureTask<ModCatalog> task = new FutureTask<>(() -> {
+            Runnable deferredClose = null;
+            boolean completedOk = false;
+            try {
+                hook.run();
+                if (bundled.hasDeferred()) {
+                    bundled.materializeDeferred(pending.limits());
+                }
+                List<ModCatalogEntry> installed = new java.util.ArrayList<>(pending.userEntries());
+                if (activeOfficial != null) installed.addAll(activeOfficial.scanInstalled());
+                if (activeCatalogue != null) installed.addAll(activeCatalogue.scanInstalled());
+                List<ModCatalogEntry> allScanned = bundled.withUserEntries(installed);
+                Set<String> deferredIds = new java.util.HashSet<>();
+                List<ModCatalogEntry> toValidate = new java.util.ArrayList<>(allScanned.size());
+                for (ModCatalogEntry entry : allScanned) {
+                    if (entry instanceof ModDescriptor descriptor) {
+                        ModDescriptor alreadyValidated = pending.validatedEagerById().get(descriptor.manifest().id());
+                        if (alreadyValidated != null && alreadyValidated.sha256().equals(descriptor.sha256())
+                                && alreadyValidated.sourcePath().equals(descriptor.sourcePath())) {
+                            toValidate.add(alreadyValidated);
+                        } else {
+                            deferredIds.add(descriptor.manifest().id());
+                            toValidate.add(descriptor);
+                        }
+                    } else {
+                        toValidate.add(entry);
+                    }
+                }
+                List<ModCatalogEntry> validatedEntries = deferredIds.isEmpty()
+                        ? toValidate
+                        : new ModCatalogValidator(pending.root(), pending.limits(), pending.stockMusicDomain())
+                                .validate(toValidate, deferredIds).entries();
+                synchronized (ModSubsystem.this) {
+                    if (closing) {
+                        completedOk = true;
+                        return processCatalog;
+                    }
+                    ModState fullStartup = bundled.applyStartupDefaults(pending.reconciledState(), validatedEntries);
+                    var derivedTrust = new LinkedHashMap<>(bundled.trustedSha256ById());
+                    if (activeOfficial != null) {
+                        var signed = activeOfficial.trusted(validatedEntries);
+                        derivedTrust.putAll(signed);
+                        fullStartup = CatalogueClient.trust(fullStartup, signed);
+                    }
+                    if (pendingEditor != null) {
+                        pendingEditor.absorbDeferred(fullStartup, validatedEntries, derivedTrust);
+                    }
+                    ModState effectiveStartup = pendingEditor != null ? pendingEditor.startupState() : fullStartup;
+                    validatedManagerEntries = List.copyOf(validatedEntries);
+                    managerCatalog = new EffectiveCatalogBuilder().build(validatedManagerEntries, effectiveStartup);
+                    deferredManager = null;
+                    completedOk = true;
+                    return managerCatalog;
+                }
+            } finally {
+                synchronized (ModSubsystem.this) {
+                    workerInFlight = false;
+                    if (!completedOk) {
+                        managerPrepTask = null;
+                    }
+                    if (closeBootResourceAfterWorker) {
+                        closeBootResourceAfterWorker = false;
+                        deferredClose = bootResourceClose;
+                        bootSource = null;
+                        bootResourceClose = () -> { };
+                    }
+                }
+                if (deferredClose != null) {
+                    deferredClose.run();
+                }
+            }
+        });
+        managerPrepTask = task;
+        com.openggf.platform.EngineThreads.start("mod-manager-prepare", task);
+        return task;
     }
 
     /** Catalog source paths of mods bundled with this engine build, for presentation. */
@@ -459,9 +610,21 @@ public final class ModSubsystem implements AutoCloseable {
     }
 
     @Override public void close() {
-        returnToTitle();
-        try { bootResource.close(); } catch (Exception ignored) { }
-        bootResource = () -> { };
+        Runnable toClose = null;
+        synchronized (this) {
+            returnToTitle();
+            closing = true;
+            if (workerInFlight) {
+                closeBootResourceAfterWorker = true;
+            } else {
+                toClose = bootResourceClose;
+                bootSource = null;
+                bootResourceClose = () -> { };
+            }
+        }
+        if (toClose != null) {
+            toClose.run();
+        }
     }
 
     private static ModSubsystem disabled(ExternalContentPolicy policy) {
@@ -572,48 +735,79 @@ public final class ModSubsystem implements AutoCloseable {
             }
             ModStateStore stateStore = development == null ? new ModStateStore(root, limits) : null;
             ModState loadedState = stateStore == null ? ModState.EMPTY : stateStore.load().state();
+            Set<String> enabledInState = new java.util.HashSet<>();
+            Set<String> disabledInState = new java.util.HashSet<>();
+            for (ModState.Entry entry : loadedState.entries()) {
+                if (entry.enabled()) enabledInState.add(entry.id());
+                else disabledInState.add(entry.id());
+            }
             BundledModSource bundled = BundledModSource.EMPTY;
             boolean completed=false;
             try {
             if (development == null) {
-                bundled = Objects.requireNonNull(bundledLocator.open(limits), "bundled mod source");
+                bundled = Objects.requireNonNull(
+                        bundledLocator.openForBoot(limits, enabledInState, disabledInState),
+                        "bundled mod source");
+            }
+            Set<String> activeIds = new java.util.HashSet<>(enabledInState);
+            for (String bundledId : bundled.reservedIds()) {
+                if (bundled.isEnabledByDefault(bundledId) && !disabledInState.contains(bundledId)) {
+                    activeIds.add(bundledId);
+                }
             }
             CatalogueClient catalogue = null;
             CatalogueClient official = null;
+            List<ModCatalogEntry> userInstalled = List.of();
             List<ModCatalogEntry> scanned;
-            Set<String> eagerIds = null;
+            boolean hasDeferredMarketplace = false;
             if (development != null) {
                 scanned = development.scan();
             } else {
                 var installed = new java.util.ArrayList<ModCatalogEntry>();
                 if (external) installed.addAll(new DefaultModRepositoryScanner(limits).scan(root));
+                userInstalled = List.copyOf(installed);
                 if (normal.mayImportCatalogueData()) {
                     var reserved = new java.util.HashSet<>(bundled.reservedIds());
                     for (var entry : installed)
                         if (entry instanceof ModDescriptor item) reserved.add(item.manifest().id());
                     official = CatalogueClient.official(root, reserved, external);
                     if (official != null) {
-                        Set<String> activeIds = loadedState.entries().stream().filter(ModState.Entry::enabled)
-                                .map(ModState.Entry::id).collect(java.util.stream.Collectors.toSet());
+                        // Our own mods which are switched off are not read until the Mods page opens.
                         var ours = official.scanInstalled(activeIds);
-                        // Switched-off downloads are neither read nor opened until they are switched on.
-                        eagerIds = new java.util.HashSet<>(reserved);
-                        eagerIds.addAll(activeIds);
                         installed.addAll(ours);
                         reserved.addAll(official.trusted(ours).keySet());
                     }
                     catalogue = CatalogueClient.configured(root, reserved, external);
                     if (catalogue != null) {
-                        var packs = catalogue.scanInstalled();
-                        if (eagerIds != null) for (var entry : packs)
-                            if (entry instanceof ModDescriptor item) eagerIds.add(item.manifest().id());
-                        installed.addAll(packs);
+                        installed.addAll(catalogue.scanInstalled(activeIds));
                     }
                 }
+                hasDeferredMarketplace = installed.stream().skip(userInstalled.size())
+                        .anyMatch(entry -> entry instanceof ModDescriptor descriptor
+                                && !activeIds.contains(descriptor.manifest().id()));
                 scanned = bundled.withUserEntries(installed);
+                // If an active mod declares a dependency on a switched-off bundled mod, materialize
+                // that bundled entry now so EffectiveCatalogBuilder reports DEPENDENCY_DISABLED
+                // (and version/baseGame checks) rather than DEPENDENCY_MISSING.
+                while (bundled.hasDeferred()) {
+                    Set<String> deferredBundled = bundled.deferredIds();
+                    Set<String> needed = new java.util.HashSet<>();
+                    for (ModCatalogEntry entry : scanned) {
+                        if (entry instanceof ModDescriptor descriptor
+                                && activeIds.contains(descriptor.manifest().id())) {
+                            for (com.openggf.mods.ModDependency dep : descriptor.manifest().dependencies()) {
+                                if (deferredBundled.contains(dep.id())) needed.add(dep.id());
+                            }
+                        }
+                    }
+                    if (needed.isEmpty()) break;
+                    bundled.materializeDeferredIds(needed, limits);
+                    scanned = bundled.withUserEntries(installed);
+                }
             }
+            Set<String> eagerValidationIds = development == null ? activeIds : null;
             ModCatalogValidator.ValidationResult validated = new ModCatalogValidator(
-                    root, limits, stockMusicDomain).validate(scanned, eagerIds);
+                    root, limits, stockMusicDomain).validate(scanned, eagerValidationIds);
             BootTrustReconciliation trust;
             ModState startup;
             var derivedTrust = new LinkedHashMap<>(bundled.trustedSha256ById());
@@ -639,7 +833,7 @@ public final class ModSubsystem implements AutoCloseable {
             if(development!=null&&catalog.effective().orderedEnabled().size()!=1)
                 throw new IllegalStateException("Development mod must be the sole effective owner");
             PendingModStateEditor editor = development == null ? new PendingModStateEditor(
-                    startup, catalog.scanned(), stateStore, derivedTrust) : null;
+                    startup, catalog.scanned(), stateStore, derivedTrust, bundled.deferredIds()) : null;
             ModRuntimeFindingStore findings = new ModRuntimeFindingStore();
             trust.findings().forEach(findings::replaceOwner);
             ModAudioPreparer preparer = new ModAudioPreparer(root, limits, findings,
@@ -655,11 +849,35 @@ public final class ModSubsystem implements AutoCloseable {
                             validated.sfxRegistry(), loadedRom),
                     audioBoundary, new ExternalContentPolicy(ExternalContentMode.NORMAL),
                     trustedOwners, startup);
-            subsystem.bootResource = development != null ? development : bundled;
+            if (development != null) {
+                subsystem.bootSource = development;
+                subsystem.bootResourceClose = development::close;
+            } else {
+                subsystem.bootSource = bundled;
+                subsystem.bootResourceClose = bundled::close;
+            }
             subsystem.catalogue = catalogue;
             subsystem.official = official;
             if (official != null)
                 subsystem.shelf = new CatalogueShelf(official, catalogue, root, ModSubsystem::gameAvailable, Set.of());
+            if (development == null) {
+                boolean hasUnvalidatedDescriptor = false;
+                Map<String, ModDescriptor> validatedEagerById = new LinkedHashMap<>();
+                for (ModCatalogEntry entry : validated.entries()) {
+                    if (entry instanceof ModDescriptor descriptor) {
+                        if (activeIds.contains(descriptor.manifest().id())) {
+                            validatedEagerById.put(descriptor.manifest().id(), descriptor);
+                        } else {
+                            hasUnvalidatedDescriptor = true;
+                        }
+                    }
+                }
+                if (bundled.hasDeferred() || hasDeferredMarketplace || hasUnvalidatedDescriptor) {
+                    subsystem.deferredManager = new DeferredManagerState(root, limits, stockMusicDomain,
+                            trust.state(), userInstalled, Set.copyOf(activeIds),
+                            Map.copyOf(validatedEagerById));
+                }
+            }
             completed=true;
             return subsystem;
             } finally {

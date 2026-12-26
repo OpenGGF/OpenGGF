@@ -10,6 +10,7 @@ import com.openggf.platform.PcmDevice;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PickedModPackage;
 import com.openggf.platform.StorageLocations;
 import com.openggf.platform.VorbisDecoder;
 import com.openggf.platform.text.FontShaper;
@@ -20,6 +21,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -124,6 +126,15 @@ final class AndroidHost implements PlatformHost {
     }
     @Override public PcmDevice openPcmDevice(boolean isolated) {
         return new AudioTrackDevice(application, session.ui);
+    }
+
+    final ModPackagePicker packages = new ModPackagePicker();
+
+    @Override public CompletableFuture<PickedModPackage> pickModPackage() {
+        var selection = packages.begin();
+        session.withActivity(activity -> packages.open(activity, selection),
+                () -> packages.finish(selection.code(), application, null));
+        return selection.result();
     }
 
     @Override public boolean pickGameFiles(boolean folder, Consumer<List<Path>> result) {

@@ -54,7 +54,7 @@ final class CatalogueStore {
     /** What this start found, so showing the shelf again does not read unchanged packages again. */
     private final Map<Release, Found> found = new HashMap<>();
 
-    private record Found(Stamp stamp, ModCatalogEntry entry) { }
+    private record Found(Stamp stamp, ModCatalogEntry entry, boolean read) { }
 
     CatalogueStore(Path state, CatalogueVerifier verifier, CatalogueDevice device) {
         this.device = device;
@@ -155,7 +155,7 @@ final class CatalogueStore {
         return check(reserved, null, true);
     }
 
-    private List<Checked> check(Set<String> reserved, Set<String> activeIds, boolean reuse) throws IOException {
+    private List<Checked> check(Set<String> reserved, Set<String> activeIds, boolean browsing) throws IOException {
         var library = load();
         found.keySet().retainAll(library.installed.stream().map(Copy::release).toList());
         if (library.installed.isEmpty()) return List.of();
@@ -181,11 +181,12 @@ final class CatalogueStore {
                     boolean active = activeIds == null || activeIds.contains(copy.release.id());
                     Path file = admit(copy, signed, floor);
                     var stamp = Stamp.of(file);
-                    var known = reuse ? found.get(copy.release) : null;
-                    if (known != null && known.stamp.equals(stamp)) entry = known.entry;
+                    var known = found.get(copy.release);
+                    if (known != null && known.stamp.equals(stamp) && (known.read || browsing || !active)) entry = known.entry;
                     else {
                         entry = active ? read(copy, file) : describe(copy.release, file);
-                        if (!Thread.currentThread().isInterrupted()) found.put(copy.release, new Found(stamp, entry));
+                        if (!Thread.currentThread().isInterrupted())
+                            found.put(copy.release, new Found(stamp, entry, active));
                     }
                 } catch (IOException | IllegalArgumentException invalid) {
                     entry = rejected(copy, invalid.getMessage());

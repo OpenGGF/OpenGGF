@@ -218,7 +218,12 @@ public final class CatalogueClient {
 
     public List<ModCatalogEntry> scanInstalled() { return scanInstalled(null); }
 
-    /** @param activeIds the mods to read and check in full, or null for all. The rest are switched off. */
+    /**
+     * Only a full check opens a package, so one that is switched off costs little at boot. The Mods page
+     * asks for all of them, and this start's full checks are not repeated.
+     *
+     * @param activeIds the mods to read and check in full, or null for all. The rest are switched off.
+     */
     public List<ModCatalogEntry> scanInstalled(Set<String> activeIds) {
         try {
             CatalogueFiles.requireSafePath(state);
