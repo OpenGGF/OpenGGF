@@ -101,6 +101,7 @@ public class InputHandler {
     }
 
     private void discardClaimedGameplayKeys() {
+        if (!textInput.hidesAnyKey() && !isKeyboardTextCaptured()) return;
         orderedGameplay.discard(control -> control < MAX_KEYS && hiddenByTextCapture(control), admittedPhysicalSample());
     }
 

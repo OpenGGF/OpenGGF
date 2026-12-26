@@ -111,6 +111,7 @@ public final class TextInputSession {
     boolean windowFocused() { return focused; }
     public boolean acceptsCommit() { return phase != Phase.DRAINING && focused; }
     public boolean suppressCommands() { return !focused || owner != null && (phase == Phase.DRAINING || !composition.isEmpty() || touchedFrame == input.menuFrame); }
+    boolean hidesAnyKey() { return suppressCommands() || !suppressed.isEmpty(); }
     boolean hidesKey(int key) { return suppressCommands() || key >= 0 && suppressed.get(key); }
 
     /** Called before chrome filtering. Releases remain visible to physical state owners. */
