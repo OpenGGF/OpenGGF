@@ -1394,11 +1394,10 @@
                     <descriptors>
                         <descriptor>src/assembly/openggf-jar-with-dependencies.xml</descriptor>
                     </descriptors>
-                    <!-- MainClass in mainfest make a executable jar -->
                     <archive>
                         <manifest>
                             <addClasspath>true</addClasspath>
-                            <mainClass>com.openggf.Engine</mainClass>
+                            <mainClass>com.openggf.JarLauncher</mainClass>
                         </manifest>
                         <manifestEntries>
                             <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
@@ -1541,6 +1540,23 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
                                         <length string="${openggf.git.dirty.raw}" when="greater" length="0"/>
                                     </and>
                                 </condition>
+                            </target>
+                        </configuration>
+                    </execution>
+                    <!-- Only the executable JAR needs the old-VM prompt. Keep it out of
+                         the engine classes used by Android, the SDK and native-image. -->
+                    <execution>
+                        <id>compile-jar-launcher</id>
+                        <phase>process-classes</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <mkdir dir="${project.build.directory}/jar-launcher"/>
+                                <javac srcdir="src/packaging/java" destdir="${project.build.directory}/jar-launcher"
+                                       classpath="${project.build.outputDirectory}" includeantruntime="false"
+                                       release="8" encoding="UTF-8">
+                                    <compilerarg value="-Xlint:-options"/>
+                                </javac>
                             </target>
                         </configuration>
                     </execution>

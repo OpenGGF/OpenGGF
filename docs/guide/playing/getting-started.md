@@ -19,9 +19,9 @@ flowchart LR
 - **ROM files** for the games you want to play. The engine does not include any game data.
   You must supply your own legally obtained copies.
 - **Java only for JAR builds.** Native release packages include their own runtime.
-  The universal JAR and source builds need Java 25 or later; source builds need
-  JDK 25. Download one from [Adoptium](https://adoptium.net/) or your preferred
-  distribution, and run `java -version` to check.
+  Both universal JARs need Java 25 or later. Source builds need JDK 25.
+  [Download Java 25 from Adoptium](https://adoptium.net/temurin/releases/?version=25)
+  or use your preferred distribution. Run `java -version` to check.
 
 Native packages load code and data mods and include Time Attack, with the same
 trust prompts as the JVM. Keep the bundled folders and native libraries together.

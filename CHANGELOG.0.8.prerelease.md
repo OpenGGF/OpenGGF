@@ -37,6 +37,13 @@ under the matching area heading; see the
   may differ, so it reports its own name and can't join. The 0.8.20261225 and
   0.8.20261226 downloads still race each other as before.
 
+## Installation
+
+- **Opening a JAR with an older Java version** now tells you which version
+  opened it and offers a link to Java 25. This works with Java 8 to 24 for
+  both the standard and all-mods JARs. The Windows launcher used to say only
+  "A Java Exception has occurred."
+
 ## Modding and tools
 
 - **Level editor:** **Import art** works in every desktop download, and **Export
