@@ -360,6 +360,7 @@ public final class Game {
         if (!saveEligible || player == null || galaxy == null) {
             return false;
         }
+        if (mode instanceof SurfaceMode surface) surface.saveSurfacePosition();
         if (mode instanceof SpaceMode flight && player.planet == -1) flight.storePosition(player);
         try {
             if (!ctx.storage().write(SAVE_FILE, player.encode())) {

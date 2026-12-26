@@ -150,6 +150,7 @@ public final class SurfaceMode implements Mode {
         populate(g);
         Player p = g.player;
         float startX;
+        if (arrive == ARRIVE_DESCEND) p.surfaceX = -1;
         if (arrive == ARRIVE_RESUME && p.surfaceX >= 0) {
             startX = p.surfaceX;
             ship.x = startX;

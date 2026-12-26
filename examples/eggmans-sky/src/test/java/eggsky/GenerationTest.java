@@ -97,6 +97,26 @@ class GenerationTest {
             assertFalse(game.save());assertEquals(text,fixture.storage.files.get(Game.SAVE_FILE));
         }
     }
+    @Test void aSaveInPlayUsesTheShipInsteadOfAnEarlierMenuVisit() {
+        Game g = new ArtFixture().game();
+        g.newExpedition(42, 1, null);
+        g.player.surfaceX = 100;
+        g.player.surfaceY = 10;
+        var surface = new eggsky.surface.SurfaceMode(g.buildPlanet(0),
+                eggsky.surface.SurfaceMode.ARRIVE_RESUME);
+        g.setMode(surface);
+        surface.ship.x = 600;
+        surface.ship.y = 30;
+        assertTrue(g.save());
+        assertTrue(g.load());
+        assertEquals(600f, g.player.surfaceX);
+        assertEquals(30f, g.player.surfaceY);
+        var landing = new eggsky.surface.SurfaceMode(g.buildPlanet(1),
+                eggsky.surface.SurfaceMode.ARRIVE_DESCEND);
+        landing.enter(g);
+        assertEquals(-1f, g.player.surfaceX);
+    }
+
     @Test void recolourLookupIsBoundedAndEvictedImagesStayValid() throws Exception {
         ArtFixture fixture=new ArtFixture();var art=fixture.game().art;
         var scheme=new Recolor(90,1,1,0,0);var active=art.recolored(fixture.sprite,scheme,"active");
