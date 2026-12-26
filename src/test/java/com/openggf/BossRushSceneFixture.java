@@ -226,7 +226,7 @@ abstract class BossRushSceneFixture {
             config.setConfigValue(id.romGame().configurationKey(), rom.getAbsolutePath());
         }
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
-        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, screenWidth == WIDTH ? "NATIVE_4_3" : "WIDE_16_9");
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, screenWidth == WIDTH ? "NATIVE_4_3" : screenWidth == 528 ? "ULTRA_21_9" : "WIDE_16_9");
         config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
         // Exercise a face button independent of the menu binding.
         config.setConfigValue(SonicConfiguration.P1_B, "B");
