@@ -18,7 +18,7 @@ public record ModCompatibilityDiagnostic(Level level, String code, String target
     public ModCompatibilityDiagnostic {
         Objects.requireNonNull(level, "level");
         requireNonBlank(code, "code");
-        if (!code.matches("[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*")) {
+        if (!ModFinding.UPPER_SNAKE_CODE.matcher(code).matches()) {
             throw new IllegalArgumentException("Compatibility code must be uppercase snake case: " + code);
         }
         requireNonBlank(target, "target");

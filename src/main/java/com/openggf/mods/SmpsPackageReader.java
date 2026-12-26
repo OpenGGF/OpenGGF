@@ -251,11 +251,14 @@ final class SmpsPackageReader {
         return new Result(driver, data, dac, resourceBytes);
     }
 
+    private static final Pattern PACKAGE_ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,63}");
+    private static final Pattern PACKAGE_VERSION = Pattern.compile("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)");
+
     private void metadata(JsonNode document, boolean patch) throws IOException {
         JsonNode info = document.get("package");
         fields(info, "id", "name", "version", "authors", "license", "rights");
-        check(string(info, "id").matches("[a-z0-9][a-z0-9-]{0,63}"), "Invalid package id");
-        check(string(info, "version").matches("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)"),
+        check(PACKAGE_ID.matcher(string(info, "id")).matches(), "Invalid package id");
+        check(PACKAGE_VERSION.matcher(string(info, "version")).matches(),
                 "Invalid package version");
         string(info, "name");
         for (JsonNode author : array(info, "authors", 32)) {

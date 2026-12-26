@@ -267,7 +267,22 @@ final class CatalogRepository {
     }
 
     private static void requireMessage(String id, JsonNode value) {
-        if (!id.matches("[A-Za-z][A-Za-z0-9_.-]*") || !value.isTextual()) throw new IllegalArgumentException("Invalid message " + id);
+        if (!isValidMessageId(id) || !value.isTextual()) throw new IllegalArgumentException("Invalid message " + id);
+    }
+
+    static boolean isValidMessageId(String id) {
+        int len = id.length();
+        if (len == 0) return false;
+        char first = id.charAt(0);
+        if (!((first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z'))) return false;
+        for (int i = 1; i < len; i++) {
+            char c = id.charAt(i);
+            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+                    || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == '-')) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static CatalogPattern checkedPattern(String path, String id, String pattern, JsonNode metadata,
