@@ -426,7 +426,7 @@ public final class Combat {
             case CardType.SKILL -> skillsPlayedThisTurn++;
             default -> { }
         }
-        if (card.combo() > 0) {
+        if (card.isCombo()) {
             comboCardsPlayedThisTurn++;
         }
         playedThisCombat.add(card);

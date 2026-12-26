@@ -59,7 +59,7 @@ public final class Relics {
 
             @Override
             public void afterCardPlayed(Combat combat, Card card) {
-                if (card.combo() > 0 && turnUsed != combat.turn()) {
+                if (card.isCombo() && turnUsed != combat.turn()) {
                     turnUsed = combat.turn();
                     flash(combat);
                 }
@@ -934,7 +934,9 @@ public final class Relics {
 
             @Override
             public int modifyCombo(Combat combat, Card card, int count) {
-                return combat.comboCardsPlayedThisTurn() <= 2 ? count + 1 : count;
+                // A preview precedes the counter increment, a resolving card follows it.
+                int ordinal = combat.comboCardsPlayedThisTurn() + (combat.cardBeingPlayed() == card ? 0 : 1);
+                return ordinal <= 2 ? count + 1 : count;
             }
 
             @Override

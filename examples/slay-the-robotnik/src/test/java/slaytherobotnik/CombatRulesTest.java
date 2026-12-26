@@ -114,6 +114,29 @@ class CombatRulesTest {
     }
 
     @Test
+    void spinCycloneConsumesTheSneakerBonusAndRespectsItsLimit() {
+        Harness h = sonic().relic(Relics.RED_SNEAKERS);
+        assertTrue(h.run.addPotion(h.catalog.potion("potion:speed_shoes")));
+        TestDummy first = new TestDummy(100, 0);
+        Combat c = h.fight(first);
+        assertTrue(c.playCard(Harness.give(c, "sonic:spin_cyclone"), null));
+        assertEquals(80, first.hp());
+        assertTrue(c.usePotion(0, null));
+        assertTrue(c.playCard(Harness.give(c, SonicCards.HOMING_ATTACK), first));
+        assertEquals(74, first.hp());
+
+        TestDummy second = new TestDummy(100, 0);
+        Combat next = sonic().relic("relic:light_speed_shoes").fight(second);
+        for (int i = 0; i < 2; i++) {
+            assertTrue(next.playCard(Harness.give(next, SonicCards.HOMING_ATTACK), second));
+        }
+        assertEquals(82, second.hp());
+        assertEquals(2, next.comboCount(Harness.give(next, SonicCards.HOMING_ATTACK)));
+        assertTrue(next.playCard(Harness.give(next, "sonic:spin_cyclone"), null));
+        assertEquals(77, second.hp());
+    }
+
+    @Test
     void dexterityAndFrailModifyCardBlockOnly() {
         Harness h = sonic();
         Combat c = h.fight(new TestDummy(10, 0));
