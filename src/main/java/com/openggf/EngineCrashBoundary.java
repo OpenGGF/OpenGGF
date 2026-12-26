@@ -81,7 +81,7 @@ final class EngineCrashBoundary implements AutoCloseable {
      * Each fact is read on its own: the session is broken by definition, so a fact that cannot be
      * read is reported as such instead of losing the report.
      */
-    private List<CrashReport.Field> facts() {
+    List<CrashReport.Field> facts() {
         List<CrashReport.Field> fields = new ArrayList<>();
         sessionFacts.get().forEach((label, reader) -> fields.add(new CrashReport.Field(label, read(reader))));
         return fields;

@@ -2824,6 +2824,20 @@ public class MasterTitleScreen {
         selectErrorGame(gameId);
     }
 
+    /**
+     * A mod's code failed and the engine turned the mod off. Names the mod and where its report
+     * was saved; {@code reportLocation} is {@code null} when the report could not be written.
+     */
+    public void showModFault(String gameId, String modName, String reportLocation) {
+        errorPageTitle = UiMessages.text("hub.mod_fault.page_caps");
+        launchErrorTitle = UiMessages.text("hub.mod_fault.title_caps");
+        teamReduction = null;
+        launchErrorDetail = reportLocation == null
+                ? UiMessages.text("hub.mod_fault.detail_unsaved", java.util.Map.of("mod", modName))
+                : UiMessages.text("hub.mod_fault.detail", java.util.Map.of("mod", modName, "report", reportLocation));
+        selectErrorGame(gameId);
+    }
+
     public void showTeamUnavailable(String gameId) {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = UiMessages.text("settings.value.unavailable");

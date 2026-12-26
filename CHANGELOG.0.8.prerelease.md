@@ -18,6 +18,14 @@ under the matching area heading; see the
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 
+## Mods
+
+- **A mod that fails during play now says so.** When a mod's code fails and the
+  game turns the mod off, a crash report is saved in `crash-reports/` with the
+  mod's name, version, the game and zone, and where the mod's code failed. The
+  games menu then names the mod and the report's file. Each mod saves at most one
+  report per session. On desktop and Android.
+
 ## Android
 
 - On Android, skip excess audio still waiting in the engine after a stall.
