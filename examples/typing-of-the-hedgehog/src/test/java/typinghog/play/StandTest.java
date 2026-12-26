@@ -37,4 +37,29 @@ class StandTest {
             assertEquals(mode == LaunchIntent.Mode.ARCADE, stand.finished());
         }
     }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Collection<Encounter.Arrival> schedule(Encounter stand) throws Exception {
+        var arrivals = Encounter.class.getDeclaredField("arrivals");
+        arrivals.setAccessible(true);
+        return (java.util.Collection<Encounter.Arrival>) arrivals.get(stand);
+    }
+
+    private static Encounter.Arrival flyer(int row) {
+        var diver = new Species("Diver", "flyer", new int[]{0}, 1, Species.Archetype.DIVER, true, 8, 8);
+        return new Encounter.Arrival(row, diver, false, false, true);
+    }
+
+    @Test void completedArrivalsDoNotAccumulateAcrossWaves() throws Exception {
+        Course course = course(LaunchIntent.Mode.ENDLESS);
+        var stand = Encounter.stand(course, 1, List.of());
+        var arrivals = schedule(stand);
+        for (int row = 1; row <= 50; row++) {
+            arrivals.add(flyer(row));
+            stand.advance(course);
+            assertEquals(1, stand.enemies().size());
+            assertTrue(arrivals.isEmpty());
+            stand.enemies().clear();
+        }
+    }
 }

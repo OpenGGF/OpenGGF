@@ -38,7 +38,7 @@ public final class Encounter {
     private final boolean boss;
     private boolean endless;
     private int wave;
-    private final List<Arrival> arrivals = new ArrayList<>();
+    private final java.util.ArrayDeque<Arrival> arrivals = new java.util.ArrayDeque<>();
     private final List<Enemy> enemies = new ArrayList<>();
     private final List<PickupArrival> pickupArrivals = new ArrayList<>();
     private final List<Pickup> pickups = new ArrayList<>();
@@ -46,7 +46,6 @@ public final class Encounter {
     private final Effects effects = new Effects();
     private final BossFight bossFight;
     private int row;
-    private int nextArrival;
     private int lastKillRow = -9999;
 
     private Encounter(boolean boss, BossFight bossFight) {
@@ -108,7 +107,7 @@ public final class Encounter {
 
     /** Endless: plans the next, harder wave once the current one has fully arrived. */
     private void extendEndless(Course course) {
-        if (!endless || nextArrival < arrivals.size()) return;
+        if (!endless || !arrivals.isEmpty()) return;
         wave++;
         List<Species> cast = course.assets().cast(course.intent().game()).zone(course.intent().zone(), course.intent().act());
         if (cast.isEmpty()) return;
@@ -122,6 +121,10 @@ public final class Encounter {
             at += gap + random.nextInt(gap);
         }
         course.hud().banner(course.msg("hud.banner.wave", java.util.Map.of("number", wave + 1)), 0xFFFFD000);
+    }
+
+    static Arrival pollDue(java.util.ArrayDeque<Arrival> arrivals, int row) {
+        return !arrivals.isEmpty() && arrivals.getFirst().row() <= row ? arrivals.removeFirst() : null;
     }
 
     int wave() { return wave; }
@@ -140,7 +143,7 @@ public final class Encounter {
 
     boolean finished() {
         if (boss) return bossFight != null && bossFight.defeated() && effects.idle();
-        return !endless && nextArrival >= arrivals.size() && enemies.isEmpty() && effects.idle();
+        return !endless && arrivals.isEmpty() && enemies.isEmpty() && effects.idle();
     }
 
     /** Drops pickups still on screen when the stand ends. */
@@ -188,8 +191,8 @@ public final class Encounter {
             loadedSpawned = true;
             for (LoadedArrival arrival : loaded) spawnLoaded(course, arrival, px);
         }
-        while (nextArrival < arrivals.size() && arrivals.get(nextArrival).row() <= row) {
-            spawn(course, arrivals.get(nextArrival++), px, py);
+        for (Arrival due; (due = pollDue(arrivals, row)) != null;) {
+            spawn(course, due, px, py);
         }
         while (nextPickup < pickupArrivals.size() && pickupArrivals.get(nextPickup).row() <= row) {
             spawnPickup(course, pickupArrivals.get(nextPickup++), px, py);
