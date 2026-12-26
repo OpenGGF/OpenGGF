@@ -19,6 +19,9 @@ under the matching area heading; see the
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
+- **Sonic 3 & Knuckles save select:** opening save select a second time after
+  returning to the title screen keeps its normal colours instead of showing the
+  title screen's palette on the background and card frames.
 
 ## Android
 
