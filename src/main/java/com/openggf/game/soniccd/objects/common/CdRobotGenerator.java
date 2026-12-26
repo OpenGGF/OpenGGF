@@ -5,7 +5,6 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -35,8 +34,6 @@ import java.util.List;
  * <p>The draw is unconditional; CheckObjDespawn runs only in routines 0 and 2 (Main.asm:30-33).
  * The schedule ObjRobotGenerator_ExplosionLocs (scddisasm/src/Level/_Objects/Robot Generator/Main.asm:206-229) is read from the stage file.
  */
-// Camera X selects section-owned art; drawFrame retains world-space projection.
-@CameraRelativeDraw(CameraRelativeDraw.Use.ART_SELECTION)
 public final class CdRobotGenerator extends CdObject implements ReevaluatingSolidObject, TouchResponseProvider,
         TouchResponseListener, ObjectVisualFacing.NonDirectional {
     /** move.b #$FA,oColType(a0) (Robot Generator/Main.asm:84). */
