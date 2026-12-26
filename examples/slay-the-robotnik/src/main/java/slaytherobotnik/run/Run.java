@@ -472,6 +472,10 @@ public final class Run {
     }
 
     void eventFinished(EventRoom event) {
+        if (room == event && state.dead()) {
+            room = new GameOverRoom(null, null, score(false));
+            return;
+        }
         if (!event.pendingRewards().isEmpty() && room == event) {
             bossRewards = false;
             showRewards("Rewards", new ArrayList<>(event.pendingRewards()));

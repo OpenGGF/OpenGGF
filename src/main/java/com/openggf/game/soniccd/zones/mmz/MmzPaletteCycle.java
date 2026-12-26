@@ -86,6 +86,10 @@ final class MmzPaletteCycle implements AnimatedPaletteManager {
     public void update() {
         if (CdPaletteCycleGate.isStopped(level)) return;
         if (scripts.isEmpty()) return;
+        if (level instanceof com.openggf.game.soniccd.level.CdLevel cd) {
+            var stage = MmzStageSignals.of(GameServices.module(), cd);
+            if (stage != null && stage.whiteOut()) return;
+        }
         for (int slot = 0; slot < scripts.size(); slot++) cycleColor(slot, scripts.get(slot));
         Palette[] palettes = new Palette[level.getPaletteCount()];
         for (int i = 0; i < palettes.length; i++) palettes[i] = level.getPalette(i);

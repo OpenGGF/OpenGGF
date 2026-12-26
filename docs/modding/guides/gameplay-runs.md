@@ -29,8 +29,9 @@ public final class DrillsMod implements GgfMod {
   A title entry, startup scene or concrete stock-game patch gives an `any` package a
   code role that may share objects, object art, previews and service bundles across
   games, alongside an optional mutator catalogue. Catalogue-only packages cannot
-  publish that runtime content. Per-game patches need no scene; zones, characters,
-  ROM-art intake, launch teams, input/HUD policies and decoded level patches still
+  publish that runtime content. Playable characters can also stand alone in an
+  `any` patch. Per-game patches need no scene. Zones, ROM-art intake,
+  launch teams, input/HUD policies and decoded level patches still
   require a single base game.
 - The entry never replaces a game's title screen. The master title shows **EXTRAS** and a
   chooser for registered entries, including when only one mod contributes an entry.
