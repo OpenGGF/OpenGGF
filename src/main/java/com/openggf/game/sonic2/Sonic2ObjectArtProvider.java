@@ -8,6 +8,7 @@ import com.openggf.game.rewind.snapshot.PlcProgressSnapshot;
 import com.openggf.game.rewind.snapshot.PlcProgressSnapshot.ArtSlotIdentity;
 import com.openggf.game.rewind.snapshot.PlcProgressSnapshot.ArtSlotRange;
 import com.openggf.game.ObjectArtProvider;
+import com.openggf.game.PlayerCharacter;
 import com.openggf.game.internal.HudSatLayout;
 import com.openggf.game.internal.HudSatLayoutSource;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
@@ -321,9 +322,13 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         registerSheet(ObjectArtKeys.GAME_OVER, artLoader.loadGameOverSheet());
 
         // === Results screen (separate namespace) ===
-        resultsSheet = Sonic2ResultsName.apply(GameServices.rom().getRom(),
-                java.util.Objects.requireNonNull(resultsSheetOverlay.apply(artData.resultsSheet())),
-                characterPresentation);
+        ObjectSpriteSheet nativeResults =
+                java.util.Objects.requireNonNull(resultsSheetOverlay.apply(artData.resultsSheet()));
+        if (ActiveGameplayTeamResolver.resolvePlayerCharacter(GameServices.configuration())
+                == PlayerCharacter.TAILS_ALONE) {
+            nativeResults = artLoader.withMiniTails(nativeResults);
+        }
+        resultsSheet = Sonic2ResultsName.apply(GameServices.rom().getRom(), nativeResults, characterPresentation);
         resultsRenderer = new PatternSpriteRenderer(resultsSheet);
         sheets.put(ObjectArtKeys.RESULTS, resultsSheet);
         renderers.put(ObjectArtKeys.RESULTS, resultsRenderer);
