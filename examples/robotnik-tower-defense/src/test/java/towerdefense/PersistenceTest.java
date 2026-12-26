@@ -107,4 +107,14 @@ class PersistenceTest {
         @Override public boolean writeBytes(String name, byte[] bytes) { binary.put(name, bytes.clone()); return true; }
         @Override public boolean delete(String name) { return files.remove(name) != null | binary.remove(name) != null; }
         @Override public List<String> list() { return java.util.stream.Stream.concat(files.keySet().stream(), binary.keySet().stream()).distinct().sorted().toList(); }
-    }}
+    }
+
+    @Test void repeatedHelpJumpsReturnToTheBattle() throws Exception {
+        var scene = new TowerDefenseScene(new byte[0]);
+        call(scene, "newGame", context(new MemoryStorage()));
+        assertTrue(scene.debugJump("help"));
+        assertTrue(scene.debugJump("help"));
+        scene.update(click(25, 201));
+        assertEquals("BATTLE", scene.screen());
+    }
+}

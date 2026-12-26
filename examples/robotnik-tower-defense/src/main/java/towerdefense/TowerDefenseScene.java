@@ -352,7 +352,7 @@ public final class TowerDefenseScene implements ModScene, DebuggableScene {
     @Override public boolean debugJump(String command) {
         try {
             if (command.equals("title")) { screen = "TITLE"; cursor = 0; paused = false; return true; }
-            if (command.equals("help")) { help(screen); return true; }
+            if (command.equals("help")) { if (!screen.equals("HELP")) help(screen); return true; }
             if (command.equals("win")) battle = CampaignDemo.toWave(16, definitions);
             else if (command.equals("lose")) {
                 battle = new Battlefield(definitions); battle.startWave();
