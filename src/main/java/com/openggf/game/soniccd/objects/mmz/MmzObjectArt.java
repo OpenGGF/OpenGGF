@@ -156,6 +156,7 @@ public final class MmzObjectArt {
     static void register(CdObjectArtProvider art) throws IOException {
         MmzObjectArt state = art.zoneArt(MmzObjectArt.class, () -> new MmzObjectArt(art.payload()));
         state.loadSections(art);
+        art.useSections(state.sectionVram, state::section);
         CdAnimalArt.register(art,
                 MmzObjectCatalogue.offset(art.payload(), "animalBaseTiles"),
                 MmzObjectCatalogue.offset(art.payload(), "flyingAnimalMappings"),

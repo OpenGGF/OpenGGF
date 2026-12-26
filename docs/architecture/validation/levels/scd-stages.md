@@ -653,8 +653,35 @@ See `ObjAmyRose` (Level/Palmtree Panic/Objects/Amy Rose/Main.asm:7-26).
 The stage-select route passes Amy without a grab. Native grab and release
 still need a dedicated recording.
 
+## Object art that arrives with a camera section
+
+`TestCdSectionArt` reads every stage on the USA disc. Each goal post, robot
+generator, spring, spike, floating block and horizontal door splash draws the
+one picture the disc holds of it, from camera positions 32 pixels apart while
+it is on screen.
+The level chooses the section once per main loop, after the camera has moved
+(`UpdateSectionArt`, Level/Main.asm:428). Draw calls read that choice, not the
+camera. R71A is driven from the generator's section to the goal post's, which
+load different art to the same tiles, then back, and rewound in both
+directions. The R12A door splash is checked from its sheet, not from a live
+trigger.
+Stages whose sections wait for the decode queue show the art at once.
+
 ## Parked Sonic CD gaps
 
+- **Waterfall splash in Palmtree Panic's spin tunnel.** While Sonic is in a
+  spin tunnel behind the waterfall chunk `$2F`, left of X `$15C0`, the
+  original creates object `$E` at his position on every even level frame
+  (`ObjSonic_MakeWaterfallSplash`, Level/_Objects/Sonic/Main.asm:161-196).
+  `ObjTunnelSplash` implements the object, but nothing creates it from
+  Sonic's update. Each splash takes an object slot, so check the R11 and R12
+  slot order against the recordings when adding it.
+- **Zone objects choose section art while drawing.** The shared objects draw
+  the section the level chose (`CdLevelFlags.artSection`). Objects marked
+  `@CameraRelativeDraw(ART_SELECTION)`, such as Palmtree Panic's ramp,
+  platforms and badniks, still work it out from the draw-time camera, so an
+  interpolated picture can switch art a step early or late. Move them to the
+  chosen section once the Palmtree Panic ramp work has finished.
 - **Metallic Madness boss door.** `BossDoorObject_0_Routine4`
   (objects/r8/boss_door.asm:64-88) clears foreground columns as the door opens.
   `PlaceBlock` draws to VDP plane A and leaves the layout and collision data

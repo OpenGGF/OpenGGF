@@ -33,6 +33,12 @@ public final class CdLevelFlags {
     public int timeStopWord;
 
     /**
+     * {@code sectionID}: the camera section whose art list was loaded last. A level start clears it (Level/Main.asm:275)
+     * and the main loop's UpdateSectionArt writes it (Level/Section Art Load.asm:26-46).
+     */
+    public int artSection;
+
+    /**
      * The title card releases the pad and scroll together (ObjTitleCard_WaitPLC,
      * Title Card/Main.asm:181-186). StartResults installs a forced pad (Level End/Main.asm:830-834).
      * ObjBigRing_Main also records the request that CdStageExit will read at the end of the act
@@ -40,10 +46,11 @@ public final class CdLevelFlags {
      * flags read by the generator and the game-over panel.
      */
     public record StageState(boolean ctrlLocked, boolean scrollLock, int playerCtrlHold,
-                             boolean specialStage, boolean goodFuture, boolean timeOver) { }
+                             boolean specialStage, boolean goodFuture, boolean timeOver, int artSection) { }
 
     public StageState captureStageState() {
-        return new StageState(ctrlLocked, scrollLock, playerCtrlHold, specialStage, goodFuture, timeOver);
+        return new StageState(ctrlLocked, scrollLock, playerCtrlHold, specialStage, goodFuture, timeOver,
+                artSection);
     }
 
     public void restoreStageState(StageState state) {
@@ -53,6 +60,7 @@ public final class CdLevelFlags {
         specialStage = state.specialStage();
         goodFuture = state.goodFuture();
         timeOver = state.timeOver();
+        artSection = state.artSection();
     }
 
     public boolean timeStopped() {

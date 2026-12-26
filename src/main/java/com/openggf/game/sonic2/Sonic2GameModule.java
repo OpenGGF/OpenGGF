@@ -438,9 +438,13 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         }
     }
 
+    private final com.openggf.game.internal.UnofferedServices unofferedServices =
+            new com.openggf.game.internal.UnofferedServices();
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (unofferedServices.contains(type)) return null;
         if (type == com.openggf.game.internal.NativeLetteringSource.class) {
             return type.cast(Sonic2NativeLettering.INSTANCE);
         }
@@ -496,7 +500,8 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         if (type == Sonic2Ripple.class) return type.cast(ripple);
         boolean verifiedStock = getClass() == Sonic2GameModule.class
                 && revisionProfile.revision().belongsTo(com.openggf.data.RomIdentity.S2);
-        if (type == com.openggf.game.internal.TitleAttractDemo.class && verifiedStock) {
+        if (type == com.openggf.game.internal.TitleAttractDemo.class) {
+            if (!verifiedStock) return null;
             if (attractProgram == null) {
                 try {
                     attractProgram = new com.openggf.game.sonic2.attract.Sonic2AttractProgram(
@@ -507,12 +512,13 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             }
             return type.cast(attractProgram);
         }
-        if (verifiedStock && type == com.openggf.game.internal.RingCollectionPolicy.class)
-            return type.cast(revisionProfile);
+        if (type == com.openggf.game.internal.RingCollectionPolicy.class)
+            return verifiedStock ? type.cast(revisionProfile) : null;
         // AddPoints (s2.asm:87804-87822) advances Next_Extra_life_score once.
         // Extra_life_flags belongs to ring collection. ContinueScreen (s2.asm:10410-10425) resets the score threshold.
-        if (verifiedStock && type == com.openggf.game.internal.ScoreAdditionPolicy.class)
-            return type.cast(com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES);
+        if (type == com.openggf.game.internal.ScoreAdditionPolicy.class)
+            return verifiedStock
+                    ? type.cast(com.openggf.game.internal.RetailScoreAdditionPolicy.SCORE_LIVES) : null;
         if (type == com.openggf.game.nativemenu.NativeTitleModeProvider.class
                 || type == com.openggf.game.sonic2.options.Sonic2NativeModeProvider.class) return type.cast(nativeModes);
         if (type == com.openggf.level.render.ZonePictureSource.Factory.class) {
@@ -552,7 +558,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             return (T) specialStageManager;
         if (type == Sonic2PlcService.class) return (T) plcService;
         if (type == PlcLifecycleService.class) return (T) plcService;
-        return null;
+        return unofferedServices.record(type);
     }
 
     @Override

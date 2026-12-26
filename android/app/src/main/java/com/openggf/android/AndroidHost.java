@@ -40,6 +40,8 @@ final class AndroidHost implements PlatformHost {
     @Override public AndroidDiagnostics diagnostics() { return diagnostics; }
     private final StorageLocations storage;
     private final CatalogueFeed catalogue = AndroidCatalogue.configured();
+    private final MarketplaceFeed marketplace = AndroidCatalogue.marketplace();
+    private final DownloadedCode downloadedCode;
     private final AtomicReference<Consumer<List<Path>>> pickerResult = new AtomicReference<>();
     private final SharedPreferences touchSettings;
     private volatile VorbisPcmCache vorbisPcmCache;
@@ -48,6 +50,7 @@ final class AndroidHost implements PlatformHost {
     AndroidHost(AndroidSession session, Application application) {
         this.session = session;
         this.application = application;
+        downloadedCode = new DownloadedCode(application.getCodeCacheDir());
         Path files = application.getFilesDir().toPath();
         try {
             // Android 10 aliases /data/user/0 to /data/data. Resolve only the OS-owned
@@ -80,8 +83,13 @@ final class AndroidHost implements PlatformHost {
 
     @Override public StorageLocations storage() { return storage; }
     @Override public CatalogueFeed catalogueFeed() { return catalogue; }
+    @Override public MarketplaceFeed marketplaceFeed() { return marketplace; }
+    @Override public ClassLoader modClasses(String sha256, byte[] code) throws IOException {
+        return downloadedCode.load(sha256, code);
+    }
     @Override public HostCapabilities capabilities() {
-        return new HostCapabilities(false, false, false, BuildConfig.EXAMPLE_MODS, false, false, true, catalogue != null);
+        return new HostCapabilities(false, false, false, BuildConfig.EXAMPLE_MODS, false, false, true,
+                catalogue != null || marketplace != null);
     }
     @Override public void touchPulse() {
         session.withActivity(MainActivity::touchPulse);

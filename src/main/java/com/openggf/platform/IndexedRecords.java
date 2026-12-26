@@ -3,6 +3,10 @@ package com.openggf.platform;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,13 +16,22 @@ import java.util.concurrent.ConcurrentHashMap;
 final class IndexedRecords implements Records.Backend {
     private static final String RESOURCE = "/META-INF/openggf/records-v1.bin";
 
+    /** package_mod_dex.py keeps a downloaded mod's component order on the class itself. */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.TYPE)
+    @interface Components {
+        String[] value();
+    }
+
     private final Map<String, List<String>> index = readIndex();
     private final Map<Class<?>, Records.Shape> shapes = new ConcurrentHashMap<>();
 
     @Override
     public boolean isRecord(Class<?> type) {
-        return type.getClassLoader() == IndexedRecords.class.getClassLoader()
-                && index.containsKey(type.getName());
+        if (type.getClassLoader() == IndexedRecords.class.getClassLoader()) {
+            return index.containsKey(type.getName());
+        }
+        return type.isAnnotationPresent(Components.class);
     }
 
     @Override
@@ -29,7 +42,9 @@ final class IndexedRecords implements Records.Backend {
     private Records.Shape resolve(Class<?> type) {
         try {
             var components = new ArrayList<Records.Component>();
-            for (String name : index.get(type.getName())) {
+            List<String> names = type.getClassLoader() == IndexedRecords.class.getClassLoader()
+                    ? index.get(type.getName()) : List.of(type.getDeclaredAnnotation(Components.class).value());
+            for (String name : names) {
                 var accessor = type.getDeclaredMethod(name);
                 // Javac copies the Record attribute's component type to the accessor signature.
                 components.add(new Records.Component(name, accessor.getReturnType(),
