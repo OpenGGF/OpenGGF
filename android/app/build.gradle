@@ -129,7 +129,12 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
     }
 }
 
+tasks.withType(Test).configureEach { useJUnitPlatform() }
+
 dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.3'
+
     // Android's platform Ed25519 signature provider requires API 33. Keep API 29 builds supported.
     if (hasCatalogue) implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
     debugImplementation files(engineJar)
