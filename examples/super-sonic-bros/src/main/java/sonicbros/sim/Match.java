@@ -86,10 +86,6 @@ public final class Match {
             return;
         }
         frame++;
-        if (framesLeft > 0) {
-            framesLeft--;
-            if (framesLeft == 0) timeUp();
-        }
         stepStage();
         for (int i = 0; i < fighters.size(); i++) {
             Fighter f = fighters.get(i);
@@ -102,6 +98,10 @@ public final class Match {
         stepItems();
         resolveHits();
         checkBlastLines();
+        if (framesLeft > 0 && --framesLeft == 0) {
+            timeUp();
+            return;
+        }
         checkEnd();
     }
 

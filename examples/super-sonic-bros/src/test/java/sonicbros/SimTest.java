@@ -116,6 +116,28 @@ class SimTest {
         assertEquals(1, m.winners().size());
     }
 
+    @Test void finalFallCountsBeforeTimePlacements() {
+        Rules rules = new Rules();
+        rules.mode = Rules.Mode.TIME;
+        Match m = new Match(rules, Arena.flat(288, false), List.of(
+                new Match.Entrant(roster.byId("sonic"), 0, 0, 0),
+                new Match.Entrant(roster.byId("tails"), 0, 1, 0)), 3);
+        m.countdown = 0;
+        m.framesLeft = 1;
+        Fighter leader = m.fighters.getFirst();
+        Fighter rival = m.fighters.getLast();
+        rival.score = -1;
+        leader.x = m.arena.blastLeft + 1;
+        leader.ground = -1;
+        leader.state = Fighter.State.AIR;
+        leader.vx = -3;
+        m.step(new Pad[] {Pad.none(), Pad.none()});
+        assertEquals(-1, leader.score);
+        assertTrue(m.suddenDeath);
+        assertEquals(Match.COUNTDOWN, m.countdown);
+        assertEquals(300.0, leader.damage);
+    }
+
     @Test void timeModeScoresKos() {
         Rules rules = new Rules();
         rules.mode = Rules.Mode.TIME;
