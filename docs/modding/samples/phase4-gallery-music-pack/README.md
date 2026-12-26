@@ -1,13 +1,16 @@
 # Phase 4 gallery music-pack sample
 
-This directory is source input, not a ready-to-copy mod JAR. Generate the asset,
-then package the directory contents so `META-INF/openggf-mod.yaml` is at the JAR
-root:
+Start in the unpacked Creator Kit folder with Python 3 and JDK 25.
+Use a new folder for the copy. The generator writes beside its source.
+Move the script out before packaging.
 
 ```sh
-python generate-assets.py
-ggfmod package --input . --out ../openggf-gallery-music-sample.jar
-ggfmod validate ../openggf-gallery-music-sample.jar
+mkdir ../gallery-demo
+cp -R handbook/samples/phase4-gallery-music-pack ../gallery-demo/music
+python3 ../gallery-demo/music/generate-assets.py
+mv ../gallery-demo/music/generate-assets.py ../gallery-demo/
+sh ./ggfmod package --input ../gallery-demo/music --out ../gallery-demo/music.jar
+sh ./ggfmod validate ../gallery-demo/music.jar
 ```
 
 Copy the resulting JAR into OpenGGF's `mods/` directory, enable it in the Mod

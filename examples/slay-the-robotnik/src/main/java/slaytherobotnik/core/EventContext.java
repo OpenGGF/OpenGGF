@@ -10,7 +10,7 @@ import java.util.function.Consumer;
  * <pre>{@code
  * ctx -> ctx.page("A Giant Ring hangs in the air, humming with power.",
  *         EventOption.of("[Jump in]", "Lose 8 HP. Obtain a random relic.", () -> {
- *             ctx.run().loseHp(8);
+ *             if (!ctx.payHp(8)) return;
  *             ctx.obtainRandomRelic();
  *             ctx.page("You tumble back out, clutching something shiny.", ctx.leave());
  *         }),
@@ -19,6 +19,26 @@ import java.util.function.Consumer;
  */
 public interface EventContext {
     RunState run();
+
+    /** Stop the script immediately on a fatal cost. Match Combat.handleDeath's revival order. */
+    default boolean payHp(int amount) {
+        RunState state = run();
+        state.loseHp(amount);
+        if (!state.dead()) return true;
+        for (Relic relic : state.relics()) {
+            if (!relic.usedUp() && relic.preventEventDeath(state) && !state.dead()) return true;
+        }
+        for (int i = 0; i < state.potions().size(); i++) {
+            PotionDef potion = state.potionAt(i);
+            if (potion.target().equals(PotionDef.AUTO)) {
+                state.removePotion(i);
+                state.setHp(Math.max(1, state.maxHp() * state.potionPotency(potion) / 100));
+                return true;
+            }
+        }
+        finish();
+        return false;
+    }
 
     /** The event's random stream. */
     Rng rng();

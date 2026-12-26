@@ -214,6 +214,19 @@ class TestSszDynamicObjectRewind {
             sonic.setXSpeed((short) 0);
             sonic.setYSpeed((short) 0);
             sonic.setGSpeed((short) 0);
+            var placement = com.openggf.game.LevelDebugPlacement.of(sonic.currentGameState());
+            var before = placement.capture();
+            var bounds = new com.openggf.game.LevelDebugPlacement.Bounds(camera.getMinY(), camera.getMaxYTarget());
+            placement.restore(new com.openggf.game.LevelDebugPlacement.Snapshot(true, true, 0, 0, 1, bounds));
+            try {
+                assertTrue(!sonic.isDebugMode(), "native cursor leaves engine debug off");
+                placedBefore.update(0, sonic);
+                assertEquals(2, placedBefore.routine(), "cursor movement bypasses the launch");
+                assertEquals(0, sonic.getXSpeed());
+                assertTrue(fallingBoosterPieces(objects).isEmpty());
+            } finally {
+                placement.restore(before);
+            }
             runner.stepIdleFrames(1);
 
             assertEquals(4, placedBefore.routine(), "booster enters slide routine on grounded overlap");
