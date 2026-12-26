@@ -3,30 +3,24 @@ package com.openggf.mods.settings;
 import com.openggf.game.ModKeySyntax;
 import com.openggf.game.ModSettingsHost;
 import com.openggf.graphics.PixelFont;
-import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModMessageCatalog;
+import com.openggf.mods.code.OwnedModSettings;
+import com.openggf.mods.ui.ModSettingsMenu;
 
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
-/**
- * Validated catalog of enabled mods that declare optional {@value ModSettingsSchemaParser#SETTINGS_PATH}
- * controls, bound to each owner's isolated {@link ModSettingsStore}.
- *
- * <p>Unconfigured mods (those without a settings schema file) are ignored cleanly. Mods with a
- * malformed schema are rejected before use and recorded as findings without affecting other mods.
- * Runs inside the game or isolated worker process, where verified mod snapshots and the selection's
- * save root live.</p>
- */
+/** One menu in registration order. Each owner keeps its own storage handle, editor and file format. */
 public final class ModSettingsCatalog implements ModSettingsHost {
-    public static final ModSettingsCatalog EMPTY = new ModSettingsCatalog(List.of());
+    private interface Page {
+        String ownerId();
+        OwnerSummary summary();
+        Editor open(PixelFont font, boolean pausedGame);
+    }
 
     public record OwnerEntry(String ownerId, String displayName, String description,
                              ModSettingsSchema schema, ModMessageCatalog messages,
-                             ModSettingsStore store) {
+                             ModSettingsStore store) implements Page {
         public OwnerEntry {
             ownerId = ModKeySyntax.requireManifestId(ownerId);
             Objects.requireNonNull(displayName, "displayName");
@@ -35,59 +29,69 @@ public final class ModSettingsCatalog implements ModSettingsHost {
             messages = messages == null ? ModMessageCatalog.none(ownerId) : messages;
             Objects.requireNonNull(store, "store");
         }
+
+        @Override public OwnerSummary summary() {
+            var loaded = store.load(schema);
+            return new OwnerSummary(ownerId, displayName, description, schema.entries().size(),
+                    new ModSettingsDraft(schema, loaded).anyNonDefault(), loaded.recovered());
+        }
+
+        @Override public Editor open(PixelFont font, boolean pausedGame) {
+            return new ModSettingsScreen(this, font, pausedGame);
+        }
     }
 
-    private final List<OwnerEntry> entries;
-    private final Map<String, OwnerEntry> byOwner;
+    private record GroupedEntry(OwnedModSettings owner, GroupedSettingsSchema schema) implements Page {
+        @Override public String ownerId() { return owner.id(); }
 
-    private ModSettingsCatalog(List<OwnerEntry> entries) {
-        this.entries = List.copyOf(entries);
-        this.byOwner = entries.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
-                OwnerEntry::ownerId, java.util.function.Function.identity()));
+        @Override public OwnerSummary summary() {
+            int rows = 0;
+            boolean changed = false;
+            for (var file : schema.files()) {
+                for (var group : file.groups()) rows += group.rows().size();
+                if (changed) continue;
+                try {
+                    changed = new GroupedSettingsDraft(owner.storage(), file).anyNonDefault();
+                } catch (IllegalArgumentException unreadable) {
+                    // The editor reports the problem on entry to this file and never replaces it.
+                }
+            }
+            return new OwnerSummary(ownerId(), owner.name(), owner.description(), rows, changed, false);
+        }
+
+        @Override public Editor open(PixelFont font, boolean pausedGame) {
+            return new ModSettingsMenu(owner, schema, font);
+        }
+    }
+
+    private final List<Page> pages;
+
+    private ModSettingsCatalog(List<? extends Page> pages) {
+        this.pages = List.copyOf(pages);
     }
 
     public static ModSettingsCatalog of(List<OwnerEntry> entries) {
-        return entries.isEmpty() ? EMPTY : new ModSettingsCatalog(entries);
+        return new ModSettingsCatalog(entries);
     }
 
-    /** The boot catalogue has already validated declarations against its immutable snapshots. */
-    public static ModSettingsCatalog fromEffectiveCatalog(EffectiveModCatalog effective, Path saveRoot) {
-        List<OwnerEntry> entries = new ArrayList<>();
-        for (var descriptor : effective.orderedEnabled()) {
-            if (descriptor.settings() == null) continue;
-            String owner = descriptor.manifest().id();
-            entries.add(new OwnerEntry(owner, descriptor.displayName(), descriptor.displayDescription(),
-                    descriptor.settings(), descriptor.messages(), ModSettingsStore.forOwner(saveRoot, owner)));
-        }
-        return of(entries);
+    /** Use only successfully registered owners, including any disables since launch. */
+    public static ModSettingsCatalog fromRegistered(List<OwnedModSettings> owners) {
+        return new ModSettingsCatalog(owners.stream().map(ModSettingsCatalog::page).toList());
     }
 
-    public OwnerEntry owner(String ownerId) {
-        OwnerEntry found = byOwner.get(Objects.requireNonNull(ownerId, "ownerId"));
-        if (found == null) throw new IllegalArgumentException("Unknown settings owner: " + ownerId);
-        return found;
+    private static Page page(OwnedModSettings owner) {
+        return switch (owner.schema()) {
+            case GroupedSettingsSchema schema -> new GroupedEntry(owner, schema);
+            case ModSettingsSchema schema -> new OwnerEntry(owner.id(), owner.name(), owner.description(),
+                    schema, owner.messages(), new ModSettingsStore(owner.storage()));
+        };
     }
 
-    @Override
-    public List<OwnerSummary> owners() {
-        List<OwnerSummary> summaries = new ArrayList<>(entries.size());
-        for (OwnerEntry entry : entries) {
-            ModSettingsStore.LoadResult loaded = entry.store().load(entry.schema());
-            ModSettingsDraft draft = new ModSettingsDraft(entry.schema(), loaded);
-            summaries.add(new OwnerSummary(
-                    entry.ownerId(),
-                    entry.displayName(),
-                    entry.description(),
-                    entry.schema().entries().size(),
-                    draft.anyNonDefault(),
-                    loaded.recovered()));
-        }
-        return List.copyOf(summaries);
-    }
+    @Override public List<OwnerSummary> owners() { return pages.stream().map(Page::summary).toList(); }
 
-    @Override
-    public Editor open(String ownerId, PixelFont font, boolean pausedGame) {
-        return new ModSettingsScreen(owner(ownerId), font, pausedGame);
+    @Override public Editor open(String ownerId, PixelFont font, boolean pausedGame) {
+        return pages.stream().filter(page -> page.ownerId().equals(ownerId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown settings owner: " + ownerId))
+                .open(font, pausedGame);
     }
-
 }

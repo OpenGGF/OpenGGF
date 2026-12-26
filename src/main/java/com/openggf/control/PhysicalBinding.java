@@ -33,6 +33,10 @@ public record PhysicalBinding(char kind, int device, int code, int direction) {
         java.util.Objects.requireNonNull(event, "event");
         if (!Float.isFinite(axisThreshold) || axisThreshold <= 0 || axisThreshold >= 1)
             throw new IllegalArgumentException("Axis capture threshold must be between zero and one");
+        // Only pads 0..15 can be bound; the touch overlay (TouchControls.DEVICE_ID) and any
+        // other out-of-range device capture nothing rather than fail the binding check.
+        if (event.kind() != PhysicalInputEvent.Kind.KEY && (event.deviceId() < 0 || event.deviceId() > 15))
+            return null;
         if (!gamepad && event.kind() == PhysicalInputEvent.Kind.KEY && event.pressed())
             return new PhysicalBinding('K', -1, event.code(), 1);
         if (gamepad && event.kind() == PhysicalInputEvent.Kind.BUTTON && event.pressed())

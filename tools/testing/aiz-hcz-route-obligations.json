@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "lane": "aiz-hcz-native-route-pilot",
-  "scope": "Independent Sonic + Tails AIZ1 and HCZ1 routes, rewind windows and outgoing reloads. HCZ1 arena admission uses the five menu widths. This is not continuous campaign certification.",
+  "scope": "Independent Sonic + Tails AIZ1 and HCZ1 routes, the AIZ1 fast restart after the forest fire, rewind windows and outgoing reloads. HCZ1 arena admission uses the five menu widths. This is not continuous campaign certification.",
   "roms": [
     "s3k"
   ],
@@ -24,6 +24,14 @@
       "method": "act1RouteReachesTheAct2Reload",
       "obligations": [
         "AIZ1.native320.sonic-tails.route"
+      ]
+    },
+    {
+      "class": "com.openggf.game.sonic3k.objects.TestS3kAiz1RoutePilot",
+      "name": "fastDeathRestartReturnsToTheSelectedActAfterTheForestCatchesFire",
+      "method": "fastDeathRestartReturnsToTheSelectedActAfterTheForestCatchesFire",
+      "obligations": [
+        "AIZ1.native320.sonic-tails.fast-restart-after-forest-fire"
       ]
     },
     {

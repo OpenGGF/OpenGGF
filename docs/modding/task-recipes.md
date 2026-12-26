@@ -334,8 +334,8 @@ can be. A level that loads hasn't been shown to work from start to finish.
 
 ## Focused verification and evidence
 
-Test the exact jar you're going to share, and keep the engine, SDK and testkit from the same kit. While
-the API is a candidate, two builds with the same version number can still differ.
+Test the exact JAR you're going to share. Keep the engine, SDK and testkit
+from the same kit. If you use a development build, record its commit too.
 
 1. Build it and read every finding, including warnings.
 2. Play the part you changed, following the **Check it** list in the recipe.

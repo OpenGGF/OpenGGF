@@ -75,6 +75,8 @@ public class InstaShieldObjectInstance extends ShieldObjectInstance implements I
                 && supplied.instaShieldArt() != null) {
             return new ShieldAnimationArtLifecycle.Art(supplied.instaShieldRenderer(), supplied.instaShieldArt().animationSet());
         }
+        StreamedArtOverride override = StreamedArtOverride.find(services(), Sonic3kObjectArtKeys.INSTA_SHIELD);
+        if (override != null) return new ShieldAnimationArtLifecycle.Art(override);
         Sonic3kObjectArtProvider artProvider = getS3kArtProvider();
         if (artProvider != null) {
             PlayerSpriteRenderer renderer = artProvider.getShieldDplcRenderer(Sonic3kObjectArtKeys.INSTA_SHIELD,
@@ -145,12 +147,11 @@ public class InstaShieldObjectInstance extends ShieldObjectInstance implements I
             return;
         }
         animationLifecycle.ensureArtLoaded(this::loadShieldArt);
-        PlayerSpriteRenderer dplcRenderer = animationLifecycle.renderer();
-        if (dplcRenderer != null) {
+        if (animationLifecycle.hasArt()) {
             int cx = player.getCentreX();
             int cy = player.getCentreY();
             boolean hFlip = player.getDirection() == Direction.LEFT;
-            dplcRenderer.drawFrame(animationLifecycle.mappingFrame(), cx, cy, hFlip, shieldRenderVFlip());
+            animationLifecycle.draw(cx, cy, hFlip, shieldRenderVFlip());
             return;
         }
         if (hasRenderer()) {

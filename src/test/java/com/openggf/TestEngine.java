@@ -498,6 +498,9 @@ class TestEngine {
             @Override public com.openggf.game.TitleScreenProvider getTitleScreenProvider() { return null; }
             @Override public com.openggf.game.LevelSelectProvider getLevelSelectProvider() { return null; }
             @Override public com.openggf.game.DataSelectProvider getDataSelectProvider() { return null; }
+            @Override public com.openggf.game.SpecialStageProvider getSpecialStageProvider() {
+                return mock(com.openggf.game.SpecialStageProvider.class);
+            }
         });
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
         AtomicInteger screenSpaceFlushes = new AtomicInteger();
@@ -509,7 +512,7 @@ class TestEngine {
         };
         Engine engine = newTestEngine(config, graphics);
         setPrivateField(engine, "camera", mock(Camera.class));
-        for (String draw : List.of("drawTitleScreen", "drawLevelSelect", "drawDataSelect")) {
+        for (String draw : List.of("drawTitleScreen", "drawLevelSelect", "drawDataSelect", "drawSpecialStage")) {
             int before = screenSpaceFlushes.get();
             invokePrivateMethod(engine, draw, new Class<?>[]{});
             assertEquals(before + 1, screenSpaceFlushes.get(), draw + " flushes in screen space");
@@ -740,6 +743,37 @@ class TestEngine {
         config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, true);
         engine.applyRequiredDisplayAspect(wide);
         assertEquals(320, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "trace test mode stays native");
+    }
+
+    @Test
+    void requiredWideCameraOverridesNativeDrawingOnlyForThatVisit() {
+        var stock = new Sonic2GameModule();
+        TestEnvironment.configureGameModuleFixture(stock);
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9");
+        config.setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
+        config.resolveDisplayAspect();
+        GraphicsManager graphics = mock(GraphicsManager.class);
+        when(graphics.getFadeManager()).thenReturn(mock(FadeManager.class));
+        Engine engine = newTestEngine(config, graphics);
+        Camera camera = SessionManager.getCurrentGameplayMode().getCamera();
+        engine.applyResolvedDisplayDimensions();
+
+        engine.applyRequiredDisplayAspect(stock);
+        assertEquals(400, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
+        assertEquals(320, camera.getWidth(), "stock games keep the player's native simulation");
+
+        var wide = new com.openggf.game.patch.DelegatingGameModule(stock, "test:wide") {
+            @Override public String requiredDisplayAspect() { return "WIDE_16_9"; }
+        };
+        engine.applyRequiredDisplayAspect(wide);
+        assertEquals(400, camera.getWidth(), "matching display aspect still needs a wide camera");
+        assertEquals("EDGE", config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
+
+        engine.getGameLoop().returnToMasterTitle();
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
+        assertEquals("NATIVE", config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
+        assertEquals("WIDE_16_9", config.getString(SonicConfiguration.DISPLAY_ASPECT));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.openggf.tools.modsdk;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.ModSubsystem;
 import com.openggf.io.ModInputLimits;
 import com.openggf.mods.BundledModManifest;
@@ -338,8 +339,26 @@ class TestBundledModPackager {
         String assembly = Files.readString(BASEDIR.resolve("src/assembly/openggf-jar-with-dependencies.xml"));
         assertTrue(assembly.contains("<directory>${openggf.bundled.embed.directory}</directory>"));
         assertTrue(assembly.contains("<outputDirectory>openggf-bundled</outputDirectory>"));
+        String nativeResources = Files.readString(BASEDIR.resolve(
+                "src/main/resources/META-INF/native-image/com.openggf/OpenGGF/resource-config.json"));
         String recipe = Files.readString(BASEDIR.resolve("tools/native-image/build.py"));
         assertTrue(recipe.contains("META-INF/openggf/bundled-mods.json"), "native image retains the pinned manifest");
+        var includes = new ObjectMapper().readTree(nativeResources).at("/resources/includes");
+        String directory = "META-INF/openggf/";
+        String catalogue = directory + "webzone-catalogue.properties";
+        boolean includesCatalogue = false;
+        for (var include : includes) {
+            String pattern = include.required("pattern").asText();
+            if (pattern.contains(directory)) {
+                assertEquals(directory + "webzone-catalogue\\.properties", pattern,
+                        "only the WebZone settings belong in the static native resource list");
+            }
+            includesCatalogue |= catalogue.matches(pattern);
+            for (String other : List.of("bundled-mods.json", "other.properties", "private/payload.jar")) {
+                assertFalse((directory + other).matches(pattern), () -> "broad native resource pattern: " + pattern);
+            }
+        }
+        assertTrue(includesCatalogue, "the native player needs the signed catalogue settings");
         String release = Files.readString(BASEDIR.resolve(".github/workflows/release.yml"));
         assertTrue(release.contains("require_bundled(archive_path, names)"), "native archives are checked");
         assertTrue(release.contains("META-INF/openggf/bundled-mods.json"), "the universal jar manifest is checked");

@@ -1,0 +1,144 @@
+{
+  "@@locale": "en",
+  "mod.name": "Will It Run?",
+  "@mod.name": {
+    "description": "The mod's name in the Mod Manager and on the title menu: the internet's question about Doom and unlikely machines. OpenGGF reads this reserved ID; it takes no arguments."
+  },
+  "mod.description": "Doom, played from your own WAD file inside OpenGGF.",
+  "@mod.description": {
+    "description": "The mod's description in the Mod Manager. OpenGGF reads this reserved ID; it takes no arguments."
+  },
+  "nowad.title": "No Doom WAD found",
+  "@nowad.title": {
+    "description": "Page title when there is no game to play. WAD is the file type (.wad) and is not translated."
+  },
+  "nowad.what": "Will It Run? is an engine. The game itself is a WAD file, which you supply as you do your Sonic ROMs.",
+  "@nowad.what": {
+    "description": "First paragraph of the no-WAD page."
+  },
+  "nowad.where": "Put any of these files in this folder, or in its mods folder:",
+  "@nowad.where": {
+    "description": "Followed by a folder path, then a list of file names. 'mods' is the folder's real name."
+  },
+  "nowad.free": "Freedoom is a free game that works here: {site}",
+  "@nowad.free": {
+    "description": "{site} is a web address.",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "choose.title": "Choose a game",
+  "@choose.title": {
+    "description": "Page title above a list of the WADs found."
+  },
+  "controls.move": "Move",
+  "@controls.move": {
+    "description": "Row label on the controls page: walk forwards, backwards and sideways."
+  },
+  "controls.turn": "Turn",
+  "@controls.turn": {
+    "description": "Row label on the controls page: look left and right."
+  },
+  "controls.fire": "Fire",
+  "@controls.fire": {
+    "description": "Row label on the controls page."
+  },
+  "controls.use": "Open, use",
+  "@controls.use": {
+    "description": "Row label on the controls page: doors and switches."
+  },
+  "controls.run": "Run",
+  "@controls.run": {
+    "description": "Row label on the controls page."
+  },
+  "controls.weapon": "Weapon",
+  "@controls.weapon": {
+    "description": "Row label on the controls page: choose a weapon."
+  },
+  "controls.map": "Map",
+  "@controls.map": {
+    "description": "Row label on the controls page."
+  },
+  "controls.menu": "Menu",
+  "@controls.menu": {
+    "description": "Row label on the controls page."
+  },
+  "controls.mouse": "Mouse",
+  "@controls.mouse": {
+    "description": "Key cap on the controls page: the left mouse button."
+  },
+  "controls.dpad": "D-pad",
+  "@controls.dpad": {
+    "description": "Key cap on the controls page: the directional pad."
+  },
+  "controls.stick": "Stick",
+  "@controls.stick": {
+    "description": "Key cap on the controls page after L or R: a controller's left or right stick."
+  },
+  "controls.sidestep": "Hold {button} and press left or right to step sideways.",
+  "@controls.sidestep": {
+    "description": "Tip on the controls page for controller players.",
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
+  },
+  "controls.hold": "Hold Escape at any time to go back to OpenGGF.",
+  "@controls.hold": {
+    "description": "Tip on the controls page for keyboard players."
+  },
+  "loading": "Loading...",
+  "@loading": {
+    "description": "Shown for a moment while the WAD is read."
+  },
+  "failed.title": "That did not work",
+  "@failed.title": {
+    "description": "Page title when a WAD cannot be played."
+  },
+  "failed.read": "{file} could not be read.",
+  "@failed.read": {
+    "description": "{file} is a file name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "failed.wad": "{file} is not a complete Doom WAD. Copy it again or try another.",
+  "@failed.wad": {
+    "description": "{file} is a file name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "failed.game": "{file} stopped the game. It may be damaged.",
+  "@failed.game": {
+    "description": "{file} is a file name. Shown when a level or picture in it cannot be used.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "action.play": "Play",
+  "@action.play": {
+    "description": "Footer label: start the game."
+  },
+  "action.choose": "Choose",
+  "@action.choose": {
+    "description": "Footer label: take the marked game."
+  },
+  "action.back": "Back",
+  "@action.back": {
+    "description": "Footer label: go back."
+  },
+  "action.again": "Look again",
+  "@action.again": {
+    "description": "Footer label: search for WAD files again after the player has copied one."
+  }
+}

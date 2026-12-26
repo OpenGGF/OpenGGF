@@ -192,6 +192,7 @@ public interface StreamedMusicPort extends AutoCloseable {
         return Optional.empty();
     }
     boolean hasSource();
+    /** Adds the next {@code frames} stereo frames to {@code output} and returns how many were added. */
     int mixInto(short[] output, int frames);
     void pause(int reason);
     void resume(int reason);

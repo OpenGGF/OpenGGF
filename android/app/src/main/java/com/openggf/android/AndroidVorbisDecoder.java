@@ -18,7 +18,15 @@ import java.nio.ShortBuffer;
 
 /** One in-memory Vorbis stream per request. The engine checks PCM budgets before decode. */
 final class AndroidVorbisDecoder implements VorbisDecoder {
+    AndroidVorbisDecoder(VorbisPcmCache cache) {
+        this.cache = cache;
+    }
+
     private static final long STALL_MS = 5_000;
+    private static final String PCM_LOG = "OpenGGFPcm";
+    private final VorbisPcmCache cache;
+    private String cacheKey;
+    private boolean decodedAny;
     private MediaExtractor extractor;
     private MediaFormat format;
     private ByteBuffer encoded;
@@ -30,6 +38,8 @@ final class AndroidVorbisDecoder implements VorbisDecoder {
 
     @Override public OpenResult open(ByteBuffer input) {
         encoded = input;
+        cacheKey = null;
+        decodedAny = false;
         extractor = new MediaExtractor();
         try {
             extractor.setDataSource(new MediaDataSource() {
@@ -65,6 +75,55 @@ final class AndroidVorbisDecoder implements VorbisDecoder {
 
     @Override public int decode(long handle, int channels, ShortBuffer target) {
         int start = target.position();
+        // The engine has already checked this stream's length, rate and budget from the format.
+        // Only a whole-stream request uses the cache; continuation requests decode as before.
+        boolean whole = !decodedAny && start == 0;
+        decodedAny = true;
+        int frames = whole ? streamLength(handle) : 0;
+        int rate = whole ? info(handle).sampleRate() : 0;
+        if (whole && cache != null && target.remaining() == frames * channels) {
+            cacheKey = VorbisPcmCache.key(encoded);
+            short[] cached = cache.read(cacheKey, rate, channels, frames);
+            if (cached != null) {
+                target.put(cached);
+                logDigest("cache", target, start);
+                return frames;
+            }
+        }
+        int read = decodeCodec(handle, channels, target, start);
+        if (whole) logDigest("codec", target, start);
+        if (cacheKey != null && read == frames && !target.hasRemaining()) {
+            ShortBuffer decoded = target.duplicate();
+            decoded.limit(target.position());
+            decoded.position(start);
+            cache.write(cacheKey, rate, channels, frames, decoded.slice());
+        }
+        return read;
+    }
+
+    // Off unless "adb shell setprop log.tag.OpenGGFPcm DEBUG": one line per clip, so the PCM
+    // from the codec and from the cache can be compared clip by clip.
+    private void logDigest(String source, ShortBuffer target, int start) {
+        if (!Log.isLoggable(PCM_LOG, Log.DEBUG)) return;
+        ShortBuffer pcm = target.duplicate();
+        pcm.limit(target.position());
+        pcm.position(start);
+        ByteBuffer bytes = ByteBuffer.allocate(pcm.remaining() * Short.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        bytes.asShortBuffer().put(pcm);
+        Log.d(PCM_LOG, "clip " + VorbisPcmCache.key(encoded) + " " + source + " samples "
+                + bytes.capacity() / Short.BYTES + " pcm " + VorbisPcmCache.key(bytes));
+    }
+
+    private int decodeCodec(long handle, int channels, ShortBuffer target, int start) {
+        DecodeActivity.begin();
+        try {
+            return decodeCodecNow(handle, channels, target, start);
+        } finally {
+            DecodeActivity.end();
+        }
+    }
+
+    private int decodeCodecNow(long handle, int channels, ShortBuffer target, int start) {
         try {
             CodecSlot reused = CodecSlot.take();
             if (reused != null) {
@@ -75,9 +134,12 @@ final class AndroidVorbisDecoder implements VorbisDecoder {
                     // A device can reject a second session even after stop(). Restart both streams
                     // from the beginning in case it rejected the codec after accepting some packets.
                     ByteBuffer original = encoded;
+                    String key = cacheKey;
                     close(handle);
                     target.position(start);
                     if (open(original).handle() == 0) return -1;
+                    cacheKey = key;
+                    decodedAny = true;
                 }
             }
             decodeWith(new CodecSlot(), target);
@@ -203,6 +265,7 @@ final class AndroidVorbisDecoder implements VorbisDecoder {
         extractor = null;
         format = null;
         encoded = null;
+        cacheKey = null;
     }
 
     // AndroidHost creates a decoder per clip. Keep at most one stopped codec between requests.

@@ -119,7 +119,7 @@ def case_inventory(root, inventory):
                                            else f'.width{value}.' in label), f'stale parameter mapping: {key}')
             bound.add(key)
     require(bound == expected.keys() and len(set(expected.values())) == len(expected)
-            and len(expected) == 26 and len(sources) == 6, 'incomplete route inventory')
+            and len(expected) == 27 and len(sources) == 6, 'incomplete route inventory')
     return expected
 
 

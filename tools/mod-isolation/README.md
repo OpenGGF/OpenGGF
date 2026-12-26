@@ -1,6 +1,8 @@
 # Mod session qualification
 
-OpenGGF starts a separate game for every group chosen in [Mods](../../docs/modding/installing-mods.md). Treat the game process as hostile from its first instruction. The trusted player handles the system window, controllers, audio output, document picker, package store, explicit cartridge grants and profile commits. The game process gets its own engine, mods, decoder, GL context and rewind history. It can terminate unexpectedly or deliberately give a false answer.
+The [isolated player](../../docs/modding/isolated-sessions.md) is a developer build. Ordinary launches run trusted mods in the game itself, as in 0.8, and never start a worker.
+
+The isolated player starts a separate game for every group chosen in **Mods**. Treat the game process as hostile from its first instruction. The trusted player handles the system window, controllers, audio output, document picker, package store, explicit cartridge grants and profile commits. The game process gets its own engine, mods, decoder, GL context and rewind history. It can terminate unexpectedly or deliberately give a false answer.
 
 ## What needs to be installed
 
@@ -9,7 +11,7 @@ OpenGGF starts a separate game for every group chosen in [Mods](../../docs/moddi
 | Linux | [Launcher and requirements](linux/README.md), a private Java 25 runtime and Mesa software rendering | Needs working user namespaces, bubblewrap, the seccomp filter and a systemd user manager with the required resource controllers |
 | Windows | [LPAC supervisor and Job Object](platforms.md), private Java 25 runtime and OSMesa | Requires native qualification and the release marker |
 | macOS | [Signed helper, private scratch directory and reaper](platforms.md), Java 25 and OSMesa | Experimental until qualified and signed. The deny-by-default Seatbelt profile uses a deprecated platform interface |
-| Android | [Dedicated isolated service](../../android/README.md#check-session-isolation) with offscreen GLES and bounded in-memory storage | Included examples on API 29+. Creator DEX only in sideload variants on API 34+. The standard release APK omits the service and executable imports |
+| Android | [Dedicated isolated service](../../android/README.md#check-session-isolation) with offscreen GLES and bounded in-memory storage | Only in the separate isolated apps. Included examples on API 29+. Creator DEX on API 34+. Every other APK omits the service and executable imports |
 
 The desktop launcher resolves its companion directory beside the running binary or JAR. Replacing the installed launcher, runtime, player, or OS compromises that boundary. Install the whole distribution in a directory other users cannot modify. A product without a qualified runtime must refuse to launch a mod. The SDK's local author command is a separate, unsandboxed tool for sources you control.
 
@@ -151,8 +153,8 @@ and qualifying the OS restrictions are three separate checks. The
 ## Distribution and online play
 
 The [catalogue publisher](catalog/README.md) signs exact metadata bytes offline.
-Desktop and Android session builds pin [separate sources and public keys](../../CONFIGURATION.md#optional-mod-catalogue)
-for WebZone packs and Marketplace. Test with the [offline lifecycle suite](../../src/test/java/com/openggf/isolation/catalog/TestSessionCatalogLifecycle.java).
+No build carries the Marketplace feed. WebZone packs keep [their own source and
+public key](../../CONFIGURATION.md#optional-mod-catalogue). Test with the [offline lifecycle suite](../../src/test/java/com/openggf/isolation/catalog/TestSessionCatalogLifecycle.java).
 A signature authenticates the publisher's selection. Every selection still
 requires isolation, including a file the engine ships.
 
@@ -160,4 +162,4 @@ requires isolation, including a file the engine ships.
 
 ## Residual risk
 
-Isolation reduces the consequences of a hostile package. It cannot protect the game state, picture, sounds or saves inside the chosen group from its other members. A mod can waste its allowance, refuse to exit, exploit bugs in the OS or renderer, or try to deceive the player. Keep the OS patched. Avoid enabling a platform on the strength of compilation alone. Check the [trust model](../../docs/modding/concepts/trust.md) and require the [seven delivery checks](../../docs/architecture/plans/2026-12-21-isolated-mod-sessions.md) when changing this boundary.
+Isolation reduces the consequences of a hostile package. It cannot protect the game state, picture, sounds or saves inside the chosen group from its other members. A mod can waste its allowance, refuse to exit, exploit bugs in the OS or renderer, or try to deceive the player. Keep the OS patched. Avoid enabling a platform on the strength of compilation alone. Check [what the boundary covers](../../docs/modding/isolated-sessions.md#what-the-boundary-covers) and require the [seven delivery checks](../../docs/architecture/plans/2026-12-21-isolated-mod-sessions.md) when changing this boundary.

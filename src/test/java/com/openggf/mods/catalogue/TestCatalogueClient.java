@@ -112,6 +112,31 @@ class TestCatalogueClient {
         objects.put("catalogue.sig", signer.sign());
     }
 
+    @Test void evenASignedGalleryCannotInstallJavaOrNativeCode() throws Exception {
+        int revision = 1;
+        for (String extra : List.of("Hidden.class", "library.dll", "library.so", "library.dylib", "nested.jar")) {
+            // The authoring tool already refuses these entries. Test the player independently.
+            Path jar = Files.copy(temp.resolve("theme-1.jar"), temp.resolve("extra-" + extra + ".jar"));
+            try (var archive = java.nio.file.FileSystems.newFileSystem(jar)) {
+                Files.write(archive.getPath(extra), new byte[] {1});
+            }
+            byte[] bytes = Files.readAllBytes(jar);
+            var listing = new Release(first.id(), first.version(), first.name(), first.authors(),
+                    first.description(), first.baseGame(), first.engineApiRange(), first.kind(),
+                    bytes.length, CatalogueFiles.sha256(bytes));
+            objects.put("packages/" + listing.fileName(), bytes);
+            publish(++revision, listing, List.of(), List.of());
+            assertEquals(listing, client.refresh().index().releases().getFirst());
+            var error = assertThrows(IOException.class, () -> client.install(listing, null));
+            assertTrue(error.getMessage().contains(extra), error::getMessage);
+            assertTrue(client.scanInstalled().isEmpty());
+        }
+        publish(++revision, first, List.of(), List.of());
+        client.refresh();
+        client.install(first, null);
+        assertInstanceOf(ModDescriptor.class, client.scanInstalled().getFirst());
+    }
+
     @Test void onlyDiscoveryContactsTheSourceAndTheCacheIsBoundedAndUntrusted() throws Exception {
         var pixels = PixelImage.blank(20, 16);
         pixels.setRGB(2, 3, 0xff123456);
@@ -385,7 +410,9 @@ class TestCatalogueClient {
         var menu = new Menu();
         assertTrue(requests.isEmpty());
         menu.screen.setCartridgeAvailability(Map.of(first.baseGame(), false));
-        menu.press(Key.ACCEPT);
+        menu.press(Key.ACCEPT); // Discover
+        assertTrue(requests.isEmpty());
+        menu.press(Key.ACCEPT); // Online mods (no bundle)
         menu.await("Game needed");
         menu.press(Key.RIGHT, Key.RIGHT, Key.RIGHT);
         assertTrue(menu.render().contains("No packs match this filter."));
@@ -544,6 +571,26 @@ class TestCatalogueClient {
         assertInstanceOf(ModDescriptor.class, client.scanInstalled().getFirst());
     }
 
+    @Test void openingDiscoverAndBrowsingTheBundleStayOfflineUntilOnlineModsIsChosen() throws Exception {
+        Files.createDirectories(mods);
+        Files.copy(temp.resolve("theme-1.jar"), mods.resolve("bundled.jar"));
+        var menu = new Menu(true);
+        menu.click("Discover");
+        assertTrue(menu.render().containsAll(List.of("Bundled with OpenGGF", "Online mods")));
+        menu.press(Key.ACCEPT);
+        assertTrue(menu.render().contains(first.name()));
+        menu.press(Key.BACK);
+        menu.click("Discover");
+        menu.press(Key.RIGHT, Key.BACK);
+        assertTrue(menu.render().contains("Discover"));
+        assertTrue(requests.isEmpty());
+
+        menu.click("Discover");
+        menu.press(Key.PAD_DOWN, Key.ACCEPT);
+        menu.await("All packs");
+        assertEquals(List.of("catalogue.json", "catalogue.sig"), requests);
+    }
+
     @Test void brokenCatalogueStorageDoesNotBlockTheBundledShelf() throws Exception {
         Files.createDirectories(mods);
         Files.copy(temp.resolve("theme-1.jar"), mods.resolve("bundled.jar"));
@@ -558,7 +605,9 @@ class TestCatalogueClient {
     }
 
     private enum Key implements ModManagerScreen.MenuInput {
-        LEFT, RIGHT, ACCEPT, BACK;
+        LEFT, RIGHT, ACCEPT, BACK, PAD_DOWN;
+        @Override public boolean controller() { return this == PAD_DOWN; }
+        @Override public boolean menuDown() { return this == PAD_DOWN; }
         @Override public boolean menuLeft() { return this == LEFT; }
         @Override public boolean menuRight() { return this == RIGHT; }
         @Override public boolean menuAccept() { return this == ACCEPT; }
@@ -596,6 +645,7 @@ class TestCatalogueClient {
         void open(boolean game) {
             screen.setCartridgeAvailability(Map.of(first.baseGame(), game));
             click("Discover");
+            click("Online mods");
         }
 
         List<String> render() {

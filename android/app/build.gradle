@@ -4,40 +4,46 @@ plugins {
 
 def engineJar = rootProject.file('../target/android/openggf-engine-android.jar')
 def examplesJar = rootProject.file('../target/android/openggf-engine-android-examples.jar')
+def isolatedJar = rootProject.file('../target/android/openggf-engine-android-isolated.jar')
 def setting = { String property, String environment ->
     providers.gradleProperty(property).orElse(providers.environmentVariable(environment))
 }
 def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNull
 def catalogueUrl = setting('openggfCatalogueUrl', 'OPENGGF_CATALOGUE_URL').orElse('').get()
 def catalogueKey = setting('openggfCatalogueKey', 'OPENGGF_CATALOGUE_KEY').orElse('').get()
-// Accept the WebZone build's public pair only when there is no Android override.
-if (catalogueUrl.isEmpty() && catalogueKey.isEmpty()) {
-    catalogueUrl = providers.environmentVariable('PUBLIC_MOD_CATALOGUE_URL').orElse('').get()
-    catalogueKey = providers.environmentVariable('PUBLIC_MOD_CATALOGUE_KEY').orElse('').get()
-}
-// The desktop player and sideload builds share one independent pair of public defaults.
-def webZoneFile = 'META-INF/openggf/webzone-catalogue.properties'
-def distribution = rootProject.file("../src/main/resources/${webZoneFile}")
-if (catalogueUrl.isEmpty() && catalogueKey.isEmpty() && distribution.exists()) {
-    def defaults = new Properties()
-    distribution.withInputStream { defaults.load(it) }
-    if (defaults.stringPropertyNames() != ['PUBLIC_MOD_CATALOGUE_URL', 'PUBLIC_MOD_CATALOGUE_KEY'].toSet()) {
-        throw new GradleException('Expected only the WebZone URL and public key in ' + webZoneFile)
-    }
-    catalogueUrl = defaults.getProperty('PUBLIC_MOD_CATALOGUE_URL')
-    catalogueKey = defaults.getProperty('PUBLIC_MOD_CATALOGUE_KEY')
-}
 def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
-if (hasCatalogue) {
-    def location = new URI(catalogueUrl)
+// These separately installed apps run every mod in an isolated service. The other builds are 0.8's:
+// they run only their built-in mods, in the app itself.
+def isolatedVariants = ['isolatedMods', 'sideload']
+// The isolated apps also accept the WebZone build's public pair, then the packaged WebZone settings.
+def webZoneFile = 'META-INF/openggf/webzone-catalogue.properties'
+def isolatedUrl = catalogueUrl
+def isolatedKey = catalogueKey
+if (!hasCatalogue) {
+    isolatedUrl = providers.environmentVariable('PUBLIC_MOD_CATALOGUE_URL').orElse('').get()
+    isolatedKey = providers.environmentVariable('PUBLIC_MOD_CATALOGUE_KEY').orElse('').get()
+    if (isolatedUrl.isEmpty() && isolatedKey.isEmpty()) {
+        def defaults = new Properties()
+        rootProject.file("../src/main/resources/${webZoneFile}").withInputStream { defaults.load(it) }
+        if (defaults.stringPropertyNames() != ['PUBLIC_MOD_CATALOGUE_URL', 'PUBLIC_MOD_CATALOGUE_KEY'].toSet()) {
+            throw new GradleException('Expected only the WebZone URL and public key in ' + webZoneFile)
+        }
+        isolatedUrl = defaults.getProperty('PUBLIC_MOD_CATALOGUE_URL')
+        isolatedKey = defaults.getProperty('PUBLIC_MOD_CATALOGUE_KEY')
+    }
+}
+def checkedKey = { String url, String publicKey ->
+    def location = new URI(url)
     if (location.scheme != 'https' || !location.host || location.userInfo != null ||
-            location.query != null || location.fragment != null || catalogueKey.isEmpty()) {
+            location.query != null || location.fragment != null || publicKey.isEmpty()) {
         throw new GradleException('Supply a catalogue HTTPS directory and a Base64 Ed25519 public key together.')
     }
     def factory = java.security.KeyFactory.getInstance('Ed25519')
-    def key = factory.generatePublic(new java.security.spec.X509EncodedKeySpec(catalogueKey.decodeBase64()))
-    catalogueKey = key.encoded.encodeBase64().toString()
+    def key = factory.generatePublic(new java.security.spec.X509EncodedKeySpec(publicKey.decodeBase64()))
+    key.encoded.encodeBase64().toString()
 }
+if (hasCatalogue) catalogueKey = checkedKey(catalogueUrl, catalogueKey)
+isolatedKey = checkedKey(isolatedUrl, isolatedKey)
 
 android {
     namespace 'com.openggf.android'
@@ -46,10 +52,8 @@ android {
 
     // Omit the desktop window icons bundled in the engine JAR.
     packaging.resources.excludes += 'icon/openggf-*.png'
-    // Session variants use the selected BuildConfig pair, never a second copy from the engine JAR.
-    packaging.resources.excludes += webZoneFile
     buildFeatures.buildConfig = true
-    testBuildType "exampleMods"
+    testBuildType "isolatedMods"
 
     defaultConfig {
         applicationId 'com.openggf.android'
@@ -57,7 +61,7 @@ android {
         targetSdk 37
         testInstrumentationRunner 'com.openggf.android.SessionIsolationCheck'
         buildConfigField 'boolean', 'EXAMPLE_MODS', 'false'
-        // A compile-time constant: Play builds contain no creator-bytecode loader at all.
+        // A compile-time constant: only the isolated apps contain a creator-bytecode loader.
         buildConfigField 'boolean', 'SIDELOAD_CODE', 'false'
         versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
         versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.9.0-prerelease').get()
@@ -88,8 +92,6 @@ android {
             applicationIdSuffix '.dev'
             minifyEnabled true
             proguardFiles 'engine-debug.pro'
-            // Sideloaded local builds may link verified creator DEX in an isolated worker.
-            buildConfigField 'boolean', 'SIDELOAD_CODE', 'true'
         }
         localRelease {
             initWith debug
@@ -102,10 +104,18 @@ android {
             buildConfigField 'boolean', 'EXAMPLE_MODS', 'true'
             versionNameSuffix '-examples'
         }
-        // A separately installed distribution. Use the tested exampleMods engine and
-        // worker, but never inherit the development certificate or application ID.
-        sideload {
+        // The developer entry point for isolated mods. Its own ID keeps it beside the other builds.
+        isolatedMods {
             initWith exampleMods
+            applicationIdSuffix '.isolated'
+            versionNameSuffix '-isolated'
+            // Local builds may link verified creator DEX in an isolated worker.
+            buildConfigField 'boolean', 'SIDELOAD_CODE', 'true'
+        }
+        // A separately installed distribution of the same isolated app. It never inherits
+        // the development certificate or application ID.
+        sideload {
+            initWith isolatedMods
             applicationIdSuffix '.sideload'
             versionNameSuffix '-sideload'
             signingConfig = keystorePath ? signingConfigs.release : null
@@ -122,40 +132,53 @@ android {
                 signingConfig signingConfigs.release
             }
         }
-    }
-    sourceSets {
-        // The sideload build type already owns these files by convention.
-        [debug, localRelease, exampleMods].each { variant ->
-            variant.manifest.srcFile 'src/sideload/AndroidManifest.xml'
-            variant.java.srcDir 'src/sideload/java'
+        // The signed release with the built-in mods: same ID, signing and R8 rules as release,
+        // linked against the examples engine JAR. Every mod starts switched off.
+        releaseMods {
+            initWith release
+            buildConfigField 'boolean', 'EXAMPLE_MODS', 'true'
         }
-        // Optional qualification fixture. Only the instrumentation APK can contain it.
-        androidTest.assets.srcDir rootProject.file('../target/android/isolated-test-assets')
-        androidTest.assets.srcDir rootProject.file('../src/test/resources/mods/audio-fixtures')
-        androidTest.java.srcDir rootProject.file('../tools/mod-isolation/timing')
     }
 
-    // The standard release has no worker or network permission. Only session builds can use a feed.
     buildTypes.each { variant ->
-        def enabled = hasCatalogue && variant.name != 'release'
-        if (enabled) {
-            variant.buildConfigField 'String', 'CATALOGUE_URL', groovy.json.JsonOutput.toJson(catalogueUrl)
-            variant.buildConfigField 'String', 'CATALOGUE_KEY', groovy.json.JsonOutput.toJson(catalogueKey)
+        def isolated = variant.name in isolatedVariants
+        def sources = sourceSets.getByName(variant.name)
+        if (isolated || hasCatalogue) {
+            variant.buildConfigField 'String', 'CATALOGUE_URL',
+                    groovy.json.JsonOutput.toJson(isolated ? isolatedUrl : catalogueUrl)
+            variant.buildConfigField 'String', 'CATALOGUE_KEY',
+                    groovy.json.JsonOutput.toJson(isolated ? isolatedKey : catalogueKey)
+            sources.java.srcDir 'src/catalogue/java'
+        } else {
+            sources.java.srcDir 'src/offline/java'
         }
-        sourceSets.getByName(variant.name).java.srcDir(enabled ? 'src/catalogue/java' : 'src/offline/java')
+        if (isolated) {
+            sources.java.srcDir 'src/sideload/java'
+            sources.manifest.srcFile 'src/sideload/AndroidManifest.xml'
+        } else {
+            // No worker, service declaration or executable importer.
+            sources.java.srcDir 'src/release/java'
+            if (hasCatalogue) sources.manifest.srcFile 'src/catalogue/AndroidManifest.xml'
+        }
     }
+    // Optional qualification fixtures. Only the instrumentation APK can contain them.
+    sourceSets.androidTest.assets.srcDir rootProject.file('../target/android/isolated-test-assets')
+    sourceSets.androidTest.assets.srcDir rootProject.file('../src/test/resources/mods/audio-fixtures')
+    sourceSets.androidTest.java.srcDir rootProject.file('../tools/mod-isolation/timing')
 }
 
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
-    if (variant.buildType == 'release') {
-        variant.packaging.resources.excludes.add('META-INF/openggf/isolated-catalog.properties')
-    }
-    def examples = variant.buildType in ['exampleMods', 'sideload']
-    def artifact = examples ? examplesJar : engineJar
+    // The isolated apps use their BuildConfig pair, never a second copy from the engine JAR.
+    if (variant.buildType in isolatedVariants) variant.packaging.resources.excludes.add(webZoneFile)
+    def examples = variant.buildType in ['exampleMods', 'releaseMods']
+    def isolated = variant.buildType in isolatedVariants
+    def artifact = isolated ? isolatedJar : examples ? examplesJar : engineJar
     tasks.matching { it.name == "pre${variant.name.capitalize()}Build" }.configureEach {
         doFirst {
             if (!artifact.isFile()) {
-                def flag = examples ? ' --with-example-mods' : ''
+                def flag = variant.buildType == 'releaseMods' ? ' --release-mods'
+                        : isolated ? ' --isolated-mods'
+                        : examples ? ' --with-example-mods' : ''
                 throw new GradleException("Build the engine and APK with python3 tools/android/build_apk.py${flag}.")
             }
         }
@@ -177,17 +200,19 @@ def workerVorbis = tasks.register('workerVorbis', Jar) {
 }
 
 dependencies {
+    // Android's platform Ed25519 signature provider requires API 33. Keep API 29 builds supported.
+    if (hasCatalogue) implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
     add(vorbisSource.name, 'com.github.stephengold:j-ogg-vorbis:1.0.6')
-    ['debug', 'localRelease', 'exampleMods', 'sideload'].each { variant ->
-        // Android's JCA only guarantees Ed25519 from API 33. Keep verification local to sideload builds.
+    isolatedVariants.each { variant ->
         add("${variant}Implementation", 'org.bouncycastle:bcprov-jdk15to18:1.87')
         add("${variant}Implementation", 'com.google.jimfs:jimfs:1.3.0')
         add("${variant}Implementation", 'com.google.guava:guava:33.4.8-android')
         add("${variant}Implementation", files(workerVorbis))
+        add("${variant}Implementation", files(isolatedJar))
     }
     debugImplementation files(engineJar)
     localReleaseImplementation files(engineJar)
     releaseImplementation files(engineJar)
     exampleModsImplementation files(examplesJar)
-    sideloadImplementation files(examplesJar)
+    releaseModsImplementation files(examplesJar)
 }

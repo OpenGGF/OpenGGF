@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 @RequiresRom(SonicGame.SONIC_3K)
@@ -47,6 +48,29 @@ class TestBlueSpheresStageDisplay {
         assertEquals(GameMode.BLUE_SPHERES, stages.finishNativeMenuStage(true));
         assertEquals(new NativeMenuScreen.StageDisplay(StageVisit.of(StageVisit.Kind.BLUE_SPHERES_LEVEL, "1", true), "Knuckles"),
                 screen.stageDisplay());
+    }
+
+    @Test
+    void clearingAStageAsSonicLoadsWithinAPhonesMemory() {
+        press(S3kBlueSpheresTitle.START);
+        assertEquals(NativeMenuScreen.Destination.SPECIAL_STAGE, screen.consumeExit().destination());
+        assertEquals("Sonic", screen.stageDisplay().teamName());
+        long largest = allocated(() -> stages.finishNativeMenuStage(true));
+        // Through the results to the perfect screen, which loads Sonic again.
+        for (int frame = 0; frame < 3000 && !screen.phaseName().equals("PERFECT"); frame++) {
+            int button = frame % 2 == 0 ? S3kBlueSpheresTitle.START : 0;
+            largest = Math.max(largest, allocated(() -> press(button)));
+        }
+        assertEquals("PERFECT", screen.phaseName());
+        for (int frame = 0; frame < 120; frame++) largest = Math.max(largest, allocated(() -> press(0)));
+        assertTrue(largest < 32L << 20, "one frame allocated " + (largest >> 20) + " MB");
+    }
+
+    private static long allocated(Runnable work) {
+        var thread = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long before = thread.getCurrentThreadAllocatedBytes();
+        work.run();
+        return thread.getCurrentThreadAllocatedBytes() - before;
     }
 
     @Test
