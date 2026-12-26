@@ -136,6 +136,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     private boolean shield;
     private int slowRows;
     private int invincibleRows;
+    private Sounds.MonitorMusic monitorMusic = new Sounds.MonitorMusic();
     private int slowPhase;
     private long rows;
     private SplittableRandom random;
@@ -217,7 +218,10 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         phaseRows++;
         boolean demoRelease = demoRelease();
         typeRow(typed + (demoRelease ? "" : demoTyped()), backspace || demoRelease);
-        if (invincibleRows > 0) invincibleRows--;
+        if (invincibleRows > 0 && monitorMusic.restoreOnExpiry(--invincibleRows)) {
+            int id = activeServices.levelManager().getCurrentLevelMusicId();
+            if (id >= 0) activeServices.audioManager().playMusic(id);
+        }
         if (slowRows > 0 || intent.slowMotion()) {
             if (slowRows > 0) slowRows--;
             // Slow motion advances the native world (and everything on it) every other row; the
@@ -357,6 +361,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         shield = false;
         slowRows = 0;
         invincibleRows = 0;
+        monitorMusic = new Sounds.MonitorMusic();
         paused = false;
         services.levelManager().setForceHudSuppressed(true);
     }
@@ -1152,7 +1157,10 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
 
     void playMusic(Sounds.Cue cue) {
         int id = assets.sounds(intent.game()).id(cue);
-        if (id >= 0 && activeServices != null) activeServices.audioManager().playMusic(id);
+        if (id >= 0 && activeServices != null) {
+            monitorMusic.requested(cue);
+            activeServices.audioManager().playMusic(id);
+        }
     }
 
     // ---- a read-only view for tests, captures and debugging ----------------------------------------

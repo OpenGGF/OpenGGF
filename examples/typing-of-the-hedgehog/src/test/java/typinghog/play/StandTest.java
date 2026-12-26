@@ -90,4 +90,19 @@ class StandTest {
         assertEquals(24, stand.enemies().size());
         assertTrue(arrivals.isEmpty());
     }
+
+    @Test void onlyMonitorMusicRestoresOnExpiry() {
+        var music = new Sounds.MonitorMusic();
+        assertFalse(music.restoreOnExpiry(0));
+        music.requested(Sounds.Cue.INVINCIBLE_MUSIC);
+        music.requested(Sounds.Cue.EXTRA_LIFE_MUSIC);
+        for (int remaining = 599; remaining > 0; remaining--) assertFalse(music.restoreOnExpiry(remaining));
+        assertTrue(music.restoreOnExpiry(0));
+        assertFalse(music.restoreOnExpiry(0));
+        for (var cue : List.of(Sounds.Cue.BOSS_MUSIC, Sounds.Cue.ACT_CLEAR_MUSIC)) {
+            music.requested(Sounds.Cue.INVINCIBLE_MUSIC);
+            music.requested(cue);
+            assertFalse(music.restoreOnExpiry(0));
+        }
+    }
 }
