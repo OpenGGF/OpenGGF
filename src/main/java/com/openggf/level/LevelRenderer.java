@@ -398,13 +398,13 @@ public final class LevelRenderer {
                 ? BackgroundRendererInternalAccess.terrainWithPriority(background, width, height) : null;
         if (combined != null) target = combined;
         try {
-            GraphicsSceneInternalAccess.beginSceneTilePriorityPass(graphics, target);
             if (combined != null) {
-                // Opaque colour replaces the rear pixel. Priority uses the same
-                // maximum over both planes as the separate sprite mask.
-                glEnable(GL_BLEND);
-                glBlendEquationSeparate(GL_FUNC_ADD, GL_MAX);
-                glBlendFunc(GL_ONE, GL_ZERO);
+                // The rear compositor fills transparent pixels with the backdrop.
+                // Replace every channel, including the previous picture's priority.
+                GraphicsSceneInternalAccess.beginOpaqueTerrain(target, viewport);
+                glDisable(GL_BLEND);
+            } else {
+                GraphicsSceneInternalAccess.beginSceneTilePriorityPass(graphics, target);
             }
             renderBackgroundWithScroll(true, combined != null);
             low.load();
@@ -412,7 +412,16 @@ public final class LevelRenderer {
             // priority selector differs. Without a replay both can be drawn at once.
             if (combined != null) {
                 // The rear and front planes use the same priority/palette codes.
+                glEnable(GL_BLEND);
+                glBlendEquationSeparate(GL_FUNC_ADD, GL_MAX);
+                glBlendFunc(GL_ONE, GL_ZERO);
                 renderForeground(true, -2);
+
+                // This mask immediately follows the paired planes. Keep the window
+                // untouched until the priority texture is ready for the sprites.
+                mask.load();
+                renderPriorityMask(combined);
+                mask.kind = FrameCommand.Kind.CONSUMED;
             } else {
                 renderForeground(true, overlay == null ? -1 : 0);
             }
@@ -429,7 +438,9 @@ public final class LevelRenderer {
             target.end();
         }
         BackgroundRendererInternalAccess.presentTerrain(background, target.getTextureId(), viewport);
-        if (combined != null) mask.terrainMask = combined;
+        // presentTerrain restores the entry blend state. The mask used to run
+        // last and always left blending disabled for the next command.
+        if (combined != null) glDisable(GL_BLEND);
         return true;
     }
 
@@ -497,7 +508,8 @@ public final class LevelRenderer {
         // TilePriorityFBO already restores both bindings and the viewport. The
         // admitted host path borrows the scene viewport, private targets query GL.
         try {
-            GraphicsSceneInternalAccess.beginSceneTilePriorityPass(lm.graphicsManager, tileFbo);
+            if (terrain != null) GraphicsSceneInternalAccess.handOffToMask(terrain, tileFbo);
+            else GraphicsSceneInternalAccess.beginSceneTilePriorityPass(lm.graphicsManager, tileFbo);
 
             glEnable(GL_BLEND);
             glBlendEquation(GL_MAX);
@@ -725,7 +737,6 @@ public final class LevelRenderer {
         private LevelRenderer owner;
         private Kind kind;
         private FrameCommand pairedLow, pairedHigh, pairedMask;
-        private TilePriorityFBO terrainMask;
         private GraphicsSceneInternalAccess.TerrainOverlay pairedOverlay;
         private boolean leased;
         private boolean cancelled;
@@ -970,7 +981,7 @@ public final class LevelRenderer {
                     case FG_HIGH -> owner.fgTilemapPassHighCommand.execute(cameraX, cameraY, cameraWidth, cameraHeight);
                     case REVERSED_REAR_HIGH -> owner.reversedRearHighCommand.execute(cameraX, cameraY, cameraWidth, cameraHeight);
                     case REVERSED_REAR_ALL -> owner.renderReversedRearTiles(false, -1);
-                    case HIGH_FBO -> owner.renderPriorityMask(terrainMask);
+                    case HIGH_FBO -> owner.renderPriorityMask(null);
                     case BG_TILE -> owner.bgTilePassCommand.execute(cameraX, cameraY, cameraWidth, cameraHeight);
                     case TEST, CONSUMED -> { }
                 }
@@ -985,7 +996,6 @@ public final class LevelRenderer {
             cancelled = false;
             owner = null;
             pairedLow = pairedHigh = pairedMask = null;
-            terrainMask = null;
             pairedOverlay = null;
             advancedState = null;
             pool.release(this);
@@ -997,7 +1007,6 @@ public final class LevelRenderer {
             cancelled = true;
             owner = null;
             pairedLow = pairedHigh = pairedMask = null;
-            terrainMask = null;
             pairedOverlay = null;
             advancedState = null;
         }
