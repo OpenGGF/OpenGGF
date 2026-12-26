@@ -50,6 +50,11 @@ public final class ModCatalogValidator {
     }
 
     public ValidationResult validate(List<? extends ModCatalogEntry> catalog) {
+        return validate(catalog, null);
+    }
+
+    /** @param eagerIds the mods whose packages are opened, or null for all. The rest keep their description only. */
+    public ValidationResult validate(List<? extends ModCatalogEntry> catalog, Set<String> eagerIds) {
         List<ModCatalogEntry> entries = new ArrayList<>(Objects.requireNonNull(catalog, "catalog"));
         Preflight preflight = preflight(entries);
         if (preflight.globalFailure() != null) {
@@ -67,7 +72,8 @@ public final class ModCatalogValidator {
             List<ModFinding> findings = new ArrayList<>(descriptor.findings());
             var metadata = new Metadata();
             ModFinding pathFailure = preflight.pathFailures().get(descriptor.jarPath());
-            ModAudioManifest audio = pathFailure == null
+            boolean validateNow = eagerIds == null || eagerIds.contains(descriptor.manifest().id());
+            ModAudioManifest audio = pathFailure == null && validateNow
                     ? validateDescriptor(descriptor, findings,
                     preflight.expectedSizes().get(descriptor.jarPath()), metadata) : null;
             if (pathFailure != null) findings.add(pathFailure);

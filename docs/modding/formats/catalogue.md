@@ -232,3 +232,43 @@ fails closed. A configured client pins one public key. Changing it invalidates t
 receipts and cache. Plan key rotation and compromise recovery separately
 before any public deployment. For a multi-key design see the
 separate [TUF metadata roles](https://theupdateframework.io/docs/metadata/).
+
+## OpenGGF's own mods
+
+Format 3 lists the code mods made by OpenGGF. It carries no reviewed packs
+from other creators, and formats 1 and 2 still never carry code. No released
+build has a feed or keys for it yet.
+
+Two different keys sign it. The **list key** signs `catalogue.json` like any
+other catalogue, and has to be at hand whenever the list is renewed. The
+**code key** signs one statement per mod: its listing, package digest, minimum
+engine build and unsupported devices. It can stay offline between releases.
+The game pins one list key and one or more code keys, so a spare code key can
+take over without an engine update. It checks both signatures before it lists,
+installs or loads a package, and again at each start.
+
+### If the list key is stolen
+
+A stolen list key can never introduce new code or change a signed package.
+Every package still needs the code key. Until an engine update replaces the
+pinned list key, its holder can do the following.
+
+- Hide mods, show older signed versions as the current ones, or stop updates
+  by publishing a list with a very high revision.
+- On a **fresh install**, which has no saved list to compare with, offer any
+  version the code key ever signed, including one that was withdrawn later.
+- Withdraw good versions, so that they stop loading.
+- Change the cover pictures.
+
+These limits still hold. A game that has saved a list refuses a lower revision
+and any list that drops a withdrawal it knows. An installed mod only moves to a
+newer version unless the player chooses to go back. A version is only offered
+if its signed minimum engine build and engine range fit the game. New
+downloads start switched off.
+
+### Switched-off mods
+
+At start, the game reads and checks every package that is switched on before
+any of its classes load. For the others it checks the signed receipt, the
+withdrawal list and that the file is there with the right size. Switching one
+on reloads the title, which checks it in full.

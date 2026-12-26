@@ -68,6 +68,35 @@ class TestModClassLoaders {
         }
     }
 
+    /** The host's loader stands in for Android's, which holds the same classes as bytecode of its own. */
+    @Test
+    void aDownloadedModOwnsOnlyItsOwnClassesAndSharesNoNames() throws Exception {
+        Path firstJar = jar("first.jar", "example.first.Mod", "com.openggf.mods.ModDescriptor");
+        Path secondJar = jar("second.jar", "example.first.Mod");
+        ClassLoader engine = getClass().getClassLoader();
+        try (var archive = archive(firstJar); var clash = archive(secondJar);
+             var host = new java.net.URLClassLoader(new URL[] {firstJar.toUri().toURL()}, engine);
+             var other = new java.net.URLClassLoader(new URL[] {secondJar.toUri().toURL()}, engine);
+             var mod = ModClasses.downloaded(host, archive)) {
+            Class<?> type = mod.loadClass("example.first.Mod");
+            assertSame(host, type.getClassLoader());
+            assertEquals(true, mod.owns(type));
+            assertEquals(false, mod.owns(ModDescriptor.class));
+            assertThrows(ClassNotFoundException.class, () -> mod.loadClass(ModDescriptor.class.getName()));
+            assertThrows(ClassNotFoundException.class, () -> mod.loadClass("java.lang.String"));
+            assertSame(type, com.openggf.platform.HostModClasses.find("example.first.Mod"));
+            assertThrows(IllegalArgumentException.class, () -> ModClasses.downloaded(other, clash));
+            mod.close();
+            assertNull(com.openggf.platform.HostModClasses.find("example.first.Mod"));
+            ModClasses.downloaded(other, clash).close();
+        }
+    }
+
+    private static com.openggf.io.PackedModAssetRoot archive(Path jar) throws IOException {
+        return com.openggf.io.ModAssetRoot.jar(jar.getParent(), jar,
+                com.openggf.io.ModInputLimits.production(), Files.size(jar));
+    }
+
     private ModDependencyClassLoader loader(String id, Path jar,
                                             List<ModDependencyClassLoader> dependencies) throws IOException {
         return new ModDependencyClassLoader(id, new URL[] {jar.toUri().toURL()},

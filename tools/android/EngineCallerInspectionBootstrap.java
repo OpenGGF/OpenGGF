@@ -1,5 +1,7 @@
 package com.openggf.game.session;
 
+import com.openggf.platform.HostModClasses;
+
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,8 +15,9 @@ public final class EngineCallerInspectionBootstrap {
     private EngineCallerInspectionBootstrap() { }
 
     public static boolean allowsExternalCode() {
-        // Android reads frame names only. Identity checks are valid for the APK's prelinked
-        // code because the engine admits no dynamically loaded creator classes.
+        // Android reads frame names only. Identity checks are valid for the APK's prelinked code
+        // and for our own signed downloads, whose class names HostModClasses keeps unique.
+        // A creator's JAR has neither guarantee.
         return false;
     }
 
@@ -27,8 +30,11 @@ public final class EngineCallerInspectionBootstrap {
         // This loop stops at the first caller, which is never a proxy frame: a proxy method only
         // reaches engine code through Proxy.invoke and its InvocationHandler, whose frame comes first.
         for (StackTraceElement frame : new Throwable().getStackTrace()) {
-            Class<?> type = FRAME_TYPES.computeIfAbsent(frame.getClassName(),
-                    EngineCallerInspectionBootstrap::resolveFrameType);
+            String name = frame.getClassName();
+            Class<?> type = FRAME_TYPES.get(name);
+            // Mod classes go away with their loader, so only the APK's own are kept here.
+            if (type == null) type = HostModClasses.find(name);
+            if (type == null) type = FRAME_TYPES.computeIfAbsent(name, EngineCallerInspectionBootstrap::resolveFrameType);
             if (isCaller(type, access, boundary)) return Optional.of(type);
         }
         return Optional.empty();

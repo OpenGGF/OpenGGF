@@ -17,6 +17,7 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -37,6 +38,7 @@ public final class CatalogueVerifier {
     }
     private final Key key;
     private final Key codeKey;
+    private final LinkedHashMap<String, ModCatalogue> authenticated = new LinkedHashMap<>();
     private final Path state;
 
     /** Use one private, persistent state directory per catalogue, outside the distribution. */
@@ -187,7 +189,19 @@ public final class CatalogueVerifier {
         });
     }
 
-    private ModCatalogue authenticate(byte[] bytes, byte[] signature) throws IOException {
+    /** Every page of the shelf reads these lists again, and an official list holds one signature per mod. */
+    private synchronized ModCatalogue authenticate(byte[] bytes, byte[] signature) throws IOException {
+        String same = CatalogueFiles.sha256(signature) + CatalogueFiles.sha256(bytes);
+        ModCatalogue list = authenticated.get(same);
+        if (list == null) {
+            list = verify(bytes, signature);
+            authenticated.put(same, list);
+            if (authenticated.size() > 4) authenticated.pollFirstEntry();
+        }
+        return list;
+    }
+
+    private ModCatalogue verify(byte[] bytes, byte[] signature) throws IOException {
         try {
             if (bytes.length > ModCatalogue.MAX_BYTES || signature.length != SIGNATURE_BYTES || !key.verify(bytes, signature))
                 throw new IOException("Invalid catalogue signature");

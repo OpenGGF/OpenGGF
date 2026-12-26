@@ -1,0 +1,77 @@
+package com.openggf.mods.catalogue;
+
+import com.openggf.io.ModAssetRoot;
+import com.openggf.mods.catalogue.ModCatalogue.Kind;
+import com.openggf.mods.catalogue.ModCatalogue.Official;
+import com.openggf.mods.catalogue.ModCatalogue.Release;
+import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+
+/** An official feed in a folder, signed with keys made for one test, for boots which read it as a player's would. */
+public final class SignedFeed implements AutoCloseable {
+    private static final List<String> SETTINGS = List.of("directory", "listKey", "codeKeys");
+    private final Path directory;
+    private final KeyPair list, code;
+    private int revision;
+
+    public SignedFeed(Path directory) throws Exception {
+        this.directory = directory;
+        var keys = KeyPairGenerator.getInstance("Ed25519");
+        list = keys.generateKeyPair();
+        code = keys.generateKeyPair();
+        Files.createDirectories(directory.resolve("packages"));
+        Files.createDirectories(directory.resolve("previews"));
+        System.setProperty("openggf.marketplace.directory", directory.toString());
+        System.setProperty("openggf.marketplace.listKey", encoded(list));
+        System.setProperty("openggf.marketplace.codeKeys", encoded(code));
+    }
+
+    public void publish(Path... jars) throws Exception {
+        byte[] picture = PngCodec.encode(PixelImage.blank(104, 60));
+        var cover = new Screenshot(CatalogueFiles.sha256(picture), picture.length, 104, 60);
+        Files.write(directory.resolve("previews").resolve(cover.fileName()), picture);
+        var releases = new ArrayList<Release>();
+        var details = new ArrayList<Official>();
+        for (Path jar : jars) {
+            Release release;
+            try (var assets = ModAssetRoot.jar(jar.getParent(), jar, CataloguePack.LIMITS, Files.size(jar))) {
+                release = CataloguePack.validate(assets, CataloguePack.Check.INSTALL, Kind.GAME).release();
+            }
+            releases.add(release);
+            details.add(new Official(release.id(), "0.8.1", Map.of(), cover, Base64.getEncoder().encodeToString(
+                    sign(code, Official.statement(release, "0.8.1", Map.of())))));
+            Files.copy(jar, directory.resolve("packages").resolve(release.fileName()));
+        }
+        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, ++revision, Instant.now().plusSeconds(3600)
+                .truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString(), releases, List.of(), List.of(), details).encode();
+        Files.write(directory.resolve(CatalogueVerifier.INDEX), json);
+        Files.write(directory.resolve(CatalogueVerifier.SIGNATURE), sign(list, json));
+    }
+
+    private static String encoded(KeyPair pair) {
+        return Base64.getEncoder().encodeToString(pair.getPublic().getEncoded());
+    }
+
+    private static byte[] sign(KeyPair key, byte[] bytes) throws Exception {
+        var signer = Signature.getInstance("Ed25519");
+        signer.initSign(key.getPrivate());
+        signer.update(bytes);
+        return signer.sign();
+    }
+
+    @Override public void close() {
+        for (String name : SETTINGS) System.clearProperty("openggf.marketplace." + name);
+    }
+}

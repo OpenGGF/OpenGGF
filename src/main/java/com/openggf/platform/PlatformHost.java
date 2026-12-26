@@ -20,6 +20,18 @@ public interface PlatformHost {
     /** Optional host-pinned HTTPS source for platforms without desktop key providers. */
     record CatalogueFeed(String url, java.util.function.BiPredicate<byte[], byte[]> verifies) { }
     default CatalogueFeed catalogueFeed() { return null; }
+    /**
+     * OpenGGF's own signed mods, separate from the data packs above. No released build has one yet.
+     * The list key lists and withdraws. Only the code key can introduce code.
+     */
+    record MarketplaceFeed(String url, java.util.Set<String> redirectHosts,
+                           java.util.function.BiPredicate<byte[], byte[]> list,
+                           java.util.function.BiPredicate<byte[], byte[]> code) { }
+    default MarketplaceFeed marketplaceFeed() { return null; }
+    /** Loads one verified mod's own bytecode, on a platform which cannot run its Java classes. */
+    default ClassLoader modClasses(String sha256, byte[] code) throws java.io.IOException {
+        throw new UnsupportedOperationException("This host cannot load downloaded code");
+    }
     PcmDevice openPcmDevice(boolean isolated);
 
     default NativePointers nativePointers() {
