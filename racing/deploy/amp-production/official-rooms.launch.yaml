@@ -2,7 +2,7 @@
 #
 # Template only. At cutover (racing/deploy/README.md "Cutover to the release build", step 3)
 # copy it to ops/official-rooms.yaml and replace every determinismFingerprint with what
-#   bin/racing-server fingerprint --version <release version> <verified ROM>
+#   bin/racing-server fingerprint --version <racing build> <verified ROM>
 # prints for that room's game. Until then each value contains spaces, so a copy that was
 # not regenerated stops the master at start instead of refusing every player.
 #

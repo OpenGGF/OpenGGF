@@ -4,7 +4,7 @@ import android.content.Context;
 import com.openggf.isolation.SessionLauncher;
 import com.openggf.mods.marketplace.Ed25519SignatureProvider;
 
-/** This distribution has no mod worker, service declaration, executable importer or network permission. */
+/** These builds have no mod worker, service declaration or executable importer. */
 final class IsolatedSessionLauncher {
     private IsolatedSessionLauncher() { }
 

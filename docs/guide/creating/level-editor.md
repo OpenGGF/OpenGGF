@@ -272,10 +272,6 @@ the same game. They drop the file on the OpenGGF window and choose **Play now**,
 to my mods** to keep it for later. To play it again, they open **Mods**, find your level
 and choose **Play**. It keeps no save.
 
-OpenGGF plays files from other people in a protected process of its own. For now only
-the Linux download has it. On another system the page says so when the file is dropped,
-and your friend can still open the level in the editor if you let others edit it.
-
 The file holds your level, sprites and music, but no code. Your friend's **New Game**
 still starts the normal game. Only share music and pictures that you made or have
 permission to use.

@@ -1,0 +1,301 @@
+# Freedoom Phase 1 0.13.0. See ScreensTest for the format.
+run bunny 2 3 8
+10 set exit 0
+311 crc 1f4a6171
+2012 crc bfee4e78
+2109 crc bfee4e78
+2206 crc 59e3f166
+2303 crc bb32403e
+2400 crc 3598286b
+2497 crc 4a86bab7
+2594 crc d9cef66
+2691 crc c86bd50d
+2788 crc d4dda89e
+2885 crc d4dda89e
+2982 crc d4dda89e
+3079 crc 518fee9b
+3176 crc 371d8944
+3273 crc 371d8944
+3370 crc 371d8944
+3467 crc 371d8944
+3564 crc 371d8944
+3661 crc 371d8944
+end 3758 53e1b58a
+run e2 2 2 7
+10 set exit 0
+11 crc 73109cde
+51 crc c59ebdb3
+91 crc 539baad5
+131 key 157 157
+142 crc d473d714
+145 crc d473d714
+160 key 157 157
+162 crc 9b2c59ef
+179 crc 9b2c59ef
+196 crc 9b2c59ef
+213 crc 9b2c59ef
+end 230 a311133b
+run e2b 2 2 2
+10 set exit 0
+11 crc 43c934ca
+51 crc f54715a7
+91 crc 634202c1
+131 key 157 157
+142 crc dd6ddb72
+145 crc dd6ddb72
+160 key 157 157
+162 crc b88f376f
+179 crc b88f376f
+196 crc b88f376f
+213 crc b88f376f
+end 230 dff1e01d
+run e3 2 3 2
+10 set exit 0
+11 crc cc25865b
+51 crc 7aaba736
+91 crc ecaeb050
+131 key 157 157
+142 crc 38ce893
+145 crc 38ce893
+160 key 157 157
+162 crc 47c5b3ef
+179 crc 47c5b3ef
+196 crc 47c5b3ef
+213 crc 47c5b3ef
+end 230 24112c53
+run e4 2 4 2
+10 set exit 0
+11 crc 850c66bd
+51 crc 338247d0
+91 crc a58750b6
+131 key 157 157
+142 crc 8f1ce4b8
+145 crc 8f1ce4b8
+160 key 157 157
+162 crc 4e03b1c5
+179 crc 4e03b1c5
+196 crc 4e03b1c5
+213 crc 4e03b1c5
+end 230 d0dab891
+run finale 2 1 8
+10 set exit 0
+11 crc af75850c
+12 crc af75850c
+113 crc d6a1c121
+814 crc 3fc4c88e
+2315 crc 51de6084
+2465 crc 51de6084
+2615 crc 51de6084
+2765 crc 51de6084
+end 2915 6d30d1f4
+run finale2 2 2 8
+10 set exit 0
+11 crc f7c357a9
+12 crc f7c357a9
+113 crc bb7dd13b
+814 crc 1fa216a8
+2315 crc c6422d9a
+2465 crc c6422d9a
+2615 crc c6422d9a
+2765 crc c6422d9a
+end 2915 b1e9d4b9
+run finale4 2 4 8
+10 set exit 0
+11 crc 8a7aea52
+12 crc 8a7aea52
+113 crc 83602d21
+814 crc 9e7c2578
+2315 crc 20db1ee2
+2465 crc 20db1ee2
+2615 crc 20db1ee2
+2765 crc 20db1ee2
+end 2915 50a4b1a2
+run level 2 1 1
+5 crc 53dfbd59
+12 crc c783fa12
+19 crc 5f849183
+26 key 9 9
+28 crc 1027620c
+29 key 102 102
+31 crc 1cd736b9
+32 key 174 174
+34 crc a608557e
+55 key 173 173
+60 crc 117e88
+61 key 103 103
+63 crc 11a947ed
+64 key 109 109
+66 crc bf55aa57
+72 key 48 48
+74 crc 93e1b798
+75 key 48 48
+77 crc 73652695
+78 key 105 105
+80 key 100 100
+82 key 100 100
+84 key 116 116
+86 crc 7a81022
+87 key 105 105
+89 key 100 100
+91 key 100 100
+93 key 116 116
+95 crc 9f3c301f
+96 key 61 61
+100 key 61 61
+104 key 45 45
+108 key 45 45
+112 crc b9d85a39
+113 key 102 102
+118 crc 53a61545
+119 key 99 99
+121 crc 5360a60a
+122 key 9 9
+124 crc 904b09f8
+125 key 105 105
+127 key 100 100
+129 key 107 107
+131 key 102 102
+133 key 97 97
+135 crc fa3b4ace
+136 key 105 105
+138 key 100 100
+140 key 100 100
+142 key 113 113
+144 key 100 100
+146 crc ef7ea2ea
+155 crc b07f9594
+164 crc 9309a2b4
+173 crc 76e1ce9d
+182 key 105 105
+184 key 100 100
+186 key 100 100
+188 key 113 113
+190 key 100 100
+192 key 105 105
+194 key 100 100
+196 key 98 98
+198 key 101 101
+200 key 104 104
+202 key 111 111
+204 key 108 108
+206 key 100 100
+208 key 114 114
+210 crc 88aa25f7
+211 key 105 105
+213 key 100 100
+215 key 98 98
+217 key 101 101
+219 key 104 104
+221 key 111 111
+223 key 108 108
+225 key 100 100
+227 key 118 118
+233 crc 94aca4c5
+234 key 105 105
+236 key 100 100
+238 key 109 109
+240 key 121 121
+242 key 112 112
+244 key 111 111
+246 key 115 115
+248 crc 3901a323
+389 crc ab612eac
+390 key 13 13
+392 crc f8239081
+393 set health 63
+394 crc 6d883ada
+395 set attack 9
+396 crc a269606b
+406 crc 1bd0f391
+416 crc 54bb060f
+426 crc 32071a28
+436 set attack 30
+437 crc e7022177
+449 crc 8a770beb
+461 crc 32071a28
+473 set attack 5
+474 crc f325298a
+494 crc 32071a28
+514 crc 54bb060f
+534 set exit 0
+535 crc 1328542d
+536 crc 1328542d
+537 crc 1328542d
+568 crc 1328542d
+585 crc a5a67540
+602 crc a5a67540
+619 crc 33a36226
+636 crc 33a36226
+653 crc 5afb4736
+790 crc c7e0476e
+820 crc c7e0476e
+850 crc c7e0476e
+880 crc c7e0476e
+910 key 157 157
+912 crc 34acf063
+933 key 157 157
+935 crc 34acf063
+946 crc 597234c
+957 crc ec91f581
+968 crc 46f0cb1a
+979 crc 67fae940
+990 key 157 157
+1007 crc e46fcd9c
+1012 crc 2e595ff1
+1017 crc c41d6766
+end 1022 27a38c83
+run menus
+5 crc 78773f2
+6 key 27 27
+8 crc 8e92500f
+9 key 13 13
+11 crc ba2d9f50
+12 key 175 175
+14 crc 36d628d6
+15 key 173 173
+17 key 13 13
+19 crc 75436507
+20 key 175 175
+22 crc 6c7b12ec
+23 key 127 127
+25 key 127 127
+27 crc 39cfd4e
+28 key 175 175
+30 key 175 175
+32 key 13 13
+34 crc 5762fd47
+35 key 127 127
+37 key 175 175
+39 crc 2802705d
+40 key 13 13
+43 key 27 27
+45 crc 78773f2
+46 key 27 27
+48 key 173 173
+50 key 173 173
+52 key 13 13
+54 key 173 173
+56 key 13 13
+58 crc 9cebf7c6
+59 key 174 174
+61 key 174 174
+63 key 175 175
+65 key 172 172
+67 crc d6fae7ec
+68 key 27 27
+70 key 27 27
+72 key 175 175
+74 key 175 175
+76 key 175 175
+78 key 175 175
+80 crc c4e3b43e
+end 81 e6b3093f
+run pause 2 1 1
+10 key 255 255
+14 crc 3fd2b324
+15 key 9 9
+17 crc 6657b7ef
+18 key 9 9
+20 key 255 255
+24 crc 3b717219
+end 25 96e5fd24

@@ -412,9 +412,14 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             // crossing samples the same world-space join in both directions.
             if (camera.getMinX() < extensionEnd) camera.setMinX((short) extensionEnd);
             level.runway.approach = null;
-        } else if (!lockedBeyondBank) {
+        } else if (!lockedBeyondBank && level.runway.awaitingArena()) {
             // Stop scanning for placements once the closed wall keeps
             // the player out. Later scripts need no world position.
+            // An entrance can lie inside its own arena (Casino Night
+            // locks $2860-$28E0 around $2918). After the trigger the
+            // boss and its children range over the extension. The
+            // runway snapshot carries the hold, so a rewind to before
+            // the trigger resumes the scan.
             retireBehind();
         }
     }

@@ -11,7 +11,7 @@ Sonic was only driving.
 
 ## Play
 
-Use a JVM build and mod from the same candidate checkout. With Java 25, from
+Use a JVM build and mod from the same checkout. With Java 25, from
 the repository root run
 
 ```bash

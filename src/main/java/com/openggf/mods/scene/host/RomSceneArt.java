@@ -156,7 +156,7 @@ final class RomSceneArt implements SceneRomArt, com.openggf.game.internal.Native
         int[] pal = padPalette(palette);
         Pattern[] art = loadArt(request);
         List<SpriteMappingFrame> frames = loadMappings(request);
-        List<SpriteDplcFrame> dplcs = request.hasDplc() ? loadDplcs(request) : List.of();
+        List<SpriteDplcFrame> dplcs = request.hasDplc() ? loadDplcs(request, frames.size()) : List.of();
         return new LazySpriteSet(frames, dplcs, art, pal, request.paletteLine(), request.tileOffset(), null);
     }
 
@@ -506,15 +506,22 @@ final class RomSceneArt implements SceneRomArt, com.openggf.game.internal.Native
         };
     }
 
-    private List<SpriteDplcFrame> loadDplcs(RomSpriteRequest request) {
+    /**
+     * Tile cues for the mapping frames. A cue table's first word is its length only when its first
+     * frame's cues follow it. {@code PLC_SuperSonic} continues {@code PLC_Sonic}, so its first word
+     * covers 1,188 "frames" and over twenty million cues. A cue is only ever used with the mapping
+     * frame of the same number, so nothing past those is read.
+     */
+    private List<SpriteDplcFrame> loadDplcs(RomSpriteRequest request, int mappingFrames) {
         int address = request.dplcAddress();
+        int count = Math.min(reader().readU16BE(address) / 2, mappingFrames);
         return switch (game) {
-            case S1 -> S1SpriteDataLoader.loadDplcFrames(reader(), address);
-            case SCD -> com.openggf.game.soniccd.CdPlayerArt.loadWordCountDplcs(reader(), address);
-            case S2 -> S2SpriteDataLoader.loadDplcFrames(reader(), address);
+            case S1 -> S1SpriteDataLoader.loadDplcFrames(reader(), address, count);
+            case SCD -> com.openggf.game.soniccd.CdPlayerArt.loadWordCountDplcs(reader(), address, count);
+            case S2 -> S2SpriteDataLoader.loadDplcFrames(reader(), address, count);
             default -> request.dplcLayout() == RomSpriteRequest.DplcLayout.PLAYER
-                    ? S3kSpriteDataLoader.loadDplcFrames(reader(), address)
-                    : loadS3kObjectDplcs(address);
+                    ? S3kSpriteDataLoader.loadDplcFrames(reader(), address, count)
+                    : loadS3kObjectDplcs(address, count);
         };
     }
 
@@ -522,9 +529,8 @@ final class RomSceneArt implements SceneRomArt, com.openggf.game.internal.Native
      * S3K {@code Perform_DPLC} cues: a word of entries minus one, then entries of
      * {@code (startTile << 4) | (count - 1)} (the layout Sonic3kObjectArt reads for objects).
      */
-    private List<SpriteDplcFrame> loadS3kObjectDplcs(int address) {
+    private List<SpriteDplcFrame> loadS3kObjectDplcs(int address, int frameCount) {
         RomByteReader r = reader();
-        int frameCount = r.readU16BE(address) / 2;
         List<SpriteDplcFrame> frames = new ArrayList<>(frameCount);
         for (int i = 0; i < frameCount; i++) {
             int frameAddr = address + r.readU16BE(address + i * 2);

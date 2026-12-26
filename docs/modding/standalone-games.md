@@ -31,7 +31,7 @@ name: My Standalone Game
 version: 1.0.0
 authors: [Mod Author]
 description: A one-zone original game built on OpenGGF.
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 type: standalone
 entrypoint: example.standalone.MyStandaloneMod
 dependencies: []

@@ -26,6 +26,7 @@ import java.util.Objects;
 public final class CdTitleScreen implements TitleScreenProvider, NativeTouchMenu {
     private final CdSceneCoordinator coordinator;
     private final CdProgramScreenRenderer renderer = new CdProgramScreenRenderer();
+    private final CdTitleWideScenery wideScenery = new CdTitleWideScenery();
     private CdTitleAssets assets;
     private CdTitleProgram program;
     private GameplayModeContext returnRuntime;
@@ -72,6 +73,7 @@ public final class CdTitleScreen implements TitleScreenProvider, NativeTouchMenu
         // SPCmd_LoadTitle plays CDDA_TITLE once with MSCPLAY1 (CD System Program/SPX.asm:1114-1117).
         com.openggf.game.GameServices.audio().playMusic(com.openggf.game.soniccd.audio.CdSubCpuAudio.commandId("SCMD_TITLEMUS"));
         renderer.reset();
+        wideScenery.reset();
         action = TitleScreenAction.OTHER;
         state = State.ACTIVE;
     }
@@ -150,7 +152,11 @@ public final class CdTitleScreen implements TitleScreenProvider, NativeTouchMenu
         return Tap.SELECTED;
     }
 
-    @Override public void draw() { if (program != null) renderer.draw(program.screen()); }
+    @Override
+    public void draw() {
+        if (program == null) return;
+        wideScenery.render(renderer, program);
+    }
 
     @Override public void setClearColor() { if (program != null) renderer.setClearColor(program.screen()); }
 

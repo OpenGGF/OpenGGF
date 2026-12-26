@@ -95,6 +95,35 @@ class TestSmpsAssetCatalog {
     }
 
     @Test
+    void aSourceNamedAfterItsGameSharesTheGamesHandler() {
+        var handlers = new SmpsCoordFlagHandlerOwner(new SmpsCoordFlagRuntimeState());
+        handlers.register("s3k", com.openggf.game.sonic3k.audio.smps.Sonic3kCoordFlagHandler::new);
+        assertSame(handlers.handlerFor("s3k"), handlers.handlerFor("s3k:scene song"));
+        assertThrows(IllegalArgumentException.class, () -> handlers.handlerFor("s2:scene song"));
+    }
+
+    @Test
+    void retiringADonorsSongsKeepsTheNewestAndOtherDonors() {
+        var factory = factory();
+        for (long generation = 1; generation <= 4; generation++) {
+            for (String donor : List.of("a", "b")) {
+                factory.registerSmpsMusicAsset(new SmpsAssetKey(donor, SmpsAssetKey.Route.DONOR_MUSIC, 1, null),
+                        generation, CountingMusicData.music(1, 1), dac(1), config());
+            }
+        }
+        factory.retireDonorMusic("a", 3);
+        for (long generation = 1; generation <= 4; generation++) {
+            assertEquals(generation >= 3, registered(factory, "a", generation));
+            assertTrue(registered(factory, "b", generation));
+        }
+    }
+
+    private static boolean registered(AudioPresentationSourceFactory factory, String donor, long generation) {
+        return factory.findRegisteredSmpsMusicAsset(
+                new SmpsAssetKey(donor, SmpsAssetKey.Route.DONOR_MUSIC, 1, null), generation) != null;
+    }
+
+    @Test
     void invalidConfigDoesNotCreateOrCacheAHandler() {
         java.util.Set<Integer> endFlags = new java.util.HashSet<>();
         endFlags.add(null);

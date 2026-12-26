@@ -15,6 +15,7 @@ import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -262,6 +263,91 @@ class TestBoundedAudioDecode {
     }
 
     @Test
+    void oggCutFromALongerRecordingDecodesTheSameAudioAsOneThatStartsAtZero() throws Exception {
+        byte[] ogg = themeOgg();
+        PcmData expected = new OggPcmDecoder().decode(ogg, ModInputLimits.production());
+        assertEquals(THEME_FRAMES, expected.frameCount());
+        // The larger start is far past the track limits: only the audio in the file may count.
+        for (long start : new long[] {1, 128, 3 * THEME_FRAMES, 22_050L * 3_600 * 5}) {
+            RecordingProbe probe = new RecordingProbe();
+            PcmData cut = new OggPcmDecoder(probe).decode(
+                    retime(ogg, (page, time) -> time + start), ModInputLimits.production());
+            assertArrayEquals(expected.copySamples(), cut.copySamples(), "start " + start);
+            assertEquals(THEME_FRAMES * 2L, probe.nativeBytes, "start " + start);
+        }
+    }
+
+    @Test
+    void oggLoopPointsCountDecodedFramesWhateverTheFirstTimestamp() throws Exception {
+        byte[] cut = retime(themeOgg(), (page, time) -> time + 1_000_000);
+        ModInputLimits limits = ModInputLimits.production();
+        assertEquals(THEME_FRAMES, ModAudioAssetValidation.decodeAndValidate(
+                loop(THEME_FRAMES - 1, OptionalLong.empty()), cut, limits));
+        assertDoesNotThrow(() -> ModAudioAssetValidation.decodeAndValidate(
+                loop(0, OptionalLong.of(THEME_FRAMES)), cut, limits));
+        assertThrows(IOException.class, () -> ModAudioAssetValidation.decodeAndValidate(
+                loop(THEME_FRAMES, OptionalLong.empty()), cut, limits));
+        assertThrows(IOException.class, () -> ModAudioAssetValidation.decodeAndValidate(
+                loop(0, OptionalLong.of(THEME_FRAMES + 1)), cut, limits));
+    }
+
+    @Test
+    void roundingUpTheFirstTimestampOfACompleteOggLosesNoAudio() throws Exception {
+        byte[] rounded = retime(themeOgg(), (page, time) -> page == FIRST_AUDIO_PAGE ? time + 12 : time);
+        assertEquals(THEME_FRAMES, ModAudioAssetValidation.decodeAndValidate(
+                loop(0, OptionalLong.of(THEME_FRAMES)), rounded, ModInputLimits.production()));
+    }
+
+    @Test
+    void oggWithMissingPagesIsRefusedWhereverItStarts() throws Exception {
+        for (long start : new long[] {0, 1_000_000}) {
+            List<byte[]> pages = pages(retime(themeOgg(), (page, time) -> time + start));
+            pages.remove(pages.size() / 2);
+            RecordingProbe probe = new RecordingProbe();
+            IOException refused = assertThrows(IOException.class, () -> new OggPcmDecoder(probe)
+                    .decode(join(pages), ModInputLimits.production()));
+            assertTrue(refused.getMessage().contains("truncated"), refused.getMessage());
+            assertEquals(1, probe.nativeBuffersFreed);
+        }
+    }
+
+    @Test
+    void completeOggWithRoundedTimestampsDecodesAllItsAudio() throws Exception {
+        // Some muxers round each page's timestamp, so the count drifts ahead of the audio.
+        PcmData expected = new OggPcmDecoder().decode(themeOgg(), ModInputLimits.production());
+        PcmData drifted = new OggPcmDecoder().decode(
+                retime(themeOgg(), (page, time) -> time + 1_024 + page), ModInputLimits.production());
+        // The last page is one frame longer than before, which the final block has to spare.
+        assertEquals(THEME_FRAMES + 1, drifted.frameCount());
+        assertArrayEquals(expected.copySamples(), java.util.Arrays.copyOf(drifted.copySamples(), THEME_FRAMES));
+    }
+
+    @Test
+    void hostileOggTimestampsNeverAllocateMoreThanTheFileContains() throws Exception {
+        byte[] ogg = themeOgg();
+        int last = pages(ogg).size() - 1;
+        for (long hostile : new long[] {Long.MIN_VALUE, -2, 0, 100_000, THEME_FRAMES,
+                10_000_000, Integer.MAX_VALUE, Long.MAX_VALUE}) {
+            for (int target : new int[] {FIRST_AUDIO_PAGE, last}) {
+                RecordingProbe probe = new RecordingProbe();
+                try {
+                    new OggPcmDecoder(probe).decode(retime(ogg, (page, time) -> page == target ? hostile : time),
+                            ModInputLimits.production());
+                } catch (IOException refused) {
+                    // A nonsense timestamp may be refused; what matters is the size asked for before that.
+                }
+                assertTrue(probe.nativeBytes <= THEME_CODED_FRAMES * 2L,
+                        "page " + target + " at " + hostile + " allocated " + probe.nativeBytes);
+                assertEquals(1, probe.handlesClosed);
+            }
+        }
+        // Only the first timestamp is wrong, and by too much to be a start: play the file as before.
+        assertEquals(THEME_FRAMES, new OggPcmDecoder().decode(
+                retime(ogg, (page, time) -> page == FIRST_AUDIO_PAGE ? Long.MAX_VALUE : time),
+                ModInputLimits.production()).frameCount());
+    }
+
+    @Test
     void legacyWavBoundedReadHandlesZeroProgressAndExactOverflowWithoutSpinning() throws Exception {
         byte[] valid = wav8(8_000, new byte[] {0, 1});
         InputStream zeroThenData = new ByteArrayInputStream(valid) {
@@ -280,6 +366,58 @@ class TestBoundedAudioDecode {
         };
         assertTimeoutPreemptively(Duration.ofSeconds(1), () ->
                 assertThrows(IOException.class, () -> WavDecoder.decode(endlesslyZeroBulk, 32)));
+    }
+
+    /** Project-made 22,050 Hz mono tones on eight audio pages; the last page trims the final block. */
+    private static final int THEME_FRAMES = 176_400;
+    private static final int THEME_CODED_FRAMES = 176_768;
+    private static final int FIRST_AUDIO_PAGE = 2;
+
+    private static byte[] themeOgg() throws IOException {
+        try (InputStream input = TestBoundedAudioDecode.class.getResourceAsStream(
+                "/mods/sample-platformer-src/project/src/main/resources/audio/zone-theme.ogg")) {
+            assertNotNull(input);
+            return input.readAllBytes();
+        }
+    }
+
+    private static ModAudioTrack loop(long start, OptionalLong end) {
+        return new ModAudioTrack(new TrackKey("test", "theme"), "audio/theme.ogg", true, start, end, 1f, false);
+    }
+
+    private interface Retimer { long at(int page, long timestamp); }
+
+    /** Rewrites the audio pages' timestamps (granule positions) and their checksums. */
+    private static byte[] retime(byte[] ogg, Retimer retimer) {
+        List<byte[]> pages = pages(ogg);
+        for (int index = FIRST_AUDIO_PAGE; index < pages.size(); index++) {
+            ByteBuffer page = ByteBuffer.wrap(pages.get(index)).order(ByteOrder.LITTLE_ENDIAN);
+            page.putLong(6, retimer.at(index, page.getLong(6))).putInt(22, 0);
+            int crc = 0;
+            for (byte value : page.array()) {
+                crc ^= value << 24;
+                for (int bit = 0; bit < 8; bit++) crc = crc << 1 ^ (crc < 0 ? 0x04c11db7 : 0);
+            }
+            page.putInt(22, crc);
+        }
+        return join(pages);
+    }
+
+    private static List<byte[]> pages(byte[] ogg) {
+        List<byte[]> pages = new ArrayList<>();
+        for (int start = 0; start < ogg.length; ) {
+            int end = start + 27 + (ogg[start + 26] & 0xff);
+            for (int segment = start + 27, body = end; segment < body; segment++) end += ogg[segment] & 0xff;
+            pages.add(java.util.Arrays.copyOfRange(ogg, start, end));
+            start = end;
+        }
+        return pages;
+    }
+
+    private static byte[] join(List<byte[]> pages) {
+        var out = new java.io.ByteArrayOutputStream();
+        pages.forEach(out::writeBytes);
+        return out.toByteArray();
     }
 
     private static byte[] wav(int rate, int channels, int bits, short[] samples, boolean oddJunk) {
@@ -329,12 +467,13 @@ class TestBoundedAudioDecode {
 
     private static class RecordingProbe implements OggPcmDecoder.AllocationProbe {
         int nativeAllocations;
+        long nativeBytes;
         int javaAllocations;
         int handlesClosed;
         int nativeBuffersFreed;
         int directInputsFreed;
 
-        @Override public void beforeNativePcmAllocation(long bytes) { nativeAllocations++; }
+        @Override public void beforeNativePcmAllocation(long bytes) { nativeAllocations++; nativeBytes += bytes; }
         @Override public void beforeJavaPcmAllocation(long bytes) { javaAllocations++; }
         @Override public void handleClosed() { handlesClosed++; }
         @Override public void nativePcmFreed() { nativeBuffersFreed++; }

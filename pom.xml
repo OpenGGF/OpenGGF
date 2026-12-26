@@ -922,7 +922,8 @@
                     examples/super-sonic-bros,
                     examples/three-islands,
                     examples/tractor-factor,
-                    examples/typing-of-the-hedgehog
+                    examples/typing-of-the-hedgehog,
+                    examples/will-it-run
                 </openggf.bundled.mods>
                 <openggf.bundled.default.enabled>false</openggf.bundled.default.enabled>
             </properties>
@@ -1455,15 +1456,14 @@
                         </configuration>
                     </execution>
                     <execution>
-                        <id>refresh-mod-catalogue-settings</id>
+                        <id>remove-isolated-catalog-feed</id>
                         <phase>generate-resources</phase>
                         <goals><goal>run</goal></goals>
                         <configuration>
                             <target>
-                                <!-- A distribution can remove either feed. Never retain a previous
-                                     build's trust settings when Maven copies the remaining resources. -->
+                                <!-- No build ships the isolated code-mod feed. Earlier builds of this branch
+                                     did, so remove a copy left in the output directory. -->
                                 <delete file="${project.build.outputDirectory}/META-INF/openggf/isolated-catalog.properties"/>
-                                <delete file="${project.build.outputDirectory}/META-INF/openggf/webzone-catalogue.properties"/>
                             </target>
                         </configuration>
                     </execution>
@@ -1531,7 +1531,7 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
                         <configuration>
                             <exportAntProperties>true</exportAntProperties>
                             <target>
-                                <exec executable="git" dir="${project.basedir}" outputproperty="openggf.git.commit.raw" failonerror="false">
+                                <exec executable="git" dir="${project.basedir}" outputproperty="openggf.git.commit.raw" logError="true" failonerror="false">
                                     <arg value="rev-parse"/>
                                     <arg value="--short=9"/>
                                     <arg value="HEAD"/>

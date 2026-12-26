@@ -161,7 +161,7 @@ public final class EngineSettingsScreen {
         focusTicks = 0;
     }
 
-    /** Set while a game is suspended behind the master title: says which saved changes reach it. */
+    /** Identifies which changes reach the game paused behind Settings or the master title. */
     private java.util.function.Predicate<SonicConfiguration> pausedGameTakes;
 
     /** A game is suspended: the description box says whether each setting reaches it on resume. */
@@ -470,9 +470,9 @@ public final class EngineSettingsScreen {
             if (pointer.leftPressed()) openResetPrompt();
             return pointer.leftPressed();
         }
-        int[] xs = tabXs(frame.width());
+        Tab[] strip = tabStrip(frame.width());
         for (int i = 0; i < tabCount() && tabCount() > 1; i++) {
-            if (!pointer.over(xs[i], TAB_Y, tabWidth(i), tabHeight())) continue;
+            if (!pointer.over(strip[i].x(), TAB_Y, strip[i].width(), tabHeight())) continue;
             if (pointer.leftPressed() && (i != category || !tabsFocused)) {
                 selectCategory(i);
                 tabsFocused = true;
@@ -1156,7 +1156,7 @@ public final class EngineSettingsScreen {
     // -------------------------------------------------------------------------
 
     private String tabLabel(int index) {
-        return index < tabs.length ? categoryLabel(tabs[index]) : UiMessages.text("settings.mods.tab");
+        return index < tabs.length ? categoryLabel(tabs[index]) : UiMessages.text("settings.category.mods");
     }
 
     private boolean tabHasChanges(int index) {
@@ -1164,39 +1164,41 @@ public final class EngineSettingsScreen {
         return modOwners.stream().anyMatch(ModSettingsHost.OwnerSummary::hasChangesFromDefault);
     }
 
-    // Keep short tabs legible on a 320 px screen before paging longer translations.
-    private int tabPadding() {
-        int count = tabCount();
-        int room = frame.width() - 16 - 3 * (count - 1);
-        for (int i = 0; i < count; i++) room -= MenuChrome.compactWidth(tabLabel(i));
-        return Math.clamp(room / (2 * count), 2, 4);
-    }
+    private record Tab(int x, int width, int inset) { }
 
-    private int tabWidth(int i) {
+    /** Tighten the gutters before paging any label, especially with seven tabs at 320px. */
+    private Tab[] tabStrip(int width) {
         int count = tabCount();
-        int available = frame.width() - 16 - 3 * (count - 1);
-        int natural = 0;
-        int padding = tabPadding() * 2;
-        for (int index = 0; index < count; index++) natural += MenuChrome.compactWidth(tabLabel(index)) + padding;
-        int requested = MenuChrome.compactWidth(tabLabel(i)) + padding;
-        if (natural <= available) return requested;
-        // Preserve the common baseline width, then share the remaining space by actual text width.
-        int minimum = Math.min(20, available / count);
-        int flexible = available - minimum * count;
-        return minimum + flexible * Math.max(0, requested - minimum) / Math.max(1, natural - minimum * count);
-    }
-
-    private int[] tabXs(int width) {
-        int count = tabCount();
-        int total = 0;
-        for (int i = 0; i < count; i++) total += tabWidth(i) + (i == 0 ? 0 : 3);
-        int x = (width - total) / 2;
-        int[] xs = new int[count];
+        int[] widths = new int[count];
+        int text = 0;
         for (int i = 0; i < count; i++) {
-            xs[i] = x;
-            x += tabWidth(i) + 3;
+            widths[i] = MenuChrome.compactWidth(tabLabel(i));
+            text += widths[i];
         }
-        return xs;
+        boolean tight = text + 8 * count + 3 * (count - 1) > width - 16;
+        int inset = tight ? 2 : 4;
+        int gap = tight ? 2 : 3;
+        int available = width - 16 - gap * (count - 1);
+        int natural = text + 2 * inset * count;
+        int minimum = Math.min(20, available / count);
+        int stretch = 0;
+        for (int label : widths) stretch += Math.max(0, label + 2 * inset - minimum);
+        int total = gap * (count - 1);
+        for (int i = 0; i < count; i++) {
+            widths[i] += 2 * inset;
+            if (natural > available) {
+                widths[i] = minimum + (available - minimum * count) * Math.max(0, widths[i] - minimum)
+                        / stretch;
+            }
+            total += widths[i];
+        }
+        Tab[] strip = new Tab[count];
+        int x = (width - total) / 2;
+        for (int i = 0; i < count; i++) {
+            strip[i] = new Tab(x, widths[i], inset);
+            x += widths[i] + gap;
+        }
+        return strip;
     }
 
     public void render(int surfaceWidth) {
@@ -1301,26 +1303,25 @@ public final class EngineSettingsScreen {
 
     /** Draws the tab strip; returns the y where rows may begin. */
     private int renderTabs(int width) {
-        int count = tabCount();
-        if (count <= 1) return ROW_Y;
-        int[] xs = tabXs(width);
-        for (int i = 0; i < count; i++) {
-            int tw = tabWidth(i);
+        if (tabCount() <= 1) return ROW_Y;
+        Tab[] strip = tabStrip(width);
+        for (int i = 0; i < strip.length; i++) {
+            Tab tab = strip[i];
+            int tw = tab.width();
             boolean selected = i == category;
-            if (selected && tabsFocused) MenuChrome.focus(font, xs[i], TAB_Y, tw, tabHeight(), focusTicks);
+            if (selected && tabsFocused) MenuChrome.focus(font, tab.x(), TAB_Y, tw, tabHeight(), focusTicks);
             if (selected) {
-                MenuChrome.fill(font, xs[i] + (tabsFocused ? 2 : 0), TAB_Y + (tabsFocused ? 2 : 0),
+                MenuChrome.fill(font, tab.x() + (tabsFocused ? 2 : 0), TAB_Y + (tabsFocused ? 2 : 0),
                         tw - (tabsFocused ? 4 : 0), tabHeight() - (tabsFocused ? 4 : 0), MenuChrome.GOLD);
             } else {
-                MenuChrome.panel(font, xs[i], TAB_Y, tw, tabHeight());
+                MenuChrome.panel(font, tab.x(), TAB_Y, tw, tabHeight());
             }
-            int inset = tabPadding();
-            String label = pageCompact(tabLabel(i), tw - inset * 2);
+            String label = pageCompact(tabLabel(i), tw - 2 * tab.inset());
             int textY = touchLayout ? MenuStyle.contentY(TAB_Y, tabHeight(), MenuChrome.compactLineHeight())
                     + MenuChrome.compactMetrics().above() : TAB_Y + 3;
-            MenuChrome.compact(font, label, xs[i] + inset, textY, selected ? MenuChrome.GOLD_INK : MenuChrome.TEXT);
+            MenuChrome.compact(font, label, tab.x() + tab.inset(), textY, selected ? MenuChrome.GOLD_INK : MenuChrome.TEXT);
             if (tabHasChanges(i)) {
-                MenuChrome.fill(font, xs[i] + tw - 4, TAB_Y + 1, 3, 3, selected ? new float[] {.63f, .29f, 0f} : MenuChrome.AMBER);
+                MenuChrome.fill(font, tab.x() + tw - 4, TAB_Y + 1, 3, 3, selected ? new float[] {.63f, .29f, 0f} : MenuChrome.AMBER);
             }
         }
         return ROW_Y;

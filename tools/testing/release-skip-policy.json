@@ -1019,6 +1019,13 @@
       "evidence": "src/test/java/com/openggf/game/soniccd/special/TestCdSpecialStageRewindAudio.java:34",
       "allowed_when_absent": "soniccd_disc",
       "note": "Loads the user-supplied USA disc through CdTestMedia.usaCue; required when supplied."
+    },
+    {
+      "match": "com.openggf.mods.code.TestWillItRunExample#theFirstLevelPlaysWithTheSonicLookAndWithoutIt",
+      "category": "opt-in-gate",
+      "evidence": "src/test/java/com/openggf/mods/code/TestWillItRunExample.java:93",
+      "allowed_when_absent": null,
+      "note": "Explicit opt-in: DOOM_WAD names the player's Doom or Freedoom IWAD."
     }
   ]
 }

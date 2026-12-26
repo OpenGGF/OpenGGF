@@ -2,13 +2,17 @@ package com.openggf.tools;
 
 import com.openggf.audio.NullAudioBackend;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.data.RomByteReader;
 import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.TitleScreenProvider;
+import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.game.session.EngineTiming;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic2.Sonic2PlayerArt;
 import com.openggf.game.sonic2.levelselect.LevelSelectManager;
 import com.openggf.game.sonic2.options.Sonic2NativeModeProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
@@ -19,12 +23,20 @@ import com.openggf.game.sonic2.titlescreen.TitleScreenManager;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.integration.presence.PresenceFormatter;
 import com.openggf.integration.presence.RuntimePresenceSnapshotProvider;
+import com.openggf.sprites.animation.SpriteAnimationSet;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.io.File;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import static com.openggf.control.InputActionMasks.ACTION_A;
 import static com.openggf.control.InputActionMasks.ACTION_C;
@@ -33,6 +45,7 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Exercises the actual title, ROM menu, runtime replacement and production draw owner. */
 @RequiresRom(SonicGame.SONIC_2)
@@ -244,6 +257,77 @@ class TestSonic2NativeMenuLaunch {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"s1", "s3k"})
+    void borrowingLeavesTheTitleDemoAndTwoPlayerActsToTheCartridgesOwnPlayers(String donor) throws Exception {
+        File donorRom = donor.equals("s1") ? RomTestUtils.ensureSonic1RomAvailable() : RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(donorRom != null, "needs the " + donor + " ROM");
+        assertEquals(titleDemoRoute("off", null), titleDemoRoute(donor, donorRom.toPath()), "the demo's route");
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", donor, donorRom.toPath(), null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            assertTrue(CrossGameFeatureProvider.isActive(), "the visit starts with borrowing on");
+            // Left alone, the title plays Emerald Hill's two-player demo first.
+            awaitCompetitionAct(session, 2500);
+            assertNativePair(session);
+            for (int i = 0; i < 3000 && session.loop().getCurrentGameMode() == GameMode.COMPETITION; i++) {
+                session.step(null);
+            }
+            assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode(), "the demo ends at the title");
+            assertTrue(CrossGameFeatureProvider.isActive(), "borrowing returns with the title");
+
+            enterTwoPlayerMenu(session);
+            press(session, 0, true);
+            awaitCompetitionAct(session, 600);
+            assertNativePair(session);
+        }
+    }
+
+    /** Both players' positions for every frame of the title's first demo. */
+    private static List<String> titleDemoRoute(String donor, Path donorRom) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", donor, donorRom, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            awaitCompetitionAct(session, 2500);
+            var roster = NativeCompetitionRoster.from(SessionManager.getCurrentWorldSession());
+            var route = new ArrayList<String>();
+            while (session.loop().getCurrentGameMode() == GameMode.COMPETITION && route.size() < 3000) {
+                var sonic = roster.player(0);
+                var tails = roster.player(1);
+                route.add(route.size() + ": " + sonic.getCentreX() + "," + sonic.getCentreY() + " "
+                        + tails.getCentreX() + "," + tails.getCentreY());
+                session.step(null);
+            }
+            assertTrue(route.size() > 600, "the demo ran for " + route.size() + " frames");
+            return route;
+        }
+    }
+
+    private static void awaitCompetitionAct(GameplayCaptureSession session, int limit) {
+        for (int i = 0; i < limit && session.loop().getCurrentGameMode() != GameMode.COMPETITION; i++) {
+            session.step(null);
+        }
+        assertEquals(GameMode.COMPETITION, session.loop().getCurrentGameMode());
+    }
+
+    /** Steps past the title card so both players animate, then checks whose scripts and rules they use. */
+    private static void assertNativePair(GameplayCaptureSession session) throws Exception {
+        for (int i = 0; i < 240; i++) session.step(null);
+        assertEquals(GameMode.COMPETITION, session.loop().getCurrentGameMode());
+        assertFalse(CrossGameFeatureProvider.isActive());
+        var roster = NativeCompetitionRoster.from(SessionManager.getCurrentWorldSession());
+        var art = new Sonic2PlayerArt(RomByteReader.fromRom(GameServices.rom().getRom()));
+        for (int slot = 0; slot < 2; slot++) {
+            var player = roster.player(slot);
+            assertEquals(frames(art.loadForCharacter(player.getCode()).animationSet()),
+                    frames(player.getAnimationSet()), player.getCode() + " animations");
+            assertSame(GameServices.module().getPolicies().rules(), player.getGameRules(), player.getCode() + " rules");
+        }
+        assertNonblank(session.render());
+    }
+
     @Test
     void twoPlayerHalfpipeReportsTheStageThroughTheNativeVisitAndResults() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
@@ -335,6 +419,12 @@ class TestSonic2NativeMenuLaunch {
             }
         }
         assertTrue(changed, name);
+    }
+
+    private static Map<Integer, List<Integer>> frames(SpriteAnimationSet animations) {
+        var frames = new TreeMap<Integer, List<Integer>>();
+        animations.getAllScripts().forEach((id, script) -> frames.put(id, script.frames()));
+        return frames;
     }
 
     private static void enterOptions(GameplayCaptureSession session) {

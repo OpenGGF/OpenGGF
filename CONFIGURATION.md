@@ -1,6 +1,6 @@
 # Configuration Reference
 
-This reference follows **0.8 on develop**. Published 0.7 packages may
+This reference follows **0.8 on develop**, which matches 0.8.20261226. Published 0.7 packages may
 have fewer settings and different menus.
 
 The native build keeps `config.yaml` beside the executable. On macOS
@@ -235,8 +235,11 @@ disabled. Sitar Hero keeps separate player control/calibration files
 (`settings.txt`, `settings-p2.txt`), bounded story progress (`career.txt`) and
 independent score records (`profile.txt`),
 and the explicitly entered peer address (`online-address.txt`) in its owner-scoped
-scene storage. The settings menu selects the player and melodic/bongo profile;
-lefty flip, reduced flashes and highway speed are also player-specific. Network
+scene storage. With the mod enabled, **Settings → Mods → Sitar Hero** edits the
+same two files as the mod's own Settings menu. Choose a player and a profile,
+then press Enter or A on an action. The next key, button, trigger or stick
+direction replaces the matching binding. Hold B or press Escape to cancel.
+Lefty flip, reduced flashes and highway speed are also player-specific. Network
 host/join is opened only by the Direct-connect menu, using an explicit IP or
 localhost and port. See [Sitar Hero controls](examples/sitar-hero/README.md#controls).
 
@@ -509,8 +512,7 @@ value in brackets; choosing On or Off overrides it for this game only and marks
 the row amber. **Borrow from** and **Team** apply only to this game.
 The Sonic 3&K preset on a cartridge host leaves team selection to Data Select.
 For custom teams, new slots and No Save start with the configured players.
-On supported builds, open **Mods** to choose packages and grant access to
-a game. The isolated game has its own setup and saves.
+The Mods row lists enabled mods for this game. `Enter` opens the mod manager.
 
 Edits form a draft. A **Save changes** footer button appears while edits are unsaved;
 reach it after Mods with Down, before the first row with Up, or click it to save and close. `Esc`/B with unsaved
@@ -520,10 +522,15 @@ draft open for another try. 21:9 and 32:9 aspect ratios are marked EXPERIMENTAL.
 
 ### Engine settings from the title
 
-**Settings** holds persisted engine preferences for every game; its header reads
-**ALL GAMES**. Categories are tabs across the top: **Display**, **Sound**,
-**Controls**, **Gameplay**, **Files** and **Capture**. Up from the first row
-focuses the tab strip, where Left/Right switches tabs; Down returns to the rows.
+**Settings** holds preferences for every game under **Display**, **Sound**,
+**Controls**, **Gameplay**, **Files** and **Capture**. The **Mods** tab
+appears when an enabled mod has registered a [settings page](docs/modding/guides/mod-scenes.md#add-a-page-to-settings).
+Choose a mod, then a group. Back offers to save or discard edits to that
+group. The values live in the mod's own save folder and take effect when
+it next starts. They stay separate from the engine draft and `config.yaml`.
+
+Press Up from the first row to focus the tabs. Left and Right switch tabs.
+Down returns to the rows.
 Controls first focuses its Player 1 / Player 2 / Controllers / Shortcuts group
 strip; Up again reaches the category tabs.
 On a row, Left/Right changes booleans, enums and numbers, and `Enter`/A opens a
@@ -617,11 +624,9 @@ but yield to the other hub rows and child pages so typing or rebinding a key
 cannot change unrelated settings. Playback shortcuts do not run on the master title.
 
 Recordings has a separate options page for the target frame, pause-on-desync,
-fast-forward, playback, and full recording details. Open the
-[Mods library](docs/modding/installing-mods.md) to run an isolated game,
-try a package or manage its saves. The
-[Time Attack entry](#time-attack-bundled-mod) appears in its game menu.
-Trace replay lists,
+fast-forward, playback, and full recording details. Time Attack is the bundled
+Time Attack mod's entry; see [Time Attack (bundled mod)](#time-attack-bundled-mod). Mods exposes **Details**, **Order**, **Notices**, and
+**Apply**, with paginated findings and confirmations. Trace replay lists,
 loading/failure pages, standalone New Game/Continue, and help share the same
 native typography and keyboard/controller navigation.
 
@@ -998,24 +1003,8 @@ Audio: headless capture installs `HeadlessSmpsAudioBackend`, a true no-device SM
 
 ## Time Attack (bundled mod)
 
-In builds that include **Time Attack**, open **Mods**, select the package,
-choose **Play**, then grant the cartridge you want to race. Choose
-**Open game menu** and select **Extras > Time Attack** inside the isolated
-game. Solo runs are offline. The worker cannot read your
-normal configuration, identity or ghosts and has no access to the network.
-The player keeps mod progress in a separate save slot for your selection.
-The worker sets `openggf.isolatedSession=true` to let packages such as Time
-Attack hide unavailable network options. This property is a UI hint. It
-cannot enable networking or change the process restrictions.
-[Controller pairing](docs/modding/installing-mods.md) sends logical inputs only.
-It cannot connect a race to a master server.
-
-### Time Attack in a trusted development environment
-
-The following migration and network options apply when running the mod
-with ordinary filesystem and network access in an unsandboxed author build.
-Never import someone else's package into an author build.
-
+Time Attack and multiplayer racing ship as the bundled, enabled-by-default **Time Attack**
+mod. Open it through **Extras > Time Attack**; disable or re-enable it in **Mods**.
 The engine no longer owns `timeAttack.*` settings. On its first opening, the mod imports
 previous retry, network and minimap preferences from `config.yaml` or legacy `config.json`,
 including the engine's `.bak` and numbered backup files, if it has no `settings.txt` yet.
@@ -1552,26 +1541,20 @@ stored in `config.yaml`.
 
 | Property | Default | Purpose |
 | --- | --- | --- |
-| `openggf.installDir` | Directory holding the engine jar or native executable | Location of the build's external `bundled/` packages when they are absent from the engine resources. Each must match the build manifest. This setting cannot redirect the worker launcher or its runtime. |
-| `openggf.modPairAddress` | `127.0.0.1` | Local bind address for explicit desktop controller pairing. For LAN use, set the host's own private IPv4 address in dotted decimal. Loopback and private addresses only. The player only listens after you choose to host. |
+| `openggf.installDir` | Directory holding the engine jar or native executable (for an exploded class directory such as `target/classes`, its parent) | Application install directory whose `bundled/` folder supplies the jars of mods bundled with this build. The working directory is never used for this. Set it only when the engine jar was moved away from its `bundled/` folder. |
+| `openggf.modPairAddress` | `127.0.0.1` | [Isolated mod sessions](docs/modding/isolated-sessions.md#pair-a-second-controller) only, a developer build. Local bind address for controller pairing. For LAN use, set the host's own private IPv4 address in dotted decimal. The player listens only after you choose to host. |
 
 ### Optional mod catalogue
 
-Desktop and Android session builds include two signed sources under
-**Mods → Discover → Online mods**. Choosing a source requests its metadata.
-Browsing bundled mods works offline. The standard Android release stays offline.
+On desktop, **Mods → Discover → Online mods** opens the
+[signed data catalogue](docs/modding/formats/catalogue.md) from WebZone.
+The [desktop defaults](src/main/resources/META-INF/openggf/webzone-catalogue.properties)
+pair the service URL with its Ed25519 public key. No code feed is enabled.
 
-| Source | Public metadata | Packaged settings |
-| --- | --- | --- |
-| [WebZone packs](https://openggf.com/mods/) | [Index](https://openggf-mods.pages.dev/webzone/catalogue.json) and [signature](https://openggf-mods.pages.dev/webzone/catalogue.sig) | [webzone-catalogue.properties](src/main/resources/META-INF/openggf/webzone-catalogue.properties) |
-| Marketplace | [Signed envelope](https://openggf-mods.pages.dev/marketplace/catalog.signed.json) | [isolated-catalog.properties](src/main/resources/META-INF/openggf/isolated-catalog.properties) |
-
-Each file pins a different Ed25519 public key. Distributors can replace
-or omit either file before building. Keep private signing keys outside
-the checkout. A missing source shows **Not set up**.
-
-To override **WebZone packs**, supply a [signed catalogue](docs/modding/formats/catalogue.md)
-and an independently obtained public key. Desktop accepts these JVM properties.
+To browse only the bundle, start with `-Dopenggf.catalogue.url=`.
+To replace WebZone, supply one source and its independently obtained key.
+Setting any property below replaces the whole pair. An incomplete or invalid
+override leaves only the local bundle available.
 
 | Property | Value |
 | --- | --- |
@@ -1579,29 +1562,13 @@ and an independently obtained public key. Desktop accepts these JVM properties.
 | `openggf.catalogue.directory` | Local directory for an offline rehearsal. Mutually exclusive with the URL. |
 | `openggf.catalogue.key` | Base64 Ed25519 public key in X.509 SubjectPublicKeyInfo DER. |
 
-When all three are empty, the desktop player checks for WebZone's public
-environment pair, then for `webzone-catalogue.properties`. Both take the
-same two values as the gallery build.
-
-```properties
-PUBLIC_MOD_CATALOGUE_URL=https://catalogue.example.invalid/webzone/
-PUBLIC_MOD_CATALOGUE_KEY=<Base64 Ed25519 SPKI public key>
-```
-
-A partial override disables the feed. The player never combines a URL
-from one source with a key from another. [Android session builds](android/README.md#build-with-a-data-pack-catalogue)
-pin the pair at build time. Keep the same source and key for the profile.
-Signed receipts, withdrawals, previews and installed versions live
-in `webzone-packs/`. **WebZone packs → Storage** controls the preview cache,
-which defaults to 128 MiB. Screenshots load only on request.
-
-For **Marketplace**, the distributor supplies a separate
-[`META-INF/openggf/isolated-catalog.properties`](tools/mod-isolation/catalog/README.md)
-with the exact signed envelope URL, allowed HTTPS origins and trusted keys.
-The player keeps this catalogue and its packages in `isolated-packages/`.
-Use a different signing key from WebZone's. The desktop worker omits both settings files.
-Both sources require a matching [isolated runtime](tools/mod-isolation/README.md)
-for play. WebZone also uses that runtime to validate downloaded packs.
+Starting OpenGGF and browsing bundled mods work offline. Choosing **Online
+mods** requests metadata. Screenshots and packages load only on request. The preview
+limit defaults to 128 MiB. Change it or clear downloaded previews in
+**Online mods → Storage**. The cache, receipts, withdrawal history and installed
+versions live in `mods/.catalogue/`. Keep the same source and key for that
+profile. [Android builds](android/README.md#build-with-a-data-pack-catalogue)
+pin the URL and key at build time.
 
 ### Build properties for bundled mods
 
@@ -1613,12 +1580,15 @@ read at packaging time, not at run time.
 | `openggf.multiplayer.channel` | `develop` | Selects the build's default Time Attack master from `racing/deploy/master-channels.properties` (`master` → `multi.openggf.com`, `develop` → `multi-dev.openggf.com`, `next` → `multi-next.openggf.com`). It is written into each bundled mod as `network-defaults.properties` before the mod is validated and hashed. CI passes the branch (pull requests pass their base branch); release builds pass `master`. Local builds of any branch default to develop's master unless the channel is passed. An unknown channel fails the build. |
 | `openggf.multiplayer.defaultMaster` | empty | Replaces the channel's host for a private build: a bare host name or a `wss://` URL, checked with the engine's master-address parser (no network I/O). Invalid text fails the build. |
 
-The engine manifest pins the SHA-256 of every bundled package. The universal
-jar embeds the packages and native builds can carry them in `bundled/` beside
-the executable. The [Mods library](docs/modding/installing-mods.md) checks
-the package bytes before sending them to an isolated game. Bundling gives
-a package no extra privileges. The ordinary player ignores previous trust
-and enable choices in `mods/modstate.json`. See the [trust model](docs/modding/concepts/trust.md).
+Bundled mods are listed, with their exact SHA-256, in a manifest inside the engine
+artifact; only jars matching it are trusted by default (see
+[trust](docs/modding/concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
+The universal jar embeds them and extracts them to `bundled-mod-cache/` under the save
+root (`saves/` unless `openggf.saveRoot` is set). The cache is re-verified on every
+normal start, pruned of earlier builds' jars, and safe to delete. Native packages carry
+the same bundled mods in `bundled/` beside the executable. Code mods use the same
+trust, validation and fault handling as the JVM. A player's enable/disable choice is stored in `mods/modstate.json`
+like any other mod's.
 
 ---
 
@@ -1677,18 +1647,21 @@ The [bundled template](src/main/resources/config.yaml), also written to
 
 ## Settings for enabled mods
 
-**Settings → Mods** appears when at least one enabled mod includes a valid
-[`META-INF/openggf-settings.yaml`](docs/modding/settings.md). Pick the mod
-to change a switch, choice or slider. Each setting says when the mod uses it.
-**Reset** restores defaults in the draft. **Save** writes this mod's
-`settings.txt` through its own storage under the active save root.
-Closing without saving leaves the file untouched. The page flags unreadable
-values and offers the defaults until you save a repair.
+**Settings → Mods** appears for enabled mods with a valid settings page.
+Changes are stored under `mods/<mod-id>/` in the active save folder,
+separately from `config.yaml`. The menu reads one declaration per mod.
 
-In the player, choose **Play**, grant the cartridge and select **Open
-game menu**. Change the settings inside that session. The player keeps
-them with the selection's saves, separate from `config.yaml`. **Try once**
-discards them on exit. See [Hello Scene](examples/hello-scene/README.md).
+- [Hello Scene](examples/hello-scene/README.md) uses
+  [`META-INF/openggf-settings.yaml`](docs/modding/settings.md) for switches,
+  choices and sliders. It reads `settings.txt` when the scene opens. The menu
+  offers a repair for unreadable values and preserves the file until you save.
+- [Sitar Hero](examples/sitar-hero/README.md#controls) uses
+  [`META-INF/openggf-settings.json`](docs/modding/guides/mod-scenes.md#add-a-page-to-settings)
+  for grouped controls and two players' bindings. Reset affects the open
+  group. An unreadable file stays untouched.
+
+If a mod declares both, the menu hides its page and reports
+`MOD_SETTINGS_CONFLICT`. Other mods keep their own settings.
 
 ## Prepared mutator settings
 

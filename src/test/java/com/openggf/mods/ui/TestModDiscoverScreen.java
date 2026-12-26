@@ -229,6 +229,10 @@ class TestModDiscoverScreen {
         click("Locate ROM");
         assertEquals("s3k", screen.consumeLocateRomRequest());
 
+        // A non-manager row cannot claim the matching Creator Kit sources by ID alone.
+        var unownedListing = new ModDiscoverScreen.Listing(-1, flappy.manifest(),
+                new ModManagerScreen.RowView("flappy-tails", "Flappy Tails", "S3K", false, true, false,
+                        List.of("BUNDLED")));
         // Direct ModDiscoverScreen provenance test: online & local listings with curated IDs get no lesson.
         var onlineListing = new ModDiscoverScreen.Listing(-1, new PlayerModBrowser.Card(
                 "flappy-tails", "Flappy Tails", "1.0", "Author", "Online", "s3k",
@@ -245,7 +249,7 @@ class TestModDiscoverScreen {
                 drawn.add(new Ink(value, x, y));
             }
         });
-        for (var impostor : List.of(onlineListing, localListing)) {
+        for (var impostor : List.of(unownedListing, onlineListing, localListing)) {
             var direct = new ModDiscoverScreen(List.of(impostor), null);
             drawn.clear();
             direct.render(sink, Map.of("s3k", true), ModManagerScreen.MenuInput.NEUTRAL, 0);

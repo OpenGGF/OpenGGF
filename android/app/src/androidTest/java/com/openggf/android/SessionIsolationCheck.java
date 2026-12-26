@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipFile;
 
 /**
- * Runs in the player process of the exampleMods build. Needs no imported game, test hook
+ * Runs in the player process of the isolatedMods build. Needs no imported game, test hook
  * in the APK or player save. Checks that the player never links mod code, that every
  * launch gets its own isolated worker, and that each independent control ends a worker.
  */

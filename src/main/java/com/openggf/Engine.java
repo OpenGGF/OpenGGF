@@ -36,12 +36,14 @@ import com.openggf.capture.*;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.FrameRateResolver;
 import com.openggf.configuration.KeyChord;
+import com.openggf.configuration.SettingTiming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameId;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
+import com.openggf.configuration.WidescreenDrawMode;
 import com.openggf.debug.DebugOption;
 import com.openggf.debug.DebugColor;
 import com.openggf.debug.DebugOverlayManager;
@@ -1082,7 +1084,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		boolean modal = touchPause != null || globalShortcutInputClaimed()
 				|| GameLoopPauseInput.configurationPaused(getCurrentGameMode())
 				|| displayShaderPickerController != null && displayShaderPickerController.isOpen();
-		TouchControlContext next = gameLoop.touchMenus.touchControlContext(modal);
+		TouchControlContext next = com.openggf.game.TouchControlContexts.withModStart(
+				gameLoop.touchMenus.touchControlContext(modal), modRuntime != null
+						&& !modRuntime.runtimeDisabledOwners().containsAll(modRuntime.owners()));
 		if (masterTitleScreen != null && masterTitleScreen.playingIsolatedSession()) next = masterTitleScreen.sessionControls();
 		if (touchContext != next) {
 			cancelTouch();
@@ -1231,7 +1235,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			case SETTINGS -> {
 				touchPulse();
 				touchPauseSettings = new EngineSettingsScreen(configService, menuOverlayTextRenderer.font(),
-						EngineSettingsScreen.Scope.MAIN, ModSubsystem.current().modSettingsHost());
+						EngineSettingsScreen.Scope.MAIN, modSettingsHost());
+				// Touch resume continues the existing frame loop without reapplying the hub launch profile.
+				touchPauseSettings.setPausedGame(key -> SettingTiming.of(key) == SettingTiming.NOW
+						|| key == SonicConfiguration.LIVE_REWIND_ENABLED);
 			}
 			case LEAVE, RESUME -> {
 				touchPulse();
@@ -1645,7 +1652,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/**
 	 * Pins the aspect a resolved module requires as a session override. Returning to
-	 * the master title clears session overrides, restoring the player's aspect;
+	 * the master title clears session overrides, restoring the player's aspect and draw mode.
 	 * {@code resolveDisplayAspect} still forces native 4:3 in trace test mode.
 	 */
 	void applyRequiredDisplayAspect(GameModule module) {
@@ -1658,11 +1665,19 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (required == null) {
 			return;
 		}
-		String aspect = WidescreenAspect.parse(required).name();
-		if (aspect.equals(configService.getString(SonicConfiguration.DISPLAY_ASPECT))) {
+		WidescreenAspect aspect = WidescreenAspect.parse(required);
+		// Native drawing adds scenery at the sides but keeps a 320-pixel camera.
+		// A module that requests a wider playfield also needs that space for its UI.
+		boolean widenCamera = aspect != WidescreenAspect.NATIVE_4_3
+				&& WidescreenDrawMode.parse(configService.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE))
+						== WidescreenDrawMode.NATIVE;
+		if (!widenCamera && aspect.name().equals(configService.getString(SonicConfiguration.DISPLAY_ASPECT))) {
 			return;
 		}
-		configService.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect);
+		configService.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
+		if (widenCamera) {
+			configService.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, WidescreenDrawMode.EDGE.name());
+		}
 		configService.resolveDisplayAspect();
 		applyResolvedDisplayDimensions();
 	}
@@ -2978,6 +2993,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				?ExternalContentMode.STARTUP_DETERMINISTIC:ExternalContentMode.NORMAL;
 	}
 
+	private com.openggf.game.ModSettingsHost modSettingsHost() {
+		if (modRuntime == null || !ModSubsystem.current().policy().mayUseInSession()) {
+			return com.openggf.game.ModSettingsHost.EMPTY;
+		}
+		return com.openggf.mods.settings.ModSettingsCatalog.fromRegistered(modRuntime.settingsPages());
+	}
+
 	/** The bundled mod whose Extras entry the setup guide's Race online opens (Time Attack rooms). */
 	private static final String MULTIPLAYER_MOD_ID = "time-attack";
 	/** One per run, so the setup guide opens on its own at most once however often the hub is rebuilt. */
@@ -3008,7 +3030,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		suspension.installCard(screen, suspensionEffects);
 		if (takesFilesAtTitle()) TitleContentImportAccess.bind(screen, this::openContentImport);
 		screen.setEnabledModsByGame(enabledTitleModsByGame());
-		screen.setModSettingsHostSupplier(() -> ModSubsystem.current().modSettingsHost());
+		screen.setModSettingsHostSupplier(this::modSettingsHost);
 		com.openggf.game.MasterTitleCatalog.bind(screen, this::masterTitleEntries);
 		boolean modsAtBoot = ModSubsystem.current().policy().mayScanAtBoot();
 		if (ModSubsystem.isPlayer(PlatformRuntime.host()) && !configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)) {
@@ -3027,9 +3049,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		List<com.openggf.game.nativemenu.NativeExtra> extras =
 				com.openggf.game.BuiltInNativeExtras.available(romManager);
 		List<com.openggf.mods.code.OwnedTitleEntry> titleEntries =
-				modsAtBoot ? modRuntime.titleEntries().stream().filter(entry -> PlatformRuntime.host() instanceof WorkerHost
-						|| PlatformRuntime.capabilities().multiplayer()
-						|| !MULTIPLAYER_MOD_ID.equals(entry.ownerModId())).toList() : List.of();
+				modsAtBoot ? List.copyOf(modRuntime.titleEntries()) : List.of();
 		List<String> extraLabels = new ArrayList<>();
 		for (var extra : extras) extraLabels.add(extra.label());
 		for (var entry : titleEntries) extraLabels.add(entry.displayLabel());
@@ -3041,7 +3061,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			});
 		}
 		int multiplayerEntry = -1;
-		for (int i = 0; i < titleEntries.size(); i++)
+		// Time Attack opens solo-only where the host has no multiplayer; only its online setup is gated.
+		for (int i = 0; i < titleEntries.size() && PlatformRuntime.capabilities().multiplayer(); i++)
 			if (MULTIPLAYER_MOD_ID.equals(titleEntries.get(i).ownerModId())) multiplayerEntry = extras.size() + i;
 		if (PlatformRuntime.host() instanceof WorkerHost) screen.useFixedLibrary();
 		else screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
@@ -3376,8 +3397,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private Optional<String> fingerprintForGame(String gameId) {
 		try {
 			Rom rom = romManager.getSecondaryRom(gameId);
-			return rom == null ? Optional.empty() : Optional.of(new com.openggf.mods.run.DeterminismFingerprint(
-					AppVersion.get(), rom.calculateChecksum()).asString());
+			return rom == null ? Optional.empty() : Optional.of(
+					com.openggf.mods.run.DeterminismFingerprint.ofThisBuild(rom.calculateChecksum()).asString());
 		} catch (IOException | RuntimeException e) {
 			LOGGER.log(java.util.logging.Level.FINE, "No determinism fingerprint for " + gameId, e);
 			return Optional.empty();
@@ -5367,6 +5388,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		} else {
 			ssProvider.draw();
 		}
+		// The stage centres its own picture too (see drawTitleScreen). The inset is only
+		// zero here when a level's bounds hold the camera; Blue Spheres has no level.
+		graphicsManager.flushScreenSpace();
 	}
 
 	private void drawSpecialStageResults() {

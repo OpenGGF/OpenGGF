@@ -121,7 +121,7 @@ def compiler_options():
             '-J-XX:ActiveProcessorCount=3', '--parallelism=2']
 
 
-def build(graal, classes, dependencies, output, mods=None, compile_image=True, author_checks=False):
+def build(graal, classes, dependencies, output, mods=None, compile_image=True):
     graal, classes, output = graal.resolve(), classes.resolve(), output.resolve()
     check_toolchain(graal)
     # Maven compile clears the packed file. Keep the last preparation usable in that case.
@@ -212,8 +212,7 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True, a
         '-J--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.hub=ALL-UNNAMED',
         '-J--add-exports=org.graalvm.nativeimage.shared/com.oracle.svm.shared.option=ALL-UNNAMED',
         '--features=com.openggf.tools.nativeimage.NativeModFeature', '-cp', native_cp,
-        'com.openggf.tools.nativeimage.NativeAuthorChecks' if author_checks
-        else 'com.openggf.tools.nativeimage.NativeEngine', str(output / 'OpenGGF')]
+        'com.openggf.tools.nativeimage.NativeEngine', str(output / 'OpenGGF')]
     verify_master_discovery(arguments, reflect_json)
     argfile = work / 'native-image.args'
     argfile.write_text('\n'.join(json.dumps(a) for a in arguments), encoding='utf-8')
@@ -233,7 +232,6 @@ if __name__ == '__main__':
     parser.add_argument('--classpath', type=Path, default=ROOT / 'target/native-runtime-classpath.txt')
     parser.add_argument('--output', type=Path, default=ROOT / 'target')
     parser.add_argument('--mods', type=Path)
-    parser.add_argument('--author-checks', action='store_true', help='developer-only unsandboxed qualification tools')
     stages = parser.add_mutually_exclusive_group()
     stages.add_argument('--stage', choices=('all', 'prepare', 'compile'), default='all')
     stages.add_argument('--prepare-only', action='store_true', help='compatibility alias for --stage prepare')
@@ -242,4 +240,4 @@ if __name__ == '__main__':
         compile_prepared(args.graal, args.output)
     else:
         build(args.graal, args.classes, args.classpath.read_text().strip(), args.output, args.mods,
-              args.stage == 'all' and not args.prepare_only, args.author_checks)
+              args.stage == 'all' and not args.prepare_only)

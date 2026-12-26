@@ -13,7 +13,7 @@ The bundled Time Attack mod does this.
    Then try [a short stretch](#a-fenced-part-of-the-act) or
    [a boss encounter](#boss-encounters-and-entry-supplies).
 
-Use the engine and SDK from one kit. Rebuild when changing candidate commits.
+Use the engine and SDK from one kit. Rebuild older mods with the 0.8 kit.
 
 ## Register a title entry
 

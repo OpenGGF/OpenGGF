@@ -467,8 +467,10 @@ public final class ModSettingsScreen implements ModSettingsHost.Editor {
                     + MenuChrome.compactMetrics().above();
             if (draft.anyNonDefault()) {
                 MenuChrome.changedMarker(font, 11, resetY + resetButtonHeight() / 2);
-                MenuChrome.compact(font, UiMessages.text("settings.screen.changed_from_default_caps"),
-                        18, resetTextY, MenuChrome.DIM);
+                int labelX = 18;
+                int labelRoom = resetX - labelX - 6;
+                MenuChrome.compact(font, pageCompact(UiMessages.text("settings.screen.changed_from_default_caps"), labelRoom),
+                        labelX, resetTextY, MenuChrome.DIM);
             }
             MenuChrome.compact(font, pageCompact(UiMessages.text("settings.mods.reset_defaults_caps"),
                     resetButtonWidth() - 14), resetX + 7, resetTextY, MenuChrome.AMBER);
@@ -553,7 +555,7 @@ public final class ModSettingsScreen implements ModSettingsHost.Editor {
         List<String> desc = new ArrayList<>();
         List<float[]> colors = new ArrayList<>();
         if (resetFocused) {
-            desc.add(UiMessages.text("settings.mods.reset_help"));
+            desc.add(UiMessages.text("settings.mods.reset_all_help"));
             desc.add(UiMessages.text("settings.screen.you_can_review_the_changes_before_saving"));
             colors.add(MenuChrome.TEXT);
             colors.add(MenuChrome.MUTED);

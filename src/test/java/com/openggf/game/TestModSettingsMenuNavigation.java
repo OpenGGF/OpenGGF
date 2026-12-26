@@ -6,6 +6,7 @@ import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.PixelFont;
+import com.openggf.i18n.UiMessages;
 import com.openggf.mods.ModMessageCatalog;
 import com.openggf.mods.settings.ModSettingsCatalog;
 import com.openggf.mods.settings.ModSettingsSchema;
@@ -266,6 +267,68 @@ class TestModSettingsMenuNavigation {
         assertEquals(schema.defaults(), repaired.values());
     }
 
+    @Test
+    void liveModOptionsDescribeWhenThePausedGameSeesTheChange() throws Exception {
+        var catalog = ModSettingsCatalog.of(List.of(new ModSettingsCatalog.OwnerEntry(
+                "hello-scene", "Hello Scene", "Configurable example.", parseSchema(), ModMessageCatalog.none("hello-scene"),
+                ModSettingsStore.forOwner(directory, "hello-scene"))));
+        var f = new SettingsFixture(directory.resolve("cfg"), catalog);
+        f.openModsTab();
+        f.press(GLFW_KEY_ENTER);
+        assertTrue(f.texts(320).contains(UiMessages.text("settings.mods.applies_live")));
+        f.press(GLFW_KEY_ESCAPE);
+        f.screen.setPausedGame(key -> false);
+        f.press(GLFW_KEY_ENTER);
+        var paused = f.texts(320);
+        assertTrue(paused.contains(UiMessages.text("settings.mods.applies_live_paused")), paused::toString);
+        assertFalse(paused.contains(UiMessages.text("settings.mods.applies_live")));
+    }
+
+    @Test
+    void translatedModSettingsAndSavePromptFitTheSmallestDesktopWindow() throws Exception {
+        var schema = parseSchema();
+        Path saveRoot = directory.resolve("translated");
+        Path settings = saveRoot.resolve("mods/hello-scene/settings.txt");
+        Files.createDirectories(settings.getParent());
+        Files.writeString(settings, "formatVersion=999\n");
+        var catalog = ModSettingsCatalog.of(List.of(new ModSettingsCatalog.OwnerEntry(
+                "hello-scene", "Hello Scene", "Configurable example.", schema, ModMessageCatalog.none("hello-scene"),
+                ModSettingsStore.forOwner(saveRoot, "hello-scene"))));
+        String previous = UiMessages.locale().toLanguageTag();
+        try {
+            assertAll(UiMessages.languages().stream().map(language -> () -> {
+                UiMessages.selectLanguage(language.tag());
+                var f = new SettingsFixture(directory.resolve("cfg-" + language.tag()), catalog);
+                f.openModsTab();
+                f.assertTextBounds(320);
+                assertTrue(f.font.texts().contains(UiMessages.text("settings.mods.recovered_caps")), language.tag());
+                f.press(GLFW_KEY_ENTER);
+                f.assertTextBounds(320);
+                for (String id : List.of("settings.mods.reset_defaults_caps", "settings.mods.repair_caps")) {
+                    assertTrue(f.font.texts().contains(UiMessages.text(id)), language.tag() + " " + id);
+                }
+                f.press(GLFW_KEY_ENTER);
+                f.assertTextBounds(320);
+                Line reset = f.font.lines.stream()
+                        .filter(line -> line.text().equals(UiMessages.text("settings.mods.reset_defaults_caps")))
+                        .findFirst().orElseThrow();
+                Line changed = f.font.lines.stream()
+                        .filter(line -> line.x() == 18 && line.y() == reset.y())
+                        .findFirst().orElseThrow();
+                int right = changed.x() + f.font.measureWidth(changed.text(), changed.scale());
+                assertTrue(right <= reset.x() - 7, language.tag() + " changed text ends at " + right
+                        + " but the reset button starts at " + (reset.x() - 7));
+                f.press(GLFW_KEY_ESCAPE);
+                f.assertTextBounds(320);
+                for (String id : List.of("settings.screen.save", "settings.screen.discard", "settings.screen.keep_editing")) {
+                    assertTrue(f.font.texts().contains(UiMessages.text(id)), language.tag() + " " + id);
+                }
+            }));
+        } finally {
+            UiMessages.selectLanguage(previous);
+        }
+    }
+
     private static ModSettingsSchema parseSchema() throws Exception {
         return new ModSettingsSchemaParser().parse(SCHEMA_YAML.getBytes(StandardCharsets.UTF_8));
     }
@@ -350,9 +413,9 @@ class TestModSettingsMenuNavigation {
             font.lines.clear();
             screen.render(width);
             for (Line line : font.lines) {
-                assertTrue(line.x >= 0 && line.y >= 0, line.text);
+                assertTrue(line.x >= 0 && line.y >= 0, () -> UiMessages.locale() + " at " + line);
                 assertTrue(line.x + font.measureWidth(line.text, line.scale) <= width,
-                        () -> "Text overflows " + width + ": " + line);
+                        () -> UiMessages.locale() + " text overflows " + width + ": " + line);
                 assertTrue(line.y + (line.scale < 1 ? 8 : 10) <= 224, line.text);
                 assertTrue(line.scale == MenuStyle.COMPACT || line.scale == 1, "Only native font sizes: " + line);
             }
