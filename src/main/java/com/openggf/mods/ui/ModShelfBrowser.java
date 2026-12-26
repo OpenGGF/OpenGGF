@@ -52,6 +52,8 @@ final class ModShelfBrowser implements AutoCloseable {
     private Transfer transfer;
     private Action busy;
     private boolean cancelling, more;
+    private static final int CANCEL_GUARD_TICKS = 20;
+    private int cancelGuard;
 
     ModShelfBrowser(ModShelf store, Snapshot snapshot, List<ModDiscoverScreen.Listing> builtIns,
                     Set<String> enabled, int installedCount, String lastId) {
@@ -91,7 +93,7 @@ final class ModShelfBrowser implements AutoCloseable {
     boolean busy() { return task != null; }
     PixelImage screenshot() { return image; }
     private boolean browsing() { return !more && detail == null && error == null && selected() != null && !busy(); }
-    PixelImage cover() { return browsing() ? list.cover(store) : null; }
+    PixelImage cover() { return browsing() || detail != null && image == null ? list.cover(store) : null; }
 
     List<Action> actions() {
         if (busy()) return transfer == null || cancelling ? List.of() : List.of(Action.CANCEL);
@@ -129,7 +131,7 @@ final class ModShelfBrowser implements AutoCloseable {
             default -> new Transfer();
         };
         reset();
-        list.close();
+        cancelGuard = CANCEL_GUARD_TICKS;
         busy = action;
         transfer = request;
         cancelling = false;
@@ -198,7 +200,10 @@ final class ModShelfBrowser implements AutoCloseable {
         boolean click = input.pointerClick();
         if (busy()) {
             if (task.isDone()) return finish();
-            if (transfer != null && !cancelling && (back || accept || click && hit(x, y, 0, 1))) {
+            // Get and Cancel share a hit target. Back stays available from the first frame.
+            boolean cancelPressed = cancelGuard == 0 && (accept || click && hit(x, y, 0, 1));
+            if (cancelGuard > 0) cancelGuard--;
+            if (transfer != null && !cancelling && (back || cancelPressed)) {
                 // Even a late Cancel must consume the committed snapshot and reload.
                 transfer.cancel();
                 cancelling = true;
@@ -219,7 +224,6 @@ final class ModShelfBrowser implements AutoCloseable {
                 case DETAILS -> {
                     if (selected().local() != null) yield Result.BUILT_IN;
                     detail = selected().entry();
-                    list.close();
                     reset();
                     yield Result.NONE;
                 }
@@ -262,10 +266,11 @@ final class ModShelfBrowser implements AutoCloseable {
     }
 
     private static int pitch() { return Math.max(11, compactLineHeight() + 1); }
-    private static int actionY() { return MenuStyle.footerTop() - Math.max(28, pitch() + 11); }
-    private static int visible() { return Math.max(1, (actionY() - 48) / pitch()); }
+    private static int actionY() { return FOOTER_Y - Math.max(26, pitch() + 11); }
+    private int panelY() { return detail == null ? 35 : 109; }
+    private int visible() { return Math.max(1, (actionY() - panelY() - 18) / pitch()); }
     private static boolean hit(int x, int y, int i, int count) {
-        return over(x, y, 8 + i * (304 / count), actionY(), 304 / count - 4, MenuStyle.footerTop() - actionY() - 5);
+        return over(x, y, 8 + i * (304 / count), actionY(), 304 / count - 4, FOOTER_Y - actionY() - 7);
     }
 
     private static String release(Version version) {
@@ -296,12 +301,12 @@ final class ModShelfBrowser implements AutoCloseable {
                 default -> "menu.mods.catalogue.busy";
             }));
             if (transfer != null && transfer.total() > 0) {
-                paragraphs.add(transfer.done() + " / " + transfer.total() + " B");
+                paragraphs.add(ModCatalogueScreen.size(transfer.done()) + " / " + ModCatalogueScreen.size(transfer.total()));
             } else if (transfer != null && transfer.done() > 0) {
-                paragraphs.add(transfer.done() + " B");
+                paragraphs.add(ModCatalogueScreen.size(transfer.done()));
             }
         } else if (confirmation != null) {
-            paragraphs.add(confirmation.caption() + " · " + detail.name());
+            paragraphs.add(confirmation.caption());
             if (confirmation == Action.REMOVE) paragraphs.add(text("menu.mods.discover.keep"));
             else paragraphs.add(release(detail.installed()) + " → " +
                     release(confirmation == Action.UPDATE ? detail.offered() : detail.previous()));
@@ -311,7 +316,6 @@ final class ModShelfBrowser implements AutoCloseable {
         } else {
             if (detail.offered() != null && !detail.offered().equals(detail.installed())) paragraphs.add(release(detail.offered()));
             if (detail.installed() != null) paragraphs.add(text("menu.mods.catalogue.installed") + " · " + release(detail.installed()));
-            if (!detail.authors().isEmpty()) paragraphs.add(text("menu.mods.catalogue.credit", Map.of("authors", String.join(", ", detail.authors()))));
             String game = detail.state() == State.NEEDS_GAME ? detail.needs() : detail.baseGame();
             if (!"any".equals(game)) paragraphs.add(text("menu.mods.catalogue.needs", Map.of("game", gameBadgeText(game))));
             if (detail.state() == State.WITHDRAWN) paragraphs.add(text("menu.mods.catalogue.withdrawnNote"));
@@ -320,7 +324,6 @@ final class ModShelfBrowser implements AutoCloseable {
             else if (detail.state() == State.WAITING_FOR_UPDATE) paragraphs.add(text("menu.mods.discover.waiting"));
             if (snapshot.expired()) paragraphs.add(text("menu.mods.catalogue.old"));
             else if (snapshot.offline()) paragraphs.add(text("menu.mods.catalogue.offline"));
-            paragraphs.add(detail.summary());
             paragraphs.add(text("menu.mods.catalogue.packageId", Map.of("id", detail.id())));
         }
         return paragraphs.stream().flatMap(p -> MenuStyle.wrap(p, 284, COMPACT).stream()).toList();
@@ -328,7 +331,7 @@ final class ModShelfBrowser implements AutoCloseable {
 
     void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
         if (browsing()) { list.render(font, touch, input, games, ticks); return; }
-        String title = detail == null ? text("menu.mods.discover.title") : detail.name();
+        String title = image == null ? text("menu.mods.discover.title") : detail.name();
         page(font, 320, MenuStyle.pageText(title, 296, 1, ticks), null, null);
         boolean scrollable = false;
         if (image != null) {
@@ -339,11 +342,13 @@ final class ModShelfBrowser implements AutoCloseable {
             List<String> lines = lines();
             scrollable = lines.size() > visible();
             offset = Math.min(offset, Math.max(0, lines.size() - visible()));
-            fill(font, 8, 35, 304, actionY() - 42, NAVY);
-            outline(font, 8, 35, 304, actionY() - 42, EDGE, 1, 1);
+            if (detail != null) list.feature(font, games, ticks);
+            int top = panelY(), height = actionY() - top - 8;
+            fill(font, 8, top, 304, height, NAVY);
+            outline(font, 8, top, 304, height, EDGE, 1, 1);
             for (int i = 0; i < visible() && i + offset < lines.size(); i++)
-                compact(font, lines.get(i + offset), 15, 41 + i * pitch(), error != null ? AMBER : i == 0 ? CYAN : TEXT);
-            scrollbar(font, 305, 40, actionY() - 52, offset, visible(), lines.size());
+                compact(font, lines.get(i + offset), 15, top + 6 + i * pitch(), error != null ? AMBER : i == 0 ? CYAN : TEXT);
+            scrollbar(font, 305, top + 5, height - 10, offset, visible(), lines.size());
             if (busy() && transfer != null && transfer.total() > 0) {
                 int width = (int) Math.clamp(284.0 * transfer.done() / transfer.total(), 0, 284);
                 fill(font, 16, actionY() - 22, 284, 6, HEAD);
@@ -355,7 +360,7 @@ final class ModShelfBrowser implements AutoCloseable {
             for (int i = 0; i < count; i++) {
                 int width = 304 / count - 4;
                 String caption = MenuStyle.pageText(actions.get(first + i).caption(), width - 10, COMPACT, ticks);
-                button(font, 8 + i * (304 / count), actionY(), width, MenuStyle.footerTop() - actionY() - 5,
+                button(font, 8 + i * (304 / count), actionY(), width, FOOTER_Y - actionY() - 7,
                         caption, first + i == choice, false, ticks);
             }
         }
