@@ -229,4 +229,16 @@ public class ArtRetryTest {
             assertEquals(dimensions[3], icon.height());
         }
     }
+
+    @Test void theTailOfEachLongFishKeepsTheSameSilhouette() throws Exception {
+        var fish = starpost.fishing.FishArt.class.getDeclaredMethod("fish", String.class);
+        fish.setAccessible(true);
+        var plain = (SceneImage) fish.invoke(null, "spindash_shad");
+        for (String id : List.of("drizzle_trout", "loop_pike", "starlight_eel")) {
+            var picture = (SceneImage) fish.invoke(null, id);
+            for (int x = 0; x < plain.width(); x++) for (int y = 0; y < plain.height(); y++) {
+                assertEquals(plain.pixel(x, y) >>> 24, picture.pixel(x, y) >>> 24, id);
+            }
+        }
+    }
 }
