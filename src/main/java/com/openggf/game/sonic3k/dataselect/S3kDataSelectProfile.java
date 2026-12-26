@@ -116,30 +116,31 @@ public final class S3kDataSelectProfile implements DataSelectGameProfile {
         if (payload == null || !S3kSaveSnapshotProvider.hasValidSpecialStageProgress(payload)) {
             return false;
         }
+        S3kSavedZone saved;
         try {
-            S3kSavedZone saved = S3kSavedZone.read(payload);
-            Map<String, Object> normalized = payload;
-            if (!(payload.get("zone") instanceof Number)) {
-                normalized = new java.util.LinkedHashMap<>(payload);
-                normalized.put("zone", Sonic3kZoneIds.ZONE_AIZ);
-            }
-            boolean commonValid = DataSelectPayloadValidators.validateCommonPayload(normalized, STOCK_ZONE_COUNT - 1, 7,
-                    saved.zoneKey() instanceof ZoneKey.Mod);
-            if (!commonValid) {
-                return false;
-            }
-            if (saved.zoneKey() instanceof ZoneKey.Stock stock) {
-                int act = payload.get("act") instanceof Number number ? number.intValue() : -1;
-                ZoneRegistry registry = zones.get();
-                return stock.zoneIndex() >= 0
-                        && stock.zoneIndex() < STOCK_ZONE_COUNT
-                        && act >= 0
-                        && act < registry.getActCount(stock.zoneIndex());
-            }
-            return true;
-        } catch (RuntimeException invalid) {
+            saved = S3kSavedZone.read(payload);
+        } catch (IllegalArgumentException invalid) {
             return false;
         }
+        Map<String, Object> normalized = payload;
+        if (!(payload.get("zone") instanceof Number)) {
+            normalized = new java.util.LinkedHashMap<>(payload);
+            normalized.put("zone", Sonic3kZoneIds.ZONE_AIZ);
+        }
+        boolean commonValid = DataSelectPayloadValidators.validateCommonPayload(normalized, STOCK_ZONE_COUNT - 1, 7,
+                saved.zoneKey() instanceof ZoneKey.Mod);
+        if (!commonValid) {
+            return false;
+        }
+        if (saved.zoneKey() instanceof ZoneKey.Stock stock) {
+            int act = payload.get("act") instanceof Number number ? number.intValue() : -1;
+            ZoneRegistry registry = zones.get();
+            return stock.zoneIndex() >= 0
+                    && stock.zoneIndex() < STOCK_ZONE_COUNT
+                    && act >= 0
+                    && act < registry.getActCount(stock.zoneIndex());
+        }
+        return true;
     }
 
     @Override

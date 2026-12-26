@@ -234,6 +234,16 @@ class TestS3kDataSelectProfile {
                 profile.resolveLoadDestination(payload));
     }
 
+    @Test
+    void registryFailureDoesNotMarkAValidSaveAsDamaged() {
+        var fault = new IllegalStateException("registry unavailable");
+        var profile = new S3kDataSelectProfile(() -> { throw fault; });
+        var payload = validPayload();
+        assertSame(fault, assertThrows(IllegalStateException.class, () -> profile.isPayloadValid(payload)));
+        payload.put("zone", "not a zone");
+        assertFalse(profile.isPayloadValid(payload));
+    }
+
     private static Map<String, Object> validPayload() {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("zone", 0);

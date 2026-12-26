@@ -92,18 +92,19 @@ public final class S2DataSelectProfile implements DataSelectGameProfile {
     @Override
     public boolean isPayloadValid(Map<String, Object> payload) {
         if (payload == null) return false;
+        S2SavedZone saved;
         try {
-            S2SavedZone saved = S2SavedZone.read(payload);
-            Map<String, Object> normalized = payload;
-            if (!(payload.get("zone") instanceof Number)) {
-                normalized = new java.util.LinkedHashMap<>(payload);
-                normalized.put("zone", 0);
-            }
-            return DataSelectPayloadValidators.validateCommonPayload(normalized, Integer.MAX_VALUE, 7,
-                    saved.zoneKey() instanceof ZoneKey.Mod);
-        } catch (RuntimeException invalid) {
+            saved = S2SavedZone.read(payload);
+        } catch (IllegalArgumentException invalid) {
             return false;
         }
+        Map<String, Object> normalized = payload;
+        if (!(payload.get("zone") instanceof Number)) {
+            normalized = new java.util.LinkedHashMap<>(payload);
+            normalized.put("zone", 0);
+        }
+        return DataSelectPayloadValidators.validateCommonPayload(normalized, Integer.MAX_VALUE, 7,
+                saved.zoneKey() instanceof ZoneKey.Mod);
     }
 
     @Override
