@@ -10,7 +10,11 @@ says why it does not run there. The output folder holds
     feed/         the signed list, packages and covers, as a web server would offer them
     downloads/    one file per mod for players without a connection, for Import from file
     review.md     what is in the feed
-    test-feed.properties    settings which point a build on this computer at the feed
+    test-feed.args    settings which point a build on this computer at the feed:
+                      OpenGGF $(cat test-feed.args)
+
+Mods another mod needs come from its own manifest. To say what is new, give the mod in mods.json
+"whatsNew": {"1.1.0": "One plain line of up to 280 characters."}; every later version then needs its own.
 
 The feed is signed with test keys, made on first use in --keys. Nothing is uploaded, and there is
 no option for the real keys. Needs JDK 25 and the pinned Android tools (downloaded once), not an SDK.
@@ -44,6 +48,7 @@ def settings():
     for project, reason in excluded_projects().items():
         if project in ids:
             data["mods"][ids[project]].setdefault("unavailable", {}).setdefault("android", reason)
+    data["builtIn"] = [mod_id(project) for project in data["builtIn"]]
     return projects, data
 
 

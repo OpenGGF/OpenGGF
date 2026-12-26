@@ -3,6 +3,7 @@ package com.openggf.tools.modsdk;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.io.ModAssetRoot;
+import com.openggf.mods.SemanticVersion;
 import com.openggf.mods.catalogue.CatalogueClient;
 import com.openggf.mods.catalogue.CatalogueFiles;
 import com.openggf.mods.catalogue.CataloguePack;
@@ -39,6 +40,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -89,6 +91,9 @@ final class MarketplaceBuild {
             }
         }
         expected.keySet().forEach(id -> problems.add(id + ": no package was built"));
+        var builtIn = new HashSet<String>();
+        settings.path("builtIn").forEach(id -> builtIn.add(id.asText()));
+        for (Item item : items) problems.addAll(unmet(item, items, builtIn));
         if (!problems.isEmpty()) throw new IOException("Not published:\n  " + String.join("\n  ", problems));
         items.sort(Comparator.comparing(item -> item.release().id()));
 
@@ -128,9 +133,9 @@ final class MarketplaceBuild {
             if (entries.contains(ModClassLoaderFactory.ANDROID_CODE) == unavailable.containsKey("android"))
                 throw new IOException("Expected Android code, or a reason why the mod does not run there");
 
-            String entrypoint = new com.openggf.mods.ModManifestParser(CataloguePack.LIMITS).parse(assets.readBounded(
-                    com.openggf.mods.DefaultModRepositoryScanner.MANIFEST_PATH, CataloguePack.LIMITS.maxMetadataBytes())).entrypoint();
-            var checked = new ModValidator().validate(assets.immutableContentPath(), entrypoint);
+            var manifest = new com.openggf.mods.ModManifestParser(CataloguePack.LIMITS).parse(assets.readBounded(
+                    com.openggf.mods.DefaultModRepositoryScanner.MANIFEST_PATH, CataloguePack.LIMITS.maxMetadataBytes()));
+            var checked = new ModValidator().validate(assets.immutableContentPath(), manifest.entrypoint());
             // Anything outside the published Mod API would tie the mod to one engine build.
             var outside = checked.findings().stream().filter(finding -> !checked.eligible()
                     || finding.code().equals("NON_API_ENGINE_REFERENCE")).map(Object::toString).distinct().limit(5).toList();
@@ -140,12 +145,33 @@ final class MarketplaceBuild {
             var picture = new Screenshot(CatalogueFiles.sha256(cover), cover.length, ModShelf.COVER_WIDTH, ModShelf.COVER_HEIGHT);
             requireOpaque(cover);
             CatalogueFiles.image(cover, picture);
-            var details = new Official(release.id(), minimum, unavailable, picture, Base64.getEncoder().encodeToString(
-                    sign(code, Official.statement(release, minimum, unavailable))));
+            // Written for one version, so last version's news can never go out with this one.
+            JsonNode news = listed.path("whatsNew");
+            if (!news.isMissingNode() && !news.path(release.version()).isTextual())
+                throw new IOException("Say what is new in " + release.version());
+            String whatsNew = news.path(release.version()).asText("");
+            var requires = CataloguePack.requires(manifest);
+            var details = new Official(release.id(), minimum, unavailable, requires, whatsNew, picture,
+                    Base64.getEncoder().encodeToString(sign(code,
+                            Official.statement(release, minimum, unavailable, requires, whatsNew))));
             return new Item(release, details, cover);
         } catch (com.openggf.mods.ModManifestException invalid) {
             throw new IOException(invalid.getMessage(), invalid);
         }
+    }
+
+    /** A mod whose required mods are not in the same list, or do not run on a platform it runs on, could never be used. */
+    private static List<String> unmet(Item item, List<Item> items, Set<String> builtIn) {
+        var unmet = new ArrayList<String>();
+        item.details().requires().forEach((id, version) -> {
+            var offer = items.stream().filter(other -> other.release().id().equals(id)).findFirst().orElse(null);
+            if (offer == null ? !builtIn.contains(id) : SemanticVersion.parse(offer.release().version())
+                    .compareTo(SemanticVersion.parse(version)) < 0)
+                unmet.add(item.release().id() + ": needs " + id + " " + version + ", which this list does not offer");
+            else if (offer != null && !item.details().unavailable().keySet().containsAll(offer.details().unavailable().keySet()))
+                unmet.add(item.release().id() + ": needs " + id + ", which runs on fewer platforms");
+        });
+        return unmet;
     }
 
     /** Eight-bit RGB without interlacing, which every platform's decoder handles alike. */
@@ -171,15 +197,13 @@ final class MarketplaceBuild {
 
     /** Installs everything as a player would, once from the feed and once from the files alone. */
     private static void rehearse(Path feed, Path downloads, List<Item> items, Path keys, Path output) throws Exception {
-        var settings = new java.util.Properties();
-        settings.setProperty("openggf.marketplace.directory", feed.toString());
-        settings.setProperty("openggf.marketplace.listKey", publicKey(keys, "list"));
-        settings.setProperty("openggf.marketplace.codeKeys", publicKey(keys, "code"));
-        try (var writer = Files.newBufferedWriter(output.resolve("test-feed.properties"))) {
-            settings.store(writer, "Test feed for one computer. Pass each line to Java or the native build with -D.");
-        }
+        var settings = Map.of("openggf.marketplace.directory", feed.toString(),
+                "openggf.marketplace.listKey", publicKey(keys, "list"), "openggf.marketplace.codeKeys", publicKey(keys, "code"));
+        // Java and the native build both take these as they stand.
+        Files.write(output.resolve("test-feed.args"), settings.entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .map(setting -> "-D" + setting.getKey() + "=" + setting.getValue()).toList());
         Path scratch = Files.createTempDirectory(output, ".rehearsal-");
-        settings.stringPropertyNames().forEach(name -> System.setProperty(name, settings.getProperty(name)));
+        settings.forEach(System::setProperty);
         try {
             ModShelf online = shelf(scratch.resolve("online")), offline = shelf(scratch.resolve("files"));
             var offered = online.refresh(new Transfer());
@@ -197,7 +221,7 @@ final class MarketplaceBuild {
                         throw new IOException("Did not install: " + entry(now, item.release().id()));
             }
         } finally {
-            settings.stringPropertyNames().forEach(System::clearProperty);
+            settings.keySet().forEach(System::clearProperty);
             try (var files = Files.walk(scratch)) {
                 for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);
             }
@@ -218,7 +242,7 @@ final class MarketplaceBuild {
 
     private static void report(List<Item> items, Path file) throws IOException {
         var text = new StringBuilder("# Marketplace feed for review\n\nSigned with test keys. Nothing here is live.\n\n"
-                + "| Mod | Version | Kind | Game | Size | Not available on |\n|---|---|---|---|---:|---|\n");
+                + "| Mod | Version | Kind | Game | Size | Needs | Not available on | What's new |\n|---|---|---|---|---:|---|---|---|\n");
         long total = 0;
         for (Item item : items) {
             Release mod = item.release();
@@ -227,7 +251,9 @@ final class MarketplaceBuild {
             item.details().unavailable().forEach((platform, reason) -> reasons.add(platform + ": " + reason));
             text.append("| ").append(mod.name()).append(" | ").append(mod.version()).append(" | ")
                     .append(mod.kind().name().toLowerCase(java.util.Locale.ROOT)).append(" | ").append(mod.baseGame())
-                    .append(" | ").append(size(mod.size())).append(" | ").append(String.join("<br>", reasons)).append(" |\n");
+                    .append(" | ").append(size(mod.size())).append(" | ").append(String.join("<br>", item.details().requires()
+                            .entrySet().stream().map(need -> need.getKey() + " " + need.getValue()).toList()))
+                    .append(" | ").append(String.join("<br>", reasons)).append(" | ").append(item.details().whatsNew()).append(" |\n");
         }
         text.append("\n**").append(items.size()).append(" mods, ").append(size(total)).append(".** Lowest engine build: ")
                 .append(items.isEmpty() ? "none" : items.getFirst().details().minimumEngine())

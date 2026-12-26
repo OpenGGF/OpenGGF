@@ -37,7 +37,9 @@ class TestMarketplaceBuild {
         }
     }
 
-    private void pack(String body, boolean android) throws IOException {
+    private void pack(String body, boolean android) throws IOException { pack(body, android, "[]"); }
+
+    private void pack(String body, boolean android, String needs) throws IOException {
         Path source = Files.writeString(Files.createDirectories(temp.resolve("sample")).resolve("Mod.java"), """
                 package sample;
                 public final class Mod implements com.openggf.mods.code.GgfMod {
@@ -58,10 +60,10 @@ class TestMarketplaceBuild {
                 type: patch
                 baseGame: s2
                 entrypoint: sample.Mod
-                dependencies: []
+                dependencies: %s
                 audioOverrides: {}
                 artOverrides: {}
-                """.getBytes(StandardCharsets.UTF_8));
+                """.formatted(needs).getBytes(StandardCharsets.UTF_8));
         files.put("sample/Mod.class", Files.readAllBytes(source.resolveSibling("Mod.class")));
         if (android) files.put(ModClassLoaderFactory.ANDROID_CODE, new byte[]{1});
         try (var jar = new JarOutputStream(Files.newOutputStream(packages.resolve("sample.jar")))) {
@@ -75,7 +77,7 @@ class TestMarketplaceBuild {
     private Path build(String name, String mods) throws Exception {
         Path output = temp.resolve(name);
         MarketplaceBuild.build(packages, covers, new ObjectMapper().readTree(
-                "{\"minimumEngine\":\"0.8.1\",\"mods\":" + mods + "}"), temp.resolve("keys"), 1, output);
+                "{\"minimumEngine\":\"0.8.1\",\"builtIn\":[\"built-in\"],\"mods\":" + mods + "}"), temp.resolve("keys"), 1, output);
         return output;
     }
 
@@ -92,13 +94,25 @@ class TestMarketplaceBuild {
             assertEquals(4, zip.size());
         }
         assertTrue(Files.readString(output.resolve("review.md")).contains("| Sample | 1.0.0 | game | s2 |"));
-        assertTrue(Files.readString(output.resolve("test-feed.properties")).contains("openggf.marketplace.codeKeys"));
+        assertTrue(Files.readString(output.resolve("test-feed.args")).contains("-Dopenggf.marketplace.codeKeys="
+                + Files.readString(temp.resolve("keys/test-code.pub"))));
         assertNull(System.getProperty("openggf.marketplace.directory"));
         try (var left = Files.list(output)) { assertEquals(4, left.count()); }
         // The same keys sign the next list, so an update reaches the same test build.
         byte[] key = Files.readAllBytes(temp.resolve("keys/test-code.pkcs8"));
         build("again", "{\"sample\":{\"kind\":\"GAME\"}}");
         assertEquals(java.util.Arrays.hashCode(key), java.util.Arrays.hashCode(Files.readAllBytes(temp.resolve("keys/test-code.pkcs8"))));
+    }
+
+    @Test void listsWhatAModNeedsFromItsManifestAndWhatIsNewInExactlyThisVersion() throws Exception {
+        pack("", true, "[{id: built-in, versionRange: \">=1.2.0\"}]");
+        String mods = "{\"sample\":{\"kind\":\"GAME\",\"whatsNew\":{\"%s\":\"%s\"}}}";
+        refused("Say what is new in 1.0.0", "old-news", mods.formatted("0.9.0", "Older news."));
+        refused("one plain line of up to 280", "long-news", mods.formatted("1.0.0", "x".repeat(281)));
+        pack("", true, "[{id: helper, versionRange: \">=1.2.0\"}]");
+        refused("sample: needs helper 1.2.0, which this list does not offer", "alone", mods.formatted("1.0.0", "New."));
+        pack("", true, "[{id: built-in, versionRange: \"1.2.0\"}]");
+        refused("by its lowest version only", "exact", mods.formatted("1.0.0", "New."));
     }
 
     @Test void refusesWhatAPlayerCouldNotUse() throws Exception {

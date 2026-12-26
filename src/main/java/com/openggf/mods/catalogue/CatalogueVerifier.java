@@ -224,8 +224,8 @@ public final class CatalogueVerifier {
         try {
             for (int i = 0; i < list.official().size(); i++) {
                 Official item = list.official().get(i);
-                if (!codeKey.verify(Official.statement(list.releases().get(i), item.minimumEngine(), item.unavailable()),
-                        item.signatureBytes()))
+                if (!codeKey.verify(Official.statement(list.releases().get(i), item.minimumEngine(), item.unavailable(),
+                        item.requires(), item.whatsNew()), item.signatureBytes()))
                     throw new IOException("Invalid code signature for " + item.id());
             }
         } catch (GeneralSecurityException failure) {

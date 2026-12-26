@@ -8,8 +8,10 @@ import com.openggf.mods.ModFinding;
 import com.openggf.mods.ModFindingSeverity;
 import com.openggf.mods.ModState;
 import com.openggf.mods.RepositoryScanFailure;
+import com.openggf.mods.SemanticVersion;
 import com.openggf.mods.VersionRange;
 import com.openggf.mods.catalogue.CatalogueFiles.Stamp;
+import com.openggf.mods.catalogue.ModCatalogue.Official;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
 import com.openggf.mods.marketplace.ModShelf.Failure;
@@ -356,6 +358,36 @@ public final class CatalogueClient {
     private void requireSupported(ModCatalogue list, Release release) throws IOException {
         if (!device.runs(list, release) || reserved.contains(release.id()))
             throw new ShelfException(Failure.NOT_SUPPORTED, "Release cannot run here");
+        String missing = missing(list.official(release), verifier.cached().index(), store.installed());
+        if (missing != null) throw new ShelfException(missing);
+    }
+
+    /**
+     * The name and lowest version of the first required mod which is neither installed nor on offer, or null.
+     * A built-in or hand-installed mod counts as installed: the next start compares its version.
+     */
+    String missing(Official details, ModCatalogue offers, Map<String, Installed> installed) throws IOException {
+        return details == null ? null : missing(details, offers, installed, new HashSet<>(Set.of(details.id())));
+    }
+
+    private String missing(Official details, ModCatalogue offers, Map<String, Installed> installed, Set<String> path)
+            throws IOException {
+        for (var needed : details.requires().entrySet()) {
+            String id = needed.getKey();
+            if (claimed().contains(id)) continue;
+            var lowest = SemanticVersion.parse(needed.getValue());
+            var have = installed.get(id);
+            Release offer = offers == null ? null : offers.release(id);
+            if (have != null && SemanticVersion.parse(have.current.version()).compareTo(lowest) >= 0
+                    && (offers == null || !offers.revokedSha256().contains(have.current.sha256()))) continue;
+            if (offer != null && SemanticVersion.parse(offer.version()).compareTo(lowest) >= 0 && device.runs(offers, offer)
+                    && path.add(id) && missing(offers.official(offer), offers, installed, path) == null) {
+                path.remove(id); // Two mods may need the same one; only a circle can never start.
+                continue;
+            }
+            return (offer != null ? offer.name() : have != null ? have.current.name() : id) + " " + needed.getValue();
+        }
+        return null;
     }
 
     /** The exact version shown in the confirmation must still match when committing. */
@@ -388,7 +420,8 @@ public final class CatalogueClient {
     private void publish(Path pending, Release release, Release expected, CatalogueVerifier.Receipt proof,
                          Transfer transfer) throws IOException {
         try {
-            CatalogueStore.validate(pending, release, CataloguePack.Check.INSTALL, verifier.official());
+            CatalogueStore.validate(pending, release, CataloguePack.Check.INSTALL,
+                    (proof == null ? current(release) : proof).index().official(release));
         } catch (IOException invalid) {
             throw new ShelfException(Failure.BAD_DOWNLOAD, invalid.getMessage(), 0, invalid);
         }
