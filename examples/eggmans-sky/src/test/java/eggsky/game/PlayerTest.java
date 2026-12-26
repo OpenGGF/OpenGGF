@@ -34,6 +34,17 @@ class PlayerTest {
                 }));
     }
 
+    @Test void aCraftedKitCanRepairHullWithoutMoreFerrite() {
+        Player p = new Player(catalog);
+        p.hull = 12;
+        p.cargo.add(Catalog.STARSHIP_REPAIR, 2);
+        assertTrue(Vitals.canRecharge(p, Vitals.HULL));
+        assertEquals(new Vitals.RechargeResult(Catalog.STARSHIP_REPAIR, 1), Vitals.recharge(p, Vitals.HULL));
+        assertEquals(p.maxHull(), p.hull);
+        assertNull(Vitals.recharge(p, Vitals.HULL));
+        assertEquals(1, p.cargo.count(Catalog.STARSHIP_REPAIR));
+    }
+
     @Test void supportedLegacyOmitsOnlyOptionalProgressFields() throws Exception {
         Player active = new Player(catalog);active.pinned=Catalog.WARP_CELL;active.reserves.put(Catalog.OXYGEN,25);
         String legacy = new Player(catalog).encode().lines().filter(line -> !line.startsWith("pinned=")
