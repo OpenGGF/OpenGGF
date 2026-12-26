@@ -22,6 +22,60 @@ class WorldTest {
         }
         assertFalse(Arrays.equals(new World(1,true,256,96).tiles,new World(2,true,256,96).tiles));
     }
+    @Test void overlappingTreasureRoomLeavesAllThreeShrinesSummonable() {
+        for(int i=0;i<3;i++) {
+            World w=new World(18,WorldSize.SMALL);
+            int x=w.shrineX[i],y=w.shrineY[i]-1;
+            w.x=x*12+6;w.y=y*12;w.add(SIGIL,1);
+            assertTrue(w.interact(x,y));
+            assertFalse(w.enemies.isEmpty());
+            assertEquals(i,w.enemies.getFirst().shrine);
+        }
+    }
+
+    @Test void treasureRoomCannotReplaceAShrineOrAnEarlierChest() {
+        World w=new World(73,false,4096,384);
+        int x=w.shrineX[0],y=w.shrineY[0]-1;
+        w.set(x,y,World.SHRINE);
+        w.placeTreasureRoom(x,y+1);
+        w.placeTreasureRoom(x,y+1);
+        assertEquals(World.CHEST,w.tile(x+3,y));
+        assertEquals(World.CHEST,w.tile(x+6,y));
+        w.x=x*12+6;w.y=y*12;w.add(SIGIL,1);
+        assertTrue(w.interact(x,y));
+        assertEquals(0,w.enemies.getFirst().shrine);
+    }
+    @Test void legacyRoomDamageCanBeRepairedWithoutChangingBuiltTiles() {
+        World w=blank();
+        int x=w.shrineX[0],y=w.shrineY[0]-1;
+        for(int t:new int[]{World.AIR,World.STONE,World.CHEST,World.PLANK}) {
+            w.set(x,y,t);
+            w.restoreBuriedShrines();
+            assertEquals(t==World.AIR?World.SHRINE:t,w.tile(x,y));
+        }
+        w.x=x*12+6;w.y=y*12;
+        w.set(x,y,World.CHEST);
+        int hearts=w.count(HEART);
+        assertTrue(w.interact(x,y));
+        assertEquals(hearts+1,w.count(HEART));
+        assertEquals(World.SHRINE,w.tile(x,y));
+        w.set(x,y,World.STONE);
+        int stones=w.count(STONE);
+        mine(w,x,y,PICK);
+        assertEquals(stones+1,w.count(STONE));
+        assertEquals(World.SHRINE,w.tile(x,y));
+    }
+    @Test void continuingAnOldWorldKeepsOccupiedShrineSitesUntilCleared() {
+        World original = new World(18, WorldSize.SMALL);
+        for (int tile : new int[]{World.SHRINE, World.STONE, World.PLANK, World.CHEST, World.AIR}) {
+            int x = original.shrineX[2], y = original.shrineY[2] - 1;
+            original.set(x, y, tile);
+            World resumed = SaveCodec.decode(SaveCodec.encode(original)).orElseThrow();
+            resumed.restoreBuriedShrines();
+            assertEquals(tile == World.AIR ? World.SHRINE : tile, resumed.tile(x, y));
+        }
+    }
+
     @Test void collisionPreventsWallPenetrationAndJumpReachesItsTop() {
         World w=blank();w.set(42,28,World.STONE);
         for(int i=0;i<20;i++)w.step(new World.Input(1,false,false));
@@ -159,6 +213,19 @@ class WorldTest {
         w.x=w.campTileX()*12+6;w.y=cy*12;assertTrue(w.interact(w.campTileX(),w.campTileY()-2));assertTrue(w.won);assertEquals(7,w.quest);
         assertEquals(0,w.count(BEACON));assertEquals(0,w.count(RELIC));
     }
+    @Test void saveOnTheKillingFrameRetainsLootAndSurvivors() {
+        World w=blank();
+        w.add(IRON_SWORD,1);
+        w.enemies.add(new World.Enemy(w.x+16,w.y,EnemyType.RHINOBOT.ordinal()));
+        w.enemies.add(new World.Enemy(w.x+90,w.y,EnemyType.SPIKER.ordinal()));
+        assertTrue(w.attack(w.x+16,w.y,IRON_SWORD));
+        World loaded=SaveCodec.decode(SaveCodec.encode(w)).orElseThrow();
+        assertEquals(1,loaded.kills);
+        assertEquals(2,loaded.count(GEL));
+        assertEquals(1,loaded.enemies.size());
+        assertEquals(EnemyType.SPIKER,loaded.enemies.getFirst().type());
+    }
+
     @Test void saveRestoresTilesInventoryCombatAndDeterministicForwardReplay() {
         World a=new World(123,true,256,96);a.add(WOOD,30);a.set(43,28,World.BENCH);a.quest=2;
         a.enemies.add(new World.Enemy(a.x+70,a.y-10,1));a.shots.add(new World.Shot(a.x,a.y,2,-1,12,false,true));
