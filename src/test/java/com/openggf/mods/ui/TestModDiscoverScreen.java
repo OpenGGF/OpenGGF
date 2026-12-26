@@ -12,6 +12,7 @@ import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModFinding;
 import com.openggf.mods.ModFindingSeverity;
 import com.openggf.mods.ModManifest;
+import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.ModRuntimeFindingStore;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateStore;
@@ -257,6 +258,21 @@ class TestModDiscoverScreen {
             assertFalse(rendered.contains("EDIT IN CREATOR KIT"));
             assertFalse(rendered.contains("build_project.py"));
         }
+    }
+
+    @Test void builtInKeepsItsManagerRowAndLessonWhenAnOnlineIdCollides() {
+        var builtIn = new ModDiscoverScreen.Listing(4, mod("flappy-tails", "Flight", "s3k", "Fly").manifest(),
+                new ModManagerScreen.RowView("flappy-tails", "Flight", "S3K", false, true, false, List.of("BUNDLED")));
+        var conflict = new ModShelf.Entry("flappy-tails", ModShelf.Source.REVIEWED_DATA, ModShelf.Kind.MUSIC,
+                "Other", "Not the example", List.of(), "s3k", null, List.of(), null, null, null,
+                ModShelf.State.ID_CONFLICT, false, "");
+        var snapshot = new ModShelf.Snapshot(List.of(conflict), false, false);
+        var page = new ModShelfScreen(List.of(builtIn), snapshot, Set.of(), 1, "flappy-tails");
+        assertSame(builtIn, page.selected().local());
+        assertEquals("Built in", page.selected().row(false, snapshot, Map.of("s3k", true)).state());
+        page.update(ModManagerScreen.MenuInput.NEUTRAL, false, 0, 1, false, false);
+        assertSame(builtIn, page.selected().local());
+        assertTrue(page.selected().local().lesson().isPresent());
     }
 
     private static ModDescriptor mod(String id, String name, String game, String description) {

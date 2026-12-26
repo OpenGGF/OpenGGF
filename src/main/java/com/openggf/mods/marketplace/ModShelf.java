@@ -1,0 +1,198 @@
+package com.openggf.mods.marketplace;
+
+import com.openggf.mods.ModCatalogEntry;
+import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.platform.image.PixelImage;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * One shelf over OpenGGF's own signed code mods and the reviewed data packs.
+ * Except for {@link Transfer#cancel()} and its progress, everything here can block: call it off the render thread.
+ * Changes take effect at the next title reload.
+ */
+public interface ModShelf {
+    int COVER_WIDTH = 104, COVER_HEIGHT = 60, MAX_COVER_BYTES = 24 * 1024;
+
+    /** What is stored on this device. Never uses the network. */
+    Snapshot current() throws ShelfException;
+
+    /** Fetches both lists. When offline, returns the stored lists with {@link Snapshot#offline()} set. */
+    Snapshot refresh(Transfer transfer) throws ShelfException;
+
+    /** Installs or updates to exactly the {@link Entry#offered()} version the player was shown. New mods start off. */
+    Snapshot install(Entry shown, Transfer transfer) throws ShelfException;
+
+    /** Returns to {@link Entry#previous()}, without a download. */
+    Snapshot rollback(Entry shown) throws ShelfException;
+
+    /** Deletes the downloaded copies. Saves stay. */
+    Snapshot remove(Entry shown) throws ShelfException;
+
+    /** Installs an official download from a local file, after the same signature checks and without the network. */
+    Snapshot importFile(Path file, Transfer transfer) throws ShelfException;
+
+    /** A signed cover or screenshot, from the stored copy when there is one. */
+    PixelImage screenshot(Screenshot screenshot, Transfer transfer) throws ShelfException;
+
+    /** Installed copies which pass every check for this boot, for {@code EffectiveCatalogBuilder}. Offline. */
+    List<ModCatalogEntry> launchable();
+
+    /** Official mods the player had on before the bundles were removed and which are still missing, in load order. */
+    List<String> previouslyEnabledOfficialIds() throws ShelfException;
+
+    enum Source { OPENGGF, REVIEWED_DATA }
+
+    enum Kind { GAME, CHALLENGE, CHARACTER, CAMPAIGN, MUSIC, RESKIN }
+
+    enum State {
+        AVAILABLE,
+        INSTALLED,
+        UPDATE_AVAILABLE,
+        /** Installed, but off until a version for this engine is published. */
+        WAITING_FOR_UPDATE,
+        WITHDRAWN,
+        /** {@link Entry#needs()} is the lowest engine build. */
+        NEEDS_NEWER_ENGINE,
+        /** {@link Entry#needs()} is the signed reason this device is not supported. */
+        NOT_ON_THIS_DEVICE,
+        /** {@link Entry#needs()} is the stock game code. */
+        NEEDS_GAME,
+        /** A manual or built-in mod already has this ID. */
+        ID_CONFLICT
+    }
+
+    record Version(String number, long bytes, String sha256) {
+        public Version {
+            Objects.requireNonNull(number, "number");
+            Objects.requireNonNull(sha256, "sha256");
+            if (bytes <= 0) throw new IllegalArgumentException("Invalid package size");
+        }
+    }
+
+    /**
+     * Names and text come from the signed list.
+     *
+     * @param cover     the {@value #COVER_WIDTH} x {@value #COVER_HEIGHT} card picture, or null. OpenGGF mods always have one.
+     * @param offered   the version to get, or null when there is none for this device
+     * @param installed the stored version, or null
+     * @param previous  the version rollback would restore, or null
+     * @param playable  whether the installed version can run now. An update may be needed first.
+     * @param needs     see {@link State}, otherwise empty
+     */
+    record Entry(String id, Source source, Kind kind, String name, String summary, List<String> authors,
+                 String baseGame, Screenshot cover, List<Screenshot> screenshots, Version offered, Version installed,
+                 Version previous, State state, boolean playable, String needs) {
+        public Entry {
+            Objects.requireNonNull(id, "id");
+            Objects.requireNonNull(source, "source");
+            Objects.requireNonNull(kind, "kind");
+            Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(summary, "summary");
+            authors = List.copyOf(authors);
+            Objects.requireNonNull(baseGame, "baseGame");
+            if (cover == null ? source == Source.OPENGGF : cover.width() != COVER_WIDTH
+                    || cover.height() != COVER_HEIGHT || cover.size() > MAX_COVER_BYTES)
+                throw new IllegalArgumentException("Invalid cover for " + id);
+            screenshots = List.copyOf(screenshots);
+            Objects.requireNonNull(state, "state");
+            Objects.requireNonNull(needs, "needs");
+            boolean valid = switch (state) {
+                case AVAILABLE -> offered != null && installed == null;
+                case INSTALLED -> installed != null && playable;
+                case UPDATE_AVAILABLE -> offered != null && installed != null;
+                case WAITING_FOR_UPDATE -> installed != null && !playable;
+                case WITHDRAWN -> !playable;
+                case NEEDS_NEWER_ENGINE, NOT_ON_THIS_DEVICE, NEEDS_GAME -> !playable && !needs.isBlank();
+                case ID_CONFLICT -> !playable;
+            };
+            if (!valid || playable && installed == null || previous != null && installed == null)
+                throw new IllegalArgumentException("Inconsistent shelf entry " + id + ": " + state);
+        }
+    }
+
+    /**
+     * One entry per ID. When both lists carry an ID, only the OpenGGF mod is shown.
+     *
+     * @param expired whether new installs must wait for a fresh list. Installed mods stay playable.
+     */
+    record Snapshot(List<Entry> entries, boolean offline, boolean expired) {
+        public Snapshot {
+            entries = List.copyOf(entries);
+            if (entries.stream().map(Entry::id).distinct().count() != entries.size())
+                throw new IllegalArgumentException("Duplicate shelf ID");
+        }
+    }
+
+    /** Progress and cancellation for one action, shared by the worker and the screen. */
+    final class Transfer {
+        private long done;
+        private long total;
+        private boolean cancelled;
+        private boolean committed;
+
+        /** Returns false when it is too late: the action will finish and its result must be used. */
+        public synchronized boolean cancel() {
+            if (committed) return false;
+            return cancelled = true;
+        }
+
+        public synchronized long done() { return done; }
+
+        /** Zero until the size is known. */
+        public synchronized long total() { return total; }
+
+        /** Worker only. */
+        public synchronized void advance(long done, long total) throws ShelfException {
+            requireActive();
+            this.done = done;
+            this.total = total;
+        }
+
+        /** Worker only: call immediately before changing stored state. */
+        public synchronized void commit() throws ShelfException {
+            requireActive();
+            committed = true;
+        }
+
+        private void requireActive() throws ShelfException {
+            if (cancelled) throw new ShelfException(Failure.CANCELLED, "Cancelled");
+        }
+    }
+
+    enum Failure {
+        OFFLINE, LIST_EXPIRED, NOT_ENOUGH_SPACE, BAD_DOWNLOAD, WITHDRAWN,
+        /** Another OpenGGF window is changing the store. */
+        BUSY,
+        CANCELLED,
+        /** The offer or installed copy is no longer the one shown. Reload and ask again. */
+        CHANGED,
+        /** The file is not an official download. */
+        NOT_OFFICIAL,
+        /** The mod cannot run here: engine, device, game or ID. */
+        NOT_SUPPORTED,
+        STORAGE
+    }
+
+    /** The message is for the log. The screen supplies translated text for the {@link Failure}. */
+    final class ShelfException extends IOException {
+        private final Failure failure;
+        private final long bytesNeeded;
+
+        public ShelfException(Failure failure, String message) { this(failure, message, 0, null); }
+
+        /** @param bytesNeeded extra free space required for {@link Failure#NOT_ENOUGH_SPACE}, otherwise zero */
+        public ShelfException(Failure failure, String message, long bytesNeeded, Throwable cause) {
+            super(message, cause);
+            this.failure = Objects.requireNonNull(failure, "failure");
+            this.bytesNeeded = bytesNeeded;
+        }
+
+        public Failure failure() { return failure; }
+
+        public long bytesNeeded() { return bytesNeeded; }
+    }
+}
