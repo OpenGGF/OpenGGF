@@ -201,7 +201,8 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        drawSheet(CczObjectArt.AMY, mapFrame);
+        // AmyRoseObject (objects/r3/intro.asm:248-293) also draws during routine zero.
+        if (tileWord != 0) drawInitializedSheet(CczObjectArt.AMY, mapFrame);
     }
 
     public int xVelocity() { return xVel; }

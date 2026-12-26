@@ -6,6 +6,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD** now shows Amy waiting in Collision Chaos. She and Metal Sonic
+  turn as soon as you cross their path.
 - **Sonic 2 with a borrowed game:** the first title screen demo and **2 PLAYER VS**
   no longer crash when **Borrow from** is set. The demo starts by itself if you
   leave the title screen alone, so waiting there was enough to crash 0.8. These

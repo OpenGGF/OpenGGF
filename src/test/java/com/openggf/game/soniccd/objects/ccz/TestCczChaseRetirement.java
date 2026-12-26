@@ -9,6 +9,7 @@ import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code var_34} slot link. Restoring that frame must retire Amy on her next turn.
  */
 class TestCczChaseRetirement {
+    @Test
+    void amyDrawsBeforeSonicReachesHer() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            var scene = new CczRewindStage(boot, disc, CdStagePayload.R31A);
+            scene.sonic.setCentreX((short) 0x240);
+            scene.camera.updatePosition(true);
+            scene.objects.reset(scene.camera.getX());
+            scene.runner.stepIdleFrames(1);
+            var amy = only(CczAmyRose.class);
+            assertEquals(0, amy.routine());
+            var capture = SpriteFrameCaptureInternalAccess.capture(
+                    () -> amy.appendRenderCommands(new ArrayList<>()));
+            assertEquals(1, capture.calls().size());
+            var draw = (SpriteFrameCaptureInternalAccess.FrameCall) capture.calls().getFirst();
+            assertEquals(3, draw.frameIndex());
+            assertEquals(1, draw.paletteOverride());
+            assertTrue(draw.hFlip());
+        }
+    }
+
     @Test
     void amyOutlivesMetalSonicForOnePassAndThatPassRestores() throws Exception {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
