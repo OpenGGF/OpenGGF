@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Read errors** when loading a bonus stage or credits demo now reach the
+  error screen instead of leaving the game stuck in a fade.
+
 - **Recording** skips invalid PATH entries when looking for FFmpeg at
   startup. If the encoder stops taking frames during live recording,
   the game stops recording instead of waiting indefinitely.
