@@ -18,6 +18,8 @@ import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.PendingModStateEditor;
 import com.openggf.mods.RepositoryScanFailure;
 import com.openggf.mods.catalogue.CatalogueClient;
+import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.graphics.PixelFont;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.game.session.PatternWindowState;
 import com.openggf.mods.code.ModPatternWindowAllocator;
@@ -37,7 +39,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Pending-state editor for the current catalog. The host activates saved changes
@@ -112,6 +116,7 @@ public final class ModManagerScreen {
     private ModDiscoverScreen discover;
     private final CatalogueClient catalogue;
     private ModCatalogueScreen browser;
+    private ModShelfSession shelf;
     private int sourceChoice = -1;
     private String reloadSelection;
     private String lastDiscoveredId;
@@ -243,18 +248,43 @@ public final class ModManagerScreen {
                 noticesPage, orderPage, orderReading, pageOffset, closeRequested, discardPrompt, promptChoice, confirmChoice, statusMessage, editor.pendingState(),
                 java.util.Optional.ofNullable(armedTrust), java.util.Optional.ofNullable(armedCascade),
                 sourceChoice, discover == null ? false : discover.feedbackState(),
-                browser == null ? false : browser.feedbackState());
+                browser == null ? false : browser.feedbackState(),
+                shelfOpen() ? shelf.feedbackState() : false);
+    }
+
+    /** The store and its initial snapshot are supplied together by a capable host before first input. */
+    public void connectShelf(ModShelf store, ModShelf.Snapshot snapshot, PixelFont font,
+                             Supplier<CompletableFuture<Path>> chooseFile) {
+        if (!editor.editable() || shelf != null) throw new IllegalStateException("Cannot attach a store");
+        shelf = new ModShelfSession(store, snapshot, font, chooseFile);
+        rebuildRows(null);
+    }
+
+    private boolean shelfOpen() { return shelf != null && shelf.open(); }
+
+    private List<ModDiscoverScreen.Listing> builtIns() {
+        return bundledRows.stream().map(i -> {
+            Row row = rows.get(i);
+            return new ModDiscoverScreen.Listing(i, row.descriptor().manifest(), toView(row));
+        }).toList();
     }
 
     private void openBundled() {
-        discover = new ModDiscoverScreen(bundledRows.stream().map(i -> {
-            Row row = rows.get(i);
-            return new ModDiscoverScreen.Listing(i, row.descriptor().manifest(), toView(row));
-        }).toList(), lastDiscoveredId);
+        discover = new ModDiscoverScreen(builtIns(), lastDiscoveredId);
     }
 
     private void openDiscover() {
-        if (catalogue == null) openBundled();
+        if (shelf != null) {
+            if (editor.dirty()) {
+                statusMessage = UiMessages.text("menu.mods.catalogue.dirty");
+                feedbackError = true;
+                return;
+            }
+            if (gameFilter != null) setGameFilter(null);
+            var enabled = new HashSet<String>();
+            for (var entry : editor.pendingState().entries()) if (entry.enabled()) enabled.add(entry.id());
+            shelf.open(builtIns(), enabled, descriptorsById.size(), lastDiscoveredId);
+        } else if (catalogue == null) openBundled();
         else sourceChoice = 0;
     }
 
@@ -285,9 +315,14 @@ public final class ModManagerScreen {
     }
 
     public String reloadSelection() { return reloadSelection; }
-    public Image screenshot() { return browser == null || discover != null ? null : browser.screenshot(); }
+    public Image screenshot() {
+        if (shelfOpen() && discover == null) return shelf.image();
+        return browser == null || discover != null ? null : browser.screenshot();
+    }
+    public boolean showingCover() { return shelfOpen() && discover == null && shelf.cover(); }
 
     public void close() {
+        if (shelf != null) shelf.close();
         sourceChoice = -1;
         if (browser != null) browser.close();
         browser = null;
@@ -370,6 +405,31 @@ public final class ModManagerScreen {
             }
             return;
         }
+        if (shelfOpen() && discover == null) {
+            var result = shelf.update(input, right ? 1 : left ? -1 : 0, down ? 1 : up ? -1 : 0,
+                    accept, details, escapeEdge || back);
+            var item = shelf.selected();
+            if (item != null) lastDiscoveredId = item.id();
+            switch (result) {
+                case CLOSE -> close();
+                case INSTALLED -> {
+                    close();
+                    if (item != null) focusInstalled(item.id());
+                }
+                case RELOAD -> {
+                    reloadSelection = Objects.requireNonNullElse(lastDiscoveredId, "");
+                    close();
+                    activationRequested = true;
+                }
+                case LOCATE -> locateRomRequest = item.entry().needs();
+                case BUILT_IN -> {
+                    discover = new ModDiscoverScreen(List.of(item.local()), item.id());
+                    discover.openDetails();
+                }
+                case IMPORT, NONE -> { }
+            }
+            return;
+        }
         if (discover != null) {
             var result = discover.update(input, right ? 1 : left ? -1 : 0, down ? 1 : up ? -1 : 0,
                     accept, details, escapeEdge || back, cartridgeAvailability);
@@ -385,7 +445,9 @@ public final class ModManagerScreen {
                     }
                 }
                 case LOCATE -> locateRomRequest = discover.selected().manifest().baseGame();
-                case NONE -> { }
+                case NONE -> {
+                    if (shelfOpen() && !discover.reading()) discover = null;
+                }
             }
             return;
         }
@@ -573,6 +635,10 @@ public final class ModManagerScreen {
                 renderSources();
                 return;
             }
+            if (shelfOpen() && discover == null) {
+                shelf.render(previousInput, cartridgeAvailability, ticks);
+                return;
+            }
             if (discover != null) {
                 discover.render(text, cartridgeAvailability, previousInput, ticks);
                 return;
@@ -630,7 +696,7 @@ public final class ModManagerScreen {
                     : UiMessages.text("menu.mods.merge.mods_are_fixed_for_this_launch"));
             text.panel(6, 48, 308, listPanelHeight());
             int y = LIST_Y;
-            if (rows.isEmpty()) draw(catalogue != null ? UiMessages.text("menu.mods.catalogue.start")
+            if (rows.isEmpty()) draw(shelf != null || catalogue != null ? UiMessages.text("menu.mods.catalogue.start")
                     : gameFilter == null ? UiMessages.text("menu.mods.ui.no_mods_apply_to_rescan_jars")
                     : UiMessages.text("menu.mods.ui.no_mods_apply_to_this_game"), 12, y + 1, 1f, 1f, 1f);
             for (RowView row : visibleRows()) {
@@ -1436,11 +1502,11 @@ public final class ModManagerScreen {
         sourceChoice = -1;
         discover = null;
         bundledRows = List.copyOf(bundled);
-        boolean hasDiscover = catalogue != null || !bundled.isEmpty();
+        boolean hasDiscover = shelf != null || catalogue != null || !bundled.isEmpty();
         actions = editor.editable() ? (hasDiscover ? EDITABLE_WITH_DISCOVER : EDITABLE)
                 : (hasDiscover ? FIXED_WITH_DISCOVER : FIXED);
         if (rows.isEmpty()) {
-            if (catalogue != null) {
+            if (shelf != null || catalogue != null) {
                 for (int i = 0; i < actions.size(); i++)
                     if (actions.get(i).action() == Action.DISCOVER) selectedAction = i;
             }
@@ -1938,6 +2004,7 @@ public final class ModManagerScreen {
         default String directionLabel() { return "Arrows"; }
         default String horizontalKey() { return controller() ? directionLabel() : KEYS_LEFT_RIGHT; }
         default String verticalKey() { return controller() ? directionLabel() : KEYS_UP_DOWN; }
+        default boolean touch() { return false; }
         default int horizontalSwipe() { return 0; }
         /** True when the latest menu input came from a controller. */
         default boolean controller() { return false; }

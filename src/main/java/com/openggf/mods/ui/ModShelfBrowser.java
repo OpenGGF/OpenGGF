@@ -79,6 +79,15 @@ final class ModShelfBrowser implements AutoCloseable {
     }
 
     ModShelfScreen.Item selected() { return list.selected(); }
+    Snapshot snapshot() { return snapshot; }
+    Object feedbackState() {
+        return List.of(selected() == null ? "" : selected().id(), more, detail != null, error != null,
+                confirmation != null, choice, offset, shot, busy(), image != null);
+    }
+    void importFailed() {
+        reset();
+        error = new ShelfException(Failure.STORAGE, "File picker unavailable");
+    }
     boolean busy() { return task != null; }
     PixelImage screenshot() { return image; }
     private boolean browsing() { return !more && detail == null && error == null && selected() != null && !busy(); }
@@ -149,7 +158,13 @@ final class ModShelfBrowser implements AutoCloseable {
             }
             // Refresh can withdraw an installed copy even though the player did not install anything.
             boolean reload = busy != Action.REFRESH || !installed(snapshot).equals(installed(done.snapshot()));
-            show(done.snapshot(), selected() == null ? null : selected().id());
+            String focus = selected() == null ? null : selected().id();
+            if (busy == Action.IMPORT) {
+                var before = installed(snapshot);
+                focus = installed(done.snapshot()).stream().filter(item -> !before.contains(item))
+                        .map(Entry::id).findFirst().orElse(focus);
+            }
+            show(done.snapshot(), focus);
             return reload ? Result.RELOAD : Result.NONE;
         } catch (ExecutionException failed) {
             var reason = failed.getCause() instanceof ShelfException cause ? cause

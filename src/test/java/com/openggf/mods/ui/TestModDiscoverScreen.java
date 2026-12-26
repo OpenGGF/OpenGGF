@@ -30,14 +30,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class TestModDiscoverScreen {
     @TempDir Path root;
     private final List<Ink> drawn = new ArrayList<>();
     private ModManagerScreen screen;
+    private PixelFont shelfFont;
 
     @Test void browsingDoesNotChangeTheDraftAndShowInModsSelectsTheExactInstalledRow() {
         var local = mod("local", "Sky", "s2", "Local version");
@@ -275,6 +279,55 @@ class TestModDiscoverScreen {
         assertTrue(page.selected().local().lesson().isPresent());
     }
 
+    @Test void connectedDiscoverKeepsLessonsAndDoesNotReplaceADirtyDraft() {
+        var game = mod("flappy-tails", "Flight", "s3k", "Fly");
+        open(List.of(game), Set.of(game), true);
+        var store = mock(ModShelf.class);
+        screen.connectShelf(store, new ModShelf.Snapshot(List.of(), false, false), shelfFont,
+                () -> CompletableFuture.completedFuture(null));
+        click("Discover");
+        assertTrue(render().containsAll(List.of("Built in", "Flight")));
+        press(Key.ACCEPT);
+        assertTrue(render().contains("Show in Mods"));
+        press(Key.BACK);
+        assertTrue(render().contains("Built in"));
+        press(Key.RIGHT);
+        press(Key.ACCEPT);
+        var draft = screen.pendingState();
+        assertTrue(draft.entries().getFirst().enabled());
+        click("Discover");
+        assertFalse(render().contains("Built in"));
+        assertEquals(draft, screen.pendingState());
+        verifyNoInteractions(store);
+    }
+
+    @Test void anEmptyManagerCanImportAndRequestATitleReloadWithoutNetwork() throws Exception {
+        open(List.of(), Set.of(), true);
+        var store = mock(ModShelf.class);
+        var empty = new ModShelf.Snapshot(List.of(), true, false);
+        var picker = new CompletableFuture<Path>();
+        var file = root.resolve("official.jar");
+        var imported = new ModShelf.Entry("theme", ModShelf.Source.REVIEWED_DATA, ModShelf.Kind.MUSIC,
+                "Theme", "Music", List.of(), "any", null, List.of(), null,
+                new ModShelf.Version("1.0", 10, "a".repeat(64)), null, ModShelf.State.INSTALLED, true, "");
+        when(store.importFile(eq(file), any()))
+                .thenReturn(new ModShelf.Snapshot(List.of(imported), true, false));
+        screen.connectShelf(store, empty, shelfFont, () -> picker);
+        press(Key.ACCEPT);
+        assertTrue(render().contains("Refresh"));
+        press(Key.RIGHT, Key.ACCEPT);
+        verifyNoInteractions(store);
+        picker.complete(file);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (screen.reloadSelection() == null && System.nanoTime() < deadline) {
+            screen.update(ModManagerScreen.MenuInput.NEUTRAL);
+            Thread.sleep(5);
+        }
+        assertEquals("theme", screen.reloadSelection());
+        assertTrue(screen.consumeActivationRequested());
+        verify(store, never()).refresh(any());
+    }
+
     private static ModDescriptor mod(String id, String name, String game, String description) {
         boolean code = "any".equals(game);
         var manifest = new ModManifest(1, id, name, SemanticVersion.parse("1.2.3"), List.of("Alice", "Bob"),
@@ -297,6 +350,7 @@ class TestModDiscoverScreen {
                 drawn.add(new Ink(value, x, y));
             }
         };
+        shelfFont = font;
         screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), ModManagerScreenHost.textSink(font),
                 PatternWindowState.EMPTY, bundled.stream().map(ModDescriptor::sourcePath).collect(Collectors.toSet()));
     }

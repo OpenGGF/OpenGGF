@@ -333,16 +333,20 @@ final class ModCatalogueScreen {
         image = null;
         start(Action.PREVIEW, () -> {
             PixelImage decoded = client.preview(requested, cached);
-            byte[] rgba = new byte[decoded.pixels().length * 4];
-            int dest = 0;
-            for (int argb : decoded.pixels()) {
-                rgba[dest++] = (byte) (argb >> 16);
-                rgba[dest++] = (byte) (argb >> 8);
-                rgba[dest++] = (byte) argb;
-                rgba[dest++] = (byte) (argb >> 24);
-            }
-            return new Completion(client.shelf(cached), new Image(decoded.getWidth(), decoded.getHeight(), rgba), false);
+            return new Completion(client.shelf(cached), image(decoded), false);
         });
+    }
+
+    static Image image(PixelImage decoded) {
+        byte[] rgba = new byte[decoded.pixels().length * 4];
+        int dest = 0;
+        for (int argb : decoded.pixels()) {
+            rgba[dest++] = (byte) (argb >> 16);
+            rgba[dest++] = (byte) (argb >> 8);
+            rgba[dest++] = (byte) argb;
+            rgba[dest++] = (byte) (argb >> 24);
+        }
+        return new Image(decoded.getWidth(), decoded.getHeight(), rgba);
     }
 
     private void execute(Action action) {
