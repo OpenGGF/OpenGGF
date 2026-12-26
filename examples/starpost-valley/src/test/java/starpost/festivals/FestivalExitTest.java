@@ -61,4 +61,24 @@ class FestivalExitTest {
             assertFalse(shell.in.confirm || shell.in.act);
         }
     }
+
+    @org.junit.jupiter.api.Test void aBellPrizeCanBeWonAfterFreeingSpace() throws Exception {
+        var shell = PersistenceTest.festivalShell();
+        var play = new PlayScreen(shell);
+        var sys = FestivalSystem.forPlay(play);
+        var fair = new FairScreen(sys, sys.festivals.book.get(FestivalBook.FAIR));
+        var bag = shell.game.inventory;
+        for (int i = 0; i < bag.size(); i++) bag.set(i, "marble_chip", 999);
+        for (int attempt = 0; attempt < 3; attempt++) {
+            if (attempt == 1) bag.set(0, null, 0);
+            var bell = new StrengthScreen(fair);
+            for (String name : new String[]{"flying", "rang"}) {
+                var flag = StrengthScreen.class.getDeclaredField(name);
+                flag.setAccessible(true);
+                flag.setBoolean(bell, true);
+            }
+            bell.update(shell);
+            assertEquals(Math.min(attempt, 1), bag.total("chili_dog"));
+        }
+    }
 }
