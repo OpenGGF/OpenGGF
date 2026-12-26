@@ -482,8 +482,11 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
                     // P1 can set InUse before P2 reaches this same check.
                     if (slot == 1 && nativeRoster() == null) {
                         // Extra campaign followers can use the second bank while it is free.
-                        for (var follower : services().playerQuery().sidekicks()) {
-                            if (follower instanceof AbstractPlayableSprite candidate && tryCapture(candidate)) break;
+                        var participants = services().playerQuery().playersFor(
+                                ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED);
+                        for (var follower : participants) {
+                            if (follower != lead && follower instanceof AbstractPlayableSprite candidate
+                                    && tryCapture(candidate)) break;
                         }
                     } else {
                         tryCapture(actor);

@@ -32,7 +32,6 @@ class TestPrizeCage {
     private static final SolidContact TOP = new SolidContact(true, false, false, true, false);
 
     private final Camera camera = new Camera(SonicConfigurationService.createStandalone());
-    private final ObjectPlayerQuery query = mock(ObjectPlayerQuery.class);
     private final CNZSlotMachineManager reels = mock(CNZSlotMachineManager.class);
     private final Sonic2ZoneFeatureProvider zone = mock(Sonic2ZoneFeatureProvider.class);
     private final GameStateManager scores = new GameStateManager();
@@ -41,6 +40,8 @@ class TestPrizeCage {
     private final ObjectRenderManager art = mock(ObjectRenderManager.class);
     private final AbstractPlayableSprite sonic = mock(AbstractPlayableSprite.class);
     private final AbstractPlayableSprite tails = mock(AbstractPlayableSprite.class);
+    private List<AbstractPlayableSprite> followers = List.of(tails);
+    private final ObjectPlayerQuery query = new ObjectPlayerQuery(() -> sonic, () -> followers);
     private ObjectManager objects;
     private final StubObjectServices services = spy(new StubObjectServices() {
         @Override public AudioManager audioManager() { return audio; }
@@ -54,9 +55,6 @@ class TestPrizeCage {
 
     private PointPokeyObjectInstance load(int mode) {
         when(zone.getSlotMachineManager()).thenReturn(reels);
-        when(query.mainPlayerOrNull()).thenReturn(sonic);
-        when(query.nativeP2OrNull()).thenReturn(tails);
-        when(query.sidekicks()).thenReturn(List.of(tails));
         objects = new ObjectManager(List.of(), null, 0, null, null, null, camera, services);
         var cage = objects.createDynamicObject(() -> new PointPokeyObjectInstance(
                 new ObjectSpawn(160, 112, 0xD6, mode, 0, false, 0), "cage"));
@@ -186,7 +184,7 @@ class TestPrizeCage {
     void simpleCageReleasesBothRidersAfterRewindWithoutPinningAnExtraFollower() {
         var extra = mock(AbstractPlayableSprite.class);
         var cage = load(0);
-        when(query.sidekicks()).thenReturn(List.of(tails, extra));
+        followers = List.of(tails, extra);
         cage.onSolidContact(tails, TOP, 1);
         cage.onSolidContact(sonic, TOP, 1);
         cage.onSolidContact(extra, TOP, 1);

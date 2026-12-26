@@ -8,6 +8,7 @@ import com.openggf.graphics.SolidWireCommands;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.NullableSpawnCoordinateZeroScalarArgsRewindRecreatable;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -148,7 +149,9 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
 
         if (!com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())) {
             if (!ringCollected && prizeCounter != null && prizeCounter.length > 0) prizeCounter[0] = recipientNativeSlot >= 0 ? (prizeCounter[0] - 1) & 0xFFFF : prizeCounter[0] - 1;
-            ringCollected = true; setDestroyed(true); return;
+            ringCollected = true;
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
         }
 
         // Store frame counter for animation in render
@@ -219,7 +222,7 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
         RingManager ringManager = services().ringManager();
         if (ringManager == null || sparkleStartVIntRunCount < 0) {
             // No sparkle available, destroy immediately
-            setDestroyed(true);
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
 
@@ -228,7 +231,7 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
 
         if (sparkleFrameCount <= 0) {
             // No sparkle animation, destroy immediately
-            setDestroyed(true);
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
 
@@ -239,7 +242,7 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
         int sparkleFrameOffset = elapsed / frameDelay;
         if (sparkleFrameOffset >= sparkleFrameCount) {
             // Sparkle animation complete, destroy the ring
-            setDestroyed(true);
+            ObjectLifetimeOps.expireDynamic(this);
         }
     }
 
