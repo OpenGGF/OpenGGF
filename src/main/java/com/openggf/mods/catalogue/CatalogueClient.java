@@ -10,11 +10,17 @@ import com.openggf.mods.RepositoryScanFailure;
 import com.openggf.mods.VersionRange;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.mods.marketplace.ModShelf.Failure;
+import com.openggf.mods.marketplace.ModShelf.ShelfException;
+import com.openggf.mods.marketplace.ModShelf.Transfer;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.image.PixelImage;
 
+import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InterruptedIOException;
+import java.net.SocketTimeoutException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -25,6 +31,7 @@ import java.security.spec.X509EncodedKeySpec;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -32,6 +39,9 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
 
 /**
  * A single pinned, opt-in catalogue. Only scanInstalled runs at boot, entirely offline.
@@ -51,6 +61,7 @@ public final class CatalogueClient {
     private final Clock clock;
     private final Set<String> reserved;
     private final boolean manual;
+    private final CatalogueDevice device;
 
     public record Installed(Release current, Release previous) {
         public boolean updateAvailable(Release release) { return CatalogueStore.newer(release, current); }
@@ -109,10 +120,16 @@ public final class CatalogueClient {
 
     CatalogueClient(Path state, CatalogueSource source, CatalogueVerifier verifier, Clock clock,
                     Set<String> reserved, boolean manual) {
+        this(state, source, verifier, clock, reserved, manual, CatalogueDevice.current());
+    }
+
+    CatalogueClient(Path state, CatalogueSource source, CatalogueVerifier verifier, Clock clock,
+                    Set<String> reserved, boolean manual, CatalogueDevice device) {
+        this.device = device;
         this.state = state;
         this.source = source;
         this.verifier = verifier;
-        this.store = new CatalogueStore(state, verifier);
+        this.store = new CatalogueStore(state, verifier, device);
         this.cache = new PreviewCache(state);
         this.clock = clock;
         this.reserved = Set.copyOf(reserved);
@@ -159,16 +176,28 @@ public final class CatalogueClient {
         public Shelf load() throws IOException {
             CatalogueFiles.directory(state);
             try {
-                byte[] bytes = source.read(CatalogueVerifier.INDEX, ModCatalogue.MAX_BYTES);
-                byte[] signature = source.read(CatalogueVerifier.SIGNATURE, 64);
-                checkCancelled();
-                if (downloading.getAndSet(false)) accepted = verifier.accept(bytes, signature, clock.instant());
+                Fetched list = fetch();
+                if (downloading.getAndSet(false)) accepted = accept(list);
             } catch (IOException failure) {
                 checkCancelled();
                 LOG.log(Level.FINE, "Catalogue refresh failed, checking the signed cache", failure);
             }
             return shelf(accepted == null);
         }
+    }
+
+    record Fetched(byte[] bytes, byte[] signature) { }
+
+    Fetched fetch() throws IOException {
+        byte[] bytes = source.read(CatalogueVerifier.INDEX, ModCatalogue.MAX_BYTES);
+        byte[] signature = source.read(CatalogueVerifier.SIGNATURE, 64);
+        checkCancelled();
+        return new Fetched(bytes, signature);
+    }
+
+    ModCatalogue accept(Fetched list) throws IOException {
+        CatalogueFiles.directory(state);
+        return verifier.accept(list.bytes(), list.signature(), clock.instant());
     }
 
     public Shelf shelf(boolean offline) throws IOException {
@@ -184,7 +213,10 @@ public final class CatalogueClient {
 
     private ModCatalogue listed(Screenshot shot) throws IOException {
         var index = verifier.cached().index();
-        if (index.listings().stream().noneMatch(listing -> listing.screenshots().contains(shot)))
+        if (index.listings().stream().noneMatch(listing -> listing.screenshots().contains(shot))
+                && index.official().stream().noneMatch(item -> item.cover().equals(shot))
+                && store.check(reserved).stream().noneMatch(item -> item.official() != null
+                        && item.official().cover().equals(shot)))
             throw new IOException("Preview is no longer listed");
         return index;
     }
@@ -225,39 +257,182 @@ public final class CatalogueClient {
     private CatalogueVerifier.Receipt current(Release release) throws IOException {
         CatalogueFiles.requireSafePath(state);
         var accepted = verifier.cached();
-        if (expired(accepted.index()) || !accepted.index().releases().contains(release) || !compatible(release)
-                || reserved.contains(release.id()))
-            throw new IOException("Release is no longer eligible");
+        var list = accepted.index();
+        if (list.revokedSha256().contains(release.sha256()))
+            throw new ShelfException(Failure.WITHDRAWN, "Release was withdrawn");
+        if (expired(list)) throw new ShelfException(Failure.LIST_EXPIRED, "Catalogue has expired");
+        if (!list.releases().contains(release)) throw new ShelfException(Failure.CHANGED, "Release is no longer listed");
+        requireSupported(list, release);
         return accepted;
+    }
+
+    private void requireSupported(ModCatalogue list, Release release) throws IOException {
+        if (!device.runs(list, release) || reserved.contains(release.id()))
+            throw new ShelfException(Failure.NOT_SUPPORTED, "Release cannot run here");
     }
 
     /** The exact version shown in the confirmation must still match when committing. */
     public void install(Release release, Release expected) throws IOException {
+        install(release, expected, new Transfer());
+    }
+
+    void install(Release release, Release expected, Transfer transfer) throws IOException {
         current(release);
         checkDestination(release, expected);
+        requireSpace(release.size());
         Path pending = Files.createTempFile(state, ".download-", ".tmp");
         try {
-            try (var in = source.open("packages/" + release.fileName(), release.size());
+            try (var in = network(source, "packages/" + release.fileName(), release.size());
                  var out = Files.newOutputStream(pending, LinkOption.NOFOLLOW_LINKS)) {
-                CatalogueFiles.copyPackage(in, out, release);
+                CatalogueFiles.copyPackage(in, out, release, transfer);
             }
-            CatalogueStore.validate(pending, release, CataloguePack.Check.INSTALL);
-            verifier.locked(() -> {
-                checkCancelled();
-                checkDestination(release, expected);
-                store.publish(pending, release, expected, current(release));
-                return null;
-            });
+            publish(pending, release, expected, null, transfer);
+        } catch (ShelfException | InterruptedIOException known) {
+            throw known;
+        } catch (IOException failure) {
+            requireSpace(0);
+            throw failure;
         } finally {
             Files.deleteIfExists(pending);
         }
     }
 
+    /** @param proof the list which came with a local file, or null to require the current one */
+    private void publish(Path pending, Release release, Release expected, CatalogueVerifier.Receipt proof,
+                         Transfer transfer) throws IOException {
+        try {
+            CatalogueStore.validate(pending, release, CataloguePack.Check.INSTALL, verifier.official());
+        } catch (IOException invalid) {
+            throw new ShelfException(Failure.BAD_DOWNLOAD, invalid.getMessage(), 0, invalid);
+        }
+        verifier.locked(() -> {
+            checkCancelled();
+            checkDestination(release, expected);
+            var receipt = proof == null ? current(release) : proof;
+            var floor = verifier.cached().index();
+            if (floor.revokedSha256().contains(release.sha256()))
+                throw new ShelfException(Failure.WITHDRAWN, "Release was withdrawn");
+            transfer.commit();
+            store.publish(pending, release, expected, receipt, floor);
+            return null;
+        });
+    }
+
+    /**
+     * An official download saved as a file: a ZIP holding the signed list, one package and its cover,
+     * under the names the feed uses. It needs no connection, and its list may have expired.
+     */
+    void importFile(Path file, Transfer transfer) throws IOException {
+        try (var zip = new ZipFile(file.toFile())) {
+            var names = zip.stream().map(ZipEntry::getName).limit(5).toList();
+            CatalogueVerifier.Receipt proof;
+            Release release;
+            byte[] cover;
+            try {
+                proof = verifier.imported(read(zip, CatalogueVerifier.INDEX, ModCatalogue.MAX_BYTES),
+                        read(zip, CatalogueVerifier.SIGNATURE, 64));
+                release = proof.index().releases().stream().filter(item -> names.contains("packages/" + item.fileName()))
+                        .findFirst().orElseThrow(() -> new IOException("Package is not in its signed list"));
+                Screenshot picture = proof.index().official(release).cover();
+                cover = read(zip, "previews/" + picture.fileName(), picture.size());
+                CatalogueFiles.image(cover, picture);
+                if (names.size() != 4) throw new IOException("Unexpected files in the download");
+            } catch (IOException invalid) {
+                throw new ShelfException(Failure.NOT_OFFICIAL, "Not an official download", 0, invalid);
+            }
+            CatalogueFiles.directory(state);
+            verifier.adopt(proof);
+            if (verifier.cached().index().revokedSha256().contains(release.sha256()))
+                throw new ShelfException(Failure.WITHDRAWN, "Release was withdrawn");
+            requireSupported(proof.index(), release);
+            Installed installed = store.installed().get(release.id());
+            Release expected = installed == null ? null : installed.current;
+            checkDestination(release, expected);
+            requireSpace(release.size());
+            Path pending = Files.createTempFile(state, ".import-", ".tmp");
+            try {
+                try (var in = zip.getInputStream(zip.getEntry("packages/" + release.fileName()));
+                     var out = Files.newOutputStream(pending, LinkOption.NOFOLLOW_LINKS)) {
+                    CatalogueFiles.copyPackage(in, out, release, transfer);
+                }
+                publish(pending, release, expected, proof, transfer);
+            } finally {
+                Files.deleteIfExists(pending);
+            }
+            verifier.locked(() -> {
+                cache.store(proof.index().official(release).cover(), cover);
+                return null;
+            });
+        } catch (ZipException invalid) {
+            throw new ShelfException(Failure.NOT_OFFICIAL, "Not an official download", 0, invalid);
+        }
+    }
+
+    private static byte[] read(ZipFile zip, String name, int limit) throws IOException {
+        ZipEntry entry = zip.getEntry(name);
+        if (entry == null) throw new IOException("Missing " + name);
+        try (var in = zip.getInputStream(entry)) {
+            byte[] bytes = in.readNBytes(limit + 1);
+            if (bytes.length > limit) throw new IOException("Oversized " + name);
+            return bytes;
+        }
+    }
+
+    /** Keeps a dropped connection apart from a full disk. */
+    private static InputStream network(CatalogueSource source, String name, long size) throws IOException {
+        InputStream body;
+        try {
+            body = source.open(name, size);
+        } catch (IOException failure) {
+            throw offline(failure);
+        }
+        return new FilterInputStream(body) {
+            @Override public int read() throws IOException {
+                try { return super.read(); } catch (IOException failure) { throw offline(failure); }
+            }
+            @Override public int read(byte[] bytes, int offset, int length) throws IOException {
+                try { return super.read(bytes, offset, length); } catch (IOException failure) { throw offline(failure); }
+            }
+        };
+    }
+
+    private static IOException offline(IOException failure) {
+        boolean cancelled = failure instanceof InterruptedIOException && !(failure instanceof SocketTimeoutException);
+        return cancelled || failure instanceof ShelfException ? failure
+                : new ShelfException(Failure.OFFLINE, "Download failed", 0, failure);
+    }
+
+    private void requireSpace(long bytes) throws ShelfException {
+        // Leave room for the receipt and the installed list as well.
+        long missing = bytes + (1 << 20) - state.toFile().getUsableSpace();
+        if (missing > 0) throw new ShelfException(Failure.NOT_ENOUGH_SPACE, "Not enough space", missing, null);
+    }
+
+    CatalogueDevice device() { return device; }
+
+    boolean updates(Release next, Release current) { return store.updates(next, current); }
+
+    /** Installed copies with the result of this boot's checks. */
+    List<CatalogueStore.Checked> check() throws IOException {
+        CatalogueFiles.requireSafePath(state);
+        if (Files.notExists(state, LinkOption.NOFOLLOW_LINKS)) return List.of();
+        return verifier.locked(() -> store.check(reserved));
+    }
+
+    /** IDs which belong to a built-in mod or one the player added. Those are never replaced. */
+    Set<String> claimed() {
+        var ids = new HashSet<>(reserved);
+        for (var entry : manualEntries())
+            if (entry instanceof ModDescriptor descriptor) ids.add(descriptor.manifest().id());
+        return ids;
+    }
+
     private void checkDestination(Release release, Release expected) throws IOException {
         var installed = store.installed();
         var old = installed.get(release.id());
-        if (old == null ? expected != null : !old.current.equals(expected) || !old.updateAvailable(release))
-            throw new IOException("Not a new installation or update");
+        boolean repair = old != null && verifier.official() && old.current.equals(release);
+        if (old == null ? expected != null : !old.current.equals(expected) || !repair && !store.updates(release, old.current))
+            throw new ShelfException(Failure.CHANGED, "Not a new installation or update");
         checkRepository(release, installed);
     }
 
@@ -279,7 +454,7 @@ public final class CatalogueClient {
         for (Installed item : installed.values())
             if (!item.current.id().equals(release.id())) bytes += item.current.size();
         for (var file : files) {
-            if (conflict(file, release.id())) throw new IOException("Manual mod conflict");
+            if (conflict(file, release.id())) throw new ShelfException(Failure.NOT_SUPPORTED, "Manual mod conflict");
             var info = Files.readAttributes(file.sourcePath(), BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
             if (info.isRegularFile()) bytes += info.size();
         }
@@ -291,7 +466,8 @@ public final class CatalogueClient {
         CatalogueFiles.requireSafePath(state);
         verifier.locked(() -> {
             var index = verifier.cached().index();
-            if (expired(index) || reserved.contains(expected.id()) || !compatible(previous))
+            // Going back to our own signed code needs no fresh list, so it works offline.
+            if (!verifier.official() && expired(index) || reserved.contains(expected.id()) || !compatible(previous))
                 throw new IOException("Rollback unavailable");
             checkRepository(previous, store.installed());
             store.rollback(expected, previous, index);

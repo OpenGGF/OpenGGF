@@ -58,17 +58,23 @@ public final class CataloguePack {
     record Validated(Release release, ModManifest manifest) { }
 
     static Validated validate(PackedModAssetRoot assets, Check check) throws IOException {
+        return validate(assets, check, null);
+    }
+
+    /** @param official the signed kind when the package may contain code, otherwise null */
+    static Validated validate(PackedModAssetRoot assets, Check check, Kind official) throws IOException {
         try {
             ModManifest manifest = new ModManifestParser(LIMITS).parse(
                     assets.readBounded(MANIFEST_PATH, LIMITS.maxMetadataBytes()));
-            if (manifest.type() != ModType.PATCH || manifest.entrypoint() != null
+            if (manifest.type() != ModType.PATCH || official == null && manifest.entrypoint() != null
                     || manifest.insertAfter() != null || !manifest.dependencies().isEmpty())
-                throw new IOException("Catalogue packs must be self-contained data-only patches");
+                throw new IOException(official == null ? "Catalogue packs must be self-contained data-only patches"
+                        : "Official mods must be self-contained patches");
 
             var allowed = new HashSet<>(Set.of(MANIFEST_PATH, "LICENSE", "README.md"));
-            Kind kind = inventory(assets, manifest, allowed);
+            Kind kind = official == null ? inventory(assets, manifest, allowed) : official;
             Set<String> entries = Set.copyOf(assets.validatedEntryNames());
-            for (String entry : entries) {
+            for (String entry : official == null ? entries : Set.<String>of()) {
                 // Validation below reads translations and rejects a pack with any finding.
                 if (!allowed.contains(entry) && !ModMessageCatalog.isDocument(entry)) throw new IOException("Unexpected catalogue package entry " + entry);
             }
@@ -97,7 +103,8 @@ public final class CataloguePack {
                 for (String path : manifest.artOverrides().values())
                     BakedSheetReader.read(assets.readBounded(path, LIMITS.maxAssetBytes()), LIMITS);
                 for (var track : checked.declaredTracks())
-                    ModAudioAssetValidation.decodeAndValidate(track, assets.readBounded(track.assetPath(), LIMITS.maxAssetBytes()), LIMITS);
+                    // Only our own mods may use sound-driver songs. The engine checks those when it loads them.
+                    if (!track.isSmpsPackage()) ModAudioAssetValidation.decodeAndValidate(track, assets.readBounded(track.assetPath(), LIMITS.maxAssetBytes()), LIMITS);
                 for (var sfx : checked.declaredSfx())
                     ModAudioAssetValidation.decodeAndValidate(sfx, assets.readBounded(sfx.assetPath(), LIMITS.maxAssetBytes()), LIMITS);
             }
