@@ -1,0 +1,231 @@
+package com.openggf.game.soniccd.objects.common;
+
+import com.openggf.game.GameServices;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdPeriod;
+import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.level.CdStageLoader;
+import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
+import com.openggf.game.soniccd.objects.ppz.PpzObjectArt;
+import com.openggf.game.soniccd.objects.shared.SharedObjectArt;
+import com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
+import com.openggf.tests.HeadlessTestRunner;
+import com.openggf.tools.HeadlessGameBoot;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+/**
+ * The goal post, the robot generator and other objects that several zones place draw art that arrives after the
+ * level-start lists: with PLC 2 at the title card's end (Level/_Objects/Title Card/Main.asm:145-148) or with the
+ * list of the camera's section (Level/Section Art Load.asm:7-48). Every stage of the USA disc.
+ */
+class TestCdSectionArt {
+    /** MapSpr_GoalSignpost frame of the goal post: move.b #5,oMapFrame(a0) (Level End/Main.asm:618). */
+    private static final int GOAL_FRAME = 5;
+    private static final int SPRING_ID = 0x0A;
+
+    /** The disc holds one picture of each of these, so every stage that places the object must draw the same one. */
+    @Test
+    void everyPlacedObjectDrawsTheOnePictureTheDiscHasOfIt() throws Exception {
+        var pictures = new TreeMap<String, Map<String, Set<String>>>();
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
+            var loader = new CdStageLoader(disc);
+            for (var payload : CdStagePayload.values()) {
+                var image = loader.readStage(payload);
+                var level = loader.load(payload, image, 0, false);
+                var art = new CdObjectArtProvider(() -> level, () -> image);
+                art.loadArtForZone(0);
+                for (var spawn : level.getObjects()) placed(art, payload, spawn, level.subtype2(spawn), pictures);
+            }
+        }
+        var wrong = new ArrayList<String>();
+        pictures.forEach((object, byPicture) -> {
+            if (byPicture.size() != 1 || byPicture.keySet().iterator().next().isBlank()) wrong.add(object + " " + byPicture);
+        });
+        assertEquals(List.of(), wrong, "object {picture: stages}");
+        assertEquals(List.of("diagonal spring", "floating block", "generator past", "generator present", "goal post",
+                "horizontal door splash", "sideways spring", "spikes", "spring"), List.copyOf(pictures.keySet()), "the objects this disc places");
+    }
+
+    /**
+     * Stardust Speedway act 1 present loads the generator and the goal post to the same tiles, $75C0, in sections 0
+     * and 1 (r7/gfx_lists_1a.asm:60, 76). The live objects draw their own picture in both directions across the change
+     * and after a rewind across it. The main loop chooses the section (common/main.asm:450), so a camera that moves
+     * without a game step, as an interpolated picture's does, changes no art.
+     */
+    @Test
+    void theLevelLoopChoosesTheSectionAndRewindRestoresIt() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
+            var payload = CdStagePayload.R71A;
+            boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
+            var sonic = (com.openggf.sprites.playable.AbstractPlayableSprite) GameServices.camera().getFocusedSprite();
+            var runner = new HeadlessTestRunner(sonic);
+            for (int i = 0; i < 240 && ((CdLevel) GameServices.level().getCurrentLevel()).flags().ctrlLocked; i++) runner.stepIdleFrames(1);
+            var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+
+            String generator = drawnNear(runner, sonic, "robotGeneratorId");
+            assertEquals(picture(stageArt(disc, CdStagePayload.R61A).getSheet(CommonObjectArt.ROBOT_GENERATOR), 2), generator,
+                    "the generator as Wacky Workbench draws it, which has no sections");
+            var atGenerator = rewind.capture();
+            String goal = drawnNear(runner, sonic, "goalPostId");
+            var atGoal = rewind.capture();
+            assertEquals(picture(stageArt(disc, CdStagePayload.R61A).getSheet(CommonObjectArt.GOAL_POST), GOAL_FRAME), goal,
+                    "the goal post as Wacky Workbench draws it");
+
+            GameServices.camera().setX((short) 0);
+            assertEquals(goal, drawn("goalPostId"), "the camera moved, but the level loop has not run");
+            assertEquals(generator, drawnNear(runner, sonic, "robotGeneratorId"), "back across the boundary");
+
+            rewind.restore(atGoal);
+            assertEquals(goal, drawn("goalPostId"), "rewound to the goal post's section");
+            rewind.restore(atGenerator);
+            assertEquals(generator, drawn("robotGeneratorId"), "rewound to the generator's section");
+            assertEquals(goal, drawnNear(runner, sonic, "goalPostId"), "forward again after the rewind");
+        }
+    }
+
+    /**
+     * Palmtree Panic act 2 Past places swings in sections 2 and 4. PLC_Section4 does not list the swing's art, so the
+     * later ones draw what the earlier section loaded (Level/Palmtree Panic/Graphics Lists (Act 2 Past).asm:116-189).
+     */
+    @Test
+    void aSectionKeepsTheArtItsOwnListLeavesOut() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
+            var art = stageArt(disc, CdStagePayload.R12B);
+            var pictures = new TreeSet<String>();
+            for (int x : new int[] {6808, 7688, 7928}) {
+                String key = PpzObjectArt.key(art, PpzObjectArt.PPZ_SWING, art.objectTileId(PpzObjectArt.TILE_ID_SWING, 0), x - 0xA0);
+                pictures.add(picture(art.getSheet(key), 0));
+            }
+            assertEquals(1, pictures.size(), "one swing picture in every section");
+            assertFalse(pictures.getFirst().isEmpty(), "the swing is visible");
+        }
+    }
+
+    private static CdObjectArtProvider stageArt(CdDiscDataSource disc, CdStagePayload payload) throws Exception {
+        var loader = new CdStageLoader(disc);
+        var image = loader.readStage(payload);
+        var level = loader.load(payload, image, 0, false);
+        var art = new CdObjectArtProvider(() -> level, () -> image);
+        art.loadArtForZone(0);
+        return art;
+    }
+
+    private static String drawnNear(HeadlessTestRunner runner, com.openggf.sprites.playable.AbstractPlayableSprite sonic, String idColumn) {
+        var spawn = GameServices.level().getCurrentLevel().getObjects().stream()
+                .filter(s -> s.objectId() == art().entry().offset(idColumn)).findFirst().orElseThrow();
+        sonic.setCentreX((short) (spawn.x() - 0x60));
+        sonic.setCentreY((short) (spawn.y() - 0x30));
+        sonic.setXSpeed((short) 0);
+        sonic.setYSpeed((short) 0);
+        sonic.setGSpeed((short) 0);
+        GameServices.camera().updatePosition(true);
+        GameServices.level().getObjectManager().reset(GameServices.camera().getX());
+        runner.stepIdleFrames(2);
+        return drawn(idColumn);
+    }
+
+    /** The picture the live object asks the renderer for, from the object's own drawing call. */
+    private static String drawn(String idColumn) {
+        var art = art();
+        var pictures = new TreeSet<String>();
+        for (var object : GameServices.level().getObjectManager().getActiveObjects()) {
+            if (object.isDestroyed() || object.getSpawn() == null || object.getSpawn().objectId() != art.entry().offset(idColumn)) continue;
+            var captured = SpriteFrameCaptureInternalAccess.capture(() -> object.appendRenderCommands(new ArrayList<>()));
+            for (var call : captured.calls()) {
+                if (!(call instanceof SpriteFrameCaptureInternalAccess.FrameCall frame)) continue;
+                String key = art.getRendererKeys().stream().filter(k -> art.getRenderer(k) == frame.renderer()).findFirst().orElseThrow();
+                pictures.add(picture(art.getSheet(key), frame.frameIndex()));
+            }
+        }
+        assertEquals(1, pictures.size(), idColumn + " pictures");
+        assertFalse(pictures.getFirst().isEmpty(), idColumn + " draws visible pixels");
+        return pictures.getFirst();
+    }
+
+    private static CdObjectArtProvider art() {
+        return GameServices.module().getGameService(CdObjectArtProvider.class);
+    }
+
+    private static void placed(CdObjectArtProvider art, CdStagePayload payload, ObjectSpawn spawn, int subtype2,
+                               Map<String, Map<String, Set<String>>> pictures) {
+        var entry = art.entry();
+        int id = spawn.objectId();
+        boolean past = payload.stage().period() == CdPeriod.PAST;
+        String object, key;
+        int frame = 0;
+        if (id == entry.offset("goalPostId") && payload.stage().actNumber() < 3) {        // act 3 draws none
+            object = "goal post";
+            key = CommonObjectArt.GOAL_POST;
+            frame = GOAL_FRAME;
+        } else if (id == entry.offset("robotGeneratorId")) {
+            object = past ? "generator past" : "generator present";
+            key = CommonObjectArt.ROBOT_GENERATOR;
+            frame = past ? 3 : 2;                                                          // Robot Generator/Main.asm:69-79
+        } else if (id == entry.offset("spikesId") && entry.hasSpikes()) {
+            object = "spikes";
+            key = CdObjectArtProvider.spikesKey(art.objectTileId(CdObjectArtProvider.TILE_ID_SPIKES, subtype2));
+        } else if (id == entry.offset("floatBlockId") && entry.offset("floatBlockMappings") >= 0) {
+            object = "floating block";
+            key = CommonObjectArt.floatBlockKey(art.objectTileId(CommonObjectArt.TILE_ID_FLOAT_BLOCK, subtype2));
+            frame = 5;                                                                     // Floating Block/Main.asm:48
+        } else if (id == SPRING_ID && (spawn.subtype() & 4) != 0) {                         // Spring/Main.asm:190-200
+            object = "sideways spring";
+            key = CdObjectArtProvider.SPRING_SIDE;
+        } else if (id == SPRING_ID && (spawn.subtype() & 8) != 0) {
+            object = "diagonal spring";
+            key = CdObjectArtProvider.diagonalSpringKey(art.objectTileId(CdObjectArtProvider.TILE_ID_DIAGONAL_SPRING, subtype2));
+        } else if (id == SPRING_ID) {
+            object = "spring";
+            key = CdObjectArtProvider.SPRING_UP;
+        } else if (id == SharedObjectCatalogue.offset(payload, "hDoorId") && spawn.subtype() == 0) {
+            object = "horizontal door splash";                                              // objects/r1/h_door.asm:29-36
+            key = SharedObjectArt.H_DOOR_SPLASH + art.objectTileId(0xD, subtype2);
+        } else {
+            return;
+        }
+        for (int cameraX = Math.max(0, spawn.x() - 320); cameraX <= spawn.x(); cameraX += 32) {
+            art.chooseSection(cameraX);
+            pictures.computeIfAbsent(object, o -> new LinkedHashMap<>())
+                    .computeIfAbsent(picture(art.getSheet(art.sectionKey(key)), frame), p -> new TreeSet<>())
+                    .add(payload.name());
+        }
+    }
+
+    /** The colour indices a frame draws, piece by piece, and nothing for a frame with no visible pixel. */
+    private static String picture(ObjectSpriteSheet sheet, int frame) {
+        if (sheet == null) return "no sheet";
+        var bytes = new java.io.ByteArrayOutputStream();
+        boolean visible = false;
+        for (var piece : sheet.getFrame(frame).pieces()) {
+            for (int t = 0; t < piece.widthTiles() * piece.heightTiles(); t++) {
+                var pattern = sheet.getPatterns()[piece.tileIndex() + t];
+                for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
+                    int color = pattern.getPixel(x, y) & 15;
+                    visible |= color != 0;
+                    bytes.write(color);
+                }
+            }
+        }
+        return visible ? Integer.toHexString(Arrays.hashCode(bytes.toByteArray())) : "";
+    }
+}
