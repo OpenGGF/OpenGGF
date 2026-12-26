@@ -580,6 +580,10 @@ public final class ServerBrowserView {
             focus = Focus.CREATE;
         }
         totalPages = result.totalPages();
+        if (page > Math.max(0, totalPages - 1)) {
+            changePage(-page + Math.max(0, totalPages - 1), clockMillis.getAsLong());
+            return;
+        }
         if (!ownerReport) {
             loadingStatus = false;
             problemStatus = selectedRoomClosed;

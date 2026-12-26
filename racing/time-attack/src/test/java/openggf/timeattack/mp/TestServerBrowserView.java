@@ -431,4 +431,27 @@ class TestServerBrowserView {
         assertEquals(List.of(0, 1), directory.requestedPages);
         assertFalse(cues.contains(MenuCue.ERROR));
     }
+
+    @Test
+    void disappearingLastPageFetchesTheRemainingRooms() {
+        Directory directory = new Directory(List.of(room("back")));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(room("a")), 0, 2)));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(), 1, 1)));
+        var now = new java.util.concurrent.atomic.AtomicLong(100);
+        ServerBrowserView view = new ServerBrowserView(directory, "s2", actions, cues::add, now::get);
+        input.idle(view::update);
+        input.tapRight(view::update);
+        now.set(2100);
+        input.idle(view::update);
+        input.idle(view::update);
+        now.set(4100);
+        input.idle(view::update);
+        input.idle(view::update);
+        assertEquals(0, directory.requestedPages.getLast());
+        RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
+        view.draw(canvas);
+        assertTrue(canvas.shows("1 of 1"), canvas.joined());
+    }
 }
