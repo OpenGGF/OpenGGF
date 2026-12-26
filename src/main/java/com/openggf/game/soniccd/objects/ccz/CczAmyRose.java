@@ -189,7 +189,7 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
             if (table < 0) return;
             introAnimator = new CczMetalSonic.IntroAnimator(provider.image(), table);
         }
-        introAnimator.step(anim, statusFlip);
+        introAnimator.step(anim, statusFlip, spriteFlip);
         mapFrame = introAnimator.mapFrame;
         spriteFlip = introAnimator.spriteFlip;
     }
@@ -201,7 +201,8 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        drawSheet(CczObjectArt.AMY, mapFrame);
+        // AmyRoseObject (objects/r3/intro.asm:248-293) also draws during routine zero.
+        if (tileWord != 0) drawInitializedSheet(CczObjectArt.AMY, mapFrame);
     }
 
     public int xVelocity() { return xVel; }

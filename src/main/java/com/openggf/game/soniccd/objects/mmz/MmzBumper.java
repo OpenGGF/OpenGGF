@@ -142,7 +142,8 @@ public final class MmzBumper extends MmzObject implements TouchResponseProvider,
         sprite.setXSpeed((short) ((cos * -0x700) >> 8));
         sprite.setYSpeed((short) ((sin * -0x700) >> 8));
         sprite.setAir(true);                                               // bset #1,obj.flags(a1)
-        sprite.setPushing(false);                                          // bclr #4 / #5,obj.flags(a1)
+        sprite.setRollingJump(false);                                      // bclr #4,obj.flags(a1)
+        sprite.setPushing(false);                                          // bclr #5,obj.flags(a1)
         sprite.setJumping(false);                                          // clr.b obj.var_3c(a1)
     }
 

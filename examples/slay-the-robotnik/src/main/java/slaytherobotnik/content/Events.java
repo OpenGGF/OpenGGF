@@ -38,7 +38,7 @@ public final class Events {
                             String relic = ctx.run().takeRelicFromPool(ctx.run().rollRelicTier(ctx.rng()));
                             ctx.page(Msg.of("event.giant_ring.jumping"));
                             ctx.illustrate(relic == null ? "jump" : "jump:" + relic, () -> {
-                                ctx.run().loseHp(8);
+                                if (!ctx.payHp(8)) return;
                                 if (relic != null) {
                                     ctx.obtainRelic(relic);
                                     ctx.page(Msg.of("event.giant_ring.result_relic",
@@ -541,7 +541,7 @@ public final class Events {
             case 4 -> ctx.removeCards(1, () -> ctx.page(Msg.of("event.slot_machine.result.knuckles"), ctx.leave()));
             default -> {
                 int damage = Math.max(1, run.maxHp() / 10);
-                run.loseHp(damage);
+                if (!ctx.payHp(damage)) return;
                 ctx.page(Msg.of("event.slot_machine.result.bar", "amount", damage), ctx.leave());
             }
         }
@@ -566,7 +566,7 @@ public final class Events {
                         Msg.of("event.take_damage", "amount", damage), () -> {
                             ctx.page(Msg.of("event.emerald_altar.smashing"));
                             ctx.illustrate("smash:" + damage, () -> {
-                                ctx.run().loseHp(damage);
+                                if (!ctx.payHp(damage)) return;
                                 ctx.page(Msg.of("event.emerald_altar.smash_done"), ctx.leave());
                             });
                         }),
@@ -590,7 +590,7 @@ public final class Events {
     private static void readTablet(EventContext ctx, int tablet, int hp, Runnable then) {
         ctx.page(Msg.of("event.echidna_tablets.reading"));
         ctx.illustrate("read:" + tablet + ":" + hp, () -> {
-            ctx.run().loseHp(hp);
+            if (!ctx.payHp(hp)) return;
             then.run();
         });
     }
@@ -602,7 +602,7 @@ public final class Events {
                                 "relic", Msg.of(TextKeys.relicName(Relics.ANCIENT_TABLET))), () -> {
                             ctx.page(Msg.of("event.echidna_tablets.taking"));
                             ctx.illustrate("take:10", () -> {
-                                ctx.run().loseHp(10);
+                                if (!ctx.payHp(10)) return;
                                 ctx.obtainRelic(Relics.ANCIENT_TABLET);
                                 ctx.page(Msg.of("event.echidna_tablets.taken"), ctx.leave());
                             });
@@ -611,7 +611,7 @@ public final class Events {
                         Msg.of("event.lose_hp", "amount", 3), () -> {
                             ctx.page(Msg.of("event.echidna_tablets.stopping"));
                             ctx.illustrate("stop:3", () -> {
-                                ctx.run().loseHp(3);
+                                if (!ctx.payHp(3)) return;
                                 ctx.page(Msg.of("event.echidna_tablets.stopped"), ctx.leave());
                             });
                         }));
@@ -709,11 +709,7 @@ public final class Events {
                             boolean prize = !fatal && ctx.rng().nextInt(100) < chance;
                             ctx.page(Msg.of("event.clogged_pipe.reaching"));
                             ctx.illustrate((prize ? "prize:" : "cut:") + damage, () -> {
-                                ctx.run().loseHp(damage);
-                                if (ctx.run().dead()) {
-                                    ctx.finish();
-                                    return;
-                                }
+                                if (!ctx.payHp(damage)) return;
                                 if (prize) {
                                     String relicId = ctx.obtainRandomRelic();
                                     if (relicId == null) {

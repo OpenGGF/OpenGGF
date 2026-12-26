@@ -321,11 +321,17 @@ uses explicit scene timing. `Timing.fixed(4)` displays each entry for four ticks
 where the specified scene delay applies. `still` selects the first entry.
 Negative ticks use floor-based sampling, so seeking and replay stay deterministic.
 
+Load a character once on entry with `runner = rom.character("sonic")`.
+Keep `runner` in a `SceneSpriteSet` field. Sample the walk script in `draw`.
+
 ```java
-SceneSprite frame = AnimationSampling.frame(rings, 0, sceneTicks,
+SceneSprite frame = AnimationSampling.frame(runner, 0, sceneTicks,
         AnimationSampling.Timing.fixed(4));
 SpriteAnchors.feet(canvas, frame, centerX, floorY, SceneDraw.plain());
 ```
+
+The ring sheet above has no character scripts. For a spinning ring use
+`rings.frame(Math.floorMod(sceneTicks / 4, 4))` when the sheet is available.
 
 The full `Timing` constructor exposes a fixed delay, long-delay threshold,
 replacement delay and native-delay adjustment. Hello Scene preserves its earlier
