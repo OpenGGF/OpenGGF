@@ -208,10 +208,6 @@ public final class CdRobotGenerator extends CdObject implements ReevaluatingSoli
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (routine == 0) return;
-        var camera = services().camera();
-        String sectionKey = com.openggf.game.soniccd.objects.ppz.PpzObjectArt.key(artProvider(),
-                com.openggf.game.soniccd.objects.ppz.PpzObjectArt.PPZ_GENERATOR, tileWord,
-                camera == null ? 0 : camera.getX());
-        drawFrame(sectionKey == null ? CommonObjectArt.ROBOT_GENERATOR : sectionKey, mapFrame, hFlip(), vFlip());
+        drawFrame(CommonObjectArt.ROBOT_GENERATOR, mapFrame, hFlip(), vFlip());
     }
 }

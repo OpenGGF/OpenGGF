@@ -36,16 +36,25 @@ public final class CdGoalPost extends CdObject implements ObjectVisualFacing.Non
         if (routine == 2) main(player);
     }
 
+    /**
+     * The list the goal post queues for its own art, or -1 where the stage's lists hold it:
+     * {@code cmpi.w #$201,zoneAct; cmpi.b #TIME_PRESENT,timeZone; moveq #$13,d0; jmp LoadPLC}
+     * (Level End/Main.asm:595-606).
+     */
+    static int ownPlc(int zone, int act, int timeZone) {
+        return zone == 2 && act == 1 && timeZone == 1 ? TTZ2_PLC : -1;
+    }
+
     /** ObjGoalPost_Init (Level End/Main.asm:594-620); false while it waits for PLC $13. */
     private boolean init(int vIntRunCount) {
-        // cmpi.w #$201,zoneAct; cmpi.b #TIME_PRESENT,timeZone (Level End/Main.asm:595-598).
-        if (zone() == 2 && act() == 1 && timeZone() == 1) {
+        int ownPlc = ownPlc(zone(), act(), timeZone());
+        if (ownPlc >= 0) {
             var level = cdLevel();
             CdObjectArtProvider provider = artProvider();
             if (!plcQueued && level != null && provider != null) {
                 plcQueued = true;
                         int batch = flags().scrollLock ? CdPlcQueue.FAST_BATCH : CdPlcQueue.SLOW_BATCH;
-                plcDrain = CdPlcQueue.framesToDrain(provider.image(), level.payload(), TTZ2_PLC, batch);
+                plcDrain = CdPlcQueue.framesToDrain(provider.image(), level.payload(), ownPlc, batch);
                 return false;
             }
             if (--plcDrain > 0) return false;
