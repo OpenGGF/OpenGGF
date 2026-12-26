@@ -40,6 +40,7 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Sitar Hero** lets either player bend a shared part and lets a guest retry from pause.
 - **Super Sonic Bros** keeps unreadable records safe and counts last-second falls before settling timed matches. A disconnected controller no longer traps you in the menu.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
 - **A mod that fails during play now says so.** When a mod's code fails and the
