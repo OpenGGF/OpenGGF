@@ -69,6 +69,12 @@ public final class Fishing {
         FishTable table = section.table();
         Item item = game.item(id);
         boolean kept = game.inventory.add(item, 1) == 0;
+        // This catch never bites again once recorded. Keep both the shell and the hat obtainable.
+        if (RED_CHOPPER.equals(id) && !game.flags.contains(RED_CHOPPER_CAUGHT)
+                && (!kept || !game.inventory.fits(game.item(HAT), 1))) {
+            if (kept) game.inventory.remove(id, 1);
+            return new Landed(id, starpost.core.Msg.text(m, "shop.no_room", "NO ROOM."), false, false);
+        }
         section.record(id);
         FishDef def = table.get(id);
         if (def == null) {

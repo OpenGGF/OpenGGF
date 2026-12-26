@@ -311,6 +311,24 @@ class FishingRulesTest {
     }
 
     @Test
+    void theRedChopperCanBiteAgainUnlessBothRewardsFit() {
+        Game game = game();
+        for (int i = 0; i < game.inventory.size(); i++) game.inventory.set(i, "fibre", 999);
+        for (int free = 0; free <= 1; free++) {
+            if (free == 1) game.inventory.clear(0);
+            assertFalse(Fishing.land(game, Fishing.RED_CHOPPER, false).kept());
+            assertFalse(Fishing.section(game).landedOnce().contains(Fishing.RED_CHOPPER));
+            assertFalse(game.flags.contains(Fishing.RED_CHOPPER_CAUGHT));
+            assertEquals(0, game.inventory.total(Fishing.RED_CHOPPER));
+        }
+        game.inventory.clear(1);
+        assertTrue(Fishing.land(game, Fishing.RED_CHOPPER, false).kept());
+        assertEquals(1, game.inventory.total(Fishing.RED_CHOPPER));
+        assertEquals(1, game.inventory.total(Fishing.HAT));
+        assertTrue(Fishing.section(game).landedOnce().contains(Fishing.RED_CHOPPER));
+    }
+
+    @Test
     void aBadnikPopsFreesAnAnimalAndTheRedChopperReturnsTheHat() {
         Game game = game();
         int population = game.population;
