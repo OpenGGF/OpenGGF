@@ -58,8 +58,15 @@ class TestServerBrowserView {
         @Override public void joinCode() { codes++; }
     }
 
+    private long nowMillis;
+
+    private void nextRefresh(ServerBrowserView view) {
+        nowMillis += 2000;
+        input.idle(view::update);
+    }
+
     private ServerBrowserView browser(Directory directory) {
-        return new ServerBrowserView(directory, "s2", actions, cues::add, () -> 0L);
+        return new ServerBrowserView(directory, "s2", actions, cues::add, () -> nowMillis);
     }
 
     private static ControlMessage.RoomSummary room(String id) {
@@ -76,6 +83,7 @@ class TestServerBrowserView {
         input.tapDown(view::update);
         input.tapDown(view::update);
         input.tapEnter(view::update);
+        nextRefresh(view);
         assertEquals(2, directory.requestedPages.size());
         assertTrue(actions.joined.isEmpty());
     }
@@ -132,6 +140,7 @@ class TestServerBrowserView {
         input.idle(view::update);
         input.tapDown(view::update);
         input.tapKey(view::update, SceneKeys.R);
+        nextRefresh(view);
         Thread transport = new Thread(() -> future.complete(new ControlMessage.RoomListResult(List.of(b, a), 0, 1)));
         transport.start();
         transport.join();
@@ -169,10 +178,12 @@ class TestServerBrowserView {
         ServerBrowserView view = browser(directory);
         input.idle(view::update);
         input.tapKey(view::update, SceneKeys.R);
+        nextRefresh(view);
         future.complete(new ControlMessage.RoomListResult(List.of(b), 0, 1));
         input.tapEnter(view::update);
         assertTrue(actions.joined.isEmpty());
         assertTrue(actions.created.isEmpty());
+        nextRefresh(view);
         assertEquals(3, directory.requestedPages.size());
     }
 
@@ -197,6 +208,7 @@ class TestServerBrowserView {
         input.tapDown(view::update); // Refresh
         input.tapEnter(view::update);
         assertEquals(List.of(MenuCue.CONFIRM, MenuCue.NAVIGATE, MenuCue.CONFIRM, MenuCue.NAVIGATE, MenuCue.NAVIGATE, MenuCue.CONFIRM), cues);
+        nextRefresh(view);
         refresh.completeExceptionally(new IllegalStateException("Offline"));
         assertEquals(MenuCue.CONFIRM, cues.getLast(), "A transport callback must not report feedback");
         input.idle(view::update);
