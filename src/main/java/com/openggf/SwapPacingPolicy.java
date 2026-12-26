@@ -14,9 +14,9 @@ final class SwapPacingPolicy {
 
     private final int serviceHz, refreshHz;
     // Two seconds retain several quantization cycles; one full second is required to decide.
-    private final long[] intervals, waits, work, lateWakes;
+    private final long[] intervals, waits, work;
     private int count, cursor, workCount, workCursor;
-    private long lateWake;
+    private long wakeMargin;
     private long lastSwap;
     private boolean started;
 
@@ -26,12 +26,10 @@ final class SwapPacingPolicy {
         intervals = new long[2 * serviceHz];
         waits = new long[intervals.length];
         work = new long[serviceHz];
-        lateWakes = new long[serviceHz];
     }
 
     void reset() {
         count = cursor = workCount = workCursor = 0;
-        lateWake = 0;
         started = false;
     }
 
@@ -52,8 +50,6 @@ final class SwapPacingPolicy {
 
     void observeWork(long nanos) {
         work[workCursor] = Math.max(0, nanos);
-        lateWakes[workCursor] = lateWake;
-        lateWake = 0;
         workCursor = (workCursor + 1) % work.length;
         workCount = Math.min(workCount + 1, work.length);
     }
@@ -65,14 +61,12 @@ final class SwapPacingPolicy {
         return largest;
     }
 
-    /** How far past its deadline the host woke from a hold; it ages out with the work sample of the next service. */
-    void observeWake(long lateNanos) { lateWake = Math.max(0, lateNanos); }
-
-    private long wakeMarginNanos() {
-        long largest = lateWake;
-        for (int i = 0; i < workCount; i++) largest = Math.max(largest, lateWakes[i]);
-        return largest;
-    }
+    /**
+     * How far past its deadline the host got back to a held picture. The largest is kept for this policy's
+     * lifetime, across {@link #reset()}: only a later wake than any before can then cost a picture, so
+     * borderline work cannot keep dropping them.
+     */
+    void observeWake(long lateNanos) { wakeMargin = Math.max(wakeMargin, lateNanos); }
 
     /** Whether the longest recent swap wait still ends before the next service. */
     boolean swapFits(long now, long nextTickDeadline) { return now + swapMarginNanos() < nextTickDeadline; }
@@ -88,7 +82,7 @@ final class SwapPacingPolicy {
         if (measurement().vrr() != VrrEngagement.ACTIVE) return now;
         long deadline = tickDeadline + workMarginNanos();
         // Never hold a service that is already late or spend the next tick's input/audio budget.
-        return now < deadline && swapFits(deadline + wakeMarginNanos(), nextTickDeadline) ? deadline : now;
+        return now < deadline && swapFits(deadline + wakeMargin, nextTickDeadline) ? deadline : now;
     }
 
     Measurement measurement() {

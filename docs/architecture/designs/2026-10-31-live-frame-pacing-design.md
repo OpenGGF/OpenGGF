@@ -469,7 +469,9 @@ sample from the last second. This empirical 100th percentile covers every recent
 observed cost. The runtime returns the hold deadline to the existing polling loop.
 Input polling and device service continue. The next iteration swaps without
 reserving another service. The hold also leaves room for the longest swap wait in the
-measurement window and the latest wake from a hold in the last second. A picture that
+measurement window and the worst lateness in waking from any hold since the last host, focus or
+boundary change. So each dropped picture needs a later wake than any before it, and
+one long stall can stop holds until the next such change. A picture that
 cannot fit them all before the next tick is shown at once. The swap reserve is checked
 again on waking: if a late wake has spent it, the picture is dropped and the next service
 starts on time. These reserves are measured, so a swap longer than any in the window can

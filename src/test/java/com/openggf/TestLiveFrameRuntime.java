@@ -1268,7 +1268,7 @@ class TestLiveFrameRuntime {
         boolean focused = true, interpolation, capture;
         long extraWork, swapWait;
         int slowSwapTick = -1;
-        long slowSwap;
+        long slowSwap, hostWork;
         final java.util.Map<Integer, Long> slowWork = new java.util.HashMap<>();
         PictureSelection modulePicture;
         Object boundary = "start";
@@ -1282,6 +1282,8 @@ class TestLiveFrameRuntime {
             this.fixed = fixed;
         }
         public LiveFrameRuntime.HostState hostState() {
+            now += hostWork;
+            hostWork = 0;
             return new LiveFrameRuntime.HostState(hz, refresh, focused, false, boundary, capture, false,
                     com.openggf.configuration.DisplayPacing.EXACT, new DisplayOutput(1, refresh), true,
                     interpolation, false, false);
@@ -1440,7 +1442,9 @@ class TestLiveFrameRuntime {
         }
     }
 
-    @Test void aLateWakeFromAHoldGivesUpThePictureNotTheNextService() {
+    @ParameterizedTest
+    @CsvSource({"3000000,0", "800000,900000"})
+    void aLateWakeFromAHoldGivesUpThePictureNotTheNextService(long lateWake, long hostWork) {
         var host = new MeasuredHost(60, 144, false);
         host.swapWait = 3_500_000;
         // A 12 ms update leaves under 1 ms spare around later holds; service 134 then needs almost two periods.
@@ -1456,7 +1460,8 @@ class TestLiveFrameRuntime {
             if (!overslept && host.ticks == 133 && held) {
                 overslept = true;
                 swapsBefore = host.returns.size();
-                now += 3_000_000;
+                now += lateWake;
+                host.hostWork = hostWork;
                 last = runtime.iterate();
                 assertEquals(swapsBefore, host.returns.size(), "the swap no longer fits before the next service");
                 continue;
@@ -1466,7 +1471,29 @@ class TestLiveFrameRuntime {
         assertTrue(overslept, "service 133 was held");
         assertEquals((long) Math.ceil(134 * (double) SECOND / 60), host.ticksAt.get(133));
         assertEquals(0, runtime.statistics().discardedWallNanos());
-        assertTrue(host.requests.size() - host.returns.size() <= 2, "one dropped picture, and perhaps one still held");
+        assertEquals(1, runtime.statistics().skippedPictures());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,150000", "3600000,3600000"})
+    void borderlineWorkWithWakeJitterDoesNotKeepDroppingPictures(long earliest, long latest) {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        // Updates and draws of 11.6 and 13.1 ms leave under 0.1 ms spare; the later wake also passes the next service.
+        host.extraWork = 10_800_000;
+        var random = new java.util.Random(60);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runtime.iterate();
+        boolean held = false;
+        while (host.ticks < 1_200) {
+            now = Math.max(now, last.wakeAtNanos());
+            if (held) now += earliest + (latest > earliest ? random.nextLong(latest - earliest) : 0);
+            last = runtime.iterate();
+            held = last.services() == 1 && !last.presented();
+        }
+        long skipped = runtime.statistics().skippedPictures();
+        assertTrue(skipped >= 1 && skipped <= 8, "skipped " + skipped);
+        assertEquals(host.requests.size() - host.returns.size() - (held ? 1 : 0), skipped, "every lost swap is counted");
     }
 
     @Test void aModuleBlendIsNeitherMeasuredNorHeld() {
