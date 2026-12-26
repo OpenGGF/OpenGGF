@@ -425,4 +425,26 @@ class GenerationTest {
             assertEquals(yaw == 0, field(mode, "lockedOn").getBoolean(mode));
         }
     }
+
+    @Test void resumeDistinguishesTheTornadoFromPirates() throws Exception {
+        var game = orbit();
+        var mode = (SpaceMode) game.mode();
+        var ship = ship(mode);
+        field(mode, "combatMusic").setBoolean(mode, true);
+        var requests = new java.util.ArrayList<Integer>();
+        var audioType = com.openggf.mods.scene.SceneAudio.class;
+        var audio = java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{audioType},
+                (p, method, args) -> {
+                    if (method.getName().equals("playMusic")) requests.add((int) args[0]);
+                    return method.getReturnType() == boolean.class ? true : null;
+                });
+        var context = com.openggf.mods.scene.SceneContext.class;
+        game.sound.bind(context.cast(java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{context}, (p, method, args) -> audio)), 1);
+        for (boolean boss : new boolean[]{true, false}) {
+            field(ship, "tornado").setBoolean(ship, boss);
+            mode.enter(game);
+        }
+        assertEquals(List.of(eggsky.core.Sound.M_BOSS, eggsky.core.Sound.M_DDZ), requests);
+    }
 }

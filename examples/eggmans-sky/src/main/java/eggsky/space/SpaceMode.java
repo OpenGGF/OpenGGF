@@ -128,7 +128,8 @@ public final class SpaceMode implements Mode {
     public void enter(Game g) {
         this.game = g;
         if (initialised) {
-            g.sound.music(combatMusic ? Sound.M_DDZ : Sound.M_DATA_SELECT);
+            boolean tornado = enemies.stream().anyMatch(e -> e.tornado && e.alive);
+            g.sound.music(!combatMusic ? Sound.M_DATA_SELECT : tornado ? Sound.M_BOSS : Sound.M_DDZ);
             return;
         }
         initialised = true;
