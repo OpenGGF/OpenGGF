@@ -194,12 +194,18 @@ class TestS3kDataSelectProfile {
         ZoneRegistry zones = org.mockito.Mockito.mock(ZoneRegistry.class);
         ZoneKey key = ZoneKey.mod("flappy", "sky");
         org.mockito.Mockito.when(zones.resolveZoneKey(key)).thenReturn(OptionalInt.of(22));
+        org.mockito.Mockito.when(zones.getActCount(22)).thenReturn(4);
         S3kDataSelectProfile profile = new S3kDataSelectProfile(() -> zones);
         Map<String, Object> payload = validPayload();
         S3kSavedZone.write(payload, key);
 
         assertTrue(profile.isPayloadValid(payload));
         assertEquals(new DataSelectDestination(22, 0), profile.resolveLoadDestination(payload));
+        payload.put("act", 3);
+        assertEquals(new DataSelectDestination(22, 3), profile.resolveLoadDestination(payload));
+        org.mockito.Mockito.when(zones.getActCount(22)).thenReturn(1);
+        assertTrue(profile.isPayloadValid(payload));
+        assertEquals(new DataSelectDestination(0, 0), profile.resolveLoadDestination(payload));
     }
 
     @Test

@@ -99,7 +99,8 @@ public final class S2DataSelectProfile implements DataSelectGameProfile {
                 normalized = new java.util.LinkedHashMap<>(payload);
                 normalized.put("zone", 0);
             }
-            return DataSelectPayloadValidators.validateCommonPayload(normalized, Integer.MAX_VALUE, 7);
+            return DataSelectPayloadValidators.validateCommonPayload(normalized, Integer.MAX_VALUE, 7,
+                    saved.zoneKey() instanceof ZoneKey.Mod);
         } catch (RuntimeException invalid) {
             return false;
         }
@@ -155,8 +156,15 @@ public final class S2DataSelectProfile implements DataSelectGameProfile {
             return new DataSelectDestination(0, 0);
         }
         ZoneKey.Mod mod = (ZoneKey.Mod) saved.zoneKey();
-        java.util.OptionalInt resolved = zones.get().resolveZoneKey(mod);
-        if (resolved.isPresent()) return new DataSelectDestination(resolved.getAsInt(), act);
+        ZoneRegistry registry = zones.get();
+        java.util.OptionalInt resolved = registry.resolveZoneKey(mod);
+        if (resolved.isPresent()) {
+            int zone = resolved.getAsInt();
+            if (act < registry.getActCount(zone)) return new DataSelectDestination(zone, act);
+            findings.accept(new S2SaveFinding(mod.ownerModId(), "S2_MOD_ACT_MISSING",
+                    "Saved act " + act + " is unavailable in " + mod.localName()));
+            return new DataSelectDestination(0, 0);
+        }
         findings.accept(new S2SaveFinding(mod.ownerModId(), "S2_MOD_ZONE_MISSING",
                 "Saved mod zone is unavailable: " + mod.ownerModId() + ":" + mod.localName()));
         return new DataSelectDestination(0, 0);

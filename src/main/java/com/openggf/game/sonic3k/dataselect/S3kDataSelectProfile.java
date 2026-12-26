@@ -123,7 +123,8 @@ public final class S3kDataSelectProfile implements DataSelectGameProfile {
                 normalized = new java.util.LinkedHashMap<>(payload);
                 normalized.put("zone", Sonic3kZoneIds.ZONE_AIZ);
             }
-            boolean commonValid = DataSelectPayloadValidators.validateCommonPayload(normalized, STOCK_ZONE_COUNT - 1, 7);
+            boolean commonValid = DataSelectPayloadValidators.validateCommonPayload(normalized, STOCK_ZONE_COUNT - 1, 7,
+                    saved.zoneKey() instanceof ZoneKey.Mod);
             if (!commonValid) {
                 return false;
             }
@@ -159,7 +160,9 @@ public final class S3kDataSelectProfile implements DataSelectGameProfile {
                     ? new DataSelectDestination(stock.zoneIndex(), act)
                     : new DataSelectDestination(Sonic3kZoneIds.ZONE_AIZ, 0);
         }
-        return zones.get().resolveZoneKey(saved.zoneKey()).stream()
+        ZoneRegistry registry = zones.get();
+        return registry.resolveZoneKey(saved.zoneKey()).stream()
+                .filter(zone -> act < registry.getActCount(zone))
                 .mapToObj(zone -> new DataSelectDestination(zone, act))
                 .findFirst()
                 .orElseGet(() -> new DataSelectDestination(Sonic3kZoneIds.ZONE_AIZ, 0));
