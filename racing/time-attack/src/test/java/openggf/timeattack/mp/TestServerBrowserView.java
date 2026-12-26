@@ -468,6 +468,34 @@ class TestServerBrowserView {
     }
 
     @Test
+    void failedJoinSurvivesAutomaticRecoveryFromADisappearingPage() {
+        Directory directory = new Directory(List.of(room("back")));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(room("a")), 0, 2)));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(room("last")), 1, 2)));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(), 1, 1)));
+        ServerBrowserView view = browser(directory);
+        input.idle(view::update);
+        input.tapRight(view::update);
+        nextRefresh(view);
+        input.idle(view::update);
+        input.tapEnter(view::update);
+        assertEquals(List.of(room("last")), actions.joined);
+        view.showStatus("Join failed");
+
+        for (int page : List.of(1, 0)) {
+            nextRefresh(view);
+            input.idle(view::update);
+            assertEquals(page, directory.requestedPages.getLast());
+            RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
+            view.draw(canvas);
+            assertTrue(canvas.shows("Join failed"), canvas.joined());
+        }
+    }
+
+    @Test
     void downBeforeTheFirstReplyReachesCreate() {
         Directory directory = new Directory(List.of());
         directory.scripted.add(new CompletableFuture<>());

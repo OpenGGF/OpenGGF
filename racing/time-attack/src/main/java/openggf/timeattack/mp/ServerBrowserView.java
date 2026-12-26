@@ -260,10 +260,12 @@ public final class ServerBrowserView {
             page = next;
             selected = 0;
             rooms = List.of();
-            status = LocalizedText.Message.of("browser.loading", "Loading rooms...");
-            loadingStatus = true;
-            problemStatus = false;
-            showingRoomStatus = false;
+            if (!ownerReport) {
+                status = LocalizedText.Message.of("browser.loading", "Loading rooms...");
+                loadingStatus = true;
+                problemStatus = false;
+                showingRoomStatus = false;
+            }
             refresh(now);
         }
     }
