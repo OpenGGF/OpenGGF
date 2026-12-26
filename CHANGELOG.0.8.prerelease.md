@@ -17,6 +17,12 @@ under the matching area heading; see the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
+- **Sonic CD goal posts and robot generators:** they are drawn in every zone and
+  time period. Most stages left them invisible or drew them from the wrong tiles.
+  The same fix restores spikes, floating blocks, springs and the splashes around
+  water doors in the stages that lost them, the diagonal springs of Collision
+  Chaos, Quartz Quadrant, Stardust Speedway and Metallic Madness, and two swings
+  in Palmtree Panic act 2's past.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
 - **Sonic 3 & Knuckles save select:** opening save select a second time after
