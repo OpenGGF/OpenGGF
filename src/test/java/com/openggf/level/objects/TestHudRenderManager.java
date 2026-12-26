@@ -871,6 +871,81 @@ public class TestHudRenderManager {
     }
 
     @Test
+    void cachedSteadyStateHudMatchesUncachedAcrossScrollStateAndProfileChanges() {
+        GraphicsManager graphicsManager = new GraphicsManager();
+        graphicsManager.setHeadlessMode(true);
+        Camera camera = mock(Camera.class);
+        GameStateManager gameState = new GameStateManager();
+        gameState.addScore(150);
+        var state = new com.openggf.game.LevelGamestate();
+        state.addRings(5);
+        com.openggf.game.LevelRingDisplay.publish(state);
+
+        HudStaticArt staticArt = new HudStaticArt(
+                new Pattern[] {
+                        new Pattern(), new Pattern(), new Pattern(), new Pattern(),
+                        new Pattern(), new Pattern(), new Pattern()
+                },
+                frame(0), frame(1), frame(2), frame(3), frame(4), frame(5), frame(6));
+
+        HudRenderManager cachedHud = new HudRenderManager(graphicsManager, camera, gameState);
+        HudRenderManager freshHud = new HudRenderManager(graphicsManager, camera, gameState);
+        for (HudRenderManager h : List.of(cachedHud, freshHud)) {
+            h.setDigitPatternIndex(200);
+            h.setLivesNumbersPatternIndex(220);
+            h.setStaticHudArt(0x28020, staticArt);
+            h.setHudPalettes(1, 0);
+        }
+
+        // Scroll across 120 frames with ring, score, lives, flash, VBlank rollover, host-lives and profile transitions.
+        for (int f = 0; f < 120; f++) {
+            short camX = (short) (f * 7);
+            short camY = (short) ((f % 16) * 3);
+            when(camera.getXWithShake()).thenReturn(camX);
+            when(camera.getYWithShake()).thenReturn(camY);
+
+            if (f == 20) { state.addRings(1); com.openggf.game.LevelRingDisplay.publish(state); }
+            if (f == 35) { state.setRings(0); com.openggf.game.LevelRingDisplay.publish(state); } // triggers flash cycle
+            if (f == 55) { gameState.addScore(100); }
+            if (f == 70) { gameState.addLife(); }
+            if (f == 80) {
+                HudProfileAccess.setHostLives(cachedHud, 2);
+                HudProfileAccess.setHostLives(freshHud, 2);
+            }
+            if (f == 90) {
+                HudProfileAccess.setHostLives(cachedHud, -1);
+                HudProfileAccess.setHostLives(freshHud, -1);
+                HudProfile custom = flappyProfile();
+                HudProfileAccess.install(cachedHud, custom);
+                HudProfileAccess.install(freshHud, custom);
+            }
+            if (f == 105) {
+                HudProfileAccess.install(cachedHud, HudProfile.stock());
+                HudProfileAccess.install(freshHud, HudProfile.stock());
+            }
+
+            freshHud.invalidateCache();
+            var expected = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                    graphicsManager, camX, camY, () -> freshHud.draw(state, null));
+            var actual = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                    graphicsManager, camX, camY, () -> cachedHud.draw(state, null));
+            assertEquals(expected, actual, "HUD mismatch at frame " + f);
+
+            if (f == 59) {
+                freshHud.invalidateCache();
+                var expectedVblank = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                        graphicsManager, camX, camY,
+                        () -> HudProfileAccess.drawVBlankCounters(freshHud, state, null, true));
+                var actualVblank = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                        graphicsManager, camX, camY,
+                        () -> HudProfileAccess.drawVBlankCounters(cachedHud, state, null, true));
+                assertEquals(expectedVblank, actualVblank, "VBlank counter rollover mismatch");
+            }
+            state.update();
+        }
+    }
+
+    @Test
     void sonic3kWarningProviderUsesLevelClockBitThreeAndMinuteNine() {
         var provider = new com.openggf.game.sonic3k.Sonic3kGameModule()
                 .getGameService(com.openggf.game.internal.HudWarningPolicyProvider.class);
