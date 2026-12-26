@@ -258,4 +258,32 @@ class CombatLayoutTest {
         end.update(scene.shell, screen);
         assertTrue(scene.shell.transitioning());
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void attackingStartsAtRestAndReachesFullExtensionHalfwayThrough() throws Exception {
+        var scene = fixture();
+        Shell shell = scene.shell;
+        shell.attach(Run.start(shell.catalog, "sonic", 7));
+        shell.run.enterFight("aiz:flame_craft");
+        CombatRoom room = (CombatRoom) shell.run.room();
+        CombatView view = new CombatView(shell, room);
+        RunScreen screen = new RunScreen();
+        screen.enter(shell);
+        for (int tick = 0; tick < 180; tick++) view.update(shell, screen);
+        var lunges = (Map<Creature, Integer>) field("lunge").get(view);
+        var shadows = new java.util.ArrayList<Integer>();
+        SceneCanvas canvas = proxy(SceneCanvas.class, (p, method, args) -> {
+            if (method.getName().equals("fill") && args[2].equals(28) && args[3].equals(3)
+                    && args[4].equals(0x50000000)) shadows.add((int) args[0]);
+            return method.invoke(scene.canvas, args);
+        });
+        for (int ticks : new int[]{0, 10, 5}) {
+            lunges.put(room.combat().player(), ticks);
+            view.draw(shell, screen, canvas);
+        }
+        assertEquals(3, shadows.size());
+        assertEquals(shadows.getFirst(), shadows.get(1));
+        assertEquals(shadows.getFirst() + 36, shadows.getLast());
+    }
 }
