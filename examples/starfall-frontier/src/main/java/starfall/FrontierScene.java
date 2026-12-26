@@ -170,9 +170,9 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         }else if(screen.equals("CRAFT")) {
             if(up(ctx)||ctx.mouse().wheel()>0)recipe=Math.floorMod(recipe-1,world.content.recipes.size());
             if(down(ctx)||ctx.mouse().wheel()<0)recipe=(recipe+1)%world.content.recipes.size();
-            int top=Math.max(0,Math.min(world.content.recipes.size()-10,recipe-4));
-            for(int i=0;i<10;i++)if(ctx.mouse().over(54,55+i*13,192,12)&&ctx.mouse().leftPressed())recipe=top+i;
-            if(confirm(ctx)||ctx.mouse().leftPressed()&&ctx.mouse().over(270,166,190,18)) {
+            String hit=view.workshopHit(ctx.mouse());
+            if(hit!=null&&!hit.equals("craft"))recipe=Integer.parseInt(hit);
+            if(confirm(ctx)||"craft".equals(hit)) {
                 if(world.craft(recipe)){dirty=true;ctx.audio().playSfx(0x33);}
             }
         }else if(screen.equals("INVENTORY")) {

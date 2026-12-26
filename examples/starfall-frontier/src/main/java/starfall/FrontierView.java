@@ -3,6 +3,7 @@ package starfall;
 import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.*;
 import com.openggf.mods.ui.AtlasFont;
+import com.openggf.mods.ui.FocusRegions;
 import java.nio.charset.StandardCharsets;
 import java.text.BreakIterator;
 import java.util.ArrayList;
@@ -550,7 +551,12 @@ public final class FrontierView {
         text(c,close,486-closeW,y+(ownFont(close)?9:5),MUTED);
         return y+(ownFont(title)&&ownFont(close)?23:titleH+9);
     }
+    private final FocusRegions workshop=new FocusRegions();
+    String workshopHit(SceneMouse mouse) {
+        return mouse.inside()&&mouse.leftPressed()?workshop.hit(mouse.x(),mouse.y()):null;
+    }
     public void crafting(SceneCanvas c,World w,int selected,ModMessages m) {
+        var targets=new ArrayList<FocusRegions.Region>();
         String title=m.text("craft.title");
         boolean compact=ownFont(title)&&ownFont(itemName(m,w.content.recipes.get(selected).item()));
         int boxY=compact?30:14,boxH=compact?175:198;
@@ -563,6 +569,7 @@ public final class FrontierView {
         for(int i=0;i<visible;i++) {
             int n=top+i;var r=w.content.recipes.get(n);
             int ry=bodyTop+i*rowH;
+            targets.add(new FocusRegions.Region(Integer.toString(n),39,ry,208,rowH-1,true));
             if(n==selected)c.fill(39,ry,208,rowH-1,0xFF3B5059);
             icon(c,r.item(),47,ry+rowH/2,1);
             String name=itemName(m,r.item());
@@ -599,6 +606,8 @@ public final class FrontierView {
             cy+=lh+(compact?5:0);
         }
         String btnText=w.canCraft(r)?m.text("craft.action",Map.of("count",r.count())):m.text("craft.missing");
+        targets.add(new FocusRegions.Region("craft",266,btnY,220,btnH,true));
+        workshop.replace(targets);
         box(c,266,btnY,220,btnH);
         center(c,fit(c,btnText,208),376,btnY+(ownFont(btnText)?6:Math.max(1,(btnH-lineHeight(c,btnText))/2)),w.canCraft(r)?MINT:MUTED,1);
         String hint=m.text("craft.hint");

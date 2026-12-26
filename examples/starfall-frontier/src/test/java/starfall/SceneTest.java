@@ -60,6 +60,20 @@ class SceneTest {
             assertTrue(kit.findings().isEmpty(),kit.findings()::toString);
         }
     }
+    @Test void workshopClickSelectsTheDisplayedRecipeAfterScrolling() throws Exception {
+        try(var kit=open(work.resolve("mods"),work.resolve("saves"))) {
+            begin(kit);
+            press(kit,GLFW_KEY_C);
+            assertEquals("CRAFT",call(kit,"screen"));
+            for(int i=0;i<6;i++)press(kit,GLFW_KEY_DOWN);
+            var recipe=scene(kit).getClass().getDeclaredField("recipe");
+            recipe.setAccessible(true);
+            assertEquals(6,recipe.getInt(scene(kit)));
+            assertFalse(kit.draw().isEmpty());
+            click(kit,100,60);
+            assertEquals(1,recipe.getInt(scene(kit)));
+        }
+    }
     @Test void mouseSelectsLargeThenRequiresExplicitBegin() throws Exception {
         try(var kit=open(work.resolve("mods"),work.resolve("saves"))) {
             click(kit,260,130);assertEquals("NEW",call(kit,"screen"));
