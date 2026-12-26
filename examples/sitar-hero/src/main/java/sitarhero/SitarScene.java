@@ -848,7 +848,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
                         ? postrollPosition(frame.timestamp()) : player.samplePositionAt(frame.timestamp()))
                         - (long) settings.inputOffsetMs() * prepared.sampleRate() / 1000;
                 performanceInput(session, at, frame.frets(), frame.directPressed(), frame.strum(), frame.power(), frame.whammy() > .2f);
-                player.setWhammy(role.drums() ? 0 : frame.whammy());
+                performanceAudio.whammy(0, frame.whammy());
             }
         }
         if (session2 != null) {
@@ -862,6 +862,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
                 long at = (eofNanos != Long.MIN_VALUE && frame.timestamp() >= eofNanos ? postrollPosition(frame.timestamp()) : player.samplePositionAt(frame.timestamp()))
                         - (long) settings2.inputOffsetMs() * prepared.sampleRate() / 1000;
                 performanceInput(session2, at, frame.frets(), frame.directPressed(), frame.strum(), frame.power(), frame.whammy() > .2f);
+                performanceAudio.whammy(1, frame.whammy());
             }
             performanceAdvance(session2, now - (long) settings2.inputOffsetMs() * prepared.sampleRate() / 1000);
             highway2.observe(session2, context.ticks());
