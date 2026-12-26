@@ -131,4 +131,21 @@ class GamePersistenceTest {
         public Optional<byte[]> readBytes(String name) { return Optional.empty(); }
         public boolean writeBytes(String name, byte[] bytes) { throw new AssertionError(); }
     }
+
+    @Test void aTurkishLocaleDoesNotChangeTheHeroInThePortrait() throws Exception {
+        Game game = game(new Storage());
+        game.progress = new Progress(1);
+        var story = new threeislands.screen.StoryScreen(game, List.of(), null, () -> {});
+        var draw = story.getClass().getDeclaredMethod("portrait", Game.class, SceneCanvas.class,
+                String.class, int.class, int.class);
+        draw.setAccessible(true);
+        Locale old = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr"));
+            draw.invoke(story, game, null, "Sonic", 20, 20);
+            draw.invoke(story, game, null, "Tails", 20, 20);
+        } finally {
+            Locale.setDefault(old);
+        }
+    }
 }
