@@ -374,7 +374,7 @@ public final class Match {
             }
             case Item.INVINCIBILITY -> by.starTimer = 8 * 60;
             case Item.SPEED_SHOES -> by.shoesTimer = 10 * 60;
-            case Item.EGGMAN -> explode(item.x, item.y - 10,
+            case Item.EGGMAN -> explode(by.x, by.centerY(),
                     Hit.of(0, 0, 0, 0, 34, 14, 80, 45, 75).fx(Hit.FX_EXPLOSION), null);
             case Item.SUPER -> {
                 by.superTimer = 12 * 60;
