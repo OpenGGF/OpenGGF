@@ -200,8 +200,9 @@ public final class Battle {
     }
 
     private boolean afflicted(Combatant c) {
-        if (c.burn > 0) {
-            c.burn--;
+        boolean burning = c.burn > 0;
+        if (burning) c.burn--;
+        if (burning && !c.superForm && c.invincible == 0) {
             int amount = Math.max(1, c.maxHp * (c.kind != null && c.kind.boss ? 2 : 6) / 100);
             c.hp = Math.max(0, c.hp - amount);
             TextRef ref = TextRef.of("battle.status.burn_tick",
@@ -935,7 +936,7 @@ public final class Battle {
                 }
             }
         }
-        if (recoil > 0 && attacker.alive()) {
+        if (recoil > 0 && attacker.alive() && !attacker.superForm && attacker.invincible == 0) {
             attacker.hp = Math.max(1, attacker.hp - recoil);
             TextRef recRef = TextRef.of("battle.recoil",
                     Map.of("target", labelOf(attacker), "damage", recoil),

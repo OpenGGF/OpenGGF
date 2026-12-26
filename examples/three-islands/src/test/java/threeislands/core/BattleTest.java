@@ -207,6 +207,31 @@ class BattleTest {
     }
 
     @Test
+    void protectionCoversBurnAndSpikedRecoil() {
+        for (boolean transform : List.of(false, true)) {
+            Progress progress = party(8, 19);
+            for (int i = 0; i < 7; i++) progress.addEmerald(i);
+            progress.addRings(200);
+            progress.addItem(Item.INVINCIBILITY, 1);
+            Battle b = new Battle(progress, List.of(EnemyKind.SILVER_SONIC), 11);
+            b.start();
+            toHeroTurn(b);
+            Combatant sonic = b.actor();
+            sonic.burn = 2;
+            int hp = sonic.hp;
+            b.submit(transform ? Command.transform() : Command.item(Item.INVINCIBILITY, sonic));
+            toHeroTurn(b);
+            assertEquals(1, sonic.burn);
+            assertEquals(hp, sonic.hp);
+            Combatant silver = b.foes.getFirst();
+            silver.stance = true;
+            b.submit(Command.attack(silver));
+            assertTrue(silver.stance);
+            assertEquals(hp, sonic.hp);
+        }
+    }
+
+    @Test
     void anAllDownPartyLosesAndHeroesCarryTheirHpBack() {
         Progress progress = party(9, 1);
         Battle battle = new Battle(progress, List.of(EnemyKind.CONVERGENCE_ENGINE), 9);
