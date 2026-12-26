@@ -40,6 +40,7 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the
   mod's name, version, the game and zone, and where the mod's code failed. The
