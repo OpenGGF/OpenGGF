@@ -50,8 +50,8 @@ public final class SignedFeed implements AutoCloseable {
                 release = CataloguePack.validate(assets, CataloguePack.Check.INSTALL, Kind.GAME).release();
             }
             releases.add(release);
-            details.add(new Official(release.id(), "0.8.1", Map.of(), cover, Base64.getEncoder().encodeToString(
-                    sign(code, Official.statement(release, "0.8.1", Map.of())))));
+            details.add(new Official(release.id(), "0.8.1", Map.of(), Map.of(), "", cover, Base64.getEncoder().encodeToString(
+                    sign(code, Official.statement(release, "0.8.1", Map.of(), Map.of(), "")))));
             Files.copy(jar, directory.resolve("packages").resolve(release.fileName()));
         }
         byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, ++revision, soon(), releases, List.of(), List.of(), details).encode();

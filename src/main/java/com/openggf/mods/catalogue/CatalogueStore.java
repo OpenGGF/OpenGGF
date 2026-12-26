@@ -5,6 +5,7 @@ import com.openggf.io.ModAssetRoot;
 import com.openggf.mods.InvalidModEntry;
 import com.openggf.mods.ModCatalogEntry;
 import com.openggf.mods.ModCompositionMetadata;
+import com.openggf.mods.ModDependency;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModFinding;
 import com.openggf.mods.ModFindingSeverity;
@@ -159,15 +160,18 @@ final class CatalogueStore {
         var library = load();
         found.keySet().retainAll(library.installed.stream().map(Copy::release).toList());
         if (library.installed.isEmpty()) return List.of();
-        var floor = verifier.cached().index();
+        // Without a list this build can read, nothing is known to be safe to run. The next refresh repairs it.
+        var last = verifier.last();
         var entries = new ArrayList<Checked>();
         // Read each shared proof once without retaining an entire catalogue per installation.
         var groups = new LinkedHashMap<String, List<Copy>>();
         for (Copy copy : library.installed)
             groups.computeIfAbsent(copy.receipt, ignored -> new ArrayList<>()).add(copy);
         for (var group : groups.entrySet()) {
-            ModCatalogue signed;
+            ModCatalogue signed, floor;
             try {
+                if (last == null) throw new IOException("No accepted catalogue");
+                floor = last.index();
                 signed = proof(group.getKey(), floor);
             } catch (IOException invalid) {
                 for (Copy copy : group.getValue())
@@ -184,7 +188,8 @@ final class CatalogueStore {
                     var known = found.get(copy.release);
                     if (known != null && known.stamp.equals(stamp) && (known.read || browsing || !active)) entry = known.entry;
                     else {
-                        entry = active ? read(copy, file) : describe(copy.release, file);
+                        entry = active ? read(copy, file, signed.official(copy.release))
+                                : describe(copy.release, file, signed.official(copy.release));
                         if (!Thread.currentThread().isInterrupted())
                             found.put(copy.release, new Found(stamp, entry, active));
                     }
@@ -197,10 +202,10 @@ final class CatalogueStore {
         return List.copyOf(entries);
     }
 
-    private ModCatalogEntry read(Copy copy, Path file) {
+    private ModCatalogEntry read(Copy copy, Path file, Official details) {
         try {
             checkFile(file, copy.release);
-            return validate(file, copy.release, CataloguePack.Check.BOOT, verifier.official());
+            return validate(file, copy.release, CataloguePack.Check.BOOT, details);
         } catch (IOException | IllegalArgumentException invalid) {
             return rejected(copy, invalid.getMessage());
         }
@@ -210,11 +215,12 @@ final class CatalogueStore {
      * A switched-off mod, from the signed listing its package must match. Nothing can load from it:
      * switching it on reloads the title, and that start reads and checks the package itself.
      */
-    private ModDescriptor describe(Release release, Path file) {
+    private ModDescriptor describe(Release release, Path file, Official details) {
         boolean code = verifier.official();
         var manifest = new ModManifest(1, release.id(), release.name(), SemanticVersion.parse(release.version()),
                 release.authors(), release.description(), VersionRange.parse(release.engineApiRange()), ModType.PATCH,
-                release.baseGame(), code ? "openggf.SwitchedOff" : null, List.of(), Map.of(), Map.of(), null,
+                release.baseGame(), code ? "openggf.SwitchedOff" : null, details == null ? List.of() : details.requires().entrySet().stream()
+                .map(mod -> new ModDependency(mod.getKey(), VersionRange.parse(">=" + mod.getValue()))).toList(), Map.of(), Map.of(), null,
                 OptionalInt.empty(), ModCompositionMetadata.EMPTY, null);
         return new ModDescriptor(file, manifest, release.sha256(), code, List.of());
     }
@@ -254,11 +260,15 @@ final class CatalogueStore {
         }
     }
 
-    static ModDescriptor validate(Path file, Release release, CataloguePack.Check check, boolean code) throws IOException {
+    /** @param details the signed details of one of our own mods, or null for a data pack */
+    static ModDescriptor validate(Path file, Release release, CataloguePack.Check check, Official details) throws IOException {
+        boolean code = details != null;
         try (var assets = ModAssetRoot.jar(file.getParent(), file, CataloguePack.LIMITS, release.size())) {
             if (!assets.immutableSha256().equals(release.sha256())) throw new IOException("Package changed");
             var checked = CataloguePack.validate(assets, check, code ? release.kind() : null);
             if (!checked.release().equals(release)) throw new IOException("Package differs from signed listing");
+            if (code && !CataloguePack.requires(checked.manifest()).equals(details.requires()))
+                throw new IOException("Package needs other mods than its signed listing says");
             boolean classes = code && assets.validatedEntryNames().stream().anyMatch(name -> name.endsWith(".class"));
             return new ModDescriptor(file, checked.manifest(), release.sha256(), classes, List.of());
         }
@@ -345,9 +355,10 @@ final class CatalogueStore {
         var restore = before.find(expected.id(), before.previous);
         if (restore == null || !restore.release.equals(previous) || !updates(expected, previous))
             throw new IOException("No matching rollback available");
-        Path file = admit(restore, proof(restore.receipt, floor), floor);
+        var signed = proof(restore.receipt, floor);
+        Path file = admit(restore, signed, floor);
         checkFile(file, previous);
-        validate(file, previous, CataloguePack.Check.INSTALL, verifier.official());
+        validate(file, previous, CataloguePack.Check.INSTALL, signed.official(previous));
         commit(verifier.official() ? null : expected.id(), before, before.replace(expected.id(), restore, null));
     }
 

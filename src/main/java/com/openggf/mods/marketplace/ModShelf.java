@@ -61,6 +61,8 @@ public interface ModShelf {
         NOT_ON_THIS_DEVICE,
         /** {@link Entry#needs()} is the stock game code. */
         NEEDS_GAME,
+        /** {@link Entry#needs()} is the name and lowest version of a required mod which is neither installed nor on offer. */
+        NEEDS_MOD,
         /** A manual or built-in mod already has this ID. */
         ID_CONFLICT
     }
@@ -73,6 +75,14 @@ public interface ModShelf {
         }
     }
 
+    /** A mod which must also be installed and switched on, and its lowest version. */
+    record Requirement(String id, String version) {
+        public Requirement {
+            Objects.requireNonNull(id, "id");
+            Objects.requireNonNull(version, "version");
+        }
+    }
+
     /**
      * Names and text come from the signed list.
      *
@@ -82,10 +92,21 @@ public interface ModShelf {
      * @param previous  the version rollback would restore, or null
      * @param playable  whether the installed version can run now. An update may be needed first.
      * @param needs     see {@link State}, otherwise empty
+     * @param requires  the other mods this version needs. They are never installed on their own.
+     * @param whatsNew  one line of plain text about the listed version, or empty. Show it as written.
      */
     record Entry(String id, Source source, Kind kind, String name, String summary, List<String> authors,
                  String baseGame, Screenshot cover, List<Screenshot> screenshots, Version offered, Version installed,
-                 Version previous, State state, boolean playable, String needs) {
+                 Version previous, State state, boolean playable, String needs, List<Requirement> requires,
+                 String whatsNew) {
+        /** A mod which needs no others and has nothing new to say. */
+        public Entry(String id, Source source, Kind kind, String name, String summary, List<String> authors,
+                     String baseGame, Screenshot cover, List<Screenshot> screenshots, Version offered, Version installed,
+                     Version previous, State state, boolean playable, String needs) {
+            this(id, source, kind, name, summary, authors, baseGame, cover, screenshots, offered, installed, previous,
+                    state, playable, needs, List.of(), "");
+        }
+
         public Entry {
             Objects.requireNonNull(id, "id");
             Objects.requireNonNull(source, "source");
@@ -100,13 +121,15 @@ public interface ModShelf {
             screenshots = List.copyOf(screenshots);
             Objects.requireNonNull(state, "state");
             Objects.requireNonNull(needs, "needs");
+            requires = List.copyOf(requires);
+            Objects.requireNonNull(whatsNew, "whatsNew");
             boolean valid = switch (state) {
                 case AVAILABLE -> offered != null && installed == null;
                 case INSTALLED -> installed != null && playable;
                 case UPDATE_AVAILABLE -> offered != null && installed != null;
                 case WAITING_FOR_UPDATE -> installed != null && !playable;
                 case WITHDRAWN -> !playable;
-                case NEEDS_NEWER_ENGINE, NOT_ON_THIS_DEVICE, NEEDS_GAME -> !playable && !needs.isBlank();
+                case NEEDS_NEWER_ENGINE, NOT_ON_THIS_DEVICE, NEEDS_GAME, NEEDS_MOD -> !playable && !needs.isBlank();
                 case ID_CONFLICT -> !playable;
             };
             if (!valid || playable && installed == null || previous != null && installed == null)
@@ -174,6 +197,8 @@ public interface ModShelf {
         NOT_OFFICIAL,
         /** The mod cannot run here: engine, device, game or ID. */
         NOT_SUPPORTED,
+        /** {@link ShelfException#needs()} is the required mod which is neither installed nor on offer. */
+        NEEDS_MOD,
         STORAGE
     }
 
@@ -181,18 +206,30 @@ public interface ModShelf {
     final class ShelfException extends IOException {
         private final Failure failure;
         private final long bytesNeeded;
+        private final String needs;
 
         public ShelfException(Failure failure, String message) { this(failure, message, 0, null); }
 
         /** @param bytesNeeded extra free space required for {@link Failure#NOT_ENOUGH_SPACE}, otherwise zero */
         public ShelfException(Failure failure, String message, long bytesNeeded, Throwable cause) {
+            this(failure, message, bytesNeeded, "", cause);
+        }
+
+        /** @param needs the name and lowest version of the missing mod */
+        public ShelfException(String needs) { this(Failure.NEEDS_MOD, "Needs " + needs, 0, needs, null); }
+
+        private ShelfException(Failure failure, String message, long bytesNeeded, String needs, Throwable cause) {
             super(message, cause);
             this.failure = Objects.requireNonNull(failure, "failure");
             this.bytesNeeded = bytesNeeded;
+            this.needs = Objects.requireNonNull(needs, "needs");
         }
 
         public Failure failure() { return failure; }
 
         public long bytesNeeded() { return bytesNeeded; }
+
+        /** Empty except for {@link Failure#NEEDS_MOD}. */
+        public String needs() { return needs; }
     }
 }

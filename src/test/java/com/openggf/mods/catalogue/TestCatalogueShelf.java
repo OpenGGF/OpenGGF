@@ -129,6 +129,10 @@ class TestCatalogueShelf {
     }
 
     private static Package pack(String id, int version, String game, Kind kind, String extra) throws IOException {
+        return pack(id, version, game, kind, extra, "[]");
+    }
+
+    private static Package pack(String id, int version, String game, Kind kind, String extra, String needs) throws IOException {
         String manifest = """
                 formatVersion: 1
                 id: %s
@@ -141,10 +145,10 @@ class TestCatalogueShelf {
                 type: patch
                 baseGame: %s
                 entrypoint: sample.Sample
-                dependencies: []
+                dependencies: %s
                 audioOverrides: {}
                 artOverrides: {}
-                %s""".formatted(id, version, game, extra);
+                %s""".formatted(id, version, game, needs, extra);
         byte[] type;
         try (var in = Package.class.getResourceAsStream("TestCatalogueShelf$Package.class")) { type = in.readAllBytes(); }
         byte[] jar = zip(Map.of("META-INF/openggf-mod.yaml", manifest.getBytes(StandardCharsets.UTF_8),
@@ -174,8 +178,58 @@ class TestCatalogueShelf {
 
     private static Official official(Release release, KeyPair key, String minimum, Map<String, String> unavailable)
             throws Exception {
-        return new Official(release.id(), minimum, unavailable, cover, Base64.getEncoder().encodeToString(
-                sign(key, Official.statement(release, minimum, unavailable))));
+        return official(release, key, minimum, unavailable, Map.of(), "");
+    }
+
+    private static Official official(Release release, KeyPair key, String minimum, Map<String, String> unavailable,
+                                     Map<String, String> requires, String whatsNew) throws Exception {
+        return new Official(release.id(), minimum, unavailable, requires, whatsNew, cover, Base64.getEncoder().encodeToString(
+                sign(key, Official.statement(release, minimum, unavailable, requires, whatsNew))));
+    }
+
+    /** The first package, which needs these mods according to both its manifest and its listing. */
+    private void publishNeeding(int revision, String version, Package... others) throws Exception {
+        Package item = pack(ID, 1, "s3k", Kind.GAME, "", "[{id: helper, versionRange: \">=" + version + "\"}]");
+        publishAll(revision, official(item.release(), code, ENGINE, Map.of(), Map.of("helper", version), "Now with a helper."),
+                item, others);
+    }
+
+    private void publishAll(int revision, Official details, Package item, Package... others) throws Exception {
+        var packages = new ArrayList<>(List.of(others));
+        packages.addFirst(item);
+        var official = new ArrayList<>(List.of(details));
+        for (Package other : others) official.add(official(other.release(), code, ENGINE, Map.of()));
+        publishAll(revision, official, packages);
+    }
+
+    private void publishAll(int revision, List<Official> official, List<Package> packages) throws Exception {
+        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, revision, now.plusSeconds(3600).toString(),
+                packages.stream().map(Package::release).toList(), List.of(), List.of(), official).encode();
+        feed.put("catalogue.json", json);
+        feed.put("catalogue.sig", sign(list, json));
+        feed.put("previews/" + cover.fileName(), coverPng);
+        for (Package each : packages) feed.put("packages/" + each.release().fileName(), each.jar());
+    }
+
+    /** Mods which only need each other, given as "mod: needed needed". */
+    private Entry firstOf(int revision, String... lines) throws Exception {
+        var packages = new ArrayList<Package>();
+        var official = new ArrayList<Official>();
+        for (String line : lines) {
+            String id = line.substring(0, line.indexOf(':'));
+            var needs = new java.util.TreeMap<String, String>();
+            for (String need : line.substring(line.indexOf(':') + 1).strip().split(" ")) if (!need.isEmpty()) needs.put(need, "1.0.0");
+            Package item = pack(id, 1, "s3k", Kind.GAME, "", "[" + String.join(", ", needs.keySet().stream()
+                    .map(need -> "{id: " + need + ", versionRange: \">=1.0.0\"}").toList()) + "]");
+            packages.add(item);
+            official.add(official(item.release(), code, ENGINE, Map.of(), needs, ""));
+        }
+        publishAll(revision, official, packages);
+        return named(shelf.refresh(new Transfer()), packages.getFirst().release().id());
+    }
+
+    private static Entry named(Snapshot snapshot, String id) {
+        return snapshot.entries().stream().filter(entry -> entry.id().equals(id)).findFirst().orElseThrow();
     }
 
     private void publish(int revision, Package item, List<String> withdrawn) throws Exception {
@@ -314,8 +368,12 @@ class TestCatalogueShelf {
         publish(1, first, List.of(), official(first.release(), list, ENGINE, Map.of()));
         assertTrue(shelf.refresh(new Transfer()).entries().isEmpty());
         for (var claim : List.of(official(pack(2).release(), code, ENGINE, Map.of()),
-                new Official(ID, "0.8.1", Map.of(), cover, official(first.release(), code, ENGINE, Map.of()).signature()),
-                new Official(ID, ENGINE, Map.of("android", "No"), cover,
+                new Official(ID, "0.8.1", Map.of(), Map.of(), "", cover, official(first.release(), code, ENGINE, Map.of()).signature()),
+                new Official(ID, ENGINE, Map.of("android", "No"), Map.of(), "", cover,
+                        official(first.release(), code, ENGINE, Map.of()).signature()),
+                new Official(ID, ENGINE, Map.of(), Map.of("helper", "1.0.0"), "", cover,
+                        official(first.release(), code, ENGINE, Map.of()).signature()),
+                new Official(ID, ENGINE, Map.of(), Map.of(), "Visit my site", cover,
                         official(first.release(), code, ENGINE, Map.of()).signature()))) {
             publish(1, first, List.of(), claim);
             assertTrue(shelf.refresh(new Transfer()).entries().isEmpty(), claim::toString);
@@ -355,6 +413,75 @@ class TestCatalogueShelf {
         Entry taken = only(shelf.refresh(new Transfer()));
         assertEquals(State.ID_CONFLICT, taken.state());
         fails(Failure.NOT_SUPPORTED, () -> shelf.install(taken, new Transfer()));
+    }
+
+    @Test void aModIsRefusedUntilTheModsItNeedsAreInstalledOrOnOffer() throws Exception {
+        publishNeeding(1, "2.0.0");
+        Path file = download(pack(ID, 1, "s3k", Kind.GAME, "", "[{id: helper, versionRange: \">=2.0.0\"}]"));
+        Entry entry = only(shelf.refresh(new Transfer()));
+        assertEquals(State.NEEDS_MOD, entry.state());
+        assertEquals("helper 2.0.0", entry.needs());
+        assertNull(entry.offered());
+        assertEquals(List.of(new com.openggf.mods.marketplace.ModShelf.Requirement("helper", "2.0.0")), entry.requires());
+        assertEquals("Now with a helper.", entry.whatsNew());
+        assertEquals("helper 2.0.0", assertThrows(ShelfException.class, () -> shelf.importFile(file, new Transfer())).needs());
+
+        publishNeeding(2, "2.0.0", pack("helper", 1, "s3k", Kind.GAME, ""));
+        entry = named(shelf.refresh(new Transfer()), ID);
+        assertEquals(State.NEEDS_MOD, entry.state());
+        assertEquals("Sample 2.0.0", entry.needs(), "the listed name, and the version which is not there yet");
+
+        Package helper = pack("helper", 2, "s3k", Kind.GAME, "");
+        publishNeeding(3, "2.0.0", helper);
+        var offers = shelf.refresh(new Transfer());
+        assertEquals(State.AVAILABLE, named(offers, ID).state());
+        var after = shelf.install(named(offers, ID), new Transfer());
+        assertEquals(State.INSTALLED, named(after, ID).state());
+        assertEquals(State.AVAILABLE, named(after, "helper").state(), "nothing extra is installed");
+        var off = client(now, BUILD, "java", Set.of(), this::open).scanInstalled(Set.of()).getFirst();
+        var read = client(now, BUILD, "java", Set.of(), this::open).scanInstalled(Set.of(ID)).getFirst();
+        assertEquals(assertInstanceOf(ModDescriptor.class, read).manifest().dependencies(),
+                assertInstanceOf(ModDescriptor.class, off).manifest().dependencies());
+        assertEquals(1, ((ModDescriptor) off).manifest().dependencies().size());
+
+        // An installed helper is enough, even when the list no longer offers it.
+        shelf.remove(named(after, ID));
+        shelf.install(named(shelf.current(), "helper"), new Transfer());
+        publishNeeding(4, "2.0.0");
+        assertEquals(State.AVAILABLE, named(shelf.refresh(new Transfer()), ID).state());
+        shelf.remove(named(shelf.current(), "helper"));
+        assertEquals(State.NEEDS_MOD, only(shelf.current()).state());
+        shelf = shelf(now, BUILD, "java", Set.of("helper"));
+        assertEquals(State.AVAILABLE, only(shelf.current()).state(), "a built-in mod counts");
+    }
+
+    @Test void whatARequiredModNeedsIsCheckedToo() throws Exception {
+        assertEquals(State.AVAILABLE, firstOf(1, "a: b c", "b: d", "c: d", "d:").state(), "two mods may need the same one");
+        assertEquals("Sample 1.0.0", firstOf(2, "a: b c", "b:", "c: d").needs(), "c itself could not be used");
+        assertEquals(State.NEEDS_MOD, firstOf(3, "a: b", "b: a").state(), "neither could ever start first");
+    }
+
+    @Test void theListingAndThePackageMustNeedTheSameMods() throws Exception {
+        Package helper = pack("helper", 2, "s3k", Kind.GAME, "");
+        for (String needs : List.of("[]", "[{id: helper, versionRange: \">=1.0.0\"}]", "[{id: helper, versionRange: \"*\"}]",
+                "[{id: helper, versionRange: \">=2.0.0 <3.0.0\"}]")) {
+            Package item = pack(ID, 1, "s3k", Kind.GAME, "", needs);
+            Files.deleteIfExists(state.resolve("last-accepted"));
+            publishAll(1, official(item.release(), code, ENGINE, Map.of(), Map.of("helper", "2.0.0"), ""), item, helper);
+            Entry offer = named(shelf.refresh(new Transfer()), ID);
+            fails(Failure.BAD_DOWNLOAD, () -> shelf.install(offer, new Transfer()));
+        }
+    }
+
+    @Test void whatIsNewIsOnePlainLineOfUpTo280Characters() throws Exception {
+        String signature = official(first.release(), code, ENGINE, Map.of()).signature();
+        for (String fine : List.of("", "x".repeat(280), "\uD83D\uDE00".repeat(280), "<b>shown as written</b>"))
+            assertEquals(fine, new Official(ID, ENGINE, Map.of(), Map.of(), fine, cover, signature).whatsNew());
+        for (String bad : List.of(" ", "x".repeat(281), "two\nlines", "tab\there", "bell\u0007", "line\u2028separator", "half \uD83D"))
+            assertThrows(IllegalArgumentException.class,
+                    () -> new Official(ID, ENGINE, Map.of(), Map.of(), bad, cover, signature), bad);
+        assertThrows(IllegalArgumentException.class,
+                () -> new Official(ID, ENGINE, Map.of(), Map.of(ID, "1.0.0"), "", cover, signature));
     }
 
     @Test void anInstalledModWaitsWhenThisEngineCannotRunItAndReturnsWithItsMatch() throws Exception {
@@ -593,5 +720,100 @@ class TestCatalogueShelf {
         assertTrue(new EffectiveCatalogBuilder().build(reloaded, enabled).effective().orderedEnabled().isEmpty(),
                 "Tampered official code pack must never enter the effective catalog or load classes");
         assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
+    }
+
+    /** "a" needs "b", which is installed and needs "c". */
+    private Entry chain(int revision, boolean withC) throws Exception {
+        return withC ? firstOf(revision, "a: b", "b: c", "c:") : firstOf(revision, "a: b", "b: c");
+    }
+
+    @Test void anInstalledModCountsOnlyWhileWhatItNeedsDoesToo() throws Exception {
+        chain(1, true);
+        shelf.install(named(shelf.current(), "b"), new Transfer());
+        assertEquals(State.AVAILABLE, named(shelf.current(), "a").state(), "c is on offer");
+        Entry a = chain(2, false);
+        assertEquals(State.NEEDS_MOD, a.state());
+        assertEquals("c 1.0.0", a.needs(), "the mod which is really missing");
+
+        Package c = pack("c", 1, "s3k", Kind.GAME, "");
+        chain(3, true);
+        shelf.install(named(shelf.current(), "c"), new Transfer());
+        assertEquals(State.AVAILABLE, chain(4, false).state(), "installed is enough");
+        Path jar = state.resolve(c.release().fileName());
+        Files.write(jar, new byte[1]);
+        assertEquals(State.NEEDS_MOD, named(shelf.current(), "a").state(), "damaged, with nothing to repair it");
+        assertEquals(State.AVAILABLE, chain(5, true).state(), "damaged, but on offer again");
+        Files.write(jar, c.jar());
+        assertEquals(State.AVAILABLE, chain(6, false).state());
+
+        var needs = Map.of("b", "1.0.0");
+        Package first = pack("a", 1, "s3k", Kind.GAME, "", "[{id: b, versionRange: \">=1.0.0\"}]");
+        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, 7, now.plusSeconds(3600).toString(),
+                List.of(first.release()), List.of(c.release().sha256()), List.of(),
+                List.of(official(first.release(), code, ENGINE, Map.of(), needs, ""))).encode();
+        feed.put("catalogue.json", json);
+        feed.put("catalogue.sig", sign(list, json));
+        Entry blocked = named(shelf.refresh(new Transfer()), "a");
+        assertEquals(State.NEEDS_MOD, blocked.state(), "c was withdrawn");
+        var refused = assertThrows(ShelfException.class,
+                () -> client(now, BUILD, "java", Set.of(), this::open).install(first.release(), null));
+        assertEquals("Sample 1.0.0", refused.needs());
+    }
+
+    @Test void aListInAFormThisBuildCannotReadStillKeepsItsWithdrawals() throws Exception {
+        installFirst();
+        String gone = "a".repeat(64);
+        // Signed with the same key by a build which knew other fields.
+        byte[] other = ("{\"formatVersion\":3,\"revision\":5,\"expires\":\"2026-12-27T00:00:00Z\",\"releases\":[{\"old\":1}],"
+                + "\"revokedSha256\":[\"" + gone + "\"],\"listings\":[],\"official\":[{\"old\":1}]}").getBytes(StandardCharsets.UTF_8);
+        Path saved = state.resolve("last-accepted");
+        byte[] unreadable = new byte[64 + other.length];
+        System.arraycopy(sign(list, other), 0, unreadable, 0, 64);
+        System.arraycopy(other, 0, unreadable, 64, other.length);
+        Files.write(saved, unreadable);
+        shelf = shelf(now, BUILD, "java", Set.of());
+        assertTrue(shelf.current().entries().isEmpty(), "offline, the store still opens");
+        assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst(), "and nothing runs unchecked");
+
+        publish(4, first, List.of(gone));
+        assertTrue(shelf.refresh(new Transfer()).offline(), "an older list");
+        publish(6, first, List.of());
+        assertTrue(shelf.refresh(new Transfer()).offline(), "a withdrawal went missing");
+        assertArrayEquals(unreadable, Files.readAllBytes(saved));
+        publish(5, first, List.of(gone));
+        assertEquals(State.INSTALLED, only(shelf.refresh(new Transfer())).state());
+
+        unreadable[70] ^= 1; // Not what our key signed, so what it withdrew is unknown.
+        Files.write(saved, unreadable);
+        fails(Failure.STORAGE, () -> shelf.refresh(new Transfer()));
+    }
+
+    @Test void whatHappensToTheListDuringADownloadIsNotADamagedDownload() throws Exception {
+        for (var change : Map.of(Failure.WITHDRAWN, 1, Failure.CHANGED, 2, Failure.LIST_EXPIRED, 3).entrySet()) {
+            Files.deleteIfExists(state.resolve("last-accepted"));
+            publish(1, first, List.of());
+            Entry offer = only(shelf.refresh(new Transfer()));
+            var clock = new java.util.concurrent.atomic.AtomicReference<>(now);
+            var moving = new Clock() {
+                @Override public Instant instant() { return clock.get(); }
+                @Override public java.time.ZoneId getZone() { return ZoneOffset.UTC; }
+                @Override public Clock withZone(java.time.ZoneId zone) { return this; }
+            };
+            var codeKeys = CatalogueVerifier.ed25519(code.getPublic());
+            var changing = new CatalogueShelf(new CatalogueClient(state, (name, limit) -> {
+                if (name.startsWith("packages/")) try {
+                    byte[] jar = feed.get(name);
+                    if (change.getValue() == 3) clock.set(now.plusSeconds(7200));
+                    else {
+                        publish(2, null, change.getValue() == 1 ? List.of(first.release().sha256()) : List.of());
+                        shelf.refresh(new Transfer());
+                    }
+                    return new ByteArrayInputStream(jar);
+                } catch (Exception failure) { throw new IOException(failure); }
+                return open(name, limit);
+            }, new CatalogueVerifier(CatalogueVerifier.ed25519(list.getPublic()), codeKeys, state), moving, Set.of(), true,
+                    new CatalogueDevice(BUILD, "java")), null, mods, game -> true, Set.of());
+            fails(change.getKey(), () -> changing.install(offer, new Transfer()));
+        }
     }
 }
