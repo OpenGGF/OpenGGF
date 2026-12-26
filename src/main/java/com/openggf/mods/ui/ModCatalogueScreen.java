@@ -274,7 +274,7 @@ final class ModCatalogueScreen {
 
     private void paragraph(String value) { lines.addAll(MenuStyle.wrap(value, COPY, COMPACT)); }
 
-    private static String size(long bytes) {
+    static String size(long bytes) {
         if (bytes >= (1 << 20) && bytes % (1 << 20) == 0)
             return UiMessages.text("menu.mods.catalogue.megabytes", Map.of("amount", bytes >> 20));
         return UiMessages.text("menu.mods.catalogue.size", Map.of("amount", (bytes + 1023) / 1024));
