@@ -100,4 +100,18 @@ class TestCompetitionRouteEditor {
             assertNull(workspace.overlay());
         }
     }
+
+    @Test void saveCompletionKeepsNewerGoalsDirty() throws Exception {
+        var host = new JobHost();
+        var workspace = new RouteTapeWorkspace(host);
+        var saved = RouteTapeFixtures.write(dir, "a", "10 R");
+        workspace.open(saved);
+        var edited = GoalProgram.of(Guard.safe());
+        workspace.setGoals(edited);
+        host.update = new RouteTapeJob.Update(1, RouteTapeJob.Phase.PASSED, RouteTapeJob.Kind.SAVE,
+                1, 1, 10, 10, "", "", 10, null, saved);
+        workspace.tick(null);
+        assertEquals(edited, workspace.goals());
+        assertTrue(workspace.dirty());
+    }
 }
