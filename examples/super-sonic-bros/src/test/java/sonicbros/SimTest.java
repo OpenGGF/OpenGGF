@@ -184,6 +184,35 @@ class SimTest {
         assertTrue(m.over);
     }
 
+    @Test void suddenDeathPreservesNonFinalistScores() {
+        for (int fourth : new int[] {-1, -2}) {
+            Rules rules = new Rules();
+            rules.mode = Rules.Mode.TIME;
+            Match m = new Match(rules, Arena.flat(288, false), List.of(
+                    new Match.Entrant(roster.byId("sonic"), 0, 0, 0),
+                    new Match.Entrant(roster.byId("tails"), 0, 1, 0),
+                    new Match.Entrant(roster.byId("robotnik"), 0, 2, 0),
+                    new Match.Entrant(roster.byId("eggrobo"), 0, 3, 0)), 11);
+            m.fighters.get(2).score = -2;
+            m.fighters.get(3).score = fourth;
+            m.countdown = 0;
+            m.framesLeft = 1;
+            run(m, 1);
+            assertTrue(m.suddenDeath);
+            m.countdown = 0;
+            Fighter runnerUp = m.fighters.get(1);
+            runnerUp.state = Fighter.State.AIR;
+            runnerUp.ground = -1;
+            runnerUp.x = m.arena.blastLeft - 10;
+            run(m, 1);
+            assertTrue(m.over);
+            assertEquals(1, m.fighters.get(0).placement);
+            assertEquals(2, runnerUp.placement);
+            assertEquals(3, m.fighters.get(3).placement);
+            assertEquals(fourth == -2 ? 3 : 4, m.fighters.get(2).placement);
+        }
+    }
+
     @Test void fourFighterTeamBattle() {
         Rules rules = new Rules();
         rules.teams = true;

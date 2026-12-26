@@ -666,7 +666,9 @@ public final class Match {
             order.sort(Comparator.comparingInt((Fighter f) -> -teamScore(f.team)).thenComparingDouble(f -> f.damage));
         } else {
             order.sort(Comparator.comparingInt((Fighter f) -> f.state == Fighter.State.OUT ? 1 : 0)
-                    .thenComparingInt(f -> -eliminated.indexOf(f)));
+                    .thenComparingInt(f -> -eliminated.indexOf(f))
+                    // Non-finalists never entered the sudden-death elimination list.
+                    .thenComparingInt(f -> suddenDeath ? -teamScore(f.team) : 0));
         }
         if (rules.teams) {
             // The whole winning team shares first place; everyone else follows in order.
@@ -682,7 +684,9 @@ public final class Match {
             Fighter f = order.get(i);
             if (i > 0) {
                 Fighter prev = order.get(i - 1);
-                boolean tie = rules.mode == Rules.Mode.TIME && !suddenDeath && teamScore(prev.team) == teamScore(f.team);
+                boolean byScore = rules.mode == Rules.Mode.TIME || (suddenDeath
+                        && prev.state == Fighter.State.OUT && !eliminated.contains(prev) && !eliminated.contains(f));
+                boolean tie = byScore && teamScore(prev.team) == teamScore(f.team);
                 if (!tie) place = i + 1;
             }
             f.placement = place;
