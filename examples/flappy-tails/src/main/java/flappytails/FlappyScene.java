@@ -221,6 +221,7 @@ public final class FlappyScene implements ModScene, DebuggableScene {
 
     private void startRun(SceneContext ctx, int firstGate, boolean practice) {
         long seed = pendingSeed != null ? Long.decode(pendingSeed) : nextSeed();
+        pendingSeed = null;
         run = new Run(mode, seed, firstGate, practice, tourDefinition);
         pilot.reseed(seed);
         effects.clear();

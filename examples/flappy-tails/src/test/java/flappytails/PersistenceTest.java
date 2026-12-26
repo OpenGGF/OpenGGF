@@ -172,4 +172,15 @@ class PersistenceTest {
         @Override public boolean writeBytes(String name, byte[] bytes) { binary.put(name, bytes.clone()); return true; }
         @Override public boolean delete(String name) { return files.remove(name) != null | binary.remove(name) != null; }
         @Override public List<String> list() { return java.util.stream.Stream.concat(files.keySet().stream(), binary.keySet().stream()).distinct().sorted().toList(); }
-    }}
+    }
+
+    @Test void aSeedOverrideAppliesToOneFlightOnly() throws Exception {
+        var scene = new FlappyScene();
+        var ctx = context(new MemoryStorage());
+        assertTrue(scene.debugJump("seed:0x5eed"));
+        call(scene, "startRun", ctx, 0, false);
+        assertEquals(0x5eedL, field(field(scene, "run"), "seed"));
+        call(scene, "startRun", ctx, 0, false);
+        assertNotEquals(0x5eedL, field(field(scene, "run"), "seed"));
+    }
+}
