@@ -1,12 +1,13 @@
 # Signed mod catalogues
 
 The engine and WebZone can share a static, signed catalogue of reviewed
-music packs, object reskins and editor campaigns. The desktop player
-contacts WebZone only when you choose **Online mods** in Discover.
+music packs, object reskins and editor campaigns. The standard desktop
+build checks WebZone when you choose **Online mods**. In builds with an
+official feed, [Discover](../installing-mods.md#discover-a-data-pack)
+checks the configured feeds together when you first open it.
 Use [`ggfmod`](../ggfmod.md) to validate and sign a
 directory, check an isolated install and rehearse the player experience
-locally. Only a player who confirms a download in Discover changes an
-installation.
+locally. Opening Discover does not install packages.
 
 ## Try it with the music sample
 

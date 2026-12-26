@@ -97,7 +97,8 @@ public final class CczBumperPlatform extends CczObject implements TouchResponseP
             sprite.setYSpeed((short) (d6 < 0 ? -0x4F3 : 0x4F3));
         }
         sprite.setAir(true);                                               // bset #1,oFlags(a1)
-        sprite.setPushing(false);                                          // bclr #4 / #5,oFlags(a1)
+        sprite.setRollingJump(false);                                      // bclr #4,oFlags(a1)
+        sprite.setPushing(false);                                          // bclr #5,oFlags(a1)
     }
 
     @Override

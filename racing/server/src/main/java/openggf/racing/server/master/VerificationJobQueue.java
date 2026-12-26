@@ -198,11 +198,17 @@ public final class VerificationJobQueue {
     }
 
     public Optional<Job> complete(String jobId, String workerId) {
+        return complete(jobId, workerId, () -> {});
+    }
+
+    /** Broker-loop only. Leave a failed write leased, but never retry a stored verdict. */
+    Optional<Job> complete(String jobId, String workerId, Runnable persist) {
         Entry entry = entries.get(jobId);
         if (entry == null || entry.state != State.LEASED
                 || !java.util.Objects.equals(entry.leasedWorkerId, workerId)) {
             return Optional.empty();
         }
+        persist.run();
         entry.state = State.DONE;
         entry.terminalAtMillis = clock.getAsLong();
         entry.leasedWorkerId = null;

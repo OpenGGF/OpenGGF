@@ -63,6 +63,7 @@ public final class ObjSwing extends QqzObject
     @Override public int solidWidth() { return width; }
     @Override public int solidYRadius() { return yRadius; }
     @Override public boolean solidRenderedOnScreen() { return renderFlagOnScreen(); }
+    @Override protected boolean calledDrawObjectThisFrame() { return drawThisFrame; }
     @Override public int solidXVelocity() { return xSpeed; }
 
     @Override
@@ -176,6 +177,7 @@ public final class ObjSwing extends QqzObject
             priority = 3;
             tileWord = QqzObjectArt.SWING_TILE;
             initialised = true;
+            drawThisFrame = false;
             return;
         }
         parentCheck();

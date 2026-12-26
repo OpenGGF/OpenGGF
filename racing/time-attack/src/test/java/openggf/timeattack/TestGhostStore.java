@@ -13,6 +13,80 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestGhostStore {
+    // Generated with GhostFileCodec.write and AttemptInputRecording.encode from v0.7.20261105.
+    // Six frames, input from frame 1, checkpoint 3, finish 5. Same run on AIZ and Sky Chase.
+    private static final byte[] ACT = java.util.Base64.getDecoder().decode(
+            "R0dGR0hPU1QAAQADczNrAAAABXNvbmljAAZQbGF5ZXIAAAABAAAABQEAAAADINn1pZbEhqy2LbborKgvSJv+1Q2gUQByy5VWiIG/2AE6AAAABgBkAMgAAAIAZQDIAQACAGYAyAIAAgBnAMgDAAIAaADIBAACAGkAyAUEAg==");
+    private static final byte[] INPUTS = java.util.Base64.getDecoder().decode("AANzM2sAAAAFc29uaWMAAmZwAAAABgAICAgICA==");
+    private static final byte[] SKY_CHASE = java.util.Base64.getDecoder().decode(
+            "R0dGR0hPU1QAAQACczIIAAAFc29uaWMABlBsYXllcgAAAAEAAAAFAQAAAAMgMXnR+o9egSF3tVKbpB9/dz99hQ0ftBrnZ5UoH9IcstAAAAAGAGQAyAAAAgBlAMgBAAIAZgDIAgACAGcAyAMAAgBoAMgEAAIAaQDIBQQC");
+
+    static Path archived(Path original) throws IOException {
+        try (var entries = Files.list(original.getParent())) {
+            return entries.filter(p -> p.getFileName().toString().startsWith("archive-"))
+                    .map(p -> p.resolve(original.getFileName())).filter(Files::exists).findFirst().orElseThrow();
+        }
+    }
+
+    @Test void releasedActIsPlayableAndRemainsTheBestUntilBeaten(@TempDir Path root) throws IOException {
+        GhostStore store = new GhostStore(root);
+        Path dir = Files.createDirectory(root.resolve("s3k"));
+        Path primary = Files.write(dir.resolve("0-0-sonic.ggfghost"), ACT);
+        Path alias = Files.write(dir.resolve("0-0-sonic.ggfinputs"), INPUTS);
+        var old = store.loadBest("s3k", 0, 0, "sonic").orElseThrow();
+        Path selected = Files.write(Files.createDirectory(dir.resolve("0-0-sonic.recordings"))
+                .resolve(java.util.HexFormat.of().formatHex(old.header().inputRecordingHash()) + ".ggfinputs"), INPUTS);
+        assertEquals(1, old.header().formatVersion());
+        assertEquals(4, old.header().finalTimeFrames());
+        assertArrayEquals(new int[]{3}, old.header().splitFrames());
+        assertTrue(old.frameAt(5).finished());
+        assertEquals(105, old.frameAt(5).x());
+        assertThrows(IOException.class, () -> GhostFileCodec.write(old, primary));
+        assertFalse(store.saveIfBest(ghost(0, 5), inputs()));
+        assertFalse(store.saveIfBest(ghost(0, 4), inputs()));
+        assertArrayEquals(ACT, Files.readAllBytes(primary));
+        assertTrue(store.saveIfBest(ghost(0, 3), inputs()));
+        assertEquals(2, GhostFileCodec.read(primary).header().formatVersion());
+        assertTrue(store.saveIfBest(ghost(0, 2), inputs()));
+        assertTrue(store.saveIfBest(ghost(0, 1), inputs()));
+        Path original = archived(primary);
+        assertArrayEquals(ACT, Files.readAllBytes(original));
+        assertArrayEquals(INPUTS, Files.readAllBytes(original.resolveSibling(alias.getFileName())));
+        assertArrayEquals(INPUTS, Files.readAllBytes(original.resolveSibling(selected.getFileName())));
+    }
+
+    @Test void beatsAReleasedRecordWithoutLoadingItFirst(@TempDir Path root) throws IOException {
+        Path dir = Files.createDirectory(root.resolve("s3k"));
+        Files.write(dir.resolve("0-0-sonic.ggfghost"), ACT);
+        Files.write(dir.resolve("0-0-sonic-prev1.ggfghost"), ACT);
+        GhostStore store = new GhostStore(root);
+        assertEquals(GhostStore.SaveStatus.SAVED, store.saveBest(ghost(0, 3), inputs()).status());
+        assertTrue(store.saveIfBest(ghost(0, 2), inputs()));
+        assertArrayEquals(ACT, Files.readAllBytes(archived(dir.resolve("0-0-sonic-prev1.ggfghost"))));
+    }
+
+    @Test void lateFirstInputCannotBeatAReleaseClock(@TempDir Path root) throws IOException {
+        GhostStore store = new GhostStore(root);
+        Path primary = Files.write(Files.createDirectory(root.resolve("s2")).resolve("8-0-sonic.ggfghost"), SKY_CHASE);
+        assertTrue(store.loadBest("s2", 8, 0, "sonic").isEmpty());
+        var input = new AttemptInputRecording(new AttemptStartDescriptor("s2", 8, 0, "sonic", "fp"));
+        input.appendFrame(8, false);
+        var candidate = new GhostRecording(new GhostHeader(GhostFileCodec.FORMAT_VERSION, "s2", 8, 0, "sonic",
+                "Player", 0, 7, new int[0], input.sha256()), new byte[7]);
+        assertTrue(store.saveBest(candidate, input).saved());
+        assertEquals(7, store.loadBest("s2", 8, 0, "sonic").orElseThrow().header().finalTimeFrames());
+        assertArrayEquals(SKY_CHASE, Files.readAllBytes(archived(primary)));
+    }
+
+    @Test void failedArchiveLeavesTheOldRecordInPlace(@TempDir Path root) throws IOException {
+        GhostStore store = new GhostStore(root);
+        Path dir = Files.createDirectory(root.resolve("s3k"));
+        Path primary = Files.write(dir.resolve("0-0-sonic.ggfghost"), ACT);
+        Files.createDirectory(dir.resolve("0-0-sonic.ggfinputs"));
+        assertEquals(GhostStore.SaveStatus.REJECTED_PRIMARY, store.saveBest(ghost(0, 3), inputs()).status());
+        assertArrayEquals(ACT, Files.readAllBytes(primary));
+    }
+
     @Test void arenaPathsDoNotCollideWithActsOrOtherArenaRules(@TempDir Path dir) throws Exception {
         var store = new GhostStore(dir);
         var arena = GhostStore.RecordKey.arena("s3k", 1, "sonic", 5, com.openggf.game.arena.MonitorRule.OFF);
@@ -120,15 +194,18 @@ class TestGhostStore {
     }
 
     @Test
-    void rejectedPrimaryUsesPreviousForPlaybackWithoutGrantingOverwrite(@TempDir Path root) throws IOException {
+    void futurePrimaryKeepsRecoveryTimeUntilBeatenAndIsArchived(@TempDir Path root) throws IOException {
         GhostStore store=new GhostStore(root);
         store.saveIfBest(ghost(0,4000),inputs());
         store.saveIfBest(ghost(0,3800),inputs());
         Path primary=root.resolve("s3k/0-0-sonic.ggfghost");
         byte[] rejected=Files.readAllBytes(primary);rejected[9]=99;Files.write(primary,rejected);
         assertEquals(4000,store.loadBest("s3k",0,0,"sonic").orElseThrow().header().finalTimeFrames());
-        assertThrows(IOException.class,()->store.saveIfBest(ghost(0,3000),inputs()));
+        assertEquals(GhostStore.SaveStatus.NOT_BEST,store.saveBest(ghost(0,4100),inputs()).status());
         assertArrayEquals(rejected,Files.readAllBytes(primary));
+        assertTrue(store.saveIfBest(ghost(0,3000),inputs()));
+        assertArrayEquals(rejected,Files.readAllBytes(archived(primary)));
+        assertEquals(3000,store.loadBest("s3k",0,0,"sonic").orElseThrow().header().finalTimeFrames());
     }
 
     @Test

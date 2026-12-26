@@ -205,7 +205,7 @@ ggfmod catalogue verify --repo <repo> --public-key <x509.der> --state <private-d
 
 ## Look up an art key
 
-`art-keys [--game s1|s2|s3k|any]` lists the known stock object-art identifiers.
+`art-keys [--game s1|s2|s3k|scd|any]` lists the known stock object-art identifiers.
 Use the game's catalogue: Sonic 2 requests `signpost`, whereas Sonic 3&K also has
 `EndSign`. For the Sonic 2 reskin preserve its six consumer frames and the host
 palette indices. Keys outside the manifest's game inventory produce
