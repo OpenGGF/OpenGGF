@@ -3518,6 +3518,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (diagnostics != null) diagnostics.sample(FrameDiagnostics.Phase.UPDATE, System.nanoTime() - start);
 				return ok;
 			}
+			public int automaticBatchLimit() {
+				if (!isEmbedded()) return LiveFrameRuntime.MAX_TICKS_PER_BATCH;
+				if (gameLoop.protectedInputSession()) return 1;
+				return LiveFrameRuntime.MOBILE_BATCH;
+			}
 			public boolean requiresOwnPicture() {
 				return gameLoop.presentationModeForOuterFrame(liveFrame.displayInputConsumed(), liveFrame.frameStepRequested())
 						!= com.openggf.audio.presentation.PresentationMode.FORWARD;

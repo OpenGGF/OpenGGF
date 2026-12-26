@@ -12,6 +12,9 @@ under the matching area heading; see the
   the game with no message and no file. It now saves a crash report in
   `crash-reports/` first, and the games menu names the report the next time you
   start OpenGGF. Quitting normally or ending the process does not count.
+- **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
+  Egg Capsule no longer appears on the way to the next boss and then vanishes.
+  Boss Rush acts never show their capsule now.
 - **Sonic 2 with a borrowed game:** the first title screen demo and **2 PLAYER VS**
   no longer crash when **Borrow from** is set. The demo starts by itself if you
   leave the title screen alone, so waiting there was enough to crash 0.8. These
@@ -31,6 +34,8 @@ under the matching area heading; see the
   in Palmtree Panic act 2's past.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
+- **Stardust Speedway Act 3 in widescreen:** the background street lamps hold still
+  with the rest of the picture near the ends of the act. They used to slide.
 - **Sonic 3 & Knuckles save select:** opening save select a second time after
   returning to the title screen keeps its normal colours instead of showing the
   title screen's palette on the background and card frames.
