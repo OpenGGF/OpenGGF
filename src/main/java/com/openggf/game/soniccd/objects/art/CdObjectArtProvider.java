@@ -360,10 +360,19 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         }
     }
 
-    /** The key that holds {@code key}'s art while the camera is at {@code cameraX}. */
-    public String sectionKey(String key, int cameraX) {
+    /**
+     * Chooses the section whose art the common sheets draw: UpdateSectionArt, once per main loop after the camera has
+     * moved (Level/Main.asm:428; r4/main.asm:409; r5/main.asm:388; common/main.asm:450). The choice is level state,
+     * which rewind restores with the stage.
+     */
+    public void chooseSection(int cameraX) {
+        if (sectionAt != null) levels.get().flags().artSection = sectionAt.applyAsInt(cameraX);
+    }
+
+    /** The key that holds {@code key}'s art in the section the level chose last. */
+    public String sectionKey(String key) {
         List<String> keys = sectionKeys.get(key);
-        return keys == null ? key : keys.get(sectionAt.applyAsInt(cameraX));
+        return keys == null ? key : keys.get(levels.get().flags().artSection);
     }
 
     /** Per-owner art state for this load (e.g. Palmtree Panic's section VRAM), cleared on every load. */

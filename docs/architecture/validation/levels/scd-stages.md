@@ -659,9 +659,12 @@ still need a dedicated recording.
 generator, spring, spike, floating block and horizontal door splash draws the
 one picture the disc holds of it, from camera positions 32 pixels apart while
 it is on screen.
-R71A is also driven from the generator's section to the goal post's, which
-load different art to the same tiles, and rewound across the change. The
-R12A door splash is checked from its sheet, not from a live trigger.
+The level chooses the section once per main loop, after the camera has moved
+(`UpdateSectionArt`, Level/Main.asm:428). Draw calls read that choice, not the
+camera. R71A is driven from the generator's section to the goal post's, which
+load different art to the same tiles, then back, and rewound in both
+directions. The R12A door splash is checked from its sheet, not from a live
+trigger.
 Stages whose sections wait for the decode queue show the art at once.
 
 ## Parked Sonic CD gaps

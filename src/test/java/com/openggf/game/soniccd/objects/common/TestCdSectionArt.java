@@ -68,11 +68,12 @@ class TestCdSectionArt {
 
     /**
      * Stardust Speedway act 1 present loads the generator and the goal post to the same tiles, $75C0, in sections 0
-     * and 1 (r7/gfx_lists_1a.asm:60, 76). The live objects draw their own picture on either side of the change, and
-     * after a rewind back across it.
+     * and 1 (r7/gfx_lists_1a.asm:60, 76). The live objects draw their own picture in both directions across the change
+     * and after a rewind across it. The main loop chooses the section (common/main.asm:450), so a camera that moves
+     * without a game step, as an interpolated picture's does, changes no art.
      */
     @Test
-    void rewindAcrossASectionChangeBringsTheEarlierArtBack() throws Exception {
+    void theLevelLoopChoosesTheSectionAndRewindRestoresIt() throws Exception {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
             var payload = CdStagePayload.R71A;
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
@@ -90,10 +91,15 @@ class TestCdSectionArt {
             assertEquals(picture(stageArt(disc, CdStagePayload.R61A).getSheet(CommonObjectArt.GOAL_POST), GOAL_FRAME), goal,
                     "the goal post as Wacky Workbench draws it");
 
-            rewind.restore(atGenerator);
-            assertEquals(generator, drawn("robotGeneratorId"), "back in the generator's section");
+            GameServices.camera().setX((short) 0);
+            assertEquals(goal, drawn("goalPostId"), "the camera moved, but the level loop has not run");
+            assertEquals(generator, drawnNear(runner, sonic, "robotGeneratorId"), "back across the boundary");
+
             rewind.restore(atGoal);
-            assertEquals(goal, drawn("goalPostId"), "forward in the goal post's section");
+            assertEquals(goal, drawn("goalPostId"), "rewound to the goal post's section");
+            rewind.restore(atGenerator);
+            assertEquals(generator, drawn("robotGeneratorId"), "rewound to the generator's section");
+            assertEquals(goal, drawnNear(runner, sonic, "goalPostId"), "forward again after the rewind");
         }
     }
 
@@ -198,8 +204,9 @@ class TestCdSectionArt {
             return;
         }
         for (int cameraX = Math.max(0, spawn.x() - 320); cameraX <= spawn.x(); cameraX += 32) {
+            art.chooseSection(cameraX);
             pictures.computeIfAbsent(object, o -> new LinkedHashMap<>())
-                    .computeIfAbsent(picture(art.getSheet(art.sectionKey(key, cameraX)), frame), p -> new TreeSet<>())
+                    .computeIfAbsent(picture(art.getSheet(art.sectionKey(key)), frame), p -> new TreeSet<>())
                     .add(payload.name());
         }
     }
