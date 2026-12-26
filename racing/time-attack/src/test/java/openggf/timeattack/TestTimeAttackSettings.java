@@ -493,4 +493,21 @@ class TestTimeAttackSettings {
         input.tapKey(view::update, com.openggf.mods.scene.SceneKeys.ENTER);
         assertEquals(new MasterSelection.BuildDefault(), settings.masterSelection());
     }
+
+    @Test
+    void movingPastBlueMaximumDoesNotChangeClassic() {
+        TimeAttackSettings settings = new TimeAttackSettings();
+        ProfileView view = new ProfileView(settings, "s3k", "sonic", () -> { }, cue -> { });
+        FakeViewInput input = new FakeViewInput();
+        for (int i = 0; i < 4; i++) input.tapDown(view::update);
+        assertEquals(ProfileView.Row.BLUE, view.focusedRow());
+        input.tapRight(view::update);
+        input.tapDown(view::update);
+        input.tapEnter(view::update);
+        ProfileView again = new ProfileView(settings, "s3k", "sonic", () -> { }, cue -> { });
+        assertEquals(com.openggf.net.identity.PlayerAppearance.NO_BASE_COLOUR, again.appearance().baseColour());
+        for (int i = 0; i < 4; i++) input.tapDown(again::update);
+        input.tapLeft(again::update);
+        org.junit.jupiter.api.Assertions.assertNotEquals(com.openggf.net.identity.PlayerAppearance.NO_BASE_COLOUR, again.appearance().baseColour());
+    }
 }
