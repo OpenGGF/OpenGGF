@@ -81,6 +81,7 @@ public final class RewardRoom implements Room {
     /** Skips a card choice (the "Skip" button); it stays visible but done. */
     public void skip(int index) {
         claimed[index] = true;
+        run.autosave();
     }
 
     /** Takes one relic from a boss relic choice. */

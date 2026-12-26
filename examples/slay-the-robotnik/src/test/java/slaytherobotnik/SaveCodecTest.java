@@ -148,4 +148,23 @@ class SaveCodecTest {
             }
         }
     }
+
+    @Test
+    void skippingACardPersistsBeforeProceeding() {
+        Run run = Run.start(catalog, "knuckles", 777);
+        run.state().setMaxHp(500);
+        run.state().setHp(500);
+        List<String> saves = new ArrayList<>();
+        run.setSaver(r -> saves.add(SaveCodec.encode(r)));
+        RunBot bot = new RunBot(run, 8);
+        bot.strengthBoost = 10;
+        assertTrue(bot.playUntil(200, r -> r.room() instanceof RewardRoom));
+        var room = (RewardRoom) run.room();
+        int card = java.util.stream.IntStream.range(0, room.rewards().size())
+                .filter(i -> room.rewards().get(i) instanceof slaytherobotnik.core.Reward.CardChoice)
+                .findFirst().orElseThrow();
+        room.skip(card);
+        var resumed = (RewardRoom) SaveCodec.decode(catalog, saves.getLast()).room();
+        assertTrue(resumed.claimed(card));
+    }
 }
