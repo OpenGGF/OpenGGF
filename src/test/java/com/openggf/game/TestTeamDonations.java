@@ -35,6 +35,8 @@ import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.HeadlessGameBoot;
+import com.openggf.game.palette.PaletteWriteSupport;
+import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -327,6 +329,28 @@ class TestTeamDonations {
             assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState());
             assertEquals(scripts.getScriptCount(), player.getAnimationSet().getScriptCount());
         }
+    }
+
+    /** The level's own Sonic colours also draw the lives icon, whichever sheet or moves the player has. */
+    @ParameterizedTest
+    @ValueSource(strings = {"s3k", "s3k+sprites=s1", "s3k+moves=s2"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void theAngelIslandIntroHandsBackTheLevelsSonicColours(String choices) {
+        GameServices.configuration().setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, false);
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"), choices);
+        var normal = sonicBlues();
+        for (int i = 0; i < 1_200 && sonicBlues().equals(normal); i++) fixture.stepIdleFrames(1);
+        assertNotEquals(normal, sonicBlues(), "the intro turns Sonic gold");
+        for (int i = 0; i < 1_200 && AizPlaneIntroInstance.getActiveIntroInstance() != null; i++) fixture.stepIdleFrames(1);
+        assertNull(AizPlaneIntroInstance.getActiveIntroInstance(), "the intro ends");
+        fixture.stepIdleFrames(60);
+        assertEquals(normal, sonicBlues());
+    }
+
+    private static List<Integer> sonicBlues() {
+        var line = GameServices.level().getCurrentLevel().getPalette(0);
+        return java.util.stream.IntStream.rangeClosed(2, 4)
+                .mapToObj(i -> PaletteWriteSupport.segaWordFromColor(line.getColor(i))).toList();
     }
 
     @Test
