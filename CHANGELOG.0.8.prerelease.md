@@ -41,6 +41,8 @@ under the matching area heading; see the
   mod's name, version, the game and zone, and where the mod's code failed. The
   games menu then names the mod and the report's file. Each mod saves at most one
   report per session. On desktop and Android.
+- **Mica & Talon and Mutator Lab** can save settings on Windows. If a save
+  fails, you can still start, resume, restart or return to the Game Hub.
 
 ## Android
 

@@ -35,6 +35,35 @@ class TestMutatorPreferenceStore {
     }
 
     @Test
+    void roundTripWithoutSecureDirectoryStreamsOrFileKeys() throws Exception {
+        try (var zip = java.nio.file.FileSystems.newFileSystem(temporary.resolve("prefs.zip"), Map.of("create", "true"))) {
+            Path root = Files.createDirectory(zip.getPath("/prefs"));
+            try (var stream = Files.newDirectoryStream(root)) {
+                assertFalse(stream instanceof java.nio.file.SecureDirectoryStream<?>);
+            }
+            assertNull(Files.readAttributes(root, java.nio.file.attribute.BasicFileAttributes.class).fileKey());
+            var store = new MutatorPreferenceStore(root, "s2", new MutatorPreferenceStore.FileOperations() {
+                // ZipFS has no symlinks, rejects NOFOLLOW_LINKS and defers CREATE_NEW until close.
+                // Adapt just those channel options to local-file semantics.
+                public SeekableByteChannel open(Path file, Set<java.nio.file.OpenOption> options) throws IOException {
+                    var supported = new java.util.HashSet<>(options);
+                    assertTrue(supported.remove(java.nio.file.LinkOption.NOFOLLOW_LINKS));
+                    if (supported.remove(java.nio.file.StandardOpenOption.CREATE_NEW)) Files.createFile(file);
+                    return java.nio.channels.FileChannel.open(file, supported);
+                }
+            });
+            var changed = new MutatorPreferences("s2", Map.of("owner:gravity",
+                    new MutatorPreferences.Entry(1, true, Map.of("percent", 150))));
+            assertEquals(new ModStateSaveResult.Saved(), store.save(empty()));
+            assertEquals(new ModStateSaveResult.Saved(), store.save(changed));
+            assertEquals(changed, store.load().preferences());
+            Files.write(store.statePath(), new byte[262_145]);
+            assertFalse(store.load().successful());
+            try (var entries = Files.list(root)) { assertEquals(1, entries.count()); }
+        }
+    }
+
+    @Test
     void malformedDuplicateUnknownFractionalAndOversizedInputFailsVisibly() throws Exception {
         Files.createDirectories(temporary.resolve("prefs"));
         MutatorPreferenceStore store = new MutatorPreferenceStore(temporary.resolve("prefs"), "s2");

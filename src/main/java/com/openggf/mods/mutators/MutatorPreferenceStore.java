@@ -16,8 +16,10 @@ import java.nio.channels.SeekableByteChannel;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.nio.file.SecureDirectoryStream;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributeView;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -28,9 +30,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Strict schema-1 requested preference storage. Secure directory-relative I/O pins
- * root identity and never follows a settings/temp symlink. Platforms lacking that
- * facility report a visible save/load failure rather than weakening publication.
+ * Strict schema-1 requested preference storage. Pin the directory where supported.
+ * Otherwise, as in ModStateStore, recheck the real root and file identity, use
+ * no-follow channels and require an atomic same-directory replacement.
  * The caller supplies an existing owned directory; this store never creates
  * ancestors through a potentially substituted path. Effective/historical policy
  * state is never written here.
@@ -57,7 +59,7 @@ public final class MutatorPreferenceStore {
         }
         this.root = root;
         this.profile = ModKeySyntax.requireManifestId(profile);
-        this.relativeFile = Path.of("mutator-preferences-" + profile + ".json");
+        this.relativeFile = root.getFileSystem().getPath("mutator-preferences-" + profile + ".json");
         this.operations = Objects.requireNonNull(operations, "operations");
     }
 
@@ -70,7 +72,7 @@ public final class MutatorPreferenceStore {
             }
             RootIdentity identity = RootIdentity.capture(root);
             try (DirectoryStream<Path> opened = Files.newDirectoryStream(root)) {
-                SecureDirectoryStream<Path> directory = secure(opened);
+                var directory = new Directory(opened);
                 identity.verify();
                 operations.checkpoint(Boundary.AFTER_ROOT_CAPTURE, root);
                 identity.verify();
@@ -82,7 +84,7 @@ public final class MutatorPreferenceStore {
                 identity.verify();
                 return new LoadResult(parse(bytes), null);
             }
-        } catch (IOException | IllegalArgumentException | SecurityException failure) {
+        } catch (IOException | IllegalArgumentException | SecurityException | UnsupportedOperationException failure) {
             return new LoadResult(new MutatorPreferences(profile, Map.of()), message(failure));
         }
     }
@@ -95,17 +97,16 @@ public final class MutatorPreferenceStore {
             parse(bytes);
             RootIdentity identity = RootIdentity.capture(root);
             try (DirectoryStream<Path> opened = Files.newDirectoryStream(root)) {
-                SecureDirectoryStream<Path> directory = secure(opened);
+                var directory = new Directory(opened);
                 identity.verify();
                 operations.checkpoint(Boundary.AFTER_ROOT_CAPTURE, root);
                 identity.verify();
-                Path temporary = Path.of(".mutator-preferences-" + UUID.randomUUID() + ".tmp");
-                Object temporaryIdentity = null;
+                Path temporary = root.getFileSystem().getPath(".mutator-preferences-" + UUID.randomUUID() + ".tmp");
+                BasicFileAttributes staged = null;
                 try {
-                    try (SeekableByteChannel channel = directory.newByteChannel(temporary,
+                    try (SeekableByteChannel channel = directory.open(temporary,
                             Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS))) {
-                        temporaryIdentity = attributes(directory, temporary).fileKey();
-                        if (temporaryIdentity == null) throw new IOException("Staged preference identity unavailable");
+                        staged = directory.attributes(temporary);
                         operations.write(channel, bytes);
                         if (!(channel instanceof java.nio.channels.FileChannel file)) {
                             throw new IOException("Durable preference file I/O unavailable on this platform");
@@ -114,46 +115,48 @@ public final class MutatorPreferenceStore {
                     }
                     operations.checkpoint(Boundary.AFTER_TEMP_WRITE, root.resolve(temporary));
                     identity.verify();
-                    if (!Objects.equals(temporaryIdentity, attributes(directory, temporary).fileKey())
+                    // Keyless providers may update creation time on close or replacement.
+                    // As in ModStateStore, verify the key when available and always verify bytes.
+                    if (!Objects.equals(staged.fileKey(), directory.attributes(temporary).fileKey())
                             || !java.util.Arrays.equals(bytes, read(directory, temporary))) {
                         throw new IOException("Staged preference identity/content changed");
                     }
-                    if (Files.exists(statePath(), LinkOption.NOFOLLOW_LINKS)
-                            && !attributes(directory, relativeFile).isRegularFile()) {
-                        throw new IOException("Preference destination is not a regular file");
-                    }
                     operations.checkpoint(Boundary.BEFORE_MOVE, statePath());
                     identity.verify();
-                    operations.move(directory, temporary, relativeFile);
+                    if (!Files.notExists(statePath(), LinkOption.NOFOLLOW_LINKS)
+                            && !directory.attributes(relativeFile).isRegularFile()) {
+                        throw new IOException("Preference destination is not a regular file");
+                    }
+                    directory.publish(temporary, relativeFile);
                     identity.verify();
-                    if (!Objects.equals(temporaryIdentity, attributes(directory, relativeFile).fileKey())
+                    if (!Objects.equals(staged.fileKey(), directory.attributes(relativeFile).fileKey())
                             || !java.util.Arrays.equals(bytes, read(directory, relativeFile))) {
                         throw new IOException("Published preference identity/content changed");
                     }
                     return new ModStateSaveResult.Saved();
                 } finally {
-                    // Delete only our still-owned random temporary through the pinned directory.
+                    // A pinned directory still belongs to us even after a root rename.
                     try {
-                        if (temporaryIdentity != null
-                                && Objects.equals(temporaryIdentity, attributes(directory, temporary).fileKey())) {
-                            directory.deleteFile(temporary);
+                        if (staged != null) {
+                            if (directory.secure == null) identity.verify();
+                            if (sameFile(staged, directory.attributes(temporary))) directory.delete(temporary);
                         }
                     } catch (IOException ignored) {
                         // A successful move removed it; replaced/unknown files are preserved.
                     }
                 }
             }
-        } catch (IOException | IllegalArgumentException | SecurityException failure) {
+        } catch (IOException | IllegalArgumentException | SecurityException | UnsupportedOperationException failure) {
             return new ModStateSaveResult.Failed(message(failure));
         }
     }
 
-    private byte[] read(SecureDirectoryStream<Path> directory, Path file) throws IOException {
-        BasicFileAttributes before = attributes(directory, file);
+    private byte[] read(Directory directory, Path file) throws IOException {
+        BasicFileAttributes before = directory.attributes(file);
         if (!before.isRegularFile() || before.size() > MAX_BYTES) {
             throw new IOException("Preferences are not a bounded regular file");
         }
-        try (SeekableByteChannel input = directory.newByteChannel(file,
+        try (SeekableByteChannel input = directory.open(file,
                 Set.of(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS))) {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             ByteBuffer buffer = ByteBuffer.allocate(4096);
@@ -163,8 +166,8 @@ public final class MutatorPreferenceStore {
                 bytes.write(buffer.array(), 0, buffer.remaining());
                 buffer.clear();
             }
-            BasicFileAttributes after = attributes(directory, file);
-            if (!Objects.equals(before.fileKey(), after.fileKey()) || before.size() != after.size()
+            BasicFileAttributes after = directory.attributes(file);
+            if (!sameFile(before, after) || before.size() != after.size()
                     || !before.lastModifiedTime().equals(after.lastModifiedTime())) {
                 throw new IOException("Preference file changed during read");
             }
@@ -270,23 +273,47 @@ public final class MutatorPreferenceStore {
         return options;
     }
 
-    private static BasicFileAttributes attributes(SecureDirectoryStream<Path> directory, Path file) throws IOException {
-        return directory.getFileAttributeView(file, BasicFileAttributeView.class, LinkOption.NOFOLLOW_LINKS).readAttributes();
+    private static boolean sameFile(BasicFileAttributes before, BasicFileAttributes after) {
+        return after.isRegularFile() && Objects.equals(before.fileKey(), after.fileKey())
+                && (before.fileKey() != null || before.creationTime().equals(after.creationTime()));
     }
 
-    @SuppressWarnings("unchecked")
-    private static SecureDirectoryStream<Path> secure(DirectoryStream<Path> opened) throws IOException {
-        if (!(opened instanceof SecureDirectoryStream<?>)) throw new IOException("Secure preference directory I/O unavailable on this platform");
-        return (SecureDirectoryStream<Path>) opened;
+    private final class Directory {
+        private final SecureDirectoryStream<Path> secure;
+
+        Directory(DirectoryStream<Path> opened) {
+            secure = opened instanceof SecureDirectoryStream<Path> pinned ? pinned : null;
+        }
+
+        BasicFileAttributes attributes(Path name) throws IOException {
+            return secure == null
+                    ? Files.readAttributes(root.resolve(name), BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS)
+                    : secure.getFileAttributeView(name, BasicFileAttributeView.class, LinkOption.NOFOLLOW_LINKS).readAttributes();
+        }
+
+        SeekableByteChannel open(Path name, Set<OpenOption> options) throws IOException {
+            return secure == null ? operations.open(root.resolve(name), options) : secure.newByteChannel(name, options);
+        }
+
+        void publish(Path from, Path to) throws IOException {
+            if (secure != null) secure.move(from, secure, to);
+            else Files.move(root.resolve(from), root.resolve(to),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        }
+
+        void delete(Path name) throws IOException {
+            if (secure != null) secure.deleteFile(name);
+            else Files.delete(root.resolve(name));
+        }
     }
 
-    private record RootIdentity(Path root, Object fileKey) {
+    private record RootIdentity(Path root, Object identity) {
         static RootIdentity capture(Path root) throws IOException {
             BasicFileAttributes attributes = Files.readAttributes(root, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-            if (!attributes.isDirectory() || attributes.fileKey() == null || !root.toRealPath().equals(root)) {
+            if (!attributes.isDirectory() || !root.toRealPath().equals(root)) {
                 throw new IOException("Unsafe preference root identity/symlink");
             }
-            return new RootIdentity(root, attributes.fileKey());
+            return new RootIdentity(root, attributes.fileKey() != null ? attributes.fileKey() : attributes.creationTime());
         }
         void verify() throws IOException {
             if (!equals(capture(root))) throw new IOException("Preference root identity changed");
@@ -297,7 +324,7 @@ public final class MutatorPreferenceStore {
         if (!condition) throw new IOException(reason);
     }
     private static String message(Throwable failure) {
-        return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+        return failure.getMessage() == null || failure.getMessage().isBlank() ? failure.getClass().getSimpleName() : failure.getMessage();
     }
 
     public record LoadResult(MutatorPreferences preferences, String error) {
@@ -312,8 +339,8 @@ public final class MutatorPreferenceStore {
             ByteBuffer buffer = ByteBuffer.wrap(bytes);
             while (buffer.hasRemaining()) channel.write(buffer);
         }
-        default void move(SecureDirectoryStream<Path> directory, Path from, Path to) throws IOException {
-            directory.move(from, directory, to);
+        default SeekableByteChannel open(Path file, Set<OpenOption> options) throws IOException {
+            return java.nio.channels.FileChannel.open(file, options);
         }
     }
 }
