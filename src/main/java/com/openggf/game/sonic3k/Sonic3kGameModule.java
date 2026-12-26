@@ -669,9 +669,13 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private static final com.openggf.game.internal.LeftwardAirCeilingPolicy LEFTWARD_AIR_CEILING =
             new com.openggf.game.internal.LeftwardAirCeilingPolicy(0x14);
 
+    private final com.openggf.game.internal.UnofferedServices unofferedServices =
+            new com.openggf.game.internal.UnofferedServices();
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (unofferedServices.contains(type)) return null;
         if (type == com.openggf.game.PlayableSkinDomain.class) {
             return type.cast(new com.openggf.game.PlayableSkinDomain(
                     java.util.Map.of("sonic", 251, "tails", 251, "knuckles", 251)));
@@ -698,8 +702,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             return type.cast((com.openggf.game.internal.VerticalRingPlacement)
                     zone -> zone == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_GLOWING_SPHERE);
         }
-        if (type == LevelDebugPlacementProvider.class && lockedOnDebugCatalogue) {
-            return type.cast(levelDebugPlacement);
+        if (type == LevelDebugPlacementProvider.class) {
+            return lockedOnDebugCatalogue ? type.cast(levelDebugPlacement) : null;
         }
         if (type == TitleAttractDemo.class) return type.cast(attractProgram());
         if (type == com.openggf.game.internal.DyingSolidPushPolicy.class)
@@ -798,7 +802,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         if (type == Sonic3kZoneRegistry.class) return (T) zoneRegistry;
         if (type == com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageManager.class)
             return (T) specialStageManager;
-        return null;
+        return unofferedServices.record(type);
     }
 
     @Override
