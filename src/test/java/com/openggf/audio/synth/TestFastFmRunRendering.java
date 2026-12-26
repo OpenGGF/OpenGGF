@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -71,6 +73,8 @@ class TestFastFmRunRendering {
             Random random = new Random(seed);
             FastYm2612Chip single = chip();
             FastYm2612Chip runs = chip();
+            List<String> singleWrites = observe(single);
+            List<String> runWrites = observe(runs);
             for (int update = 0; update < 120; update++) {
                 int writes = random.nextInt(4) == 0 ? random.nextInt(60) : 0;
                 for (int i = 0; i < writes; i++) {
@@ -115,6 +119,9 @@ class TestFastFmRunRendering {
                 assertArrayEquals(expectedRight, right, "right, seed " + seed + " update " + update);
                 assertEquals(single.captureSnapshot(), runs.captureSnapshot(), "snapshot, seed " + seed + " update " + update);
                 assertEquals(single.consumeDacSampleEnded(), runs.consumeDacSampleEnded());
+                assertEquals(singleWrites, runWrites, "timed writes, seed " + seed + " update " + update);
+                singleWrites.clear();
+                runWrites.clear();
                 if (random.nextInt(8) == 0) {
                     FastYm2612Chip restored = chip();
                     restored.restoreSnapshot(runs.captureSnapshot());
@@ -122,10 +129,27 @@ class TestFastFmRunRendering {
                         single.setOutputGain(channel, FmChip.UNITY_GAIN);
                     }
                     runs = restored;
+                    runWrites = observe(runs);
                 }
             }
         }
         assertTrue(nonzero > 200_000, "streams must be audible, got " + nonzero);
+    }
+
+    /** Every write the chip reports, with the cycle it reached the bus. */
+    private static List<String> observe(FastYm2612Chip chip) {
+        List<String> writes = new ArrayList<>();
+        chip.setWriteObserver(new ChipWriteObserver() {
+            @Override public void onYm2612Write(int port, int register, int value) {
+                writes.add(port + ":" + register + "=" + value);
+            }
+            @Override public void onPsgWrite(int value) { }
+            @Override public boolean observesPhysicalWrites() { return true; }
+            @Override public void onYm2612BusWrite(long cycle, int port, int value, PhysicalWriteOrigin origin) {
+                writes.add(cycle + " " + port + "=" + value + " " + origin);
+            }
+        });
+        return writes;
     }
 
     private static FastYm2612Chip chip() {

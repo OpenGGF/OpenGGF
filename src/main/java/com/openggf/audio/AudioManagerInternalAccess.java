@@ -49,6 +49,16 @@ public final class AudioManagerInternalAccess {
         Objects.requireNonNull(manager, "manager").servicePresentationDevice();
     }
 
+    /** Lets the live loop present sound on a second thread while it draws. Off by default. */
+    public static void setPresentationThread(AudioManager manager, boolean enabled) {
+        Objects.requireNonNull(manager, "manager").setPresentationThread(enabled);
+    }
+
+    /** Ends the overlap with the presentation thread before an update may touch sound. */
+    public static void takePresentationBack(AudioManager manager) {
+        Objects.requireNonNull(manager, "manager").takePresentationBack();
+    }
+
     /** Whether live output can follow the service clock without long-term speaker drift. */
     public static boolean speakerRateRegulated(AudioManager manager) {
         return Objects.requireNonNull(manager, "manager").isSpeakerRateRegulated();

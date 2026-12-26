@@ -5,10 +5,14 @@ import com.openggf.platform.text.FontShaper;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /** Live process services installed before creating the engine's runtime services. */
 public interface PlatformHost {
+    /** Null uses the in-game browser. A native picker completes with null when dismissed. */
+    default CompletableFuture<PickedModPackage> pickModPackage() { return null; }
+
     default FrameDiagnostics diagnostics() { return null; }
     HostWindow openWindow(String title, int width, int height, HostWindow.Events events);
     StorageLocations storage();
