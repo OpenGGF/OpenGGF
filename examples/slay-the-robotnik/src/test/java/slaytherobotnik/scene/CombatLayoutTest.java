@@ -286,4 +286,17 @@ class CombatLayoutTest {
         assertEquals(shadows.getFirst(), shadows.get(1));
         assertEquals(shadows.getFirst() + 36, shadows.getLast());
     }
+
+    @Test
+    void invalidDebugEncounterLeavesTheCurrentRunAttached() throws Exception {
+        var scene = fixture();
+        var original = Run.start(scene.shell.catalog, "sonic", 7);
+        scene.shell.attach(original);
+        var host = new SlayScene(null, null, null, null);
+        var field = SlayScene.class.getDeclaredField("shell");
+        field.setAccessible(true);
+        field.set(host, scene.shell);
+        assertFalse(host.debugJump("sonic:7:fight:nope"));
+        assertSame(original, host.shell().run);
+    }
 }
