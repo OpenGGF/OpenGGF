@@ -189,7 +189,7 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
             if (table < 0) return;
             introAnimator = new CczMetalSonic.IntroAnimator(provider.image(), table);
         }
-        introAnimator.step(anim, statusFlip);
+        introAnimator.step(anim, statusFlip, spriteFlip);
         mapFrame = introAnimator.mapFrame;
         spriteFlip = introAnimator.spriteFlip;
     }

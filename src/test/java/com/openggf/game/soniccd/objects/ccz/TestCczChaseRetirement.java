@@ -68,6 +68,16 @@ class TestCczChaseRetirement {
             runner.stepIdleFrames(1);
             sonic.setCentreX((short) 0x400);   // Amy runs to X $3C0 and calls Metal Sonic (:303-346)
 
+            runner.stepIdleFrames(1);
+            var running = only(CczAmyRose.class);
+            assertEquals(0, running.mapFrame());
+            assertEquals(0, running.spriteFlip());
+            sonic.setCentreX((short) (running.xPosition() - 8));
+            runner.stepIdleFrames(1);
+            assertEquals(0, running.mapFrame());
+            assertEquals(1, running.spriteFlip(), "turn while frame 0 is held");
+            sonic.setCentreX((short) 0x400);
+
             // He arrives, carries her, watches the player for var_30 turns, then escapes past X $528 (:135-202).
             boolean carried = false;
             for (int i = 0; i < 1200 && (!carried || only(CczMetalSonic.class) != null); i++) {
