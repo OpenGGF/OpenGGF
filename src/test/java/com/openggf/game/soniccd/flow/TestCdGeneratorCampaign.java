@@ -56,6 +56,25 @@ class TestCdGeneratorCampaign {
         }
     }
 
+    @Test
+    void goalClearsArmedTimePost(@TempDir Path save) throws Exception {
+        try (var game = campaign(save)) {
+            game.newGame();
+            playable(game, CdStagePayload.R11A);
+            var goal = game.level().getObjects().stream().filter(o -> o.objectId() == 0x16)
+                    .findFirst().orElseThrow();
+            game.place(goal.x() - 32, goal.y(), goal.x() - 160, goal.y() - 112);
+            game.timeTravel().touchTimePost(true);
+            game.idle(2);
+            assertEquals(-1, game.timeTravel().warpDirection());
+            game.pokePosition(goal.x(), goal.y(), goal.x() - 160, goal.y() - 112);
+            game.idle(1);
+            assertEquals(0, game.timeTravel().warpDirection());
+            assertEquals(0, game.timeTravel().warpTimer());
+            assertFalse(game.timeTravel().starsActive());
+        }
+    }
+
     private static CdFlowHarness campaign(Path save) throws Exception {
         return new CdFlowHarness(module -> module.getGameService(CdSceneCoordinator.class)
                 .attachBackupRamHost(CdBackupRamHost.durable(save), 0));
