@@ -131,7 +131,7 @@ public final class Vitals {
         int product = (int) s[0];
         if (p.cargo.has(product, 1)) {
             p.cargo.remove(product, 1);
-            set(p, which, Math.min(max(p, which), current(p, which) + s[1]));
+            set(p, which, Math.min(max(p, which), current(p, which) + (which == LIFE ? need : s[1])));
             return new RechargeResult(product, 1);
         }
         return null;

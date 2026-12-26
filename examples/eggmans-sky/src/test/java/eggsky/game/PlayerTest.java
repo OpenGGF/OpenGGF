@@ -42,6 +42,16 @@ class PlayerTest {
         assertEquals(0,active.pinned);assertEquals(Map.of(),active.reserves);
     }
 
+    @Test void oneGelFillsAnUpgradedTank() {
+        Player p = new Player(catalog);
+        p.tech[Catalog.T_LIFE] = 4;
+        p.life = 15;
+        p.cargo.add(Catalog.LIFE_GEL, 2);
+        assertEquals(new Vitals.RechargeResult(Catalog.LIFE_GEL, 1), Vitals.recharge(p, Vitals.LIFE));
+        assertEquals(p.maxLife(), p.life);
+        assertEquals(1, p.cargo.count(Catalog.LIFE_GEL));
+    }
+
     @Test void earnedMaximumCargoAndInventoryRoundTrip() throws Exception {
         Player original = new Player(catalog);
         original.tech[Catalog.T_CARGO]=catalog.tech(Catalog.T_CARGO).max();original.bonusSlots=24;
