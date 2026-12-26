@@ -130,6 +130,23 @@ class SceneTest {
             assertTrue(kit.findings().isEmpty(),kit.findings()::toString);
         }
     }
+    @Test void failedAutosaveWaitsButExitStillRetries() throws Exception {
+        Path saves=work.resolve("saves");
+        Path backup;
+        try(var kit=open(work.resolve("mods"),saves)) {
+            begin(kit);
+            Path primary=saves.resolve("starfall-frontier/world.sav");
+            if(!Files.exists(primary))primary=saves.resolve("mods/starfall-frontier/world.sav");
+            assertTrue(Files.exists(primary));
+            backup=Files.createDirectory(primary.resolveSibling("world-backup.sav"));
+            for(long remaining=1800-ticks(kit);remaining>0;remaining--)kit.tick(); assertEquals(1800,ticks(kit));
+            Files.delete(backup);
+            kit.tick();
+            assertFalse(Files.exists(backup),"no full save on the very next frame");
+        }
+        assertTrue(Files.isRegularFile(backup),"dirty world was retried on exit");
+    }
+
     @Test void saveContinueAndBackupRecoveryRetainTheSameTerrainAndInventory() throws Exception {
         Path saves=work.resolve("saves");String encoded;
         try(var kit=open(work.resolve("mods-a"),saves)) {

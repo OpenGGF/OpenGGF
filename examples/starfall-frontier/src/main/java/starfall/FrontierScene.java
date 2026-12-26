@@ -91,7 +91,10 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         if(world.hp<oldHp)ctx.audio().playSfx(0x37);
         if(world.kills>oldKills||world.quest>oldQuest)ctx.audio().playSfx(0x33);
         music(ctx,world.musicId());view.updateBackdrop(world);
-        if(saveTimer>=1800)save(ctx);
+        if(saveTimer>=1800) {
+            saveTimer=0; // A failed full-world save must also wait until the next interval.
+            save(ctx);
+        }
     }
     private void interact(SceneContext ctx,int tx,int ty) {
         boolean ok=world.interact(tx,ty);
