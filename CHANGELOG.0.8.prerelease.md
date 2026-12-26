@@ -19,6 +19,8 @@ under the matching area heading; see the
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
+- **Stardust Speedway Act 3 in widescreen:** the background street lamps hold still
+  with the rest of the picture near the ends of the act. They used to slide.
 
 ## Android
 
