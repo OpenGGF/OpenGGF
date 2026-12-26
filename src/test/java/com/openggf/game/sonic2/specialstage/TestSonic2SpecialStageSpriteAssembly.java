@@ -57,9 +57,11 @@ class TestSonic2SpecialStageSpriteAssembly {
         objects.getActiveObjects().add(ring);
         var renderer = assembly(32);
         for (int i = 0; i <= 17; i++) {
+            track.drawTrackFrame(0);
+            track.drawTrackFrame(4);
             boolean flipped = track.getEffectiveFlipState();
             if (i == 0 || i == 17) {
-                ring.updateScreenPosition(perspective, track.getCurrentTrackFrameIndex(), flipped);
+                ring.updateScreenPosition(perspective, track.getPerspectiveFrame(), flipped);
                 var groups = renderer.assemble(objects.nativeRenderStates(), TEAM, List.of(), 0, 0);
                 assertTrue(groups.stream().anyMatch(g -> !g.shadow()));
                 assertTrue(groups.stream().anyMatch(Sonic2SpecialStageSpriteAssembly.Group::shadow));
@@ -74,7 +76,6 @@ class TestSonic2SpecialStageSpriteAssembly {
                     assertEquals((group.shadow() ? 219 : 174) + mapping.yOffset(), drawn.y());
                 }
             }
-            track.drawTrackFrame(0);
         }
     }
 

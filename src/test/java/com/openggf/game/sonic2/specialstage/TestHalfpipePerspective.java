@@ -28,8 +28,25 @@ class TestHalfpipePerspective {
         }
         assertEquals(1, track.getCurrentSegmentIndex());
         assertEquals(0x12, track.getCurrentTrackFrameIndex());
-        assertTrue(track.getEffectiveFlipState());
+        assertFalse(track.getEffectiveFlipState(), "Straight2 is still the next frame");
         track.drawTrackFrame(0);
+        assertTrue(track.getEffectiveFlipState());
+    }
+
+    @Test void riseTurnsOnTheFourteenthDisplayedMapping() throws Exception {
+        var loader = org.mockito.Mockito.mock(Sonic2SpecialStageDataLoader.class);
+        byte[] layouts = new byte[16];
+        layouts[1] = 14;
+        layouts[3] = 16;
+        layouts[14] = (byte) 0x80;
+        org.mockito.Mockito.when(loader.getLevelLayouts()).thenReturn(layouts);
+        var track = new Sonic2TrackAnimator(loader);
+        track.initialize(0);
+        for (int i = 0; i < 20; i++) track.drawTrackFrame(0);
+        assertEquals(0x0C, track.getNativeMappingFrame());
+        assertFalse(track.getEffectiveFlipState());
+        track.drawTrackFrame(0);
+        assertEquals(0x0D, track.getNativeMappingFrame());
         assertTrue(track.isNativeOrientationFlipped());
     }
 

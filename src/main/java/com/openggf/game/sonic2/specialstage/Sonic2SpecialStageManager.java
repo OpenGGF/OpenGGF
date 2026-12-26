@@ -1803,7 +1803,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         }
 
         // Update all active objects
-        int currentFrame = trackAnimator.getCurrentTrackFrameIndex();
+        int currentFrame = trackAnimator.getPerspectiveFrame();
         boolean flipped = trackAnimator.getEffectiveFlipState();
         int speedFactor = trackAnimator.getSpeedFactor();
         boolean drawingIndex4 = (this.drawingIndex == 4);
@@ -2520,7 +2520,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
      * Decodes the current track frame if needed.
      */
     private void decodeCurrentTrackFrame() {
-        int frameIndex = trackAnimator.getCurrentTrackFrameIndex();
+        int frameIndex = trackAnimator.getNativeMappingFrame();
         boolean flipped = trackAnimator.getEffectiveFlipState();
 
         if (frameIndex == lastDecodedFrameIndex && flipped == lastDecodedFlipped && decodedTrackFrame != null) {
@@ -2608,7 +2608,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         renderer.setFrameCounter(renderFrameCounter);
         Sonic2SpecialStageTerrainPass terrain = prepareNativeTerrain(graphicsManager);
         int trackFrameIndex = renderPlaneA && decodedTrackFrame != null && decodedTrackFrame.length > 0
-                ? trackAnimator.getCurrentTrackFrameIndex() : -1;
+                ? trackAnimator.getNativeMappingFrame() : -1;
 
         if (renderPlaneB) {
             // Use shader-based background rendering if available
@@ -2968,7 +2968,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     public byte[] getCurrentTrackFrameData() {
         if (!initialized || trackFrames == null || trackAnimator == null)
             return null;
-        int frameIndex = trackAnimator.getCurrentTrackFrameIndex();
+        int frameIndex = trackAnimator.getNativeMappingFrame();
         if (frameIndex >= 0 && frameIndex < trackFrames.length) {
             return trackFrames[frameIndex];
         }

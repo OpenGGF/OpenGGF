@@ -264,8 +264,7 @@ final class Sonic2SpecialStageSnapshot {
             int speedFactor,
             boolean speedChangePending,
             boolean stageComplete,
-            boolean orientationFlipped,
-            int lastOrientationFrame) {
+            int perspectiveFrame) {
         TrackAnimatorSnapshot {
             stageLayout = Sonic2SpecialStageSnapshot.cloneByteArray(stageLayout);
         }
