@@ -21,6 +21,7 @@ import java.util.List;
  * <p>The pole is a dynamic object, so a rewind restore rebuilds it through {@link #recreateForRewind} and the
  * generic capture relinks {@code partner} (both ways) by object id, as the boss parts' links are.
  */
+@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjLamp extends SszObject
         implements ObjectVisualFacing.NonDirectional, com.openggf.level.objects.RewindRecreatable {
     private ObjLamp partner;
@@ -116,7 +117,7 @@ public final class ObjLamp extends SszObject
     public void appendRenderCommands(List<GLCommand> commands) {
         if (!initialised || !admitsWorldSprite()) return;
         int nativeCameraX = cameraX();
-        String key = SszObjectArt.key(artProvider(), sheetKind(), tileWord, nativeCameraX);
+        String key = SszObjectArt.key(artProvider(), sheetKind(), tileWord);
         if (key == null) return;
         var renderer = art(key);
         if (renderer == null) return;
