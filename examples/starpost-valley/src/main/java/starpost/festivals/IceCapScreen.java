@@ -19,6 +19,7 @@ final class IceCapScreen extends FestivalScreen {
                 shell.startActivity(play,choice==0?"lake":"snowboard",choice==0?CONTEST_SECONDS:0,this::result); }));
     }
     private void result(ActResult result) {
+        if (result.reason() != com.openggf.game.ActExit.COMPLETED && !(result.reason() == com.openggf.game.ActExit.TIME_UP && "lake".equals(result.state().get("activity.kind")))) { leave(); return; }
         boolean fishing=result.state().get("activity.kind").equals("lake");
         int score=RealFestivalScreen.value(result,"points"),rings=RealFestivalScreen.value(result,"rings");
         int target=fishing?FishingContest.FROST_CATCH:Snowboard.FROST_RECORD;
