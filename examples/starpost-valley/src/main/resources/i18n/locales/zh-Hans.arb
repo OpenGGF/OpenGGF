@@ -2909,6 +2909,9 @@
       "reviewed": false
     }
   },
+  "museum.band.0": "大理石",
+  "museum.band.1": "迷宫",
+  "museum.band.2": "废脑",
   "museum.hint.relic": "在遗迹的{band}岩石中，或于{seasons}挖出。",
   "@museum.hint.relic": {
     "x-openggf": {

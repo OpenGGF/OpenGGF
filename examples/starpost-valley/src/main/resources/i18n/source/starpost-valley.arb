@@ -2127,6 +2127,9 @@
   "@museum.hint.record_museum": {
     "description": "Museum hint for museum records."
   },
+  "museum.band.0": "MARBLE",
+  "museum.band.1": "LABYRINTH",
+  "museum.band.2": "SCRAP BRAIN",
   "museum.hint.relic": "IN THE RUINS' {band} ROCKS, OR DUG UP IN {seasons}.",
   "@museum.hint.relic": {
     "description": "Museum hint for buried/ruins relics.",
