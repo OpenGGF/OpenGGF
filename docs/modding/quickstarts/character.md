@@ -56,9 +56,9 @@ If the setup guide appears, use **Locate a game** to pick your Sonic 2 ROM. If S
 itself, hold Escape for a second to get to the list of games. Now choose your character.
 
 1. Choose **Sonic 2** in the list, then **Game Setup**.
-2. Move to **Character** and press Right until it says **Phase Runner**.
-3. Check that **Sidekick** says **None**.
-4. Press Escape and choose **Save**, then **Start**.
+2. Open **Team**. On the first card, change **Character** to **Phase Runner**.
+3. Select each follower and choose **Advanced → Remove** until only Phase Runner remains.
+4. Choose **Done**, save any changes in Game Setup, then choose **Start**.
 
 You only have to do that once, because the choice is saved in the kit folder. In Emerald Hill the
 little chequered square is you. Run, jump and roll to get a feel for it.

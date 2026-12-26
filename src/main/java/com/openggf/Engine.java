@@ -338,6 +338,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private int viewportX = 0;
 	private int viewportY = 0;
 	private boolean safeMenuViewport;
+	private boolean gameplayLaunchInProgress;
 	private int viewportWidth = 0;
 	private int viewportHeight = 0;
 
@@ -1065,7 +1066,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (touchPauseSettings != null) {
 			touchPauseSettings.update(inputHandler);
 			if (touchPauseSettings.consumeApplied()) cancelTouch();
-			if (touchPauseSettings.consumeCloseRequested()) touchPauseSettings = null;
+			if (touchPauseSettings.consumeCloseRequested()) {
+				touchPauseSettings = null;
+				syncSafeMenuViewport();
+			}
 			return;
 		}
 		boolean preserveVisit = gameLoop.touchMenus.canPreservePausedVisit();
@@ -1079,6 +1083,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				// Touch resume continues the existing frame loop without reapplying the hub launch profile.
 				touchPauseSettings.setPausedGame(key -> SettingTiming.of(key) == SettingTiming.NOW
 						|| key == SonicConfiguration.LIVE_REWIND_ENABLED);
+				syncSafeMenuViewport();
 			}
 			case LEAVE, RESUME -> {
 				touchPulse();
@@ -1583,6 +1588,17 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * exitMasterTitleScreen() after game selection.
 	 */
 	public void initializeGame() {
+		boolean previousLaunch = gameplayLaunchInProgress;
+		gameplayLaunchInProgress = true;
+		try {
+			restoreGameplayProjectionWidth();
+			initializeGameBody();
+		} finally {
+			gameplayLaunchInProgress = previousLaunch;
+		}
+	}
+
+	private void initializeGameBody() {
 		GameModule rootModule;
 		GameDataSource dataSource;
 		var hostedGame = com.openggf.game.launch.HostedMediaLaunch.hostedGame(
@@ -1649,7 +1665,19 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Detection-free boot for one effective standalone descriptor. */
 	void initializeStandaloneGame(com.openggf.mods.ModDescriptor descriptor) {
-		initializeStandaloneGame(descriptor, com.openggf.game.MasterTitleEntry.Action.NEW_GAME);
+		launchStandaloneGame(descriptor, com.openggf.game.MasterTitleEntry.Action.NEW_GAME);
+	}
+
+	private void launchStandaloneGame(com.openggf.mods.ModDescriptor descriptor,
+			com.openggf.game.MasterTitleEntry.Action action) {
+		boolean previousLaunch = gameplayLaunchInProgress;
+		gameplayLaunchInProgress = true;
+		try {
+			restoreGameplayProjectionWidth();
+			initializeStandaloneGame(descriptor, action);
+		} finally {
+			gameplayLaunchInProgress = previousLaunch;
+		}
 	}
 
 	void initializeStandaloneGame(com.openggf.mods.ModDescriptor descriptor,
@@ -1962,34 +1990,41 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void exitMasterTitleForNativeExtra(NativeExtra extra) {
-		configService.clearSessionOverrides();
-		configService.resolveDisplayAspect();
-		refreshLaunchSessionCachedConfig();
-		applyResolvedDisplayDimensions();
-		retireMasterTitleForLaunch();
-
+		boolean previousLaunch = gameplayLaunchInProgress;
+		gameplayLaunchInProgress = true;
 		try {
-			var cartridge = extra.hostCartridge();
-			Rom rom = Rom.fromReader(romManager.openLogicalRom(cartridge), cartridge.toString());
-			romManager.setRom(rom);
-			GameModule module = romDetectionService.detectAndCreateModule(rom)
-					.orElseThrow(() -> new IOException("Unrecognized cartridge for " + extra.label()));
-			applyRequiredDisplayAspect(module);
-			if (preparePresentationForLaunch(module)) {
-				var gameplay = SessionManager.openGameplaySession(
-						module, module, StockGameDataSources.pinned(rom, module), null);
-				initializeGameplayRuntime(gameplay, false);
-				AudioManagerInternalAccess.installMatchedSource(
-						audioManager, rom, module.getAudioProfile(), module.getPolicies().audio());
-				gameLoop.openNativeExtra(extra);
-				return;
+			configService.clearSessionOverrides();
+			configService.resolveDisplayAspect();
+			refreshLaunchSessionCachedConfig();
+			applyResolvedDisplayDimensions();
+			retireMasterTitleForLaunch();
+			restoreGameplayProjectionWidth();
+
+			try {
+				var cartridge = extra.hostCartridge();
+				Rom rom = Rom.fromReader(romManager.openLogicalRom(cartridge), cartridge.toString());
+				romManager.setRom(rom);
+				GameModule module = romDetectionService.detectAndCreateModule(rom)
+						.orElseThrow(() -> new IOException("Unrecognized cartridge for " + extra.label()));
+				applyRequiredDisplayAspect(module);
+				if (preparePresentationForLaunch(module)) {
+					var gameplay = SessionManager.openGameplaySession(
+							module, module, StockGameDataSources.pinned(rom, module), null);
+					initializeGameplayRuntime(gameplay, false);
+					AudioManagerInternalAccess.installMatchedSource(
+							audioManager, rom, module.getAudioProfile(), module.getPolicies().audio());
+					gameLoop.openNativeExtra(extra);
+					return;
+				}
+			} catch (IOException failure) {
+				resetForGameplayFromMasterTitle();
+				showStartupRomError("Failed to open " + extra.label() + ": " + failure.getMessage(),
+						failure.getMessage());
 			}
-		} catch (IOException failure) {
-			resetForGameplayFromMasterTitle();
-			showStartupRomError("Failed to open " + extra.label() + ": " + failure.getMessage(),
-					failure.getMessage());
+			graphicsManager.getFadeManager().startFadeFromBlack(null);
+		} finally {
+			gameplayLaunchInProgress = previousLaunch;
 		}
-		graphicsManager.getFadeManager().startFadeFromBlack(null);
 	}
 
 	private void retireMasterTitleForLaunch() {
@@ -2022,7 +2057,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen = null;
 		}
 		resetForGameplayFromMasterTitle();
-		initializeStandaloneGame(descriptor, launch.action());
+		launchStandaloneGame(descriptor, launch.action());
 	}
 
 	private void requestApplicationExit() {
@@ -3364,7 +3399,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void reshape(int width, int height) {
-		int nativeW = (int) realWidth;   // 320
 		int nativeH = (int) realHeight;  // 224
 
 		displayScaling = configService.getString(SonicConfiguration.DISPLAY_SCALING);
@@ -3372,13 +3406,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		safeMenuViewport = edgeToEdge && usesSafeMenuViewport();
 		var safe = window == null || (edgeToEdge && !safeMenuViewport)
 				? HostWindow.Insets.NONE : window.safeArea();
-		int availableWidth = Math.max(1, width - safe.left() - safe.right());
-		int availableHeight = Math.max(1, height - safe.top() - safe.bottom());
-		boolean integer = !"FIT".equals(displayScaling);
-		var bounds = edgeToEdge ? DisplayViewport.fitEdgeToEdge(availableWidth, availableHeight, nativeW, nativeH, integer)
-				: DisplayViewport.fit(availableWidth, availableHeight, nativeW, nativeH, integer);
-		viewportX = safe.left() + bounds.x();
-		viewportY = safe.bottom() + bounds.y();
+		int logicalWidth = safeMenuViewport
+				? DisplayViewport.menuLogicalWidth(width, height, safe, (int) realWidth, nativeH)
+				: (int) realWidth;
+		projectionWidth = logicalWidth;
+		graphicsManager.setProjectionWidth(logicalWidth);
+		if (masterTitleScreen != null) {
+			masterTitleScreen.setViewportWidth(logicalWidth);
+		}
+		boolean integer = !safeMenuViewport && !"FIT".equals(displayScaling);
+		var bounds = DisplayViewport.fitInSafeArea(width, height, safe, logicalWidth, nativeH, integer, edgeToEdge);
+		viewportX = bounds.x();
+		viewportY = bounds.y();
 		viewportWidth = bounds.width();
 		viewportHeight = bounds.height();
 		glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
@@ -3391,8 +3430,39 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private boolean usesSafeMenuViewport() {
-		return touchPauseSettings != null || getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
-				|| getCurrentGameMode() == GameMode.LEGAL_DISCLAIMER;
+		return touchPauseSettings != null
+				|| (!gameplayLaunchInProgress
+						&& (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
+								|| getCurrentGameMode() == GameMode.LEGAL_DISCLAIMER));
+	}
+
+	private void restoreGameplayProjectionWidth() {
+		projectionWidth = realWidth;
+		graphicsManager.setProjectionWidth((int) projectionWidth);
+		if (safeMenuViewport) {
+			if (window != null && surfaceAvailable && !contextLost) {
+				reshape(windowWidth, windowHeight);
+			} else {
+				safeMenuViewport = false;
+			}
+		}
+	}
+
+	private void syncSafeMenuViewport() {
+		if (window != null && window.edgeToEdge() && safeMenuViewport != usesSafeMenuViewport()) {
+			cancelTouch();
+			if (surfaceAvailable && !contextLost) {
+				reshape(windowWidth, windowHeight);
+			} else {
+				safeMenuViewport = usesSafeMenuViewport();
+				int logicalWidth = safeMenuViewport
+						? DisplayViewport.menuLogicalWidth(windowWidth, windowHeight, window.safeArea(),
+								(int) realWidth, (int) realHeight)
+						: (int) realWidth;
+				projectionWidth = logicalWidth;
+				graphicsManager.setProjectionWidth(logicalWidth);
+			}
+		}
 	}
 
 	static Integer computeIntegerScaleUpperBound(int nativeW, int nativeH, HostWindow.Size vidmode) {
@@ -3765,10 +3835,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void prepareWindowPicture() {
-		if (window != null && window.edgeToEdge() && safeMenuViewport != usesSafeMenuViewport()) {
-			cancelTouch();
-			reshape(windowWidth, windowHeight);
-		}
+		syncSafeMenuViewport();
 		syncEditorChromeViewport();
 
 		// Clear the matte before clipping the scene to its picture viewport.
@@ -4972,21 +5039,22 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void drawMasterTitle() {
 		resetCameraForScreenSpaceIfPresent();
-		if (crashBoundary.render(getProjectionMatrixBuffer(), (int) realWidth)) return;
+		int width = (int) projectionWidth;
+		if (crashBoundary.render(getProjectionMatrixBuffer(), width)) return;
 		if (stageplay.menu().isOpen() || routeTapes.menu().isOpen()) {
-			editorProjectMenuRenderer.render(stageplay.menu().isOpen() ? stageplay.menu() : routeTapes.menu(), getProjectionMatrixBuffer(), (int) realWidth);
+			editorProjectMenuRenderer.render(stageplay.menu().isOpen() ? stageplay.menu() : routeTapes.menu(), getProjectionMatrixBuffer(), width);
 			return;
 		}
 		if (contentImportScreen.isOpen()) {
-			contentImportRenderer.render(contentImportScreen, getProjectionMatrixBuffer(), (int) realWidth);
+			contentImportRenderer.render(contentImportScreen, getProjectionMatrixBuffer(), width);
 			return;
 		}
 		if (editorProjects.menu().isOpen()) {
-			editorProjectMenuRenderer.render(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth);
+			editorProjectMenuRenderer.render(editorProjects.menu(), getProjectionMatrixBuffer(), width);
 			return;
 		}
 		if (masterTitleScreen != null) {
-			masterTitleScreen.setViewportWidth((int) realWidth);
+			masterTitleScreen.setViewportWidth(width);
 			masterTitleScreen.setProjectionMatrix(getProjectionMatrixBuffer());
 			masterTitleScreen.draw();
 		}

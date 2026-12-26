@@ -111,8 +111,9 @@ final class MmzBossAmy extends MmzBossPiece {
 
     /** AmyRoseObject_1_RoutineE (scddisasm/src/objects/r8/amy_rose.asm:90-117). */
     private void whiteOut() {
-        // palette_cycle_timers: seven $7F bytes every frame (amy_rose.asm:90-95), which holds the zone's palette cycle.
-        // Not hosted: the cycle's timers belong to the zone presentation (MmzPaletteCycle has no such input).
+        // AmyRoseObject_1_RoutineE (objects/r8/amy_rose.asm:90-95) holds every cycle until stage exit.
+        var stage = signals();
+        if (stage != null) stage.beginWhiteOut();
         move();
         if (xWord() >= 0xEE0) {
             setTimerHigh(timerHigh() + 1);

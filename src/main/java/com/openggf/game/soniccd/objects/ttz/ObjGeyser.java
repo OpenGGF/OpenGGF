@@ -18,9 +18,6 @@ import java.util.List;
  * 5) from one of the first four rows of {@code word_20D250} (the kind counter is masked with 3). Drops fly
  * on {@code (xSpeed, ySpeed)} with ySpeed gaining 8 a frame and delete when the byte {@code oVar3B} carries
  * again after counting up by 2 (about 128 frames).
- *
- * <p>Not hosted: routine 0 writes three palette entries ({@code palette+$6E}: $646, $A8A, $EEE, GeyserObject_0_Routine0, objects/r4/geyser.asm:30-34)
- * for the column's water colours; no object-facing palette write exists.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjGeyser extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
@@ -46,6 +43,20 @@ public final class ObjGeyser extends TtzObject implements ReevaluatingSolidObjec
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (routine == 0) {
+            // GeyserObject_0_Routine0 (objects/r4/geyser.asm:30-34) changes only the dry palette.
+            var line = services().levelManager().getCurrentLevel().getPalette(3);
+            byte[] colors = new byte[32];
+            for (int i = 0; i < 16; i++) {
+                int word = switch (i) {
+                    case 7 -> 0x646;
+                    case 8 -> 0xA8A;
+                    case 9 -> 0xEEE;
+                    default -> com.openggf.game.palette.PaletteWriteSupport.segaWordFromColor(line.getColor(i));
+                };
+                colors[i * 2] = (byte) (word >> 8);
+                colors[i * 2 + 1] = (byte) word;
+            }
+            services().updatePalette(3, colors);
             routine = 2;
             priority = 1;
             tileWord = TtzObjectArt.GEYSER_TILE;
