@@ -113,9 +113,11 @@ public final class Fishing {
             freed = game.free();
             if (id.equals(RED_CHOPPER) && game.flags.add(RED_CHOPPER_CAUGHT) && game.catalog.hasItem(HAT)) {
                 game.inventory.add(game.item(HAT), 1);
+                if (game.has("scrapper")) game.inventory.add(game.item("scrap"), 1);
                 return new Landed(id, starpost.core.Msg.text(m, "fish.land.red_chopper_hat",
                         "THE RED CHOPPER! AND BARNABY'S HAT!"), freed, kept);
             }
+            if (game.has("scrapper")) game.inventory.add(game.item("scrap"), 1);
             if (!kept) {
                 return new Landed(id, starpost.core.Msg.text(m, "fish.land.no_room",
                         java.util.Map.of("item", fishName), "NO ROOM FOR THE " + def.name()), freed, false);
