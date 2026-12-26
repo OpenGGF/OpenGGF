@@ -77,6 +77,7 @@ class TestModShelfBrowser {
         enter(0);
         try {
             assertTrue(started.await(5, TimeUnit.SECONDS));
+            assertEquals("Downloading...", page.lines().getFirst());
             assertTrue(page.lines().contains("1 KiB / 4 KiB"));
             assertEquals(List.of(Action.CANCEL), page.actions());
             back();
@@ -144,7 +145,9 @@ class TestModShelfBrowser {
         var committed = new CountDownLatch(1);
         var proceed = new CountDownLatch(1);
         when(store.install(same(shown), any())).thenAnswer(call -> {
-            call.<Transfer>getArgument(1).commit();
+            Transfer transfer = call.getArgument(1);
+            transfer.advance(NEW.bytes(), NEW.bytes());
+            transfer.commit();
             committed.countDown();
             assertTrue(proceed.await(5, TimeUnit.SECONDS));
             return new Snapshot(List.of(entry(State.INSTALLED)), false, false);
@@ -156,6 +159,7 @@ class TestModShelfBrowser {
         enter(1);
         try {
             assertTrue(committed.await(5, TimeUnit.SECONDS));
+            assertEquals("Checking package...", page.lines().getFirst());
             back();
         } finally {
             proceed.countDown();
