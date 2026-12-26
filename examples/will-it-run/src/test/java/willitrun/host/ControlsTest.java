@@ -87,6 +87,19 @@ class ControlsTest implements Controls.Game {
     }
 
     @Test
+    void functionKeysReachTheMenuWithDoomCodes() {
+        for (int key : List.of(SceneKeys.F2, SceneKeys.F6, SceneKeys.F9, SceneKeys.F11)) {
+            told.clear();
+            key(key, true);
+            tic();
+            key(key, false);
+            tic();
+            int code = key == SceneKeys.F11 ? 0xd7 : Event.F1 + key - SceneKeys.F1;
+            assertEquals(List.of("+" + code, "-" + code), told);
+        }
+    }
+
+    @Test
     void theKeyboardWalksTurnsAndShoots() {
         for (int key : new int[] {SceneKeys.W, SceneKeys.A, SceneKeys.RIGHT, SceneKeys.LEFT_SHIFT, SceneKeys.RIGHT_CONTROL, SceneKeys.E})
             key(key, true);
