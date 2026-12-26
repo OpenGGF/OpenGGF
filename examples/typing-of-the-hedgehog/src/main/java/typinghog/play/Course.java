@@ -1041,7 +1041,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** Restarts the current stand from its checkpoint (pause menu). */
     void retryStand() {
         paused = false;
-        if (standCheckpoint == null) return;
+        if (standCheckpoint == null || (phase != Phase.STAND && phase != Phase.BOSS)) return;
         enter(Phase.DYING);
         phaseRows = DYING_ROWS;
     }

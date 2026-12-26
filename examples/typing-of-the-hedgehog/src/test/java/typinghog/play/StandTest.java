@@ -91,6 +91,19 @@ class StandTest {
         assertTrue(arrivals.isEmpty());
     }
 
+    @Test void retryCannotRestoreAnEarlierStandDuringTravel() throws Exception {
+        Course course = course(LaunchIntent.Mode.ARCADE);
+        var constructor = com.openggf.game.mode.CourseCheckpoint.class.getDeclaredConstructors()[0];
+        constructor.setAccessible(true);
+        set(course, "standCheckpoint", constructor.newInstance(course, null, 0, 0, "sonic", null, 0L));
+        set(course, "phase", Course.Phase.RUN);
+        course.retryStand();
+        assertEquals(Course.Phase.RUN, course.phase());
+        set(course, "phase", Course.Phase.STAND);
+        course.retryStand();
+        assertEquals(Course.Phase.DYING, course.phase());
+    }
+
     @Test void onlyMonitorMusicRestoresOnExpiry() {
         var music = new Sounds.MonitorMusic();
         assertFalse(music.restoreOnExpiry(0));
