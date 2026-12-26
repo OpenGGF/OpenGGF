@@ -24,6 +24,11 @@ public final class PlayerResidentBanks {
         return renderer.getFrameBounds(pose.frame(), pose.hFlip(), pose.vFlip());
     }
 
+    /** The frame a draw of {@code requested} shows now, which can lag it while tiles are queued. */
+    public static int displayedFrame(PlayerSpriteRenderer renderer, int requested) {
+        return renderer.poseForDraw(requested, false, false).frame();
+    }
+
     /** A sprite table entry needs the mapping and its two orientation bits together. */
     public record Pose(int frame, boolean hFlip, boolean vFlip) { }
 

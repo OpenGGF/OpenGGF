@@ -45,7 +45,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
+import static com.openggf.mods.ModApiFixtures.SAMPLE_API_RANGE;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -224,7 +224,7 @@ class TestSampleModsPackage {
             assertFalse(descriptor.hasErrors(), descriptor.findings()::toString);
             String id = descriptor.manifest().id();
             ids.add(id);
-            assertEquals(CURRENT_API_RANGE, descriptor.manifest().engineApiRange().toString(), id);
+            assertEquals(SAMPLE_API_RANGE, descriptor.manifest().engineApiRange().toString(), id);
             boolean trustedCode = TRUSTED_CODE_SAMPLES.contains(id);
             assertEquals(trustedCode, descriptor.containsCode(), id + " code inventory");
             assertEquals(trustedCode, descriptor.manifest().entrypoint() != null, id + " entrypoint");

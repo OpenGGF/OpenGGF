@@ -1,6 +1,5 @@
 package openggf.racing.server.tools;
 
-import com.openggf.version.AppVersion;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.LiveCaptureAudioHandle;
 import com.openggf.data.Rom;
@@ -67,7 +66,7 @@ public final class TimeAttackCapacityVideoTool {
         try (Rom rom = new Rom()) {
             if (!rom.open(root.resolve("Sonic The Hedgehog (W) (REV01) [!].gen").toString()))
                 throw new IOException("Sonic 1 REV01 ROM not available");
-            fp = new DeterminismFingerprint(AppVersion.get(), rom.calculateChecksum()).asString();
+            fp = DeterminismFingerprint.ofThisBuild(rom.calculateChecksum()).asString();
         }
         if (routeFile == null) {
             routeFile = this.out.resolve("route.ghost");

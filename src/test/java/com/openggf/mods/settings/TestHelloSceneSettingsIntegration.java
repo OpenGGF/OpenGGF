@@ -32,10 +32,12 @@ class TestHelloSceneSettingsIntegration {
 
         float defaultPeak;
         try (ModTestKit kit = ModTestKit.openTrusted(compiled.repository(), saves)) {
-            ModSettingsCatalog catalog = ModSettingsCatalog.fromEffectiveCatalog(kit.catalog().effective(), saves);
-            assertEquals(1, catalog.owners().size());
-            assertEquals("hello-scene", catalog.owners().getFirst().ownerId());
-            assertEquals(3, catalog.owners().getFirst().optionCount());
+            var mod = kit.catalog().effective().orderedEnabled().getFirst();
+            var entry = new ModSettingsCatalog.OwnerEntry(mod.manifest().id(), mod.displayName(),
+                    mod.displayDescription(), assertInstanceOf(ModSettingsSchema.class, mod.settings()),
+                    mod.messages(), ModSettingsStore.forOwner(saves, mod.manifest().id()));
+            assertEquals("hello-scene", entry.summary().ownerId());
+            assertEquals(3, entry.summary().optionCount());
 
             var module = kit.launch(new Sonic3kGameModule(), new GameplayLaunchRequest("s3k", "sonic", List.of()));
             kit.openScene(module, 320, 224);
@@ -46,7 +48,6 @@ class TestHelloSceneSettingsIntegration {
             defaultPeak = jumpPeakHeight(kit);
 
             // Persist edited settings through the host settings draft/store.
-            ModSettingsCatalog.OwnerEntry entry = catalog.owner("hello-scene");
             ModSettingsDraft draft = new ModSettingsDraft(entry.schema(), entry.store().load(entry.schema()));
             draft.set("ring-count", 10);
             draft.set("sky-theme", "sunset");

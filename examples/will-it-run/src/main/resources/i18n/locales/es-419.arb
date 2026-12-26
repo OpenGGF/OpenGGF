@@ -1,0 +1,48 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "es"
+  ],
+  "controls.move": "Caminar",
+  "controls.mouse": "Mouse",
+  "controls.stick": "Palanca",
+  "controls.sidestep": "Mantén {button} y presiona izquierda o derecha para caminar de lado.",
+  "failed.title": "No funcionó",
+  "@controls.move": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "f1c60adffed22efb72899018f0da0c6ead0ed9230c2600ec20833e6b32a7d9ec",
+      "reviewed": false
+    }
+  },
+  "@controls.mouse": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "117d7a6a94f89ca5004b37fabb5492658bbd00bd8b27433a9a8bc30bddbff004",
+      "reviewed": false
+    }
+  },
+  "@controls.stick": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "81dca9f365d7b2d461b58aea62455ddec2f8c24c87a9c61876bd70dfe8fcf2ea",
+      "reviewed": false
+    }
+  },
+  "@controls.sidestep": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "920f13110108a5a218d0bc561b7ea6052ad5286be57079f72b5000beda3e4719",
+      "reviewed": false
+    }
+  },
+  "@failed.title": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "5ddf8344d4c039b6cd99563d407c7832f0445af967a86da9c7014566818efd48",
+      "reviewed": false
+    }
+  }
+}

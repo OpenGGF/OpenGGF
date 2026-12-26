@@ -138,7 +138,7 @@ final class TractorScene implements ModScene {
             if (keys.back) run.paused = false;
             else if (keys.accept) {
                 run.paused = false;
-                if (pauseRow == 1) run.handle.retry();
+                if (pauseRow == 1) run.retry();
                 else if (pauseRow > 1) {
                     run.skipping = pauseRow == 2 && tour.stops() > 1;
                     run.handle.leave();
@@ -235,7 +235,7 @@ final class TractorScene implements ModScene {
                 if (page == Page.BOOKMARK) view.resume(c, keys, tour, bookmark, resume);
             }
             case DRIVING -> {
-                if (run.garage != null) view.drive(c, keys, tour, run, crew, pauseRow);
+                if (run.showOverlay()) view.drive(c, keys, tour, run, crew, pauseRow);
             }
             case INSPECTION -> view.inspection(c, keys, tour, run, crew, tick, inspection);
             case NEXT, FINISHED, FAILED -> view.report(c, keys, tour, page, tick);

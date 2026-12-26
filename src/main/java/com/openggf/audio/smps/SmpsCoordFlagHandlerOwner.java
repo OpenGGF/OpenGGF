@@ -31,8 +31,14 @@ public final class SmpsCoordFlagHandlerOwner {
         factories.put(key, factory);
     }
 
+    /**
+     * The game's handler. A source other than the game's own ROM is named {@code game:source},
+     * such as a mod scene's song, and shares that game's handler.
+     */
     public CoordFlagHandler handlerFor(String gameId) {
         String key = Objects.requireNonNull(gameId, "gameId");
+        int source = key.indexOf(':');
+        if (source > 0) key = key.substring(0, source);
         CoordFlagHandler existing = handlers.get(key);
         if (existing != null) {
             return existing;

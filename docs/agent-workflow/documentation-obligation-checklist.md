@@ -45,12 +45,13 @@ do not instruct maintainers to create the version tag before the workflow.
 ### Which version am I writing for?
 
 Read the relevant branch's `pom.xml`; it selects the current release line and
-the changelog that receives new prose: `CHANGELOG.<version>.md`. Since the 0.7
-release, **master is 0.7.<date>, develop is 0.8.prerelease and next is
-0.9.prerelease**, each with its own `targetBranch` in the policy descriptor and no
+the changelog that receives new prose: `CHANGELOG.<version>.md`. Since the 0.8
+release, **master is 0.8.<date>, develop is 0.8.prerelease for updates to it and
+next is 0.9.prerelease**, each with its own `targetBranch` in the policy descriptor and no
 candidate alias. Develop prose belongs in `CHANGELOG.0.8.prerelease.md` and next
-prose in `CHANGELOG.0.9.prerelease.md`; `CHANGELOG.0.7.md` is the frozen release
-file and changes only for factual corrections or a master hotfix section. Root
+prose in `CHANGELOG.0.9.prerelease.md`; `CHANGELOG.0.8.md` is the frozen release
+file and changes only for factual corrections or the dated section of a new 0.8
+update. Root
 `CHANGELOG.md` is the release index. Promoting the lines at the next release
 follows [release rollover](../project/release-rollover.md).
 

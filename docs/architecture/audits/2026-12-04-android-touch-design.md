@@ -11,7 +11,7 @@ at 320 dpi on the same emulator. Original PNGs and nearest-neighbour
 3× review copies are in the worktree's `target/touch-validation/` and
 `target/touch-validation/3x/`, respectively. See the
 [menu rubric](2026-10-27-menu-design-review.md#rubric) and the
-[rewind budget review](2026-11-02-rewind-budget-hud-design.md#scores).
+[rewind budget review](../../archive/2026/audits/2026-11-02-rewind-budget-hud-design.md#scores).
 
 | Context | Baseline capture | Implementation capture |
 | --- | --- | --- |

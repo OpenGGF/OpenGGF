@@ -150,14 +150,17 @@ public final class ExampleModHarness implements AutoCloseable {
         return kit.launch(base, new GameplayLaunchRequest(base.getGameCode(), mainCharacter, List.of()));
     }
 
-    /** Opens the startup scene with ROM art from the current session and storage under {@code saves}, silently. */
+    /**
+     * Opens the startup scene, or the master-title entry of a mod that has no startup scene, with
+     * ROM art from the current session and storage under {@code saves}, silently.
+     */
     public void open(GameModule effective, Path saves, int width, int height) {
         open(effective, saves, width, height, false);
     }
 
     /**
-     * Opens the startup scene with ROM art from the current session and storage under
-     * {@code saves}; with {@code audio}, its music and sound effects go to the session's audio
+     * Opens the startup scene, or else the title entry, with ROM art from the current session and
+     * storage under {@code saves}; with {@code audio}, its music and sound effects go to the session's audio
      * manager (for recording), otherwise nowhere. With audio, the mod's own declared music and
      * sound effects (its audio manifest, e.g. voice clips) are prepared and installed first, as
      * the engine's boot does; without that every {@code SceneAudio.playSfx(String)} fails the
@@ -166,7 +169,7 @@ public final class ExampleModHarness implements AutoCloseable {
     public void open(GameModule effective, Path saves, int width, int height, boolean audio) {
         OwnedSceneFactory factory = effective.getGameService(OwnedSceneFactory.class);
         if (factory == null) {
-            throw new IllegalStateException(manifest.id() + " registers no startup scene");
+            factory = titleEntry().scene();
         }
         try {
             if (audio) {

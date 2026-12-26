@@ -4,6 +4,21 @@ This work starts on `next` at `1665746369` for the 0.9 development line.
 A useful first session ends with a second edit the creator can see or hear,
 a package they can give someone else and a way to recover from a mistake.
 
+## December 0.8 integration
+
+The 0.8 candidate takes the five creator workflows from #1108 without
+the player and worker changes in #1106. Discover gets its lessons from
+verified built-in rows. Settings uses the registered owner list from
+#1111. Each mod declares one format. The YAML options and JSON bindings
+share the hub tab and keep their original save formats. A mod that ships
+both declarations gets a warning and no page, since both can write
+`settings.txt`.
+
+The 0.9 player integration below remains on `next`. Its isolated Time Attack
+menu only offers solo play. The release workflow packages the worker on
+Linux alone. Keep desktop mods and online racing available in 0.8 while
+the other packages and multiplayer path are qualified.
+
 ## Scope and constraints
 
 Use the [creator kit](../../modding/getting-started.md) from one build for the

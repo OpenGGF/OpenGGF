@@ -1,7 +1,7 @@
 package com.openggf.mods;
 
 import com.openggf.io.SnapshotModAssetRoot;
-import com.openggf.mods.settings.ModSettingsSchema;
+import com.openggf.mods.settings.SettingsDeclaration;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -15,7 +15,7 @@ import java.util.Objects;
 public record ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
                             boolean containsCode, List<ModFinding> findings,
                             SnapshotModAssetRoot retainedSource, ModMessageCatalog messages,
-                            ModSettingsSchema settings) implements ModCatalogEntry {
+                            SettingsDeclaration settings) implements ModCatalogEntry {
     public ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
                          boolean containsCode, List<ModFinding> findings,
                          SnapshotModAssetRoot retainedSource, ModMessageCatalog messages) {

@@ -11,6 +11,8 @@ public enum TouchControlContext {
     SESSION_MENU(false, Action.NONE, Action.PAUSE, false),
     CONFIRM(false, Action.OK, Action.NONE, false),
     GAMEPLAY(true, Action.JUMP, Action.PAUSE, true),
+    /** Gameplay while a mod is active: mods can run Start-confirmed menus inside a level. */
+    MOD_GAMEPLAY(true, Action.JUMP, Action.PAUSE, true),
     COMPETITION(true, Action.JUMP, Action.PAUSE, false),
     SPECIAL(true, Action.JUMP, Action.PAUSE, true),
     BONUS(true, Action.JUMP, Action.PAUSE, true),
@@ -32,6 +34,11 @@ public enum TouchControlContext {
 
     public boolean floating() {
         return primary == Action.JUMP;
+    }
+
+    /** A small Start disc beside pause, for menus that a mod runs inside a level. */
+    public boolean startButton() {
+        return this == MOD_GAMEPLAY;
     }
 
     public boolean visible() {
