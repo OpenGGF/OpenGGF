@@ -192,6 +192,7 @@ final class AndroidGamepads implements HostGamepads, InputManager.InputDeviceLis
     synchronized void clear() { pads.values().forEach(Pad::clear); }
 
     @Override public synchronized List<Sample> pollDevices() {
+        if (pads.isEmpty()) return List.of();
         List<Sample> states = new ArrayList<>(pads.size());
         // Publish slots 0..15 in slot order: raw Android IDs are arbitrary and can be above 15,
         // while engine bindings (and creator defaults on device 0) use small device numbers.

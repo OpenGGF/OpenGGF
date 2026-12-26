@@ -17,7 +17,22 @@ public final class InputBindingFactory {
 
     public static Supplier<InputBindings> supplier(SonicConfigurationService config) {
         Objects.requireNonNull(config, "config");
-        return () -> fromConfig(config);
+        return new Supplier<>() {
+            private long cachedRevision = Long.MIN_VALUE;
+            private InputBindings cached;
+
+            @Override
+            public InputBindings get() {
+                long rev = com.openggf.configuration.ConfigurationInternalAccess.revision(config);
+                if (cached != null && rev == cachedRevision) {
+                    return cached;
+                }
+                InputBindings resolved = fromConfig(config);
+                cached = resolved;
+                cachedRevision = rev;
+                return resolved;
+            }
+        };
     }
 
     public static Supplier<InputBindings> standaloneSupplier() {
