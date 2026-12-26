@@ -188,6 +188,12 @@ public final class StarpostScene implements ModScene, DebuggableScene {
             }
             return;
         }
+        if (shell.screen() instanceof TitleScreen) {
+            // A quit from an act's inventory abandons the suspended trip and its unbanked rings.
+            returnToRuins = returnToAct = false;
+            ruinRings = -1;
+            actPlay = null;
+        }
         if(returnToRuins && shell.screen()==actPlay && !shell.hasOverlay() && !shell.transitioning()) {
             launchRuins(actPlay,ruinNumber); return;
         }

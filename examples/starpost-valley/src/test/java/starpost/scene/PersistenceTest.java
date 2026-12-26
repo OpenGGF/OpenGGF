@@ -302,6 +302,23 @@ public class PersistenceTest {
         assertThrows(IllegalStateException.class, () -> failures.load("late", () -> "asset"));
     }
 
+    @Test
+    void titleAbandonsSuspendedRuinsTrip() throws Exception {
+        Shell shell = shell(new Store());
+        shell.game = shell.newGame(44, "sonic");
+        StarpostScene scene = scene(shell);
+        var resume = StarpostScene.class.getDeclaredField("returnToRuins");
+        var purse = StarpostScene.class.getDeclaredField("ruinRings");
+        resume.setAccessible(true);
+        purse.setAccessible(true);
+        resume.setBoolean(scene, true);
+        purse.setInt(scene, 7);
+        shell.goNow(new TitleScreen());
+        scene.update(shell.ctx);
+        assertFalse(resume.getBoolean(scene));
+        assertEquals(-1, purse.getInt(scene));
+    }
+
     private static Screen overlay(Shell shell) throws Exception {
         var field = Shell.class.getDeclaredField("overlays"); field.setAccessible(true);
         return (Screen) ((java.util.Deque<?>) field.get(shell)).peek();
