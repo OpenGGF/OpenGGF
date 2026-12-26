@@ -504,4 +504,20 @@ class GenerationTest {
             previous = height;
         }
     }
+
+    @Test void aTurkishDesktopKeepsThePlanetNameEditable() throws Exception {
+        var game = new ArtFixture().game();
+        game.newExpedition(42, 1, null);
+        var planet = game.buildPlanet(0);
+        var entry = new eggsky.ui.NameEntryMode(game.mode(), planet);
+        game.player.names.put(game.system().id + ":" + planet.spec.index, "iris");
+        var previous = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr"));
+            entry.enter(game);
+            assertEquals("IRIS", field(entry, "text").get(entry).toString());
+        } finally {
+            java.util.Locale.setDefault(previous);
+        }
+    }
 }
