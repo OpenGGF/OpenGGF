@@ -197,6 +197,11 @@ final class ModShelfScreen implements AutoCloseable {
         picture = null;
     }
 
+    void feature(PixelFont font, Map<String, Boolean> games, int ticks) {
+        Item item = selected();
+        DiscoverShelfView.feature(font, item.row(enabled.contains(item.id()), snapshot, games), picture != null, ticks);
+    }
+
     void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
         var view = new DiscoverShelfView(touch);
         scroll(view.visible());

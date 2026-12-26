@@ -56,7 +56,7 @@ class TestModShelfBrowser {
         throw new AssertionError("Store operation did not complete");
     }
 
-    @Test void getShowsSizeAndCreditsThenUsesTheExactOfferAndHonoursCancel() throws Exception {
+    @Test void getShowsSizeThenUsesTheExactOfferAndHonoursImmediateBack() throws Exception {
         var shown = entry(State.AVAILABLE);
         var started = new CountDownLatch(1);
         var proceed = new CountDownLatch(1);
@@ -72,12 +72,12 @@ class TestModShelfBrowser {
         });
         open(new Snapshot(List.of(shown), false, false));
         String read = String.join(" ", page.lines());
-        for (String part : List.of("2.0", "4 KiB", "Alice", "Requires S2", "A short theme")) assertTrue(read.contains(part), read);
+        for (String part : List.of("2.0", "4 KiB", "Requires S2")) assertTrue(read.contains(part), read);
         assertEquals(Action.GET, page.actions().getFirst());
         enter(0);
         try {
             assertTrue(started.await(5, TimeUnit.SECONDS));
-            assertTrue(page.lines().contains("10 / 4096 B"));
+            assertTrue(page.lines().contains("1 KiB / 4 KiB"));
             assertEquals(List.of(Action.CANCEL), page.actions());
             back();
         } finally {
@@ -86,6 +86,57 @@ class TestModShelfBrowser {
         assertEquals(Result.NONE, finish());
         assertSame(shown, page.selected().entry());
         assertEquals(Action.GET, page.actions().getFirst());
+    }
+
+    @Test void doubleTapAndRepeatedConfirmDoNotCancelGetDuringFirstTwentyTicks() throws Exception {
+        var shown = entry(State.AVAILABLE);
+        var proceed = new CountDownLatch(1);
+        when(store.install(same(shown), any())).thenAnswer(call -> {
+            assertTrue(proceed.await(5, TimeUnit.SECONDS));
+            call.<Transfer>getArgument(1).commit();
+            return EMPTY;
+        });
+        open(new Snapshot(List.of(shown), false, false));
+        MenuInput tap = new MenuInput() {
+            @Override public boolean pointerClick() { return true; }
+            @Override public int pointerX() { return 40; }
+            @Override public int pointerY() { return 187; }
+        };
+        try {
+            page.update(tap, true, 0, 0, false, false, false);
+            assertTrue(page.busy());
+            page.update(tap, true, 0, 0, false, false, false);
+            for (int tick = 1; tick < 20; tick++) enter(0);
+            assertEquals(List.of(Action.CANCEL), page.actions());
+            enter(0);
+            assertTrue(page.actions().isEmpty());
+        } finally {
+            proceed.countDown();
+        }
+        assertEquals(Result.NONE, finish());
+        assertSame(shown, page.selected().entry());
+    }
+
+    @Test void coverSurvivesDetailsConfirmationAndFailureWithoutAnotherRead() throws Exception {
+        var shown = new Entry("sky", Source.OPENGGF, Kind.GAME, "Sky", "Explore", List.of("Alice"),
+                "s3k", new Screenshot("d".repeat(64), 100, 104, 60), List.of(), NEW, OLD, null,
+                State.UPDATE_AVAILABLE, true, "");
+        var cover = new PixelImage(104, 60, new int[6240]);
+        when(store.screenshot(eq(shown.cover()), any())).thenReturn(cover);
+        when(store.install(same(shown), any())).thenThrow(new ShelfException(Failure.BAD_DOWNLOAD, "invalid"));
+        page = new ModShelfBrowser(store, new Snapshot(List.of(shown), false, false), List.of(), Set.of(), 1, null);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (page.cover() == null && System.nanoTime() < deadline) Thread.sleep(5);
+        assertSame(cover, page.cover());
+        enter(0);
+        assertSame(cover, page.cover());
+        enter(0);
+        assertSame(cover, page.cover());
+        enter(1);
+        assertSame(cover, page.cover());
+        assertEquals(Result.NONE, finish());
+        assertSame(cover, page.cover());
+        verify(store).screenshot(eq(shown.cover()), any());
     }
 
     @Test void committedUpdateCannotBeLostToLateCancel() throws Exception {
