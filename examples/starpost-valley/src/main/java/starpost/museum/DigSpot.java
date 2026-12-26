@@ -73,12 +73,17 @@ public final class DigSpot implements Actor {
 
     @Override
     public boolean interact(Shell shell, PlayScreen play) {
+        return dig(shell, shell::toast);
+    }
+
+    /** The town act resumes immediately, so it owns the notice while the scene is suspended. */
+    public boolean dig(Shell shell, java.util.function.Consumer<String> notice) {
         Game game = shell.game;
         if (!live(game)) {
             return false;
         }
         if (!game.spend(DigSpots.COST)) {
-            shell.toast(shell.t("farm.out_of_momentum"));
+            notice.accept(shell.t("farm.out_of_momentum"));
             shell.sfx(Sfx.ERROR);
             return true;
         }
@@ -89,14 +94,14 @@ public final class DigSpot implements Actor {
             for (int i = 0; i < bag.size(); i++) trial.set(i, bag.id(i), bag.count(i));
             if (trial.add(game.item(MuseumContent.CAP), 1) != 0 || !trial.fits(game.item("palm_coconut"), 1)) {
                 game.restore(DigSpots.COST);
-                shell.toast(shell.t("shop.no_room"));
+                notice.accept(shell.t("shop.no_room"));
                 shell.sfx(Sfx.ERROR);
                 return true;
             }
             sys.museum.dugToday.add(key);
             game.inventory.add(game.item(MuseumContent.CAP), 1);
             game.inventory.add(game.item("palm_coconut"), 1);
-            shell.toast(shell.t("museum.cap_found"));
+            notice.accept(shell.t("museum.cap_found"));
             shell.sfx(Sfx.STARPOST);
             return true;
         }
@@ -106,19 +111,19 @@ public final class DigSpot implements Actor {
         int count = Integer.parseInt(find[1]);
         if (find[0].equals("rings")) {
             game.rings += count;
-            shell.toast(shell.t("farm.buried_rings", java.util.Map.of("count", count)));
+            notice.accept(shell.t("farm.buried_rings", java.util.Map.of("count", count)));
             shell.sfx(Sfx.RING);
         } else if (game.inventory.fits(game.item(find[0]), count)) {
             game.inventory.add(game.item(find[0]), count);
             game.xp(starpost.core.Skills.RANGING, 4);
-            shell.toast(shell.t("museum.dug_up", java.util.Map.of(
+            notice.accept(shell.t("museum.dug_up", java.util.Map.of(
                     "count", count, "item", starpost.core.Msg.itemName(shell.messages(), game.item(find[0])))));
             shell.sfx(Sfx.GRAB);
         } else {
             game.rng.restore(before);
             sys.museum.dugToday.remove(key);
             game.restore(DigSpots.COST);
-            shell.toast(shell.t("shop.no_room"));
+            notice.accept(shell.t("shop.no_room"));
             shell.sfx(Sfx.ERROR);
             return true;
         }

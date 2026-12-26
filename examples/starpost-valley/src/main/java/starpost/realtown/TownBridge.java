@@ -14,7 +14,7 @@ public final class TownBridge {
         town.bind(shell.game,starpost.realvalley.TownTerrain.layout(play.valley().valley),
             new TownPresentation(shell.art,FestivalSystem.forPlay(play),play,shell));
     }
-    public static void resume(Shell shell,PlayScreen play,TownSession.HandBack result) {
+    public static void resume(TownSession town,Shell shell,PlayScreen play,TownSession.HandBack result) {
         if (result==null) return;
         shell.music.parkForAct();
         shell.clearToasts();   // scene toasts wait out the act on a stopped clock: they are stale now
@@ -24,7 +24,7 @@ public final class TownBridge {
         switch (result.place()) {
             case "dig" -> {
                 var spot = play.valleyDigAt(shell.game, result.returnX());
-                if (spot != null) spot.interact(shell, play);
+                if (spot != null) spot.dig(shell, town::showNotice);
             }
             case "farm_gate" -> { play.returnToFarm(); play.chooseMusic(shell); shell.music.update(); }
             case "festival" -> FestivalSystem.forPlay(play).startAcceptedInvitation();

@@ -92,15 +92,38 @@ class DigDeliveryTest {
         assertFalse(dig.live(game));
     }
 
+    @Test void townShowsTheDigOutcomeAfterRelaunch() {
+        var shell = PersistenceTest.festivalShell();
+        var game = shell.game;
+        var play = new PlayScreen(shell);
+        var town = new starpost.realtown.TownSession();
+        int x = DigSpots.valleyX(game, play.valley().valley.width());
+        fill(game);
+        for (int seed = 1; seed <= 1000; seed++) {
+            game.rng.reset(seed);
+            if (!Finds.spot(game).equals("marble_chip:3")) continue;
+            game.rng.reset(seed);
+            for (String message : new String[]{"shop.no_room", "museum.dug_up"}) {
+                starpost.realtown.TownBridge.resume(town, shell, play, new starpost.realtown.TownSession.HandBack("dig", null, x, 0));
+                starpost.realtown.TownBridge.prepare(town, shell, play);
+                assertEquals(message, town.notice());
+                game.inventory.set(0, null, 0);
+            }
+            return;
+        }
+        fail("missing three-chip dig seed");
+    }
+
     @Test void theNativeTownReturnsToTheDigOnlyWithinReach() {
         var shell = PersistenceTest.festivalShell();
         Game game = shell.game;
         game.flags.add(Museum.MISSING);
         var play = new PlayScreen(shell);
+        var town = new starpost.realtown.TownSession();
         game.inventory.set(0, null, 0);
         game.inventory.set(1, null, 0);
         for (int x : new int[]{0, DigSpots.CAP_X, DigSpots.CAP_X}) {
-            starpost.realtown.TownBridge.resume(shell, play, new starpost.realtown.TownSession.HandBack("dig", null, x, 0));
+            starpost.realtown.TownBridge.resume(town, shell, play, new starpost.realtown.TownSession.HandBack("dig", null, x, 0));
             assertEquals(x == 0 ? 0 : 1, game.inventory.total(MuseumContent.CAP));
             assertEquals(x == 0 ? 0 : 1, game.inventory.total("palm_coconut"));
         }
