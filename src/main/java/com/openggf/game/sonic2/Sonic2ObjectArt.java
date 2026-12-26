@@ -1967,7 +1967,7 @@ public class Sonic2ObjectArt {
         if (patterns.length == 0) {
             return null;
         }
-        List<SpriteMappingFrame> mappings = loadMappingFrames(Sonic2Constants.MAP_UNC_MTZ_FLOOR_SPIKE_ADDR);
+        List<SpriteMappingFrame> mappings = S2SpriteDataLoader.loadStockMappingFrames(reader, Sonic2Constants.MAP_UNC_MTZ_FLOOR_SPIKE_ADDR);
         // Palette line 1: make_art_tile(ArtTile_ArtNem_MtzSpike,1,0)
         return new ObjectSpriteSheet(patterns, mappings, 1, 1);
     }
@@ -1983,7 +1983,7 @@ public class Sonic2ObjectArt {
         if (patterns.length == 0) {
             return null;
         }
-        List<SpriteMappingFrame> mappings = loadMappingFrames(Sonic2Constants.MAP_UNC_MTZ_FLOOR_SPIKE_ADDR);
+        List<SpriteMappingFrame> mappings = S2SpriteDataLoader.loadStockMappingFrames(reader, Sonic2Constants.MAP_UNC_MTZ_FLOOR_SPIKE_ADDR);
         // Palette line 3: make_art_tile(ArtTile_ArtNem_MtzSpikeBlock,3,0)
         return new ObjectSpriteSheet(patterns, mappings, 3, 1);
     }
@@ -1994,14 +1994,8 @@ public class Sonic2ObjectArt {
      * Frames 0-3 from Map_obj68: directional spikes (Up, Right, Down, Left).
      */
     public ObjectSpriteSheet loadMTZSpikeSheet() {
-        Pattern[] patterns = safeLoadNemesisPatterns(
-                Sonic2Constants.ART_NEM_MTZ_SPIKE_ADDR, "MtzSpike");
-        if (patterns.length == 0) {
-            return null;
-        }
-        List<SpriteMappingFrame> mappings = loadMappingFrames(address(reader, Sonic2Constants.MAP_UNC_MTZ_SPIKE_ADDR));
-        // Palette line 1: make_art_tile(ArtTile_ArtNem_MtzSpike,1,0)
-        return new ObjectSpriteSheet(patterns, mappings, 1, 1);
+        // Obj68_Init (s2.asm:53728-53746) shares Obj6D's spike art and directional maps.
+        return loadMTZFloorSpikeSheet();
     }
 
     /**

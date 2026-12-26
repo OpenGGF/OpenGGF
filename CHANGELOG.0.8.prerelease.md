@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 2** shows the spikes on rotating Metropolis blocks and the moving
+  hazards and platforms in two-player Mystic Cave. Rings and bombs stay on
+  the halfpipe through turns. Casino Night cages let both riders go even
+  when prizes travel off screen.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
