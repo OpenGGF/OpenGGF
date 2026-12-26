@@ -42,7 +42,8 @@ def main():
         build_dir = Path(directory)
         subprocess.run([sys.executable, "tools/testing/maven_queue.py", "-Dmse=off",
                         f"-Dopenggf.android.buildDirectory={build_dir}",
-                        "compile", *(example_mod_goals() if args.with_example_mods else []),
+                        "compile", "exec:exec@pack-host-catalogs",
+                        *(example_mod_goals() if args.with_example_mods else []),
                         "dependency:build-classpath", "-DincludeScope=runtime",
                         f"-Dmdep.outputFile={build_dir / 'cp.txt'}"],
                        cwd=ROOT, check=True)

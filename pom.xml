@@ -1464,6 +1464,7 @@
                                 <!-- A previous package can shadow changed ARBs on an unindexed
                                      classpath. Regenerate the compact copy only at prepare-package. -->
                                 <delete file="${project.build.outputDirectory}/i18n/catalogs.json"/>
+                                <delete file="${project.build.outputDirectory}/i18n/catalogs.index.json"/>
                                 <mkdir dir="${project.build.directory}/generated-resources/i18n"/>
                                 <pathconvert property="openggf.i18n.catalogs" pathsep="&#10;" dirsep="/">
                                     <path><fileset dir="${project.basedir}/src/main/resources/i18n"
