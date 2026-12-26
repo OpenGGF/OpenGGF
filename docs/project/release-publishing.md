@@ -298,7 +298,10 @@ these steps locally, run the all-mods profile above. The standard edition includ
 neither project. Installing a mod or using `ggfmod package` never runs this script.
 
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
-with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check
+with its pinned size and hash. It checks the catalog and startup defaults for both editions.
+It also runs each JAR on Java 8 in headless mode to check that the launcher reports
+the detected version, the required version and the Java 25 download link.
+The native packaging smoke check
 requires every manifest-listed jar and Community runtime notices on Windows,
 macOS and Linux. Each image also audits retained members and loads bundled Time
 Attack through normal Engine boot before packaging. To check the pipeline locally with a test payload:
