@@ -278,8 +278,7 @@ public final class MenuMode implements Mode {
                     }
                     case SAVE_QUIT -> {
                         back.exit(g);
-                        g.save();
-                        g.setMode(new TitleMode());
+                        if (g.save()) g.setMode(new TitleMode());
                     }
                     case RENAME_PLANET -> g.setMode(new NameEntryMode(this,
                             ((eggsky.surface.SurfaceMode) back).planet));

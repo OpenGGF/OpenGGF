@@ -86,6 +86,35 @@ class GenerationTest {
         assertTrue(((Map<?,?>)field.get(art)).size()<=256,"mod-owned recolours are bounded");
         assertArrayEquals(pixels,active.image().pixels());
     }
+    @Test void failedSaveAndQuitKeepsTheMenuAvailableForRetry() throws Exception {
+        ArtFixture fixture = new ArtFixture();
+        Game g = fixture.game();
+        g.newExpedition(42, 1, null);
+        String saved = fixture.storage.files.get(Game.SAVE_FILE);
+        g.player.planet = -1;
+        g.player.statWarps = 7;
+        g.player.menuOpened = true;
+        g.player.menuTab = 6;
+        g.player.menuRows[6] = 4; // Save and Quit in space
+        var menu = new eggsky.ui.MenuMode(new SpaceMode(SpaceMode.ARRIVE_LAUNCH, 0));
+        g.setMode(menu);
+        menu.update(g);
+        menu.update(g);
+        fixture.storage.failWrites = true;
+        g.in.confirmPressed = true;
+        menu.update(g);
+        var pending = Game.class.getDeclaredField("pending");
+        pending.setAccessible(true);
+        assertNull(pending.get(g));
+        assertEquals(saved, fixture.storage.files.get(Game.SAVE_FILE));
+        assertEquals(7, g.player.statWarps);
+        fixture.storage.failWrites = false;
+        menu.update(g);
+        assertInstanceOf(eggsky.ui.TitleMode.class, pending.get(g));
+        assertTrue(g.load());
+        assertEquals(7, g.player.statWarps);
+    }
+
     @Test void longExplorationBoundsLookupsAndPreservesHomeWhenEvicted() throws Exception {
         Galaxy galaxy=new Galaxy(42,1);var home=galaxy.start();
         for(int i=100;i<10100;i++)galaxy.system(i,120);
