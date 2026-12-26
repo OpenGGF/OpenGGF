@@ -476,4 +476,16 @@ class GenerationTest {
         }
         assertEquals(-1, field(menu, "confirmDiscard").getInt(menu));
     }
+
+    @Test void pointingAtHowToPlaySelectsItsDrawnRow() throws Exception {
+        var game = orbit();
+        assertTrue(game.save());
+        var title = new eggsky.ui.TitleMode();
+        title.enter(game);
+        game.in.mouseMoved = true;
+        game.in.mouseX = game.width / 2;
+        game.in.mouseY = 178;
+        title.update(game);
+        assertEquals(2, field(title, "choice").getInt(title));
+    }
 }
