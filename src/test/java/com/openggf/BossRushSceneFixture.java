@@ -662,5 +662,20 @@ abstract class BossRushSceneFixture {
         if (!loop.ownsGameplayFadeLifecycle()) loop.resolveFadeManager().update();
         loop.step();
         if (arenaSurvey != null && driver != null) arenaSurvey.sample(driver.activeArena());
+        if (driver != null && driver.handle != null && driver.result() == null) assertNoGoalCapsule();
+    }
+
+    // A positioned encounter runs on into another arena. While the run is
+    // live, the act's goal capsule never appears, not even for one frame.
+    private static void assertNoGoalCapsule() {
+        var level = GameServices.levelOrNull();
+        var objects = level == null ? null : level.getObjectManager();
+        if (objects == null) return;
+        for (var object : objects.getActiveObjects()) {
+            assertFalse(object instanceof com.openggf.game.internal.HostedEncounterEntry.GoalCapsule
+                            && !object.isDestroyed(),
+                    () -> object.getClass().getSimpleName() + " in zone " + level.getCurrentZone()
+                            + " act " + level.getCurrentAct() + " at camera $" + Integer.toHexString(GameServices.camera().getX()));
+        }
     }
 }
