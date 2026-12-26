@@ -227,6 +227,8 @@ public final class FlappyScene implements ModScene, DebuggableScene {
         paused = false;
         shownScore = 0;
         cardStart = 0;
+        banner = "";
+        bannerAt = -1000;
         medalAt = -1000;
         scorePulseAt = -1000;
         show(Screen.PLAY);

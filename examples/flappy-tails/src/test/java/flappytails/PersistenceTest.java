@@ -100,6 +100,18 @@ class PersistenceTest {
         call(scene, "exit", ctx);
     }
 
+    @Test void newFlightDropsPreviousSuperAnnouncement() throws Exception {
+        var scene = new FlappyScene();
+        var ctx = context(new MemoryStorage());
+        var run = new Run(Mode.CLASSIC, 99, 40, true);
+        var pilot = new Autopilot();
+        for (int i = 0; i < 10000 && !run.isSuper(); i++) run.tick(pilot.decide(run));
+        call(scene, "present", ctx, run);
+        assertEquals("banner.super_tails", field(scene, "banner"));
+        call(scene, "startRun", ctx, 0, false);
+        assertEquals("", field(scene, "banner"));
+    }
+
     @Test void maximumValidTotalsRemainReadableAfterAnotherFlight() throws Exception {
         MemoryStorage storage = new MemoryStorage();
         storage.files.put("records.txt", "formatVersion=1\nflights=2147483647\ngates=2147483647\nrings=2147483647\n");
