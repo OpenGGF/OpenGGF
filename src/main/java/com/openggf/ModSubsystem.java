@@ -25,6 +25,8 @@ import com.openggf.mods.ModStateStore;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.catalogue.CatalogueClient;
+import com.openggf.mods.catalogue.CatalogueShelf;
+import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModRuntime;
 import com.openggf.graphics.PixelFont;
@@ -71,6 +73,8 @@ public final class ModSubsystem implements AutoCloseable {
     private RewindClassResolver rewindClassResolver = RewindClassResolver.ENGINE_ONLY;
     private AutoCloseable bootResource = () -> { };
     private CatalogueClient catalogue;
+    private CatalogueClient official;
+    private ModShelf shelf;
     private final ModState startupModState;
 
     public ModSubsystem(ModCatalog processCatalog, ModRuntimeFindingStore runtimeFindings,
@@ -211,8 +215,12 @@ public final class ModSubsystem implements AutoCloseable {
     ModRuntime createRuntime() throws java.io.IOException {
         transferDevelopmentSourceOwnership();
         return new ModClassLoaderFactory(ModSubsystem.class.getClassLoader())
-                .create(processCatalog.effective(), trustedCodeOwners, bundledSource());
+                .create(processCatalog.effective(), trustedCodeOwners, bundledSource(),
+                        official == null ? descriptor -> false : official::owns);
     }
+
+    /** Official mods and data packs in one store, or null while this build has no official feed. */
+    public ModShelf shelf() { return shelf; }
 
     private BundledModSource bundledSource() {
         return bootResource instanceof BundledModSource source ? source : BundledModSource.EMPTY;
@@ -249,22 +257,24 @@ public final class ModSubsystem implements AutoCloseable {
         java.util.LinkedHashSet<String> games = new java.util.LinkedHashSet<>();
         if (StockGameCatalog.isStockCode(preferred)) games.add(preferred);
         games.addAll(StockGameCatalog.stockCodes());
-        for (String game : games) {
-            var hosted = com.openggf.game.launch.HostedMediaLaunch.hostedGame(game);
-            if (hosted.isPresent()) {
-                var module = com.openggf.game.GameModuleRegistry.createStockModule(hosted.get());
-                var media = com.openggf.game.internal.HostedGameMedia.of(module);
-                if (media.probe(com.openggf.game.GameServices.configuration()).available()) return game;
-                continue;
-            }
-            com.openggf.data.RomIdentity rom = switch (game) {
-                case "s1" -> com.openggf.data.RomIdentity.S1;
-                case "s2" -> com.openggf.data.RomIdentity.S2;
-                default -> com.openggf.data.RomIdentity.S3K;
-            };
-            if (com.openggf.game.GameServices.rom().isLogicalRomAvailable(rom)) return game;
-        }
+        for (String game : games) if (gameAvailable(game)) return game;
         return null;
+    }
+
+    /** Whether the player has added this stock game. */
+    private static boolean gameAvailable(String game) {
+        var hosted = com.openggf.game.launch.HostedMediaLaunch.hostedGame(game);
+        if (hosted.isPresent()) {
+            var module = com.openggf.game.GameModuleRegistry.createStockModule(hosted.get());
+            return com.openggf.game.internal.HostedGameMedia.of(module)
+                    .probe(com.openggf.game.GameServices.configuration()).available();
+        }
+        com.openggf.data.RomIdentity rom = switch (game) {
+            case "s1" -> com.openggf.data.RomIdentity.S1;
+            case "s2" -> com.openggf.data.RomIdentity.S2;
+            default -> com.openggf.data.RomIdentity.S3K;
+        };
+        return com.openggf.game.GameServices.rom().isLogicalRomAvailable(rom);
     }
 
     /** Transfers the explicit dev snapshot from boot ownership to ModRuntime construction. */
@@ -560,6 +570,8 @@ public final class ModSubsystem implements AutoCloseable {
                     throw new IllegalStateException("Unable to snapshot explicit development mod", failure);
                 }
             }
+            ModStateStore stateStore = development == null ? new ModStateStore(root, limits) : null;
+            ModState loadedState = stateStore == null ? ModState.EMPTY : stateStore.load().state();
             BundledModSource bundled = BundledModSource.EMPTY;
             boolean completed=false;
             try {
@@ -567,7 +579,9 @@ public final class ModSubsystem implements AutoCloseable {
                 bundled = Objects.requireNonNull(bundledLocator.open(limits), "bundled mod source");
             }
             CatalogueClient catalogue = null;
+            CatalogueClient official = null;
             List<ModCatalogEntry> scanned;
+            Set<String> eagerIds = null;
             if (development != null) {
                 scanned = development.scan();
             } else {
@@ -577,20 +591,40 @@ public final class ModSubsystem implements AutoCloseable {
                     var reserved = new java.util.HashSet<>(bundled.reservedIds());
                     for (var entry : installed)
                         if (entry instanceof ModDescriptor item) reserved.add(item.manifest().id());
+                    official = CatalogueClient.official(root, reserved, external);
+                    if (official != null) {
+                        Set<String> activeIds = loadedState.entries().stream().filter(ModState.Entry::enabled)
+                                .map(ModState.Entry::id).collect(java.util.stream.Collectors.toSet());
+                        var ours = official.scanInstalled(activeIds);
+                        // Switched-off downloads are neither read nor opened until they are switched on.
+                        eagerIds = new java.util.HashSet<>(reserved);
+                        eagerIds.addAll(activeIds);
+                        installed.addAll(ours);
+                        reserved.addAll(official.trusted(ours).keySet());
+                    }
                     catalogue = CatalogueClient.configured(root, reserved, external);
-                    if (catalogue != null) installed.addAll(catalogue.scanInstalled());
+                    if (catalogue != null) {
+                        var packs = catalogue.scanInstalled();
+                        if (eagerIds != null) for (var entry : packs)
+                            if (entry instanceof ModDescriptor item) eagerIds.add(item.manifest().id());
+                        installed.addAll(packs);
+                    }
                 }
                 scanned = bundled.withUserEntries(installed);
             }
             ModCatalogValidator.ValidationResult validated = new ModCatalogValidator(
-                    root, limits, stockMusicDomain).validate(scanned);
-            ModStateStore stateStore = development == null ? new ModStateStore(root, limits) : null;
+                    root, limits, stockMusicDomain).validate(scanned, eagerIds);
             BootTrustReconciliation trust;
             ModState startup;
+            var derivedTrust = new LinkedHashMap<>(bundled.trustedSha256ById());
             if (development == null) {
-                var loadedState = stateStore.load().state();
                 trust = reconcileBootTrust(loadedState, validated.entries(), stateStore::save);
                 startup = bundled.applyStartupDefaults(trust.state(), validated.entries());
+                if (official != null) {
+                    var signed = official.trusted(validated.entries());
+                    derivedTrust.putAll(signed);
+                    startup = CatalogueClient.trust(startup, signed);
+                }
             } else {
                 ModDescriptor descriptor = validated.entries().stream()
                         .filter(ModDescriptor.class::isInstance).map(ModDescriptor.class::cast)
@@ -605,7 +639,7 @@ public final class ModSubsystem implements AutoCloseable {
             if(development!=null&&catalog.effective().orderedEnabled().size()!=1)
                 throw new IllegalStateException("Development mod must be the sole effective owner");
             PendingModStateEditor editor = development == null ? new PendingModStateEditor(
-                    startup, catalog.scanned(), stateStore, bundled.trustedSha256ById()) : null;
+                    startup, catalog.scanned(), stateStore, derivedTrust) : null;
             ModRuntimeFindingStore findings = new ModRuntimeFindingStore();
             trust.findings().forEach(findings::replaceOwner);
             ModAudioPreparer preparer = new ModAudioPreparer(root, limits, findings,
@@ -623,6 +657,9 @@ public final class ModSubsystem implements AutoCloseable {
                     trustedOwners, startup);
             subsystem.bootResource = development != null ? development : bundled;
             subsystem.catalogue = catalogue;
+            subsystem.official = official;
+            if (official != null)
+                subsystem.shelf = new CatalogueShelf(official, catalogue, root, ModSubsystem::gameAvailable, Set.of());
             completed=true;
             return subsystem;
             } finally {

@@ -93,13 +93,13 @@ class Rewrite {
 
     private record Declaration(String parent, String[] interfaces, Set<String> methods) {}
 
-    /** Read hierarchy metadata without loading engine or library classes. */
+    /** Read hierarchy metadata without loading engine or library classes. Earlier archives win. */
     private static final class Hierarchy {
-        private final ZipFile input;
+        private final List<ZipFile> inputs;
         private final Map<String, Declaration> classes = new HashMap<>();
 
-        Hierarchy(ZipFile input) {
-            this.input = input;
+        Hierarchy(ZipFile... inputs) {
+            this.inputs = List.of(inputs);
         }
 
         private Declaration declaration(String type) {
@@ -108,7 +108,15 @@ class Rewrite {
 
         private Declaration read(String type) {
             String path = type + ".class";
-            var entry = input.getEntry(path);
+            ZipFile input = null;
+            ZipEntry entry = null;
+            for (ZipFile candidate : inputs) {
+                entry = candidate.getEntry(path);
+                if (entry != null) {
+                    input = candidate;
+                    break;
+                }
+            }
             try (var bytes = entry == null ? ClassLoader.getPlatformClassLoader().getResourceAsStream(path)
                     : input.getInputStream(entry)) {
                 if (bytes == null) return new Declaration(null, new String[0], Set.of());
@@ -165,10 +173,13 @@ class Rewrite {
         }
     }
 
-    private static Handle replacement(Handle call, Hierarchy hierarchy) {
+    private static Handle replacement(Handle call, Hierarchy hierarchy, boolean creator) {
         String owner = call.getOwner();
         String name = call.getName();
         String desc = call.getDesc();
+        if (creator && owner.equals("java/lang/Class") && name.equals("isRecord") && desc.equals("()Z")) {
+            return new Handle(H_INVOKESTATIC, "com/openggf/platform/Records", name, "(Ljava/lang/Class;)Z", false);
+        }
         if (call.getTag() == Opcodes.H_INVOKESTATIC) {
             if (owner.equals("java/lang/Thread") && name.equals("ofVirtual")
                     && desc.equals("()Ljava/lang/Thread$Builder$OfVirtual;")) {
@@ -458,7 +469,35 @@ class Rewrite {
         }
     };
 
-    private static byte[] rewrite(ClassReader reader, Hierarchy hierarchy) {
+    // Native record annotations crash the Android 14 collector during scene entry.
+    // Retain java.lang.Record, accessors and the canonical constructor.
+    // IndexedRecords reads the ordered names directly from the defining class.
+    private static ClassVisitor creatorRecord(ClassVisitor target) {
+        return new ClassVisitor(ASM9, target) {
+            private final List<String> names = new ArrayList<>();
+
+            @Override public void visit(int version, int access, String name, String signature,
+                    String parent, String[] interfaces) {
+                super.visit(version, access & ~ACC_RECORD, name, signature, parent, interfaces);
+            }
+
+            @Override public RecordComponentVisitor visitRecordComponent(String name, String desc, String signature) {
+                names.add(name);
+                return null;
+            }
+
+            @Override public void visitEnd() {
+                var annotation = super.visitAnnotation("Lcom/openggf/platform/IndexedRecords$Components;", true);
+                var values = annotation.visitArray("value");
+                for (String name : names) values.visit(null, name);
+                values.visitEnd();
+                annotation.visitEnd();
+                super.visitEnd();
+            }
+        };
+    }
+
+    private static byte[] rewrite(ClassReader reader, Hierarchy hierarchy, boolean creator) {
         var writer = new ClassWriter(0);
         var remapped = new ClassRemapper(writer, ANDROID_TYPES);
         boolean isInterface = (reader.getAccess() & Opcodes.ACC_INTERFACE) != 0;
@@ -466,7 +505,7 @@ class Rewrite {
         Map<RecordMethod, String> recordMethods = new LinkedHashMap<>();
         boolean isRecord = "java/lang/Record".equals(reader.getSuperName());
         java.util.function.BiFunction<Handle, Type, Handle> rewriteHandle = (original, capturedReceiver) -> {
-            Handle target = replacement(original, hierarchy);
+            Handle target = replacement(original, hierarchy, creator);
             if (target == original || original.getTag() == H_INVOKESTATIC
                     || original.getTag() == H_NEWINVOKESPECIAL) {
                 return target;
@@ -478,7 +517,8 @@ class Rewrite {
             return bridges.computeIfAbsent(new Bridge(target, descriptor), key -> new Handle(Opcodes.H_INVOKESTATIC,
                     reader.getClassName(), "$openggfAndroid$" + bridges.size(), descriptor, isInterface));
         };
-        reader.accept(new ClassVisitor(Opcodes.ASM9, remapped) {
+        var target = creator && isRecord ? creatorRecord(remapped) : remapped;
+        reader.accept(new ClassVisitor(Opcodes.ASM9, target) {
             @Override public MethodVisitor visitMethod(int access, String name, String descriptor,
                     String signature, String[] exceptions) {
                 if ("com/openggf/game/sonic3k/Sonic3kHostedEntry".equals(reader.getClassName())
@@ -507,7 +547,7 @@ class Rewrite {
                             default -> throw new IllegalArgumentException("Unexpected invocation opcode " + opcode);
                         };
                         var before = new Handle(tag, owner, called, desc, isInterface);
-                        var after = replacement(before, hierarchy);
+                        var after = replacement(before, hierarchy, creator);
                         if (after == before) {
                             super.visitMethodInsn(opcode, owner, called, desc, isInterface);
                         } else {
@@ -619,7 +659,57 @@ class Rewrite {
         return references;
     }
 
+    /**
+     * Mod mode: apply the engine's API rewrites to one creator package's classes, linked
+     * against the packaged Android engine. Writes only the package's own classes, with the
+     * same names, and refuses references the Android engine does not provide.
+     */
+    private static void rewriteMod(Path classes, Path engineJar, Path destination) throws IOException {
+        try (var input = new ZipFile(classes.toFile());
+             var engine = new ZipFile(engineJar.toFile());
+             var output = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(destination)))) {
+            Hierarchy hierarchy = new Hierarchy(input, engine);
+            Set<String> missing = new TreeSet<>();
+            for (var entry : input.stream().sorted(java.util.Comparator.comparing(ZipEntry::getName)).toList()) {
+                String name = entry.getName();
+                if (entry.isDirectory()) continue;
+                if (!name.endsWith(".class") || name.startsWith("META-INF/") || name.equals("module-info.class")) {
+                    throw new IllegalStateException("Mod rewrite accepts only package classes: " + name);
+                }
+                byte[] data;
+                try (var stream = input.getInputStream(entry)) {
+                    data = stream.readAllBytes();
+                }
+                var reader = new ClassReader(data);
+                if (!name.equals(reader.getClassName() + ".class")) {
+                    throw new IllegalStateException("Class entry does not match its name: " + name);
+                }
+                if (engine.getEntry(name) != null) {
+                    throw new IllegalStateException("Mod class collides with the Android engine: " + name);
+                }
+                verifyOverrides(reader.getClassName(), hierarchy);
+                data = rewrite(reader, hierarchy, true);
+                for (String ref : classReferences(new ClassReader(data))) {
+                    if (input.getEntry(ref + ".class") != null) continue;
+                    if (ref.startsWith("org/lwjgl/")
+                            || (ref.startsWith("com/openggf/") && engine.getEntry(ref + ".class") == null)) {
+                        missing.add(ref + " (referenced by " + reader.getClassName() + ")");
+                    }
+                }
+                put(output, name, data);
+            }
+            if (!missing.isEmpty()) {
+                throw new IllegalStateException("Types unavailable in the Android engine:\n  "
+                        + String.join("\n  ", missing));
+            }
+        }
+    }
+
     public static void main(String[] args) throws IOException {
+        if (args.length == 4 && args[0].equals("--mod")) {
+            rewriteMod(Path.of(args[1]), Path.of(args[2]), Path.of(args[3]));
+            return;
+        }
         try (var input = new ZipFile(args[0]);
              var output = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(Path.of(args[2]))))) {
             Hierarchy hierarchy = new Hierarchy(input);
@@ -647,7 +737,7 @@ class Rewrite {
                     Set<String> entryPoints = TOOL_ENTRY_POINTS.get(reader.getClassName());
                     if (entryPoints != null) reader = retainToolEntryPoints(reader, entryPoints);
                     verifyOverrides(reader.getClassName(), hierarchy);
-                    data = rewrite(reader, hierarchy);
+                    data = rewrite(reader, hierarchy, false);
                     refs = classReferences(new ClassReader(data));
                     if (!reader.getClassName().equals("com/openggf/graphics/text/OpenTypeFace")
                             && refs.stream().anyMatch(ref -> ref.startsWith("org/lwjgl/"))) {

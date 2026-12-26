@@ -6,8 +6,10 @@ import com.openggf.mods.ModCatalogEntry;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModFinding;
 import com.openggf.mods.ModFindingSeverity;
+import com.openggf.mods.ModState;
 import com.openggf.mods.RepositoryScanFailure;
 import com.openggf.mods.VersionRange;
+import com.openggf.mods.catalogue.CatalogueFiles.Stamp;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
 import com.openggf.mods.marketplace.ModShelf.Failure;
@@ -27,11 +29,15 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
+import java.security.PublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -51,6 +57,7 @@ public final class CatalogueClient {
     public static final String URL_PROPERTY = "openggf.catalogue.url";
     public static final String KEY_PROPERTY = "openggf.catalogue.key";
     public static final String DIRECTORY_PROPERTY = "openggf.catalogue.directory";
+    private static final String OFFICIAL = "openggf.marketplace.";
     private static final String WEBZONE = "/META-INF/openggf/webzone-catalogue.properties";
     private static final Logger LOG = Logger.getLogger(CatalogueClient.class.getName());
     private final Path state;
@@ -62,6 +69,8 @@ public final class CatalogueClient {
     private final Set<String> reserved;
     private final boolean manual;
     private final CatalogueDevice device;
+    private Map<Path, Stamp> claimedFiles;
+    private Set<String> claimed;
 
     public record Installed(Release current, Release previous) {
         public boolean updateAvailable(Release release) { return CatalogueStore.newer(release, current); }
@@ -109,13 +118,49 @@ public final class CatalogueClient {
             if (url.isEmpty() && directory.isEmpty() && pin.isEmpty()) return null;
             if (url.isEmpty() == directory.isEmpty() || pin.isEmpty() || pin.length() > 1024)
                 throw new IllegalArgumentException("Expected one catalogue source and an independent public key");
-            var key = KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(pin)));
+            var key = publicKey(pin);
             var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory)) : CatalogueSource.https(url);
             return new CatalogueClient(state, source, new CatalogueVerifier(key, state), Clock.systemUTC(), reserved, true);
         } catch (IllegalArgumentException | GeneralSecurityException | IOException invalid) {
             LOG.log(Level.WARNING, "Invalid mod catalogue configuration. Discover will show bundled mods only.", invalid);
             return null;
         }
+    }
+
+    /**
+     * The store for OpenGGF's own signed mods. Released builds have no feed or keys for it, so this
+     * returns null unless a test supplies them.
+     */
+    public static CatalogueClient official(Path mods, Set<String> reserved, boolean manual) {
+        Path state = mods.resolve(".official");
+        var host = PlatformRuntime.host();
+        try {
+            var feed = host == null ? null : host.marketplaceFeed();
+            if (feed != null) {
+                return new CatalogueClient(state, CatalogueSource.https(feed.url(), feed.redirectHosts()),
+                        new CatalogueVerifier(feed.list()::test, feed.code()::test, state), Clock.systemUTC(), reserved, manual);
+            }
+            if (!manual) return null;
+            String url = System.getProperty(OFFICIAL + "url", ""), directory = System.getProperty(OFFICIAL + "directory", "");
+            String listKey = System.getProperty(OFFICIAL + "listKey", ""), codeKeys = System.getProperty(OFFICIAL + "codeKeys", "");
+            if (url.isEmpty() && directory.isEmpty() && listKey.isEmpty() && codeKeys.isEmpty()) return null;
+            if (url.isEmpty() == directory.isEmpty() || listKey.isEmpty() || codeKeys.isEmpty())
+                throw new IllegalArgumentException("Expected one official source, a list key and a code key");
+            String hosts = System.getProperty(OFFICIAL + "redirectHosts", "");
+            var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory))
+                    : CatalogueSource.https(url, hosts.isEmpty() ? Set.of() : Set.of(hosts.split(",")));
+            var code = new ArrayList<CatalogueVerifier.Key>();
+            for (String key : codeKeys.split(",")) code.add(CatalogueVerifier.ed25519(publicKey(key)));
+            return new CatalogueClient(state, source, new CatalogueVerifier(CatalogueVerifier.ed25519(publicKey(listKey)),
+                    CatalogueVerifier.anyOf(code), state), Clock.systemUTC(), reserved, true);
+        } catch (IllegalArgumentException | GeneralSecurityException invalid) {
+            LOG.log(Level.WARNING, "Invalid official store configuration. Its mods stay off.", invalid);
+            return null;
+        }
+    }
+
+    private static PublicKey publicKey(String spki) throws GeneralSecurityException {
+        return KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(spki)));
     }
 
     CatalogueClient(Path state, CatalogueSource source, CatalogueVerifier verifier, Clock clock,
@@ -141,11 +186,44 @@ public final class CatalogueClient {
         return state.resolve(descriptor.sha256() + ".jar").equals(descriptor.sourcePath());
     }
 
-    public List<ModCatalogEntry> scanInstalled() {
+    /**
+     * The signed hashes behind this boot's {@link #scanInstalled(Set)}, by ID. Only our own code mods
+     * earn trust, and it covers those bytes alone: a switched-off copy is still read before it can load.
+     */
+    public Map<String, String> trusted(List<? extends ModCatalogEntry> scanned) {
+        var trusted = new LinkedHashMap<String, String>();
+        if (verifier.official()) for (var entry : scanned)
+            if (entry instanceof ModDescriptor mod && owns(mod)) trusted.put(mod.manifest().id(), mod.sha256());
+        return trusted;
+    }
+
+    /**
+     * Adds the trust our signature gives to a mod's saved settings. It is worked out at each start
+     * and never saved, so a copy that later fails its checks has none. New mods start off.
+     */
+    public static ModState trust(ModState state, Map<String, String> trusted) {
+        var entries = new LinkedHashMap<String, ModState.Entry>();
+        int next = 0;
+        for (var entry : state.entries()) {
+            String sha = trusted.get(entry.id());
+            entries.put(entry.id(), sha == null ? entry
+                    : new ModState.Entry(entry.id(), entry.enabled(), entry.order(), true, sha));
+            next = Math.max(next, entry.order() + 1);
+        }
+        for (var mod : trusted.entrySet())
+            if (!entries.containsKey(mod.getKey()))
+                entries.put(mod.getKey(), new ModState.Entry(mod.getKey(), false, next++, true, mod.getValue()));
+        return new ModState(ModState.CURRENT_FORMAT_VERSION, List.copyOf(entries.values()));
+    }
+
+    public List<ModCatalogEntry> scanInstalled() { return scanInstalled(null); }
+
+    /** @param activeIds the mods to read and check in full, or null for all. The rest are switched off. */
+    public List<ModCatalogEntry> scanInstalled(Set<String> activeIds) {
         try {
             CatalogueFiles.requireSafePath(state);
             if (Files.notExists(state, LinkOption.NOFOLLOW_LINKS)) return List.of();
-            return verifier.locked(() -> store.scan(reserved));
+            return verifier.locked(() -> store.scan(reserved, activeIds));
         } catch (IOException | IllegalArgumentException | SecurityException failure) {
             LOG.log(Level.WARNING, "Cannot read installed catalogue packs", failure);
             return List.of(new RepositoryScanFailure(state, List.of(new ModFinding(ModFindingSeverity.ERROR,
@@ -420,11 +498,21 @@ public final class CatalogueClient {
     }
 
     /** IDs which belong to a built-in mod or one the player added. Those are never replaced. */
-    Set<String> claimed() {
-        var ids = new HashSet<>(reserved);
-        for (var entry : manualEntries())
-            if (entry instanceof ModDescriptor descriptor) ids.add(descriptor.manifest().id());
-        return ids;
+    synchronized Set<String> claimed() throws IOException {
+        if (!manual) return reserved;
+        var files = new HashMap<Path, Stamp>();
+        if (Files.isDirectory(state.getParent())) try (var children = Files.list(state.getParent())) {
+            for (Path file : children.filter(path -> path.toString().endsWith(".jar")).toList())
+                files.put(file, Stamp.of(file));
+        }
+        if (!files.equals(claimedFiles)) {
+            var ids = new HashSet<>(reserved);
+            for (var entry : manualEntries())
+                if (entry instanceof ModDescriptor descriptor) ids.add(descriptor.manifest().id());
+            claimed = Set.copyOf(ids);
+            claimedFiles = files;
+        }
+        return claimed;
     }
 
     private void checkDestination(Release release, Release expected) throws IOException {

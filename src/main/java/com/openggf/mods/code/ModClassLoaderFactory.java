@@ -10,6 +10,7 @@ import com.openggf.mods.validation.ModValidator;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.SnapshotModAssetRoot;
+import com.openggf.platform.PlatformRuntime;
 
 import java.io.IOException;
 import java.net.URL;
@@ -19,9 +20,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 
 /** Builds one frozen, dependency-ordered compiled-mod runtime per engine boot. */
 public final class ModClassLoaderFactory {
+    /** Where an official package keeps its Android bytecode, beside its Java classes. */
+    public static final String ANDROID_CODE = "META-INF/openggf/android/classes.dex";
     private final ClassLoader engineParent;
     private final BiFunction<ModDescriptor, java.nio.file.Path, ModValidationReport> validator;
     private final ModInputLimits limits;
@@ -56,13 +60,18 @@ public final class ModClassLoaderFactory {
 
     public ModRuntime create(EffectiveModCatalog catalog, Set<String> trustedCodeOwners)
             throws IOException {
-        return create(catalog, trustedCodeOwners, BundledModSource.EMPTY);
+        return create(catalog, trustedCodeOwners, BundledModSource.EMPTY, descriptor -> false);
     }
 
-    /** Prelinked hosts admit code only from the build-verified source for this boot. */
+    /**
+     * Prelinked hosts admit code only from the build-verified source and the official store.
+     *
+     * @param official accepts a copy whose signatures the official store checked during this boot
+     */
     public ModRuntime create(EffectiveModCatalog catalog, Set<String> trustedCodeOwners,
-                             BundledModSource bundled) throws IOException {
+                             BundledModSource bundled, Predicate<ModDescriptor> official) throws IOException {
         Objects.requireNonNull(catalog, "catalog");
+        Objects.requireNonNull(official, "official");
         Objects.requireNonNull(bundled, "bundled");
         boolean prelinked = !EngineCallerInspectionBootstrap.allowsExternalCode();
         Set<String> trusted = Set.copyOf(Objects.requireNonNull(trustedCodeOwners,
@@ -77,7 +86,8 @@ public final class ModClassLoaderFactory {
             for (ModDescriptor descriptor : catalog.orderedEnabled()) {
                 String owner = descriptor.manifest().id();
                 if (descriptor.containsCode() && !trusted.contains(owner)) continue;
-                if (descriptor.containsCode() && prelinked && !bundled.owns(descriptor)) {
+                if (descriptor.containsCode() && prelinked && !bundled.owns(descriptor)
+                        && !official.test(descriptor)) {
                     rejections.put(owner, rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
                             "Loading creator classes is unavailable on this platform"));
                     continue;
@@ -147,7 +157,20 @@ public final class ModClassLoaderFactory {
                     snapshots.remove(owner);
                     continue;
                 }
-                if (loadCode && prelinked) {
+                if (loadCode && prelinked && !bundled.owns(descriptor)) {
+                    try {
+                        // Taken from the snapshot whose hash was just matched to the signed list.
+                        byte[] code = snapshot.readBounded(ANDROID_CODE, limits.maxAssetBytes());
+                        loaders.put(owner, ModClasses.downloaded(
+                                PlatformRuntime.host().modClasses(snapshotHash, code), snapshot));
+                    } catch (IOException | IllegalArgumentException | SecurityException refused) {
+                        rejections.put(owner, rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
+                                "Downloaded code could not be loaded: " + refused.getMessage()));
+                        closeRejected(snapshot);
+                        snapshots.remove(owner);
+                        continue;
+                    }
+                } else if (loadCode && prelinked) {
                     // The packager validated these exact bytes before linking the classes.
                     // The shared app loader never receives a URL or a writable code path.
                     loaders.put(owner, ModClasses.prelinked(engineParent, snapshot));

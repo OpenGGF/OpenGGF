@@ -32863,6 +32863,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.catalogue.inUse": "其他程式正在使用此模組。請關閉其他 OpenGGF 視窗後再試。",
+  "@menu.mods.catalogue.inUse": {
+    "x-openggf": {
+      "sourceHash": "8a23c67a110f837fc1b8d3d6dd71585c63bac7fcce86590aa39767e7f41dbd74",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.catalogue.retry": "無法完成要求。請重新整理「探索」後再試。",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {

@@ -32863,6 +32863,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.catalogue.inUse": "Outro programa está usando este mod. Feche as outras janelas do OpenGGF e tente novamente.",
+  "@menu.mods.catalogue.inUse": {
+    "x-openggf": {
+      "sourceHash": "8a23c67a110f837fc1b8d3d6dd71585c63bac7fcce86590aa39767e7f41dbd74",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.catalogue.retry": "Não foi possível concluir o pedido. Recarregue Descobrir e tente novamente.",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {

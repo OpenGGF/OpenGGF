@@ -363,6 +363,35 @@ class TestCatalogueShelf {
         assertArrayEquals(first.jar(), Files.readAllBytes(jar));
     }
 
+    @Test void browsingReusesThisStartsChecksAndTheNextStartReadsAgain() throws Exception {
+        first = pack(ID, 1, "any", Kind.CHALLENGE, "");
+        publish(1, first, List.of());
+        installFirst();
+        Path jar = state.resolve(first.release().fileName());
+        var written = Files.getLastModifiedTime(jar);
+        Files.write(jar, new byte[first.jar().length]);
+        Files.setLastModifiedTime(jar, written);
+        assertEquals(State.INSTALLED, only(shelf.current()).state(), "an unchanged file is not read again");
+
+        var nextStart = client(now, BUILD, "java", Set.of(), this::open);
+        var off = assertInstanceOf(ModDescriptor.class, nextStart.scanInstalled(Set.of()).getFirst());
+        assertEquals(ID, off.manifest().id());
+        assertEquals("any", off.manifest().baseGame());
+        assertInstanceOf(ModDescriptor.class, nextStart.check().getFirst().entry(), "still off, so still unread");
+        assertInstanceOf(InvalidModEntry.class, nextStart.scanInstalled(Set.of(ID)).getFirst());
+        assertInstanceOf(InvalidModEntry.class, nextStart.check().getFirst().entry());
+
+        Files.delete(jar);
+        assertInstanceOf(InvalidModEntry.class, nextStart.scanInstalled(Set.of()).getFirst());
+    }
+
+    @Test void aFileWhichCannotBeReplacedAsksToCloseOtherPrograms() throws Exception {
+        // Windows refuses to replace an open file, as Linux refuses to replace a folder with something in it.
+        Path open = Files.createDirectories(temp.resolve("open.jar/content")).getParent();
+        Path pending = Files.write(temp.resolve("pending"), new byte[1]);
+        fails(Failure.BUSY, () -> CatalogueStore.replace(pending, open));
+    }
+
     @Test void aCancelledBrokenOrForgedDownloadChangesNothing() throws Exception {
         Entry offer = only(shelf.refresh(new Transfer()));
         String name = "packages/" + first.release().fileName();

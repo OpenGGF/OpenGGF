@@ -32863,6 +32863,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.catalogue.inUse": "অন্য একটি প্রোগ্রাম এই মডটি ব্যবহার করছে। OpenGGF-এর অন্য উইন্ডো বন্ধ করে আবার চেষ্টা করুন।",
+  "@menu.mods.catalogue.inUse": {
+    "x-openggf": {
+      "sourceHash": "8a23c67a110f837fc1b8d3d6dd71585c63bac7fcce86590aa39767e7f41dbd74",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.catalogue.retry": "অনুরোধ সম্পন্ন হয়নি। অন্বেষণ রিফ্রেশ করে আবার চেষ্টা করুন।",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {

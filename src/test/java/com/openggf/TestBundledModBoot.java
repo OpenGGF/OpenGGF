@@ -199,9 +199,9 @@ class TestBundledModBoot {
         assertEquals(List.of("BUNDLED"), screen.rows().getFirst().badges());
     }
 
-    private enum Key { ACCEPT, LEFT, RIGHT }
+    enum Key { ACCEPT, LEFT, RIGHT }
 
-    private static void press(ModManagerScreen screen, Key key) {
+    static void press(ModManagerScreen screen, Key key) {
         screen.update(new ModManagerScreen.MenuInput() {
             @Override public boolean menuAccept() { return key == Key.ACCEPT; }
             @Override public boolean menuLeft() { return key == Key.LEFT; }
@@ -211,7 +211,7 @@ class TestBundledModBoot {
     }
 
     /** Actions row: Right enters it on Details; Left wraps to Apply. */
-    private static void apply(ModManagerScreen screen) {
+    static void apply(ModManagerScreen screen) {
         press(screen, Key.RIGHT);
         press(screen, Key.LEFT);
         press(screen, Key.ACCEPT);
@@ -250,7 +250,7 @@ class TestBundledModBoot {
         return new Bundle(install, jar, sha, resources);
     }
 
-    private static byte[] modJar(String id, String version) throws IOException {
+    static byte[] modJar(String id, String version) throws IOException {
         Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put("META-INF/openggf-mod.yaml", ("""
                 formatVersion: 1
@@ -309,7 +309,7 @@ class TestBundledModBoot {
         }
     }
 
-    private static final class Boundary implements ModSubsystem.SessionAudioBoundary {
+    static final class Boundary implements ModSubsystem.SessionAudioBoundary {
         @Override public void install(com.openggf.audio.StreamedMusicPort port) { }
         @Override public void clear() { }
     }
