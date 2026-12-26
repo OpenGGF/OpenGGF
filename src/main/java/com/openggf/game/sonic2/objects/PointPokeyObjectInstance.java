@@ -209,7 +209,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
 
     @Override public int getOnScreenHalfWidth() {
         // ObjD6_Init (s2.asm:59141-59149) writes width_pixels=$18.
-        return nativeRoster() != null ? 0x18 : super.getOnScreenHalfWidth();
+        return 0x18;
     }
 
     @Override
@@ -399,7 +399,9 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         // and SlotMachineInUse only after this timer expires.
         playerState = STATE_RELEASE_COOLDOWN;
         countdown = 0x1E;
-        nativeCageAnimationActive = nativeRoster() == null && secondOccupied;
+        // loc_2BE2E (s2.asm:59336-59345) clears the shared anim byte even
+        // when the other actor still owns a countdown.
+        nativeCageAnimationActive = false;
         if (nativeRoster() == null && isLinkedMode) {
             mappingFrame = FRAME_IDLE;
             animationTimer = 0;
@@ -422,7 +424,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
      */
     private void resetCageState() {
         playerState = STATE_IDLE;
-        nativeCageAnimationActive = nativeRoster() == null && secondOccupied;
+        if (playerOccupied) nativeCageAnimationActive = false;
         if (nativeRoster() == null && isLinkedMode) {
             mappingFrame = FRAME_IDLE;
             animationTimer = 0;
@@ -768,14 +770,9 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
     }
 
     private boolean releaseIfOccupiedOffScreen(AbstractPlayableSprite player) {
-        // ROM ObjD6 occupied routine tests render_flags.on_screen before the
-        // simple countdown or linked-slot handling. If bit 7 is clear, it jumps
-        // directly to loc_2BE2E and releases the player (s2.asm:59334-59338).
-        // loc_2BDF8 (s2.asm:59315-59318) reads the retained render bit,
-        // not a fresh geometric query after either camera has moved.
-        boolean onScreen = nativeRoster() != null
-                ? isWithinSolidContactBounds() : isWithinOnScreenRenderBounds();
-        if (onScreen) return false;
+        // loc_2BDF8 (s2.asm:59315-59317) reads the previous sprite pass.
+        // BuildSprites_ApproxYCheck (s2.asm:30603-30611) uses a 32px band.
+        if (isWithinSolidContactBounds()) return false;
         ejectPlayer(player);
         return true;
     }

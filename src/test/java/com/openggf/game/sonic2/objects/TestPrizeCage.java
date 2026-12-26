@@ -1,17 +1,29 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameSound;
+import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameStateManager;
+import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.Sonic2ZoneFeatureProvider;
 import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
+import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SolidContact;
+import com.openggf.level.objects.StubObjectServices;
+import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
-import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -19,51 +31,131 @@ import static org.mockito.Mockito.*;
 class TestPrizeCage {
     private static final SolidContact TOP = new SolidContact(true, false, false, true, false);
 
-    private static class Cage extends PointPokeyObjectInstance {
-        boolean visible = true;
-        AbstractObjectInstance prize;
+    private final Camera camera = new Camera(SonicConfigurationService.createStandalone());
+    private final ObjectPlayerQuery query = mock(ObjectPlayerQuery.class);
+    private final CNZSlotMachineManager reels = mock(CNZSlotMachineManager.class);
+    private final Sonic2ZoneFeatureProvider zone = mock(Sonic2ZoneFeatureProvider.class);
+    private final GameStateManager scores = new GameStateManager();
+    private final Sonic2GameModule game = new Sonic2GameModule();
+    private final AudioManager audio = mock(AudioManager.class);
+    private final ObjectRenderManager art = mock(ObjectRenderManager.class);
+    private final AbstractPlayableSprite sonic = mock(AbstractPlayableSprite.class);
+    private final AbstractPlayableSprite tails = mock(AbstractPlayableSprite.class);
+    private ObjectManager objects;
+    private final StubObjectServices services = spy(new StubObjectServices() {
+        @Override public AudioManager audioManager() { return audio; }
+        @Override public Camera camera() { return camera; }
+        @Override public ObjectManager objectManager() { return objects; }
+        @Override public Sonic2GameModule gameModule() { return game; }
+        @Override public GameStateManager gameState() { return scores; }
+        @Override public Sonic2ZoneFeatureProvider zoneFeatureProvider() { return zone; }
+        @Override public ObjectRenderManager renderManager() { return art; }
+    }.withPlayerQuery(query));
 
-        Cage(int mode) {
-            super(new ObjectSpawn(160, 112, 0xD6, mode, 0, false, 0), "cage");
-        }
+    private PointPokeyObjectInstance load(int mode) {
+        when(zone.getSlotMachineManager()).thenReturn(reels);
+        when(query.mainPlayerOrNull()).thenReturn(sonic);
+        when(query.nativeP2OrNull()).thenReturn(tails);
+        when(query.sidekicks()).thenReturn(List.of(tails));
+        objects = new ObjectManager(List.of(), null, 0, null, null, null, camera, services);
+        var cage = objects.createDynamicObject(() -> new PointPokeyObjectInstance(
+                new ObjectSpawn(160, 112, 0xD6, mode, 0, false, 0), "cage"));
+        objects.refreshPostCameraRenderState();
+        return cage;
+    }
 
-        @Override protected boolean isWithinOnScreenRenderBounds() { return visible; }
-
-        @Override
-        protected <T extends AbstractObjectInstance> T spawnFreeChild(Supplier<T> factory) {
-            T child = factory.get();
-            prize = child;
-            return child;
-        }
+    @AfterEach
+    void resetBounds() {
+        AbstractObjectInstance.resetCameraBoundsForTests();
     }
 
     @Test
     void busyReelsKeepTheRiderUntilPayoutAndScrollingAwayReleasesThem() {
-        var services = mock(ObjectServices.class, RETURNS_DEEP_STUBS);
-        when(services.worldSession()).thenReturn(null);
-        when(services.levelManager().getFrameCounter()).thenReturn(1);
-        var zone = mock(Sonic2ZoneFeatureProvider.class);
-        var reels = mock(CNZSlotMachineManager.class);
-        when(services.zoneFeatureProvider()).thenReturn(zone);
-        when(zone.getSlotMachineManager()).thenReturn(reels);
         when(reels.isRunning()).thenReturn(true, false);
         when(reels.getReward()).thenReturn(3);
-        var cage = new Cage(1);
-        cage.setServices(services);
-        var rider = mock(AbstractPlayableSprite.class);
-        cage.onSolidContact(rider, TOP, 0);
+        var cage = load(1);
+        cage.onSolidContact(sonic, TOP, 0);
         verify(services, never()).playSfx(GameSound.CASINO_BONUS);
-        cage.update(16, rider);
+        cage.update(16, sonic);
         verify(services).playSfx(GameSound.CASINO_BONUS);
-        assertNull(cage.prize);
-        cage.update(17, rider);
-        assertInstanceOf(RingPrizeObjectInstance.class, cage.prize);
-        assertEquals(288, cage.prize.getX());
-        assertEquals(112, cage.prize.getY());
-        cage.visible = false;
-        cage.update(18, rider);
-        verify(rider).setYSpeed((short) 0x400);
-        verify(rider).setOnObject(false);
+        assertEquals(1, objects.getActiveObjects().size());
+        cage.update(17, sonic);
+        var prize = objects.getActiveObjects().stream().filter(RingPrizeObjectInstance.class::isInstance)
+                .findFirst().orElseThrow();
+        assertEquals(288, prize.getX());
+        assertEquals(112, prize.getY());
+        camera.setX((short) 185);
+        objects.refreshPostCameraRenderState();
+        cage.update(18, sonic);
+        verify(sonic).setYSpeed((short) 0x400);
+        verify(sonic).setOnObject(false);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, -1})
+    void restoredCampaignPayoutReleasesTheRiderAfterTheLastPrize(int reward) {
+        when(reels.getReward()).thenReturn(reward);
+        when(sonic.getRingCount()).thenReturn(100);
+        var cage = load(1);
+        cage.onSolidContact(sonic, TOP, 0);
+        cage.update(1, sonic);
+        var child = objects.getActiveObjects().stream().filter(o -> o != cage).findFirst().orElseThrow();
+        var checkpoint = objects.rewindSnapshottable().capture();
+        objects.removeDynamicObject(child);
+        objects.removeDynamicObject(cage);
+        objects.rewindSnapshottable().restore(checkpoint);
+        var restored = objects.getActiveObjects().stream().filter(PointPokeyObjectInstance.class::isInstance)
+                .map(PointPokeyObjectInstance.class::cast).findFirst().orElseThrow();
+        assertNotSame(cage, restored);
+        assertTrue(objects.getActiveObjects().stream().anyMatch(o -> o != child && o.getClass() == child.getClass()));
+        // The first child is already live. Each later odd pass emits one more.
+        int lastImpact = reward > 0 ? 26 : 198 + 30;
+        for (int pass = 1; pass <= lastImpact; pass++) {
+            if (pass > 1) restored.update(pass, sonic);
+            for (var object : List.copyOf(objects.getActiveObjects())) {
+                if (object == restored) continue;
+                object.update(pass, sonic);
+                if (object.isDestroyed()) objects.removeDynamicObject(object);
+            }
+        }
+        verify(sonic, times(reward > 0 ? 1 : 100)).addRings(reward);
+        verify(sonic, never()).setYSpeed((short) 0x400);
+        restored.update(lastImpact + 1, sonic);
+        verify(sonic).setYSpeed((short) 0x400);
+    }
+
+    @Test
+    void tailsStaysAtTheLeftAndUpperEdgesUntilTheNextSpritePass() {
+        var cage = load(0);
+        cage.onSolidContact(tails, TOP, 0);
+        camera.setX((short) 180);
+        camera.setY((short) 144);
+        objects.refreshPostCameraRenderState();
+        cage.update(1, sonic);
+        verify(tails, never()).setYSpeed((short) 0x400);
+        camera.setX((short) 185);
+        AbstractObjectInstance.updateCameraBounds(185, 144, 505, 368, 0);
+        cage.update(2, sonic);
+        verify(tails, never()).setYSpeed((short) 0x400);
+        objects.refreshPostCameraRenderState();
+        cage.update(3, sonic);
+        verify(tails).setYSpeed((short) 0x400);
+    }
+
+    @Test
+    void firstReleaseStopsTheSharedAnimationWhileTailsIsStillHeld() {
+        var renderer = mock(PatternSpriteRenderer.class);
+        when(art.getRenderer(anyString())).thenReturn(renderer);
+        when(renderer.isReady()).thenReturn(true);
+        var cage = load(0);
+        cage.onSolidContact(sonic, TOP, 0);
+        for (int tick = 1; tick <= 5; tick++) cage.update(tick, sonic);
+        cage.onSolidContact(tails, TOP, 5);
+        for (int tick = 6; tick <= 121; tick++) cage.update(tick, sonic);
+        verify(sonic).setYSpeed((short) 0x400);
+        verify(tails, never()).setYSpeed((short) 0x400);
+        cage.appendRenderCommands(List.of());
+        verify(renderer).drawFrameIndex(0, 160, 112, false, false);
     }
 
     @Test
@@ -92,16 +184,9 @@ class TestPrizeCage {
 
     @Test
     void simpleCageReleasesBothRidersAfterRewindWithoutPinningAnExtraFollower() {
-        var services = mock(ObjectServices.class, RETURNS_DEEP_STUBS);
-        var sonic = mock(AbstractPlayableSprite.class);
-        var tails = mock(AbstractPlayableSprite.class);
         var extra = mock(AbstractPlayableSprite.class);
-        when(services.worldSession()).thenReturn(null);
-        when(services.playerQuery().mainPlayerOrNull()).thenReturn(sonic);
-        when(services.playerQuery().nativeP2OrNull()).thenReturn(tails);
-        when(services.playerQuery().sidekicks()).thenReturn(List.of(tails, extra));
-        var cage = new Cage(0);
-        cage.setServices(services);
+        var cage = load(0);
+        when(query.sidekicks()).thenReturn(List.of(tails, extra));
         cage.onSolidContact(tails, TOP, 1);
         cage.onSolidContact(sonic, TOP, 1);
         cage.onSolidContact(extra, TOP, 1);
@@ -111,7 +196,8 @@ class TestPrizeCage {
         var occupied = cage.captureRewindState();
         cage.releasePlayersForVisualDirection();
         cage.restoreRewindState(occupied);
-        cage.visible = false;
+        camera.setX((short) 185);
+        objects.refreshPostCameraRenderState();
         cage.update(2, sonic);
         for (var rider : List.of(sonic, tails)) {
             verify(rider, times(2)).setYSpeed((short) 0x400);

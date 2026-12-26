@@ -67,7 +67,9 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
     }
 
     private void relinkPrizeCounter() {
-        if (recipientNativeSlot < 0 || parentObjectSlot < 0) return;
+        // ObjD3 (s2.asm:58832-58852) and ObjDC_Main (s2.asm:25470-25492) use the
+        // cage counter in both modes. Only the recipient needs a native roster.
+        if (parentObjectSlot < 0) return;
         var manager = services().objectManager();
         if (manager == null) return;
         for (var object : manager.getActiveObjects()) {
