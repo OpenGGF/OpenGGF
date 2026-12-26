@@ -41,6 +41,9 @@ class TestCompactCatalog {
         byte[] bytes1 = Files.readAllBytes(packed1);
         byte[] bytes2 = Files.readAllBytes(packed2);
         assertArrayEquals(bytes1, bytes2, "Compact pack output must be byte-for-byte deterministic");
+        byte[] index1 = Files.readAllBytes(packed1.resolveSibling(CatalogRepository.COMPACT_INDEX));
+        byte[] index2 = Files.readAllBytes(packed2.resolveSibling(CatalogRepository.COMPACT_INDEX));
+        assertArrayEquals(index1, index2, "Language index output must be byte-for-byte deterministic");
         assertTrue(bytes1.length > 0 && bytes1[0] == '{' && bytes1[bytes1.length - 1] == '}',
                 "Compact artifact must be uncompressed UTF-8 JSON");
 
@@ -85,15 +88,53 @@ class TestCompactCatalog {
         assertTrue(compactDeflated * 3 < rawDeflated,
                 () -> "Expected >3x compressed reduction, got compact=" + compactDeflated + " vs raw=" + rawDeflated);
 
-        // Packaged JAR containing only marker + catalogs.json passes CatalogTool.checkPackaged.
+        // Packaged JAR containing marker + catalogs.json + catalogs.index.json passes CatalogTool.checkPackaged
+        // and lazily loads only the active locale (+ parents), matching eager directory output for every message.
         Path packagedDir = temp.resolve("packaged-host");
         Files.createDirectories(packagedDir.resolve("i18n"));
         Files.copy(i18nRoot.resolve(CatalogRepository.HOST_MARKER),
                 packagedDir.resolve("i18n/" + CatalogRepository.HOST_MARKER));
         Files.write(packagedDir.resolve("i18n/" + CatalogRepository.COMPACT_CATALOG), bytes1);
+        URL packagedJarNoIndex = jar(packagedDir, temp.resolve("packaged-host-no-index.jar"));
+        try (URLClassLoader loader = new URLClassLoader(new URL[]{packagedJarNoIndex}, null)) {
+            assertDoesNotThrow(() -> CatalogTool.checkPackaged(loader));
+            CatalogRepository lazyNoIndex = CatalogRepository.bundled(loader, true);
+            assertEquals(0, lazyNoIndex.loadedPackCount(), "Boot must not load non-English packs");
+            assertEquals(rawRepo.languages(), lazyNoIndex.languages(),
+                    "Streaming language list without index file must match eager catalog");
+            assertEquals(0, lazyNoIndex.loadedPackCount(), "languages() must not retain locale packs");
+        }
+        Files.write(packagedDir.resolve("i18n/" + CatalogRepository.COMPACT_INDEX), index1);
         URL packagedJar = jar(packagedDir, temp.resolve("packaged-host.jar"));
         try (URLClassLoader loader = new URLClassLoader(new URL[]{packagedJar}, null)) {
             assertDoesNotThrow(() -> CatalogTool.checkPackaged(loader));
+            CatalogRepository lazy = CatalogRepository.bundled(loader, true);
+            assertEquals(0, lazy.loadedPackCount(), "Boot must load English only");
+            assertEquals(rawRepo.languages(), lazy.languages(), "Indexed language list must match eager catalog");
+            assertEquals(0, lazy.loadedPackCount(), "Indexed languages() must not load locale packs");
+            assertEquals(rawRepo.view("en", 0).text("language.picker.title"),
+                    lazy.view("en", 0).text("language.picker.title"));
+            assertEquals(0, lazy.loadedPackCount(), "English view must not load non-English packs");
+
+            lazy.view("ja", 1);
+            assertEquals(1, lazy.loadedPackCount(), "Japanese view should hold only ja");
+            lazy.view("es-419", 2);
+            assertEquals(2, lazy.loadedPackCount(), "es-419 should hold only es-419 and its parent es");
+            lazy.view("fr", 3);
+            assertEquals(1, lazy.loadedPackCount(), "Switching to fr must evict previous non-English packs");
+
+            for (UiLanguage language : rawRepo.languages()) {
+                LocaleView rawView = rawRepo.view(language.tag(), 5);
+                LocaleView lazyView = lazy.view(language.tag(), 5);
+                assertEquals(rawView.locale(), lazyView.locale());
+                for (String id : rawRepo.ids()) {
+                    Map<String, Object> args = new HashMap<>();
+                    rawRepo.contract(id).forEach((name, kind) ->
+                            args.put(name, kind == CatalogPattern.Kind.NUMBER ? 2 : "Sonic"));
+                    assertEquals(rawView.text(id, args), lazyView.text(id, args),
+                            () -> "Lazy compact text mismatch for " + language.tag() + " / " + id);
+                }
+            }
         }
 
         // checkPackaged rejects a dev layout where catalogs.list is still present beside catalogs.json.
