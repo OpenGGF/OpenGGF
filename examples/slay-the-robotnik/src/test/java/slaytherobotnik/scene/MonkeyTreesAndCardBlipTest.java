@@ -16,6 +16,26 @@ import slaytherobotnik.ui.*;
 /** Monkey Dudes cling to Angel Island's palm trunk; moving along the hand plays the title menu's blip. */
 class MonkeyTreesAndCardBlipTest {
     @Test
+    void flameCraftUsesBossExplosion() {
+        List<Integer> sfx = new ArrayList<>();
+        Shell shell = shell(null, sfx);
+        shell.attach(Run.start(shell.catalog, "knuckles", 7));
+        shell.run.enterFight("aiz:flame_craft");
+        CombatRoom room = (CombatRoom) shell.run.room();
+        CombatView view = new CombatView(shell, room);
+        RunScreen screen = new RunScreen();
+        screen.enter(shell);
+        Enemy boss = room.combat().activeEnemies().getFirst();
+        room.combat().loseHp(boss, boss.hp());
+        for (int i = 0; i < 300 && !sfx.contains(Sounds.SFX_PERFECT); i++) {
+            shell.ticks++;
+            view.update(shell, screen);
+        }
+        assertTrue(sfx.contains(Sounds.SFX_EXPLODE));
+        assertFalse(sfx.contains(Sounds.SFX_BREAK));
+    }
+
+    @Test
     void eachMonkeyDudeHangsBesideItsOwnTrunkFromTheAct1Foreground() {
         assertNull(EnemyVisuals.trunk("aiz:rhinobot", 100, 150, 1f), "only Monkey Dudes cling to a trunk");
         for (float scale : new float[] {1f, 0.8f}) {
