@@ -5252,6 +5252,7 @@
   "@weather.2": {
     "description": "Weather label."
   },
+  "prof.inactive": "NO EFFECT IN THIS VERSION.",
   "weather.3": "SNOW",
   "@weather.3": {
     "description": "Weather label."
