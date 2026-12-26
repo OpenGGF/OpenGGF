@@ -43,11 +43,12 @@ public class Sonic extends AbstractPlayableSprite {
 				getSpindashDustController().draw();
 			}
 
+			int charge = ChargePose.frame(this);
 			PlayableMutatorPresentation.draw(this, com.openggf.graphics.SpritePresentation.Part.BODY,
 					() -> getSpriteRenderer().drawFrame(
-					getMappingFrame(),
+					charge >= 0 ? charge : getMappingFrame(),
 					getRenderCentreX(),
-					getRenderCentreY(),
+					getRenderCentreY() + ChargePose.yOffset(this, charge),
 					getRenderHFlip(),
 					getRenderVFlip()));
 			// Native SAT entries are front-to-back: the live body owns overlap

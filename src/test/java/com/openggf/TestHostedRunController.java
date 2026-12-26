@@ -30,7 +30,7 @@ import com.openggf.mods.run.RunInput;
 import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunSpec;
 import com.openggf.game.session.GameplayRunPolicy;
-import com.openggf.version.AppVersion;
+import com.openggf.mods.run.DeterminismFingerprint;
 import org.junit.jupiter.api.Test;
 
 import java.io.UncheckedIOException;
@@ -124,7 +124,7 @@ class TestHostedRunController {
             sessions.when(SessionManager::getCurrentWorldSession).thenReturn(bootstrap);
             controller.onLevelReady(false);
             services.verify(GameServices::configuration, never());
-            assertEquals(List.of(AppVersion.get() + ":0"), fingerprints);
+            assertEquals(List.of(DeterminismFingerprint.thisBuild() + ":0"), fingerprints);
 
             // One word after the cartridge header gives the run a non-zero checksum.
             byte[] bytes = new byte[0x202];
@@ -134,7 +134,8 @@ class TestHostedRunController {
                 var pinned = new WorldSession(module, module, new RomDataSource(rom, "run"), null);
                 sessions.when(SessionManager::getCurrentWorldSession).thenReturn(pinned);
                 controller.onLevelReady(false);
-                assertEquals(List.of(AppVersion.get() + ":0", AppVersion.get() + ":1234"), fingerprints);
+                assertEquals(List.of(DeterminismFingerprint.thisBuild() + ":0",
+                        DeterminismFingerprint.thisBuild() + ":1234"), fingerprints);
             }
             assertThrows(UncheckedIOException.class, () -> controller.onLevelReady(false, true));
             assertEquals(2, fingerprints.size(), "a broken cartridge must not announce another start");

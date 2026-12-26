@@ -35,6 +35,8 @@ import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.HeadlessGameBoot;
+import com.openggf.game.palette.PaletteWriteSupport;
+import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -329,6 +331,28 @@ class TestTeamDonations {
         }
     }
 
+    /** The level's own Sonic colours also draw the lives icon, whichever sheet or moves the player has. */
+    @ParameterizedTest
+    @ValueSource(strings = {"s3k", "s3k+sprites=s1", "s3k+moves=s2"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void theAngelIslandIntroHandsBackTheLevelsSonicColours(String choices) {
+        GameServices.configuration().setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, false);
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"), choices);
+        var normal = sonicBlues();
+        for (int i = 0; i < 1_200 && sonicBlues().equals(normal); i++) fixture.stepIdleFrames(1);
+        assertNotEquals(normal, sonicBlues(), "the intro turns Sonic gold");
+        for (int i = 0; i < 1_200 && AizPlaneIntroInstance.getActiveIntroInstance() != null; i++) fixture.stepIdleFrames(1);
+        assertNull(AizPlaneIntroInstance.getActiveIntroInstance(), "the intro ends");
+        fixture.stepIdleFrames(60);
+        assertEquals(normal, sonicBlues());
+    }
+
+    private static List<Integer> sonicBlues() {
+        var line = GameServices.level().getCurrentLevel().getPalette(0);
+        return java.util.stream.IntStream.rangeClosed(2, 4)
+                .mapToObj(i -> PaletteWriteSupport.segaWordFromColor(line.getColor(i))).toList();
+    }
+
     @Test
     void switchingToASonicWithBorrowedMovesDoesNotRecolourTheFirstSonic() {
         var fixture = boot(List.of("sonic", "sonic"), "s1,s1+moves=s2");
@@ -578,5 +602,56 @@ class TestTeamDonations {
             assertSame(host.camera(), body.getGameRules().camera());
         }
         fixture.stepIdleFrames(12);
+    }
+
+    @Test
+    void artWithoutASpinDashPoseChargesAsABallAndKeepsItsGameplayPose() {
+        assertChargesAsABall(SONIC_1, "s1+charge=s2");
+        SessionManager.clear();
+        assertChargesAsABall(MasterTitleScreen.GameEntry.SONIC_2, "s2+sprites=s1");
+    }
+
+    private void assertChargesAsABall(MasterTitleScreen.GameEntry game, String choices) {
+        var fixture = boot(game, List.of("sonic"), choices);
+        var player = GameServices.sprites().getMainPlayable();
+        fixture.stepIdleFrames(20);
+        for (int i = 0; i < 8; i++) fixture.stepFrame(false, true, false, false, false);
+        int ducking = PlayableSpriteInternalAccess.drawnMappingFrame(player);
+        assertEquals(player.getMappingFrame(), ducking, choices);
+        fixture.stepFrame(false, true, false, false, true);
+        assertTrue(player.getSpindash(), choices);
+        var profile = (com.openggf.sprites.animation.ScriptedVelocityAnimationProfile) player.getAnimationProfile();
+        var ball = player.getAnimationSet().getScript(profile.getRoll2AnimId()).frames();
+        var drawn = new java.util.HashSet<Integer>();
+        for (int i = 0; i < 12; i++) {
+            fixture.stepFrame(false, true, false, false, false);
+            drawn.add(PlayableSpriteInternalAccess.drawnMappingFrame(player));
+            assertFalse(ball.contains(player.getMappingFrame()), "Touch boxes read this frame: " + choices);
+        }
+        assertEquals(java.util.Set.copyOf(ball), drawn, choices);
+
+        var renderer = org.mockito.Mockito.spy(player.getSpriteRenderer());
+        org.mockito.Mockito.doNothing().when(renderer).drawFrame(org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.anyBoolean());
+        player.setSpriteRenderer(renderer);
+        player.draw();
+        // The ball is 5 pixels shorter below its centre, so it is lowered to stay on the ground.
+        org.mockito.Mockito.verify(renderer).drawFrame(PlayableSpriteInternalAccess.drawnMappingFrame(player),
+                player.getCentreX(), player.getCentreY() + 5, player.getRenderHFlip(), player.getRenderVFlip());
+    }
+
+    @Test
+    void artWithItsOwnSpinDashPoseKeepsIt() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s2");
+        var player = GameServices.sprites().getMainPlayable();
+        fixture.stepIdleFrames(20);
+        for (int i = 0; i < 8; i++) fixture.stepFrame(false, true, false, false, false);
+        fixture.stepFrame(false, true, false, false, true);
+        for (int i = 0; i < 12; i++) {
+            assertTrue(player.getSpindash());
+            assertEquals(player.getMappingFrame(), PlayableSpriteInternalAccess.drawnMappingFrame(player));
+            fixture.stepFrame(false, true, false, false, false);
+        }
     }
 }

@@ -1,10 +1,26 @@
 # Mod API compatibility surface
 
-OpenGGF Mod API 0.7 (`0.7.0`) is the unpublished, mutable compiled-mod candidate
-on both development branches. The branches can expose different signatures
-under that version. Build a mod with the SDK from the same commit as its
-engine. The runtime-visible, type-only `com.openggf.game.ModApi` annotation
-marks the API roots.
+Mod API `0.8.0` is the first published contract. OpenGGF 0.8 supports that
+version alone, on `master` and `develop`. The runtime-visible, type-only
+`com.openggf.game.ModApi` annotation marks the API roots.
+
+If you built a code mod with the 0.7.0 candidate, rebuild it with the
+[0.8 Creator Kit](../modding/getting-started.md#updating-an-older-project)
+before declaring `engineApiRange: ">=0.8.0 <0.9.0"`. The old SDK changed
+between builds. Editing the manifest alone cannot repair a binary compiled
+against a different method or record shape. A translation or catalogue edit
+changes resources and needs no new API version.
+
+The [release policy](../../mod-api-release-policy.properties) records
+`publishedBaselines=0.8.0`. The [published signature list](../../src/test/resources/mods/mod-api-signatures-0.8.0.txt)
+is immutable. Maintenance releases on the same line must match it exactly.
+
+## Development history and migration notes
+
+The entries below record how the 0.7 candidate evolved before publication.
+References to regenerating its pin or sharing a version across branches
+describe that development period. For the current rules, see
+[release policy and compatibility checks](#release-policy-and-compatibility-checks).
 
 `com.openggf.mods.ui.MenuSounds` lets creator title providers and level input overlays
 play menu sounds where no gameplay observation callback exists. `playNative(int)` plays
@@ -260,12 +276,9 @@ root, so gameplay patches and donor choices do not replace stock-card art.
 This is an additive unpublished 0.7 candidate change; the descriptor and
 `ModApiVersion` remain at 0.7.0, with the candidate signature pin regenerated.
 
-The exact current candidate inventory is
-`src/test/resources/mods/mod-api-signatures-0.7.txt`. `TestModApiSignatureSurface`
-requires that file to be unique, sorted canonical UTF-8 text and exactly equal to
-the dependency-complete runtime surface. This major/minor filename denotes a
-replaceable candidate pin; it carries no compatibility promise. Earlier 1.x and
-2.x labels were provisional development markers and carry no compatibility promise.
+`TestModApiSignatureSurface` compares the sorted, canonical UTF-8 inventory
+with the dependency-complete runtime surface. The retired `0.7` major/minor
+pin and earlier provisional 1.x and 2.x labels carry no compatibility promise.
 
 `RunInput.physicalInput()` adds an immutable physical snapshot for an admitted
 run-host frame, matching the existing scene input value types. Its default is
@@ -293,10 +306,11 @@ without the registry retain conservative declaration checks. The normalized
 signature and engine-internal inventory tests remain authoritative, with version,
 descriptor and candidate/published pin coupling unchanged.
 
+## Release policy and compatibility checks
+
 The root [`mod-api-release-policy.properties`](../../mod-api-release-policy.properties)
 descriptor is the sole authority for branch topology, current version and status,
-and the published-baseline set. This guide explains that policy but does not define
-version state. The current descriptor has an empty published set.
+and the published baselines. This release lists only `0.8.0`.
 
 `targetBranch` identifies the primary destination checked by CI. An optional
 `candidateBranchAliases` comma-separated list admits the other development branch
@@ -307,18 +321,23 @@ checking. Master and published policies cannot have aliases, and a candidate API
 cannot lead either the primary or any aliased engine line. Feature-branch pushes
 validate the descriptor without a destination; pull requests check their base.
 
-For the December 25 release, `develop` builds `0.8.prerelease` and `next`
-builds `0.9.prerelease`, including the Android work. Each branch sets its
-own `targetBranch` and omits `candidateBranchAliases`. At promotion follow
-the [0.8.0 publication runbook](../project/v0.8-mod-api-publication-runbook.md)
-to publish the reviewed signatures on `master` and carry that baseline onto
-both development branches.
+`develop` ships updates to 0.8 on master's line, so its descriptor names the same
+published API. `ModApiReleasePolicy` allows that only while `develop` has no
+candidate and lists no other API on the line. The published list must then match
+the engine exactly, and even an addition fails. API additions go to `next`,
+where 0.9 starts its own candidate. The
+[rollover guide](../project/release-rollover.md#updates-to-the-released-line) and
+[publication runbook](../project/v0.8-mod-api-publication-runbook.md)
+describe both branches.
 
-Creator manifests should declare the maintained candidate range:
+Manifest `formatVersion: 1` names a separate wire format. Use this range
+for mods rebuilt with the 0.8 SDK.
 
 ```yaml
-engineApiRange: ">=0.7.0 <0.8.0"
+engineApiRange: ">=0.8.0 <0.9.0"
 ```
+
+## Earlier gameplay and presentation changes
 
 `PlayerLandingRules.hurtLandingClearsObjectControl` selects the shipped S2/S3K
 hurt-landing release; S1 leaves that byte intact. The five-argument constructor
@@ -326,9 +345,6 @@ sets this gate explicitly, while the existing four-argument constructor retains
 the former behavior. Its accessor, component and constructor extend the mutable
 `0.7` signature pin. The descriptor and runtime description remain aligned at
 unpublished candidate `0.7.0`.
-
-Manifest `formatVersion: 1` is a separate wire-format version. It does not mean
-Mod API 1.x and must not be used to infer compiled-code compatibility.
 
 The controlled-entry follow-up changes `CourseControl.advanceEntryPresentation()`
 from `void` to `boolean`: it reports whether the row advanced an active entry
@@ -547,7 +563,7 @@ overload is retained. DNS types stay package-private. This changes the unpublish
 candidate; the normalized pin is regenerated in place and the descriptor/runtime
 version remains 0.7.0.
 
-Before changing the candidate surface:
+Before changing a future candidate surface on a development branch, follow these steps.
 
 1. Run `TestModApiSignatureSurface` and inspect every added or changed line.
 2. Annotate every newly reachable engine type.
@@ -558,14 +574,15 @@ Before changing the candidate surface:
 5. Regenerate the sorted LF snapshot and rerun the Javadoc, SDK packaging, and
    maintained sample tests.
 
-On PowerShell, the snapshot tool needs both compiled engine classes and ASM. Use:
+On PowerShell, write a comparison copy under `target`. The snapshot tool
+needs both compiled engine classes and ASM. Keep published pins read-only.
 
 ```powershell
 mvn "-DskipTests" compile
 mvn dependency:build-classpath "-Dmdep.outputFile=target/mod-api-snapshot-classpath.txt"
 $cp = "target/classes;$((Get-Content target/mod-api-snapshot-classpath.txt -Raw).Trim())"
 java -cp $cp com.openggf.mods.code.ModApiSignatureSurface --snapshot |
-    Set-Content -Encoding utf8NoBOM src/test/resources/mods/mod-api-signatures-0.7.txt
+    Set-Content -Encoding utf8NoBOM target/mod-api-snapshot.txt
 ```
 
 The commit-message and CI policy hooks require the candidate pin when a `@ModApi`
@@ -686,18 +703,15 @@ artifact. Architecture guards ignore only the `@ModApi` marker edge and the
 release tool's exact inventory lookup; the annotation does not establish runtime
 ownership.
 
-Until publication, ordinary compatible or incompatible 0.7 development keeps
-`0.7.0` and replaces the major/minor candidate pin in place. The 0.8 promotion
-to `master` retires that pin and freezes the reviewed surface under the new
-`0.8.0` contract in `mod-api-signatures-0.8.0.txt`. Published pins use the
-full-version form `mod-api-signatures-MAJOR.MINOR.PATCH.txt`. Change the descriptor,
-`ModApiVersion.CURRENT` and pin inventory together. The published API line
-must equal `masterLine`. A later engine accepts a creator manifest when its
-`engineApiRange` contains either the current contract or a retained published
-contract. The [Dec 25 runbook](../project/v0.8-mod-api-publication-runbook.md)
-covers the release and the first rollover.
+The 0.8 promotion retires the mutable 0.7 pin. Published pins use the
+full-version form `mod-api-signatures-MAJOR.MINOR.PATCH.txt`. Change the
+descriptor, `ModApiVersion.CURRENT` and pin inventory together. The published
+API line must equal `masterLine`. A later engine accepts a manifest when
+`engineApiRange` contains its current contract or a retained published
+contract. See the [Dec 25 runbook](../project/v0.8-mod-api-publication-runbook.md)
+for the first rollover.
 
-Published pins are immutable evidence: on a later configured release line,
+On a later configured release line,
 additions are allowed but removals and signature changes are not. A maintenance
 patch on the same release line must have exactly the same recursive surface as the
 previous published baseline. Any incompatible successor requires an explicit
@@ -1724,10 +1738,8 @@ description under the release descriptor's unchanged unpublished candidate
 
 ## Sonic CD media capabilities
 
-The mutable `0.7` pin adds file-addressed scene art, program object-art intake,
-placement-addition ordering and native run/host capabilities. Descriptor and
-`ModApiVersion.CURRENT` remain candidate `0.7.0`; no baseline is published and
-branch topology is unchanged. Shared orchestration consumes module/media
+The 0.8.0 contract includes file-addressed scene art, program object-art intake,
+placement-addition ordering and native run/host capabilities. Shared orchestration consumes module/media
 capabilities. A missing cartridge capability never means standalone assets can
 supply stock CD bytes. See [CD mod contracts](../modding/ggfmod.md#sonic-cd-runtime-mods)
 for supported formats and explicit refusals.

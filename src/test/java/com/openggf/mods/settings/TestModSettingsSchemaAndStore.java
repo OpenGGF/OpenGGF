@@ -362,7 +362,7 @@ class TestModSettingsSchemaAndStore {
                 authors:
                   - Test Author
                 description: Test mod %s
-                engineApiRange: ">=0.7.0 <0.8.0"
+                engineApiRange: ">=0.8.0 <0.9.0"
                 type: patch
                 baseGame: s3k
                 dependencies: []

@@ -20,10 +20,11 @@ Use the engine and SDK from the same kit. Here `ggfmod` means `sh ./ggfmod`
 or `.\ggfmod.ps1` from the kit folder. [Checkout wrappers](tools/project-setup.md#build-a-kit-from-source)
 also take both JAR paths.
 
-Mod API `0.7.0` on `develop` is a candidate and no creator contract has been published yet.
-Maintained samples use `engineApiRange: ">=0.7.0 <0.8.0"`.
-[Check compatibility](../architecture/mod-api-compatibility.md) and rebuild code
-when switching kit commits.
+Mod API `0.8.0` is the first published contract. Rebuild mods made with the
+unpublished 0.7.0 SDK using the 0.8 Creator Kit before updating their manifests.
+Changing the range alone leaves the old bytecode in the JAR.
+Maintained samples use `engineApiRange: ">=0.8.0 <0.9.0"`.
+[Check compatibility](../architecture/mod-api-compatibility.md) before distributing a mod.
 
 ## Bounded native placements
 
@@ -389,7 +390,7 @@ destination-scoped while the gameplay controller remains ordinary mod object cod
 The Mod API lets a complete-zone patch mark one owned zone as a fresh-game start and
 attach launch-only policies to that tagged destination. Set the `gameStart`
 argument of `ModZoneContribution.singleAct(...)` or `multiAct(...)` to `true`;
-pass `false` for an ordinary contributed zone. A mod using these contracts should declare `>=0.7.0 <0.8.0`:
+pass `false` for an ordinary contributed zone. A mod using these contracts should declare `>=0.8.0 <0.9.0`:
 
 ```java
 var destination = ZoneKey.mod("my-mod", "flappy");

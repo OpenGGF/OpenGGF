@@ -1,7 +1,7 @@
 # OpenGGF features
 
 This page lists what OpenGGF can do, with a link to the guide for each feature. It
-covers the 0.7.20261105 release and the 0.8 development line that follows it. Items
+covers OpenGGF 0.8.20261226. Items
 marked "New in 0.7" aren't in the 0.6 release. Items marked "Experimental" work, but
 have limits listed in their guides and may change.
 
@@ -24,16 +24,20 @@ We haven't tested every feature in every game, level and setting yet.
 
 ## The games
 
-The three cartridge games use your ROMs. The Sonic CD development
-preview uses your USA disc image. The games share one engine, with
-separate rules for each game.
+OpenGGF plays three cartridge games from ROMs you supply. New in 0.8, you can
+also try Sonic CD using your own USA disc image.
+
+The games share one engine for physics, collision, camera movement, water and
+sound. Each game adds its own rules. That lets the games borrow features from
+each other and share a mod system. The three cartridge games also share
+the [level editor](#level-editor).
 
 | Game | What's there |
 |---|---|
 | Sonic the Hedgehog | All zones and bosses, special stages, Labyrinth water, ending, credits and demos. Broadly playable from start to finish. |
 | Sonic the Hedgehog 2 | All zones and bosses, special stages, Tails, Super Sonic, the original options screen and sound test, ending and credits. Broadly playable from start to finish. |
 | Sonic 3 & Knuckles | Both Sonic 3 and Sonic & Knuckles, with routes for Sonic, Tails and Knuckles, Blue Sphere and all three bonus stages, the save screen and the endings. We are still testing every route and fixing differences from the original. |
-| [Sonic CD](playing/game-status.md#sonic-cd-development-preview) | New in 0.8. Development preview with all seven rounds, time travel and special stages. Supply a USA CHD or CUE with its tracks. |
+| [Sonic CD](playing/game-status.md#sonic-cd-development-preview) | Development preview with all seven rounds, time travel and special stages from your USA disc image. See [disc setup](playing/game-status.md#disc-setup) and [known gaps](playing/game-status.md#known-gaps-2). |
 
 The engine also has these:
 
@@ -186,8 +190,8 @@ Start with [the Stageplay guide](creating/stageplay.md) and
 
 ## Mods
 
-New in 0.7. Experimental. The mod API isn't final yet and may change before we
-publish it.
+OpenGGF 0.8 includes the first published Mod API, version 0.8.0. If you built
+a mod against the 0.7 candidate, rebuild it with the 0.8 Creator Kit.
 
 To change the original games, people patch assembly code inside the ROM. An OpenGGF
 mod is ordinary Java code instead. It holds only its own code and data, and loads the
@@ -207,8 +211,9 @@ art and music from the player's ROM, so you can share it without sharing Sega's 
 - **The [`ggfmod` tool](../modding/ggfmod.md).** Preview, convert, check and package mods.
 - **Builds.** Desktop builds load code mods. The Android app comes with the
   [built-in mods](../../android/README.md#signed-release-with-the-built-in-mods),
-  all switched off until you turn them on in **Mods**. **Will It Run?** stays
-  desktop only, because Android cannot add its Doom WAD.
+  all switched off until you turn them on in **Mods**. Two mods need the
+  desktop player. Android has no way to add the Doom WAD for **Will It Run?**
+  or launch the second program that **Stageplay Demo** needs.
 
 Start with the [mod creator handbook](../modding/index.md) or
 [installing mods](../modding/installing-mods.md).
@@ -225,7 +230,7 @@ The [`examples/`](../../examples/) folder holds complete mods that use the API.
 | [Flappy Tails](../../examples/flappy-tails/README.md) | One-button flying through five S3K zones |
 | [Hello Scene](../../examples/hello-scene/README.md) | The smallest full-screen mod, to start your own |
 | [Infinite Sonic](../../examples/infinite-sonic/README.md) | Endless courses built from Sonic 1's zones |
-| [Mutator Lab](../../examples/example-mutators/README.md) | Eleven gameplay modifiers for all three games |
+| [Mutator Lab](../../examples/example-mutators/README.md) | 16 effects each for Sonic 1 and Sonic 2, 18 for Sonic 3 & Knuckles and 11 for Sonic CD. Some effects depend on your character. |
 | [Putt Putt Paradise](../../examples/putt-putt-paradise/README.md) | Sonic 2 mini golf, with multiplayer |
 | [Robotnik Tower Defence](../../examples/robotnik-tower-defense/README.md) | Tower defence with badniks guarding Robotnik's base |
 | [Second Strike](../../examples/second-strike/README.md) | A prototype of a harder S3K campaign |
@@ -302,12 +307,11 @@ Time Attack comes with every desktop build, including the native packages. See
   and imports copies of your games. It includes the built-in mods, switched
   off at first. Time Attack races solo on Android; LAN and online racing
   need a desktop build.
-
-- **Operating systems.** Development builds need OpenGL 3.3 core or later on
-  Windows and Linux, and 4.1 core on macOS. The 0.7 release needs 4.1 everywhere.
-- **Native packages.** Packages for Windows x64, Linux x64 and Apple Silicon macOS
-  need no Java install. The 0.7.20261105 release has Windows and Linux packages
-  only; use the `.jar` build on macOS for that release. They load mods that contain code and include Time Attack.
+- **Operating systems.** OpenGGF needs OpenGL 3.3 core or later on
+  Windows and Linux, and 4.1 core on macOS.
+- **Native packages.** Windows x64 and Linux x64 packages run without
+  Java. On Apple Silicon, check the release for `OpenGGF-macos.zip` or
+  use the universal JAR. Native packages include Time Attack and load code mods.
   This support is new, so a mod that relies on unusual Java features may still need
   the `.jar` build.
 - **The JVM build.** The `.jar` build needs Java 25. It runs on every platform,

@@ -477,6 +477,5 @@ air and standing still, so choose a safe spot. The cast member must be the
 same character from the same game as the player, in the same level, and the
 player must be free to move (not hurt, dead, super or riding something).
 
-The Mod API is an unpublished candidate that follows the engine version. Build
-mods against the same engine commit you run. The
+Build mods with the 0.8 Creator Kit for Mod API 0.8.0. The
 [mod creator handbook](../../modding/index.md) covers packaging.

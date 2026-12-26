@@ -23,8 +23,8 @@ final class S3kBlueSpheresPlayerPose {
 
     private S3kBlueSpheresPlayerPose(S3kBlueSpheresAssets assets, int mappings, int dplc, int art, int animations) {
         this.assets = assets;
-        this.mappings = assets.mappings(mappings);
-        this.dplc = S3kSpriteDataLoader.loadDplcFrames(assets.rom(), dplc);
+        this.mappings = assets.playerMappings(mappings);
+        this.dplc = S3kSpriteDataLoader.loadDplcFrames(assets.rom(), dplc, S3kBlueSpheresAssets.PLAYER_FRAMES);
         this.art = art;
         this.animations = animations;
     }

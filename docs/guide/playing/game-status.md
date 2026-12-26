@@ -1,6 +1,6 @@
 # Game Status
 
-This page covers the **0.8 prerelease**. Game coverage was reviewed
+This page covers **OpenGGF 0.8.20261226**. Game coverage was reviewed
 on 29 November 2026 and the Sonic CD startup notes on 24 December.
 The [release notes](../../../CHANGELOG.md) describe each release.
 
@@ -15,7 +15,7 @@ This documentation review did not rerun those gameplay checks.
 | [Sonic 1](#sonic-the-hedgehog-s1) | Broadly playable from start to finish | [Known gaps](#known-gaps) |
 | [Sonic 2](#sonic-the-hedgehog-2-s2) | Broadly playable from start to finish, with remaining parity gaps | [Known gaps](#known-gaps-1) |
 | [Sonic 3 & Knuckles](#sonic-3--knuckles-s3k) | Broad playable campaign implementation, with remaining route and parity gaps | [Remaining limits](#remaining-limits) and [S3K known bugs](../../status/s3k-known-bugs.md) |
-| [Sonic CD](#sonic-cd-development-preview) | Development preview on `develop` (0.8), from your own USA disc image | [Known gaps](#known-gaps-2) |
+| [Sonic CD](#sonic-cd-development-preview) | Development preview from your own USA disc image | [Known gaps](#known-gaps-2) |
 
 ---
 
@@ -180,9 +180,9 @@ and the Past-stage PCM driver through offline production audio. This is not auth
 certification; see the
 [bounded validation record](../../architecture/validation/2026-11-16-sonic-cd-stageplay-editor.md).
 
-**Status: on the `develop` (0.8) development line. It is on the master title shelf when
-your USA disc image is in the ROM folder; it also runs in tests, trace replay
-and the capture tools.**
+**Development preview in 0.8.** Sonic CD appears on the title shelf when
+the engine finds your USA disc image. Tests, trace replay and the capture
+tools can use it too.
 
 Sonic CD runs from your own copy of the **USA** Mega-CD release. Nothing from
 the disc is in the repository. The engine reads the disc image directly: the
@@ -215,22 +215,24 @@ so it does not replace suspended gameplay audio. With the master title turned
 off, `roms.default: scd` starts it directly. A `roms.soniccd` path that is not
 the USA disc is refused, not replaced by the folder search.
 
-On first launch, the engine checks every track against the USA release
-(Redump 29188). For a compressed CHD, later launches on the same machine
-can reuse that result if the path, size, modification time, file key and
-header hashes still match. The engine still checks each hunk as it reads it.
-CUE/BIN sets, uncompressed CHDs, tests, replays and tools always get the
-full check.
+The first time you play, OpenGGF checks every track against the USA release
+(Redump 29188). The title preview can start this check in the background.
+If you press Start while the check is running, you can see its progress.
 
-A CHD passes exactly when its decoded
-tracks equal the Redump set, so a CHD made from the Redump BIN/CUE is accepted
-and one made from another dump is refused like that dump. OpenGGF reads CHD
-version 5 with the `cdzl`, `cdlz`, `cdfl` and `cdzs` codecs (any of chdman's
-CD defaults) or uncompressed; a delta CHD that needs a parent, an older CHD
-version, and a non-CD CHD are refused with a message saying which. Another release, a missing track or a
-damaged or re-encoded track is refused with a message that says which, as a
-wrong cartridge ROM is. If no disc is found, the card reads DISC MISSING and
-Start shows where the engine looked.
+OpenGGF accepts CHD version 5 images whose decoded tracks match the Redump
+set. You can convert the matching BIN/CUE set with chdman using its default
+CD codecs (`cdzl`, `cdlz`, `cdfl` and `cdzs`) or leave it uncompressed.
+The engine explains why it rejects an older CHD, a delta CHD that needs a
+parent, a non-CD image, a different release or a mismatched track. If no
+disc is found, the card reads DISC MISSING and Start shows where the engine
+looked.
+
+For a compressed CHD with checksums, OpenGGF saves the result on this
+device. The player, title preview and menu music reuse it while the
+path, size, modification time, file key and header hashes still match.
+OpenGGF still checks each hunk as it reads it. Moving or replacing the file
+prompts another check. CUE/BIN sets and uncompressed CHDs get a full check each time.
+Tests, replays and capture tools always check the whole disc.
 
 For tests and the capture tools, the JVM property
 `-Dsoniccd.media.root=<parent>` names a folder whose `USA` sub-folder holds
