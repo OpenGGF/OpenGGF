@@ -2309,7 +2309,7 @@ public class GameLoop {
                 || GameLoopLevelDemo.find(currentGameMode, levelManager) != null;
     }
 
-    private boolean protectedInputSession() {
+    boolean protectedInputSession() {
         return demoOwnsInput() || TraceSessionLauncher.active() != null
                 || playbackDebugManager.hasActiveOrScheduledSession()
                 || userRecordingSessionLauncher.hasActiveRecordingSession();

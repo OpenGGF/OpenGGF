@@ -196,14 +196,69 @@ class TestModShelfBrowser {
         when(store.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.AVAILABLE)), false, false));
         open(EMPTY);
         assertEquals(Result.IMPORT, enter(1));
-        page.importFile(file);
+        var selected = mock(com.openggf.platform.PickedModPackage.class);
+        when(selected.file()).thenReturn(file);
+        page.importFile(selected);
         assertEquals(Result.NONE, finish());
+        verify(selected).close();
         String message = String.join(" ", page.lines());
         assertTrue(message.contains("2 KiB"), message);
         assertFalse(message.contains("internal"));
         enter(0);
         assertEquals(Result.NONE, finish());
         assertEquals("theme", page.selected().id());
+    }
+
+    @Test void leavingDuringTheOpeningRefreshCancelsBeforeCommit() throws Exception {
+        var cached = new Snapshot(List.of(entry(State.INSTALLED)), true, false);
+        var request = new java.util.concurrent.CompletableFuture<Transfer>();
+        var release = new CountDownLatch(1);
+        when(store.refresh(any())).thenAnswer(call -> {
+            request.complete(call.getArgument(0));
+            release.await(5, TimeUnit.SECONDS);
+            return cached;
+        });
+        page = new ModShelfBrowser(store, cached, List.of(), Set.of(), 1, null);
+        page.checkOnOpen();
+        try {
+            var transfer = request.get(5, TimeUnit.SECONDS);
+            assertEquals("theme", page.selected().id());
+            assertEquals(Result.CLOSE, back());
+            assertEquals(Failure.CANCELLED, assertThrows(ShelfException.class, transfer::commit).failure());
+        } finally {
+            release.countDown();
+            page.close();
+        }
+    }
+
+    @Test void aNewOfferAloneKeepsDiscoverOpen() throws Exception {
+        var cached = new Snapshot(List.of(entry(State.INSTALLED)), true, false);
+        when(store.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.UPDATE_AVAILABLE)), false, false));
+        page = new ModShelfBrowser(store, cached, List.of(), Set.of(), 1, null);
+        page.checkOnOpen();
+        assertEquals(Result.NONE, finish());
+        assertEquals(State.UPDATE_AVAILABLE, page.selected().entry().state());
+    }
+
+    @Test void openingRefreshRetiresWithdrawnModsEvenAfterLateBack() throws Exception {
+        var cached = new Snapshot(List.of(entry(State.INSTALLED)), true, false);
+        var committed = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        when(store.refresh(any())).thenAnswer(call -> {
+            call.<Transfer>getArgument(0).commit();
+            committed.countDown();
+            release.await(5, TimeUnit.SECONDS);
+            return new Snapshot(List.of(entry(State.WITHDRAWN)), false, false);
+        });
+        page = new ModShelfBrowser(store, cached, List.of(), Set.of(), 1, null);
+        page.checkOnOpen();
+        try {
+            assertTrue(committed.await(5, TimeUnit.SECONDS));
+            assertEquals(Result.NONE, back());
+        } finally {
+            release.countDown();
+        }
+        assertEquals(Result.RELOAD, finish());
     }
 
     @Test void previewRestoresDetailsAndRefreshRetiresWithdrawnMods() throws Exception {
