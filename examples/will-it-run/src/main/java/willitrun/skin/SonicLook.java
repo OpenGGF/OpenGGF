@@ -123,10 +123,12 @@ public final class SonicLook implements Renderer, Sound {
             case LEVEL -> zone().song();
             case Music.mus_intro, Music.mus_introa, Music.mus_dm2ttl -> new int[] {0x8A, 0x96, 0x25}[game];
             case Music.mus_inter, Music.mus_dm2int -> new int[] {0x8E, 0x97, 0x29}[game];
-            default -> new int[] {0x91, 0xBD, 0x33}[game];
+            case Music.mus_victor, Music.mus_read_m, Music.mus_bunny, Music.mus_evil -> new int[] {0x91, 0xBD, 0x33}[game];
+            default -> -1;
         };
         // Doom's side has to forget its own song, or it would think that it still plays when it is asked for again.
         sound.stopMusic();
+        if (id < 0) { doomSong(); return; }
         if (!sounds.song(from, id)) doomSong();
     }
 

@@ -21,6 +21,7 @@ import willitrun.core.Screen;
 import willitrun.game.DoomApp;
 import willitrun.game.Runs;
 import willitrun.game.StateDump;
+import willitrun.info.Music;
 import willitrun.world.Defs;
 
 /** The Sonic look must change what is seen and heard, and nothing else. Made-up pictures stand in for the ROMs'. */
@@ -251,6 +252,20 @@ class SonicLookTest {
             int[] expected = scenery.wall(name, 128, 128).argb();
             assertFalse(java.util.Arrays.equals(ordinary, expected));
             assertArrayEquals(expected, scenery.wall(name + "2", 128, 128).argb());
+        }
+    }
+
+    @Test void levelMusicCheatsDoNotPlayTheCredits() {
+        var sounds = new FakeSounds();
+        var app = app(new FakePictures("s1"), sounds);
+        app.doom().options.sonic = true;
+        app.doom().control.newGame(2, 1, 1);
+        app.tic();
+        app.doom().sound.music(Music.mus_e1m2, true);
+        assertEquals("Doom's", sounds.song);
+        for (int cue : new int[]{Music.mus_victor, Music.mus_read_m, Music.mus_bunny, Music.mus_evil}) {
+            app.doom().sound.music(cue, true);
+            assertEquals("s1:91", sounds.song);
         }
     }
 }
