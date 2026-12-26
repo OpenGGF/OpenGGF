@@ -79,8 +79,24 @@ public interface FmDsp {
      * @param stride distance between channels, at least {@code frames}
      */
     default void renderFrames(int[] out, int stride, int frames) {
+        renderFrames(out, stride, frames, null, null, 0);
+    }
+
+    /**
+     * {@link #renderFrames(int[], int, int)} with a DAC data write (register {@code 0x2A})
+     * at the start of some frames.
+     *
+     * @param dacFrames the frames written to, ascending and distinct
+     * @param dacValues the byte written at each of those frames
+     * @param dacWrites how many entries of both arrays are in use
+     */
+    default void renderFrames(int[] out, int stride, int frames, int[] dacFrames, int[] dacValues, int dacWrites) {
         int[] frame = new int[CHANNELS];
+        int written = 0;
         for (int i = 0; i < frames; i++) {
+            if (written < dacWrites && dacFrames[written] == i) {
+                writeRegister(0, 0x2A, dacValues[written++]);
+            }
             renderFrame(frame);
             for (int ch = 0; ch < CHANNELS; ch++) {
                 out[ch * stride + i] = frame[ch];
