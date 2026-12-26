@@ -23,8 +23,10 @@ public final class SaveCodec {
                 for(int n:new int[]{w.hp,w.maxHp,w.mana,w.slot,w.quest,w.wardens,w.kills,w.blocksPlaced,w.woodChopped,
                         w.invulnerable,w.actionCooldown,w.healCooldown,w.respawns,w.aimX,w.aimY,w.miningX,w.miningY,w.mining})o.writeInt(n);
                 o.writeBoolean(w.grounded);o.writeBoolean(w.facingLeft);o.writeBoolean(w.won);
-                o.writeInt(w.enemies.size());
-                for(World.Enemy e:w.enemies) {
+                // Melee and projectile kills can precede the next enemy cleanup by one tick.
+                var living=w.enemies.stream().filter(e->e.hp>0).toList();
+                o.writeInt(living.size());
+                for(World.Enemy e:living) {
                     o.writeDouble(e.x);o.writeDouble(e.y);o.writeDouble(e.vx);o.writeDouble(e.vy);
                     for(int n:new int[]{e.kind,e.hp,e.maxHp,e.timer,e.hit,e.shrine})o.writeInt(n);
                 }
