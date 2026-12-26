@@ -114,7 +114,7 @@ public final class FrontierScene implements ModScene,DebuggableScene {
             if(ctx.mouse().lastInputWasMouse())cursor=i;if(ctx.mouse().leftPressed())picked=i;
         }
         switch(picked) {
-            case 0 -> {if(saved!=null){world=saved;saved=null;debug=false;screen="PLAY";dirty=false;snapCamera(ctx);music(ctx,world.musicId());}else screen="NEW";}
+            case 0 -> {if(saved!=null){world=saved;saved=null;world.restoreBuriedShrines();debug=false;screen="PLAY";dirty=false;snapCamera(ctx);music(ctx,world.musicId());}else screen="NEW";}
             case 1 -> screen="NEW";
             case 2 -> help("TITLE");case 3 -> ctx.exitToMasterTitle();default -> { }
         }
