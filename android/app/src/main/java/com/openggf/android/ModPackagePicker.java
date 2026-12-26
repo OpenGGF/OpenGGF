@@ -14,56 +14,69 @@ import com.openggf.platform.PickedModPackage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.BitSet;
 import java.util.concurrent.CompletableFuture;
 
 /** One document per visit. The session owns the pending request across activity recreation. */
 final class ModPackagePicker {
-    static final int REQUEST = 3;
+    // The ROM picker owns codes 1 and 2. Android returns the low 16 bits.
+    static final int FIRST_REQUEST = 3;
+    record Request(int code, CompletableFuture<PickedModPackage> result) { }
     // Signed package, list, cover, signature and room for ZIP headers.
     static final long LIMIT = ModCatalogue.MAX_PACKAGE_BYTES + ModCatalogue.MAX_BYTES
             + ModShelf.MAX_COVER_BYTES + 64 + 64 * 1024;
-    private CompletableFuture<PickedModPackage> pending;
+    // Cancellation ends the caller's wait, but Android can still deliver its document later.
+    private final BitSet outstanding = new BitSet();
+    private Request pending;
 
-    synchronized CompletableFuture<PickedModPackage> begin() {
-        if (pending != null) throw new IllegalStateException("Already choosing a package");
-        pending = new CompletableFuture<>();
+    synchronized Request begin() {
+        if (pending != null && !pending.result().isDone()) {
+            throw new IllegalStateException("Already choosing a package");
+        }
+        int code = outstanding.nextClearBit(FIRST_REQUEST);
+        if (code > 0xffff) throw new IllegalStateException("No free document request codes");
+        outstanding.set(code);
+        pending = new Request(code, new CompletableFuture<>());
         return pending;
     }
 
     @SuppressWarnings("deprecation")
-    void open(Activity activity) {
+    void open(Activity activity, Request request) {
+        if (request.result().isDone()) {
+            take(request.code());
+            return;
+        }
         try {
             activity.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST);
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), request.code());
         } catch (ActivityNotFoundException | SecurityException failure) {
-            var result = take();
-            if (result != null) result.completeExceptionally(failure);
+            take(request.code());
+            request.result().completeExceptionally(failure);
         }
     }
 
-    private synchronized CompletableFuture<PickedModPackage> take() {
-        var result = pending;
+    private synchronized CompletableFuture<PickedModPackage> take(int code) {
+        outstanding.clear(code);
+        if (pending == null || pending.code() != code) return null;
+        var result = pending.result();
         pending = null;
         return result;
     }
 
-    void cancel() {
-        var result = take();
-        if (result != null) result.complete(null);
-    }
-
-    void finish(Context app, Uri uri) {
+    void finish(int code, Context app, Uri uri) {
+        var result = take(code);
+        if (result == null || result.isDone()) return;
         if (uri == null) {
-            cancel();
+            result.complete(null);
             return;
         }
-        var result = take();
-        if (result == null || result.isDone()) return;
         new Thread(() -> {
             try {
                 var copy = copy(app, uri, result);
                 if (!result.complete(copy)) copy.close();
-            } catch (IOException | SecurityException | IllegalArgumentException | android.os.OperationCanceledException failure) {
+            } catch (IOException | SecurityException | IllegalArgumentException
+                     | android.os.OperationCanceledException | IllegalStateException
+                     | NullPointerException | UnsupportedOperationException failure) {
                 result.completeExceptionally(failure);
             }
         }, "OpenGGF package import").start();

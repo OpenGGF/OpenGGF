@@ -124,8 +124,9 @@ final class AndroidHost implements PlatformHost {
 
     @Override public CompletableFuture<PickedModPackage> pickModPackage() {
         var selection = packages.begin();
-        session.withActivity(packages::open, packages::cancel);
-        return selection;
+        session.withActivity(activity -> packages.open(activity, selection),
+                () -> packages.finish(selection.code(), application, null));
+        return selection.result();
     }
 
     @Override public boolean pickGameFiles(boolean folder, Consumer<List<Path>> result) {
