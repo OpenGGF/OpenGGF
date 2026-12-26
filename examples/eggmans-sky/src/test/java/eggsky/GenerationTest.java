@@ -488,4 +488,20 @@ class GenerationTest {
         title.update(game);
         assertEquals(2, field(title, "choice").getInt(title));
     }
+
+    @Test void theBannerGrowsWithItsSubtitleLineHeight() throws Exception {
+        var game = new ArtFixture().game();
+        var notices = new eggsky.ui.Toasts();
+        var layout = eggsky.ui.Toasts.Layout.top(320, 20, true);
+        var rect = notices.getClass().getDeclaredMethod("bannerRect", Game.class, layout.getClass());
+        rect.setAccessible(true);
+        int previous = 0;
+        for (String text : List.of("OK", "ภาษาไทย")) {
+            notices.clear();
+            notices.banner("TITLE", text, -1);
+            int height = ((int[]) rect.invoke(notices, game, layout))[3];
+            if (previous != 0) assertEquals(game.font.lineHeight(text) - game.font.lineHeight("OK"), height - previous);
+            previous = height;
+        }
+    }
 }
