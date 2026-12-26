@@ -175,8 +175,10 @@ final class Homing {
             place(camera, fromX + (int) Math.round((tx - fromX) * e), fromY + (int) Math.round((ty - fromY) * e),
                     tx < fromX ? Direction.LEFT : Direction.RIGHT, true);
             if (legRow >= legRows) {
-                current.onHit().run();
                 leg = Leg.BOUNCE;
+                Strike landed = current;
+                landed.onHit().run();
+                if (current != landed) return;
                 legRow = 0;
                 legRows = BOUNCE_ROWS;
                 fromX = tx;

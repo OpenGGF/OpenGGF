@@ -104,6 +104,19 @@ class StandTest {
         assertEquals(Course.Phase.DYING, course.phase());
     }
 
+    @Test void cancellingFromADecoyHitDoesNotRepeatTheHit() {
+        var homing = new Homing();
+        homing.anchor(null, 100, 160);
+        int[] hits = {0};
+        homing.strike(() -> 150, () -> 160, () -> {
+            hits[0]++;
+            homing.cancel(null);
+        });
+        for (int row = 0; row < 60 && homing.busy(); row++) homing.advance(null);
+        assertEquals(1, hits[0]);
+        assertFalse(homing.busy());
+    }
+
     @Test void onlyMonitorMusicRestoresOnExpiry() {
         var music = new Sounds.MonitorMusic();
         assertFalse(music.restoreOnExpiry(0));
