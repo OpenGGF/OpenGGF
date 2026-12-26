@@ -131,6 +131,54 @@ class SceneTest {
             assertTrue(kit.disabledOwners().isEmpty());assertTrue(kit.findings().isEmpty(),kit.findings()::toString);
         }
     }
+    @Test void accentedShortcutSelectsOneFontForTheWholeRow() throws Exception {
+        var loader=getClass().getClassLoader();
+        var view=new FrontierView(loader.getResourceAsStream("art/font.txt").readAllBytes(),null);
+        String hints="[TAB] Sac  [C] Atelier  [J] Quêtes  [M] Carte";
+        var messages=(com.openggf.mods.ModMessages)java.lang.reflect.Proxy.newProxyInstance(loader,
+                new Class<?>[]{com.openggf.mods.ModMessages.class},(p,m,a)->a==null?"fr":"hud.hints".equals(a[0])?hints:"A");
+        for(int width:new int[]{528,320}) {
+            var labels=new java.util.ArrayList<String>();
+            var starts=new java.util.ArrayList<Integer>();
+            var canvas=(com.openggf.mods.scene.SceneCanvas)java.lang.reflect.Proxy.newProxyInstance(loader,
+                    new Class<?>[]{com.openggf.mods.scene.SceneCanvas.class},(p,m,a)->switch(m.getName()){
+                        case "width" -> width;case "height" -> 224;
+                        case "textHeight" -> 16;case "textWidth" -> ((String)a[0]).length()*9;
+                        case "text" -> {
+                            if(((String)a[0]).startsWith("[")) {
+                                labels.add((String)a[0]);starts.add(((Number)a[1]).intValue());
+                            }
+                            yield null;
+                        }
+                        default -> null;
+                    });
+            view.hud(canvas,new World(73,false,256,96),"",0,false,0,0,messages);
+            assertEquals(4,labels.size(),labels::toString);
+            if(width==528)assertEquals(List.of(hints.split("  ")),labels);
+            else assertTrue(labels.stream().allMatch(s->s.endsWith("...")));
+            int x=8;
+            for(int i=0;i<labels.size();i++) {
+                assertEquals(x,starts.get(i));
+                x+=labels.get(i).length()*9+9;
+            }
+            assertTrue(x<=width);
+        }
+    }
+    @Test void shortcutsShareTheGapAndReachBothEdgesBelowTheHotbar() throws Exception {
+        try(var kit=open(work.resolve("mods"),work.resolve("saves"))) {
+            begin(kit);
+            var font=com.openggf.mods.ui.AtlasFont.parse(getClass().getClassLoader()
+                    .getResourceAsStream("art/font.txt").readAllBytes(),5);
+            int gap=8+font.width("[TAB] PACK");
+            assertFalse(kit.draw().isEmpty());
+            click(kit,gap+1,210);
+            assertEquals("INVENTORY",call(kit,"screen"));
+            press(kit,GLFW_KEY_BACKSPACE);
+            assertFalse(kit.draw().isEmpty());
+            click(kit,gap+7,223);
+            assertEquals("CRAFT",call(kit,"screen"));
+        }
+    }
     @Test void hudClicksUseTheVisibleMapLabelAndLastRowOfHotbar() throws Exception {
         try(var kit=open(work.resolve("mods"),work.resolve("saves"))) {
             begin(kit);assertFalse(kit.draw().isEmpty());
