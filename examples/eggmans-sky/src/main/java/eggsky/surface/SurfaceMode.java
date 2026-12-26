@@ -188,6 +188,9 @@ public final class SurfaceMode implements Mode {
         if (p.visitedSystems.add(planet.system.id)) {
             p.statWarps += 0;
         }
+        // The host can save on exit during the 150-tick destruction sequence.
+        if (arrive == ARRIVE_RESUME && p.hull == 0 && p.graveSystem == planet.system.id
+                && p.gravePlanet == planet.spec.index) respawn(g);
     }
 
     private boolean pendingPlanetBanner;
@@ -1077,6 +1080,7 @@ public final class SurfaceMode implements Mode {
     }
 
     private void hurtHull(Game g, float amount) {
+        if (phase != PLAY) return;
         Player p = g.player;
         p.hull -= amount;
         if (p.hull <= 0 && phase == PLAY) {

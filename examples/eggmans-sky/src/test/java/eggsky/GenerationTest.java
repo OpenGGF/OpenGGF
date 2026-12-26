@@ -164,4 +164,26 @@ class GenerationTest {
         }
         var returned=galaxy.system(home.id);assertEquals(home.seed,returned.seed);assertTrue(returned.home);
     }
+
+    @Test void continuingDuringDestructionFinishesRespawnWithoutReplacingTheWreck() {
+        Game g = new ArtFixture().game();
+        g.newExpedition(42, 1, null);
+        g.player.surfaceX = 100;
+        g.player.surfaceY = 20;
+        g.player.cargo.add(eggsky.game.Catalog.GOLD, 5);
+        var live = new eggsky.surface.SurfaceMode(g.buildPlanet(0),
+                eggsky.surface.SurfaceMode.ARRIVE_RESUME);
+        g.setMode(live);
+        assertTrue(live.hurtShip(200, 0));
+        String wreck = g.player.graveCargo;
+        assertTrue(g.save());
+        assertTrue(g.load());
+        var again = new eggsky.surface.SurfaceMode(g.buildPlanet(0),
+                eggsky.surface.SurfaceMode.ARRIVE_RESUME);
+        again.enter(g);
+        assertEquals(60f, g.player.hull, .001f);
+        assertEquals(wreck, g.player.graveCargo);
+        assertEquals(1, g.player.statDeaths);
+        assertTrue(again.ship.invulnerable > 0);
+    }
 }
