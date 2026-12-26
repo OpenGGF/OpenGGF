@@ -12,6 +12,7 @@ import slaytherobotnik.content.AngelIsland;
 import slaytherobotnik.content.CommonCards;
 import slaytherobotnik.content.LaunchBase;
 import slaytherobotnik.content.Relics;
+import slaytherobotnik.content.SkySanctuary;
 import slaytherobotnik.content.SonicCards;
 import slaytherobotnik.content.TailsCards;
 import slaytherobotnik.core.Card;
@@ -288,6 +289,22 @@ class CombatRulesTest {
         c.attack(c.player(), dummy, 10);
         assertTrue(c.won());
         assertEquals(56, h.run.hp(), "Master Emerald Shard heals 6");
+    }
+
+    @Test
+    void reflectedHitStopsMechaSonicBeforeRemainingSpikes() {
+        var boss = new SkySanctuary.MechaSonic();
+        boss.setStartingHp(3);
+        Combat c = sonic().fight(boss);
+        c.applyPower(c.player(), c.player(), Powers.thorns(3));
+        int hp = c.player().hp();
+        c.endTurn();
+        assertEquals(hp - 3, c.player().hp());
+        assertTrue(boss.halfDead());
+        assertEquals("transform", boss.nextMove().id());
+        c.endTurn();
+        assertEquals(400, boss.hp());
+        assertTrue(boss.isActive());
     }
 
     @Test
