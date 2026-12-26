@@ -43,7 +43,7 @@ public final class CatalogueShelf implements ModShelf {
      * @param ownsGame         whether the player has added the stock game with this code
      * @param formerlyBundled  IDs which older versions shipped inside the game
      */
-    CatalogueShelf(CatalogueClient official, CatalogueClient data, Path mods, Predicate<String> ownsGame,
+    public CatalogueShelf(CatalogueClient official, CatalogueClient data, Path mods, Predicate<String> ownsGame,
                    Set<String> formerlyBundled) {
         this.official = official;
         this.data = data;

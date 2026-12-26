@@ -32863,6 +32863,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.catalogue.inUse": "このMODは別のプログラムが使用中です。ほかのOpenGGFウィンドウを閉じて再試行してください。",
+  "@menu.mods.catalogue.inUse": {
+    "x-openggf": {
+      "sourceHash": "8a23c67a110f837fc1b8d3d6dd71585c63bac7fcce86590aa39767e7f41dbd74",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.catalogue.retry": "要求を完了できませんでした。「見つける」を再読み込みして再試行してください。",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {

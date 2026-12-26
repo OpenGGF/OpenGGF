@@ -32863,6 +32863,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.catalogue.inUse": "다른 프로그램이 이 모드를 사용 중입니다. 다른 OpenGGF 창을 닫고 다시 시도하세요.",
+  "@menu.mods.catalogue.inUse": {
+    "x-openggf": {
+      "sourceHash": "8a23c67a110f837fc1b8d3d6dd71585c63bac7fcce86590aa39767e7f41dbd74",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.catalogue.retry": "요청을 완료하지 못했습니다. 탐색을 새로 고치고 다시 시도하세요.",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {

@@ -131,6 +131,12 @@ public final class BootstrapControl implements GgfMod {
         } catch (java.io.IOException failure) {
             throw new AssertionError("Runtime gzip failed", failure);
         }
+        // Marketplace mods are not scanned when the engine is built, so name the JDK types which only
+        // they use: Typing of the Hedgehog normalises text, and Will It Run asks for a system logger.
+        if (!java.text.Normalizer.normalize("e\u0301", java.text.Normalizer.Form.NFC).equals("\u00e9")) {
+            throw new AssertionError("Runtime text normalisation failed");
+        }
+        System.getLogger("nativecontrol").log(System.Logger.Level.DEBUG, "Runtime system logger works");
         // Putt-Putt's invitation code uses these two packages, outside the default bundle.
         try {
             var mac = javax.crypto.Mac.getInstance("HmacSHA256");
