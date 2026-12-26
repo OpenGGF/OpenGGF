@@ -81,7 +81,7 @@ things the original developers never had to plan for.
 - A level editor for all three games.
 - Stageplay, for making short films and cutscenes.
 - Mods, from music packs to completely new games.
-- Time Attack, with ghosts of your best runs and online racing.
+- The Time Attack example, with ghosts of your best runs and online racing.
 
 [See all features](docs/guide/features.md).
 
@@ -91,7 +91,11 @@ things the original developers never had to plan for.
 
 - A graphics driver with OpenGL 3.3 core or later on Windows and Linux, or
   OpenGL 4.1 core on macOS.
-- ROMs for the games you want to play. Our tests use these versions:
+- Your own game files. The [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview)
+  needs the USA disc. Use a lossless CHD on Android. Desktop also accepts
+  the CUE sheet with its tracks.
+
+Our cartridge tests use these versions.
 
 | Game | Version | CRC32 | SHA-1 |
 |---|---|---|---|
@@ -99,8 +103,9 @@ things the original developers never had to plan for.
 | Sonic the Hedgehog 2 | World, Revision 01 | `7B905383` | `8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9` |
 | Sonic 3 & Knuckles | World, locked-on | `63522553` | `CFBF98C36C776677290A872547AC47C53D2761D6` |
 
-Other versions are untested and will probably not work correctly. The file names don't
-matter, because OpenGGF recognises each ROM by its contents. It also accepts
+OpenGGF also recognises World REV00 for Sonic 1 and Sonic 2. For automatic
+discovery, keep cartridge images directly in the scan folder with a `.gen`,
+`.bin` or `.md` extension. The engine checks the contents. It also accepts
 lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
 [ROM files](CONFIGURATION.md#rom-files).
 
@@ -118,12 +123,12 @@ lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
 For the universal JAR, use Java 25. On macOS run
 `java -XstartOnFirstThread -jar OpenGGF-universal.jar`. On Windows or Linux
 run `java -jar OpenGGF-universal.jar`. Substitute `OpenGGF-universal-all-mods.jar`
-to get all the first-party mods. Mod authors can download the
+to get all the bundled examples. Mod authors can download the
 [Creator Kit](docs/modding/getting-started.md) from the same release.
 
 ### Build from source
 
-You need JDK 25, Python 3 and Maven.
+You need JDK 25, Maven and Python 3 with Pillow to package the example art.
 
 ```sh
 git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
@@ -147,6 +152,9 @@ repository's Git hooks.
 | Sonic the Hedgehog | Playable from start to finish, including bosses, special stages, the ending and credits. |
 | Sonic the Hedgehog 2 | Playable from start to finish, including all zones and bosses, special stages, the ending and credits. |
 | Sonic 3 & Knuckles | Most of the game is playable as Sonic, Tails and Knuckles, through to the endings. We are still testing every route and fixing differences from the original. |
+
+[Sonic CD](docs/guide/playing/game-status.md#sonic-cd-development-preview)
+is available as a development preview.
 
 Playable doesn't mean identical to the original everywhere. The
 [game status guide](docs/guide/playing/game-status.md) lists the known gaps, and
@@ -241,7 +249,7 @@ The universal JAR runs on all three platforms, including Intel Macs.
 See the [download table](docs/guide/playing/getting-started.md#option-a-download-a-release)
 for native packages and launch commands.
 
-The [experimental Android app](android/README.md) needs Android 10 or newer.
+The [experimental Android app](android/README.md) needs Android 10 or newer and OpenGL ES 3.0.
 It accepts touch, gamepad and keyboard input. Online racing remains desktop-only.
 
 Each release is a snapshot. Security updates for the libraries OpenGGF uses go into
@@ -320,7 +328,7 @@ lets a mod that uses OpenGGF's mod interface, including engine types beyond the
 `@ModApi` set, be released under any terms, alone or with OpenGGF, as long as it
 doesn't copy engine code. `ggfmod init` adds no licence: what it writes is under
 [MIT No Attribution](LICENSES/MIT-0.txt), so a new project is yours to license or not.
-The example mods in `examples/`, the bundled Time Attack mod in `racing/time-attack/`
+The example mods in `examples/`, the Time Attack example in `racing/time-attack/`
 and the creator kit's sample campaign are under the [MIT License](examples/hello-scene/LICENSE),
 so you can copy and extend their code freely. Each one carries its own `LICENSE`
 file, and the creator kit exports it with the source. The one exception is

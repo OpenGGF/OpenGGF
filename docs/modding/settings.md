@@ -136,7 +136,7 @@ shows the complete example.
 
 Select a mod with the keyboard, a controller or the pointer. Left and Right
 adjust a value. Confirm toggles a switch or opens the list of choices.
-**Details** (F1 or the controller's north button) shows the help, default
+**Details** (the north button on a controller) shows the help, default
 and timing. **Reset defaults** changes the draft. When there are unsaved
 changes, **Back** offers **Save**, **Discard** and **Keep editing**.
 

@@ -72,7 +72,7 @@ connected pad:
 
 | Position/Button | Xbox label | PlayStation label | Action |
 |------------------|------------|--------------------|--------|
-| North face button | Y | Triangle | Toggle debug movement mode (`debug.keys.debugMode`) when `debug.flags.debugView` is enabled |
+| North face button | Y | Triangle | Toggle movement with **Debug tools** and **Engine free-fly** enabled |
 | Left bumper | LB | L1 | Hold to rewind live gameplay (`rewind.liveKey`) |
 | Right bumper | RB | R1 | Advance one frame while paused (`debug.keys.frameStep`) |
 | Left trigger | LT | L2 | [Heroes mode](#heroes-mode): take control of the previous team member |
@@ -98,10 +98,10 @@ If you play **01, 01, 02, 04** for 15 continues first, Oil Ocean keeps
 playing until reset, just as on the cartridge. You can still unlock
 level select, but you won't hear the ring.
 
-In **Sonic 3 & Knuckles**, the bundled **MICA and TALON** mod includes the
+In **Sonic 3 & Knuckles**, the **MICA and TALON** example includes the
 full version of *Run Into the Sunshine*. Enable the mod, set MICA or TALON
 as your default leader and open Level Select. With debug tools enabled,
-press **F9** during a level. Press **Up** from the first row to reach
+press your Level select key during a level. Press **Up** from the first row to reach
 **Sound Test**. From **00**, tap **A** twice and **Right** five times to
 reach **25**, then press **C**. The title screen plays a shorter version.
 
@@ -204,11 +204,12 @@ move through the game during development or exploration.
 |-----|--------|
 | Page Down | Cycle to the next zone (`debug.keys.nextZone`) |
 | Page Up | Cycle to the next act within the current zone (`debug.keys.nextAct`) |
-| F9 | Open the level select screen (`debug.keys.levelSelect`) |
+| Level select | Open the level select screen (`debug.keys.levelSelect`) |
 
-`Shift+F9` starts a gameplay input recording or opens the Playback browser at the hub.
-Plain `F9` stops an active recording; otherwise it opens level select when debug
-tools are enabled. The ring-bounds overlay uses `K`.
+Hold Shift and press Record (`debug.recording.recordKey`) to start a recording
+in a level or open Playback on the hub. Press Record alone to stop recording.
+If Level select uses the same key, stopping the recording takes priority.
+Check `config.yaml.example` for the supplied bindings. The ring-bounds overlay uses `K`.
 
 
 ### Playback browser
@@ -276,13 +277,13 @@ five seconds for accepted writes to finish.
 
 | Key | Action |
 |-----|--------|
-| D | Toggle free-fly debug mode (move camera freely with arrow keys) |
+| D | Toggle **Engine free-fly** with **Debug tools** enabled |
 | C | Reload at the furthest-right checkpoint in this act, initializing destination events without losing a life. |
 | *(unbound)* | Flip `audio.fmCore` between `fast` and `accurate` live for A/B listening (`debug.keys.fmCoreToggle`; requires **Debug tools**, honours configured chords, does not overwrite `config.yaml`) |
 
-The `D` mode is the engine's free-fly debug movement capability. It is not Sonic
-2's native `Debug_placement_mode`: ring/item placement and the other level-wide
-native placement branches are unavailable.
+For free movement set `debug.flags.levelDebugMode` to `"engine"` and enable
+`debug.flags.debugView`. For [native item placement](#rom-item-placement)
+keep the default `"rom"` and follow the instructions for your game.
 
 ## Experimental Level Editor
 
@@ -341,8 +342,8 @@ are unavailable.
 | Delete | Fail the current Special Stage |
 | X | Advance to the next S3K special-stage layout |
 | Z | Switch between S3 and S&K special-stage layout sets (S3K) |
-| F12 | Toggle the Special Stage sprite viewer (S2 only) |
-| F3 | Cycle Special Stage plane visibility debug modes (S2 only) |
+| `debug.keys.specialStageSpriteDebug` | Toggle the Special Stage sprite viewer (S2 only) |
+| `debug.keys.specialStagePlaneDebug` | Cycle Special Stage plane visibility debug modes (S2 only) |
 | F4 | Toggle the Special Stage alignment test (S2 only) |
 | F1 | Toggle the Special Stage lag-compensation display (S2 only) |
 
