@@ -37,6 +37,11 @@ under the matching area heading; see the
   the Blue Spheres menu and results screen, and the Sonic 3 & Knuckles
   Competition menus and results screens, now centre their 4:3 picture inside
   wide displays instead of stretching across the screen.
+- **Sonic 1 and Sonic 2 SEGA boot screens in widescreen:** the white backdrop
+  now fills the full screen width and fades out with the logo instead of
+  leaving black bars at the sides, and Sonic 2's dashing Sonic now enters and
+  exits across the real screen edges while staying aligned with the centred
+  logo reveal.
 
 ## Mods
 
