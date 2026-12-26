@@ -237,6 +237,9 @@ public final class TouchControls implements GamepadStateSource {
     private boolean hasSteered;
     private boolean secondaryPressed;
     private final Map<Integer, Long> physicalState = new HashMap<>();
+    private final Map<Integer, Long> connectedScratch = new HashMap<>();
+    private int lastTouchSample = Integer.MIN_VALUE;
+    private List<DeviceState> cachedTouchDeviceList;
     private int held;
     private int latched;
     private boolean enabled;
@@ -387,25 +390,36 @@ public final class TouchControls implements GamepadStateSource {
 
     List<DeviceState> pollDevices(boolean hardwareEnabled) {
         List<DeviceState> devices = hardwareEnabled ? physical.pollDevices() : List.of();
-        var connected = new HashMap<Integer, Long>();
-        for (var device : devices) {
-            if (device == null || !device.connected()) continue;
-            long bits = activity(device);
-            long previous = physicalState.getOrDefault(device.joystickId(), 0L);
-            if ((bits & ~previous) != 0) {
-                physicalActive = true;
-                cancel();
+        if (devices.isEmpty()) {
+            physicalActive = false;
+            if (!physicalState.isEmpty()) physicalState.clear();
+        } else {
+            connectedScratch.clear();
+            for (int i = 0, n = devices.size(); i < n; i++) {
+                var device = devices.get(i);
+                if (device == null || !device.connected()) continue;
+                long bits = activity(device);
+                long previous = physicalState.getOrDefault(device.joystickId(), 0L);
+                if ((bits & ~previous) != 0) {
+                    physicalActive = true;
+                    cancel();
+                }
+                connectedScratch.put(device.joystickId(), bits);
             }
-            connected.put(device.joystickId(), bits);
+            if (connectedScratch.isEmpty()) physicalActive = false;
+            physicalState.clear();
+            physicalState.putAll(connectedScratch);
         }
-        if (connected.isEmpty()) physicalActive = false;
-        physicalState.clear();
-        physicalState.putAll(connected);
         if (!enabled || !visible()) return devices;
         int sample = (held & DIRECTIONS) == 0 ? held | latched : held | (latched & ~DIRECTIONS);
+        if (sample == lastTouchSample && cachedTouchDeviceList != null) {
+            return cachedTouchDeviceList;
+        }
         boolean[] buttons = new boolean[GAMEPAD_BUTTON_LAST + 1];
         for (int i = 0; i < buttons.length; i++) buttons[i] = (sample & bit(i)) != 0;
-        return List.of(DeviceState.connected(DEVICE_ID, "Touch controls", buttons, 0, 0));
+        lastTouchSample = sample;
+        cachedTouchDeviceList = List.of(DeviceState.connected(DEVICE_ID, "Touch controls", buttons, 0, 0));
+        return cachedTouchDeviceList;
     }
 
     private static long activity(DeviceState device) {
