@@ -708,6 +708,13 @@ public final class Relics {
         // Lizard Tail.
         c.addRelic(() -> new Relic("relic:extra_life", "Extra Life", RelicTier.RARE) {
             @Override
+            public boolean preventEventDeath(RunState run) {
+                setUsedUp(true);
+                run.setHp(Math.max(1, run.maxHp() / 2));
+                return true;
+            }
+
+            @Override
             public boolean preventDeath(Combat combat) {
                 setUsedUp(true);
                 combat.revivePlayer(combat.player().maxHp() / 2);
